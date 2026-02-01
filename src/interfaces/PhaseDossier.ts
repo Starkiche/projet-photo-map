@@ -1,0 +1,13 @@
+export enum PHASE_DOSSIER {
+  INITIAL = 'INITIAL',
+  TACTIC_RENEWAL = 'TACTIC_RENEWAL',
+  IPJ = 'IPJ'
+}
+
+export enum PHASE_DOSSIER_LABEL {
+  INITIAL = 'Période initiale',
+  TACTIC_RENEWAL = 'Prolongation',
+  IPJ = 'IPJ'
+}
+
+export type IPhaseDossier = PHASE_DOSSIER.INITIAL | PHASE_DOSSIER.TACTIC_RENEWAL | PHASE_DOSSIER.IPJ
