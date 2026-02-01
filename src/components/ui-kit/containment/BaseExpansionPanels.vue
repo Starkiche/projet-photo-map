@@ -4,6 +4,7 @@
     v-model="openPanel"
     :variant="variant"
     :disabled="disabled"
+    :hide-actions="props.hideActions"
     elevation="0"
   >
     <v-expansion-panel max-height="3rem">
@@ -22,11 +23,8 @@
 
 <script lang="ts" setup>
 import { VARIANT_EXPANSION_PANELS, type IVariantExpansionPanels } from '@/interfaces/Variant'
-import RouteName from '@/router/RouteName'
 import { onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 
-const route = useRoute()
 const openPanel = ref([0])
 
 interface IProps {
@@ -36,6 +34,7 @@ interface IProps {
   color?: string
   hasStatus?: boolean
   statusColor?: string
+  hideActions?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {
@@ -44,7 +43,8 @@ const props = withDefaults(defineProps<IProps>(), {
   disabled: false,
   color: 'mainBg',
   hasStatus: false,
-  statusColor: ''
+  statusColor: '',
+  hideActions: false
 })
 
 onMounted(() => {
@@ -54,13 +54,7 @@ onMounted(() => {
 watch(
   () => props.open,
   async (_isOpen) => {
-    if (
-      route.name === RouteName.FINANCING_REQUEST_NEW ||
-      route.name === RouteName.ENVELOPE_NEW_USAGE ||
-      route.name === RouteName.FINANCING_REQUEST_CONTRACTUAL_PACK
-    ) {
-      openPanel.value = _isOpen ? [0] : [1]
-    }
+    openPanel.value = _isOpen ? [0] : [1]
   }
 )
 </script>

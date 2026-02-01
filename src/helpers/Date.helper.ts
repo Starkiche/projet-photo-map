@@ -116,3 +116,32 @@ export const convertDateStringToFr = (date: string): string => {
     year: 'numeric'
   })
 }
+
+export const formatPhotoDate = (dateStr: string): string => {
+  const date = new Date(dateStr)
+
+  if (isNaN(date.getTime())) return 'date invalide'
+
+  const day = date.getDate()
+  const year = date.getFullYear()
+
+  const months = [
+    'janvier',
+    'février',
+    'mars',
+    'avril',
+    'mai',
+    'juin',
+    'juillet',
+    'août',
+    'septembre',
+    'octobre',
+    'novembre',
+    'décembre'
+  ]
+
+  const dayLabel = day === 1 ? '1er' : day.toString()
+  const monthLabel = months[date.getMonth()]
+
+  return `${dayLabel} ${monthLabel} ${year}`
+}

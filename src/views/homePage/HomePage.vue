@@ -6,7 +6,7 @@
     <v-container fluid>
       <v-row>
         <v-col class="my-5" cols="4" sm="6" md="4">
-          <v-card v-for="photo in col1" :key="photo.id" class="mx-4 cursor-pointer" @click="open(photo)">
+          <v-card v-for="photo in col1" :key="photo.id" class="mx-4 cursor-pointer" @click="openPhoto(photo)">
             <v-img
               :max-width="isPictureVertical(photo) ? 250 : 350"
               class="mx-auto my-5"
@@ -71,6 +71,7 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { isPictureVertical } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { loadMarseillePhotos, type IPhoto } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
@@ -78,33 +79,24 @@ import { computed, onMounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
 
 const photos = ref<IPhoto[]>([])
-const dialog = ref(false)
-const selected = ref<IPhoto | null>(null)
 const modalStore = useModalStore()
 
 const col1 = computed(() => photos.value.filter((_, i) => i % 3 === 0))
 const col2 = computed(() => photos.value.filter((_, i) => i % 3 === 1))
 const col3 = computed(() => photos.value.filter((_, i) => i % 3 === 2))
 
-const isPictureVertical = (photo: IPhoto) => {
-  return photo.longueurPX > photo.largeurPX
-}
-
 const openPhoto = (photo: IPhoto) => {
-  console.log('photo', photo)
+  const index = photos.value.findIndex((p) => p.id === photo.id)
+  console.log('🚀 ~ openPhoto ~ index:', index)
   modalStore.open({
     component: ModalOpenPhoto,
     componentProps: {
-      photo: photo
+      photos: photos.value,
+      index: index
     }
   })
 }
 onMounted(async () => {
   photos.value = await loadMarseillePhotos()
 })
-
-function open(photo: IPhoto) {
-  selected.value = photo
-  dialog.value = true
-}
 </script>

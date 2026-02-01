@@ -1,0 +1,26 @@
+{
+  "LocamStatus": {
+    "statusAgreement": "Accordée",
+    "statusRefusal": "Refusée",
+    "statusInProgress": "En cours",
+    "statusPending": "En attente d’éléments",
+    "statusExpired": "Périmée",
+    "statusContractInProgress": "Pack contractuel en cours",
+    "statusContractCompleted": "Pack contractuel complet",
+    "statusPaymentInProgress": "Paiement en cours",
+    "statusPaymentCompleted": "Demande payée",
+    "statusDispute": "Contentieux",
+    "statusInpaid": "Impayé",
+    "statusCompleted": "Terminé",
+    "statusUnlockActive": "Active",
+    "statusUnlockCancel": "Annulée",
+    "statusUnlockPendingPartner": "En attente partenaire",
+    "statusUnlockAccpeted": "Acceptée",
+    "statusUnlockInProgress": "En cours de saisie",
+    "statusUnlockPreAccepted": "Pré acceptée",
+    "statusUnlockDenied": "Refusée",
+    "statusUnlockPending": "En attente",
+    "statusActive": "Actif",
+    "statusClosed": "Clôturé"
+  }
+}

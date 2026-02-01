@@ -1,5 +1,5 @@
 <template>
-  <v-dialog width="90vw" max-width="768px">
+  <v-dialog width="auto">
     <template v-slot:activator="{ props: activatorProps }">
       <BaseBtnTertiary
         v-if="!props.btnDialogLabel"
@@ -17,7 +17,7 @@
     </template>
 
     <template v-slot:default="{ isActive }">
-      <v-card>
+      <v-card class="overflow-hidden">
         <v-card-title class="border-b" v-if="slots['dialog-title']">
           <slot name="dialog-title"></slot>
           <BaseBtnPrimary :icon="mdiClose" color="black" variant="text" @click="isActive.value = false" />
@@ -27,7 +27,7 @@
           <slot name="dialog-subtitle"></slot>
         </v-card-subtitle>
 
-        <v-card-text v-if="slots['dialog-text']" class="pa-4 text-body-1">
+        <v-card-text v-if="slots['dialog-text']" class="pa-0 text-body-1">
           <slot name="dialog-text"></slot>
         </v-card-text>
 
