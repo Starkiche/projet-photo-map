@@ -1,18 +1,33 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
+import AppLayoutEmpty from '@/layouts/AppLayoutEmpty.vue'
+import { useGlobalStore } from '@/stores/globalStore'
+import useModalStore from '@/stores/modalStore'
+import { useNavigationStore } from '@/stores/navigationStore'
+import { toastStore } from '@/stores/toastStore'
+import { storeToRefs } from 'pinia'
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import RouteName from './RouteName'
 
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
-    name: 'home',
+    name: RouteName.ROOT,
+    redirect: {
+      name: RouteName.HOME
+    },
+    meta: {
+      requiresAuth: true,
+      layout: AppLayoutEmpty
+    }
+  },
+  {
+    path: '/accueil',
+    name: RouteName.HOME,
     component: () => {
       return import('@/views/homePage/HomePage.vue')
     },
     meta: {
-      layout: AppLayoutDefault,
-      itemSubMenu: {
-        label: 'test'
-      }
+      layout: AppLayoutDefault
     }
   }
 ]
@@ -20,6 +35,39 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: routes
+})
+
+router.beforeEach(async (to, from) => {
+  const { resetPagination, resetSidebar } = useGlobalStore()
+  const { toggle_sidebar } = storeToRefs(useGlobalStore())
+  const { close } = useModalStore()
+  const nav = useNavigationStore()
+
+  resetPagination()
+
+  if (from.name) {
+    nav.previousRoute = { name: from.name as string, query: from.query }
+  }
+
+  if (to.name === RouteName.HOME) {
+    close()
+  }
+
+  if (to.name !== from.name) {
+    resetSidebar()
+  } else if (to.meta.sidebar) {
+    toggle_sidebar.value = true
+  }
+
+  return true
+})
+
+router.afterEach(async (to, from) => {
+  const { hideToast } = toastStore()
+  const { toast } = storeToRefs(toastStore())
+  if (to.name !== from.name && !toast.value.keepWhenPageChange) {
+    hideToast()
+  }
 })
 
 export default router

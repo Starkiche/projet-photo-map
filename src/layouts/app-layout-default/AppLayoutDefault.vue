@@ -8,14 +8,12 @@
       max-height="calc(100vh - 4rem)"
     >
       <div id="content">
-        <AppBreadcrumbs />
         <slot></slot>
       </div>
 
       <AppFooter />
       <AppSidebar />
     </v-main>
-
     <Teleport to="#modal">
       <AppLayoutModal />
     </Teleport>
@@ -28,9 +26,9 @@
 
 <script setup lang="ts">
 import AppLayoutModal from '@/components/app/AppLayoutModal.vue'
+import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'
 import { useDisplay } from 'vuetify'
 import AppFooter from './components/app-footer/AppFooter.vue'
-import AppBreadcrumbs from './components/AppBreadcrumbs.vue'
 import AppNavDesktop from './components/AppNavDesktop.vue'
 import AppSidebar from './components/AppSidebar.vue'
 
