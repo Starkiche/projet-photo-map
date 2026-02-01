@@ -1,0 +1,15 @@
+{
+  "AppLayoutLogin": {
+    "title": "Partenaire de votre réussite",
+    "versionNumber": "version: {number}",
+    "header": {
+      "connexionText": "Se connecter à l'espace",
+      "userLogin": "utilisateur",
+      "adminLogin": "administrateur",
+      "userBoard": "espace utilisateur",
+      "adminBoard": "espace administrateur",
+      "needHelp": "Besoin d'aide pour vous connecter ?",
+      "callUs": "Contactez-nous au 04 77 92 27 13"
+    }
+  }
+}

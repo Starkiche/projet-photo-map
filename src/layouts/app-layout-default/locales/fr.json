@@ -1,0 +1,135 @@
+{
+  "AppLayoutDefault": {
+    "footer": {
+      "titleSocialNetwork": "Restons <b>Connectés</b>",
+      "sloganLocam": "Le Groupe LOCAM est spécialisé dans les solutions de financement pour des équipements courants. ",
+      "sloganCA": "Le Groupe LOCAM est une filiale du Crédit-Agricole Loire Haute-Loire.",
+      "credits": "Crédit et mentions légales",
+      "copyright": "© {date} Tout droits réservés",
+      "ctf": "Conditions et tarifs finxo",
+      "ctl": "Conditions et tarifs locam",
+      "columnOne": {
+        "title": "Mentions légales",
+        "CreditAndLegalInfo": "Crédit et mentions légales",
+        "CGU": "Conditions Générales d’Utilisation"
+      },
+      "columnTwo": {
+        "title": "Conditions tarifaires",
+        "TCLocam": "Conditions et tarifs LOCAM",
+        "TCFinxo": "Conditions et tarifs FINXO"
+      },
+      "columnThree": {
+        "title": "Documents utiles",
+        "salesPitch": "Argumentaire de ventes",
+        "boardTutorial": "Tutoriel d’utilisation du BOARD",
+        "help": "Aide"
+      },
+      "documentUnavailable": "Document indisponible "
+    },
+    "menu": {
+      "baseMenu": {
+        "requests": "Demandes",
+        "dfi": "De financement",
+        "envelope": "Enveloppes",
+        "envelopeDossier": "Enveloppes",
+        "cashReserve": "Réserve de trésorerie",
+        "folders": "Dossiers",
+        "documents": "Documents",
+        "reporting": "Reporting",
+        "solutionBusiness": "Solution business",
+        "financingRequest": "Nouvelle demande",
+        "account": "Compte",
+        "help": "Aide"
+      },
+      "account": {
+        "informations": "Mes informations",
+        "users": "Gestion des utilisateurs",
+        "admin": "Gestion des administrateurs",
+        "claims": "Réclamations",
+        "disconnect": "Se déconnecter"
+      },
+      "documents": {
+        "invoices": "Factures",
+        "disbursement": "Justificatifs de décaissement",
+        "commissions": "Relevés de commissions",
+        "services": "Prestations de service"
+      },
+      "files": {
+        "credits": "Dossiers crédit",
+        "rental": "Dossiers location / crédit bail",
+        "financement": "De financement"
+      },
+      "solutionBusiness": {
+        "mixData": "Mixdata by Locam",
+        "animation": "Animation by Locam",
+        "signature": "Signature by Locam"
+      }
+    },
+    "routerUrlName": {
+      "home": "Accueil",
+      "envelope_list": "Demandes d’enveloppes",
+      "envelope_list_dossier": "Dossiers d’enveloppes",
+      "envelope_layout": "Demande d'enveloppe",
+      "envelope_details": "Détail",
+      "envelope_contact_us": "Nous contacter",
+      "envelope_enhancement": "Annexes de réhaussement",
+      "envelope_usage_history": "Activations",
+      "envelope_new_usage": "Nouvelle utilisation",
+      "account_infos": "Mes informations",
+      "account_users_list": "Gestion des utilisateurs",
+      "account_new_group_of_user": "Nouveau groupe",
+      "account_admins_list": "Gestion des administrateurs",
+      "financing_dossier_details": "Détails",
+      "financing_dossier_timetable": "Échéancier",
+      "financing_dossier_adjunction": "Adjonction",
+      "financing_dossier_documents": "Documents",
+      "financing_dossier_contact_us": "Nous contacter",
+      "financing_dossier_list": "Liste des dossiers de financement",
+      "financing_request_new": "Nouvelle demande de financement",
+      "financing_request_edit": "Modification de la demande",
+      "financing_request_list": "Demandes de financement",
+      "financing_request_details": "Détails",
+      "financing_request_contractual_pack": "Pack contractuel",
+      "financing_request_contact_us": "Nous contacter",
+      "financing_request_docusign": "Signature électronique",
+      "documents_invoices": "Factures",
+      "documents_disbursement": "Justificatifs de décaissement",
+      "documents_commission": "Relevés de commissions",
+      "documents_services_provision": "Relevés de prestations de services",
+      "files_credit": "Dossiers en crédit",
+      "files_rental": "Dossiers en location / crédit bail",
+      "personal_data": "Données personnelles",
+      "cgu": "Conditions générales d’utilisation",
+      "cash_reserve_new": "Nouvelle réserve de trésorerie",
+      "cash_reserve_unlocking_history": "Historique de déblocage",
+      "cash_reserve_details": "Détails",
+      "envelope_release": "Déblocage de l'enveloppe",
+      "cash_reserve_list": "Demandes de réserves de trésorerie",
+      "cash_reserve_contact_us": "Nous contacter",
+      "cash_reserve_dossier_list": "Liste des dossiers de réserves de trésorerie",
+      "cash_reserve_dossier_details": "Détails",
+      "cash_reserve_dossier_unlocking_history": "Historique de déblocage",
+      "cash_reserve_unlocking_details": "Détails",
+      "cash_reserve_dossier_increases": "Augmentations",
+      "cash_reserve_contractual_pack": "Pack contractuel",
+      "cash_reserve_signature": "Signature",
+      "envelope_usage_details": "Détails d'utilisation",
+      "envelope_usage_edit": "Modification d'utilisation",
+      "envelope_usage_contractual_pack": "Pack contractuel",
+      "envelope_usage_docusign": "Signature électronique",
+      "envelope_dossier_layout": "Dossiers d’enveloppes",
+      "envelope_dossier_details": "Détails",
+      "envelope_dossier_new_usage": "Nouvelle utilisation",
+      "envelope_dossier_usage_edit": "Modification d'utilisation",
+      "envelope_dossier_contact_us": "Nous contacter",
+      "envelope_dossier_enhancement": "Augmentations",
+      "envelope_dossier_new_enhancement": "",
+      "envelope_dossier_usage_history": "Utilisations",
+      "envelope_dossier_usage_contact_us": "Nous contacter",
+      "envelope_dossier_usage_layout": "",
+      "envelope_usage_dossier_contractual_pack": "",
+      "envelope_dossier_usage_docusign": "",
+      "envelope_dossier_usage_docusign_preview": ""
+    }
+  }
+}
