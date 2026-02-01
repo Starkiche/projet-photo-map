@@ -8,12 +8,16 @@
           </RouterLink>
         </v-app-bar-nav-icon>
 
+        <BaseBtnSecondary
+          id="nav_financing_request_new"
+          :prepend-icon="mdiHomeCircle"
+          text="Accueil"
+          :to="{ name: RouteName.HOME }"
+        />
+
         <div class="ml-4">
-          <BaseMenuLink :items="requests" :append-icon="mdiChevronDown" buttonText="test 1" />
-          <BaseMenuLink :items="files" :append-icon="mdiChevronDown" buttonText="test 2" />
-          <BaseMenuLink :append-icon="mdiChevronDown" :items="documents" buttonText="test 3" />
-          <BaseMenuLink :append-icon="mdiChevronDown" buttonText="test 4" />
-          <BaseMenuLink :append-icon="mdiChevronDown" :items="solutionBusiness" buttonText="test 5" />
+          <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photo" />
+          <BaseMenuLink :items="addressItems" :append-icon="mdiChevronDown" buttonText="Adresses" />
         </div>
       </template>
 
@@ -33,19 +37,12 @@
               />
             </template>
           </BaseMenuLink>
-          <BaseBtnLink
-            id="nav_help"
-            class="nav-btn no-anim text-body-2 me-4 text-uppercase border-sm rounded border-lightBorder border-opacity-100"
-            :icon="mdiHelp"
-            :href="crispUrl"
-            target="_blank"
-          />
+
           <BaseBtnSecondary
             id="nav_financing_request_new"
             :prepend-icon="mdiPlus"
             :text="i18n.global.t('AppLayoutDefault.menu.baseMenu.financingRequest')"
             :to="{ name: RouteName.HOME }"
-            v-can-access="[RIGHTS.NOUVELLE_DEMANDE_MODIFICATION]"
           />
         </div>
       </template>
@@ -54,17 +51,12 @@
 </template>
 
 <script setup lang="ts">
-import { RIGHTS } from '@/interfaces/Rights'
+import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
 import { i18n } from '@/plugins/i18n'
 import RouteName from '@/router/RouteName'
-import { useConfigStore } from '@/stores/configStore'
-import { mdiAccount, mdiChevronDown, mdiHelp, mdiPlus } from '@mdi/js'
-import { storeToRefs } from 'pinia'
+import { mdiAccount, mdiHomeCircle, mdiChevronDown, mdiPlus } from '@mdi/js'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-
-// const modalStore = useModalStore()
-const { animationUrl, mixDataUrl, crispUrl, signatureUrl } = storeToRefs(useConfigStore())
 
 const onClick = async () => {
   console.error('[AppNavDesktop] Déconnexion utilisateur par clic.')
@@ -93,91 +85,39 @@ const account = ref([
   }
 ])
 
-const documents = ref([
-  {
-    id: 'nav_documents_invoices',
-    title: i18n.global.t('AppLayoutDefault.menu.documents.invoices'),
-    name: RouteName.HOME
-  },
-  {
-    id: 'nav_documents_disbursement',
-    title: i18n.global.t('AppLayoutDefault.menu.documents.disbursement'),
-    name: RouteName.HOME
-  }
-  /**
-   * @todo add following menu when ready
-   {
-      id: 'nav_documents_commissions',
-      title: i18n.global.t('AppLayoutDefault.menu.documents.commissions'),
-      name: RouteName.DOCUMENTS_COMMISSION
-    },
-    {
-      id: 'nav_documents_prestations',
-      title: i18n.global.t('AppLayoutDefault.menu.documents.services'),
-      name: RouteName.DOCUMENTS_SERVICES_PROVISION
-    }
-  */
-])
-
-const requests = ref([
+const photoItems = ref([
   {
     id: 'nav_financing_request_list',
-    title: i18n.global.t('AppLayoutDefault.menu.baseMenu.dfi'),
-    name: RouteName.HOME,
-    rights: RIGHTS.LISTE_DEMANDES
+    title: 'Personel',
+    name: RouteName.HOME
   },
   {
     id: 'nav_envelope_request_list',
-    title: i18n.global.t('AppLayoutDefault.menu.baseMenu.envelope'),
+    title: 'Journal',
     name: RouteName.HOME
   },
   {
     id: 'nav_cash_reserve_list',
-    title: i18n.global.t('AppLayoutDefault.menu.baseMenu.cashReserve'),
+    title: 'Voyages',
     name: RouteName.HOME
   }
 ])
 
-const files = ref([
+const addressItems = ref([
   {
     id: 'nav_financing_request_list',
-    title: 'De financement',
-    name: RouteName.HOME,
-    rights: RIGHTS.LISTE_DEMANDES
+    title: 'Manger',
+    name: RouteName.HOME
   },
   {
     id: 'nav_envelope_request_list',
-    title: i18n.global.t('AppLayoutDefault.menu.baseMenu.envelopeDossier'),
+    title: 'Boire',
     name: RouteName.HOME
   },
   {
     id: 'nav_cash_reserve_list',
-    title: 'De réserve de trésorerie',
-    name: RouteName.HOME,
-    rights: RIGHTS.LISTE_DEMANDES
-  }
-])
-
-const solutionBusiness = ref([
-  {
-    id: 'nav_solutionBusiness_Mixdata',
-    title: i18n.global.t('AppLayoutDefault.menu.solutionBusiness.mixData'),
-    href: mixDataUrl.value
-    // onClick: () => {
-    //   modalStore.open({
-    //     component: ModalMixData
-    //   })
-    // }
-  },
-  {
-    id: 'nav_solutionBusiness_Animation',
-    title: i18n.global.t('AppLayoutDefault.menu.solutionBusiness.animation'),
-    href: animationUrl.value
-  },
-  {
-    id: 'nav_solutionBusiness_Signature',
-    title: i18n.global.t('AppLayoutDefault.menu.solutionBusiness.signature'),
-    href: signatureUrl.value
+    title: 'Visiter',
+    name: RouteName.HOME
   }
 ])
 </script>

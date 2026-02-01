@@ -11,7 +11,6 @@
       color="primary"
       variant="plain"
       :to="{ name: item.name }"
-      v-can-access="item?.accessRights"
     >
       <template v-slot:prepend>
         <v-icon :icon="item.icon"></v-icon>

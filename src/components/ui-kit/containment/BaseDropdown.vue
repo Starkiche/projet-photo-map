@@ -9,7 +9,6 @@
         :id="item.label"
         :key="index"
         @click="handleAction(item, item.label)"
-        v-can-access="item?.accessRights"
       >
         <v-list-item-title class="text-body-2 font-weight-bold">
           <v-icon :icon="item.icon" class="mr-2 mb-1" />
@@ -21,7 +20,6 @@
 </template>
 
 <script setup lang="ts">
-import type { IListItem } from '@/components/shared/list-item/interface/IListItem'
 import type { IActionBtn } from '@/interfaces/IAction'
 import type { PHASE_DOSSIER } from '@/interfaces/PhaseDossier'
 import type { RIGHTS } from '@/interfaces/Rights'
@@ -42,7 +40,6 @@ export type IItemsBaseDropdown = {
 interface IProps {
   items: IItemsBaseDropdown
   variant?: IVariantBtn
-  financingStatus?: IListItem['financingStatus']
   phase?: PHASE_DOSSIER
   caseRef?: string
 }
@@ -56,7 +53,7 @@ const handleAction = (item: IActionBtn, label: string) => {
   if (action.name === 'handleWipToast') {
     action(label)
   } else {
-    action(props.caseRef, route.name, props.financingStatus, props.phase)
+    action(props.caseRef, route.name, props.phase)
   }
 }
 </script>

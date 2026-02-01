@@ -1,5 +1,17 @@
 <template>
-  <RouterView />
+  <component :is="route.meta.layout || 'div'">
+    <RouterView v-slot="{ Component, route }">
+      <KeepAlive>
+        <Transition>
+          <component :is="Component" :key="route.path" />
+        </Transition>
+      </KeepAlive>
+    </RouterView>
+  </component>
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+</script>

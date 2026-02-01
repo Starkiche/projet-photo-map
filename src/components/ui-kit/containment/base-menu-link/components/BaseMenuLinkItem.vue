@@ -5,7 +5,6 @@
     :disabled="isSamePage"
     :id="item.id"
     :prepend-icon="item.icon"
-    v-can-access="item.accessRights"
   >
     <v-list-item-title>{{ item.title }} </v-list-item-title>
   </v-list-item>

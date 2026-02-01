@@ -1,6 +1,6 @@
 <template>
-  <AppFooterPagination />
-
+  <!-- <AppFooterPagination /> -->
+  App Footer
   <v-footer
     id="footer"
     class="text-center d-flex flex-column border-t border-lightBorder border-opacity-100"
@@ -33,20 +33,6 @@
     </v-row>
 
     <v-row class="d-flex w-100 mt-7 border-b border-lightBorder">
-      <v-col
-        cols="12"
-        sm="4"
-        md="2"
-        class="d-flex flex-column align-sm-start align-center text-sm-left text-center offset-0 offset-sm-2 offset-md-0 offset-lg-1 order-0 order-md-0"
-      >
-        <v-img width="67%" max-height="4rem" :src="logoGroupeLocamSvg" />
-        <BaseTypography
-          :variant="ITypographyVariant.body2"
-          class="text-black400 mt-2"
-          :text="$t('AppLayoutDefault.footer.sloganLocam')"
-        />
-      </v-col>
-
       <v-col cols="12" sm="4" lg="2" md="3" class="d-flex flex-column align-start text-left order-2 order-md-1">
         <BaseTypography
           :variant="ITypographyVariant.body1"
@@ -104,11 +90,6 @@
         class="text-right d-flex align-sm-end align-center text-sm-left text-center flex-column order-1 order-md-4"
       >
         <v-img width="33%" max-height="4rem" :src="logoGreyCA" />
-        <BaseTypography
-          :variant="ITypographyVariant.body2"
-          class="text-black400 mt-2 text-right"
-          :text="$t('AppLayoutDefault.footer.sloganCA')"
-        />
       </v-col>
     </v-row>
 
@@ -124,7 +105,7 @@
 
 <script lang="ts" setup>
 import logoGreyCA from '@/assets/images/logo-grey-ca.svg'
-import logoGroupeLocamSvg from '@/assets/images/logo-groupe-locam.svg'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import useToast from '@/composables/utils/useToast'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { i18n } from '@/plugins/i18n'
@@ -132,7 +113,6 @@ import RouteName from '@/router/RouteName'
 import { mdiLinkedin, mdiYoutube } from '@mdi/js'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import AppFooterPagination from './components/AppFooterPagination.vue'
 
 const route = useRoute()
 
