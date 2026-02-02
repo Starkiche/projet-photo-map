@@ -1,5 +1,5 @@
 <template>
-  <v-dialog width="auto">
+  <v-dialog :fullscreen="props.fullscreen" width="auto">
     <template v-slot:activator="{ props: activatorProps }">
       <BaseBtnTertiary
         v-if="!props.btnDialogLabel"
@@ -17,8 +17,8 @@
     </template>
 
     <template v-slot:default="{ isActive }">
-      <v-card class="overflow-hidden">
-        <v-card-title class="border-b" v-if="slots['dialog-title']">
+      <v-card class="overflow-hidden" :class="props.transparent ? 'bg-transparent' : ''">
+        <v-card-title v-if="slots['dialog-title']" :class="props.transparent ? '' : 'border-b'">
           <slot name="dialog-title"></slot>
           <BaseBtnPrimary :icon="mdiClose" color="black" variant="text" @click="isActive.value = false" />
         </v-card-title>
@@ -31,7 +31,12 @@
           <slot name="dialog-text"></slot>
         </v-card-text>
 
-        <v-card-actions v-if="slots['dialog-actions']" class="border-t d-flex justify-end align-center pa-2">
+        <v-card-actions
+          v-if="slots['dialog-actions']"
+          :class="
+            props.transparent ? 'd-flex justify-end align-center pa-2' : 'border-t d-flex justify-end align-center pa-2'
+          "
+        >
           <slot name="dialog-actions"></slot>
         </v-card-actions>
       </v-card>
@@ -47,6 +52,8 @@ interface IProps {
   btnDialogLabel?: string
   isCancelButton?: boolean
   color?: string
+  transparent?: boolean
+  fullscreen?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {

@@ -1,5 +1,5 @@
 <template>
-  <v-row class="pa-2 d-flex justify-space-between align-center">
+  <v-row class="pa-0 d-flex justify-space-between align-center">
     <v-col cols="12" md="6" class="pa-0 text-grey800">
       <BaseTypography :text="label" :variant="ITypographyVariant.body2" />
     </v-col>

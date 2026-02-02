@@ -1,5 +1,5 @@
 <template>
-  <div class="px-3">
+  <div class="pr-3">
     <BaseExpansionPanels :open="true" disabled :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex justify-space-between align-center w-100">
