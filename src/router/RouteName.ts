@@ -1,4 +1,5 @@
 import routeNameAllPictures from '@/views/allPicturesPage/router/routeName'
+import routeNameVoyages from '@/views/voyagesPage/router/routeName'
 
 const RouteName = {
   ROOT: 'root',
@@ -6,7 +7,8 @@ const RouteName = {
   MENTIONS_LEGALES: 'mentions_legales',
   PERSONAL_DATA: 'personal_data',
   CGU: 'cgu',
-  ...routeNameAllPictures
+  ...routeNameAllPictures,
+  ...routeNameVoyages
 }
 
 export default RouteName

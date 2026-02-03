@@ -1,0 +1,14 @@
+{
+  "catch": {
+    "NotFoundView": {
+      "title": "Cette page s'est envolée…",
+      "subTitle": "Elle est inaccessible et n'existe plus… Retournez à la page d'accueil ou effectuez une recherche pour continuer votre navigation.",
+      "btnLabel": "Retourner à la page d'accueil"
+    },
+    "pageNotAuthorized": {
+      "title": "Cette page est inaccessible…",
+      "subTitle": " Retournez à la page d'accueil ou effectuez une recherche pour continuer votre navigation.",
+      "btnLabel": "Retourner à la page d'accueil"
+    }
+  }
+}

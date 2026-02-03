@@ -1,9 +1,10 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
-import AppLayoutEmpty from '@/layouts/AppLayoutEmpty.vue'
 import { useGlobalStore } from '@/stores/globalStore'
 import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
+import { catchRoutes } from '@/views/catch/router/catchRoutes'
+import { voyagesRoutes } from '@/views/voyagesPage/router/voyagesRoutes'
 import { storeToRefs } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import RouteName from './RouteName'
@@ -16,8 +17,7 @@ const routes: RouteRecordRaw[] = [
       name: RouteName.HOME
     },
     meta: {
-      requiresAuth: true,
-      layout: AppLayoutEmpty
+      layout: AppLayoutDefault
     }
   },
   {
@@ -25,6 +25,18 @@ const routes: RouteRecordRaw[] = [
     name: RouteName.HOME,
     component: () => {
       return import('@/views/homePage/HomePage.vue')
+    },
+    meta: {
+      layout: AppLayoutDefault
+    }
+  },
+  ...catchRoutes,
+  ...voyagesRoutes,
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => {
+      return import('@/views/catch/views/NotFoundView.vue')
     },
     meta: {
       layout: AppLayoutDefault

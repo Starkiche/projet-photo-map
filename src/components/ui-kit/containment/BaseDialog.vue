@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :fullscreen="props.fullscreen" width="auto">
+  <v-dialog :fullscreen="props.fullscreen" width="auto" scrim="rgba(0,0,0,0.5)">
     <template v-slot:activator="{ props: activatorProps }">
       <BaseBtnTertiary
         v-if="!props.btnDialogLabel"

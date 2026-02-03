@@ -3,8 +3,12 @@
     <template #dialog-text>
       <div class="photo-viewer">
         <v-btn :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" :disabled="!hasPrevious" />
-        <v-img v-if="currentPhoto" :src="currentPhoto.full" contain class="photo-img" />
-        <PhotoInfo v-if="currentPhoto" :photo="currentPhoto" class="photo-info" />
+        <div class="photo-content">
+          <div class="photo-frame">
+            <img :src="currentPhoto?.full" class="photo-img" />
+          </div>
+          <PhotoInfo :photo="currentPhoto" class="photo-info" />
+        </div>
         <v-btn :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" :disabled="!hasNext" />
       </div>
     </template>
@@ -66,16 +70,29 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 100vh;
 }
 
+.photo-content {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+}
+
+.photo-frame {
+  display: flex;
+  padding: 12px;
+  background: #111;
+  border-radius: 6px;
+}
+
 .photo-img {
-  flex-shrink: 0;
   max-width: 70vw;
-  height: 80vh;
+  max-height: 80vh;
+  object-fit: contain;
+  display: block;
 }
 
 .photo-info {
-  max-width: 360px;
-  height: 80vh;
-  overflow-y: auto;
+  width: 500px; /* plus large */
+  overflow: visible; /* plus de scroll */
 }
 
 .nav-btn {

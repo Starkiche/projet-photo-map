@@ -15,3 +15,9 @@ import { useRoute } from 'vue-router'
 
 const route = useRoute()
 </script>
+
+<style>
+.v-overlay__scrim {
+  background-color: rgba(0, 0, 0, 0.95) !important;
+}
+</style>

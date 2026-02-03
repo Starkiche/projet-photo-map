@@ -1,0 +1,24 @@
+[
+  {
+    "Marseille": {
+      "title": "Voyage à Marseille",
+      "startDate": "31-10-2025",
+      "endDate": "03-11-2025",
+      "participants": "Nicolas,, Angeline"
+    }
+  },
+  {
+    "Marseille": {
+      "title": "Voyage à Marseille",
+      "dates": "Du vendredi 31 octobre au lundi 3 novembre",
+      "participants": "Nicolas, Angeline"
+    }
+  },
+  {
+    "Marseille": {
+      "title": "Voyage à Marseille",
+      "dates": "Du vendredi 31 octobre au lundi 3 novembre",
+      "participants": "Nicolas, Angeline"
+    }
+  }
+]

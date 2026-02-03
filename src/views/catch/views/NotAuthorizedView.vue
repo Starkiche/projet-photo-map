@@ -1,0 +1,56 @@
+<template>
+  <v-container class="h-screen w-50">
+    <v-row class="justify-center my-10">
+      <div ref="applottie"></div>
+    </v-row>
+
+    <v-row class="my-5 justify-center">
+      <BaseTypography
+        class="text-red500"
+        :variant="ITypographyVariant.h1"
+        :text="$t('catch.pageNotAuthorized.title')"
+      />
+    </v-row>
+
+    <v-row class="my-5 justify-center">
+      <BaseTypography
+        class="text-red500"
+        :variant="ITypographyVariant.body2"
+        :text="$t('catch.pageNotAuthorized.subTitle')"
+        isHtml
+      />
+    </v-row>
+
+    <v-row class="justify-center my-5">
+      <BaseBtnSecondary :text="$t('catch.pageNotAuthorized.btnLabel')" @click="goHome" />
+    </v-row>
+  </v-container>
+</template>
+
+<script lang="ts" setup>
+import * as NotFoundViewAnimationData from '@/assets/lottie/403.json'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import RouteName from '@/router/RouteName'
+import lottie from 'lottie-web'
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
+const applottie = ref()
+
+const goHome = () => {
+  router.push({ name: RouteName.HOME })
+}
+
+onMounted(() => {
+  lottie.loadAnimation({
+    container: applottie.value,
+    renderer: 'svg',
+    loop: true,
+    autoplay: true,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    animationData: (NotFoundViewAnimationData as any).default
+  })
+})
+</script>

@@ -29,6 +29,7 @@ const isSamePage = computed(() => {
 })
 
 const handleClick = (item: IItemBaseMenuLink) => {
+  console.log('🚀 ~ handleClick ~ item:', item)
   if (item.href) {
     window.open(item.href, '_blank')
   } else if (item.onClick) {

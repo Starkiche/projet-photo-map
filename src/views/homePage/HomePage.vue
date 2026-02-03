@@ -87,7 +87,6 @@ const col3 = computed(() => photos.value.filter((_, i) => i % 3 === 2))
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)
-  console.log('🚀 ~ openPhoto ~ index:', index)
   modalStore.open({
     component: ModalOpenPhoto,
     componentProps: {
@@ -100,3 +99,12 @@ onMounted(async () => {
   photos.value = await loadMarseillePhotos()
 })
 </script>
+
+<style>
+.v-card-title {
+  width: 100%;
+  text-align: center;
+  justify-content: center;
+  padding: 0.5rem 0; /* optionnel, pour espacer un peu du bas de l'image */
+}
+</style>

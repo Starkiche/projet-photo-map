@@ -1,17 +1,16 @@
 <template>
-  <v-row class="pa-0 d-flex justify-space-between align-center">
-    <v-col cols="12" md="6" class="pa-0 text-grey800">
+  <div class="info-row">
+    <div class="info-label">
       <BaseTypography :text="label" :variant="ITypographyVariant.body2" />
-    </v-col>
-    <v-col cols="12" md="6" class="d-flex justify-end align-center pa-0 text-md-right">
+    </div>
+
+    <div class="info-value">
       <slot name="action"></slot>
       <BaseTypography :variant="ITypographyVariant.body2" :text="valueText" class="font-weight-semiBold" />
-    </v-col>
-  </v-row>
+    </div>
 
-  <v-row class="pa-1" v-if="divider">
-    <BaseDivider />
-  </v-row>
+    <BaseDivider v-if="divider" />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -34,3 +33,19 @@ const valueText = computed(() => {
   return props.value ? String(props.value) : ''
 })
 </script>
+
+<style>
+.info-label {
+  flex: 0 0 auto; /* largeur auto selon le texte */
+  margin-right: 8px; /* petit espace entre label et valeur */
+  color: #555; /* optionnel : texte gris */
+}
+
+.info-value {
+  flex: 1 1 auto; /* prend le reste de l’espace */
+  text-align: right; /* valeur alignée à droite */
+  white-space: nowrap; /* empêche le retour à la ligne */
+  overflow: hidden; /* si très long, tronque */
+  text-overflow: ellipsis; /* affiche ... si tronqué */
+}
+</style>
