@@ -1,0 +1,83 @@
+/**
+* Animation bouton hover
+**/
+
+@keyframes popIn {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes halfRotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(30deg);
+  }
+  75% {
+    transform: rotate(150deg);
+  }
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
+.no-anim {
+  &::after,
+  &::before {
+    display: none;
+  }
+}
+
+.v-btn {
+  &:hover {
+    .v-btn__content {
+      animation: popIn 125ms ease-in-out forwards;
+    }
+  }
+}
+
+a.link:not(.v-btn) {
+  &:hover {
+    .v-btn__content {
+      animation: popIn 125ms ease-in-out forwards;
+    }
+  }
+}
+
+.v-list-item:not(.no-anim) {
+  &:hover {
+    [class^="v-list-item__"] {
+      animation: popIn 125ms ease-in-out forwards;
+    }
+    .v-list-item-title {
+      color: rgb(var(--v-theme-primary)) !important;
+    }
+  }
+}
+
+.fade-move {
+  transition: all 0.5s cubic-bezier(0.55, 0, 0.1, 1);
+}
+
+/**
+* Animation loading icon button
+*/
+
+.loading-spin i,
+.loading-spin svg {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

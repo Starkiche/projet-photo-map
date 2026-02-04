@@ -1,0 +1,7 @@
+.v-breadcrumbs-item {
+  color: rgb(var(--v-theme-black300));
+  &--disabled {
+    color: rgb(var(--v-theme-red700)) !important;
+    opacity: 1;
+  }
+}

@@ -1,0 +1,32 @@
+.v-pagination__item,
+.v-pagination__prev,
+.v-pagination__next {
+  margin-left: 0px;
+  margin-right: 0px;
+
+  button {
+    border-radius: 0px !important;
+    border-color: rgb(var(--v-theme-darkBorder));
+    background-color: rgb(var(--v-theme-white));
+    color: rgb(var(--v-theme-black300));
+    font-weight: 600;
+  }
+
+  &.v-pagination__item--is-active button {
+    border-color: rgb(var(--v-theme-black500));
+    background-color: rgb(var(--v-theme-black500));
+    color: rgb(var(--v-theme-white));
+  }
+
+  &:not(:last-of-type button) {
+    border-right: none;
+  }
+
+  &.v-pagination__prev button {
+    border-radius: 4px 0 0 4px !important;
+  }
+
+  &.v-pagination__next button {
+    border-radius: 0 4px 4px 0 !important;
+  }
+}

@@ -1,0 +1,15 @@
+.v-list-item {
+  .v-list-item-title {
+    width: fit-content;
+    height: fit-content;
+    font-size: 0.75rem;
+  }
+  &--active {
+    .v-list-item-title {
+      font-weight: bold;
+    }
+  }
+  &:hover {
+    color: rgb(var(--v-theme-red500)) !important;
+  }
+}

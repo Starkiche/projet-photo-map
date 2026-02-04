@@ -1,0 +1,24 @@
+/* Empêche le changement de hauteur lors de l'ouverture/fermeture */
+.v-expansion-panel--active > .v-expansion-panel-title:not(.v-expansion-panel-title--static) {
+  min-height: unset;
+}
+
+#locam-group-by-date {
+  .v-expansion-panel-text__wrapper {
+    padding: 8px 0 16px;
+  }
+}
+
+.v-expansion-panel--disabled {
+  .v-expansion-panel-title {
+    #typography {
+      color: rgb(var(--v-theme-black200));
+    }
+    .v-expansion-panel-title__overlay {
+      opacity: 0.05;
+    }
+    .v-expansion-panel-title__icon {
+      color: rgb(var(--v-theme-black200));
+    }
+  }
+}

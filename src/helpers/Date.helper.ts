@@ -118,12 +118,13 @@ export const convertDateStringToFr = (date: string): string => {
 }
 
 export const formatPhotoDate = (dateStr: string): string => {
-  const date = new Date(dateStr)
+  const [dayStr, monthStr, yearStr] = dateStr.split('-')
+  const day = parseInt(dayStr, 10)
+  const month = parseInt(monthStr, 10) - 1
+  const year = parseInt(yearStr, 10)
+  const date = new Date(year, month, day)
 
   if (isNaN(date.getTime())) return 'date invalide'
-
-  const day = date.getDate()
-  const year = date.getFullYear()
 
   const months = [
     'janvier',

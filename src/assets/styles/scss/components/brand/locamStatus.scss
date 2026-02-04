@@ -1,0 +1,12 @@
+.border-center {
+  position: relative;
+  width: fit-content;
+  &:before {
+    content: "";
+    position: absolute;
+    bottom: 50%;
+    border-bottom: 2px rgb(var(--v-theme-black100)) solid;
+    width: 100%;
+    z-index: 0;
+  }
+}

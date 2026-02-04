@@ -1,10 +1,6 @@
 <template>
   <!-- <AppFooterPagination /> -->
-  <v-footer
-    id="footer"
-    class="text-center d-flex flex-column border-t border-lightBorder border-opacity-100"
-    :class="isHome ? 'bg-mainBg' : 'bg-white'"
-  >
+  <v-footer id="footer" class="text-center d-flex flex-column border-t border-lightBorder border-opacity-100 bg-white">
     <v-row class="mt-1 pb-7 border-b border-lightBorder w-100">
       <v-col cols="12" class="d-flex justify-center py-0 ga-2">
         <BaseBtnIcon
@@ -65,14 +61,5 @@
 import logoGreyCA from '@/assets/images/logo-grey-ca.svg'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import RouteName from '@/router/RouteName'
 import { mdiLinkedin, mdiYoutube } from '@mdi/js'
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-
-const route = useRoute()
-
-const isHome = computed(() => {
-  return route.name === RouteName.HOME
-})
 </script>

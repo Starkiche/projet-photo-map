@@ -1,0 +1,8 @@
+.v-slider-thumb__surface {
+  background: radial-gradient(
+    circle,
+    rgb(var(--v-theme-white)) 30%,
+    rgb(var(--v-theme-red500)) 35%,
+    rgb(var(--v-theme-red500)) 100%
+  );
+}

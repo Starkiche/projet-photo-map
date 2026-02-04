@@ -18,3 +18,8 @@ export async function loadMarseillePhotos(): Promise<IPhoto[]> {
   const res = await fetch('/photos/2025-11-marseille/dataPhotos.json')
   return res.json()
 }
+
+export async function loadTurinPhotos(): Promise<IPhoto[]> {
+  const res = await fetch('/photos/2025-12-turin/dataPhotos.json')
+  return res.json()
+}

@@ -1,0 +1,12 @@
+.v-carousel__controls__item {
+  &.v-btn--active {
+    .v-btn__content {
+      i {
+        opacity: 1;
+      }
+    }
+    .v-icon__svg {
+      fill: rgb(var(--v-theme-red500));
+    }
+  }
+}

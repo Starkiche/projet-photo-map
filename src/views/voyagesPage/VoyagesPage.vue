@@ -7,7 +7,6 @@
     </v-row>
 
     <v-row>
-      <pre>dataVoyages: {{ dataVoyages }}</pre>
       <v-col v-for="voyage in dataVoyages" :key="voyage.title">
         <VoyageCard :card-infos="voyage" />
       </v-col>

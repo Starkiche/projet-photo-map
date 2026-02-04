@@ -1,0 +1,40 @@
+#contact-section__aside {
+  min-height: 80vh;
+  background-image: url("/src/assets/images/red-shapes.png");
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  .typography__h3 {
+    font-size: 3.75rem;
+    line-height: 3.75rem;
+  }
+  .typography__h4 {
+    font-size: 2.375rem;
+    line-height: 2.15rem;
+  }
+  .typography__h5 {
+    font-size: 1.75rem;
+    line-height: 2rem;
+  }
+}
+
+#section-welcome {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0px;
+    top: calc(50% - 68px);
+    height: 100px;
+    width: 50px;
+    background-image: url("/src/assets/images/red-triangle.svg");
+  }
+  background-image: url("/src/assets/images/a-letter-red.svg");
+  background-position: right;
+}
+
+#grouped-section {
+  background-image: url("/src/assets/images/a-letter-white-big.svg");
+  background-position: right;
+  background-color: rgb(var(--v-theme-white));
+}
