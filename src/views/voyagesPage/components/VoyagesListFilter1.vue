@@ -78,8 +78,8 @@
             no-data-text="Aucune donnée disponible"
           />
           <BaseInputAutocomplete
-            v-model="tempVoyageListFilter.locations"
-            :items="optionsVilles"
+            v-model="tempVoyageListFilter.location"
+            :items="optionsLocation"
             label="Lieu"
             id="filter-financing-request-field-userName"
             name="filter-financing-request-field-userName"
@@ -89,7 +89,7 @@
           />
         </div>
         <div
-          v-if="tempVoyageListFilter.locations.length || tempVoyageListFilter.country.length"
+          v-if="tempVoyageListFilter.location.length || tempVoyageListFilter.country.length"
           class="d-flex justify-center w-100 mt-2"
         >
           <BaseBtnSecondary
@@ -206,9 +206,11 @@ const route = useRoute()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
 
+const emit = defineEmits(['update-filters'])
+
 const defaultVoyageListFilter: IVoyageFilter = {
   country: '',
-  locations: '',
+  location: '',
   startDate: '',
   endDate: '',
   participants: [],
@@ -247,7 +249,7 @@ const optionsPays = [
   }
 ]
 
-const optionsVilles = computed(() => {
+const optionsLocation = computed(() => {
   return tempVoyageListFilter.value.country
     ? locations.filter((location) => location.country === tempVoyageListFilter.value.country)
     : locations
@@ -365,7 +367,7 @@ const optionsBiome = [
 
 const clearLocationFilter = () => {
   tempVoyageListFilter.value.country = ''
-  tempVoyageListFilter.value.locations = ''
+  tempVoyageListFilter.value.location = ''
 }
 
 const clearDatesFilter = () => {
@@ -396,8 +398,8 @@ onMounted(async () => {
 watch(
   () => tempVoyageListFilter.value.country,
   () => {
-    if (!optionsVilles.value.some((option) => option.value === tempVoyageListFilter.value.locations)) {
-      tempVoyageListFilter.value.locations = ''
+    if (!optionsLocation.value.some((option) => option.value === tempVoyageListFilter.value.location)) {
+      tempVoyageListFilter.value.location = ''
     }
   }
 )
@@ -410,10 +412,18 @@ watch(
 )
 
 watch(
-  () => tempVoyageListFilter.value,
+  () => [
+    tempVoyageListFilter.value.country,
+    tempVoyageListFilter.value.location,
+    tempVoyageListFilter.value.participants,
+    tempVoyageListFilter.value.startDate,
+    tempVoyageListFilter.value.endDate
+    // tempVoyageListFilter.value.biome
+  ],
   () => {
     prepareFilterDates()
     setVoyageListFilter(tempVoyageListFilter.value)
+    emit('update-filters')
   }
 )
 </script>

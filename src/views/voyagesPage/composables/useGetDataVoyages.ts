@@ -12,7 +12,7 @@ export interface IVoyage {
 
 export interface IVoyageFilter {
   country: string
-  locations: string
+  location: string
   startDate: string
   endDate: string
   participants: string[]

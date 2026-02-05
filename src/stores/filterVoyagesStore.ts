@@ -7,7 +7,7 @@ export const useFilterVoyagesStore = defineStore('filterVoyagesStore', () => {
 
   const defaultVoyageListFilter = ref<IVoyageFilter>({
     country: '',
-    locations: '',
+    location: '',
     startDate: '',
     endDate: '',
     participants: [],
