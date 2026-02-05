@@ -7,7 +7,7 @@
         :variant="ITypographyVariant.body1"
       />
     </div>
-    <v-container fluid>
+    <v-container fluid class="pa-0 ma-0">
       <BaseTypography
         class="text-black300 text-center font-weight-bold my-5"
         text="Photos à la une"

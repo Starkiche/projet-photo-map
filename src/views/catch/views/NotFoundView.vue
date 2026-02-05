@@ -1,5 +1,5 @@
 <template>
-  <v-container class="h-screen w-50">
+  <v-container class="h-screen w-100 pa-0 ma-0">
     <v-row class="my-5 justify-center">
       <BaseTypography class="text-red500" :variant="ITypographyVariant.h1" text="Cette page s'est envolée…" />
     </v-row>

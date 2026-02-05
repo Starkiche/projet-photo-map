@@ -122,7 +122,7 @@ import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { mdiInformationOutline, mdiTagPlus } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { IVoyageFilter } from '../composables/useGetDataVoyages'
 
@@ -174,39 +174,71 @@ const optionsPays = [
   }
 ]
 
-const optionsVilles = [
+const optionsVilles = computed(() => {
+  return tempVoyageListFilter.value.country
+    ? locations.filter((location) => location.country === tempVoyageListFilter.value.country)
+    : locations
+})
+
+const locations = [
   {
     label: 'Marrakech',
-    value: 'MARRAKECH'
+    value: 'MARRAKECH',
+    country: 'MAROC'
   },
   {
     label: 'Turin',
-    value: 'Turin'
+    value: 'TURIN',
+    country: 'ITALIE'
+  },
+  {
+    label: 'Syracuse',
+    value: 'SYRACUSE',
+    country: 'ITALIE'
+  },
+  {
+    label: 'Taormine',
+    value: 'TAORMINE',
+    country: 'ITALIE'
+  },
+  {
+    label: 'Palerme',
+    value: 'PALERME',
+    country: 'ITALIE'
+  },
+  {
+    label: 'Sicile',
+    value: 'SICILE',
+    country: 'ITALIE'
   },
   {
     label: 'Lyon',
-    value: 'LYON'
+    value: 'LYON',
+    country: 'FRANCE'
   },
   {
     label: 'Merzouga',
-    value: 'MERZOUGA'
+    value: 'MERZOUGA',
+    country: 'MAROC'
   },
   {
     label: 'Madère',
-    value: 'MADERE'
+    value: 'MADERE',
+    country: 'PORTUGAL'
   },
   {
     label: 'Paris',
-    value: 'PARIS'
+    value: 'PARIS',
+    country: 'FRANCE'
   },
   {
     label: 'Marseille',
-    value: 'MARSEILLE'
+    value: 'MARSEILLE',
+    country: 'FRANCE'
   }
 ]
 
-// TODO: A trier par ordre alphabétique
-const optionsParticipants = [
+const participants = [
   {
     value: '1',
     label: 'Martin'
@@ -214,8 +246,30 @@ const optionsParticipants = [
   {
     value: '2',
     label: 'Louise'
+  },
+  {
+    value: '3',
+    label: 'Antonin'
+  },
+  {
+    value: '4',
+    label: 'Clémentine'
+  },
+  {
+    value: '5',
+    label: 'Laurent'
+  },
+  {
+    value: '6',
+    label: 'Nathalie'
+  },
+  {
+    value: '7',
+    label: 'Leo'
   }
 ]
+
+const optionsParticipants = participants.slice().sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 
 const optionsBiome = [
   {
@@ -275,6 +329,15 @@ watch(
         : []
 
     selectedFinDates.value = getParsedDateRange('startDate', 'endDate')
+  }
+)
+
+watch(
+  () => tempVoyageListFilter.value.country,
+  () => {
+    if (!optionsVilles.value.some((option) => option.value === tempVoyageListFilter.value.locations)) {
+      tempVoyageListFilter.value.locations = ''
+    }
   }
 )
 </script>

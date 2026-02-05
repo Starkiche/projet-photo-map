@@ -1,5 +1,5 @@
 <template>
-  <v-container class="h-screen w-50">
+  <v-container class="h-screen w-100 pa-0 ma-0">
     <v-row class="justify-center my-10">
       <div ref="applottie"></div>
     </v-row>

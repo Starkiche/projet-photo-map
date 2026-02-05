@@ -1,5 +1,5 @@
 <template>
-  <v-container class="pa-3">
+  <v-container class="pa-0 ma-0">
     <v-row v-if="slots['banner']">
       <v-col>
         <slot name="banner"></slot>

@@ -16,7 +16,7 @@
         />
 
         <div class="ml-4">
-          <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photo" />
+          <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photos" />
           <BaseMenuLink :items="addressItems" :append-icon="mdiChevronDown" buttonText="Adresses" />
         </div>
       </template>
