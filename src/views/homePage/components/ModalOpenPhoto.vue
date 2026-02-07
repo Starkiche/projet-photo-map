@@ -37,10 +37,10 @@ const hasNext = computed(() => currentIndex.value < props.photos.length - 1)
 
 /* 🎹 navigation clavier */
 const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'ArrowRight') {
+  if (e.key === 'ArrowRight' && hasNext.value) {
     next()
   }
-  if (e.key === 'ArrowLeft') {
+  if (e.key === 'ArrowLeft' && hasPrevious.value) {
     previous()
   }
   if (e.key === 'Escape') {

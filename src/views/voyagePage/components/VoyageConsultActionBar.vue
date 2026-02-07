@@ -7,7 +7,7 @@
       <BaseDivider vertical class="mx-4 my-2" />
       <div class="d-flex flex-column">
         <BaseTypography
-          class="font-weight-semiBold justify-center text-black800"
+          class="font-weight-semiBold justify-center text-black800 mt-5"
           :text="selectedVoyage?.country.toUpperCase() + ','"
           :variant="ITypographyVariant.body1"
         />
@@ -26,6 +26,18 @@
         />
       </div>
       <BaseDivider vertical class="mx-4 my-2" />
+      <div class="d-flex flex-column align-start mt-5">
+        <BaseTypography
+          class="font-weight-semiBold text-black800"
+          text="Résumé :"
+          :variant="ITypographyVariant.body1"
+        />
+        <BaseTypography
+          class="font-weight-semiBold text-black800 mt-2"
+          :text="selectedVoyage?.resume"
+          :variant="ITypographyVariant.body2"
+        />
+      </div>
     </template>
   </AppLayoutActionBar>
 </template>
