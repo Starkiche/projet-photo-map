@@ -1,14 +1,30 @@
 <template>
-  <v-card class="mx-auto d-flex flex-column" max-width="400">
+  <v-card class="mx-auto d-flex flex-column" max-width="400" style="overflow: visible">
     <div class="d-flex flex-column h-100">
-      <v-img class="align-end text-white" height="200" :src="props.cardInfos.picture" cover>
-        <v-card-title>
+      <v-img
+        height="200"
+        :src="props.cardInfos.picture"
+        cover
+        class="align-end"
+        style="position: relative; overflow: visible"
+      >
+        <div
+          class="bg-white rounded pa-2"
+          style="
+            display: inline-block;
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+          "
+        >
           <BaseTypography
-            class="text-white font-weight-bold"
+            class="text-black font-weight-bold"
             :text="props.cardInfos.title"
             :variant="ITypographyVariant.body1"
           />
-        </v-card-title>
+        </div>
       </v-img>
 
       <v-card-subtitle class="pt-4">

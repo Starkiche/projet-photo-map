@@ -292,7 +292,6 @@ const optionsBiome = [
 
 const resetFilters = () => {
   tempVoyageListFilter.value = { ...defaultVoyageListFilter }
-  console.log('🚀 ~ resetFilters ~ tempVoyageListFilter.value:', tempVoyageListFilter.value)
   selectedFinDates.value = []
   resetVoyageListFilter()
 }

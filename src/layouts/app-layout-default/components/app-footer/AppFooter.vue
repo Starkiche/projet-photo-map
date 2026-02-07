@@ -1,65 +1,53 @@
 <template>
   <!-- <AppFooterPagination /> -->
-  <v-footer id="footer" class="text-center d-flex flex-column border-t border-lightBorder border-opacity-100 bg-white">
-    <v-row class="mt-1 pb-7 border-b border-lightBorder w-100">
-      <v-col cols="12" class="d-flex justify-center py-0 ga-2">
-        <BaseBtnIcon
-          :icon="mdiLinkedin"
-          href="https://www.linkedin.com/company/locam"
-          target="_blank"
-          density="compact"
-        />
-        <BaseBtnIcon
-          :icon="mdiYoutube"
-          href="https://www.youtube.com/channel/UCuQxWwczMLfkzwoPqlUB_hA"
-          target="_blank"
-          density="compact"
-        />
-      </v-col>
-    </v-row>
-
-    <v-row class="d-flex w-100 mt-7 border-b border-lightBorder">
-      <v-col cols="12" sm="4" lg="2" md="3" class="d-flex flex-column align-start text-left order-2 order-md-1">
+  <v-footer
+    id="footer"
+    class="text-center d-flex flex-column border-t border-opacity-30"
+    :style="{
+      backgroundImage: `url(${appFooterBG})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center'
+    }"
+  >
+    <v-row class="d-flex justify-center align-center w-100">
+      <v-col>
         <BaseTypography
-          :variant="ITypographyVariant.body1"
-          class="text-black300 mt-2 text-uppercase font-weight-semiBold ms-4 mb-2"
-          :text="$t('AppLayoutDefault.footer.columnOne.title')"
-        />
-        <BaseBtnLink
-          :text="$t('AppLayoutDefault.footer.columnOne.CreditAndLegalInfo')"
-          href="https://www.locam.fr/mentions-legales/"
-          target="_blank"
-        />
-        <BaseBtnLink
-          :text="$t('AppLayoutDefault.footer.columnOne.CGU')"
-          href="/CGU_BOARD_Partenaire.pdf"
-          target="_blank"
+          class="ml-10 font-weight-semiBold text-black800"
+          text="Photo Map 2026"
+          :variant="ITypographyVariant.h4"
         />
       </v-col>
-
-      <v-col
-        cols="12"
-        sm="4"
-        md="2"
-        class="text-right d-flex align-sm-end align-center text-sm-left text-center flex-column order-1 order-md-4"
-      >
-        <v-img width="33%" max-height="4rem" :src="logoGreyCA" />
+      <v-col>
+        <img
+          src="@/assets/images/logophotomap.jpg"
+          class="justify-center"
+          id="nav_home_logo"
+          height="150px"
+          alt="photo-map-logo"
+        />
+      </v-col>
+      <v-col>
+        <BaseTypography
+          class="mr-10 font-weight-semiBold text-black800"
+          text="Conditions générales d'utilisation"
+          :variant="ITypographyVariant.h4"
+          style="text-decoration: underline"
+        />
       </v-col>
     </v-row>
 
-    <v-row class="pt-4 pb-5">
+    <v-row>
       <BaseTypography
-        :variant="ITypographyVariant.body1"
+        :variant="ITypographyVariant.h4"
         :text="$t('AppLayoutDefault.footer.copyright', { date: new Date().getFullYear() })"
-        class="text-black400"
+        class="font-weight-semiBold text-black800"
       />
     </v-row>
   </v-footer>
 </template>
 
 <script lang="ts" setup>
-import logoGreyCA from '@/assets/images/logo-grey-ca.svg'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { mdiLinkedin, mdiYoutube } from '@mdi/js'
+import appFooterBG from '@/assets/images/appFooterBG.png'
 </script>

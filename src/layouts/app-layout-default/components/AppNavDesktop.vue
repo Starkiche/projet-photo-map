@@ -1,6 +1,6 @@
 <template>
   <nav>
-    <v-app-bar :elevation="1" class="px-lg-10 px-md-2">
+    <v-app-bar :elevation="0" class="border-sm border border-opacity-30 px-lg-10 px-md-2">
       <template v-slot:prepend>
         <v-app-bar-nav-icon class="px-13 pt-2" id="nav_home">
           <RouterLink :to="{ name: RouteName.HOME }">
@@ -8,27 +8,11 @@
           </RouterLink>
         </v-app-bar-nav-icon>
 
-        <BaseBtnSecondary
-          id="nav_accueil"
-          :prepend-icon="mdiHomeCircle"
-          text="Accueil"
-          :to="{ name: RouteName.HOME }"
-        />
-
         <div class="ml-4">
-          <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photos" />
-          <BaseMenuLink :items="addressItems" :append-icon="mdiChevronDown" buttonText="Adresses" />
-        </div>
-      </template>
-
-      <template v-slot:append>
-        <div>
-          <BaseMenuLink
-            class="border-sm border-lightBorder border-opacity-100 me-3"
-            :items="account"
-            :icon="mdiAccount"
-            :append-icon="mdiChevronDown"
-          >
+          <BaseMenuLink :prepend-icon="mdiHomeOutline" buttonText="Accueil" class="mx-3" @click="goToHomePage()" />
+          <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photos" class="mx-3" />
+          <BaseMenuLink :items="addressItems" :append-icon="mdiChevronDown" buttonText="Adresses" class="mx-3" />
+          <BaseMenuLink class="mx-3" :items="account" :icon="mdiAccount" :append-icon="mdiChevronDown">
             <template #btn>
               <BaseBtnPrimary
                 :text="i18n.global.t('AppLayoutDefault.menu.account.disconnect')"
@@ -37,14 +21,14 @@
               />
             </template>
           </BaseMenuLink>
-
-          <BaseBtnSecondary
-            id="nav_financing_request_new"
-            :prepend-icon="mdiPlus"
-            :text="i18n.global.t('AppLayoutDefault.menu.baseMenu.financingRequest')"
-            :to="{ name: RouteName.HOME }"
-          />
         </div>
+      </template>
+
+      <template v-slot:append>
+        <BaseBtnIcon :icon="mdiLinkedin" href="https://www.linkedin.com" target="_blank" class="mx-2" />
+        <BaseBtnIcon :icon="mdiYoutube" href="https://www.youtube.com/" target="_blank" class="mx-2" />
+        <BaseBtnIcon :icon="mdiEmail" href="mailto:photoMap@gmail.com" class="mx-2" />
+        <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
       </template>
     </v-app-bar>
   </nav>
@@ -54,12 +38,17 @@
 import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
 import { i18n } from '@/plugins/i18n'
 import RouteName from '@/router/RouteName'
-import { mdiAccount, mdiHomeCircle, mdiChevronDown, mdiPlus } from '@mdi/js'
+import { mdiAccount, mdiChevronDown, mdiHomeOutline, mdiLinkedin, mdiYoutube, mdiEmail, mdiInstagram } from '@mdi/js'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import router from '@/router'
 
 const onClick = async () => {
   console.error('[AppNavDesktop] Déconnexion utilisateur par clic.')
+}
+
+const goToHomePage = async () => {
+  router.push({ name: RouteName.HOME })
 }
 
 const account = ref([
@@ -88,17 +77,17 @@ const account = ref([
 const photoItems = ref([
   {
     id: 'nav_financing_request_list',
-    title: 'Personel',
+    title: 'ABOUT ME',
     name: RouteName.HOME
   },
   {
     id: 'nav_envelope_request_list',
-    title: 'Journal',
+    title: 'ALL PICS',
     name: RouteName.HOME
   },
   {
     id: 'nav_voyages',
-    title: 'Voyages',
+    title: 'VOYAGES',
     name: RouteName.VOYAGES
   }
 ])
@@ -106,17 +95,17 @@ const photoItems = ref([
 const addressItems = ref([
   {
     id: 'nav_financing_request_list',
-    title: 'Manger',
+    title: 'MANGER',
     name: RouteName.HOME
   },
   {
     id: 'nav_envelope_request_list',
-    title: 'Boire',
+    title: 'BOIRE',
     name: RouteName.HOME
   },
   {
     id: 'nav_cash_reserve_list',
-    title: 'Visiter',
+    title: 'VISITER',
     name: RouteName.HOME
   }
 ])
