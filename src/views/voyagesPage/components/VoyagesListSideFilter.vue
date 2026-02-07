@@ -1,5 +1,14 @@
 <template>
-  <v-row class="d-flex flex-column ma-4">
+  <v-row class="d-flex flex-column ma-4 justify-center">
+    <div class="d-flex align-center w-100 justify-center mt-5">
+      <BaseTypography
+        :variant="ITypographyVariant.body1"
+        text="Filtrer les voyages "
+        class="ml-2 font-weight-semiBold text-black300"
+      />
+      <v-icon :icon="mdiArrowDownThin" color="blue500" />
+    </div>
+
     <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
@@ -194,7 +203,7 @@ import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
 import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
-import { mdiClose, mdiTerrain, mdiCalendarClock, mdiAccountGroup, mdiMapMarkerRadius } from '@mdi/js'
+import { mdiClose, mdiTerrain, mdiArrowDownThin, mdiCalendarClock, mdiAccountGroup, mdiMapMarkerRadius } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -249,9 +258,10 @@ const optionsPays = [
 ]
 
 const optionsLocation = computed(() => {
-  return tempVoyageListFilter.value.country
+  const filtered = tempVoyageListFilter.value.country
     ? locations.filter((location) => location.country === tempVoyageListFilter.value.country)
     : locations
+  return filtered.slice().sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 })
 
 const locations = [

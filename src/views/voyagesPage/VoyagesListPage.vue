@@ -10,10 +10,18 @@
             <VoyagesActionBar @reload-list="reloadList" />
           </v-col>
         </v-row>
-        <v-row>
+        <v-row v-if="displayedVoyages.length">
           <v-col v-for="voyage in displayedVoyages" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4">
             <VoyageCard :card-infos="voyage" />
           </v-col>
+        </v-row>
+        <v-row class="d-flex flex-row align-center justify-center mb-3" v-else>
+          <v-icon :icon="mdiAlertCircleOutline" color="red500" size="large" />
+          <BaseTypography
+            class="text-red500 font-weight-bold"
+            text="Aucun voyage ne correspond aux critères de recherche"
+            :variant="ITypographyVariant.h2"
+          />
         </v-row>
       </v-col>
     </v-row>
@@ -25,12 +33,13 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import { onMounted, ref } from 'vue'
 import VoyagesActionBar from './components/VoyagesListActionBar.vue'
-
+import { mdiAlertCircleOutline } from '@mdi/js'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { storeToRefs } from 'pinia'
 import VoyageCard from './components/VoyageCard.vue'
 import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()

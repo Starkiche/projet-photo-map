@@ -4,7 +4,7 @@
       <template v-slot:prepend>
         <v-app-bar-nav-icon class="px-13 pt-2" id="nav_home">
           <RouterLink :to="{ name: RouteName.HOME }">
-            <img src="@/assets/images/logo-photo-map.jpg" id="nav_home_logo" height="32px" alt="photo-map-logo" />
+            <img src="@/assets/images/logophotomap.jpg" id="nav_home_logo" height="60px" alt="photo-map-logo" />
           </RouterLink>
         </v-app-bar-nav-icon>
 
