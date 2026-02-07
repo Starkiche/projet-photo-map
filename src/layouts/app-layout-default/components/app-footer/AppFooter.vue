@@ -12,9 +12,9 @@
     <v-row class="d-flex justify-center align-center w-100">
       <v-col>
         <BaseTypography
-          class="ml-10 font-weight-semiBold text-black800"
+          class="font-weight-semiBold text-black800"
           text="Photo Map 2026"
-          :variant="ITypographyVariant.h4"
+          :variant="ITypographyVariant.h2"
         />
       </v-col>
       <v-col>
@@ -28,9 +28,9 @@
       </v-col>
       <v-col>
         <BaseTypography
-          class="mr-10 font-weight-semiBold text-black800"
+          class="font-weight-semiBold text-black800"
           text="Conditions générales d'utilisation"
-          :variant="ITypographyVariant.h4"
+          :variant="ITypographyVariant.h2"
           style="text-decoration: underline"
         />
       </v-col>

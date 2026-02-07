@@ -4,23 +4,38 @@
       <div class="mx-5">
         <VoyageCard :card-infos="selectedVoyage" />
       </div>
-      <BaseBtnSecondary
-        :prepend-icon="mdiKeyboardReturn"
-        text="Retourner à la liste des voyages"
-        @click="goToVoyagesList()"
-      />
+      <BaseDivider vertical class="mx-4 my-2" />
+      <div class="d-flex flex-column">
+        <BaseTypography
+          class="font-weight-semiBold justify-center text-black800"
+          :text="selectedVoyage?.country.toUpperCase() + ','"
+          :variant="ITypographyVariant.body1"
+        />
+        <BaseTypography
+          class="font-weight-semiBold justify-center text-black800"
+          :text="selectedVoyage?.locations[0]?.toUpperCase()"
+          :variant="ITypographyVariant.body1"
+        />
+        <v-img
+          class="justify-center"
+          v-if="mapImagePath"
+          :src="mapImagePath"
+          height="200"
+          width="200"
+          alt="photo-map"
+        />
+      </div>
+      <BaseDivider vertical class="mx-4 my-2" />
     </template>
   </AppLayoutActionBar>
 </template>
 
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
-import router from '@/router'
-import RouteName from '@/router/RouteName'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiKeyboardReturn } from '@mdi/js'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
 const { mdAndDown } = useDisplay()
@@ -35,11 +50,13 @@ const props = withDefaults(defineProps<IProps>(), {
 
 const selectedVoyage = ref<IVoyage>()
 
-const goToVoyagesList = async () => {
-  await router.push({
-    name: RouteName.VOYAGES
-  })
-}
+const mapImagePath = computed(() => {
+  if (!selectedVoyage.value) {
+    return ''
+  }
+  const cityName = selectedVoyage.value.folder.split('-').pop()
+  return `/map/${cityName}.png`
+})
 
 defineEmits(['reload-list'])
 

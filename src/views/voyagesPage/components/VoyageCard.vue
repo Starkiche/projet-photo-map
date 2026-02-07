@@ -56,14 +56,22 @@
         </div>
       </v-card-text>
 
-      <v-card-actions v-if="!isVoyageConsultPage">
-        <v-btn color="orange" text="Voir les photos" @click="goToVoyagePage"></v-btn>
+      <v-card-actions>
+        <v-btn v-if="!isVoyageConsultPage" color="orange" text="Voir les photos" @click="goToVoyagePage"></v-btn>
         <v-btn
-          v-if="cardInfos.resume"
+          v-if="cardInfos.resume && !isVoyageConsultPage"
           :icon="show ? mdiChevronUp : mdiChevronDown"
           class="ml-auto"
           @click="show = !show"
         ></v-btn>
+
+        <BaseBtnSecondary
+          v-if="isVoyageConsultPage"
+          class="mx-5 justify-center"
+          :prepend-icon="mdiKeyboardReturn"
+          text="Retourner à la liste des voyages"
+          @click="goToVoyagesList()"
+        />
       </v-card-actions>
 
       <v-expand-transition v-if="cardInfos.resume">
@@ -87,7 +95,7 @@
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { computed, ref } from 'vue'
-import { mdiChevronUp, mdiChevronDown } from '@mdi/js'
+import { mdiChevronUp, mdiChevronDown, mdiKeyboardReturn } from '@mdi/js'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -140,6 +148,12 @@ const goToVoyagePage = async () => {
     params: {
       folder: voyageFolder
     }
+  })
+}
+
+const goToVoyagesList = async () => {
+  await router.push({
+    name: RouteName.VOYAGES
   })
 }
 </script>
