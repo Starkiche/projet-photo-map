@@ -74,7 +74,7 @@
             no-data-text="Aucune donnée disponible"
           />
           <BaseInputAutocomplete
-            v-model="tempVoyageListFilter.locations"
+            v-model="tempVoyageListFilter.location"
             :items="optionsVilles"
             label="Lieux"
             id="filter-financing-request-field-userName"
@@ -124,7 +124,7 @@ import { mdiInformationOutline, mdiTagPlus } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import type { IVoyageFilter } from '../composables/useGetDataVoyages'
+import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
 
 const route = useRoute()
 
@@ -134,7 +134,7 @@ const { setVoyageListFilter, resetVoyageListFilter } = useFilterVoyagesStore()
 
 const defaultVoyageListFilter: IVoyageFilter = {
   country: '',
-  locations: '',
+  location: '',
   startDate: '',
   endDate: '',
   participants: [],
@@ -335,8 +335,8 @@ watch(
 watch(
   () => tempVoyageListFilter.value.country,
   () => {
-    if (!optionsVilles.value.some((option) => option.value === tempVoyageListFilter.value.locations)) {
-      tempVoyageListFilter.value.locations = ''
+    if (!optionsVilles.value.some((option) => option.value === tempVoyageListFilter.value.location)) {
+      tempVoyageListFilter.value.location = ''
     }
   }
 )

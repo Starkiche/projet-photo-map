@@ -1,5 +1,6 @@
 import routeNameAllPictures from '@/views/allPicturesPage/router/routeName'
-import routeNameVoyages from '@/views/voyagesPage/router/routeName'
+import routeNameVoyagesList from '@/views/voyagesPage/router/routeName'
+import routeNameVoyagePage from '@/views/voyagePage/router/routeName'
 
 const RouteName = {
   ROOT: 'root',
@@ -8,7 +9,8 @@ const RouteName = {
   PERSONAL_DATA: 'personal_data',
   CGU: 'cgu',
   ...routeNameAllPictures,
-  ...routeNameVoyages
+  ...routeNameVoyagesList,
+  ...routeNameVoyagePage
 }
 
 export default RouteName

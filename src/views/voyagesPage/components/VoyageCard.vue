@@ -40,8 +40,8 @@
         </div>
       </v-card-text>
 
-      <v-card-actions>
-        <v-btn color="orange" text="Voir les photos"></v-btn>
+      <v-card-actions v-if="!isVoyageConsultPage">
+        <v-btn color="orange" text="Voir les photos" @click="goToVoyagePage"></v-btn>
         <v-btn
           v-if="cardInfos.resume"
           :icon="show ? mdiChevronUp : mdiChevronDown"
@@ -69,17 +69,23 @@
 
 <script setup lang="ts">
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import type { IVoyage } from '../composables/useGetDataVoyages'
 import { formatPhotoDate } from '@/helpers/Date.helper'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { mdiChevronUp, mdiChevronDown } from '@mdi/js'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import type { IVoyage } from '../interfaces/IVoyage'
+import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
+import { useRoute } from 'vue-router'
 
 interface IProps {
-  cardInfos: IVoyage
+  cardInfos?: IVoyage
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
+    id: 0,
+    folder: 'Dossier',
     title: 'Titre',
     picture: 'Photo',
     resume: 'Résumé',
@@ -92,6 +98,11 @@ const props = withDefaults(defineProps<IProps>(), {
   })
 })
 
+const { setSelectedVoyage } = useFilterVoyagesStore()
+const route = useRoute()
+
+const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
+
 const show = ref<boolean>(false)
 
 const getDatesRange = () => {
@@ -103,5 +114,16 @@ const arrayToString = (array: string[]): string => {
     return ''
   }
   return array.join(', ')
+}
+
+const goToVoyagePage = async () => {
+  setSelectedVoyage(props.cardInfos)
+  const voyageFolder = props.cardInfos.folder
+  await router.push({
+    name: RouteName.VOYAGE_CONSULT,
+    params: {
+      folder: voyageFolder
+    }
+  })
 }
 </script>

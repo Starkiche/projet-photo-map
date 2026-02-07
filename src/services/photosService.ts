@@ -23,3 +23,8 @@ export async function loadTurinPhotos(): Promise<IPhoto[]> {
   const res = await fetch('/photos/2025-12-turin/dataPhotos.json')
   return res.json()
 }
+
+export async function loadSpecificFolderPhotos(folder: string): Promise<IPhoto[]> {
+  const res = await fetch(`/photos/${folder}/dataPhotos.json`)
+  return res.json()
+}

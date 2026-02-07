@@ -4,7 +4,8 @@ import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
-import { voyagesRoutes } from '@/views/voyagesPage/router/voyagesRoutes'
+import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
+import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import { storeToRefs } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import RouteName from './RouteName'
@@ -31,7 +32,8 @@ const routes: RouteRecordRaw[] = [
     }
   },
   ...catchRoutes,
-  ...voyagesRoutes,
+  ...voyagesListRoutes,
+  ...voyagePageRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

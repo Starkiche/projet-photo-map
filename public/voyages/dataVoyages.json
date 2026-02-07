@@ -1,24 +1,74 @@
 [
   {
-    "Marseille": {
-      "title": "Voyage à Marseille",
-      "startDate": "31-10-2025",
-      "endDate": "03-11-2025",
-      "participants": "Nicolas,, Angeline"
-    }
+    "id": 1,
+    "title": "Voyage à Marseille",
+    "folder": "2025-11-marseille",
+    "picture": "/photos/2025-11-marseille/IMG_8737.jpg",
+    "resume": "3 jours en impro à Marseille, goûter à un dernier week-end estival",
+    "country": "France",
+    "locations": ["Marseille"],
+    "startDate": "31-10-2025",
+    "endDate": "03-11-2025",
+    "participants": ["Martin", "Nicolas", "Angeline"]
   },
   {
-    "Marseille": {
-      "title": "Voyage à Marseille",
-      "dates": "Du vendredi 31 octobre au lundi 3 novembre",
-      "participants": "Nicolas, Angeline"
-    }
+    "id": 2,
+    "title": "Voyage au Maroc",
+    "folder": "2025-12-marrakech",
+    "picture": "/photos/2025-11-marseille/IMG_8737.jpg",
+    "resume": "8 jours de kiff à Marrakech et dans les dunes",
+    "country": "Maroc",
+    "locations": ["Marrakech", "Merzouga"],
+    "startDate": "10-12-2025",
+    "endDate": "17-12-2025",
+    "participants": ["Martin", "Nicolas", "Angeline", "Mathieu", "Leo", "Guillaume", "Sophie", "Laurine"]
   },
   {
-    "Marseille": {
-      "title": "Voyage à Marseille",
-      "dates": "Du vendredi 31 octobre au lundi 3 novembre",
-      "participants": "Nicolas, Angeline"
-    }
+    "id": 3,
+    "title": "Voyage à Turin",
+    "folder": "2025-12-turin",
+    "picture": "/photos/2025-12-turin/IMG_8928.JPG",
+    "resume": "Anniversaire de la daronne en Italie",
+    "country": "Italie",
+    "locations": ["Turin"],
+    "startDate": "05-12-2025",
+    "endDate": "07-12-2025",
+    "participants": ["Martin", "Louise", "Laurent", "Nathalie"]
+  },
+  {
+    "id": 4,
+    "title": "Voyage à Besançon",
+    "folder": "2025-11-besancon",
+    "picture": "/photos/2025-11-marseille/IMG_8737.jpg",
+    "resume": "Week-end plaisir en amoureux",
+    "country": "France",
+    "locations": ["Besançon"],
+    "startDate": "14-11-2025",
+    "endDate": "16-11-2025",
+    "participants": ["Martin", "Louise"]
+  },
+  {
+    "id": 5,
+    "title": "Voyage à Turin",
+    "folder": "2025-09-turin",
+    "picture": "/photos/2025-11-marseille/IMG_8737.jpg",
+    "resume": "Anniversaire de Martin",
+    "country": "Italie",
+    "locations": ["Turin"],
+    "startDate": "20-09-2025",
+    "endDate": "21-09-2025",
+    "participants": ["Martin", "Louise"]
+  },
+  {
+    "id": 6,
+    "title": "Une semaine au Levant",
+    "folder": "2025-08-levant",
+    "picture": "/photos/2025-11-marseille/IMG_8737.jpg",
+    "resume": "Une semaine de télétravail sur l'île du Levant pour profter de l'été",
+    "country": "France",
+    "locations": ["Île du Levant"],
+    "startDate": "09-08-2025",
+    "endDate": "16-08-2025",
+    "participants": ["Martin", "Antonin", "Clementine", "Rémi"]
   }
 ]

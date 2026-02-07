@@ -1,9 +1,11 @@
-import type { IVoyageFilter } from '@/views/voyagesPage/composables/useGetDataVoyages'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import type { IVoyageFilter } from '@/views/voyagesPage/interfaces/IvoyageFilter'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 export const useFilterVoyagesStore = defineStore('filterVoyagesStore', () => {
   const voyageListFilter = ref<IVoyageFilter | undefined>()
+  const selectedVoyage = ref<IVoyage | undefined>()
 
   const defaultVoyageListFilter = ref<IVoyageFilter>({
     country: '',
@@ -22,10 +24,16 @@ export const useFilterVoyagesStore = defineStore('filterVoyagesStore', () => {
     voyageListFilter.value = defaultVoyageListFilter.value
   }
 
+  const setSelectedVoyage = (voyage: IVoyage | undefined) => {
+    selectedVoyage.value = voyage
+  }
+
   return {
     voyageListFilter,
     setVoyageListFilter,
     defaultVoyageListFilter,
-    resetVoyageListFilter
+    resetVoyageListFilter,
+    selectedVoyage,
+    setSelectedVoyage
   }
 })

@@ -2,21 +2,18 @@
   <v-container fluid class="pa-0 ma-0">
     <v-row>
       <v-col cols="2">
-        <VoyagesListFilter1 @update-filters="updateFilters()" />
+        <VoyagesListSideFilter @update-filters="updateFilters()" />
       </v-col>
       <v-col>
         <v-row>
-          <v-row>
-            <v-col :class="`${mdAndDown ? 'pa-0' : ''}`">
-              <VoyagesActionBar @reload-list="reloadList" />
-            </v-col>
-          </v-row>
-
-          <v-row>
-            <v-col v-for="voyage in displayedVoyages" :key="voyage.title" cols="12" sm="6" md="4" lg="4" xl="4">
-              <VoyageCard :card-infos="voyage" />
-            </v-col>
-          </v-row>
+          <v-col class="pa-3">
+            <VoyagesActionBar @reload-list="reloadList" />
+          </v-col>
+        </v-row>
+        <v-row>
+          <v-col v-for="voyage in displayedVoyages" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4">
+            <VoyageCard :card-infos="voyage" />
+          </v-col>
         </v-row>
       </v-col>
     </v-row>
@@ -26,17 +23,16 @@
 <script setup lang="ts">
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
-import { useDisplay } from 'vuetify'
-import VoyagesActionBar from './components/VoyagesActionBar.vue'
-import { useGetDataVoyages, type IVoyage } from './composables/useGetDataVoyages'
 import { onMounted, ref } from 'vue'
+import VoyagesActionBar from './components/VoyagesListActionBar.vue'
 
-import VoyageCard from './components/VoyageCard.vue'
-import VoyagesListFilter1 from './components/VoyagesListFilter1.vue'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { storeToRefs } from 'pinia'
+import VoyageCard from './components/VoyageCard.vue'
+import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
+import type { IVoyage } from './interfaces/IVoyage'
 
-const { mdAndDown } = useDisplay()
+// const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 
@@ -48,12 +44,14 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 })
 
 const reloadList = async () => {
-  allVoyages.value = useGetDataVoyages()
+  const dataVoyages = await fetch('/voyages/dataVoyages.json')
+  const formattedDataVoyages = await dataVoyages.json()
+  allVoyages.value = formattedDataVoyages
 }
 
 const updateFilters = async () => {
-  const filterParticipants = (voyageListFilter.value?.participants ?? []).map((p) => p.toUpperCase())
-  const filterBiome = (voyageListFilter.value?.biome ?? []).map((b) => b.toUpperCase())
+  const filterParticipants = (voyageListFilter.value?.participants ?? []).map((p: string) => p.toUpperCase())
+  const filterBiome = (voyageListFilter.value?.biome ?? []).map((b: string) => b.toUpperCase())
   const filterCountry = (voyageListFilter.value?.country ?? '').toUpperCase()
   const filterLocation = (voyageListFilter.value?.location ?? '').toUpperCase()
   const filterStartDate = voyageListFilter.value?.startDate ?? ''
@@ -64,7 +62,7 @@ const updateFilters = async () => {
     // Participants: tableau
     if (filterParticipants.length && Array.isArray(voyage.participants)) {
       const voyageParticipants = voyage.participants.map((p) => p.toUpperCase())
-      match = match && filterParticipants.every((p) => voyageParticipants.includes(p))
+      match = match && filterParticipants.every((p: string) => voyageParticipants.includes(p))
     }
     // Pays
     if (filterCountry && voyage.country) {
@@ -76,33 +74,34 @@ const updateFilters = async () => {
       match = match && voyageLocations.includes(filterLocation)
     }
     // Dates (accepte format DD-MM-YYYY ou DD/MM/YYYY)
-    if (filterStartDate && voyage.startDate) {
+    // Vérifier le chevauchement: voyage doit finir après le début du filtre ET commencer avant la fin du filtre
+    if (filterStartDate && voyage.endDate) {
       const norm = (d: string) => d.replace(/\//g, '-')
       const [d1, m1, y1] = norm(filterStartDate).split('-')
-      const [d2, m2, y2] = norm(voyage.startDate).split('-')
-      const filterDate = new Date(`${y1}-${m1}-${d1}`)
-      const voyageDate = new Date(`${y2}-${m2}-${d2}`)
-      match = match && voyageDate >= filterDate
-    }
-    if (filterEndDate && voyage.endDate) {
-      const norm = (d: string) => d.replace(/\//g, '-')
-      const [d1, m1, y1] = norm(filterEndDate).split('-')
       const [d2, m2, y2] = norm(voyage.endDate).split('-')
       const filterDate = new Date(`${y1}-${m1}-${d1}`)
-      const voyageDate = new Date(`${y2}-${m2}-${d2}`)
-      match = match && voyageDate <= filterDate
+      const voyageEndDate = new Date(`${y2}-${m2}-${d2}`)
+      match = match && voyageEndDate >= filterDate
+    }
+    if (filterEndDate && voyage.startDate) {
+      const norm = (d: string) => d.replace(/\//g, '-')
+      const [d1, m1, y1] = norm(filterEndDate).split('-')
+      const [d2, m2, y2] = norm(voyage.startDate).split('-')
+      const filterDate = new Date(`${y1}-${m1}-${d1}`)
+      const voyageStartDate = new Date(`${y2}-${m2}-${d2}`)
+      match = match && voyageStartDate <= filterDate
     }
     // Biome
     if (filterBiome.length && Array.isArray(voyage.biomes)) {
       const voyageBiomes = voyage.biomes.map((b) => b.toUpperCase())
-      match = match && filterBiome.every((b) => voyageBiomes.includes(b))
+      match = match && filterBiome.every((b: string) => voyageBiomes.includes(b))
     }
     return match
   })
 }
 
-onMounted(() => {
-  allVoyages.value = useGetDataVoyages()
+onMounted(async () => {
+  await reloadList()
   updateFilters()
 })
 </script>

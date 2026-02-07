@@ -3,61 +3,6 @@
     <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiAccountGroup" color="blue500" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Participants"
-            class="ml-2 font-weight-semiBold text-black300"
-          />
-        </div>
-      </template>
-
-      <template #expansion-panel-text>
-        <div class="d-flex flex-row mb-2 ga-3">
-          <div class="d-flex flex-column flex-grow-1" style="gap: 8px">
-            <BaseInputCheckboxes
-              v-for="option in optionsParticipants.slice(0, Math.ceil(optionsParticipants.length / 2))"
-              :id="`filter-financing-dossier-field-${option.label}`"
-              :key="`filter-financing-dossier-field-${option.label}`"
-              v-model="tempVoyageListFilter.participants"
-              :label="option.label"
-              :value="option.value"
-              :density="DENSITY.COMPACT"
-              color="primary"
-              hide-details="auto"
-            />
-          </div>
-          <div class="d-flex flex-column flex-grow-1" style="gap: 8px">
-            <BaseInputCheckboxes
-              v-for="option in optionsParticipants.slice(Math.ceil(optionsParticipants.length / 2))"
-              :id="`filter-financing-dossier-field-${option.label}`"
-              :key="`filter-financing-dossier-field-${option.label}`"
-              v-model="tempVoyageListFilter.participants"
-              :label="option.label"
-              :value="option.value"
-              :density="DENSITY.COMPACT"
-              color="primary"
-              hide-details="auto"
-            />
-          </div>
-        </div>
-        <div v-if="tempVoyageListFilter.participants.length" class="d-flex justify-center w-100 mt-2">
-          <BaseBtnSecondary
-            :prepend-icon="mdiClose"
-            text="Supprimer ce filtre"
-            density="compact"
-            color="transparent"
-            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-            style="background: transparent; border: none; box-shadow: none; min-width: unset"
-            @click="tempVoyageListFilter.participants = []"
-          />
-        </div>
-      </template>
-    </BaseExpansionPanels>
-
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
-      <template #expansion-panel-title>
-        <div class="d-flex align-center w-100">
           <v-icon :icon="mdiMapMarkerRadius" color="blue500" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
@@ -89,7 +34,7 @@
           />
         </div>
         <div
-          v-if="tempVoyageListFilter.location.length || tempVoyageListFilter.country.length"
+          v-if="tempVoyageListFilter.location?.length || tempVoyageListFilter.country?.length"
           class="d-flex justify-center w-100 mt-2"
         >
           <BaseBtnSecondary
@@ -149,6 +94,61 @@
     <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
+          <v-icon :icon="mdiAccountGroup" color="blue500" />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Participants"
+            class="ml-2 font-weight-semiBold text-black300"
+          />
+        </div>
+      </template>
+
+      <template #expansion-panel-text>
+        <div class="d-flex flex-row mb-2 ga-3">
+          <div class="d-flex flex-column flex-grow-1" style="gap: 8px">
+            <BaseInputCheckboxes
+              v-for="option in optionsParticipants.slice(0, Math.ceil(optionsParticipants.length / 2))"
+              :id="`filter-financing-dossier-field-${option.label}`"
+              :key="`filter-financing-dossier-field-${option.label}`"
+              v-model="tempVoyageListFilter.participants"
+              :label="option.label"
+              :value="option.value"
+              :density="DENSITY.COMPACT"
+              color="primary"
+              hide-details="auto"
+            />
+          </div>
+          <div class="d-flex flex-column flex-grow-1" style="gap: 8px">
+            <BaseInputCheckboxes
+              v-for="option in optionsParticipants.slice(Math.ceil(optionsParticipants.length / 2))"
+              :id="`filter-financing-dossier-field-${option.label}`"
+              :key="`filter-financing-dossier-field-${option.label}`"
+              v-model="tempVoyageListFilter.participants"
+              :label="option.label"
+              :value="option.value"
+              :density="DENSITY.COMPACT"
+              color="primary"
+              hide-details="auto"
+            />
+          </div>
+        </div>
+        <div v-if="tempVoyageListFilter.participants.length" class="d-flex justify-center w-100 mt-2">
+          <BaseBtnSecondary
+            :prepend-icon="mdiClose"
+            text="Supprimer ce filtre"
+            density="compact"
+            color="transparent"
+            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
+            style="background: transparent; border: none; box-shadow: none; min-width: unset"
+            @click="tempVoyageListFilter.participants = []"
+          />
+        </div>
+      </template>
+    </BaseExpansionPanels>
+
+    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+      <template #expansion-panel-title>
+        <div class="d-flex align-center w-100">
           <v-icon :icon="mdiTerrain" color="blue500" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
@@ -186,7 +186,6 @@
       </template>
     </BaseExpansionPanels>
   </v-row>
-  <pre>{{ tempVoyageListFilter }}</pre>
 </template>
 
 <script setup lang="ts">
@@ -199,7 +198,7 @@ import { mdiClose, mdiTerrain, mdiCalendarClock, mdiAccountGroup, mdiMapMarkerRa
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import type { IVoyageFilter } from '../composables/useGetDataVoyages'
+import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
 
 const route = useRoute()
 
@@ -341,6 +340,22 @@ const participants = [
   {
     value: 'LEO',
     label: 'Leo'
+  },
+  {
+    value: 'NICOLAS',
+    label: 'Nicolas'
+  },
+  {
+    value: 'ANGELINE',
+    label: 'Angeline'
+  },
+  {
+    value: 'SOPHIE',
+    label: 'Sophie'
+  },
+  {
+    value: 'AUGUSTIN',
+    label: 'Augustin'
   }
 ]
 

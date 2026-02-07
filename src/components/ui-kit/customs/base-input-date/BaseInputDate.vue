@@ -41,6 +41,7 @@ import { mdiCalendar } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { type IDatePickerProps } from './components/BaseDatePicker.vue'
 import { getMaxDate, getMinDate } from './composables/useDatePicker'
+import BaseDatePicker from './components/BaseDatePicker.vue'
 
 interface IProps {
   label: string
