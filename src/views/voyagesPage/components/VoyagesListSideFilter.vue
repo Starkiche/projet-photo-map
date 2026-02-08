@@ -75,7 +75,7 @@
           <BaseInputDate
             v-model:selected-dates="selectedFinDates"
             :datepicker="datePickerProps"
-            label="Dates"
+            label="Sélectionner des dates"
             id="filter-financing-request-field-dateOfCreation"
             name="filter-financing-request-field-dateOfCreation"
             :density="DENSITY.COMFORTABLE"

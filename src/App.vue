@@ -8,6 +8,7 @@
           </Transition>
         </KeepAlive>
       </RouterView>
+      <CookieBanner />
     </component>
   </StyleProvider>
 </template>
@@ -15,6 +16,7 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 import StyleProvider from '@/providers/StyleProvider.vue'
+import CookieBanner from './components/app/CookieBanner.vue'
 
 const route = useRoute()
 </script>

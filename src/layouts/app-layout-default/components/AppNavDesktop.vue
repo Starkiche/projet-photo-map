@@ -25,9 +25,10 @@
       </template>
 
       <template v-slot:append>
-        <BaseBtnIcon :icon="mdiLinkedin" href="https://www.linkedin.com" target="_blank" class="mx-2" />
-        <BaseBtnIcon :icon="mdiYoutube" href="https://www.youtube.com/" target="_blank" class="mx-2" />
         <BaseBtnIcon :icon="mdiEmail" href="mailto:photoMap@gmail.com" class="mx-2" />
+        <v-btn href="https://mapstr.com" target="_blank" variant="text" class="mx-2">
+          <img src="@/assets/images/mapstr_logo.png" alt="mapstr" height="30px" />
+        </v-btn>
         <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
       </template>
     </v-app-bar>
@@ -38,7 +39,19 @@
 import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
 import { i18n } from '@/plugins/i18n'
 import RouteName from '@/router/RouteName'
-import { mdiAccount, mdiChevronDown, mdiHomeOutline, mdiLinkedin, mdiYoutube, mdiEmail, mdiInstagram } from '@mdi/js'
+import {
+  mdiAccount,
+  mdiChevronDown,
+  mdiHomeOutline,
+  mdiEmail,
+  mdiInstagram,
+  mdiEarth,
+  mdiPanoramaVariantOutline,
+  mdiAccountSearch,
+  mdiHamburger,
+  mdiGlassMugVariant,
+  mdiBank
+} from '@mdi/js'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import router from '@/router'
@@ -78,17 +91,20 @@ const photoItems = ref([
   {
     id: 'nav_financing_request_list',
     title: 'ABOUT ME',
-    name: RouteName.HOME
+    name: RouteName.HOME,
+    icon: mdiAccountSearch
   },
   {
     id: 'nav_envelope_request_list',
     title: 'ALL PICS',
-    name: RouteName.HOME
+    name: RouteName.ALL_PICTURES,
+    icon: mdiPanoramaVariantOutline
   },
   {
     id: 'nav_voyages',
     title: 'VOYAGES',
-    name: RouteName.VOYAGES
+    name: RouteName.VOYAGES,
+    icon: mdiEarth
   }
 ])
 
@@ -96,17 +112,20 @@ const addressItems = ref([
   {
     id: 'nav_financing_request_list',
     title: 'MANGER',
-    name: RouteName.HOME
+    name: RouteName.HOME,
+    icon: mdiHamburger
   },
   {
     id: 'nav_envelope_request_list',
     title: 'BOIRE',
-    name: RouteName.HOME
+    name: RouteName.HOME,
+    icon: mdiGlassMugVariant
   },
   {
     id: 'nav_cash_reserve_list',
     title: 'VISITER',
-    name: RouteName.HOME
+    name: RouteName.HOME,
+    icon: mdiBank
   }
 ])
 </script>

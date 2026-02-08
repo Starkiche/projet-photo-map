@@ -7,7 +7,9 @@
           <div class="photo-frame">
             <img :src="currentPhoto?.full" class="photo-img" />
           </div>
-          <PhotoInfo :photo="currentPhoto" class="photo-info" />
+          <div class="d-flex flex-column">
+            <PhotoInfo :photo="currentPhoto" class="photo-info" />
+          </div>
         </div>
         <v-btn :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" :disabled="!hasNext" />
       </div>
@@ -17,7 +19,7 @@
 
 <script lang="ts" setup>
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
-import type { IPhoto } from '@/services/photosService'
+import type { IPhoto } from '@/interfaces/Photo'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'

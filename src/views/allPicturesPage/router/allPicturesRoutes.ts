@@ -1,6 +1,6 @@
-import AppLayoutLogin from '@/layouts/app-layout-login/AppLayoutLogin.vue'
 import type { RouteRecordRaw } from 'vue-router'
 import RouteName from './routeName'
+import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
 
 export const allPicturesRoutes: RouteRecordRaw[] = [
   {
@@ -9,7 +9,7 @@ export const allPicturesRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/allPicturesPage/AllPicturesView.vue'),
     meta: {
       requiresAuth: false,
-      layout: AppLayoutLogin
+      layout: AppLayoutDefault
     }
-  },
+  }
 ]

@@ -7,7 +7,7 @@
       class="position-relative d-flex flex-column scrollable pt-0 mr-0 mt-16 overflow-y-auto"
       max-height="calc(100vh - 4rem)"
     >
-      <div id="content">
+      <div id="content" class="flex-grow-1">
         <slot></slot>
       </div>
 

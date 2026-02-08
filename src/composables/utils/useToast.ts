@@ -29,30 +29,33 @@ const useToast = () => {
   const { toast } = storeToRefs(store)
   const { setToast, hideToast } = store
 
-  const displayError = (arg?: { message: string; keepWhenPageChange?: boolean }) => {
+  const displayError = (arg?: { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }) => {
     hideToast()
     setToast({
       ...defaultToast[TOAST_TYPE.ERROR],
       ...arg,
-      keepWhenPageChange: arg?.keepWhenPageChange ?? false
+      keepWhenPageChange: arg?.keepWhenPageChange ?? false,
+      hideCloseButton: arg?.hideCloseButton ?? false
     })
   }
 
-  const displaySuccess = (arg?: { message: string; keepWhenPageChange?: boolean }) => {
+  const displaySuccess = (arg?: { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }) => {
     hideToast()
     setToast({
       ...defaultToast[TOAST_TYPE.SUCCESS],
       ...arg,
-      keepWhenPageChange: arg?.keepWhenPageChange ?? false
+      keepWhenPageChange: arg?.keepWhenPageChange ?? false,
+      hideCloseButton: arg?.hideCloseButton ?? false
     })
   }
 
-  const displayWarning = (arg?: { message: string; keepWhenPageChange?: boolean }) => {
+  const displayWarning = (arg?: { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }) => {
     hideToast()
     setToast({
       ...defaultToast[TOAST_TYPE.WARNING],
       ...arg,
-      keepWhenPageChange: arg?.keepWhenPageChange ?? false
+      keepWhenPageChange: arg?.keepWhenPageChange ?? false,
+      hideCloseButton: arg?.hideCloseButton ?? false
     })
   }
 

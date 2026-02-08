@@ -7,6 +7,9 @@ import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  server: {
+    port: 2000
+  },
   plugins: [
     vue(),
     vueDevTools(),

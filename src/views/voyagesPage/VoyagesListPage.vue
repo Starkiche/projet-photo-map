@@ -15,13 +15,19 @@
             <VoyageCard :card-infos="voyage" />
           </v-col>
         </v-row>
-        <v-row class="d-flex flex-row align-center justify-center mb-3" v-else>
+        <v-row class="d-flex flex-column align-center justify-center mb-3" v-else>
           <v-icon :icon="mdiAlertCircleOutline" color="red500" size="large" />
           <BaseTypography
             class="text-red500 font-weight-bold"
             text="Aucun voyage ne correspond aux critères de recherche"
             :variant="ITypographyVariant.h2"
           />
+          <BaseTypography
+            class="text-black700 font-weight-bold"
+            text="Si vous avez appliqué des filtres, essayez de les changer ou supprimez-les"
+            :variant="ITypographyVariant.h4"
+          />
+          <img src="@/assets/images/ileDeserte.png" id="no_result_voyage" height="400px" alt="photo-no-result" />
         </v-row>
       </v-col>
     </v-row>

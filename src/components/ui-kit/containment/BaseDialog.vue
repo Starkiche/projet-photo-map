@@ -59,6 +59,7 @@ interface IProps {
 const props = withDefaults(defineProps<IProps>(), {
   btnDialogIcon: mdiInformationVariantCircleOutline,
   isCancelButton: true,
+  transparent: false,
   color: 'light'
 })
 

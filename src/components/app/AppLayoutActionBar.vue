@@ -6,7 +6,7 @@
       <slot name="left-side"></slot>
     </div>
 
-    <div class="d-flex align-center ga-2 right-side mt-2 mt-sm-0">
+    <div class="d-flex ga-2 right-side">
       <slot name="right-side"></slot>
     </div>
   </v-sheet>

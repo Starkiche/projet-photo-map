@@ -15,7 +15,11 @@
         <LocamInfoContainer divider label="Taille en MO:" :value="String(props.photo?.size)" />
         <LocamInfoContainer divider label="Longueur en pixel:" :value="String(props.photo?.longueurPX)" />
         <LocamInfoContainer divider label="Largeur en pixel:" :value="String(props.photo?.largeurPX)" />
-        <LocamInfoContainer label="Ratio:" :value="getClosestRatio(props.photo)" />
+        <LocamInfoContainer divider label="Ratio:" :value="getClosestRatio(props.photo)" />
+        <LocamInfoContainer label="Prise de la photo depuis:" />
+        <div class="mt-2 border rounded-lg" v-if="photo?.latitude && photo.longitude">
+          <PhotoMap :is-single-picture="true" :photo="photo" />
+        </div>
       </template>
     </BaseExpansionPanels>
   </div>
@@ -26,7 +30,8 @@ import LocamInfoContainer from '@/components/app/brand/LocamInfoContainer.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import type { IPhoto } from '@/services/photosService'
+import type { IPhoto } from '@/interfaces/Photo'
+import PhotoMap from '@/components/app/PhotoMap.vue'
 
 interface IProps {
   isLoading?: boolean

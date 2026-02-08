@@ -5,6 +5,24 @@
         <VoyageCard :card-infos="selectedVoyage" />
       </div>
       <BaseDivider vertical class="mx-4 my-2" />
+
+      <div class="d-flex j flex-column align-center mt-5">
+        <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
+        <BaseTypography
+          class="font-weight-semiBold text-black800 mt-2"
+          :text="selectedVoyage?.resume"
+          :variant="ITypographyVariant.body2"
+        />
+      </div>
+    </template>
+
+    <template #right-side>
+      <BaseDivider vertical class="mx-4 my-2" />
+
+      <div v-if="props.folder" class="d-flex flex-column align-start mt-5">
+        <PhotoMap :folder="props.folder" :is-single-picture="false" />
+      </div>
+      <BaseDivider v-if="props.folder" vertical class="mx-4 my-2" />
       <div class="d-flex flex-column">
         <BaseTypography
           class="font-weight-semiBold justify-center text-black800 mt-5"
@@ -25,25 +43,13 @@
           alt="photo-map"
         />
       </div>
-      <BaseDivider vertical class="mx-4 my-2" />
-      <div class="d-flex flex-column align-start mt-5">
-        <BaseTypography
-          class="font-weight-semiBold text-black800"
-          text="Résumé :"
-          :variant="ITypographyVariant.body1"
-        />
-        <BaseTypography
-          class="font-weight-semiBold text-black800 mt-2"
-          :text="selectedVoyage?.resume"
-          :variant="ITypographyVariant.body2"
-        />
-      </div>
     </template>
   </AppLayoutActionBar>
 </template>
 
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
+import PhotoMap from '@/components/app/PhotoMap.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'

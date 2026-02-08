@@ -3,6 +3,7 @@ import { useGlobalStore } from '@/stores/globalStore'
 import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
+import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
@@ -34,6 +35,7 @@ const routes: RouteRecordRaw[] = [
   ...catchRoutes,
   ...voyagesListRoutes,
   ...voyagePageRoutes,
+  ...allPicturesRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

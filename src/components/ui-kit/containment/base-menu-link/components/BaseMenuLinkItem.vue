@@ -2,6 +2,7 @@
   <v-list-item
     class="cursor-pointer"
     @click="handleClick(item)"
+    :active="isSamePage"
     :disabled="isSamePage"
     :id="item.id"
     :prepend-icon="item.icon"
