@@ -16,9 +16,18 @@ export async function loadSpecificFolderPhotos(folder: string): Promise<IPhoto[]
 }
 
 export async function loadPhotosFromAllFolders(): Promise<IPhoto[]> {
+  const folders = [
+    '2025-08-levant',
+    '2025-09-turin',
+    '2025-11-besancon',
+    '2025-11-marseille',
+    '2025-12-marrakech',
+    '2025-12-turin'
+  ]
+
   try {
-    const [marseille, turin] = await Promise.all([loadMarseillePhotos(), loadTurinPhotos()])
-    return [...marseille, ...turin]
+    const photosArrays = await Promise.all(folders.map((folder) => loadSpecificFolderPhotos(folder)))
+    return photosArrays.flat()
   } catch (error) {
     console.error('Erreur lors du chargement des photos:', error)
     return []

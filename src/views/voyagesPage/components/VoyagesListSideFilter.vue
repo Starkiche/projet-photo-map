@@ -1,13 +1,58 @@
 <template>
-  <v-row class="d-flex flex-column ma-4 justify-center">
-    <div class="d-flex align-center w-100 justify-center mt-5">
+  <v-row class="d-flex flex-column ma-4 justify-center ga-1">
+    <div class="d-flex flex-column align-center mt-5">
       <BaseTypography
         :variant="ITypographyVariant.body1"
-        text="Filtrer les voyages "
-        class="ml-2 font-weight-semiBold text-black300"
+        text="Filtrer les voyages / évènements"
+        class="my-1 ml-1 font-weight-semiBold text-black300"
       />
-      <v-icon :icon="mdiArrowDownThin" color="blue500" />
+      <v-icon :icon="mdiArrowDownThin" color="blue500" class="mr-3" />
     </div>
+
+    <div v-if="isAnyFilterActive" class="d-flex justify-center w-100">
+      <BaseBtnSecondary text="Réinitialiser tous les filtres" @click="resetAllFilters()" />
+    </div>
+
+    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+      <template #expansion-panel-title>
+        <div class="d-flex align-center w-100">
+          <v-icon :icon="mdiTag" color="blue500" />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Type"
+            class="ml-2 font-weight-semiBold text-black300"
+          />
+        </div>
+      </template>
+
+      <template #expansion-panel-text>
+        <div class="d-flex flex-row justify-space-between">
+          <BaseInputCheckboxes
+            v-for="option in optionsType"
+            :id="`filter-type-field-${option.label}`"
+            :key="`filter-type-field-${option.label}`"
+            v-model="tempVoyageListFilter.type"
+            :label="option.label"
+            :value="option.value"
+            :density="DENSITY.COMPACT"
+            color="primary"
+            hide-details="auto"
+          />
+        </div>
+        <div v-if="tempVoyageListFilter.type.length" class="d-flex flex-column justify-center w-100 mt-2">
+          <BaseDivider class="mb-2" />
+          <BaseBtnSecondary
+            :prepend-icon="mdiClose"
+            text="Supprimer ce filtre"
+            density="compact"
+            color="transparent"
+            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
+            style="background: transparent; border: none; box-shadow: none; min-width: unset"
+            @click="clearTypeFilter()"
+          />
+        </div>
+      </template>
+    </BaseExpansionPanels>
 
     <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
       <template #expansion-panel-title>
@@ -113,35 +158,38 @@
       </template>
 
       <template #expansion-panel-text>
-        <div class="d-flex flex-row mb-2 ga-3">
-          <div class="d-flex flex-column flex-grow-1" style="gap: 8px">
-            <BaseInputCheckboxes
-              v-for="option in optionsParticipants.slice(0, Math.ceil(optionsParticipants.length / 2))"
-              :id="`filter-financing-dossier-field-${option.label}`"
-              :key="`filter-financing-dossier-field-${option.label}`"
-              v-model="tempVoyageListFilter.participants"
-              :label="option.label"
-              :value="option.value"
-              :density="DENSITY.COMPACT"
-              color="primary"
-              hide-details="auto"
-            />
-          </div>
-          <div class="d-flex flex-column flex-grow-1" style="gap: 8px">
-            <BaseInputCheckboxes
-              v-for="option in optionsParticipants.slice(Math.ceil(optionsParticipants.length / 2))"
-              :id="`filter-financing-dossier-field-${option.label}`"
-              :key="`filter-financing-dossier-field-${option.label}`"
-              v-model="tempVoyageListFilter.participants"
-              :label="option.label"
-              :value="option.value"
-              :density="DENSITY.COMPACT"
-              color="primary"
-              hide-details="auto"
-            />
+        <div class="d-flex flex-column mb-2 ga-3">
+          <v-autocomplete
+            v-model="tempVoyageListFilter.participants"
+            :items="filteredParticipantsOptions"
+            item-title="label"
+            item-value="value"
+            label="Sélectionner des participants"
+            multiple
+            :density="DENSITY.COMFORTABLE"
+            hide-details="auto"
+            no-data-text="Aucune donnée disponible"
+            :menu-props="{ location: 'top', offset: 10 }"
+          >
+            <template #selection="{ index }">
+              <span v-if="index === 0 && tempVoyageListFilter.participants.length" class="text-body-2">
+                {{ getDisplayedParticipants() }}
+              </span>
+            </template>
+          </v-autocomplete>
+          <div v-if="tempVoyageListFilter.participants.length" class="d-flex flex-wrap ga-2">
+            <v-chip
+              v-for="participant in tempVoyageListFilter.participants"
+              :key="participant"
+              closable
+              @click:close="removeParticipant(participant)"
+            >
+              {{ getParticipantLabel(participant) }}
+            </v-chip>
           </div>
         </div>
-        <div v-if="tempVoyageListFilter.participants.length" class="d-flex justify-center w-100 mt-2">
+        <div v-if="tempVoyageListFilter.participants.length" class="d-flex flex-column justify-center w-100 mt-2">
+          <BaseDivider class="mb-2" />
           <BaseBtnSecondary
             :prepend-icon="mdiClose"
             text="Supprimer ce filtre"
@@ -181,7 +229,8 @@
             hide-details="auto"
           />
         </div>
-        <div v-if="tempVoyageListFilter.biome.length" class="d-flex justify-center w-100 mt-2">
+        <div v-if="tempVoyageListFilter.biome.length" class="d-flex flex-column justify-center w-100 mt-2">
+          <BaseDivider class="mb-2" />
           <BaseBtnSecondary
             :prepend-icon="mdiClose"
             text="Supprimer ce filtre"
@@ -203,11 +252,33 @@ import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
 import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
-import { mdiClose, mdiTerrain, mdiArrowDownThin, mdiCalendarClock, mdiAccountGroup, mdiMapMarkerRadius } from '@mdi/js'
+import {
+  mdiClose,
+  mdiTerrain,
+  mdiArrowDownThin,
+  mdiCalendarClock,
+  mdiAccountGroup,
+  mdiMapMarkerRadius,
+  mdiTag
+} from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
+
+interface VoyageData {
+  id: number
+  type: string
+  title: string
+  folder: string
+  picture: string
+  resume: string
+  country: string
+  locations: string[]
+  startDate: string
+  endDate: string
+  participants: string[]
+}
 
 const route = useRoute()
 
@@ -217,6 +288,7 @@ const { setVoyageListFilter } = useFilterVoyagesStore()
 const emit = defineEmits(['update-filters'])
 
 const defaultVoyageListFilter: IVoyageFilter = {
+  type: [],
   country: '',
   location: '',
   startDate: '',
@@ -229,147 +301,89 @@ const tempVoyageListFilter = ref<IVoyageFilter>({ ...defaultVoyageListFilter })
 
 const selectedFinDates = ref<Date[]>([])
 
+const formattedDataVoyages = ref<VoyageData[]>([])
+
 const datePickerProps: IDatePickerProps = {
   multiple: 'range',
   max: new Date()
 }
 
-const optionsPays = [
-  {
-    label: 'France',
-    value: 'FRANCE'
-  },
-  {
-    label: 'Maroc',
-    value: 'MAROC'
-  },
-  {
-    label: 'Italie',
-    value: 'ITALIE'
-  },
-  {
-    label: 'Portugal',
-    value: 'PORTUGAL'
-  },
-  {
-    label: 'Grèce',
-    value: 'GRECE'
-  }
-]
+// Fonction pour construire les options à partir de dataVoyages.json
+const buildCountryOptions = () => {
+  const countries = new Set<string>()
+  formattedDataVoyages.value.forEach((voyage: VoyageData) => {
+    countries.add(voyage.country)
+  })
+  return Array.from(countries)
+    .map((country) => ({
+      label: country,
+      value: country.toUpperCase()
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+}
+
+const buildLocationOptions = () => {
+  const locations: { label: string; value: string; country: string }[] = []
+  const seen = new Set<string>()
+
+  formattedDataVoyages.value.forEach((voyage: VoyageData) => {
+    voyage.locations.forEach((location) => {
+      if (!seen.has(location)) {
+        seen.add(location)
+        locations.push({
+          label: location,
+          value: location.toUpperCase(),
+          country: voyage.country.toUpperCase()
+        })
+      }
+    })
+  })
+
+  return locations.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+}
+
+const buildParticipantOptions = () => {
+  const participants = new Set<string>()
+  formattedDataVoyages.value.forEach((voyage: VoyageData) => {
+    voyage.participants.forEach((participant) => {
+      participants.add(participant)
+    })
+  })
+  return Array.from(participants)
+    .map((participant) => ({
+      label: participant,
+      value: participant.toUpperCase()
+    }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+}
+
+const optionsPays = computed(() => buildCountryOptions())
+
+const locations = computed(() => buildLocationOptions())
 
 const optionsLocation = computed(() => {
   const filtered = tempVoyageListFilter.value.country
-    ? locations.filter((location) => location.country === tempVoyageListFilter.value.country)
-    : locations
-  return filtered.slice().sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+    ? locations.value.filter((location) => location.country === tempVoyageListFilter.value.country.toUpperCase())
+    : locations.value
+  return filtered.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 })
 
-const locations = [
+const optionsParticipants = computed(() => buildParticipantOptions())
+
+const filteredParticipantsOptions = computed(() => {
+  return optionsParticipants.value.filter((option) => !tempVoyageListFilter.value.participants.includes(option.value))
+})
+
+const optionsType = [
   {
-    label: 'Marrakech',
-    value: 'MARRAKECH',
-    country: 'MAROC'
+    label: 'Voyage',
+    value: 'VOYAGE'
   },
   {
-    label: 'Turin',
-    value: 'TURIN',
-    country: 'ITALIE'
-  },
-  {
-    label: 'Syracuse',
-    value: 'SYRACUSE',
-    country: 'ITALIE'
-  },
-  {
-    label: 'Taormine',
-    value: 'TAORMINE',
-    country: 'ITALIE'
-  },
-  {
-    label: 'Palerme',
-    value: 'PALERME',
-    country: 'ITALIE'
-  },
-  {
-    label: 'Sicile',
-    value: 'SICILE',
-    country: 'ITALIE'
-  },
-  {
-    label: 'Lyon',
-    value: 'LYON',
-    country: 'FRANCE'
-  },
-  {
-    label: 'Merzouga',
-    value: 'MERZOUGA',
-    country: 'MAROC'
-  },
-  {
-    label: 'Madère',
-    value: 'MADERE',
-    country: 'PORTUGAL'
-  },
-  {
-    label: 'Paris',
-    value: 'PARIS',
-    country: 'FRANCE'
-  },
-  {
-    label: 'Marseille',
-    value: 'MARSEILLE',
-    country: 'FRANCE'
+    label: 'Évènement',
+    value: 'EVENEMENT'
   }
 ]
-
-const participants = [
-  {
-    value: 'MARTIN',
-    label: 'Martin'
-  },
-  {
-    value: 'LOUISE',
-    label: 'Louise'
-  },
-  {
-    value: 'ANTONIN',
-    label: 'Antonin'
-  },
-  {
-    value: 'CLEMENTINE',
-    label: 'Clémentine'
-  },
-  {
-    value: 'LAURENT',
-    label: 'Laurent'
-  },
-  {
-    value: 'NATHALIE',
-    label: 'Nathalie'
-  },
-  {
-    value: 'LEO',
-    label: 'Leo'
-  },
-  {
-    value: 'NICOLAS',
-    label: 'Nicolas'
-  },
-  {
-    value: 'ANGELINE',
-    label: 'Angeline'
-  },
-  {
-    value: 'SOPHIE',
-    label: 'Sophie'
-  },
-  {
-    value: 'AUGUSTIN',
-    label: 'Augustin'
-  }
-]
-
-const optionsParticipants = participants.slice().sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 
 const optionsBiome = [
   {
@@ -395,6 +409,48 @@ const clearLocationFilter = () => {
   tempVoyageListFilter.value.location = ''
 }
 
+const clearTypeFilter = () => {
+  tempVoyageListFilter.value.type = []
+}
+
+const removeParticipant = (participant: string) => {
+  tempVoyageListFilter.value.participants = tempVoyageListFilter.value.participants.filter((p) => p !== participant)
+}
+
+const getParticipantLabel = (value: string): string => {
+  const option = optionsParticipants.value.find((opt) => opt.value === value)
+  return option?.label ?? value
+}
+
+const getDisplayedParticipants = (): string => {
+  if (tempVoyageListFilter.value.participants.length === 0) {
+    return ''
+  }
+  const firstTwo = tempVoyageListFilter.value.participants.slice(0, 2).map(getParticipantLabel)
+  const result = firstTwo.join(', ')
+  if (tempVoyageListFilter.value.participants.length > 2) {
+    return result + ' ...'
+  }
+  return result
+}
+
+const isAnyFilterActive = computed(() => {
+  return (
+    tempVoyageListFilter.value.type.length > 0 ||
+    tempVoyageListFilter.value.country.length > 0 ||
+    tempVoyageListFilter.value.location.length > 0 ||
+    tempVoyageListFilter.value.startDate.length > 0 ||
+    tempVoyageListFilter.value.endDate.length > 0 ||
+    tempVoyageListFilter.value.participants.length > 0 ||
+    tempVoyageListFilter.value.biome.length > 0
+  )
+})
+
+const resetAllFilters = () => {
+  tempVoyageListFilter.value = { ...defaultVoyageListFilter }
+  selectedFinDates.value = []
+}
+
 const clearDatesFilter = () => {
   tempVoyageListFilter.value.startDate = ''
   tempVoyageListFilter.value.endDate = ''
@@ -410,6 +466,9 @@ const prepareFilterDates = () => {
 }
 
 onMounted(async () => {
+  const dataVoyagesResponse = await fetch('/voyages/dataVoyages.json')
+  formattedDataVoyages.value = await dataVoyagesResponse.json()
+
   tempVoyageListFilter.value = { ...(voyageListFilter.value ?? defaultVoyageListFilter) }
 
   const getParsedDateRange = (startKey: string, endKey: string): Date[] =>
@@ -440,6 +499,7 @@ watch(
   () => [
     tempVoyageListFilter.value.country,
     tempVoyageListFilter.value.location,
+    tempVoyageListFilter.value.type,
     tempVoyageListFilter.value.participants,
     tempVoyageListFilter.value.startDate,
     tempVoyageListFilter.value.endDate

@@ -42,10 +42,11 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { loadMarseillePhotos, loadTurinPhotos, type IPhoto } from '@/services/photosService'
+import { loadPhotosFromAllFolders } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
 import { computed, onMounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
+import type { IPhoto } from '@/interfaces/Photo'
 
 const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
@@ -75,15 +76,11 @@ const assignIncrementalIds = (photos: IPhoto[]): IPhoto[] => {
 }
 
 onMounted(async () => {
-  const photosMarseille = await loadMarseillePhotos()
-  const photosTurin = await loadTurinPhotos()
-
-  const mergedPhotos = [
-    ...photosMarseille.filter((photo) => photo.isDisplayedOnHomePage),
-    ...photosTurin.filter((photo) => photo.isDisplayedOnHomePage)
-  ]
-
-  photos.value = assignIncrementalIds(mergedPhotos)
+  const allPhotos = await loadPhotosFromAllFolders()
+  const homepagePhotos = allPhotos.filter((photo) => {
+    return photo.isDisplayedOnHomePage
+  })
+  photos.value = assignIncrementalIds(homepagePhotos)
 })
 </script>
 

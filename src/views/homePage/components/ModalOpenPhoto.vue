@@ -5,7 +5,8 @@
         <v-btn :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" :disabled="!hasPrevious" />
         <div class="photo-content">
           <div class="photo-frame">
-            <img :src="currentPhoto?.full" class="photo-img" />
+            <img v-if="currentPhoto?.type === 'image'" :src="currentPhoto?.full" class="photo-img" />
+            <video v-else-if="currentPhoto?.type === 'video'" :src="currentPhoto?.full" class="photo-img" controls />
           </div>
           <div class="d-flex flex-column">
             <PhotoInfo :photo="currentPhoto" class="photo-info" />

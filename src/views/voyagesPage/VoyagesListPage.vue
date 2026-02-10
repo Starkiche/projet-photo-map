@@ -1,5 +1,5 @@
 <template>
-  <v-container fluid class="pa-0 ma-0">
+  <v-container fluid class="pa-0 mb-5">
     <v-row>
       <v-col cols="2">
         <VoyagesListSideFilter @update-filters="updateFilters()" />
@@ -65,6 +65,7 @@ const reloadList = async () => {
 }
 
 const updateFilters = async () => {
+  const filterType = (voyageListFilter.value?.type ?? []).map((t: string) => t.toLowerCase())
   const filterParticipants = (voyageListFilter.value?.participants ?? []).map((p: string) => p.toUpperCase())
   const filterBiome = (voyageListFilter.value?.biome ?? []).map((b: string) => b.toUpperCase())
   const filterCountry = (voyageListFilter.value?.country ?? '').toUpperCase()
@@ -74,6 +75,10 @@ const updateFilters = async () => {
 
   displayedVoyages.value = allVoyages.value.filter((voyage: IVoyage) => {
     let match = true
+    // Type
+    if (filterType.length) {
+      match = match && filterType.includes(voyage.type.toLowerCase())
+    }
     // Participants: tableau
     if (filterParticipants.length && Array.isArray(voyage.participants)) {
       const voyageParticipants = voyage.participants.map((p) => p.toUpperCase())

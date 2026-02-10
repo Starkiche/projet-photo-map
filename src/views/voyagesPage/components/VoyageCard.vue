@@ -38,7 +38,11 @@
 
       <v-card-text>
         <div class="d-flex flex-row mb-5">
-          <BaseTypography class="text-black300 mr-2" text="Lieux: " :variant="ITypographyVariant.body1" />
+          <BaseTypography
+            class="text-black300 mr-2"
+            :text="props.cardInfos.locations.length === 1 ? 'Lieu: ' : 'Lieux: '"
+            :variant="ITypographyVariant.body1"
+          />
           <BaseTypography
             class="text-black800 font-weight-bold"
             :text="arrayToString(props.cardInfos.locations)"
@@ -46,13 +50,20 @@
           />
         </div>
 
-        <div class="d-flex flex-row">
+        <div class="d-flex flex-row align-start ga-2">
           <BaseTypography class="text-black300 mr-2" text="Avec: " :variant="ITypographyVariant.body1" />
           <BaseTypography
             class="text-black800 font-weight-bold"
-            :text="arrayToString(props.cardInfos.participants)"
+            :text="displayedParticipants"
             :variant="ITypographyVariant.body1"
           />
+          <v-icon
+            v-if="hasMoreParticipants"
+            :icon="mdiPlus"
+            @click="showAllParticipants = true"
+            class="pa-0 ma-0 ml-1"
+          />
+          <v-icon v-if="showMinusButton" :icon="mdiMinus" @click="showAllParticipants = false" class="pa-0 ma-0 ml-1" />
         </div>
       </v-card-text>
 
@@ -95,7 +106,7 @@
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { computed, ref } from 'vue'
-import { mdiChevronUp, mdiChevronDown, mdiKeyboardReturn } from '@mdi/js'
+import { mdiChevronUp, mdiChevronDown, mdiKeyboardReturn, mdiPlus, mdiMinus } from '@mdi/js'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -109,6 +120,7 @@ interface IProps {
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
     id: 0,
+    type: 'voyage',
     folder: 'Dossier',
     title: 'Titre',
     picture: 'Photo',
@@ -128,9 +140,28 @@ const route = useRoute()
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
 
 const show = ref<boolean>(false)
+const showAllParticipants = ref<boolean>(false)
+
+const displayedParticipants = computed(() => {
+  const participants = props.cardInfos.participants || []
+  if (isVoyageConsultPage.value || showAllParticipants.value || participants.length <= 4) {
+    return arrayToString(participants)
+  }
+  return arrayToString(participants.slice(0, 4)) + ' ...'
+})
+
+const hasMoreParticipants = computed(() => {
+  return !isVoyageConsultPage.value && !showAllParticipants.value && (props.cardInfos.participants?.length || 0) > 4
+})
+
+const showMinusButton = computed(() => {
+  return !isVoyageConsultPage.value && showAllParticipants.value && (props.cardInfos.participants?.length || 0) > 4
+})
 
 const getDatesRange = () => {
-  return formatPhotoDate(props.cardInfos.startDate) + ' au ' + formatPhotoDate(props.cardInfos.endDate)
+  const startDate = formatPhotoDate(props.cardInfos.startDate)
+  const endDate = formatPhotoDate(props.cardInfos.endDate)
+  return startDate === endDate ? startDate : startDate + ' au ' + endDate
 }
 
 const arrayToString = (array: string[]): string => {

@@ -66,13 +66,19 @@ onMounted(async () => {
 
     photos.value = photosData
 
+    // Filtrer les photos avec des coordonnées valides (exclure 0/0 et coordonnées manquantes)
+    const validPhotos = photos.value.filter((p) => (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude)
+
     // Calculer le centre de la carte (moyenne des coordonnées)
-    const avgLat = photos.value.reduce((sum, p) => sum + p.latitude, 0) / photos.value.length
-    const avgLng = photos.value.reduce((sum, p) => sum + p.longitude, 0) / photos.value.length
+    const avgLat = validPhotos.reduce((sum, p) => sum + p.latitude, 0) / validPhotos.length
+    const avgLng = validPhotos.reduce((sum, p) => sum + p.longitude, 0) / validPhotos.length
+
+    // Déterminer le zoom initial: 6 si plusieurs lieux, 12 sinon
+    const initialZoom = validPhotos.length > 1 ? 6 : 12
 
     // Créer la carte
-    map.value = L.map(mapContainerId).setView([avgLat, avgLng], 12)
-    initialView.value = { lat: avgLat, lng: avgLng, zoom: 12 }
+    map.value = L.map(mapContainerId).setView([avgLat, avgLng], initialZoom)
+    initialView.value = { lat: avgLat, lng: avgLng, zoom: initialZoom }
   }
 
   // Fond OpenStreetMap
@@ -82,8 +88,13 @@ onMounted(async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }).addTo(map.value as any)
 
-  // Ajouter un marqueur pour chaque photo
+  // Ajouter un marqueur pour chaque photo avec des coordonnées valides
   photos.value.forEach((photo) => {
+    // Ignorer les photos sans coordonnées valides
+    if (!photo.latitude || !photo.longitude || (photo.latitude === 0 && photo.longitude === 0)) {
+      return
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const marker = L.marker([photo.latitude, photo.longitude]).addTo(map.value as any)
 

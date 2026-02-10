@@ -8,17 +8,36 @@
       </template>
 
       <template #expansion-panel-text>
-        <LocamInfoContainer divider label="Nom:" :value="props.photo?.title" />
-        <LocamInfoContainer v-if="props.photo?.date" divider label="Date:" :value="formatPhotoDate(props.photo.date)" />
-        <LocamInfoContainer v-if="props.photo?.time" divider label="Heure" :value="props.photo?.time" />
-        <LocamInfoContainer divider label="Modèle d'appareil photo:" :value="props.photo?.cameraModel" />
-        <LocamInfoContainer divider label="Taille en MO:" :value="String(props.photo?.size)" />
-        <LocamInfoContainer divider label="Longueur en pixel:" :value="String(props.photo?.longueurPX)" />
-        <LocamInfoContainer divider label="Largeur en pixel:" :value="String(props.photo?.largeurPX)" />
-        <LocamInfoContainer divider label="Ratio:" :value="getClosestRatio(props.photo)" />
-        <LocamInfoContainer label="Prise de la photo depuis:" />
-        <div class="mt-2 border rounded-lg" v-if="photo?.latitude && photo.longitude">
-          <PhotoMap :is-single-picture="true" :photo="photo" />
+        <LocamInfoContainer divider label="Nom:" :value="photo?.title" />
+        <LocamInfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
+        <LocamInfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
+        <LocamInfoContainer
+          v-if="photo?.cameraModel"
+          divider
+          label="Modèle d'appareil photo:"
+          :value="photo?.cameraModel"
+        />
+        <LocamInfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
+        <LocamInfoContainer
+          v-if="photo?.longueurPX"
+          divider
+          label="Longueur en pixel:"
+          :value="String(photo?.longueurPX)"
+        />
+        <LocamInfoContainer
+          v-if="photo?.largeurPX"
+          divider
+          label="Largeur en pixel:"
+          :value="String(photo?.largeurPX)"
+        />
+        <LocamInfoContainer
+          :divider="!!photo?.latitude && !!photo?.longitude"
+          label="Ratio:"
+          :value="getClosestRatio(photo)"
+        />
+        <LocamInfoContainer v-if="photo?.latitude && photo?.longitude" label="Prise de la photo depuis:" />
+        <div class="mt-2 border rounded-lg" v-if="photo?.latitude && photo?.longitude">
+          <PhotoMap :key="`map-${photo?.id}`" :is-single-picture="true" :photo="photo" />
         </div>
       </template>
     </BaseExpansionPanels>
@@ -32,12 +51,14 @@ import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/Photo'
 import PhotoMap from '@/components/app/PhotoMap.vue'
+import { computed } from 'vue'
 
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
 }
 const props = defineProps<IProps>()
+const photo = computed(() => props.photo)
 
 const COMMON_RATIOS = [
   { label: '1/1', value: 1 },

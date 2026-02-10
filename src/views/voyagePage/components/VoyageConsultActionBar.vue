@@ -4,7 +4,7 @@
       <div class="mx-5">
         <VoyageCard :card-infos="selectedVoyage" />
       </div>
-      <BaseDivider vertical class="mx-4 my-2" />
+      <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
       <div class="d-flex j flex-column align-center mt-5">
         <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
@@ -17,12 +17,12 @@
     </template>
 
     <template #right-side>
-      <BaseDivider vertical class="mx-4 my-2" />
+      <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
-      <div v-if="props.folder" class="d-flex flex-column align-start mt-5">
+      <div v-if="props.folder" class="d-flex flex-column align-center justify-center">
         <PhotoMap :folder="props.folder" :is-single-picture="false" />
       </div>
-      <BaseDivider v-if="props.folder" vertical class="mx-4 my-2" />
+      <BaseDivider v-if="props.folder" vertical class="mx-4" style="align-self: stretch" />
       <div class="d-flex flex-column">
         <BaseTypography
           class="font-weight-semiBold justify-center text-black800 mt-5"
@@ -72,7 +72,7 @@ const mapImagePath = computed(() => {
   if (!selectedVoyage.value) {
     return ''
   }
-  const cityName = selectedVoyage.value.folder.split('-').pop()
+  const cityName = selectedVoyage.value.locations[0]?.toLowerCase()
   return `/map/${cityName}.png`
 })
 

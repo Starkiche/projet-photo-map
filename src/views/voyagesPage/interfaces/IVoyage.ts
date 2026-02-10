@@ -1,6 +1,7 @@
 export interface IVoyage {
   id: number
-  folder: string,
+  type: 'voyage' | 'evenement'
+  folder: string
   title: string
   picture: string
   resume: string

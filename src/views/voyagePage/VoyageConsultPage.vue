@@ -1,6 +1,6 @@
 <template>
   <div class="px-5 d-flex flex-column" style="min-height: calc(100vh - 64px)">
-    <v-container fluid class="pa-0 ma-0">
+    <v-container fluid class="pa-0 mb-5">
       <div v-if="errorMessage" class="d-flex flex-column align-center justify-center my-12">
         <div class="d-flex flex-row align-center justify-center mb-3">
           <v-icon :icon="mdiAlertCircleOutline" color="red500" size="large" />
@@ -23,25 +23,34 @@
           </v-col>
         </v-row>
 
-        <v-row>
-          <v-col v-for="column in allColumns" :key="column.id" class="my-5" cols="4" sm="6" md="4">
-            <v-card v-for="photo in column.col" :key="photo.id" color="transparent">
-              <v-img
-                @click="openPhoto(photo)"
-                :max-width="isPictureVertical(photo) ? 250 : 350"
-                class="mx-auto my-5 cursor-pointer"
-                :src="photo.thumb"
-                :alt="photo.title"
-                cover
-                lazy-src="https://picsum.photos/id/11/100/60"
-              >
-                <template v-slot:placeholder>
-                  <div class="d-flex align-center justify-center fill-height">
-                    <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-                  </div>
-                </template>
-              </v-img>
-            </v-card>
+        <div class="masonry-container">
+          <v-card v-for="photo in displayedPhotos" :key="photo.id" color="transparent" class="masonry-item">
+            <v-img
+              @click="openPhoto(photo)"
+              :max-width="isPictureVertical(photo) ? 250 : 350"
+              class="mx-auto cursor-pointer"
+              :src="photo.thumb"
+              :alt="photo.title"
+              cover
+              lazy-src="https://picsum.photos/id/11/100/60"
+            >
+              <template v-slot:placeholder>
+                <div class="d-flex align-center justify-center fill-height">
+                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
+                </div>
+              </template>
+            </v-img>
+          </v-card>
+        </div>
+
+        <v-row v-if="hasMorePhotos" class="my-10">
+          <v-col class="d-flex justify-center">
+            <BaseBtnPrimary
+              text="Charger plus d'images"
+              :append-icon="mdiPlus"
+              class="align-self-center"
+              @click="loadMorePhotos()"
+            />
           </v-col>
         </v-row>
       </div>
@@ -58,7 +67,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { loadSpecificFolderPhotos } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
-import { mdiAlertCircleOutline, mdiKeyboardReturn } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiPlus } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ModalOpenPhoto from '../homePage/components/ModalOpenPhoto.vue'
@@ -67,16 +76,19 @@ import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 const route = useRoute()
 
 const photos = ref<IPhoto[]>([])
+const displayedPhotosCount = ref<number>(24)
 const modalStore = useModalStore()
 const errorMessage = ref<string>('')
 
 const folder = computed(() => String(route.params.folder ?? ''))
 
-const allColumns = computed(() => [
-  { id: 1, col: photos.value.filter((_, i) => i % 3 === 0) },
-  { id: 2, col: photos.value.filter((_, i) => i % 3 === 1) },
-  { id: 3, col: photos.value.filter((_, i) => i % 3 === 2) }
-])
+const displayedPhotos = computed(() => photos.value.slice(0, displayedPhotosCount.value))
+
+const hasMorePhotos = computed(() => photos.value.length > displayedPhotosCount.value)
+
+const loadMorePhotos = () => {
+  displayedPhotosCount.value += 24
+}
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)
@@ -120,5 +132,28 @@ onMounted(async () => {
   text-align: center;
   justify-content: center;
   padding: 0.5rem 0;
+}
+
+.masonry-container {
+  column-count: 3;
+  column-gap: 20px;
+  padding: 0 20px;
+}
+
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1200px) {
+  .masonry-container {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .masonry-container {
+    column-count: 1;
+  }
 }
 </style>
