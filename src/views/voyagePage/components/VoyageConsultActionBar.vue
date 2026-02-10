@@ -1,9 +1,7 @@
 <template>
   <AppLayoutActionBar :class="mdAndDown ? ' position-absolute top-0 left-0 rounded-t-0' : ''">
     <template #left-side>
-      <div class="mx-5">
-        <VoyageCard :card-infos="selectedVoyage" />
-      </div>
+      <VoyageCard :card-infos="selectedVoyage" />
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
       <div class="d-flex j flex-column align-center mt-5">
@@ -73,6 +71,7 @@ const mapImagePath = computed(() => {
     return ''
   }
   const cityName = selectedVoyage.value.locations[0]?.toLowerCase()
+  console.log('🚀 ~ cityName:', cityName)
   return `/map/${cityName}.png`
 })
 

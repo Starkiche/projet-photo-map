@@ -5,13 +5,15 @@
       <v-col>
         <BaseTypography
           :variant="ITypographyVariant.h2"
-          class="font-weight-semiBold text-white"
+          class="font-weight-semiBold"
           text="Photo Map 2026"
+          text-color="dark800"
         />
         <BaseTypography
           :variant="ITypographyVariant.h4"
           :text="$t('AppLayoutDefault.footer.copyright', { date: new Date().getFullYear() })"
-          class="font-weight-semiBold text-white"
+          class="font-weight-semiBold"
+          text-color="dark800"
         />
       </v-col>
       <v-col>
@@ -27,13 +29,13 @@
         <BaseBtnLink
           variant="text"
           :prepend-icon="mdiFileChartCheckOutline"
-          color="white"
+          color="dark800"
           text="Conditions générales d'utilisation"
         />
         <BaseBtnLink
           variant="text"
           :prepend-icon="mdiCookieOutline"
-          color="white"
+          color="dark800"
           @click="authStore.reset()"
           text="Gestion des cookies"
         />
@@ -53,6 +55,6 @@ const authStore = useAuthStore()
 
 <style scoped>
 #footer {
-  background-color: rgb(37, 37, 37);
+  background-color: rgb(var(--v-theme-black100));
 }
 </style>

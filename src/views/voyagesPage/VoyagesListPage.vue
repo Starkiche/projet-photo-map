@@ -7,7 +7,7 @@
       <v-col>
         <v-row>
           <v-col class="pa-3">
-            <VoyagesActionBar @reload-list="reloadList" />
+            <VoyagesActionBar :all-voyages="allVoyages" />
           </v-col>
         </v-row>
         <v-row v-if="displayedVoyages.length">
@@ -37,15 +37,15 @@
 <script setup lang="ts">
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
-import { onMounted, ref } from 'vue'
-import VoyagesActionBar from './components/VoyagesListActionBar.vue'
-import { mdiAlertCircleOutline } from '@mdi/js'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
+import { mdiAlertCircleOutline } from '@mdi/js'
 import { storeToRefs } from 'pinia'
+import { onMounted, ref } from 'vue'
 import VoyageCard from './components/VoyageCard.vue'
+import VoyagesActionBar from './components/VoyagesListActionBar.vue'
 import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
@@ -117,6 +117,15 @@ const updateFilters = async () => {
       match = match && filterBiome.every((b: string) => voyageBiomes.includes(b))
     }
     return match
+  })
+
+  // Trier par date de début du plus récent au plus ancien
+  displayedVoyages.value.sort((a: IVoyage, b: IVoyage) => {
+    const parseDate = (dateStr: string) => {
+      const [day, month, year] = dateStr.split('-').map(Number)
+      return new Date(year || 0, (month || 1) - 1, day || 1).getTime()
+    }
+    return parseDate(b.startDate) - parseDate(a.startDate)
   })
 }
 

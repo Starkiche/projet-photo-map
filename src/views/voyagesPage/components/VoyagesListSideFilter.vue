@@ -363,7 +363,9 @@ const locations = computed(() => buildLocationOptions())
 
 const optionsLocation = computed(() => {
   const filtered = tempVoyageListFilter.value.country
-    ? locations.value.filter((location) => location.country === tempVoyageListFilter.value.country.toUpperCase())
+    ? locations.value.filter(
+        (location) => location.country === (tempVoyageListFilter.value.country || '').toUpperCase()
+      )
     : locations.value
   return filtered.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 })
@@ -437,10 +439,10 @@ const getDisplayedParticipants = (): string => {
 const isAnyFilterActive = computed(() => {
   return (
     tempVoyageListFilter.value.type.length > 0 ||
-    tempVoyageListFilter.value.country.length > 0 ||
-    tempVoyageListFilter.value.location.length > 0 ||
-    tempVoyageListFilter.value.startDate.length > 0 ||
-    tempVoyageListFilter.value.endDate.length > 0 ||
+    (tempVoyageListFilter.value.country && tempVoyageListFilter.value.country.length > 0) ||
+    (tempVoyageListFilter.value.location && tempVoyageListFilter.value.location.length > 0) ||
+    (tempVoyageListFilter.value.startDate && tempVoyageListFilter.value.startDate.length > 0) ||
+    (tempVoyageListFilter.value.endDate && tempVoyageListFilter.value.endDate.length > 0) ||
     tempVoyageListFilter.value.participants.length > 0 ||
     tempVoyageListFilter.value.biome.length > 0
   )
@@ -482,7 +484,10 @@ onMounted(async () => {
 watch(
   () => tempVoyageListFilter.value.country,
   () => {
-    if (!optionsLocation.value.some((option) => option.value === tempVoyageListFilter.value.location)) {
+    if (
+      tempVoyageListFilter.value.location &&
+      !optionsLocation.value.some((option) => option.value === tempVoyageListFilter.value.location)
+    ) {
       tempVoyageListFilter.value.location = ''
     }
   }

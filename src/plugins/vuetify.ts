@@ -98,6 +98,95 @@ const locamLightTheme: ThemeDefinition = {
   }
 }
 
+const locamDarkTheme: ThemeDefinition = {
+  dark: true,
+  colors: {
+    primary: '#ff4081',
+
+    red50: '#550315',
+    red100: '#6F031B',
+    red200: '#8F0423',
+    red300: '#B8052D',
+    red400: '#CA0631',
+    red500: '#D5385A',
+    red600: '#DB5875',
+    red700: '#E78CA0',
+    red800: '#EFB2BF',
+    red900: '#FAE6EA',
+
+    orange50: '#6B3B00',
+    orange100: '#8C4D00',
+    orange200: '#B56300',
+    orange300: '#E87F00',
+    orange400: '#FF8C00',
+    orange500: '#FFA333',
+    orange600: '#FFB254',
+    orange700: '#FFCA8A',
+    orange800: '#FFDBB0',
+    orange900: '#FFF4E6',
+
+    black50: '#0D0D0D',
+    black100: '#111111',
+    black200: '#151515',
+    black300: '#1b1b1b',
+    black400: '#1e1e1e',
+    black500: '#4b4b4b',
+    black600: '#686868',
+    black700: '#989898',
+    black800: '#B9B9B9',
+    black900: '#E9E9E9',
+
+    grey50: '#646464',
+    grey100: '#828282',
+    grey200: '#a8a8a8',
+    grey300: '#D8D8D8',
+    grey400: '#EDEDED',
+    grey500: '#F1F1F1',
+    grey600: '#F3F3F3',
+    grey700: '#F7F7F7',
+    grey800: '#F9F9F9',
+    grey900: '#FDFDFD',
+
+    green50: '#224214',
+    green100: '#2C571A',
+    green200: '#397021',
+    green300: '#49902B',
+    green400: '#509E2F',
+    green500: '#73B159',
+    green600: '#8ABE74',
+    green700: '#AFD29F',
+    green800: '#C9E1BF',
+    green900: '#EEF5EA',
+
+    yellow50: '#6B5106',
+    yellow100: '#8C6A08',
+    yellow200: '#B4880B',
+    yellow300: '#E7AF0E',
+    yellow400: '#FEC00F',
+    yellow500: '#FECD3F',
+    yellow600: '#FED55E',
+    yellow700: '#ffe291',
+    yellow800: '#FFEBB5',
+    yellow900: '#FFF9E7',
+
+    blue50: '#003257',
+    blue100: '#004172',
+    blue200: '#005493',
+    blue300: '#006BBC',
+    blue400: '#0076CF',
+    blue500: '#3391D9',
+    blue600: '#54A3DF',
+    blue700: '#8AC0E9',
+    blue800: '#B0D5F0',
+    blue900: '#E6F1FA',
+
+    white: '#1a1a1a',
+    mainBg: '#0d0d0d',
+    lightBorder: '#3a3a3a',
+    darkBorder: '#2a2a2a'
+  }
+}
+
 export const vuetify = createVuetify({
   locale: {
     locale: 'fr',
@@ -131,9 +220,10 @@ export const vuetify = createVuetify({
     }
   },
   theme: {
-    defaultTheme: 'locamLightTheme',
+    defaultTheme: localStorage.getItem('photomap-theme') === 'dark' ? 'locamDarkTheme' : 'locamLightTheme',
     themes: {
-      locamLightTheme
+      locamLightTheme,
+      locamDarkTheme
     }
   },
   aliases: {

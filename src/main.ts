@@ -29,6 +29,7 @@ import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vu
 import BaseAvatar from '@/components/ui-kit/images-icons/BaseAvatar.vue'
 import { i18n } from '@/plugins/i18n'
 import { vuetify } from '@/plugins/vuetify'
+import { setVuetifyInstance, useThemeStore } from '@/stores/themeStore'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
@@ -37,6 +38,7 @@ import router from './router'
 import 'leaflet/dist/leaflet.css'
 
 const app = createApp(App)
+const pinia = createPinia()
 
 app
   .component('BaseMenuLink', BaseMenuLink)
@@ -70,6 +72,11 @@ app
   .component('BaseAvatar', BaseAvatar)
   .component('BaseListLoader', BaseListLoader)
 
-app.use(createPinia()).use(router).use(i18n).use(vuetify)
+app.use(pinia).use(router).use(i18n).use(vuetify)
+
+// Initialize theme store with vuetify instance BEFORE mounting
+setVuetifyInstance(vuetify)
+const themeStore = useThemeStore()
+themeStore.loadTheme()
 
 app.mount('#app')

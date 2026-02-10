@@ -147,7 +147,7 @@ const displayedParticipants = computed(() => {
   if (isVoyageConsultPage.value || showAllParticipants.value || participants.length <= 4) {
     return arrayToString(participants)
   }
-  return arrayToString(participants.slice(0, 4)) + ' ...'
+  return arrayToString(participants.slice(0, 3)) + ' ...'
 })
 
 const hasMoreParticipants = computed(() => {

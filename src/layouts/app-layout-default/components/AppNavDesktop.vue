@@ -8,7 +8,7 @@
           </RouterLink>
         </v-app-bar-nav-icon>
 
-        <div class="ml-4">
+        <div class="mx-4">
           <BaseMenuLink :prepend-icon="mdiHomeOutline" buttonText="Accueil" class="mx-3" @click="goToHomePage()" />
           <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photos" class="mx-3" />
           <BaseMenuLink :items="addressItems" :append-icon="mdiChevronDown" buttonText="Adresses" class="mx-3" />
@@ -25,10 +25,11 @@
       </template>
 
       <template v-slot:append>
+        <div class="px-5">
+          <DarkModeToggle />
+        </div>
         <BaseBtnIcon :icon="mdiEmail" href="mailto:photoMap@gmail.com" class="mx-2" />
-        <v-btn href="https://mapstr.com" target="_blank" variant="text" class="mx-2">
-          <img src="@/assets/images/mapstr_logo.png" alt="mapstr" height="30px" />
-        </v-btn>
+        <BaseBtnIcon :icon="mdiPoundBoxOutline" href="https://mapstr.com" target="_blank" class="mx-2" />
         <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
       </template>
     </v-app-bar>
@@ -37,6 +38,7 @@
 
 <script setup lang="ts">
 import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
+import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
 import { i18n } from '@/plugins/i18n'
 import RouteName from '@/router/RouteName'
 import {
@@ -48,6 +50,7 @@ import {
   mdiEarth,
   mdiPanoramaVariantOutline,
   mdiAccountSearch,
+  mdiPoundBoxOutline,
   mdiHamburger,
   mdiGlassMugVariant,
   mdiBank

@@ -85,7 +85,7 @@
     "picture": "/photos/2025-08-sanilhac/20250830_162114.jpg",
     "resume": "Week-end d'anniversaire de Laurent",
     "country": "France",
-    "locations": ["Sanhilac", "Labeaume", "Balazuc"],
+    "locations": ["Sanilhac", "Labeaume", "Balazuc"],
     "startDate": "30-08-2025",
     "endDate": "31-08-2025",
     "participants": ["Martin", "Louise", "Laurent"]
@@ -138,5 +138,44 @@
       "Marianne",
       "André"
     ]
+  },
+  {
+    "id": 10,
+    "type": "voyage",
+    "title": "Vacances au Levant",
+    "folder": "2025-05-levant",
+    "picture": "/photos/2025-05-levant/20250511_171158.jpg",
+    "resume": "Faire le pont au soleil sur la belle île",
+    "country": "France",
+    "locations": ["Île du Levant"],
+    "startDate": "08-05-2025",
+    "endDate": "12-05-2025",
+    "participants": ["Martin", "Antonin", "Clementine", "Valentine", "Luna"]
+  },
+  {
+    "id": 11,
+    "type": "voyage",
+    "title": "Voyage à Madère",
+    "folder": "2025-06-madere",
+    "picture": "/photos/2025-06-madere/20250618_101329.jpg",
+    "resume": "Semaine de vacances à Madère avec Laurent, cadeau pour mes 25 ans",
+    "country": "Portugal",
+    "locations": ["Madère"],
+    "startDate": "14-06-2025",
+    "endDate": "21-06-2025",
+    "participants": ["Martin", "Laurent"]
+  },
+  {
+    "id": 12,
+    "type": "voyage",
+    "title": "Week-end à La Turballe",
+    "folder": "2025-06-turballe",
+    "picture": "/photos/2025-06-turballe/20250608_160942.jpg",
+    "resume": "Week-end plage en Loire-Atlantique",
+    "country": "France",
+    "locations": ["La Turballe", "Guérande"],
+    "startDate": "07-06-2025",
+    "endDate": "09-06-2025",
+    "participants": ["Martin", "Luna", "Rémi", "Francis"]
   }
 ]
