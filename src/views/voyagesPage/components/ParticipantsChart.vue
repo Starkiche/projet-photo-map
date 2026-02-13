@@ -54,12 +54,8 @@ const chartData = computed(() => {
     '#FF0000'
   ]
 
-  // Garder les 5 premiers et regrouper les autres
-  const top5 = sorted.slice(0, 7)
-  const others = sorted.slice(5)
-  const othersCount = others.reduce((sum, [, count]) => sum + count, 0)
-
-  const finalData = othersCount > 0 ? [...top5, ['Autres', othersCount]] : top5
+  // Afficher les 10 premiers participants
+  const finalData = sorted.slice(0, 10)
 
   return {
     labels: finalData.map((e) => `${e[0]} (${e[1]})`),

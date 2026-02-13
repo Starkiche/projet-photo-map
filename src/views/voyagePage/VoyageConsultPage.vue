@@ -1,5 +1,5 @@
 <template>
-  <div class="px-5 d-flex flex-column" style="min-height: calc(100vh - 64px)">
+  <div class="px-5 d-flex flex-column" style="min-height: calc(100vh - 64px)" ref="mainContainer">
     <v-container fluid class="pa-0 mb-5">
       <div v-if="errorMessage" class="d-flex flex-column align-center justify-center my-12">
         <div class="d-flex flex-row align-center justify-center mb-3">
@@ -23,38 +23,33 @@
           </v-col>
         </v-row>
 
-        <div class="masonry-container">
-          <v-card v-for="photo in displayedPhotos" :key="photo.id" color="transparent" class="masonry-item">
-            <v-img
-              @click="openPhoto(photo)"
-              :max-width="isPictureVertical(photo) ? 250 : 350"
-              class="mx-auto cursor-pointer"
-              :src="photo.thumb"
-              :alt="photo.title"
-              cover
-              lazy-src="https://picsum.photos/id/11/100/60"
-            >
-              <template v-slot:placeholder>
-                <div class="d-flex align-center justify-center fill-height">
-                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-                </div>
-              </template>
-            </v-img>
-          </v-card>
-        </div>
-
-        <v-row v-if="hasMorePhotos" class="my-10">
-          <v-col class="d-flex justify-center">
-            <BaseBtnPrimary
-              text="Charger plus d'images"
-              :append-icon="mdiPlus"
-              class="align-self-center"
-              @click="loadMorePhotos()"
-            />
-          </v-col>
-        </v-row>
+        <template v-for="[date, dayPhotos] in photosByDay" :key="date">
+          <v-divider class="my-10" thickness="5" color="primary" opacity="1" gradient>
+            <BaseTypography class="mx-5 font-weight-bold" :text="date" :variant="ITypographyVariant.h2" />
+          </v-divider>
+          <div class="masonry-container">
+            <v-card v-for="photo in dayPhotos" :key="photo.id" color="transparent" class="masonry-item">
+              <v-img
+                @click="openPhoto(photo)"
+                :max-width="isPictureVertical(photo) ? 400 : 550"
+                class="mx-auto cursor-pointer"
+                :src="photo.thumb"
+                :alt="photo.title"
+                cover
+                lazy-src="https://picsum.photos/id/11/100/60"
+              >
+                <template v-slot:placeholder>
+                  <div class="d-flex align-center justify-center fill-height">
+                    <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
+                  </div>
+                </template>
+              </v-img>
+            </v-card>
+          </div>
+        </template>
       </div>
     </v-container>
+    <v-btn :icon="mdiChevronUp" class="scroll-to-top" variant="elevated" @click="scrollToTop()" />
   </div>
 </template>
 
@@ -67,7 +62,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { loadSpecificFolderPhotos } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
-import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiPlus } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import ModalOpenPhoto from '../homePage/components/ModalOpenPhoto.vue'
@@ -76,19 +71,35 @@ import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 const route = useRoute()
 
 const photos = ref<IPhoto[]>([])
-const displayedPhotosCount = ref<number>(24)
+const mainContainer = ref<HTMLDivElement | null>(null)
 const modalStore = useModalStore()
 const errorMessage = ref<string>('')
 
 const folder = computed(() => String(route.params.folder ?? ''))
 
-const displayedPhotos = computed(() => photos.value.slice(0, displayedPhotosCount.value))
+// Grouper les photos par jour avec une Map
+const photosByDay = computed(() => {
+  const grouped = new Map<string, IPhoto[]>()
 
-const hasMorePhotos = computed(() => photos.value.length > displayedPhotosCount.value)
+  photos.value.forEach((photo) => {
+    const day = photo.date || 'Unknown'
+    if (!grouped.has(day)) {
+      grouped.set(day, [])
+    }
+    grouped.get(day)!.push(photo)
+  })
 
-const loadMorePhotos = () => {
-  displayedPhotosCount.value += 24
-}
+  // Convertir la Map en array de tuples et trier par date
+  const parseDate = (dateStr: string): number => {
+    const parts = dateStr.split('-').map(Number)
+    const day = parts[0] ?? 1
+    const month = parts[1] ?? 1
+    const year = parts[2] ?? 1970
+    return new Date(year, month - 1, day).getTime()
+  }
+
+  return Array.from(grouped.entries()).sort((a, b) => parseDate(a[0]) - parseDate(b[0]))
+})
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)
@@ -101,23 +112,24 @@ const openPhoto = (photo: IPhoto) => {
   })
 }
 
-const assignIncrementalIds = (photos: IPhoto[]): IPhoto[] => {
-  return photos.map((photo, index) => ({
-    ...photo,
-    id: index + 1
-  }))
-}
-
 const goToVoyagesList = async () => {
   await router.push({
     name: RouteName.VOYAGES
   })
 }
 
+const scrollToTop = () => {
+  if (mainContainer.value) {
+    mainContainer.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
 onMounted(async () => {
   try {
     const photosData = await loadSpecificFolderPhotos(folder.value)
-    photos.value = assignIncrementalIds(photosData)
+    photos.value = photosData
   } catch (error) {
     if (String(error).includes('not valid JSON')) {
       errorMessage.value = "Ce voyage n'existe pas ou n'a pas pu être récupéré"
@@ -143,6 +155,13 @@ onMounted(async () => {
 .masonry-item {
   break-inside: avoid;
   margin-bottom: 20px;
+}
+
+.scroll-to-top {
+  position: fixed !important;
+  bottom: 30px !important;
+  right: 30px !important;
+  z-index: 1000 !important;
 }
 
 @media (max-width: 1200px) {

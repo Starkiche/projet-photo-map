@@ -1,142 +1,70 @@
 <template>
   <AppLayoutActionBar :class="mdAndDown ? ' position-absolute top-0 left-0 rounded-t-0' : ''">
     <template #left-side>
-      <v-row class="align-center gap-2 mx-2">
-        <!-- Stats principales en cartes -->
-        <v-card class="px-3 py-2 bg-blue100">
-          <div class="d-flex flex-column align-center">
-            <span class="text-h6 font-weight-bold text-blue900">{{ stats.totalVoyages }}</span>
-            <span class="text-caption text-blue700">Voyages</span>
-          </div>
-        </v-card>
-
-        <v-card class="px-3 py-2 bg-purple100">
-          <div class="d-flex flex-column align-center">
-            <span class="text-h6 font-weight-bold text-purple900">{{ stats.totalEvenements }}</span>
-            <span class="text-caption text-purple700">Événements</span>
-          </div>
-        </v-card>
-
-        <v-card class="px-3 py-2 bg-green100">
-          <div class="d-flex flex-column align-center">
-            <span class="text-h6 font-weight-bold text-green900">{{ stats.countriesCount }}</span>
-            <span class="text-caption text-green700">Pays</span>
-          </div>
-        </v-card>
-
-        <v-card class="px-3 py-2 bg-orange100">
-          <div class="d-flex flex-column align-center">
-            <span class="text-h6 font-weight-bold text-orange900">{{ stats.uniqueParticipants }}</span>
-            <span class="text-caption text-orange700">Participants</span>
-          </div>
-        </v-card>
-
-        <!-- Modal avec charts -->
-        <v-dialog v-model="showCharts" width="1200">
-          <template #activator="{ props }">
-            <v-btn :icon="mdiChartBox" variant="text" v-bind="props" />
-          </template>
-          <v-card>
-            <v-card-title class="bg-blue-grey-900 text-white">
-              Statistiques détaillées
-              <v-spacer />
-              <v-btn :icon="mdiClose" variant="text" @click="showCharts = false" />
-            </v-card-title>
-            <v-card-text class="pa-4">
-              <v-row>
-                <!-- Pie chart Voyages vs Événements -->
-                <v-col cols="12" md="6">
-                  <div class="text-center mb-2">
-                    <strong>Répartition Voyages / Événements</strong>
-                  </div>
-                  <div style="position: relative; width: 100%; height: 300px">
-                    <canvas ref="chartTypeRef" />
-                  </div>
-                </v-col>
-
-                <!-- Bar chart Top Pays -->
-                <v-col cols="12" md="6">
-                  <div class="text-center mb-2">
-                    <strong>Top 5 Pays visités</strong>
-                  </div>
-                  <div style="position: relative; width: 100%; height: 300px">
-                    <canvas ref="chartCountriesRef" />
-                  </div>
-                </v-col>
-
-                <!-- Bar chart Top Participants -->
-                <v-col cols="12" md="6">
-                  <div class="text-center mb-2">
-                    <strong>Top 5 Participants</strong>
-                  </div>
-                  <div style="position: relative; width: 100%; height: 300px">
-                    <canvas ref="chartParticipantsRef" />
-                  </div>
-                </v-col>
-
-                <!-- Pie chart Répartition géographique -->
-                <v-col cols="12" md="6">
-                  <div class="text-center mb-2">
-                    <strong>Distribution par Pays</strong>
-                  </div>
-                  <div style="position: relative; width: 100%; height: 300px">
-                    <canvas ref="chartCountriesPieRef" />
-                  </div>
-                </v-col>
-              </v-row>
-
-              <!-- Info texte -->
-              <v-row class="mt-5">
-                <v-col cols="12">
-                  <v-list density="compact">
-                    <v-list-item>
-                      <v-list-item-title>
-                        <strong>Période:</strong> {{ stats.periodStart }} à {{ stats.periodEnd }}
-                      </v-list-item-title>
-                    </v-list-item>
-                    <v-list-item>
-                      <v-list-item-title>
-                        <strong>Lieux visités:</strong> {{ stats.totalLocations }}
-                      </v-list-item-title>
-                    </v-list-item>
-                  </v-list>
-                </v-col>
-              </v-row>
-            </v-card-text>
+      <v-row class="g-1">
+        <v-col cols="6" sm="6">
+          <v-card class="px-3 py-2 bg-blue100 h-100">
+            <div class="d-flex flex-column align-center justify-center h-100">
+              <BaseTypography
+                :variant="ITypographyVariant.h3"
+                :text="stats.totalVoyages"
+                class="font-weight-semiBold"
+              />
+              <BaseTypography
+                :variant="ITypographyVariant.h3"
+                :text="stats.totalVoyages > 1 ? 'Voyages' : 'Voyage'"
+                class="font-weight-semiBold"
+              />
+            </div>
           </v-card>
-        </v-dialog>
+        </v-col>
 
-        <!-- Menu rapide (ancien) -->
-        <v-menu>
-          <template #activator="{ props }">
-            <v-btn :icon="mdiInformation" variant="text" v-bind="props" />
-          </template>
-          <v-list>
-            <v-list-item>
-              <v-list-item-title class="text-caption">
-                <strong>Période:</strong> {{ stats.periodStart }} à {{ stats.periodEnd }}
-              </v-list-item-title>
-            </v-list-item>
-            <v-divider />
-            <v-list-item>
-              <v-list-item-title class="text-caption">
-                <strong>Top pays:</strong> {{ stats.topCountries.join(', ') || 'N/A' }}
-              </v-list-item-title>
-            </v-list-item>
-            <v-divider />
-            <v-list-item>
-              <v-list-item-title class="text-caption">
-                <strong>Plus actifs:</strong> {{ stats.topParticipants.join(', ') || 'N/A' }}
-              </v-list-item-title>
-            </v-list-item>
-            <v-divider />
-            <v-list-item>
-              <v-list-item-title class="text-caption">
-                <strong>Lieux visités:</strong> {{ stats.totalLocations }}
-              </v-list-item-title>
-            </v-list-item>
-          </v-list>
-        </v-menu>
+        <v-col cols="6" sm="6">
+          <v-card class="px-3 py-2 bg-blue100 h-100">
+            <div class="d-flex flex-column align-center justify-center h-100">
+              <BaseTypography
+                :variant="ITypographyVariant.h3"
+                :text="stats.totalEvenements"
+                class="font-weight-semiBold"
+              />
+              <BaseTypography
+                :variant="ITypographyVariant.h3"
+                :text="stats.totalEvenements > 1 ? 'Événements' : 'Événement'"
+                class="font-weight-semiBold"
+              />
+            </div>
+          </v-card>
+        </v-col>
+
+        <v-col cols="6" sm="6">
+          <v-card class="px-3 py-2 bg-blue100 h-100">
+            <div class="d-flex flex-column align-center justify-center h-100">
+              <BaseTypography
+                :variant="ITypographyVariant.h3"
+                :text="stats.countriesCount"
+                class="font-weight-semiBold"
+              />
+              <BaseTypography :variant="ITypographyVariant.h3" text="Pays" class="font-weight-semiBold" />
+            </div>
+          </v-card>
+        </v-col>
+
+        <v-col cols="6" sm="6">
+          <v-card class="px-3 py-2 bg-blue100 h-100">
+            <div class="d-flex flex-column align-center justify-center h-100">
+              <BaseTypography
+                :variant="ITypographyVariant.h3"
+                :text="stats.uniqueParticipants"
+                class="font-weight-semiBold"
+              />
+              <BaseTypography
+                :variant="ITypographyVariant.h3"
+                :text="stats.uniqueParticipants > 1 ? 'Participants' : 'Participant'"
+                class="font-weight-semiBold"
+              />
+            </div>
+          </v-card>
+        </v-col>
       </v-row>
     </template>
 
@@ -155,26 +83,26 @@
 
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
-import { onMounted, ref, computed, watch, type Ref } from 'vue'
-import { useDisplay } from 'vuetify'
-import { mdiChartBox, mdiInformation, mdiClose } from '@mdi/js'
+import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import {
-  Chart as ChartJS,
   ArcElement,
-  Tooltip,
-  Legend,
-  CategoryScale,
-  LinearScale,
-  BarElement,
   BarController,
+  BarElement,
+  CategoryScale,
+  Chart as ChartJS,
   DoughnutController,
+  Legend,
+  LinearScale,
   PieController,
+  Tooltip,
   type ChartOptions
 } from 'chart.js'
+import { computed, onMounted, ref, watch, type Ref } from 'vue'
+import { useDisplay } from 'vuetify'
 import type { IVoyage } from '../interfaces/IVoyage'
 import CountriesChart from './CountriesChart.vue'
 import ParticipantsChart from './ParticipantsChart.vue'
-import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 
 ChartJS.register(
   PieController,

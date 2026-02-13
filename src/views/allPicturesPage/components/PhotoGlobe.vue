@@ -303,7 +303,9 @@ function animate() {
 }
 
 function onWindowResize() {
-  if (!containerRef.value || !renderer) return
+  if (!containerRef.value || !renderer) {
+    return
+  }
 
   const width = containerRef.value.clientWidth
   const height = containerRef.value.clientHeight
@@ -314,7 +316,9 @@ function onWindowResize() {
 }
 
 onMounted(async () => {
-  if (!containerRef.value) return
+  if (!containerRef.value) {
+    return
+  }
 
   // Load photos
   photos.value = await loadPhotosFromAllFolders()

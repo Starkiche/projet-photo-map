@@ -1,4 +1,8 @@
 import { fileURLToPath, URL } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import type { ViteDevServer } from 'vite'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -8,11 +12,32 @@ import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 // https://vite.dev/config/
 export default defineConfig({
   server: {
-    port: 2000
+    port: 2000,
+    middlewareMode: false
   },
   plugins: [
     vue(),
     vueDevTools(),
+    {
+      name: 'serve-photos',
+      apply: 'serve',
+      configureServer(server: ViteDevServer) {
+        server.middlewares.use('/photos/', (req: IncomingMessage, res: ServerResponse) => {
+          const urlPath = (req.url as string).startsWith('/') ? (req.url as string).slice(1) : (req.url as string) || ''
+          const fullPath = join('d:\\Martin\\projet-photo\\photoMap-photos', urlPath)
+          console.log('[photos] Serving:', fullPath)
+          try {
+            const data = readFileSync(fullPath)
+            res.setHeader('Content-Type', 'application/json')
+            res.end(data)
+          } catch (err) {
+            console.error('[photos] Error:', err)
+            res.statusCode = 404
+            res.end('Not found')
+          }
+        })
+      }
+    },
     VueI18nPlugin({
       include: [
         fileURLToPath(new URL('./src/locales/**', import.meta.url)),

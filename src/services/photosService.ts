@@ -1,4 +1,5 @@
 import type { IPhoto } from '@/interfaces/Photo'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 
 export async function loadMarseillePhotos(): Promise<IPhoto[]> {
   const res = await fetch('/photos/2025-11-marseille/dataPhotos.json')
@@ -16,16 +17,11 @@ export async function loadSpecificFolderPhotos(folder: string): Promise<IPhoto[]
 }
 
 export async function loadPhotosFromAllFolders(): Promise<IPhoto[]> {
-  const folders = [
-    '2025-08-levant',
-    '2025-09-turin',
-    '2025-11-besancon',
-    '2025-11-marseille',
-    '2025-12-marrakech',
-    '2025-12-turin'
-  ]
-
   try {
+    const voyagesRes = await fetch('/voyages/dataVoyages.json')
+    const voyagesData: IVoyage[] = await voyagesRes.json()
+
+    const folders = voyagesData.map((voyage) => voyage.folder).filter((folder) => folder !== '')
     const photosArrays = await Promise.all(folders.map((folder) => loadSpecificFolderPhotos(folder)))
     return photosArrays.flat()
   } catch (error) {

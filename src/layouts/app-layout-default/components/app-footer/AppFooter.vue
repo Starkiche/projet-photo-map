@@ -18,7 +18,7 @@
       </v-col>
       <v-col>
         <img
-          src="@/assets/images/logophotomap.jpg"
+          src="@/assets/images/logophotomapcolored.png"
           class="justify-center"
           id="nav_home_logo"
           height="150px"

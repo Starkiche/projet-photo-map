@@ -1,18 +1,19 @@
 <template>
   <div class="all-pictures-container">
-    <PhotoGlobe />
+    <PhotoGlobeCesium />
   </div>
 </template>
 
 <script setup lang="ts">
-import PhotoGlobe from './components/PhotoGlobe.vue'
+import PhotoGlobeCesium from '@/components/app/photoGlobeCesium.vue';
 </script>
 
 <style scoped lang="scss">
 .all-pictures-container {
   width: 100%;
+  height: 100vh;
   display: flex;
   flex-direction: column;
-  overflow: visible;
+  overflow: hidden;
 }
 </style>

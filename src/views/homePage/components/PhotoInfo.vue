@@ -30,14 +30,17 @@
           label="Largeur en pixel:"
           :value="String(photo?.largeurPX)"
         />
-        <LocamInfoContainer
-          :divider="!!photo?.latitude && !!photo?.longitude"
-          label="Ratio:"
-          :value="getClosestRatio(photo)"
-        />
-        <LocamInfoContainer v-if="photo?.latitude && photo?.longitude" label="Prise de la photo depuis:" />
-        <div class="mt-2 border rounded-lg" v-if="photo?.latitude && photo?.longitude">
+        <LocamInfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
+        <LocamInfoContainer v-if="showMap(photo)" label="Prise de la photo depuis:" />
+        <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
           <PhotoMap :key="`map-${photo?.id}`" :is-single-picture="true" :photo="photo" />
+        </div>
+        <div v-if="props.isGlobe" class="d-flex justify-center w-100">
+          <BaseBtnPrimary
+            text="Accéder au voyage correspondant"
+            :append-icon="mdiImageMultiple"
+            @click="goToVoyagePage()"
+          />
         </div>
       </template>
     </BaseExpansionPanels>
@@ -52,10 +55,15 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/Photo'
 import PhotoMap from '@/components/app/PhotoMap.vue'
 import { computed } from 'vue'
+import { mdiImageMultiple } from '@mdi/js'
+import RouteName from '@/router/RouteName'
+import router from '@/router'
+import { useModalStore } from '@/stores/modalStore'
 
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
+  isGlobe?: boolean
 }
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)
@@ -68,6 +76,13 @@ const COMMON_RATIOS = [
   { label: '16/9', value: 16 / 9 },
   { label: '9/16', value: 9 / 16 }
 ]
+
+const showMap = (photo?: IPhoto): boolean => {
+  if (!photo?.latitude || !photo?.longitude || props.isGlobe) {
+    return false
+  }
+  return true
+}
 
 const getClosestRatio = (photo?: IPhoto): string => {
   if (!photo?.largeurPX || !photo.longueurPX) {
@@ -97,5 +112,17 @@ const getClosestRatio = (photo?: IPhoto): string => {
   }
 
   return `${orientation} ${closest?.label}`
+}
+
+const goToVoyagePage = async () => {
+  const voyageFolder = props.photo?.title?.split(' - ')[0]
+  const modalStore = useModalStore()
+  modalStore.close()
+  await router.push({
+    name: RouteName.VOYAGE_CONSULT,
+    params: {
+      folder: voyageFolder
+    }
+  })
 }
 </script>

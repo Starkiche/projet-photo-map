@@ -15,10 +15,10 @@
       />
       <v-row>
         <v-col v-for="column in allColumns" :key="column.id" class="my-5" cols="4" sm="6" md="4">
-          <v-card v-for="photo in column.col" :key="photo.id" color="transparent">
+          <v-card v-for="(photo, index) in column.col" :key="photo.id" color="transparent">
             <v-img
               @click="openPhoto(photo)"
-              :max-width="isPictureVertical(photo) ? 250 : 350"
+              :max-width="getPhotoWidth(photo, index)"
               class="mx-auto my-5 cursor-pointer"
               :src="photo.thumb"
               :alt="photo.title"
@@ -75,12 +75,33 @@ const assignIncrementalIds = (photos: IPhoto[]): IPhoto[] => {
   }))
 }
 
+const shuffleArray = <T,>(array: T[]): T[] => {
+  const shuffled = [...array]
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const temp = shuffled[i]!
+    shuffled[i] = shuffled[j]!
+    shuffled[j] = temp
+  }
+  return shuffled
+}
+
+const getPhotoWidth = (photo: IPhoto, index: number): number => {
+  const isOddIndex = index % 2 === 1
+  if (isPictureVertical(photo)) {
+    return isOddIndex ? 450 : 350
+  } else {
+    return 400
+  }
+}
+
 onMounted(async () => {
   const allPhotos = await loadPhotosFromAllFolders()
   const homepagePhotos = allPhotos.filter((photo) => {
     return photo.isDisplayedOnHomePage
   })
-  photos.value = assignIncrementalIds(homepagePhotos)
+  const shuffledPhotos = shuffleArray(homepagePhotos)
+  photos.value = assignIncrementalIds(shuffledPhotos)
 })
 </script>
 

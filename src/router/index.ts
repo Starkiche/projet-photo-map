@@ -3,6 +3,7 @@ import { useGlobalStore } from '@/stores/globalStore'
 import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
+import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
@@ -58,6 +59,7 @@ router.beforeEach(async (to, from) => {
   const { toggle_sidebar } = storeToRefs(useGlobalStore())
   const { close } = useModalStore()
   const nav = useNavigationStore()
+  const filterVoyagesStore = useFilterVoyagesStore()
 
   resetPagination()
 
@@ -73,6 +75,12 @@ router.beforeEach(async (to, from) => {
     resetSidebar()
   } else if (to.meta.sidebar) {
     toggle_sidebar.value = true
+  }
+
+  // Gérer les filtres des voyages
+  // Réinitialiser les filtres si on va vers la liste des voyages depuis une autre page que VOYAGE_CONSULT
+  if (to.name === RouteName.VOYAGES && from.name !== RouteName.VOYAGE_CONSULT) {
+    filterVoyagesStore.resetVoyageListFilter()
   }
 
   return true

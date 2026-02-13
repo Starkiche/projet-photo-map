@@ -5,8 +5,27 @@
         <v-btn :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" :disabled="!hasPrevious" />
         <div class="photo-content">
           <div class="photo-frame">
-            <img v-if="currentPhoto?.type === 'image'" :src="currentPhoto?.full" class="photo-img" />
-            <video v-else-if="currentPhoto?.type === 'video'" :src="currentPhoto?.full" class="photo-img" controls />
+            <div
+              class="photo-wrapper"
+              @wheel.prevent="handleZoom"
+              @mousedown="handleMouseDown"
+              @mousemove="handleMouseMove"
+              @mouseup="handleMouseUp"
+              @mouseleave="handleMouseLeave"
+            >
+              <img
+                v-if="currentPhoto?.type === 'image'"
+                :src="currentPhoto?.full"
+                :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
+                :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
+              />
+              <video v-else-if="currentPhoto?.type === 'video'" :src="currentPhoto?.full" class="photo-img" controls />
+            </div>
+            <div class="zoom-controls">
+              <v-btn size="small" @click="zoomOut" :disabled="zoom <= 1">−</v-btn>
+              <span class="zoom-level">{{ (zoom * 100).toFixed(0) }}%</span>
+              <v-btn size="small" @click="zoomIn" :disabled="zoom >= 3">+</v-btn>
+            </div>
           </div>
           <div class="d-flex flex-column">
             <PhotoInfo :photo="currentPhoto" class="photo-info" />
@@ -21,17 +40,23 @@
 <script lang="ts" setup>
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/Photo'
+import { isPictureVertical } from '@/helpers/Photo.helper'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import PhotoInfo from './PhotoInfo.vue'
 
 interface IProps {
   photos: IPhoto[]
   index?: number
 }
-const props = defineProps<IProps>()
+const props = withDefaults(defineProps<IProps>(), {})
 const currentIndex = ref<number>(props.index ?? 0)
+const zoom = ref<number>(1)
+const offsetX = ref<number>(0)
+const offsetY = ref<number>(0)
+const isDragging = ref<boolean>(false)
+const dragStart = ref<{ x: number; y: number }>({ x: 0, y: 0 })
 
 const currentPhoto = computed(() => props.photos[currentIndex.value])
 
@@ -59,6 +84,74 @@ const previous = () => {
   currentIndex.value -= 1
 }
 
+const zoomIn = () => {
+  if (zoom.value < 3) {
+    zoom.value += 0.2
+  }
+}
+
+const zoomOut = () => {
+  if (zoom.value > 1) {
+    zoom.value -= 0.2
+  }
+}
+
+const handleZoom = (e: WheelEvent) => {
+  const delta = e.deltaY > 0 ? -0.1 : 0.1
+  const newZoom = zoom.value + delta
+  if (newZoom >= 1 && newZoom <= 3) {
+    zoom.value = newZoom
+  }
+}
+
+const handleMouseDown = (e: MouseEvent) => {
+  if (zoom.value > 1) {
+    isDragging.value = true
+    dragStart.value = { x: e.clientX, y: e.clientY }
+  }
+}
+
+const clampOffset = (offset: number, maxOffset: number) => {
+  return Math.max(-maxOffset, Math.min(maxOffset, offset))
+}
+
+const handleMouseMove = (e: MouseEvent) => {
+  if (!isDragging.value || zoom.value <= 1) {
+    return
+  }
+
+  const deltaX = e.clientX - dragStart.value.x
+  const deltaY = e.clientY - dragStart.value.y
+
+  // Calculer les limites basées sur le zoom
+  const maxOffsetX = (window.innerWidth * 0.7 * (zoom.value - 1)) / 2 // 70vw est la max-width
+  const maxOffsetY = (window.innerHeight * 0.8 * (zoom.value - 1)) / 2 // 80vh est la max-height
+
+  offsetX.value = clampOffset(offsetX.value + deltaX, maxOffsetX)
+  offsetY.value = clampOffset(offsetY.value + deltaY, maxOffsetY)
+
+  dragStart.value = { x: e.clientX, y: e.clientY }
+}
+
+const handleMouseUp = () => {
+  isDragging.value = false
+}
+
+const handleMouseLeave = () => {
+  isDragging.value = false
+}
+
+// Réinitialiser le zoom et les offsets quand on change de photo
+watch(
+  () => currentIndex.value,
+  () => {
+    zoom.value = 1
+    offsetX.value = 0
+    offsetY.value = 0
+    isDragging.value = false
+  }
+)
+
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
@@ -81,9 +174,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .photo-frame {
   display: flex;
+  flex-direction: column;
   padding: 12px;
   background: #111;
   border-radius: 6px;
+  position: relative;
+}
+
+.photo-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 4px;
+  cursor: grab;
+}
+
+.photo-wrapper:active {
+  cursor: grabbing;
 }
 
 .photo-img {
@@ -91,6 +199,35 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   max-height: 80vh;
   object-fit: contain;
   display: block;
+  transition: transform 0.15s ease-in-out;
+  cursor: grab;
+}
+
+.photo-img:active {
+  cursor: grabbing;
+}
+
+.photo-img-vertical {
+  max-width: 50vw !important;
+  max-height: 90vh !important;
+}
+
+.zoom-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 4px;
+}
+
+.zoom-level {
+  min-width: 60px;
+  text-align: center;
+  color: #fff;
+  font-size: 14px;
 }
 
 .photo-info {

@@ -24,11 +24,13 @@ interface IProps {
   folder?: string
   photo?: IPhoto
   isSinglePicture?: boolean
+  isEvenement?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   folder: '',
-  isSinglePicture: false
+  isSinglePicture: false,
+  isEvenement: false
 })
 
 const map = ref<L.Map | null>(null)
@@ -44,7 +46,6 @@ const resetView = () => {
 
 onMounted(async () => {
   await nextTick()
-
   if (props.isSinglePicture) {
     if (!props.photo) {
       return
@@ -69,12 +70,19 @@ onMounted(async () => {
     // Filtrer les photos avec des coordonnées valides (exclure 0/0 et coordonnées manquantes)
     const validPhotos = photos.value.filter((p) => (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude)
 
+    // Si pas de photos avec coordonnées, utiliser une position par défaut (centre du monde)
+    if (validPhotos.length === 0) {
+      map.value = L.map(mapContainerId).setView([48.8566, 2.3522], 2) // Paris par défaut
+      initialView.value = { lat: 48.8566, lng: 2.3522, zoom: 2 }
+      return
+    }
+
     // Calculer le centre de la carte (moyenne des coordonnées)
     const avgLat = validPhotos.reduce((sum, p) => sum + p.latitude, 0) / validPhotos.length
     const avgLng = validPhotos.reduce((sum, p) => sum + p.longitude, 0) / validPhotos.length
 
     // Déterminer le zoom initial: 6 si plusieurs lieux, 12 sinon
-    const initialZoom = validPhotos.length > 1 ? 6 : 12
+    const initialZoom = validPhotos.length > 1 && !props.isEvenement ? 6 : 14
 
     // Créer la carte
     map.value = L.map(mapContainerId).setView([avgLat, avgLng], initialZoom)

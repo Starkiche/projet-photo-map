@@ -10,11 +10,21 @@
             <VoyagesActionBar :all-voyages="allVoyages" />
           </v-col>
         </v-row>
-        <v-row v-if="displayedVoyages.length">
-          <v-col v-for="voyage in displayedVoyages" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4">
-            <VoyageCard :card-infos="voyage" />
-          </v-col>
-        </v-row>
+        <template v-if="displayedVoyages.length">
+          <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
+            <v-row class="my-6 justify-center">
+              <v-col class="text-center">
+                <BaseDivider class="ma-5" />
+                <BaseTypography :text="String(year)" :variant="ITypographyVariant.h1" class="font-weight-bold" />
+              </v-col>
+            </v-row>
+            <v-row>
+              <v-col v-for="voyage in groupedByYear" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4">
+                <VoyageCard :card-infos="voyage" />
+              </v-col>
+            </v-row>
+          </div>
+        </template>
         <v-row class="d-flex flex-column align-center justify-center mb-3" v-else>
           <v-icon :icon="mdiAlertCircleOutline" color="red500" size="large" />
           <BaseTypography
@@ -41,11 +51,12 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { mdiAlertCircleOutline } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import VoyageCard from './components/VoyageCard.vue'
 import VoyagesActionBar from './components/VoyagesListActionBar.vue'
 import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
+import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
@@ -53,6 +64,34 @@ const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
+
+const voyagesByYear = computed(() => {
+  const grouped: Record<number, IVoyage[]> = {}
+
+  displayedVoyages.value.forEach((voyage) => {
+    const parseDate = (dateStr: string) => {
+      const parts = dateStr.split('-').map(Number)
+      return parts[2] || 0
+    }
+    const year = parseDate(voyage.startDate)
+    if (!grouped[year]) {
+      grouped[year] = []
+    }
+    grouped[year].push(voyage)
+  })
+
+  // Trier les années par ordre décroissant (plus récent d'abord)
+  return Object.keys(grouped)
+    .map(Number)
+    .sort((a, b) => b - a)
+    .reduce(
+      (result: [number, IVoyage[]][], year) => {
+        result.push([year, grouped[year]!])
+        return result
+      },
+      [] as [number, IVoyage[]][]
+    )
+})
 
 bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
   reloadList()

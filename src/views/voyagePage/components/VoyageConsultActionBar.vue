@@ -4,7 +4,7 @@
       <VoyageCard :card-infos="selectedVoyage" />
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
-      <div class="d-flex j flex-column align-center mt-5">
+      <div class="d-flex j flex-column mt-5">
         <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
         <BaseTypography
           class="font-weight-semiBold text-black800 mt-2"
@@ -18,7 +18,11 @@
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
       <div v-if="props.folder" class="d-flex flex-column align-center justify-center">
-        <PhotoMap :folder="props.folder" :is-single-picture="false" />
+        <PhotoMap
+          :folder="props.folder"
+          :is-single-picture="false"
+          :is-evenement="selectedVoyage?.type === 'evenement'"
+        />
       </div>
       <BaseDivider v-if="props.folder" vertical class="mx-4" style="align-self: stretch" />
       <div class="d-flex flex-column">
@@ -70,8 +74,10 @@ const mapImagePath = computed(() => {
   if (!selectedVoyage.value) {
     return ''
   }
-  const cityName = selectedVoyage.value.locations[0]?.toLowerCase()
-  console.log('🚀 ~ cityName:', cityName)
+  const removeAccents = (str: string) => {
+    return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  }
+  const cityName = removeAccents(selectedVoyage.value.locations[0]?.toLowerCase() || '')
   return `/map/${cityName}.png`
 })
 
