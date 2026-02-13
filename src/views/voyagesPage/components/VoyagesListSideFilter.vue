@@ -119,7 +119,7 @@
         <div class="d-flex flex-column mb-2 ga-3">
           <BaseInputDate
             v-model:selected-dates="selectedFinDates"
-            :datepicker="datePickerProps"
+            :datepicker="dynamicDatePickerProps"
             label="Sélectionner des dates"
             id="filter-financing-request-field-dateOfCreation"
             name="filter-financing-request-field-dateOfCreation"
@@ -127,6 +127,26 @@
             hide-details="auto"
             class="date-input-multiline"
           />
+        </div>
+        <div class="d-flex flex-column mb-2 ga-2 mt-3">
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Filtrer par année"
+            class="font-weight-semiBold text-black300"
+          />
+          <div class="d-flex flex-row flex-wrap ga-2">
+            <BaseInputCheckboxes
+              v-for="option in optionsYears"
+              :id="`filter-year-field-${option.value}`"
+              :key="`filter-year-field-${option.value}`"
+              v-model="selectedYears"
+              :label="option.label"
+              :value="option.value"
+              :density="DENSITY.COMPACT"
+              color="primary"
+              hide-details="auto"
+            />
+          </div>
         </div>
         <div
           v-if="tempVoyageListFilter.startDate.length || tempVoyageListFilter.endDate.length"
@@ -253,17 +273,16 @@ import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import {
-  mdiClose,
-  mdiTerrain,
+  mdiAccountGroup,
   mdiArrowDownThin,
   mdiCalendarClock,
-  mdiAccountGroup,
+  mdiClose,
   mdiMapMarkerRadius,
-  mdiTag
+  mdiTag,
+  mdiTerrain
 } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
 
 interface VoyageData {
@@ -279,8 +298,6 @@ interface VoyageData {
   endDate: string
   participants: string[]
 }
-
-const route = useRoute()
 
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
@@ -301,12 +318,9 @@ const tempVoyageListFilter = ref<IVoyageFilter>({ ...defaultVoyageListFilter })
 
 const selectedFinDates = ref<Date[]>([])
 
-const formattedDataVoyages = ref<VoyageData[]>([])
+const selectedYears = ref<string[]>([])
 
-const datePickerProps: IDatePickerProps = {
-  multiple: 'range',
-  max: new Date()
-}
+const formattedDataVoyages = ref<VoyageData[]>([])
 
 // Fonction pour construire les options à partir de dataVoyages.json
 const buildCountryOptions = () => {
@@ -357,6 +371,22 @@ const buildParticipantOptions = () => {
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
 
+const buildYearOptions = () => {
+  const years = new Set<string>()
+  formattedDataVoyages.value.forEach((voyage: VoyageData) => {
+    const startYear = voyage.startDate.split('-')[2]
+    const endYear = voyage.endDate.split('-')[2]
+    if (startYear) years.add(startYear)
+    if (endYear) years.add(endYear)
+  })
+  return Array.from(years)
+    .map((year) => ({
+      label: year,
+      value: year
+    }))
+    .sort((a, b) => parseInt(b.value) - parseInt(a.value))
+}
+
 const optionsPays = computed(() => buildCountryOptions())
 
 const locations = computed(() => buildLocationOptions())
@@ -374,6 +404,32 @@ const optionsParticipants = computed(() => buildParticipantOptions())
 
 const filteredParticipantsOptions = computed(() => {
   return optionsParticipants.value.filter((option) => !tempVoyageListFilter.value.participants.includes(option.value))
+})
+
+const optionsYears = computed(() => buildYearOptions())
+
+const dynamicDatePickerProps = computed(() => {
+  if (selectedYears.value.length === 0) {
+    return {
+      multiple: 'range',
+      max: new Date()
+    } as IDatePickerProps
+  }
+
+  const yearStr = selectedYears.value[0]
+  if (!yearStr) {
+    return {
+      multiple: 'range',
+      max: new Date()
+    } as IDatePickerProps
+  }
+
+  const year = parseInt(yearStr)
+  return {
+    multiple: 'range',
+    min: new Date(year, 0, 1),
+    max: new Date(year, 11, 31)
+  } as IDatePickerProps
 })
 
 const optionsType = [
@@ -451,12 +507,14 @@ const isAnyFilterActive = computed(() => {
 const resetAllFilters = () => {
   tempVoyageListFilter.value = { ...defaultVoyageListFilter }
   selectedFinDates.value = []
+  selectedYears.value = []
 }
 
 const clearDatesFilter = () => {
   tempVoyageListFilter.value.startDate = ''
   tempVoyageListFilter.value.endDate = ''
   selectedFinDates.value = []
+  selectedYears.value = []
 }
 
 const formatDateIfExists = (dates: unknown, index: number): string =>
@@ -473,12 +531,38 @@ onMounted(async () => {
 
   tempVoyageListFilter.value = { ...(voyageListFilter.value ?? defaultVoyageListFilter) }
 
-  const getParsedDateRange = (startKey: string, endKey: string): Date[] =>
-    route?.query[startKey] && route?.query[endKey]
-      ? [parseStrDate(route.query[startKey] as string), parseStrDate(route.query[endKey] as string)]
-      : []
+  const dates: Date[] = []
+  if (tempVoyageListFilter.value.startDate) {
+    dates.push(parseStrDate(tempVoyageListFilter.value.startDate))
+  }
+  if (tempVoyageListFilter.value.endDate) {
+    dates.push(parseStrDate(tempVoyageListFilter.value.endDate))
+  }
+  if (dates.length === 2) {
+    selectedFinDates.value = dates
 
-  selectedFinDates.value = getParsedDateRange('startDate', 'endDate')
+    // Restore selectedYears if dates correspond to full year(s)
+    const startDate = dates[0]
+    const endDate = dates[1]
+
+    if (startDate && endDate) {
+      // Check if start is 01/01 and end is 31/12
+      const isFullYears =
+        startDate.getMonth() === 0 && startDate.getDate() === 1 && endDate.getMonth() === 11 && endDate.getDate() === 31
+
+      if (isFullYears) {
+        const startYear = startDate.getFullYear()
+        const endYear = endDate.getFullYear()
+        const years: string[] = []
+
+        for (let year = startYear; year <= endYear; year++) {
+          years.push(year.toString())
+        }
+
+        selectedYears.value = years
+      }
+    }
+  }
 })
 
 watch(
@@ -497,6 +581,28 @@ watch(
   () => selectedFinDates.value,
   () => {
     prepareFilterDates()
+  }
+)
+
+watch(
+  () => selectedYears.value,
+  () => {
+    if (selectedYears.value.length === 0) {
+      selectedFinDates.value = []
+      tempVoyageListFilter.value.startDate = ''
+      tempVoyageListFilter.value.endDate = ''
+    } else {
+      const years = selectedYears.value.map((y) => parseInt(y)).sort((a, b) => a - b)
+      const minYear = years[0] ?? new Date().getFullYear()
+      const maxYear = years[years.length - 1] ?? new Date().getFullYear()
+
+      const startDate = new Date(minYear, 0, 1)
+      const endDate = new Date(maxYear, 11, 31)
+
+      selectedFinDates.value = [startDate, endDate]
+      tempVoyageListFilter.value.startDate = dateFormat(startDate)
+      tempVoyageListFilter.value.endDate = dateFormat(endDate)
+    }
   }
 )
 

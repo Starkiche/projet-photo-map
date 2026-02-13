@@ -28,23 +28,24 @@
             <BaseTypography class="mx-5 font-weight-bold" :text="date" :variant="ITypographyVariant.h2" />
           </v-divider>
           <div class="masonry-container">
-            <v-card v-for="photo in dayPhotos" :key="photo.id" color="transparent" class="masonry-item">
-              <v-img
-                @click="openPhoto(photo)"
-                :max-width="isPictureVertical(photo) ? 400 : 550"
-                class="mx-auto cursor-pointer"
-                :src="photo.thumb"
-                :alt="photo.title"
-                cover
-                lazy-src="https://picsum.photos/id/11/100/60"
-              >
-                <template v-slot:placeholder>
-                  <div class="d-flex align-center justify-center fill-height">
-                    <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-                  </div>
-                </template>
-              </v-img>
-            </v-card>
+            <v-img
+              v-for="photo in dayPhotos"
+              :key="photo.id"
+              class="masonry-item"
+              @click="openPhoto(photo)"
+              :max-width="isPictureVertical(photo) ? 400 : 550"
+              :class="['mx-auto cursor-pointer', { 'justify-center': dayPhotos.length === 1 }]"
+              :src="photo.thumb"
+              :alt="photo.title"
+              cover
+              lazy-src="https://picsum.photos/id/11/100/60"
+            >
+              <template v-slot:placeholder>
+                <div class="d-flex align-center justify-center fill-height">
+                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
+                </div>
+              </template>
+            </v-img>
           </div>
         </template>
       </div>

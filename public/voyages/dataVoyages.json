@@ -4,7 +4,7 @@
     "type": "voyage",
     "title": "Voyage à Marseille",
     "folder": "2025-11-marseille",
-    "picture": "/photos/2025-11-marseille/IMG_8737.jpg",
+    "picture": "/photos/2025-11-marseille/IMG_8779.jpg",
     "resume": "3 jours en impro à Marseille, goûter à un dernier week-end estival",
     "country": "France",
     "locations": ["Marseille"],
@@ -17,7 +17,7 @@
     "type": "voyage",
     "title": "Voyage au Maroc",
     "folder": "2025-12-marrakech",
-    "picture": "/photos/2025-12-marrakech/IMG_9674.jpg",
+    "picture": "/photos/2025-12-marrakech/IMG_9008.jpg",
     "resume": "8 jours de kiff à Marrakech et dans les dunes",
     "country": "Maroc",
     "locations": ["Marrakech", "Merzouga"],
@@ -430,7 +430,7 @@
   {
     "id": 32,
     "type": "voyage",
-    "title": "Week-end à Bessenay",
+    "title": "Bessenay",
     "folder": "2023-06-bessenay",
     "picture": "/photos/2023-06-bessenay/20230624_131533.jpg",
     "resume": "Petit séjour en Rhône-Alpes à Bessenay en juin",
@@ -517,5 +517,18 @@
     "startDate": "29-12-2023",
     "endDate": "03-01-2024",
     "participants": ["Martin", "Louise", "Léo", "Antonin", "Clementine"]
+  },
+  {
+    "id": 39,
+    "type": "voyage",
+    "title": "Thaïlande",
+    "folder": "2022-12-thailande",
+    "picture": "/photos/2022-12-thailande/20221231_074436.jpg",
+    "resume": "Découverte de la Thaïlande pendant les fêtes de fin d'année",
+    "country": "Thaïlande",
+    "locations": ["Bangkok", "Chiang-maï", "Krabi"],
+    "startDate": "23-12-2022",
+    "endDate": "01-01-2022",
+    "participants": ["Martin", "Laurent", "Nathalie"]
   }
 ]

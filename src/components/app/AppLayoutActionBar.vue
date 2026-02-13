@@ -1,7 +1,7 @@
 <template>
   <v-sheet
-    class="pa-4 bg-white border-sm rounded-lg d-flex flex-row flex-wrap pa-4 justify-space-between w-100"
-    style="align-items: stretch"
+    class="pa-4 bg-white border-sm rounded-lg d-flex flex-row flex-nowrap pa-4 justify-space-between w-100"
+    style="align-items: stretch; overflow-x: auto"
   >
     <div class="d-flex ga-2 left-side" style="align-items: stretch">
       <slot name="left-side"></slot>

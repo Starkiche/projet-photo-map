@@ -31,7 +31,7 @@
           :value="String(photo?.largeurPX)"
         />
         <LocamInfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
-        <LocamInfoContainer v-if="showMap(photo)" label="Prise de la photo depuis:" />
+        <LocamInfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
         <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
           <PhotoMap :key="`map-${photo?.id}`" :is-single-picture="true" :photo="photo" />
         </div>
@@ -125,4 +125,11 @@ const goToVoyagePage = async () => {
     }
   })
 }
+
+const getLocationLabel = computed(() => {
+  if (props.photo?.type === 'video') {
+    return 'Prise de la vidéo depuis:'
+  }
+  return 'Prise de la photo depuis:'
+})
 </script>

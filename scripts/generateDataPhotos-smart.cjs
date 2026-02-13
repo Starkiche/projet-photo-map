@@ -11,7 +11,7 @@
  *
  * Ce script extrait automatiquement:
  * ✓ Dimensions de l'image (EXIF ou Sharp)
- * ✓ Date de prise de vue (EXIF ou modification)
+ * ✓ Date de prise de vue (nom du fichier YYYYMMDD_HHMMSS → EXIF → modification)
  * ✓ Modèle de l'appareil photo (EXIF)
  * ✓ Coordonnées GPS (EXIF si présentes)
  * ✓ Taille du fichier
@@ -132,6 +132,25 @@ function getFileModificationDate(filePath) {
 }
 
 /**
+ * Essaie de récupérer la date depuis le nom du fichier (format: YYYYMMDD_HHMMSS)
+ * Retourne null si le format ne correspond pas
+ */
+function getDateFromFilename(filename) {
+  try {
+    // Format attendu: YYYYMMDD_HHMMSS (avant l'extension)
+    const nameWithoutExt = path.parse(filename).name
+    const match = nameWithoutExt.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})$/)
+
+    if (!match) return null
+
+    const [, year, month, day] = match
+    return `${day}-${month}-${year}`
+  } catch (e) {
+    return null
+  }
+}
+
+/**
  * Génère le fichier dataPhotos.json
  */
 async function generateDataPhotos(folderPath) {
@@ -206,8 +225,8 @@ async function generateDataPhotos(folderPath) {
       ;[width, height] = [height, width]
     }
 
-    // Déterminer la date (utiliser la date de modification du fichier)
-    const date = getFileModificationDate(filePath)
+    // Déterminer la date (priorité: nom du fichier → date de modification)
+    const date = getDateFromFilename(file) || getFileModificationDate(filePath)
 
     // Déterminer le modèle d'appareil
     let cameraModel = ''
