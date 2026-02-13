@@ -10,5 +10,4 @@ export interface IVoyage {
   startDate: string
   endDate: string
   participants: string[]
-  biomes?: string[]
 }

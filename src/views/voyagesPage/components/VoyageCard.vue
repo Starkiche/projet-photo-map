@@ -130,7 +130,6 @@ const props = withDefaults(defineProps<IProps>(), {
     startDate: '',
     endDate: '',
     participants: [],
-    biome: []
   })
 })
 

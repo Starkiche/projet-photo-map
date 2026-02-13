@@ -12,6 +12,12 @@
           <BaseMenuLink :prepend-icon="mdiHomeOutline" buttonText="Accueil" class="mx-3" @click="goToHomePage()" />
           <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photos" class="mx-3" />
           <BaseMenuLink :items="addressItems" :append-icon="mdiChevronDown" buttonText="Adresses" class="mx-3" />
+          <BaseMenuLink
+            :prepend-icon="mdiSilverwareForkKnife"
+            buttonText="Adresses"
+            class="mx-3"
+            @click="goToAdressesPage()"
+          />
           <BaseMenuLink class="mx-3" :items="account" :icon="mdiAccount" :append-icon="mdiChevronDown">
             <template #btn>
               <BaseBtnPrimary
@@ -53,7 +59,8 @@ import {
   mdiPoundBoxOutline,
   mdiHamburger,
   mdiGlassMugVariant,
-  mdiBank
+  mdiBank,
+  mdiSilverwareForkKnife
 } from '@mdi/js'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -65,6 +72,10 @@ const onClick = async () => {
 
 const goToHomePage = async () => {
   router.push({ name: RouteName.HOME })
+}
+
+const goToAdressesPage = async () => {
+  router.push({ name: RouteName.ADRESSES })
 }
 
 const account = ref([

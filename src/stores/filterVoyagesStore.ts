@@ -14,7 +14,6 @@ export const useFilterVoyagesStore = defineStore('filterVoyagesStore', () => {
     startDate: '',
     endDate: '',
     participants: [],
-    biome: []
   })
 
   const setVoyageListFilter = (_payload: IVoyageFilter | undefined) => {

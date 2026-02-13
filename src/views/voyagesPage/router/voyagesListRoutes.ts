@@ -1,7 +1,6 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
 import type { RouteRecordRaw } from 'vue-router'
 import RouteName from './routeName'
-import VoyagesListFilter from '../components/VoyagesListFilter.vue'
 
 export const voyagesListRoutes: RouteRecordRaw[] = [
   {
@@ -9,11 +8,7 @@ export const voyagesListRoutes: RouteRecordRaw[] = [
     name: RouteName.VOYAGES,
     component: () => import('@/views/voyagesPage/VoyagesListPage.vue'),
     meta: {
-      layout: AppLayoutDefault,
-      sidebar: {
-        title: 'Filtrer les voyages',
-        component: VoyagesListFilter
-      }
+      layout: AppLayoutDefault
     }
   }
 ]

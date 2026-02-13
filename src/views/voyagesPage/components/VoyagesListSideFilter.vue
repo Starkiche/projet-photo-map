@@ -222,47 +222,6 @@
         </div>
       </template>
     </BaseExpansionPanels>
-
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
-      <template #expansion-panel-title>
-        <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiTerrain" color="blue500" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Biomes"
-            class="ml-2 font-weight-semiBold text-black300"
-          />
-        </div>
-      </template>
-
-      <template #expansion-panel-text>
-        <div class="d-flex flex-column mb-2 ga-3">
-          <BaseInputCheckboxes
-            v-for="option in optionsBiome"
-            :id="`filter-financing-dossier-field-${option.label}`"
-            :key="`filter-financing-dossier-field-${option.label}`"
-            v-model="tempVoyageListFilter.biome"
-            :label="option.label"
-            :value="option.value"
-            :density="DENSITY.COMPACT"
-            color="primary"
-            hide-details="auto"
-          />
-        </div>
-        <div v-if="tempVoyageListFilter.biome.length" class="d-flex flex-column justify-center w-100 mt-2">
-          <BaseDivider class="mb-2" />
-          <BaseBtnSecondary
-            :prepend-icon="mdiClose"
-            text="Supprimer ce filtre"
-            density="compact"
-            color="transparent"
-            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-            style="background: transparent; border: none; box-shadow: none; min-width: unset"
-            @click="tempVoyageListFilter.biome = []"
-          />
-        </div>
-      </template>
-    </BaseExpansionPanels>
   </v-row>
 </template>
 
@@ -278,8 +237,7 @@ import {
   mdiCalendarClock,
   mdiClose,
   mdiMapMarkerRadius,
-  mdiTag,
-  mdiTerrain
+  mdiTag
 } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -310,8 +268,7 @@ const defaultVoyageListFilter: IVoyageFilter = {
   location: '',
   startDate: '',
   endDate: '',
-  participants: [],
-  biome: []
+  participants: []
 }
 
 const tempVoyageListFilter = ref<IVoyageFilter>({ ...defaultVoyageListFilter })
@@ -443,25 +400,6 @@ const optionsType = [
   }
 ]
 
-const optionsBiome = [
-  {
-    label: 'Mer',
-    value: 'MER'
-  },
-  {
-    label: 'Plage',
-    value: 'PLAGE'
-  },
-  {
-    label: 'Montagne',
-    value: 'MONTAGNE'
-  },
-  {
-    label: 'Désert',
-    value: 'DESERT'
-  }
-]
-
 const clearLocationFilter = () => {
   tempVoyageListFilter.value.country = ''
   tempVoyageListFilter.value.location = ''
@@ -499,8 +437,7 @@ const isAnyFilterActive = computed(() => {
     (tempVoyageListFilter.value.location && tempVoyageListFilter.value.location.length > 0) ||
     (tempVoyageListFilter.value.startDate && tempVoyageListFilter.value.startDate.length > 0) ||
     (tempVoyageListFilter.value.endDate && tempVoyageListFilter.value.endDate.length > 0) ||
-    tempVoyageListFilter.value.participants.length > 0 ||
-    tempVoyageListFilter.value.biome.length > 0
+    tempVoyageListFilter.value.participants.length > 0
   )
 })
 
@@ -614,7 +551,6 @@ watch(
     tempVoyageListFilter.value.participants,
     tempVoyageListFilter.value.startDate,
     tempVoyageListFilter.value.endDate
-    // tempVoyageListFilter.value.biome
   ],
   () => {
     prepareFilterDates()

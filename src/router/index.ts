@@ -11,6 +11,7 @@ import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import { storeToRefs } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import RouteName from './RouteName'
+import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -37,6 +38,7 @@ const routes: RouteRecordRaw[] = [
   ...voyagesListRoutes,
   ...voyagePageRoutes,
   ...allPicturesRoutes,
+  ...adressesPageRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

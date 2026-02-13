@@ -5,5 +5,4 @@ export interface IVoyageFilter {
   startDate: string
   endDate: string
   participants: string[]
-  biome: string[]
 }

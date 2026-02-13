@@ -106,7 +106,6 @@ const reloadList = async () => {
 const updateFilters = async () => {
   const filterType = (voyageListFilter.value?.type ?? []).map((t: string) => t.toLowerCase())
   const filterParticipants = (voyageListFilter.value?.participants ?? []).map((p: string) => p.toUpperCase())
-  const filterBiome = (voyageListFilter.value?.biome ?? []).map((b: string) => b.toUpperCase())
   const filterCountry = (voyageListFilter.value?.country ?? '').toUpperCase()
   const filterLocation = (voyageListFilter.value?.location ?? '').toUpperCase()
   const filterStartDate = voyageListFilter.value?.startDate ?? ''
@@ -149,11 +148,6 @@ const updateFilters = async () => {
       const filterDate = new Date(`${y1}-${m1}-${d1}`)
       const voyageStartDate = new Date(`${y2}-${m2}-${d2}`)
       match = match && voyageStartDate <= filterDate
-    }
-    // Biome
-    if (filterBiome.length && Array.isArray(voyage.biomes)) {
-      const voyageBiomes = voyage.biomes.map((b) => b.toUpperCase())
-      match = match && filterBiome.every((b: string) => voyageBiomes.includes(b))
     }
     return match
   })
