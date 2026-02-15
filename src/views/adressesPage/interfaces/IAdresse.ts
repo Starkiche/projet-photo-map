@@ -1,8 +1,14 @@
+import type { IAdresseType } from './IAdresseType'
+import type { IPointsForts } from './IPointsForts'
+
 export interface IAdresse {
   id: number
-  typeOfAdress: string
+  typeOfAdress: IAdresseType[]
   title: string
+  pointsForts: IPointsForts[]
   locationName: string
+  country: string
+  city?: string
   latitude: number
   longitude: number
   mainPicSrc: string
@@ -10,4 +16,6 @@ export interface IAdresse {
   description: string
   googleMapsLink: string
   webSiteLink?: string
+  noteConsomables?: number
+  noteLieu?: number
 }

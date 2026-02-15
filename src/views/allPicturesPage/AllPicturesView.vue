@@ -5,7 +5,7 @@
 </template>
 
 <script setup lang="ts">
-import PhotoGlobeCesium from '@/components/app/photoGlobeCesium.vue';
+import PhotoGlobeCesium from './components/PhotoGlobeCesium.vue'
 </script>
 
 <style scoped lang="scss">

@@ -11,7 +11,6 @@
         <div class="mx-4">
           <BaseMenuLink :prepend-icon="mdiHomeOutline" buttonText="Accueil" class="mx-3" @click="goToHomePage()" />
           <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photos" class="mx-3" />
-          <BaseMenuLink :items="addressItems" :append-icon="mdiChevronDown" buttonText="Adresses" class="mx-3" />
           <BaseMenuLink
             :prepend-icon="mdiSilverwareForkKnife"
             buttonText="Adresses"
@@ -43,28 +42,25 @@
 </template>
 
 <script setup lang="ts">
-import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
 import { i18n } from '@/plugins/i18n'
+import router from '@/router'
 import RouteName from '@/router/RouteName'
 import {
   mdiAccount,
-  mdiChevronDown,
-  mdiHomeOutline,
-  mdiEmail,
-  mdiInstagram,
-  mdiEarth,
-  mdiPanoramaVariantOutline,
   mdiAccountSearch,
+  mdiChevronDown,
+  mdiEarth,
+  mdiEmail,
+  mdiHomeOutline,
+  mdiInstagram,
+  mdiPanoramaVariantOutline,
   mdiPoundBoxOutline,
-  mdiHamburger,
-  mdiGlassMugVariant,
-  mdiBank,
   mdiSilverwareForkKnife
 } from '@mdi/js'
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import router from '@/router'
 
 const onClick = async () => {
   console.error('[AppNavDesktop] Déconnexion utilisateur par clic.')
@@ -119,27 +115,6 @@ const photoItems = ref([
     title: 'VOYAGES',
     name: RouteName.VOYAGES,
     icon: mdiEarth
-  }
-])
-
-const addressItems = ref([
-  {
-    id: 'nav_financing_request_list',
-    title: 'MANGER',
-    name: RouteName.HOME,
-    icon: mdiHamburger
-  },
-  {
-    id: 'nav_envelope_request_list',
-    title: 'BOIRE',
-    name: RouteName.HOME,
-    icon: mdiGlassMugVariant
-  },
-  {
-    id: 'nav_cash_reserve_list',
-    title: 'VISITER',
-    name: RouteName.HOME,
-    icon: mdiBank
   }
 ])
 </script>

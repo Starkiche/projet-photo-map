@@ -17,13 +17,7 @@
         />
       </v-col>
       <v-col>
-        <img
-          src="@/assets/images/logophotomapcolored.png"
-          class="justify-center"
-          id="nav_home_logo"
-          height="150px"
-          alt="photo-map-logo"
-        />
+        <img :src="logoImage" class="justify-center" id="nav_home_logo" height="100px" alt="photo-map-logo" />
       </v-col>
       <v-col class="d-flex flex-column">
         <BaseBtnLink
@@ -49,6 +43,7 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { mdiCookieOutline, mdiFileChartCheckOutline } from '@mdi/js'
+import logoImage from '@/assets/images/logophotomapcolored.png'
 
 const authStore = useAuthStore()
 </script>
@@ -56,5 +51,7 @@ const authStore = useAuthStore()
 <style scoped>
 #footer {
   background-color: rgb(var(--v-theme-black100));
+  height: 150px !important;
+  max-height: 150px !important;
 }
 </style>
