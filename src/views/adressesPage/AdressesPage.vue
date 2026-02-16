@@ -85,7 +85,7 @@ const updateFilters = async () => {
       match = match && filterTypeOfAdress.every((filterType: IAdresseType) => adress.typeOfAdress.includes(filterType))
     }
     if (filterPointsForts.length && Array.isArray(adress.pointsForts)) {
-      match = match && filterPointsForts.some((filterPoint: IPointsForts) => adress.pointsForts.includes(filterPoint))
+      match = match && filterPointsForts.every((filterPoint: IPointsForts) => adress.pointsForts.includes(filterPoint))
     }
     if (filterNameOfAdress && adress.title) {
       match = match && adress.title.toUpperCase() === filterNameOfAdress

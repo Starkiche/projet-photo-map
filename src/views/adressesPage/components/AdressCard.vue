@@ -1,43 +1,83 @@
 <template>
-  <AppLayoutActionBar>
-    <template #left-side>
-      <v-img
-        :src="mainPicSrcOrDefault"
-        :lazy-src="mainPicSrcOrDefault"
-        aspect-ratio="1/1"
-        cover
-        class="rounded-lg ma-2"
-        width="200px"
-        height="200px"
-        style="flex-shrink: 0"
-      />
-      <div class="d-flex flex-column gap-2 flex-grow-1 pa-4">
-        <div v-if="adresse.typeOfAdress.length > 0" class="mb-2">
-          <v-chip
-            v-for="typeofAdress in adresse.typeOfAdress"
-            :key="typeofAdress"
-            size="small"
-            class="text-uppercase font-weight-bold ma-1"
-            :color="getChipColor(typeofAdress)"
-          >
-            {{ typeofAdress }}
-          </v-chip>
-        </div>
+  <BaseCard>
+    <template #header-left>
+      <div class="w-100 d-flex align-self-start gc-2">
+        <v-row no-gutters>
+          <v-col cols="12" sm="6" md="3" class="d-flex align-center">
+            <BaseTypography :text="adresse.title" :variant="ITypographyVariant.h3" class="mr-2 font-weight-semiBold" />
 
-        <BaseTypography :text="adresse.title" :variant="ITypographyVariant.h3" class="my-2 font-weight-semiBold" />
+            <div v-if="adresse.typeOfAdress.length > 0" class="mb-2">
+              <v-chip
+                v-for="typeofAdress in adresse.typeOfAdress"
+                :key="typeofAdress"
+                size="small"
+                class="text-uppercase font-weight-bold ma-1"
+                :color="getChipColor(typeofAdress)"
+              >
+                {{ typeofAdress }}
+              </v-chip>
+            </div>
+          </v-col>
+        </v-row>
+      </div>
+    </template>
 
-        <div v-if="adresse.pointsForts && adresse.pointsForts.length > 0" class="d-flex flex-row align-center mb-1">
-          <BaseTypography text="Points forts:" :variant="ITypographyVariant.body2" class="mr-2 font-weight-semiBold" />
-          <BaseTypography
-            v-for="pointFort in adresse.pointsForts"
-            :key="pointFort"
-            :text="pointFort"
+    <template #header-right>
+      <div class="d-none d-sm-flex align-self-start justify-end gc-2 h-100">
+        <div class="d-flex align-center">
+          <BaseBtnPrimary
+            v-if="adresse.webSiteLink"
+            text="Voir le site"
             :variant="ITypographyVariant.body2"
-            class="font-weight-bold text-decoration-underline mx-1"
+            :href="adresse.webSiteLink"
+            target="_blank"
+          />
+          <BaseBtnPrimary
+            v-if="adresse.googleMapsLink"
+            text="Google Maps"
+            :variant="ITypographyVariant.body2"
+            :href="adresse.googleMapsLink"
+            target="_blank"
           />
         </div>
+      </div>
+    </template>
 
-        <div class="border d-flex flex-column">
+    <template #body>
+      <v-row class="pt-2 pb-2">
+        <v-col cols="12" md="3" lg="2" class="d-flex flex-column justify-center pr-0 d-flex pt-1 pb-1 pt-md-3 pb-md-3">
+          <div class="d-flex">
+            <v-img
+              :src="mainPicSrcOrDefault"
+              :lazy-src="mainPicSrcOrDefault"
+              aspect-ratio="1/1"
+              cover
+              class="rounded-lg align-self-center"
+              width="200px"
+              height="200px"
+              max-height="200px"
+              max-width="200px"
+              style="flex-shrink: 0"
+            />
+          </div>
+        </v-col>
+
+        <v-col cols="12" md="3" lg="2" class="d-flex flex-column justify-center pr-0 d-flex pt-1 pb-1 pt-md-3 pb-md-3">
+          <div v-if="adresse.pointsForts && adresse.pointsForts.length > 0" class="d-flex flex-row align-center ma-1">
+            <BaseTypography
+              text="Points forts:"
+              :variant="ITypographyVariant.body2"
+              class="mr-2 font-weight-semiBold"
+            />
+            <BaseTypography
+              v-for="pointFort in adresse.pointsForts"
+              :key="pointFort"
+              :text="pointFort"
+              :variant="ITypographyVariant.body2"
+              class="font-weight-bold text-decoration-underline mx-1"
+            />
+          </div>
+
           <div v-if="adresse.country" class="d-flex flex-row">
             <BaseTypography
               text="Pays: "
@@ -62,13 +102,11 @@
             />
             <BaseTypography :text="parseAddress(adresse.locationName).street" :variant="ITypographyVariant.body2" />
           </div>
-        </div>
-      </div>
+        </v-col>
 
-      <BaseDivider vertical class="mx-4" style="align-self: stretch" />
+        <BaseDivider vertical class="mx-1" style="align-self: stretch" />
 
-      <div class="d-flex flex-column gap-1">
-        <div class="d-flex flex-row align-center gap-4">
+        <v-col v-if="true" cols="12" md="3" lg="5" class="d-flex flex-column gc-2">
           <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center gap-2 mr-3">
             <BaseTypography text="Nourriture / Boissons:" :variant="ITypographyVariant.body2" />
             <div class="d-flex gap-2 mx-1">
@@ -85,89 +123,69 @@
               />
             </div>
             <BaseTypography :text="`${adresse.noteConsomables}/10`" :variant="ITypographyVariant.body2" />
-          </div>
 
-          <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center gap-2">
-            <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" />
-            <div class="d-flex gap-2 mx-1">
-              <div
-                v-for="i in 10"
-                :key="`lieu-${i}`"
-                :style="{
-                  backgroundColor: i <= adresse.noteLieu ? '#FFC107' : '#E0E0E0',
-                  width: '12px',
-                  height: '12px',
-                  border: '1px solid #999'
-                }"
-                class="rounded-sm"
-              />
+            <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center gap-2">
+              <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" />
+              <div class="d-flex gap-2 mx-1">
+                <div
+                  v-for="i in 10"
+                  :key="`lieu-${i}`"
+                  :style="{
+                    backgroundColor: i <= adresse.noteLieu ? '#FFC107' : '#E0E0E0',
+                    width: '12px',
+                    height: '12px',
+                    border: '1px solid #999'
+                  }"
+                  class="rounded-sm"
+                />
+              </div>
+              <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" />
             </div>
-            <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" />
           </div>
-        </div>
 
-        <BaseTypography :text="adresse.description" :variant="ITypographyVariant.body1" class="my-3" />
+          <BaseTypography :text="adresse.description" :variant="ITypographyVariant.body1" class="my-3" />
 
-        <div
-          v-if="adresse.additionalPicsSrc && adresse.additionalPicsSrc.length > 0"
-          class="d-flex gap-2 mt-2 flex-wrap mt-auto"
-        >
-          <v-img
-            v-for="(pic, index) in adresse.additionalPicsSrc"
-            :key="`additional-${index}`"
-            :src="pic"
-            :lazy-src="pic"
-            aspect-ratio="1/1"
-            cover
-            class="rounded-lg cursor-pointer"
-            max-width="80px"
-            height="80px"
-            @click="openImageModal(index)"
-          />
-        </div>
-      </div>
+          <div
+            v-if="adresse.additionalPicsSrc && adresse.additionalPicsSrc.length > 0"
+            class="d-flex gap-2 mt-2 flex-wrap"
+          >
+            <v-img
+              v-for="(pic, index) in adresse.additionalPicsSrc"
+              :key="`additional-${index}`"
+              :src="pic"
+              :lazy-src="pic"
+              aspect-ratio="1/1"
+              cover
+              class="rounded-lg cursor-pointer"
+              max-width="80px"
+              height="80px"
+              @click="openImageModal(index)"
+            />
+          </div>
+        </v-col>
+
+        <v-col v-if="adresse.latitude && adresse.longitude" class="d-flex justify-end align-center gc-2">
+          <BaseDivider vertical class="mx-4" style="align-self: stretch" />
+          <div class="d-flex flex-column gap-3 right-side">
+            <div
+              :id="`map-${adresse.id}`"
+              class="rounded-lg overflow-hidden mx-auto"
+              style="height: 200px; width: 200px; border: 1px solid #ddd; flex-shrink: 0"
+            />
+          </div>
+        </v-col>
+      </v-row>
     </template>
-
-    <template #right-side>
-      <BaseDivider vertical class="mx-4" style="align-self: stretch" />
-
-      <div class="d-flex flex-column gap-3" style="flex: 1; max-width: 300px; align-items: center">
-        <!-- Carte Leaflet -->
-        <div
-          :id="`map-${adresse.id}`"
-          class="rounded-lg overflow-hidden"
-          style="width: 100%; height: 200px; border: 1px solid #ddd"
-        />
-
-        <BaseDivider />
-
-        <div class="d-flex flex-row gap-2 justify-center flex-wrap">
-          <BaseBtnTertiary
-            v-if="adresse.webSiteLink"
-            class="mx-1"
-            text="Voir le site"
-            :variant="ITypographyVariant.body2"
-            :href="adresse.webSiteLink"
-            target="_blank"
-          />
-          <BaseBtnTertiary
-            v-if="adresse.googleMapsLink"
-            class="mx-1"
-            text="Google Maps"
-            :variant="ITypographyVariant.body2"
-            :href="adresse.googleMapsLink"
-            target="_blank"
-          />
-        </div>
-      </div>
-    </template>
-  </AppLayoutActionBar>
+  </BaseCard>
 
   <v-dialog v-model="isModalOpen" fullscreen>
-    <div v-if="selectedImage" class="photo-viewer-adresse">
-      <div class="photo-frame">
-        <div class="photo-wrapper">
-          <img :src="selectedImage" class="photo-img" />
+    <div v-if="selectedImage" class="d-flex align-center justify-center w-screen h-screen">
+      <div
+        class="d-flex flex-column pa-3 rounded-lg position-relative"
+        style="flex: 1; max-width: 40vw; max-height: 90vh"
+      >
+        <div class="d-flex align-center justify-center overflow-hidden rounded-md" style="flex: 1">
+          <img :src="selectedImage" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
         </div>
         <v-btn
           :icon="mdiClose"
@@ -182,15 +200,15 @@
 </template>
 
 <script setup lang="ts">
-import type { IAdresse } from '../interfaces/IAdresse'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
+import BaseCard from '@/components/app/brand/BaseCard.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { mdiClose } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { onMounted, computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import type { IAdresse } from '../interfaces/IAdresse'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
-import { mdiClose } from '@mdi/js'
 
 interface Props {
   adresse: IAdresse
@@ -290,42 +308,3 @@ onMounted(() => {
   initializeMap()
 })
 </script>
-
-<style scoped>
-.photo-viewer-adresse {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100vw;
-  height: 100vh;
-  background: transparent;
-}
-
-.photo-frame {
-  display: flex;
-  flex-direction: column;
-  padding: 12px;
-  background: transparent;
-  border-radius: 6px;
-  position: relative;
-  flex: 1;
-  max-width: 40vw;
-  max-height: 90vh;
-}
-
-.photo-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  border-radius: 4px;
-  flex: 1;
-}
-
-.photo-img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  display: block;
-}
-</style>

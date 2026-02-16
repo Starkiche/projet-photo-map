@@ -1,9 +1,6 @@
 <template>
-  <div :class="props.status ? `border-s-lg border-opacity-100 rounded border-${color}500` : ''">
-    <v-card
-      :class="props.status ? `mt-3 mb-3 border-sm rounded-s-0 rounded-e` : '`mt-3 mb-3 border-sm rounded-e'"
-      color="white"
-    >
+  <div :class="`border-s-lg border-opacity-100 rounded border-${color}500`">
+    <v-card :class="`mt-3 mb-3 border-sm rounded-s-0 rounded-e`" color="white">
       <template v-if="!mdAndDown">
         <v-card-item class="bg-grey200 border-b-sm">
           <v-card-title id="header">
@@ -68,64 +65,14 @@
 </template>
 
 <script setup lang="ts">
-import { useListItemStatusColor } from '@/components/shared/list-item/composables/useListItemStatusColors'
-import { STATUS_CASH_RESERVE, STATUS_DFIU, STATUS_ENVELOPE, STATUS_UNLOCKING_HISTORY } from '@/interfaces/Status'
-import { STATUS_INVOICE } from '@/views/documents-view/children/invoices/interfaces/StatusInvoice'
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
-import type { IListItem } from '../shared/list-item/interface/IListItem'
 
 const { mdAndDown } = useDisplay()
-const { statusColor } = useListItemStatusColor()
 
-interface IProps {
-  status?: IListItem['statutImx'] | IListItem['financingStatus']
-  percentageAvailable?: number
-}
-const props = defineProps<IProps>()
 const slots = defineSlots()
 
 const color = computed(() => {
-  switch (props.status) {
-    case STATUS_DFIU.REQUEST_AGREEMENT:
-    case STATUS_DFIU.PAYMENT_COMPLETED:
-    case STATUS_INVOICE.PAID:
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_ACTIVE:
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_ACCEPTED:
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_PRE_ACCEPTED:
-    case STATUS_DFIU.CONTRACT_COMPLETED:
-      return 'green'
-    case STATUS_DFIU.REQUEST_REFUSAL:
-    case STATUS_DFIU.DOSSIER_DISPUTE:
-    case STATUS_INVOICE.UNPAID:
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_DENIED:
-      return 'red'
-    case STATUS_DFIU.REQUEST_IN_PROGRESS:
-    case STATUS_DFIU.PAYMENT_IN_PROGRESS:
-    case STATUS_DFIU.DOSSIER_IN_PROGRESS:
-    case STATUS_DFIU.CONTRACT_IN_PROGRESS:
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_IN_PROGRESS:
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_PENDING:
-      return 'blue'
-    case STATUS_DFIU.REQUEST_PENDING:
-    case STATUS_DFIU.DOSSIER_UNPAID:
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_PENDING_PARTNER:
-      return 'orange'
-    case STATUS_UNLOCKING_HISTORY.UNLOCK_CANCEL:
-      return 'black'
-
-    case STATUS_ENVELOPE.DOSSIER_ACTIVE:
-    case STATUS_CASH_RESERVE.DOSSIER_ACTIVE:
-      return statusColor(props.status, props.percentageAvailable)
-
-    case STATUS_ENVELOPE.DOSSIER_CLOSED:
-    case STATUS_CASH_RESERVE.DOSSIER_DENOUNCED:
-      return 'red'
-
-    case STATUS_DFIU.REQUEST_EXPIRED:
-    case STATUS_DFIU.DOSSIER_COMPLETED:
-    default:
-      return 'black'
-  }
+  return 'green'
 })
 </script>
