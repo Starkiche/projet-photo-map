@@ -3,7 +3,7 @@
     <template #header-left>
       <div class="w-100 d-flex align-self-start gc-2">
         <v-row no-gutters>
-          <v-col cols="12" sm="6" md="3" class="d-flex align-center">
+          <v-col cols="12" sm="6" md="6" class="d-flex align-center">
             <BaseTypography :text="adresse.title" :variant="ITypographyVariant.h3" class="mr-2 font-weight-semiBold" />
 
             <div v-if="adresse.typeOfAdress.length > 0" class="mb-2">
@@ -16,6 +16,44 @@
               >
                 {{ typeofAdress }}
               </v-chip>
+            </div>
+          </v-col>
+
+          <v-col cols="12" sm="6" md="3" class="d-flex align-center">
+            <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center gap-2 mr-3">
+              <BaseTypography text="Nourriture / Boissons:" :variant="ITypographyVariant.body2" />
+              <div class="d-flex gap-2 mx-1">
+                <div
+                  v-for="i in 10"
+                  :key="`consomable-${i}`"
+                  :style="{
+                    backgroundColor: i <= adresse.noteConsomables ? '#FFC107' : '#E0E0E0',
+                    width: '12px',
+                    height: '12px',
+                    border: '1px solid #999'
+                  }"
+                  class="rounded-sm"
+                />
+              </div>
+              <BaseTypography :text="`${adresse.noteConsomables}/10`" :variant="ITypographyVariant.body2" />
+            </div>
+
+            <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center gap-2 ml-2">
+              <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" />
+              <div class="d-flex gap-2 mx-1">
+                <div
+                  v-for="i in 10"
+                  :key="`lieu-${i}`"
+                  :style="{
+                    backgroundColor: i <= adresse.noteLieu ? '#FFC107' : '#E0E0E0',
+                    width: '12px',
+                    height: '12px',
+                    border: '1px solid #999'
+                  }"
+                  class="rounded-sm"
+                />
+              </div>
+              <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" />
             </div>
           </v-col>
         </v-row>
@@ -107,47 +145,15 @@
         <BaseDivider vertical class="mx-1" style="align-self: stretch" />
 
         <v-col v-if="true" cols="12" md="3" lg="5" class="d-flex flex-column gc-2">
-          <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center gap-2 mr-3">
-            <BaseTypography text="Nourriture / Boissons:" :variant="ITypographyVariant.body2" />
-            <div class="d-flex gap-2 mx-1">
-              <div
-                v-for="i in 10"
-                :key="`consomable-${i}`"
-                :style="{
-                  backgroundColor: i <= adresse.noteConsomables ? '#FFC107' : '#E0E0E0',
-                  width: '12px',
-                  height: '12px',
-                  border: '1px solid #999'
-                }"
-                class="rounded-sm"
-              />
-            </div>
-            <BaseTypography :text="`${adresse.noteConsomables}/10`" :variant="ITypographyVariant.body2" />
-
-            <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center gap-2">
-              <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" />
-              <div class="d-flex gap-2 mx-1">
-                <div
-                  v-for="i in 10"
-                  :key="`lieu-${i}`"
-                  :style="{
-                    backgroundColor: i <= adresse.noteLieu ? '#FFC107' : '#E0E0E0',
-                    width: '12px',
-                    height: '12px',
-                    border: '1px solid #999'
-                  }"
-                  class="rounded-sm"
-                />
-              </div>
-              <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" />
-            </div>
-          </div>
-
-          <BaseTypography :text="adresse.description" :variant="ITypographyVariant.body1" class="my-3" />
-
+          <BaseTypography
+            :text="adresse.description"
+            :is-html="true"
+            :variant="ITypographyVariant.body1"
+            class="my-3"
+          />
           <div
             v-if="adresse.additionalPicsSrc && adresse.additionalPicsSrc.length > 0"
-            class="d-flex gap-2 mt-2 flex-wrap"
+            class="d-flex gap-2 mt-2 flex-wrap mt-auto"
           >
             <v-img
               v-for="(pic, index) in adresse.additionalPicsSrc"
@@ -156,7 +162,7 @@
               :lazy-src="pic"
               aspect-ratio="1/1"
               cover
-              class="rounded-lg cursor-pointer"
+              class="rounded-lg cursor-pointer mr-1"
               max-width="80px"
               height="80px"
               @click="openImageModal(index)"
@@ -206,7 +212,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { mdiClose } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
 
@@ -218,6 +224,7 @@ const props = defineProps<Props>()
 
 const isModalOpen = ref(false)
 const selectedImageIndex = ref<number | null>(null)
+const mapInstance = ref<L.Map | null>(null)
 
 const selectedImage = computed(() => {
   if (selectedImageIndex.value !== null && props.adresse.additionalPicsSrc) {
@@ -281,6 +288,10 @@ const getChipColor = (type?: IAdresseType): string => {
       return 'blue800'
     case ADRESSE_TYPE.A_VISITER:
       return 'orange'
+    case ADRESSE_TYPE.FAST_FOOD:
+      return 'yellow700'
+    case ADRESSE_TYPE.PATISSERIE:
+      return 'brown300'
     default:
       return 'grey'
   }
@@ -294,17 +305,35 @@ const initializeMap = () => {
     return
   }
 
-  const map = L.map(mapId).setView([props.adresse.latitude, props.adresse.longitude], 16)
+  // Détruire la carte existante si elle est déjà initialisée
+  if (mapInstance.value) {
+    mapInstance.value.remove()
+    mapInstance.value = null
+  }
+
+  mapInstance.value = L.map(mapId).setView([props.adresse.latitude, props.adresse.longitude], 16)
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors',
     maxZoom: 19
-  }).addTo(map)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  }).addTo(mapInstance.value as any)
 
-  L.marker([props.adresse.latitude, props.adresse.longitude]).addTo(map).bindPopup(props.adresse.title)
+  L.marker([props.adresse.latitude, props.adresse.longitude])
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .addTo(mapInstance.value as any)
+    .bindPopup(props.adresse.title)
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await nextTick()
   initializeMap()
+})
+
+onBeforeUnmount(() => {
+  if (mapInstance.value) {
+    mapInstance.value.remove()
+    mapInstance.value = null
+  }
 })
 </script>

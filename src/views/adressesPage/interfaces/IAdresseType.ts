@@ -1,11 +1,14 @@
 export enum ADRESSE_TYPE {
   RESTAURANT = 'Restaurant',
+  FAST_FOOD = 'Fast-Food',
   BAR = 'Bar',
   CAFE = 'Café',
   MUSEE = 'Musée',
   BAR_DANSANT = 'Bar dansant',
   A_VISITER = 'A visiter',
-  PATISSERIE = 'Patisserie'
+  PATISSERIE = 'Patisserie',
+  MAGASIN = 'Magasin',
+  HOTEL = 'Hotel'
 }
 
 export type IAdresseType =
@@ -16,3 +19,6 @@ export type IAdresseType =
   | ADRESSE_TYPE.BAR_DANSANT
   | ADRESSE_TYPE.A_VISITER
   | ADRESSE_TYPE.PATISSERIE
+  | ADRESSE_TYPE.FAST_FOOD
+  | ADRESSE_TYPE.MAGASIN
+  | ADRESSE_TYPE.HOTEL

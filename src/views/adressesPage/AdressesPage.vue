@@ -1,7 +1,7 @@
 <template>
   <v-container fluid class="pa-0 mb-5">
-    <v-row>
-      <v-col cols="2"> <AdressesSideFilter :all-adresses="allAdresses" /> </v-col>
+    <v-row class="align-start">
+      <v-col cols="2" class="adresses-filters-container"> <AdressesSideFilter :all-adresses="allAdresses" /> </v-col>
       <v-col class="pr-4">
         <v-row>
           <v-col class="pa-3">
@@ -9,7 +9,27 @@
           </v-col>
         </v-row>
         <template v-if="isMap">
-          <div :key="`map-${isMap}`" id="map" class="adresses-map"></div>
+          <div class="adresses-map-container">
+            <div :key="`map-${isMap}`" id="map" class="adresses-map"></div>
+            <v-btn
+              v-if="mapInstance"
+              :icon="mdiCrosshairsGps"
+              size="small"
+              variant="text"
+              @click="resetView"
+              class="reset-btn"
+              title="Recentrer la carte"
+            />
+            <v-btn
+              v-if="mapInstance"
+              :icon="mdiMapMarker"
+              size="small"
+              variant="text"
+              @click="locateUser"
+              class="locate-btn"
+              title="Centrer sur ma position"
+            />
+          </div>
         </template>
         <template v-else>
           <AdressesGrid :adresses="displayedAdresses" />
@@ -18,7 +38,7 @@
     </v-row>
 
     <!-- Dialog pour afficher AdressCard -->
-    <v-dialog v-model="showAdressDialog" max-width="1200">
+    <v-dialog v-model="showAdressDialog" max-width="1500">
       <AdressCard v-if="selectedAdresse" :adresse="selectedAdresse" />
     </v-dialog>
   </v-container>
@@ -29,11 +49,16 @@ import { loadAdresses } from '@/services/adressesService'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import {
   mdiBankOutline,
+  mdiBed,
   mdiCamera,
   mdiCoffee,
+  mdiCrosshairsGps,
   mdiDanceBallroom,
   mdiFoodCroissant,
   mdiGlassMugVariant,
+  mdiHamburger,
+  mdiMapMarker,
+  mdiShopping,
   mdiSilverwareForkKnife,
   mdiStar
 } from '@mdi/js'
@@ -58,11 +83,92 @@ const allAdresses = ref<IAdresse[]>([])
 const isMap = ref<boolean>(true)
 const selectedAdresse = ref<IAdresse | null>(null)
 const showAdressDialog = ref<boolean>(false)
-let mapInstance: L.Map | null = null
-let markers: L.Marker[] = []
+const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
+const mapInstance = ref<L.Map | null>(null)
+const markers = ref<L.Marker[]>([])
+const userMarker = ref<L.Marker | null>(null)
+const userPosition = ref<{ lat: number; lng: number } | null>(null)
 
 const handleViewUpdate = (viewValue: boolean) => {
   isMap.value = viewValue
+}
+
+const resetView = () => {
+  if (mapInstance.value && initialView.value) {
+    mapInstance.value.setView([initialView.value.lat, initialView.value.lng], initialView.value.zoom)
+  }
+}
+
+const createUserMarker = (latitude: number, longitude: number) => {
+  if (!mapInstance.value) {
+    return
+  }
+
+  if (userMarker.value) {
+    userMarker.value.remove()
+  }
+
+  const userIcon = L.divIcon({
+    html: `
+      <div style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+          style="width: 32px; height: 32px; fill: #FF0000; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));">
+          <path d="${mdiMapMarker}"></path>
+        </svg>
+      </div>
+    `,
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -32],
+    className: 'leaflet-user-marker'
+  })
+
+  userMarker.value = L.marker([latitude, longitude], { icon: userIcon }).addTo(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    mapInstance.value as any
+  )
+  userMarker.value.bindPopup('Vous êtes ici')
+
+  // Afficher le popup au hover
+  userMarker.value.on('mouseover', () => {
+    userMarker.value?.openPopup()
+  })
+  userMarker.value.on('mouseout', () => {
+    userMarker.value?.closePopup()
+  })
+}
+
+const locateUser = () => {
+  if (!navigator.geolocation) {
+    alert("La géolocalisation n'est pas supportée par votre navigateur")
+    return
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const { latitude, longitude } = position.coords
+      userPosition.value = { lat: latitude, lng: longitude }
+      if (mapInstance.value) {
+        mapInstance.value.setView([latitude, longitude], 16)
+        createUserMarker(latitude, longitude)
+      }
+    },
+    (error) => {
+      let message = 'Erreur de géolocalisation'
+      switch (error.code) {
+        case error.PERMISSION_DENIED:
+          message = 'Permission de géolocalisation refusée'
+          break
+        case error.POSITION_UNAVAILABLE:
+          message = 'Position non disponible'
+          break
+        case error.TIMEOUT:
+          message = 'Délai dépassé pour obtenir la position'
+          break
+      }
+      alert(message)
+    }
+  )
 }
 
 const reloadList = async () => {
@@ -121,18 +227,24 @@ const mapAdressTypeIcon = (adresseType?: IAdresseType) => {
       return mdiCamera
     case ADRESSE_TYPE.PATISSERIE:
       return mdiFoodCroissant
+    case ADRESSE_TYPE.FAST_FOOD:
+      return mdiHamburger
+    case ADRESSE_TYPE.MAGASIN:
+      return mdiShopping
+    case ADRESSE_TYPE.HOTEL:
+      return mdiBed
     default:
       return mdiStar
   }
 }
 
 const addMarkersToMap = () => {
-  if (!mapInstance) {
+  if (!mapInstance.value) {
     return
   }
 
   displayedAdresses.value.forEach((adresse: IAdresse) => {
-    if (adresse.latitude && adresse.longitude && mapInstance) {
+    if (adresse.latitude && adresse.longitude && mapInstance.value) {
       // Récupérer l'icône mdi
       const iconPath = mapAdressTypeIcon(adresse?.typeOfAdress[0])
 
@@ -153,8 +265,11 @@ const addMarkersToMap = () => {
       })
 
       // Créer le marqueur
-      const marker = L.marker([adresse.latitude, adresse.longitude], { icon: customIcon }).addTo(mapInstance)
-      markers.push(marker)
+      const marker = L.marker([adresse.latitude, adresse.longitude], { icon: customIcon }).addTo(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        mapInstance.value as any
+      )
+      markers.value.push(marker)
 
       // Ajouter un popup avec les infos de l'adresse
       const popupContent = `
@@ -183,10 +298,10 @@ const addMarkersToMap = () => {
 }
 
 const clearMapMarkers = () => {
-  markers.forEach((marker) => {
+  markers.value.forEach((marker) => {
     marker.remove()
   })
-  markers = []
+  markers.value = []
 }
 
 const initializeMap = () => {
@@ -195,22 +310,43 @@ const initializeMap = () => {
   }
 
   // Destroy old map instance
-  if (mapInstance) {
-    mapInstance.remove()
-    mapInstance = null
+  if (mapInstance.value) {
+    mapInstance.value.remove()
+    mapInstance.value = null
   }
 
   // Initialize new map
   setTimeout(() => {
-    mapInstance = L.map('map').setView([46.2276, 2.2137], 6) // Centré sur la France, zoom 6
+    const defaultLat = 46.2276
+    const defaultLng = 2.2137
+    const defaultZoom = 6
+    mapInstance.value = L.map('map').setView([defaultLat, defaultLng], defaultZoom) // Centré sur la France, zoom 6
+    initialView.value = { lat: defaultLat, lng: defaultLng, zoom: defaultZoom }
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors',
       maxZoom: 19
-    }).addTo(mapInstance)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    }).addTo(mapInstance.value as any)
 
     // Ajouter les marqueurs
     addMarkersToMap()
+
+    // Faire disparaître les marqueurs lors du zoom/dézoom
+    mapInstance.value.on('zoomstart', () => {
+      clearMapMarkers()
+      if (userMarker.value) {
+        userMarker.value.remove()
+      }
+    })
+
+    // Recréer les marqueurs après le zoom/dézoom
+    mapInstance.value.on('zoomend', () => {
+      addMarkersToMap()
+      if (userPosition.value) {
+        createUserMarker(userPosition.value.lat, userPosition.value.lng)
+      }
+    })
   }, 100)
 }
 
@@ -238,10 +374,14 @@ watch(
 watch(
   displayedAdresses,
   () => {
-    if (isMap.value && mapInstance) {
+    if (isMap.value && mapInstance.value) {
       clearMapMarkers()
       if (displayedAdresses.value.length) {
-        addMarkersToMap()
+        // Délai pour laisser le temps à Leaflet de se rafraîchir
+        setTimeout(() => {
+          addMarkersToMap()
+          mapInstance.value?.invalidateSize()
+        }, 50)
       }
     }
   },
@@ -250,6 +390,18 @@ watch(
 </script>
 
 <style scoped lang="scss">
+.adresses-filters-container {
+  height: 90vh;
+  overflow-y: auto;
+  position: sticky;
+  top: 0;
+}
+
+.adresses-map-container {
+  width: 100%;
+  position: relative;
+}
+
 .adresses-map {
   width: 100%;
   height: 80vh;
@@ -257,5 +409,19 @@ watch(
   margin-bottom: 1rem;
   border: 2px solid !important;
   box-sizing: border-box;
+}
+
+.reset-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1000;
+}
+
+.locate-btn {
+  position: absolute;
+  top: 8px;
+  right: 48px;
+  z-index: 1000;
 }
 </style>

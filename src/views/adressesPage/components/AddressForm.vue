@@ -175,11 +175,14 @@
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import {
   mdiBankOutline,
+  mdiBed,
   mdiCamera,
   mdiCoffee,
   mdiDanceBallroom,
   mdiFoodCroissant,
   mdiGlassMugVariant,
+  mdiHamburger,
+  mdiShopping,
   mdiSilverwareForkKnife,
   mdiStar
 } from '@mdi/js'
@@ -225,6 +228,12 @@ const mapAdressTypeIcon = (adresseType?: IAdresseType) => {
       return mdiCamera
     case ADRESSE_TYPE.PATISSERIE:
       return mdiFoodCroissant
+    case ADRESSE_TYPE.FAST_FOOD:
+      return mdiHamburger
+    case ADRESSE_TYPE.MAGASIN:
+      return mdiShopping
+    case ADRESSE_TYPE.HOTEL:
+      return mdiBed
     default:
       return mdiStar
   }

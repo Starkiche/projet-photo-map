@@ -1,5 +1,5 @@
 <template>
-  <v-row class="pa-3">
+  <v-row class="py-3">
     <v-col v-for="adresse in adresses" :key="adresse.id" cols="12">
       <AdressCard :adresse="adresse" />
     </v-col>

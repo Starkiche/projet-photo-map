@@ -44,6 +44,28 @@ export default defineConfig({
         })
       }
     },
+    {
+      name: 'serve-adresses-photos',
+      apply: 'serve',
+      configureServer(server: ViteDevServer) {
+        server.middlewares.use('/adressesPhotos/', (req: IncomingMessage, res: ServerResponse) => {
+          const urlPath = (req.url as string).startsWith('/') ? (req.url as string).slice(1) : (req.url as string) || ''
+          const fullPath = join('d:\\Martin\\projet-photo\\photoMap-adresses', urlPath)
+          console.log('[adressesPhotos] Serving:', fullPath)
+          try {
+            const data = readFileSync(fullPath)
+            // Déterminer le Content-Type basé sur l'extension
+            const contentType = urlPath.endsWith('.json') ? 'application/json' : 'image/jpeg'
+            res.setHeader('Content-Type', contentType)
+            res.end(data)
+          } catch (err) {
+            console.error('[adressesPhotos] Error:', err)
+            res.statusCode = 404
+            res.end('Not found')
+          }
+        })
+      }
+    },
     VueI18nPlugin({
       include: [
         fileURLToPath(new URL('./src/locales/**', import.meta.url)),
