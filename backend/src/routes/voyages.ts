@@ -137,6 +137,77 @@ const loadDataVoyagesJson = (): Voyage[] => {
   }
 }
 
+/**
+ * Supprime les photos correspondantes de Cloudinary
+ */
+async function deleteCloudinaryPhotos(voyageFolderPath: string): Promise<void> {
+  try {
+    const dataPhotosPath = path.join(voyageFolderPath, 'dataPhotos.json')
+    let photos: PhotoData[] = []
+
+    if (fs.existsSync(dataPhotosPath)) {
+      const data = fs.readFileSync(dataPhotosPath, 'utf-8')
+      photos = JSON.parse(data)
+      console.log(`[Voyages] Found ${photos.length} photos to delete from Cloudinary`)
+    }
+
+    // 1. Supprimer les photos individuelles
+    for (const photo of photos) {
+      if (photo.publicId) {
+        try {
+          await cloudinary.uploader.destroy(photo.publicId)
+          console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${photo.publicId}`)
+        } catch (error) {
+          console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${photo.publicId}`, error)
+        }
+      }
+    }
+
+    // 2. Supprimer le dossier Cloudinary
+    const folderName = path.basename(voyageFolderPath)
+    const cloudinaryFolder = `photos/voyages/${folderName}`
+
+    try {
+      await cloudinary.api.delete_folder(cloudinaryFolder)
+      console.log(`[Voyages] ✅ Deleted Cloudinary folder: ${cloudinaryFolder}`)
+    } catch (error) {
+      // Le dossier peut déjà être vide ou ne pas exister, ce n'est pas critique
+      console.warn(`[Voyages] ⚠️ Could not delete empty Cloudinary folder ${cloudinaryFolder}:`, error)
+    }
+  } catch (error) {
+    console.error(`[Voyages] ⚠️ Error deleting Cloudinary photos: ${error}`)
+  }
+}
+
+/**
+ * Supprime le dossier du voyage et son contenu (dataPhotos.json inclus)
+ */
+async function deleteVoyageFolderAndDataPhotos(voyageFolderPath: string): Promise<void> {
+  try {
+    if (fs.existsSync(voyageFolderPath)) {
+      fs.rmSync(voyageFolderPath, { recursive: true, force: true })
+      console.log(`[Voyages] ✅ Deleted voyage folder: ${voyageFolderPath}`)
+    }
+  } catch (error) {
+    console.error(`[Voyages] ⚠️ Error deleting voyage folder: ${error}`)
+  }
+}
+
+/**
+ * Supprime un voyage de dataVoyages.json
+ */
+async function deleteVoyageInDataVoyages(voyageId: number): Promise<void> {
+  const voyages = loadDataVoyagesJson()
+  const voyageIndex = voyages.findIndex((v) => v.id === voyageId)
+
+  if (voyageIndex === -1) {
+    throw new Error('Voyage not found')
+  }
+
+  voyages.splice(voyageIndex, 1)
+  saveVoyagesLocal(voyages)
+}
+
 export const voyagesRoutes = {
   getAllVoyagesFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
     const voyages = loadDataVoyagesJson()
@@ -153,6 +224,20 @@ export const voyagesRoutes = {
       return
     }
 
+    res.json(voyage)
+  },
+
+  getVoyageByFolderFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
+    const { folder } = req.params
+    const voyages = loadDataVoyagesJson()
+    const voyage = voyages.find((v) => v.folder === folder)
+
+    if (!voyage) {
+      res.status(404).json({ error: `Voyage not found for folder: ${folder}` })
+      return
+    }
+
+    console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${voyage.id})`)
     res.json(voyage)
   },
 
@@ -186,20 +271,36 @@ export const voyagesRoutes = {
     res.json(voyages[voyageIndex])
   },
 
-  deleteVoyageInDataVoyages: async (req: Request, res: Response): Promise<void> => {
-    const { id } = req.params
-    const voyages = loadDataVoyagesJson()
-    const voyageIndex = voyages.findIndex((v) => v.id === parseInt(id))
+  deleteVoyage: async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params
+      const voyageId = parseInt(id)
 
-    if (voyageIndex === -1) {
-      res.status(404).json({ error: 'Voyage not found' })
-      return
+      // Récupérer le voyage pour accéder au dossier
+      const voyages = loadDataVoyagesJson()
+      const voyage = voyages.find((v) => v.id === voyageId)
+
+      if (!voyage) {
+        res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+
+      const voyageFolderPath = path.join(projectRoot, `public/voyages/${voyage.folder}`)
+
+      // Appeler les 3 fonctions dans l'ordre
+      await deleteCloudinaryPhotos(voyageFolderPath)
+      await deleteVoyageFolderAndDataPhotos(voyageFolderPath)
+      await deleteVoyageInDataVoyages(voyageId)
+
+      res.json({ success: true, message: 'Voyage deleted successfully' })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      if (errorMessage === 'Voyage not found') {
+        res.status(404).json({ error: 'Voyage not found' })
+      } else {
+        res.status(500).json({ error: errorMessage })
+      }
     }
-
-    voyages.splice(voyageIndex, 1)
-    saveVoyagesLocal(voyages)
-
-    res.json({ message: 'Voyage deleted' })
   },
 
   uploadPhotosAndGenerateDataPhotosJson: async (req: Request, res: Response): Promise<void> => {
@@ -300,6 +401,190 @@ export const voyagesRoutes = {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error processing photos: ${errorMessage}`)
       res.status(500).json({ error: `Failed to process photos: ${errorMessage}` })
+    }
+  },
+
+  createVoyage: async (req: Request, res: Response): Promise<void> => {
+    try {
+      let voyageData = req.body.voyageData
+
+      // Parse voyageData si c'est une string JSON (venant de FormData)
+      if (typeof voyageData === 'string') {
+        voyageData = JSON.parse(voyageData)
+      }
+
+      // Parse les champs imbriqués qui sont aussi des strings JSON
+      if (typeof voyageData?.locations === 'string') {
+        voyageData.locations = JSON.parse(voyageData.locations)
+      }
+      if (typeof voyageData?.participants === 'string') {
+        voyageData.participants = JSON.parse(voyageData.participants)
+      }
+
+      const files = req.files as Express.Multer.File[] | undefined
+
+      console.log(
+        `[Voyages] createVoyage called with folder: ${voyageData?.folder}, files count: ${files?.length || 0}`
+      )
+
+      if (!voyageData || !voyageData.folder) {
+        console.error('[Voyages] Missing voyage data')
+        res.status(400).json({ error: 'Missing voyage data' })
+        return
+      }
+
+      // Vérifier si le dossier Cloudinary existe déjà
+      const folderName = voyageData.folder.split('/').pop() || voyageData.folder
+      const cloudinaryFolder = `photos/voyages/${folderName}`
+      const voyagePath = path.join(projectRoot, `public/voyages/${folderName}`)
+
+      // Vérifier localement d'abord
+      if (fs.existsSync(voyagePath)) {
+        console.error(`[Voyages] ❌ Local folder already exists: ${voyagePath}`)
+        res.status(409).json({
+          error: `Un voyage avec ce nom existe déjà en local (${folderName}). Veuillez choisir un autre nom.`
+        })
+        return
+      }
+
+      try {
+        const existingResources = await cloudinary.api.resources({
+          type: 'upload',
+          prefix: cloudinaryFolder,
+          max_results: 1
+        })
+
+        if (existingResources.resources && existingResources.resources.length > 0) {
+          console.error(`[Voyages] ❌ Cloudinary folder already exists: ${cloudinaryFolder}`)
+          res.status(409).json({
+            error: `Un voyage avec ce nom existe déjà sur Cloudinary (${cloudinaryFolder}). Veuillez choisir un autre nom.`
+          })
+          return
+        }
+      } catch (error) {
+        console.error(`[Voyages] Error checking Cloudinary folder:`, error)
+        // On continue même si la vérification échoue
+      }
+
+      // 1. Créer le voyage
+      const voyages = loadDataVoyagesJson()
+      const newVoyage: Voyage = {
+        id: Math.max(...voyages.map((v) => v.id), 0) + 1,
+        ...voyageData,
+        picture: '' // À mettre à jour avec la première photo
+      }
+      voyages.push(newVoyage)
+      saveVoyagesLocal(voyages)
+      console.log(`[Voyages] ✅ Created voyage: ${newVoyage.id}`)
+
+      // 2. Si pas de fichiers, retourner le voyage
+      if (!files || files.length === 0) {
+        console.log(`[Voyages] ⚠️ No files provided for voyage ${newVoyage.id}`)
+        res.status(201).json({
+          message: 'Voyage created successfully without pictures',
+          voyage: newVoyage,
+          photos: []
+        })
+        return
+      }
+
+      console.log(`[Voyages] 📸 Processing ${files.length} files for voyage ${newVoyage.id}`)
+
+      // 3. Créer le dossier local pour le voyage
+      fs.mkdirSync(voyagePath, { recursive: true })
+      console.log(`[Voyages] ✅ Created local directory: ${voyagePath}`)
+
+      const photos: PhotoData[] = []
+
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index]
+        if (!file) {
+          console.log(`[Voyages] ⚠️ File ${index + 1} is undefined, skipping`)
+          continue
+        }
+
+        console.log(`[Voyages] 📄 File ${index + 1}/${files.length}: ${file.originalname} (size: ${file.size} bytes)`)
+
+        // Extraire les EXIF
+        const exifData = extractExifData(file.buffer)
+
+        // Upload sur Cloudinary
+        let publicId = ''
+        let thumbUrl = ''
+        let fullUrl = ''
+
+        try {
+          console.log(`[Voyages] 🚀 Uploading to Cloudinary: ${cloudinaryFolder}/${file.originalname}`)
+          const uploadResult = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
+          publicId = uploadResult.publicId
+          thumbUrl = uploadResult.thumbUrl
+          fullUrl = uploadResult.fullUrl
+          console.log(`[Voyages] ✅ Uploaded: ${publicId}`)
+        } catch (uploadError) {
+          console.error(`[Voyages] 🔴 Error uploading ${file.originalname}:`, uploadError)
+          continue
+        }
+
+        // Créer l'objet PhotoData
+        const photoData: PhotoData = {
+          id: index + 1,
+          title: file.originalname,
+          thumb: thumbUrl,
+          full: fullUrl,
+          publicId,
+          type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+          latitude: exifData.latitude,
+          longitude: exifData.longitude,
+          size: Math.round((file.size / 1024 / 1024) * 100) / 100,
+          date: new Date().toLocaleDateString('fr-FR'),
+          isDisplayedOnHomePage: false,
+          cameraModel: exifData.model,
+          largeurPX: exifData.width,
+          longueurPX: exifData.height,
+          isMain: index === 0
+        }
+
+        photos.push(photoData)
+        console.log(
+          `[Voyages] ✅ Processed: ${file.originalname} (lat: ${exifData.latitude}, lon: ${exifData.longitude})`
+        )
+      }
+
+      // 4. Sauvegarder le dataPhotos.json
+      const dataPhotosPath = path.join(voyagePath, 'dataPhotos.json')
+      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
+      console.log(`[Voyages] ✅ Saved ${photos.length} photos metadata to: ${dataPhotosPath}`)
+
+      // 5. Mettre à jour la photo principale du voyage
+      if (photos.length > 0) {
+        const updatedVoyage: Voyage = {
+          ...newVoyage,
+          picture: photos[0].full
+        }
+        const updatedVoyages = loadDataVoyagesJson()
+        const index = updatedVoyages.findIndex((v) => v.id === newVoyage.id)
+        if (index !== -1) {
+          updatedVoyages[index] = updatedVoyage
+          saveVoyagesLocal(updatedVoyages)
+          console.log(`[Voyages] ✅ Updated voyage main photo`)
+        }
+      }
+
+      console.log(`[Voyages] 🎉 Voyage created successfully:`)
+      console.log(`   - ID: ${newVoyage.id}`)
+      console.log(`   - Title: ${newVoyage.title}`)
+      console.log(`   - Photos: ${photos.length}`)
+      console.log(`   - Folder: ${voyagePath}`)
+
+      res.status(201).json({
+        message: 'Voyage created successfully with photos',
+        voyage: { ...newVoyage, picture: photos.length > 0 ? photos[0].full : '' },
+        photos: photos
+      })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error creating voyage: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to create voyage: ${errorMessage}` })
     }
   }
 }

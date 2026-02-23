@@ -56,7 +56,9 @@ app.post('/api/addresses', addressesRoutes.create)
 
 app.get('/api/voyages', voyagesRoutes.getAllVoyagesFromDataVoyages)
 app.post('/api/voyages', voyagesRoutes.addVoyageToDataVoyages)
+app.post('/api/voyages/create', upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.post('/api/voyages/photos', upload.array('photos', 100), voyagesRoutes.uploadPhotosAndGenerateDataPhotosJson)
+app.get('/api/voyages/by-folder/:folder', voyagesRoutes.getVoyageByFolderFromDataVoyages)
 app.get('/api/voyages/:id', voyagesRoutes.getVoyageByIdFromDataVoyages)
 app.put('/api/voyages/:id', voyagesRoutes.modifyVoyageInDataVoyages)
 
@@ -67,7 +69,7 @@ app.get('/api/photos/:folder', async (req, res) => {
 
   try {
     // Chemin vers le fichier local
-    const projectRoot = process.cwd()
+    const projectRoot = path.resolve(process.cwd(), '..')
     const dataPhotosPath = path.join(projectRoot, `public/voyages/${folder}/dataPhotos.json`)
 
     console.log(`[Photos API] Loading from: ${dataPhotosPath}`)
@@ -208,8 +210,9 @@ app.put('/api/addresses/:id', verifyToken, addressesRoutes.update)
 app.delete('/api/addresses/:id', verifyToken, addressesRoutes.delete)
 
 app.post('/api/voyages', verifyToken, voyagesRoutes.addVoyageToDataVoyages)
+app.post('/api/voyages/create', verifyToken, upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
-app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyageInDataVoyages)
+app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // Health check
 app.get('/health', (req, res) => {

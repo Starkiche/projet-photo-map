@@ -2,10 +2,7 @@ import type { Request, Response } from 'express'
 import { generateToken } from '../middleware/auth'
 
 // Mock users - à remplacer par une vraie BDD
-const users = [
-  { id: '1', username: 'admin', password: 'admin123' },
-  { id: '2', username: 'user', password: 'user123' }
-]
+const users = [{ id: '1', username: 'user', password: 'user123' }]
 
 export const authRoutes = {
   login: (req: Request, res: Response): void => {

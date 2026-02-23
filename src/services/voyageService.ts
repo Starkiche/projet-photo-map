@@ -14,28 +14,47 @@ export const getVoyageByIdFromDataVoyages = async (id: number): Promise<IVoyage>
   return response.json()
 }
 
+export const getVoyageByFolderFromDataVoyages = async (folder: string): Promise<IVoyage> => {
+  const url = `${API_BASE_URL}/voyages/by-folder/${folder}`
+  const response = await fetch(url)
+  return response.json()
+}
+
 export const addVoyageToDataVoyages = async (data: IVoyage) => {
   const url = `${API_BASE_URL}/voyages`
+  const token = localStorage.getItem('authToken')
+
   await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
     body: JSON.stringify(data)
   })
 }
 
 export const modifyVoyageInDataVoyages = async (data: IVoyage) => {
   const url = `${API_BASE_URL}/voyages/${data.id}`
+  const token = localStorage.getItem('authToken')
+
   await fetch(url, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
     body: JSON.stringify(data)
   })
 }
 
-export const deleteVoyageFromDataVoyages = async (id: number): Promise<void> => {
+export const deleteVoyageEndpoint = async (id: number): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${id}`
+  const token = localStorage.getItem('authToken')
+
   await fetch(url, {
-    method: 'DELETE'
+    method: 'DELETE',
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
 }
 
@@ -44,6 +63,18 @@ export const uploadPhotosAndGenerateDataPhotosJson = async (data: FormData) => {
   return await fetch(url, {
     method: 'POST',
     body: data
+    // Pas de Content-Type header - le navigateur l'ajoute automatiquement avec la bonne boundary
+  })
+}
+
+export const createVoyageEndpoint = async (data: FormData) => {
+  const url = `${API_BASE_URL}/voyages/create`
+  const token = localStorage.getItem('authToken')
+
+  return await fetch(url, {
+    method: 'POST',
+    body: data,
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
     // Pas de Content-Type header - le navigateur l'ajoute automatiquement avec la bonne boundary
   })
 }

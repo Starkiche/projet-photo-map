@@ -116,17 +116,17 @@
 </template>
 
 <script setup lang="ts">
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { formatPhotoDate } from '@/helpers/Date.helper'
-import { computed, ref } from 'vue'
-import { mdiChevronUp, mdiChevronDown, mdiKeyboardReturn, mdiPlus, mdiMinus, mdiClose } from '@mdi/js'
-import router from '@/router'
-import RouteName from '@/router/RouteName'
-import type { IVoyage } from '../interfaces/IVoyage'
-import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
-import { useRoute } from 'vue-router'
 import noPhotoImg from '@/assets/images/no-photo.png'
 import { useDeleteVoyage } from '@/composables/useDeleteVoyage'
+import { formatPhotoDate } from '@/helpers/Date.helper'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
+import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, mdiPlus } from '@mdi/js'
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import type { IVoyage } from '../interfaces/IVoyage'
 
 interface IProps {
   cardInfos?: IVoyage
@@ -159,7 +159,7 @@ const showAllParticipants = ref<boolean>(false)
 const imageFailed = ref<boolean>(false)
 
 const imageSrc = computed(() => {
-  if (imageFailed.value) {
+  if (imageFailed.value || !props.cardInfos.picture || props.cardInfos.picture === 'Photo') {
     return noPhotoImg
   }
   return props.cardInfos.picture

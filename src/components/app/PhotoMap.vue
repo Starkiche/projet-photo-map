@@ -15,27 +15,24 @@
 
 <script setup lang="ts">
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { loadSpecificFolderPhotos } from '@/services/photosService'
-import L from 'leaflet'
-import { nextTick, onMounted, ref } from 'vue'
 import { mdiCrosshairsGps } from '@mdi/js'
+import L from 'leaflet'
+import { nextTick, onMounted, ref, toRef, watch } from 'vue'
 
 interface IProps {
-  folder?: string
-  photo?: IPhoto
-  isSinglePicture?: boolean
+  photos?: IPhoto[]
   isEvenement?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   folder: '',
-  isSinglePicture: false,
   isEvenement: false
 })
 
+const photos = toRef(props, 'photos')
 const map = ref<L.Map | null>(null)
-const photos = ref<IPhoto[]>([])
-const mapContainerId = `map-${Math.random().toString(36).substr(2, 9)}`
+const photosOnMap = ref<IPhoto[]>([])
+const mapContainerId = 'photo-map-container'
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 
 const resetView = () => {
@@ -44,31 +41,31 @@ const resetView = () => {
   }
 }
 
-onMounted(async () => {
+const createMap = async () => {
   await nextTick()
-  if (props.isSinglePicture) {
-    if (!props.photo) {
-      return
-    }
+  // Détruit la carte précédente si elle existe
+  if (map.value) {
+    map.value.remove()
+    map.value = null
+  }
 
-    photos.value = [props.photo]
+  if (!photos.value?.length) {
+    return
+  }
 
-    const Lat = photos.value[0]?.latitude ?? 0
-    const Lng = photos.value[0]?.longitude ?? 0
+  photosOnMap.value = photos.value
+
+  if (photos.value.length === 1) {
+    const Lat = photosOnMap.value[0]?.latitude ?? 0
+    const Lng = photosOnMap.value[0]?.longitude ?? 0
 
     map.value = L.map(mapContainerId).setView([Lat, Lng], 16)
     initialView.value = { lat: Lat, lng: Lng, zoom: 16 }
   } else {
-    const photosData = await loadSpecificFolderPhotos(props.folder)
-
-    if (!photosData.length) {
-      return
-    }
-
-    photos.value = photosData
-
     // Filtrer les photos avec des coordonnées valides (exclure 0/0 et coordonnées manquantes)
-    const validPhotos = photos.value.filter((p) => (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude)
+    const validPhotos = photosOnMap.value.filter(
+      (p) => (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude
+    )
 
     // Si pas de photos avec coordonnées, utiliser une position par défaut (centre du monde)
     if (validPhotos.length === 0) {
@@ -83,8 +80,6 @@ onMounted(async () => {
 
     // Déterminer le zoom initial: 6 si plusieurs lieux, 12 sinon
     const initialZoom = validPhotos.length > 1 && !props.isEvenement ? 6 : 14
-
-    // Créer la carte
     map.value = L.map(mapContainerId).setView([avgLat, avgLng], initialZoom)
     initialView.value = { lat: avgLat, lng: avgLng, zoom: initialZoom }
   }
@@ -97,7 +92,7 @@ onMounted(async () => {
   }).addTo(map.value as any)
 
   // Ajouter un marqueur pour chaque photo avec des coordonnées valides
-  photos.value.forEach((photo) => {
+  photosOnMap.value.forEach((photo) => {
     // Ignorer les photos sans coordonnées valides
     if (!photo.latitude || !photo.longitude || (photo.latitude === 0 && photo.longitude === 0)) {
       return
@@ -116,7 +111,20 @@ onMounted(async () => {
       </div>
     `)
   })
+}
+
+onMounted(async () => {
+  createMap()
 })
+
+watch(
+  () => photos.value,
+  (newVal) => {
+    if (newVal) {
+      createMap()
+    }
+  }
+)
 </script>
 
 <style scoped>

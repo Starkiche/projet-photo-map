@@ -7,7 +7,7 @@ export interface User {
   username: string
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 export const useAuthStore = defineStore('authStore', () => {
   const token = ref<string | null>(localStorage.getItem('authToken'))
@@ -37,7 +37,7 @@ export const useAuthStore = defineStore('authStore', () => {
     error.value = null
 
     try {
-      const response = await axios.post(`${API_URL}/api/auth/login`, {
+      const response = await axios.post(`${API_URL}/auth/login`, {
         username,
         password
       })
@@ -68,7 +68,7 @@ export const useAuthStore = defineStore('authStore', () => {
     error.value = null
 
     try {
-      const response = await axios.post(`${API_URL}/api/auth/register`, {
+      const response = await axios.post(`${API_URL}/auth/register`, {
         username,
         password
       })

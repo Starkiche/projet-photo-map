@@ -1,8 +1,8 @@
-import { ref } from 'vue'
-import useToast from './utils/useToast'
-import { deleteVoyageFromDataVoyages } from '@/services/voyageCreationService'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
+import { deleteVoyageEndpoint } from '@/services/voyageService'
+import { ref } from 'vue'
+import useToast from './utils/useToast'
 
 export const useDeleteVoyage = () => {
   const toast = useToast()
@@ -19,7 +19,7 @@ export const useDeleteVoyage = () => {
     error.value = null
 
     try {
-      await deleteVoyageFromDataVoyages(voyageId)
+      await deleteVoyageEndpoint(voyageId)
 
       toast.displaySuccess({
         message: `Voyage "${voyageTitle}" supprimé avec succès`

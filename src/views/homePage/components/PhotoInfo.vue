@@ -33,7 +33,7 @@
         <LocamInfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
         <LocamInfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
         <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
-          <PhotoMap :key="`map-${photo?.id}`" :is-single-picture="true" :photo="photo" />
+          <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
         </div>
         <div v-if="props.isGlobe" class="d-flex justify-center w-100">
           <BaseBtnPrimary

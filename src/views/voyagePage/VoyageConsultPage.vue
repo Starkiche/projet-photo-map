@@ -19,10 +19,9 @@
       <div v-else>
         <v-row>
           <v-col class="pa-3">
-            <VoyageConsultActionBar :folder="folder" />
+            <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" />
           </v-col>
         </v-row>
-        <pre>{{ photos[0] }}</pre>
         <div class="masonry-container">
           <v-img
             v-for="photo in photos"
@@ -30,7 +29,7 @@
             class="mx-auto my-5 cursor-pointer"
             @click="openPhoto(photo)"
             :max-width="isPictureVertical(photo) ? 400 : 550"
-            :src="photo.thumb"
+            :src="photo.full"
             :alt="photo.title"
             cover
             lazy-src="https://picsum.photos/id/11/100/60"
@@ -55,22 +54,39 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { loadSpecificFolderPhotos } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
 import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ModalOpenPhoto from '../homePage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
-
+import { useConsultVoyage } from '@/composables/useConsultVoyage'
+import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 const route = useRoute()
 
 const photos = ref<IPhoto[]>([])
 const mainContainer = ref<HTMLDivElement | null>(null)
 const modalStore = useModalStore()
 const errorMessage = ref<string>('')
+const voyageInfo = ref<IVoyage>()
+
+const { getVoyagePhotos, getVoyageBannerInfos } = useConsultVoyage()
 
 const folder = computed(() => String(route.params.folder ?? ''))
+
+const loadVoyageData = async (folderValue: string) => {
+  if (!folderValue) {
+    return
+  }
+  try {
+    voyageInfo.value = await getVoyageBannerInfos(folderValue)
+    photos.value = await getVoyagePhotos(folderValue)
+  } catch (error) {
+    if (String(error).includes('not valid JSON')) {
+      errorMessage.value = "Ce voyage n'existe pas ou n'a pas pu être récupéré"
+    }
+  }
+}
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)
@@ -98,14 +114,11 @@ const scrollToTop = () => {
 }
 
 onMounted(async () => {
-  try {
-    const photosData = await loadSpecificFolderPhotos(folder.value)
-    photos.value = photosData
-  } catch (error) {
-    if (String(error).includes('not valid JSON')) {
-      errorMessage.value = "Ce voyage n'existe pas ou n'a pas pu être récupéré"
-    }
-  }
+  await loadVoyageData(folder.value)
+})
+
+watch(folder, async (newFolder) => {
+  await loadVoyageData(newFolder)
 })
 </script>
 
