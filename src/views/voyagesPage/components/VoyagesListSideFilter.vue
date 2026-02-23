@@ -231,14 +231,7 @@ import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
 import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
-import {
-  mdiAccountGroup,
-  mdiArrowDownThin,
-  mdiCalendarClock,
-  mdiClose,
-  mdiMapMarkerRadius,
-  mdiTag
-} from '@mdi/js'
+import { mdiAccountGroup, mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTag } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
@@ -463,7 +456,7 @@ const prepareFilterDates = () => {
 }
 
 onMounted(async () => {
-  const dataVoyagesResponse = await fetch('/voyages/dataVoyages.json')
+  const dataVoyagesResponse = await fetch('/api/voyages')
   formattedDataVoyages.value = await dataVoyagesResponse.json()
 
   tempVoyageListFilter.value = { ...(voyageListFilter.value ?? defaultVoyageListFilter) }

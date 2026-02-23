@@ -14,7 +14,7 @@
 </template>
 
 <script setup lang="ts">
-import type { IPhoto } from '@/interfaces/Photo'
+import type { IPhoto } from '@/interfaces/IPhoto'
 import { loadSpecificFolderPhotos } from '@/services/photosService'
 import L from 'leaflet'
 import { nextTick, onMounted, ref } from 'vue'

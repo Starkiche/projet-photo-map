@@ -84,7 +84,7 @@ const mapImagePath = computed(() => {
 defineEmits(['reload-list'])
 
 onMounted(async () => {
-  const dataVoyages = await fetch('/voyages/dataVoyages.json')
+  const dataVoyages = await fetch('/api/voyages')
   const formattedDataVoyages = await dataVoyages.json()
   selectedVoyage.value = formattedDataVoyages.find((voyage: IVoyage) => voyage.folder === props.folder)
 })

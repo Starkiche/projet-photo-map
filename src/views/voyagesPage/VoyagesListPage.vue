@@ -98,7 +98,7 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 })
 
 const reloadList = async () => {
-  const dataVoyages = await fetch('/voyages/dataVoyages.json')
+  const dataVoyages = await fetch('/api/voyages')
   const formattedDataVoyages = await dataVoyages.json()
   allVoyages.value = formattedDataVoyages
 }

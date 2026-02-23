@@ -261,7 +261,8 @@ async function generateDataPhotos(folderPath) {
       isDisplayedOnHomePage: false,
       cameraModel: cameraModel,
       largeurPX: width,
-      longueurPX: height
+      longueurPX: height,
+      isMain: index === 0
     }
 
     photos.push(photo)

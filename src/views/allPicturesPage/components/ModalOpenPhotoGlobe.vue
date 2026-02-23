@@ -24,7 +24,7 @@
 
 <script lang="ts" setup>
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
-import type { IPhoto } from '@/interfaces/Photo'
+import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { onBeforeUnmount, onMounted } from 'vue'
 import PhotoInfo from '@/views/homePage/components/PhotoInfo.vue'

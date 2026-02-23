@@ -77,13 +77,20 @@
       <v-col>
         <ParticipantsChart :all-voyages="allVoyages" />
       </v-col>
+      <BaseDivider vertical />
+      <v-col class="d-flex align-center">
+        <BaseBtnPrimary @click="openAddVoyageModal" text="Ajouter un voyage" />
+      </v-col>
     </template>
+
+    <AddVoyageModal v-model="isAddVoyageModalOpen" />
   </AppLayoutActionBar>
 </template>
 
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import AddVoyageModal from './ModalAddVoyage.vue'
 import {
   ArcElement,
   BarController,
@@ -103,6 +110,8 @@ import type { IVoyage } from '../interfaces/IVoyage'
 import CountriesChart from './CountriesChart.vue'
 import ParticipantsChart from './ParticipantsChart.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useModalStore } from '@/stores/modalStore'
+import ModalAddVoyage from './ModalAddVoyage.vue'
 
 ChartJS.register(
   PieController,
@@ -125,6 +134,8 @@ const charts = new Map<string, ChartJS>()
 
 const { mdAndDown } = useDisplay()
 const showCharts = ref(false)
+const isAddVoyageModalOpen = ref(false)
+const modalStore = useModalStore()
 
 interface IProps {
   allVoyages: IVoyage[]
@@ -281,6 +292,12 @@ const chartDataParticipants = computed(() => {
     ]
   }
 })
+
+const openAddVoyageModal = () => {
+  modalStore.open({
+    component: ModalAddVoyage
+  })
+}
 
 const calculateStats = () => {
   const voyages = props.allVoyages || []

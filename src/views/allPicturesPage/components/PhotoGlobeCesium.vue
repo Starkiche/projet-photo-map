@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import type { IPhoto } from '@/interfaces/Photo'
+import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiCrosshairsGps, mdiPlus, mdiMinus } from '@mdi/js'
 import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useModalStore } from '@/stores/modalStore'

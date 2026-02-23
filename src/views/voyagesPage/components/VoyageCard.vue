@@ -1,12 +1,25 @@
 <template>
-  <v-card class="mx-auto d-flex flex-column" max-width="400" style="overflow: visible">
+  <v-card class="mx-auto d-flex flex-column" max-width="400" style="overflow: visible; position: relative">
+    <!-- Bouton supprimer en haut à droite -->
+    <div
+      v-if="!isVoyageConsultPage"
+      class="d-flex align-center justify-center bg-white rounded-circle elevation-2"
+      style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
+      :style="{ opacity: isLoading ? 0.6 : 1, pointerEvents: isLoading ? 'none' : 'auto' }"
+      @click="deleteVoyage(props.cardInfos.id, props.cardInfos.title)"
+    >
+      <v-progress-circular v-if="isLoading" size="24" indeterminate color="red"></v-progress-circular>
+      <v-icon v-else :icon="mdiClose" color="red" size="24"></v-icon>
+    </div>
+
     <div class="d-flex flex-column h-100">
       <v-img
         height="200"
-        :src="props.cardInfos.picture"
+        :src="imageSrc"
         cover
         class="align-end"
         style="position: relative; overflow: visible"
+        @error="handleImageError"
       >
         <div
           class="bg-white rounded pa-2"
@@ -106,12 +119,14 @@
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { computed, ref } from 'vue'
-import { mdiChevronUp, mdiChevronDown, mdiKeyboardReturn, mdiPlus, mdiMinus } from '@mdi/js'
+import { mdiChevronUp, mdiChevronDown, mdiKeyboardReturn, mdiPlus, mdiMinus, mdiClose } from '@mdi/js'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IVoyage } from '../interfaces/IVoyage'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useRoute } from 'vue-router'
+import noPhotoImg from '@/assets/images/no-photo.png'
+import { useDeleteVoyage } from '@/composables/useDeleteVoyage'
 
 interface IProps {
   cardInfos?: IVoyage
@@ -129,17 +144,26 @@ const props = withDefaults(defineProps<IProps>(), {
     locations: [],
     startDate: '',
     endDate: '',
-    participants: [],
+    participants: []
   })
 })
 
 const { setSelectedVoyage } = useFilterVoyagesStore()
 const route = useRoute()
+const { deleteVoyage, isLoading } = useDeleteVoyage()
 
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
 
 const show = ref<boolean>(false)
 const showAllParticipants = ref<boolean>(false)
+const imageFailed = ref<boolean>(false)
+
+const imageSrc = computed(() => {
+  if (imageFailed.value) {
+    return noPhotoImg
+  }
+  return props.cardInfos.picture
+})
 
 const displayedParticipants = computed(() => {
   const participants = props.cardInfos.participants || []
@@ -185,5 +209,9 @@ const goToVoyagesList = async () => {
   await router.push({
     name: RouteName.VOYAGES
   })
+}
+
+const handleImageError = () => {
+  imageFailed.value = true
 }
 </script>

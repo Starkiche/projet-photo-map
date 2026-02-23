@@ -79,4 +79,9 @@ setVuetifyInstance(vuetify)
 const themeStore = useThemeStore()
 themeStore.loadTheme()
 
+// Restore authentication state
+const { useAuthStore } = await import('@/stores/authStore')
+const authStore = useAuthStore()
+authStore.restoreUser()
+
 app.mount('#app')

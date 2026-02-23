@@ -1,6 +1,16 @@
 <template>
   <v-container fluid class="pa-0 mb-5">
-    <v-row class="align-start">
+    <!-- Affichage d'erreur si le backend n'est pas disponible -->
+    <v-alert v-if="error" type="error" class="ma-4" closable>
+      <strong>Erreur</strong> - Le backend n'est pas disponible.
+      <br />
+      <small>{{ error }}</small>
+      <br />
+      Assurez-vous que le serveur Express tourne avec <code>npm run dev:full</code> ou
+      <code>npm run backend:dev</code>
+    </v-alert>
+
+    <v-row v-if="!error" class="align-start">
       <v-col cols="2" class="adresses-filters-container"> <AdressesSideFilter :all-adresses="allAdresses" /> </v-col>
       <v-col class="pr-4">
         <v-row>
@@ -33,6 +43,12 @@
         </template>
         <template v-else>
           <AdressesGrid :adresses="displayedAdresses" />
+          <!-- Pagination -->
+          <v-row class="mt-8 mb-4">
+            <v-col class="d-flex justify-center">
+              <AppPagination />
+            </v-col>
+          </v-row>
         </template>
       </v-col>
     </v-row>
@@ -45,8 +61,9 @@
 </template>
 
 <script setup lang="ts">
-import { loadAdresses } from '@/services/adressesService'
+import { loadAddresses, loadAddressesPaginated } from '@/services/adressesService'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
+import { useGlobalStore } from '@/stores/globalStore'
 import {
   mdiBankOutline,
   mdiBed,
@@ -66,6 +83,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AdressCard from './components/AdressCard.vue'
 import AdressesActionBar from './components/AdressesActionBar.vue'
 import AdressesGrid from './components/AdressesGrid.vue'
@@ -77,6 +95,10 @@ import type { IPointsForts } from './interfaces/IPointsForts'
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
+const globalStore = useGlobalStore()
+
+const route = useRoute()
+const router = useRouter()
 
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
@@ -88,6 +110,9 @@ const mapInstance = ref<L.Map | null>(null)
 const markers = ref<L.Marker[]>([])
 const userMarker = ref<L.Marker | null>(null)
 const userPosition = ref<{ lat: number; lng: number } | null>(null)
+const error = ref<string | null>(null)
+
+const ITEMS_PER_PAGE = 20
 
 const handleViewUpdate = (viewValue: boolean) => {
   isMap.value = viewValue
@@ -172,12 +197,12 @@ const locateUser = () => {
 }
 
 const reloadList = async () => {
-  const adressesData = await loadAdresses()
+  const adressesData = await loadAddresses()
   allAdresses.value = adressesData
   updateFilters()
 }
 
-const updateFilters = async () => {
+const updateFilters = () => {
   const filterTypeOfAdress: IAdresseType[] = adressesFilter.value?.typeOfAdress ?? []
   const filterPointsForts: IPointsForts[] = adressesFilter.value?.pointsForts ?? []
   const filterNameOfAdress = (adressesFilter.value?.title ?? '').toUpperCase()
@@ -207,8 +232,22 @@ const updateFilters = async () => {
     }
     return match
   })
+}
 
-  return displayedAdresses
+const loadPaginatedAddresses = async () => {
+  try {
+    const currentPage = Number(route.query.page) || 1
+    const response = await loadAddressesPaginated(currentPage, ITEMS_PER_PAGE)
+
+    displayedAdresses.value = response.data
+    globalStore.pagination_max_page = response.pagination.totalPages
+    globalStore.pagination_totalResults = response.pagination.total
+    error.value = null
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : "Une erreur inconnue s'est produite"
+    error.value = `Impossible de charger les adresses: ${errorMsg}`
+    console.error('Erreur lors du chargement des adresses paginées:', err)
+  }
 }
 
 const mapAdressTypeIcon = (adresseType?: IAdresseType) => {
@@ -351,22 +390,59 @@ const initializeMap = () => {
 }
 
 onMounted(async () => {
-  await reloadList()
-  if (isMap.value) {
-    initializeMap()
+  try {
+    // Charger toutes les adresses pour la carte
+    const adressesData = await loadAddresses()
+    allAdresses.value = adressesData
+    error.value = null
+
+    // Charger les adresses paginées pour la grille
+    if (!isMap.value) {
+      await loadPaginatedAddresses()
+    } else {
+      displayedAdresses.value = allAdresses.value
+    }
+
+    if (isMap.value) {
+      initializeMap()
+    }
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : "Une erreur inconnue s'est produite"
+    error.value = `Impossible de charger les adresses: ${errorMsg}`
+    console.error('Erreur lors du chargement des adresses:', err)
   }
 })
 
 watch(isMap, (newVal) => {
-  if (newVal && displayedAdresses.value.length) {
+  if (newVal) {
+    // Bascule vers la carte : afficher toutes les adresses
+    displayedAdresses.value = allAdresses.value
     initializeMap()
+  } else {
+    // Bascule vers la grille : charger les adresses paginées
+    loadPaginatedAddresses()
   }
 })
 
 watch(
+  () => route.query.page,
+  () => {
+    if (!isMap.value) {
+      loadPaginatedAddresses()
+    }
+  }
+)
+
+watch(
   adressesFilter,
   () => {
-    updateFilters()
+    if (isMap.value) {
+      // Appliquer les filtres à la carte
+      updateFilters()
+    } else {
+      // Recharger la première page avec les filtres
+      router.push({ query: { page: '1' } })
+    }
   },
   { deep: true }
 )

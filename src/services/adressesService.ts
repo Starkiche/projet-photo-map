@@ -13,8 +13,45 @@ interface CreateAddressInput {
   googleMapsLink?: string
 }
 
-export async function loadAdresses(): Promise<IAdresse[]> {
-  const res = await fetch('/adresses/dataAdresses.json')
+export interface PaginatedAddressesResponse {
+  data: IAdresse[]
+  pagination: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+
+/**
+ * Charge toutes les adresses (pour la carte)
+ * Nécessite que le backend soit en ligne
+ */
+export async function loadAddresses(): Promise<IAdresse[]> {
+  const res = await fetch(`${API_URL}/api/addresses?limit=1000`)
+  if (!res.ok) {
+    throw new Error(`Erreur API: ${res.status} ${res.statusText}`)
+  }
+  const data = await res.json()
+  return data.data || []
+}
+
+/**
+ * Charge les adresses de manière paginée
+ * Nécessite que le backend soit en ligne
+ * @param page - Numéro de la page (commence à 1)
+ * @param limit - Nombre d'adresses par page (défaut: 20)
+ */
+export async function loadAddressesPaginated(
+  page: number = 1,
+  limit: number = 20
+): Promise<PaginatedAddressesResponse> {
+  const res = await fetch(`${API_URL}/api/addresses?page=${page}&limit=${limit}`)
+  if (!res.ok) {
+    throw new Error(`Erreur API: ${res.status} ${res.statusText}`)
+  }
   return res.json()
 }
 

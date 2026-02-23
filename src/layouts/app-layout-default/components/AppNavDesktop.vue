@@ -17,15 +17,17 @@
             class="mx-3"
             @click="goToAdressesPage()"
           />
-          <BaseMenuLink class="mx-3" :items="account" :icon="mdiAccount" :append-icon="mdiChevronDown">
-            <template #btn>
-              <BaseBtnPrimary
-                :text="i18n.global.t('AppLayoutDefault.menu.account.disconnect')"
-                @click="onClick()"
-                block
-              />
-            </template>
-          </BaseMenuLink>
+          <!-- Menu compte ou bouton connexion -->
+          <template v-if="authStore.isAuthenticated">
+            <BaseMenuLink class="mx-3" :items="account" :icon="mdiAccount" :append-icon="mdiChevronDown">
+              <template #btn>
+                <BaseBtnPrimary text="Déconnexion" @click="onLogout()" block />
+              </template>
+            </BaseMenuLink>
+          </template>
+          <template v-else>
+            <v-btn variant="text" :prepend-icon="mdiAccount" @click="openAuthModal()" class="mx-3"> Connexion </v-btn>
+          </template>
         </div>
       </template>
 
@@ -38,12 +40,17 @@
         <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
       </template>
     </v-app-bar>
+    <AuthModal ref="authModal" />
   </nav>
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import AuthModal from '@/components/app/AuthModal.vue'
 import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
+import { useAuthStore } from '@/stores/authStore'
 import { i18n } from '@/plugins/i18n'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -59,11 +66,16 @@ import {
   mdiPoundBoxOutline,
   mdiSilverwareForkKnife
 } from '@mdi/js'
-import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
 
-const onClick = async () => {
-  console.error('[AppNavDesktop] Déconnexion utilisateur par clic.')
+const authStore = useAuthStore()
+const authModal = ref<InstanceType<typeof AuthModal> | null>(null)
+
+const openAuthModal = () => {
+  authModal.value?.openModal()
+}
+
+const onLogout = () => {
+  authStore.logout()
 }
 
 const goToHomePage = async () => {

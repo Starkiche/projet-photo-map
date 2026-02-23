@@ -1,4 +1,4 @@
-import type { IPhoto } from '@/interfaces/Photo'
+import type { IPhoto } from '@/interfaces/IPhoto'
 
 export const isPictureVertical = (photo?: IPhoto) => {
   if (!photo) {

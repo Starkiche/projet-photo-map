@@ -13,27 +13,25 @@
         text="Photos à la une"
         :variant="ITypographyVariant.h1"
       />
-      <v-row>
-        <v-col v-for="column in allColumns" :key="column.id" class="my-5" cols="4" sm="6" md="4">
-          <v-card v-for="(photo, index) in column.col" :key="photo.id" color="transparent">
-            <v-img
-              @click="openPhoto(photo)"
-              :max-width="getPhotoWidth(photo, index)"
-              class="mx-auto my-5 cursor-pointer"
-              :src="photo.thumb"
-              :alt="photo.title"
-              cover
-              lazy-src="https://picsum.photos/id/11/100/60"
-            >
-              <template v-slot:placeholder>
-                <div class="d-flex align-center justify-center fill-height">
-                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-                </div>
-              </template>
-            </v-img>
-          </v-card>
-        </v-col>
-      </v-row>
+      <div class="masonry-container">
+        <v-card v-for="photo in photos" :key="photo.id" color="transparent" class="masonry-item">
+          <v-img
+            @click="openPhoto(photo)"
+            :max-width="isPictureVertical(photo) ? 400 : 550"
+            class="mx-auto cursor-pointer"
+            :src="photo.thumb"
+            :alt="photo.title"
+            cover
+            lazy-src="https://picsum.photos/id/11/100/60"
+          >
+            <template v-slot:placeholder>
+              <div class="d-flex align-center justify-center fill-height">
+                <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
+              </div>
+            </template>
+          </v-img>
+        </v-card>
+      </div>
     </v-container>
   </div>
 </template>
@@ -44,18 +42,12 @@ import { isPictureVertical } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { loadPhotosFromAllFolders } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
-import type { IPhoto } from '@/interfaces/Photo'
+import type { IPhoto } from '@/interfaces/IPhoto'
 
 const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
-
-const allColumns = computed(() => [
-  { id: 1, col: photos.value.filter((_, i) => i % 3 === 0) },
-  { id: 2, col: photos.value.filter((_, i) => i % 3 === 1) },
-  { id: 3, col: photos.value.filter((_, i) => i % 3 === 2) }
-])
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)
@@ -86,15 +78,6 @@ const shuffleArray = <T,>(array: T[]): T[] => {
   return shuffled
 }
 
-const getPhotoWidth = (photo: IPhoto, index: number): number => {
-  const isOddIndex = index % 2 === 1
-  if (isPictureVertical(photo)) {
-    return isOddIndex ? 450 : 350
-  } else {
-    return 400
-  }
-}
-
 onMounted(async () => {
   const allPhotos = await loadPhotosFromAllFolders()
   const homepagePhotos = allPhotos.filter((photo) => {
@@ -111,5 +94,29 @@ onMounted(async () => {
   text-align: center;
   justify-content: center;
   padding: 0.5rem 0;
+}
+
+.masonry-container {
+  column-count: 3;
+  column-gap: 20px;
+  padding: 0 20px;
+  margin-bottom: 2%;
+}
+
+.masonry-item {
+  break-inside: avoid;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1200px) {
+  .masonry-container {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 600px) {
+  .masonry-container {
+    column-count: 1;
+  }
 }
 </style>

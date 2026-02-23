@@ -22,32 +22,26 @@
             <VoyageConsultActionBar :folder="folder" />
           </v-col>
         </v-row>
-
-        <template v-for="[date, dayPhotos] in photosByDay" :key="date">
-          <v-divider class="my-10" thickness="5" color="primary" opacity="1" gradient>
-            <BaseTypography class="mx-5 font-weight-bold" :text="date" :variant="ITypographyVariant.h2" />
-          </v-divider>
-          <div class="masonry-container">
-            <v-img
-              v-for="photo in dayPhotos"
-              :key="photo.id"
-              class="masonry-item"
-              @click="openPhoto(photo)"
-              :max-width="isPictureVertical(photo) ? 400 : 550"
-              :class="['mx-auto cursor-pointer', { 'justify-center': dayPhotos.length === 1 }]"
-              :src="photo.thumb"
-              :alt="photo.title"
-              cover
-              lazy-src="https://picsum.photos/id/11/100/60"
-            >
-              <template v-slot:placeholder>
-                <div class="d-flex align-center justify-center fill-height">
-                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-                </div>
-              </template>
-            </v-img>
-          </div>
-        </template>
+        <pre>{{ photos[0] }}</pre>
+        <div class="masonry-container">
+          <v-img
+            v-for="photo in photos"
+            :key="photo.id"
+            class="mx-auto my-5 cursor-pointer"
+            @click="openPhoto(photo)"
+            :max-width="isPictureVertical(photo) ? 400 : 550"
+            :src="photo.thumb"
+            :alt="photo.title"
+            cover
+            lazy-src="https://picsum.photos/id/11/100/60"
+          >
+            <template v-slot:placeholder>
+              <div class="d-flex align-center justify-center fill-height">
+                <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
+              </div>
+            </template>
+          </v-img>
+        </div>
       </div>
     </v-container>
     <v-btn :icon="mdiChevronUp" class="scroll-to-top" variant="elevated" @click="scrollToTop()" />
@@ -58,7 +52,7 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import type { IPhoto } from '@/interfaces/Photo'
+import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { loadSpecificFolderPhotos } from '@/services/photosService'
@@ -77,30 +71,6 @@ const modalStore = useModalStore()
 const errorMessage = ref<string>('')
 
 const folder = computed(() => String(route.params.folder ?? ''))
-
-// Grouper les photos par jour avec une Map
-const photosByDay = computed(() => {
-  const grouped = new Map<string, IPhoto[]>()
-
-  photos.value.forEach((photo) => {
-    const day = photo.date || 'Unknown'
-    if (!grouped.has(day)) {
-      grouped.set(day, [])
-    }
-    grouped.get(day)!.push(photo)
-  })
-
-  // Convertir la Map en array de tuples et trier par date
-  const parseDate = (dateStr: string): number => {
-    const parts = dateStr.split('-').map(Number)
-    const day = parts[0] ?? 1
-    const month = parts[1] ?? 1
-    const year = parts[2] ?? 1970
-    return new Date(year, month - 1, day).getTime()
-  }
-
-  return Array.from(grouped.entries()).sort((a, b) => parseDate(a[0]) - parseDate(b[0]))
-})
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)

@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :model-value="!authStore.hasAnswered" persistent width="auto" scrim="rgba(0,0,0,0.5)">
+  <v-dialog :model-value="!cookieStore.hasAnswered" persistent width="auto" scrim="rgba(0,0,0,0.5)">
     <v-card class="overflow-hidden">
       <v-card-title class="d-flex flex-column">
         <BaseTypography
@@ -32,18 +32,18 @@
 <script setup lang="ts">
 import useToast from '@/composables/utils/useToast'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { useAuthStore } from '@/stores/authStore'
+import { useCookieStore } from '@/stores/cookieStore'
 import { mdiCookieOutline } from '@mdi/js'
 
-const authStore = useAuthStore()
+const cookieStore = useCookieStore()
 const toast = useToast()
 
 const acceptCookies = () => {
-  authStore.accept()
+  cookieStore.accept()
   toast.displaySuccess({ message: 'Votre choix a bien été pris en compte !', hideCloseButton: true })
 }
 const refuseCookies = () => {
-  authStore.refuse()
+  cookieStore.refuse()
   toast.displaySuccess({ message: 'Votre choix a bien été pris en compte !', hideCloseButton: true })
 }
 </script>
