@@ -238,7 +238,15 @@ export const voyagesRoutes = {
       }
       // Mettre à jour les métadonnées
       const updatedFields = req.body
-      photos[photoIndex] = { ...photos[photoIndex], ...updatedFields }
+      // Forcer latitude/longitude à être des nombres si présents
+      const updatedPhoto = {
+        ...photos[photoIndex],
+        ...updatedFields,
+        latitude: updatedFields.latitude !== undefined ? Number(updatedFields.latitude) : photos[photoIndex].latitude,
+        longitude:
+          updatedFields.longitude !== undefined ? Number(updatedFields.longitude) : photos[photoIndex].longitude
+      }
+      photos[photoIndex] = updatedPhoto
       fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
       console.log(`[Voyages] ✅ Modified photo ${photoId} in dataPhotos.json (${folder})`)
       res.json({ success: true, message: 'Photo metadata updated successfully', photoId })

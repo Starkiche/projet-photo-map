@@ -35,11 +35,18 @@
         <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
           <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
         </div>
-        <div v-if="props.isGlobe" class="d-flex justify-center w-100">
+        <div v-if="isGlobePage || isHomePage" class="d-flex justify-center w-100">
           <BaseBtnPrimary
             text="Accéder au voyage correspondant"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
+          />
+        </div>
+        <div v-if="!isGlobePage" class="d-flex justify-center w-100 my-2">
+          <BaseBtnPrimary
+            text="Modifier les informations de la photo"
+            :append-icon="mdiPencil"
+            @click="editPhoto(props.photo)"
           />
         </div>
       </template>
@@ -55,18 +62,25 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import PhotoMap from '@/components/app/PhotoMap.vue'
 import { computed } from 'vue'
-import { mdiImageMultiple } from '@mdi/js'
+import { mdiImageMultiple, mdiPencil } from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
 import { useModalStore } from '@/stores/modalStore'
+import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
+import { useRoute } from 'vue-router'
 
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
   isGlobe?: boolean
 }
+const route = useRoute()
+const modalStore = useModalStore()
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)
+
+const isHomePage = route.name === RouteName.HOME
+const isGlobePage = route.name === RouteName.ALL_PICTURES
 
 const COMMON_RATIOS = [
   { label: '1/1', value: 1 },
@@ -115,7 +129,7 @@ const getClosestRatio = (photo?: IPhoto): string => {
 }
 
 const goToVoyagePage = async () => {
-  const voyageFolder = props.photo?.title?.split(' - ')[0]
+  const voyageFolder = extractFolderFromPublicId(props.photo?.publicId || '')
   const modalStore = useModalStore()
   modalStore.close()
   await router.push({
@@ -126,10 +140,30 @@ const goToVoyagePage = async () => {
   })
 }
 
+const editPhoto = (photo?: IPhoto) => {
+  modalStore.open({
+    component: ModalEditPhoto,
+    componentProps: {
+      photo: photo,
+      folder: extractFolderFromPublicId(props.photo?.publicId ?? '')
+    }
+  })
+}
+
 const getLocationLabel = computed(() => {
   if (props.photo?.type === 'video') {
     return 'Prise de la vidéo depuis:'
   }
   return 'Prise de la photo depuis:'
 })
+
+/**
+ * Extrait le nom du dossier à partir d'un publicId Cloudinary de type 'photos/voyages/<folder>/<publicId>'
+ * @param publicId - Le publicId Cloudinary
+ * @returns Le nom du dossier (ex: '2025-12-turin') ou '' si non trouvé
+ */
+const extractFolderFromPublicId = (publicId: string): string => {
+  const match = publicId.match(/^photos\/voyages\/([^/]+)/)
+  return match && match[1] ? match[1] : ''
+}
 </script>

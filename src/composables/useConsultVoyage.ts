@@ -36,7 +36,6 @@ export const useConsultVoyage = () => {
 
       // Charger les photos du dossier
       const photos = await loadPhotosFromFolder(folder)
-      console.log(`✅ Loaded ${photos.length} photos for folder: ${folder}`)
 
       return photos
     } catch (err) {

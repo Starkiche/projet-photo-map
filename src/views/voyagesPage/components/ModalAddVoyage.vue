@@ -118,7 +118,6 @@
                 >
                   <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" />
                   <v-icon :icon="mdiClose" size="small" @click="removeFile(index)" style="cursor: pointer" />
-                  {{ file }}
                 </div>
               </div>
             </v-col>

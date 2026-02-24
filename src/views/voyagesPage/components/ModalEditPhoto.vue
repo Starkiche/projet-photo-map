@@ -25,7 +25,7 @@
           </v-row>
           <v-row>
             <v-col cols="12" md="6" class="d-flex justify-end flex-md-row flex-wrap text-right">
-              <BaseInputTextFields v-model="form.date" label="Date de la photo" />
+              <BaseInputTextFields v-model="form.date" label="Date de la photo (format: DD/MM/YYYY)" />
             </v-col>
             <v-col cols="12" md="6" class="d-flex justify-end flex-md-row flex-wrap text-right">
               <BaseInputTextFields v-model="form.time" label="Heure et minute de la photo" />
@@ -37,10 +37,11 @@
             </v-col>
           </v-row>
           <v-row>
-            <v-col cols="12" md="6" class="d-flex justify-end flex-md-row flex-wrap text-right">
+            <v-col cols="12" md="5" class="d-flex justify-end flex-md-row flex-wrap text-right">
               <BaseInputTextFields v-model="form.longueurPX" label="Longueur" />
             </v-col>
-            <v-col cols="12" md="6" class="d-flex justify-end flex-md-row flex-wrap text-right">
+            <v-icon :icon="mdiSwapHorizontal" color="primary" class="cursor-pointer" @click="swapDimensions" />
+            <v-col cols="12" md="5" class="d-flex justify-end flex-md-row flex-wrap text-right">
               <BaseInputTextFields v-model="form.largeurPX" label="Largeur" />
             </v-col>
           </v-row>
@@ -78,7 +79,6 @@
           </v-row>
         </v-form>
       </div>
-      form: {{ form }}
     </template>
 
     <template #dialog-actions>
@@ -95,6 +95,12 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { ref } from 'vue'
+import { mdiSwapHorizontal } from '@mdi/js'
+const swapDimensions = () => {
+  const temp = form.value.longueurPX
+  form.value.longueurPX = form.value.largeurPX
+  form.value.largeurPX = temp
+}
 
 const props = defineProps<{ photo: IPhoto; folder: string }>()
 const { close } = useModalStore()

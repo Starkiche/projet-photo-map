@@ -38,7 +38,6 @@
                   <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
                 </div>
               </template>
-              {{ isPictureVertical(photo) }}
             </v-img>
             <v-icon
               class="delete-photo-btn border"
