@@ -18,5 +18,24 @@
       "Laurent"
     ],
     "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-12-turin/ess0def36lbv8v611ekr"
+  },
+  {
+    "id": 3,
+    "folder": "2025-11-marseille",
+    "type": "voyage",
+    "title": "Marseille",
+    "resume": "",
+    "country": "France",
+    "locations": [
+      "Marseille"
+    ],
+    "startDate": "31-10-2025",
+    "endDate": "03-11-2025",
+    "participants": [
+      "Martin",
+      "Nicolas",
+      "Angeline"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-marseille/qrowrgrwstsmhrtohmbn"
   }
 ]

@@ -23,23 +23,38 @@
           </v-col>
         </v-row>
         <div class="masonry-container">
-          <v-img
-            v-for="photo in photos"
-            :key="photo.id"
-            class="mx-auto my-5 cursor-pointer"
-            @click="openPhoto(photo)"
-            :max-width="isPictureVertical(photo) ? 400 : 550"
-            :src="photo.full"
-            :alt="photo.title"
-            cover
-            lazy-src="https://picsum.photos/id/11/100/60"
-          >
-            <template v-slot:placeholder>
-              <div class="d-flex align-center justify-center fill-height">
-                <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-              </div>
-            </template>
-          </v-img>
+          <div v-for="photo in photos" :key="photo.id" class="masonry-item position-relative">
+            <v-img
+              class="mx-auto my-5 cursor-pointer"
+              @click="openPhoto(photo)"
+              :max-width="isPictureVertical(photo) ? 400 : 550"
+              :src="photo.full"
+              :alt="photo.title"
+              cover
+              lazy-src="https://picsum.photos/id/11/100/60"
+            >
+              <template v-slot:placeholder>
+                <div class="d-flex align-center justify-center fill-height">
+                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
+                </div>
+              </template>
+              {{ isPictureVertical(photo) }}
+            </v-img>
+            <v-icon
+              class="delete-photo-btn border"
+              color="primary"
+              @click.stop="deletePhoto(photo)"
+              style="position: absolute; top: 10px; right: 10px; z-index: 10"
+              :icon="mdiDelete"
+            />
+            <v-icon
+              class="edit-photo-btn mt-2 border"
+              color="primary"
+              @click.stop="editPhoto(photo)"
+              :icon="mdiPencil"
+              style="position: absolute; top: 50px; right: 10px; z-index: 10"
+            />
+          </div>
         </div>
       </div>
     </v-container>
@@ -48,6 +63,7 @@
 </template>
 
 <script setup lang="ts">
+import { mdiDelete, mdiPencil } from '@mdi/js'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -62,6 +78,8 @@ import ModalOpenPhoto from '../homePage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 import { useConsultVoyage } from '@/composables/useConsultVoyage'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
+import ModalDeletePhoto from '../voyagesPage/components/ModalDeletePhoto.vue'
+import ModalEditPhoto from '../voyagesPage/components/ModalEditPhoto.vue'
 const route = useRoute()
 
 const photos = ref<IPhoto[]>([])
@@ -71,6 +89,28 @@ const errorMessage = ref<string>('')
 const voyageInfo = ref<IVoyage>()
 
 const { getVoyagePhotos, getVoyageBannerInfos } = useConsultVoyage()
+
+// Suppression d'une photo
+const deletePhoto = async (photo: IPhoto) => {
+  modalStore.open({
+    component: ModalDeletePhoto,
+    componentProps: {
+      photo: photo,
+      folder: folder
+    }
+  })
+}
+
+// Édition d'une photo
+const editPhoto = (photo: IPhoto) => {
+  modalStore.open({
+    component: ModalEditPhoto,
+    componentProps: {
+      photo: photo,
+      folder: folder.value
+    }
+  })
+}
 
 const folder = computed(() => String(route.params.folder ?? ''))
 

@@ -90,7 +90,6 @@
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
-import AddVoyageModal from './ModalAddVoyage.vue'
 import {
   ArcElement,
   BarController,

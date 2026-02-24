@@ -57,10 +57,13 @@ import VoyagesActionBar from './components/VoyagesListActionBar.vue'
 import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import { useGetVoyagesList } from '@/composables/useGetVoyagesList'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
+
+const { getVoyagesList } = useGetVoyagesList()
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
@@ -98,9 +101,7 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 })
 
 const reloadList = async () => {
-  const dataVoyages = await fetch('/api/voyages')
-  const formattedDataVoyages = await dataVoyages.json()
-  allVoyages.value = formattedDataVoyages
+  allVoyages.value = await getVoyagesList()
 }
 
 const updateFilters = async () => {

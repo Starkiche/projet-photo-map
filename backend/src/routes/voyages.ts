@@ -4,6 +4,7 @@ import type { Request, Response } from 'express'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { ITags } from '../interfaces/ITags'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 // Chemin depuis le répertoire courant du backend vers public/voyages/
@@ -64,11 +65,16 @@ function extractExifData(buffer: Buffer): {
   try {
     const parser = ExifParser.create(buffer)
     const result = parser.parse()
-    const tags = result.tags
+
+    const tags: ITags = result.tags
 
     // Dimensions
-    width = tags.ImageWidth || 0
-    height = tags.ImageHeight || 0
+    const isPortrait = tags.Orientation === 6 || tags.Orientation === 8
+    console.log('🚀 ~ extractExifData ~ tags.Orientation:', tags.Orientation)
+    width = (isPortrait ? tags.ExifImageHeight : tags.ExifImageWidth) || 0
+    console.log('🚀 ~ extractExifData ~  tags.ExifImageHeight:', tags.ExifImageHeight)
+    height = (isPortrait ? tags.ExifImageWidth : tags.ExifImageHeight) || 0
+    console.log('🚀 ~ extractExifData ~ tags.ExifImageWidth:', tags.ExifImageWidth)
 
     // Modèle de l'appareil
     model = tags.Model || 'Unknown'
@@ -209,9 +215,112 @@ async function deleteVoyageInDataVoyages(voyageId: number): Promise<void> {
 }
 
 export const voyagesRoutes = {
+  /**
+   * Modifie les métadonnées d'une photo dans dataPhotos.json
+   */
+  modifyPhotoMeta: async (req: Request, res: Response): Promise<void> => {
+    const { folder, photoId } = req.params
+    const projectRoot = path.resolve(process.cwd(), '..')
+    const dataPhotosPath = path.join(projectRoot, `public/voyages/${folder}/dataPhotos.json`)
+    try {
+      if (!fs.existsSync(dataPhotosPath)) {
+        console.error(`dataPhotos.json not found: ${dataPhotosPath}`)
+        res.status(400).json({ error: `dataPhotos.json not found: ${dataPhotosPath}` })
+        return
+      }
+      const data = fs.readFileSync(dataPhotosPath, 'utf-8')
+      const photos: PhotoData[] = JSON.parse(data)
+      const photoIndex = photos.findIndex((p) => p.id === Number(photoId))
+      if (photoIndex === -1) {
+        console.error(`Photo not found in dataPhotos ${photoId}`)
+        res.status(400).json({ error: `Photo not found in dataPhotos ${photoId}` })
+        return
+      }
+      // Mettre à jour les métadonnées
+      const updatedFields = req.body
+      photos[photoIndex] = { ...photos[photoIndex], ...updatedFields }
+      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
+      console.log(`[Voyages] ✅ Modified photo ${photoId} in dataPhotos.json (${folder})`)
+      res.json({ success: true, message: 'Photo metadata updated successfully', photoId })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error modifying photo: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to modify photo: ${errorMessage}` })
+    }
+  },
+  /**
+   * Supprime une photo d'un voyage (Cloudinary + dataPhotos.json)
+   */
+  deletePhotoFromVoyage: async (req: Request, res: Response): Promise<void> => {
+    const { folder, photoId } = req.params
+    const projectRoot = path.resolve(process.cwd(), '..')
+    const dataPhotosPath = path.join(projectRoot, `public/voyages/${folder}/dataPhotos.json`)
+    try {
+      if (!fs.existsSync(dataPhotosPath)) {
+        console.error(`dataPhotos.json not found: ${dataPhotosPath}`)
+        res.status(400).json({ error: `dataPhotos.json not found:  ${dataPhotosPath}` })
+        return
+      }
+      const data = fs.readFileSync(dataPhotosPath, 'utf-8')
+      const photos: PhotoData[] = JSON.parse(data)
+      const photoIndex = photos.findIndex((p) => p.id === Number(photoId))
+      if (photoIndex === -1) {
+        console.error(`Photo not found in dataPhotos  ${photoId}`)
+        res.status(400).json({ error: `Photo not found in dataPhotos  ${photoId}` })
+        return
+      }
+      const photo = photos[photoIndex]
+      // Suppression Cloudinary
+      if (photo.publicId) {
+        try {
+          await cloudinary.uploader.destroy(photo.publicId)
+          console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${photo.publicId}`)
+        } catch (error) {
+          console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${photo.publicId}`, error)
+        }
+      }
+      // Suppression du tableau
+      photos.splice(photoIndex, 1)
+      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
+      console.log(`[Voyages] ✅ Deleted photo ${photoId} from dataPhotos.json (${folder})`)
+      res.json({ success: true, message: 'Photo deleted successfully', photoId })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error deleting photo: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to delete photo: ${errorMessage}` })
+    }
+  },
   getAllVoyagesFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
     const voyages = loadDataVoyagesJson()
     res.json(voyages)
+  },
+
+  loadPhotosFromAllFolders: async (req: Request, res: Response): Promise<void> => {
+    try {
+      const voyagesDir = path.join(projectRoot, 'public/voyages')
+      const folders = fs.readdirSync(voyagesDir).filter((f) => {
+        const fullPath = path.join(voyagesDir, f)
+        return fs.statSync(fullPath).isDirectory()
+      })
+      let allPhotos: PhotoData[] = []
+      for (const folder of folders) {
+        const dataPhotosPath = path.join(voyagesDir, folder, 'dataPhotos.json')
+        if (fs.existsSync(dataPhotosPath)) {
+          try {
+            const data = fs.readFileSync(dataPhotosPath, 'utf-8')
+            const photos: PhotoData[] = JSON.parse(data)
+            allPhotos = allPhotos.concat(photos)
+          } catch (err) {
+            console.warn(`[Voyages] Could not read dataPhotos.json in ${folder}:`, err)
+          }
+        }
+      }
+      res.json(allPhotos)
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error loading all photos: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to load all photos: ${errorMessage}` })
+    }
   },
 
   getVoyageByIdFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
@@ -239,20 +348,6 @@ export const voyagesRoutes = {
 
     console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${voyage.id})`)
     res.json(voyage)
-  },
-
-  addVoyageToDataVoyages: async (req: Request, res: Response): Promise<void> => {
-    const voyages = loadDataVoyagesJson()
-
-    const newVoyage = {
-      id: Math.max(...voyages.map((v) => v.id), 0) + 1,
-      ...req.body
-    }
-
-    voyages.push(newVoyage)
-    saveVoyagesLocal(voyages)
-
-    res.status(201).json(newVoyage)
   },
 
   modifyVoyageInDataVoyages: async (req: Request, res: Response): Promise<void> => {

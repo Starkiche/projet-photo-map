@@ -20,20 +20,6 @@ export const getVoyageByFolderFromDataVoyages = async (folder: string): Promise<
   return response.json()
 }
 
-export const addVoyageToDataVoyages = async (data: IVoyage) => {
-  const url = `${API_BASE_URL}/voyages`
-  const token = localStorage.getItem('authToken')
-
-  await fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    body: JSON.stringify(data)
-  })
-}
-
 export const modifyVoyageInDataVoyages = async (data: IVoyage) => {
   const url = `${API_BASE_URL}/voyages/${data.id}`
   const token = localStorage.getItem('authToken')

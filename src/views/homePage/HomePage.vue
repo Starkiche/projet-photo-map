@@ -19,7 +19,7 @@
             @click="openPhoto(photo)"
             :max-width="isPictureVertical(photo) ? 400 : 550"
             class="mx-auto cursor-pointer"
-            :src="photo.thumb"
+            :src="photo.full"
             :alt="photo.title"
             cover
             lazy-src="https://picsum.photos/id/11/100/60"
@@ -38,16 +38,17 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { useGetHomePagePhotos } from '@/composables/useGetHomePagePhotos'
 import { isPictureVertical } from '@/helpers/Photo.helper'
+import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { loadPhotosFromAllFolders } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
 import { onMounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
-import type { IPhoto } from '@/interfaces/IPhoto'
 
 const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
+const { getHomePagePhotos } = useGetHomePagePhotos()
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)
@@ -79,11 +80,8 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 }
 
 onMounted(async () => {
-  const allPhotos = await loadPhotosFromAllFolders()
-  const homepagePhotos = allPhotos.filter((photo) => {
-    return photo.isDisplayedOnHomePage
-  })
-  const shuffledPhotos = shuffleArray(homepagePhotos)
+  const homePagePhotos = await getHomePagePhotos()
+  const shuffledPhotos = shuffleArray(homePagePhotos)
   photos.value = assignIncrementalIds(shuffledPhotos)
 })
 </script>

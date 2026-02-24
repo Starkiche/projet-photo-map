@@ -46,8 +46,12 @@ app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ limit: '50mb', extended: true }))
 
 // Routes publiques
+// Endpoint pour supprimer une photo d'un voyage
 app.post('/api/auth/login', authRoutes.login)
 app.post('/api/auth/register', authRoutes.register)
+
+// Endpoint pour modifier les métadonnées d'une photo (public)
+app.patch('/api/voyages/:folder/photos/:photoId/meta', voyagesRoutes.modifyPhotoMeta)
 
 // Routes publiques
 app.get('/api/addresses', addressesRoutes.getAll)
@@ -55,7 +59,6 @@ app.get('/api/addresses/:id', addressesRoutes.getById)
 app.post('/api/addresses', addressesRoutes.create)
 
 app.get('/api/voyages', voyagesRoutes.getAllVoyagesFromDataVoyages)
-app.post('/api/voyages', voyagesRoutes.addVoyageToDataVoyages)
 app.post('/api/voyages/create', upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.post('/api/voyages/photos', upload.array('photos', 100), voyagesRoutes.uploadPhotosAndGenerateDataPhotosJson)
 app.get('/api/voyages/by-folder/:folder', voyagesRoutes.getVoyageByFolderFromDataVoyages)
@@ -63,27 +66,25 @@ app.get('/api/voyages/:id', voyagesRoutes.getVoyageByIdFromDataVoyages)
 app.put('/api/voyages/:id', voyagesRoutes.modifyVoyageInDataVoyages)
 
 // Routes Cloudinary - photos depuis un dossier voyage
+
+// Endpoint pour charger toutes les photos depuis tous les dossiers
+app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
+
 // Récupère le dataPhotos.json depuis le fichier local
 app.get('/api/photos/:folder', async (req, res) => {
   const { folder } = req.params
-
   try {
-    // Chemin vers le fichier local
     const projectRoot = path.resolve(process.cwd(), '..')
     const dataPhotosPath = path.join(projectRoot, `public/voyages/${folder}/dataPhotos.json`)
-
     console.log(`[Photos API] Loading from: ${dataPhotosPath}`)
-
     if (!fs.existsSync(dataPhotosPath)) {
       return res.status(404).json({
         error: `Photos not found for folder: ${folder}`,
         path: dataPhotosPath
       })
     }
-
     const data = fs.readFileSync(dataPhotosPath, 'utf-8')
     const photos = JSON.parse(data)
-
     console.log(`[Photos API] Returning ${photos.length} photos for ${folder}`)
     res.json(photos)
   } catch (error) {
@@ -209,10 +210,10 @@ app.post('/api/addresses', verifyToken, addressesRoutes.create)
 app.put('/api/addresses/:id', verifyToken, addressesRoutes.update)
 app.delete('/api/addresses/:id', verifyToken, addressesRoutes.delete)
 
-app.post('/api/voyages', verifyToken, voyagesRoutes.addVoyageToDataVoyages)
 app.post('/api/voyages/create', verifyToken, upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
+app.delete('/api/voyages/:folder/photos/:photoId', voyagesRoutes.deletePhotoFromVoyage)
 
 // Health check
 app.get('/health', (req, res) => {
