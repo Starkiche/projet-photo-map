@@ -136,34 +136,15 @@
             />
           </v-col>
 
+          <v-col v-if="submitError" cols="12">
+            <v-alert type="error" closable @click:close="submitError = ''">{{ submitError }}</v-alert>
+          </v-col>
+
           <v-col cols="12" class="d-flex gap-2">
-            <v-btn type="submit" color="primary" size="large"> Obtenir le JSON </v-btn>
+            <v-btn type="submit" color="primary" size="large" :loading="isSubmitting"> Ajouter l'adresse </v-btn>
             <v-btn type="button" color="grey" variant="outlined" size="large" @click="handleReset">
               Réinitialiser
             </v-btn>
-          </v-col>
-
-          <v-col v-if="lastJSON" cols="12">
-            <BaseCard>
-              <template #card-header>
-                <div class="d-flex align-center justify-space-between">
-                  <BaseTypography text="Objet JSON à copier" :variant="ITypographyVariant.h5" />
-                  <v-btn
-                    icon="mdiContentCopy"
-                    size="x-small"
-                    variant="plain"
-                    @click="copyToClipboard"
-                    :title="`Copier l'objet JSON`"
-                  />
-                </div>
-              </template>
-              <template #card-body>
-                <v-alert type="info" class="mb-4">
-                  Copie cet objet JSON et colle-le dans le tableau de dataAdresses.json :
-                </v-alert>
-                <pre class="bg-surface pa-4 rounded" style="overflow-x: auto">{{ lastJSON }}</pre>
-              </template>
-            </BaseCard>
           </v-col>
         </v-row>
       </v-form>
@@ -172,7 +153,7 @@
 </template>
 
 <script setup lang="ts">
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { createAddress } from '@/services/adressesService'
 import {
   mdiBankOutline,
   mdiBed,
@@ -193,8 +174,11 @@ import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
 import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
+const emit = defineEmits<{ addressAdded: [address: IAdresse] }>()
+
 const form = ref<VForm | null>(null)
-const lastJSON = ref('')
+const isSubmitting = ref(false)
+const submitError = ref('')
 
 const formData = reactive({
   title: '',
@@ -268,13 +252,6 @@ const filterNumbersAndDots = (value: string) => {
   return value.replace(/[^0-9.,\- ]/g, '')
 }
 
-const copyToClipboard = async () => {
-  try {
-    await navigator.clipboard.writeText(lastJSON.value)
-  } catch (err) {
-    console.error('Erreur lors de la copie:', err)
-  }
-}
 
 const handleSubmit = async () => {
   if (!form.value) {
@@ -285,35 +262,32 @@ const handleSubmit = async () => {
     return
   }
 
-  // Créer l'objet JSON au format dataAdresses.json
-  const newAddress: IAdresse = {
-    id: 0,
-    typeOfAdress: formData.typeOfAdress,
-    pointsForts: formData.pointsForts,
-    title: formData.title,
-    locationName: formData.locationName,
-    country: formData.country,
-    city: formData.city,
-    latitude: Number(formData.latitude),
-    longitude: Number(formData.longitude),
-    mainPicSrc: '',
-    additionalPicsSrc: [],
-    description: formData.description,
-    googleMapsLink: formData.googleMapsLink
-  }
+  isSubmitting.value = true
+  submitError.value = ''
 
-  // Ajouter les champs optionnels
-  if (formData.webSiteLink) {
-    newAddress.webSiteLink = formData.webSiteLink
+  try {
+    const created = await createAddress({
+      title: formData.title,
+      locationName: formData.locationName,
+      country: formData.country,
+      city: formData.city || undefined,
+      latitude: Number(formData.latitude),
+      longitude: Number(formData.longitude),
+      description: formData.description,
+      typeOfAdress: formData.typeOfAdress,
+      pointsForts: formData.pointsForts,
+      noteConsomables: formData.noteConsomables,
+      noteLieu: formData.noteLieu,
+      webSiteLink: formData.webSiteLink || undefined,
+      googleMapsLink: formData.googleMapsLink || undefined
+    })
+    emit('addressAdded', created)
+    handleReset()
+  } catch (err) {
+    submitError.value = err instanceof Error ? err.message : 'Une erreur est survenue'
+  } finally {
+    isSubmitting.value = false
   }
-  if (formData.noteConsomables) {
-    newAddress.noteConsomables = formData.noteConsomables
-  }
-  if (formData.noteLieu) {
-    newAddress.noteLieu = formData.noteLieu
-  }
-
-  lastJSON.value = JSON.stringify(newAddress, null, 2)
 }
 
 const handleReset = () => {

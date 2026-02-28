@@ -10,11 +10,25 @@
           <v-row>
             <!-- Type -->
             <v-col cols="12">
-              <BaseInputSelect v-model="form.type" :items="typeOptions" label="Type" required />
+              <BaseInputSelect
+                v-model="form.type"
+                :items="typeOptions"
+                label="Type"
+                required
+                :error-messages="errors.type"
+                @update:model-value="errors.type = ''"
+              />
             </v-col>
             <!-- Titre -->
             <v-col cols="12" sm="6">
-              <BaseInputTextFields v-model="form.title" label="Titre" placeholder="ex: Voyage en Italie" required />
+              <BaseInputTextFields
+                v-model="form.title"
+                label="Titre"
+                placeholder="ex: Voyage en Italie"
+                required
+                :error-messages="errors.title"
+                @update:model-value="errors.title = ''"
+              />
             </v-col>
             <v-col cols="12" sm="6">
               <BaseInputTextFields
@@ -22,6 +36,8 @@
                 label="nom du folder"
                 placeholder="ex: 2025-12-turin"
                 required
+                :error-messages="errors.folder"
+                @update:model-value="errors.folder = ''"
               />
             </v-col>
             <!-- Résumé -->
@@ -30,7 +46,14 @@
             </v-col>
             <!-- Pays -->
             <v-col cols="12" sm="6">
-              <BaseInputTextFields v-model="form.country" label="Pays" placeholder="ex: France" />
+              <BaseInputTextFields
+                v-model="form.country"
+                label="Pays"
+                placeholder="ex: France"
+                required
+                :error-messages="errors.country"
+                @update:model-value="errors.country = ''"
+              />
             </v-col>
             <!-- Lieux -->
             <v-col cols="12" sm="6">
@@ -38,6 +61,9 @@
                 v-model="locationsInput"
                 label="Lieux (séparés par des virgules)"
                 placeholder="Paris, Versailles, Fontainebleau"
+                required
+                :error-messages="errors.locations"
+                @update:model-value="errors.locations = ''"
                 @blur="parseLocations"
               />
               <div v-if="form.locations.length" class="mt-2">
@@ -58,11 +84,21 @@
                 v-model="form.startDate"
                 label="Date de début (DD-MM-YYYY)"
                 placeholder="01-01-2025"
+                required
+                :error-messages="errors.startDate"
+                @update:model-value="errors.startDate = ''"
               />
             </v-col>
             <!-- Date de fin -->
             <v-col cols="12" sm="6">
-              <BaseInputTextFields v-model="form.endDate" label="Date de fin (DD-MM-YYYY)" placeholder="15-01-2025" />
+              <BaseInputTextFields
+                v-model="form.endDate"
+                label="Date de fin (DD-MM-YYYY)"
+                placeholder="15-01-2025"
+                required
+                :error-messages="errors.endDate"
+                @update:model-value="errors.endDate = ''"
+              />
             </v-col>
             <!-- Participants -->
             <v-col cols="12">
@@ -70,6 +106,9 @@
                 v-model="participantsInput"
                 label="Participants (séparés par des virgules)"
                 placeholder="Jean, Marie, Pierre"
+                required
+                :error-messages="errors.participants"
+                @update:model-value="errors.participants = ''"
                 @blur="parseParticipants"
               />
               <div v-if="form.participants.length" class="mt-2">
@@ -134,17 +173,17 @@
 </template>
 
 <script setup lang="ts">
+import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import BaseInputSelect from '@/components/ui-kit/form/BaseInputSelect.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
-import BaseInputSelect from '@/components/ui-kit/form/BaseInputSelect.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useCreateVoyage } from '@/composables/useCreateVoyage'
-import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
-import { ref, onMounted } from 'vue'
-import { mdiCloudUploadOutline, mdiClose } from '@mdi/js'
-import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
+import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
+import { mdiClose, mdiCloudUploadOutline } from '@mdi/js'
+import { ref } from 'vue'
 
 const { createVoyage } = useCreateVoyage()
 const { close } = useModalStore()
@@ -170,6 +209,56 @@ const form = ref<IVoyageCreateForm>({
   participants: [],
   photos: []
 })
+
+const errors = ref({
+  type: '',
+  title: '',
+  folder: '',
+  country: '',
+  locations: '',
+  startDate: '',
+  endDate: '',
+  participants: ''
+})
+
+const validate = (): boolean => {
+  let valid = true
+
+  if (!form.value.type) {
+    errors.value.type = 'Le type est requis'
+    valid = false
+  }
+  if (!form.value.title.trim()) {
+    errors.value.title = 'Le titre est requis'
+    valid = false
+  }
+  if (!form.value.folder.trim()) {
+    errors.value.folder = 'Le nom du dossier est requis'
+    valid = false
+  }
+  if (!form.value.country?.trim()) {
+    errors.value.country = 'Le pays est requis'
+    valid = false
+  }
+  if (!form.value.locations.length && !locationsInput.value.trim()) {
+    errors.value.locations = 'Au moins un lieu est requis'
+    valid = false
+  }
+  if (!form.value.startDate.trim()) {
+    errors.value.startDate = 'La date de début est requise'
+    valid = false
+  }
+  if (!form.value.endDate.trim()) {
+    errors.value.endDate = 'La date de fin est requise'
+    valid = false
+  }
+  if (!form.value.participants.length && !participantsInput.value.trim()) {
+    errors.value.participants = 'Au moins un participant est requis'
+    valid = false
+  }
+
+  return valid
+}
 
 const parseLocations = () => {
   if (locationsInput.value.trim()) {
@@ -216,10 +305,12 @@ const removeFile = (index: number) => {
 }
 
 const add = async () => {
-  // Validation basique
-  // Creer le voyage avec les photos
+  parseLocations()
+  parseParticipants()
+  if (!validate()) return
+
   await createVoyage(form.value)
-  // Reinitialiser le formulaire
+
   form.value = {
     type: 'voyage',
     title: '',
@@ -234,22 +325,17 @@ const add = async () => {
   }
   locationsInput.value = ''
   participantsInput.value = ''
-}
-
-onMounted(() => {
-  form.value = {
-    type: 'voyage',
-    title: 'Marseille',
-    folder: '2025-11-marseille',
-    resume: '',
-    country: 'France',
-    startDate: '31-10-2025',
-    endDate: '03-11-2025',
-    locations: ['Marseille'],
-    participants: ['Martin', 'Nicolas', 'Angeline'],
-    photos: []
+  errors.value = {
+    type: '',
+    title: '',
+    folder: '',
+    country: '',
+    locations: '',
+    startDate: '',
+    endDate: '',
+    participants: ''
   }
-})
+}
 </script>
 
 <style scoped></style>

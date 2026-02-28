@@ -1,9 +1,7 @@
 <template>
   <v-dialog v-model="isOpen" class="auth-modal" max-width="500" persistent>
     <v-card>
-      <v-card-title class="text-center py-8">
-        {{ isLogin ? 'Connexion' : 'Inscription' }}
-      </v-card-title>
+      <v-card-title class="text-center py-8"> Connexion </v-card-title>
 
       <v-card-text class="px-8 py-4">
         <!-- Affichage des erreurs -->
@@ -37,7 +35,7 @@
         <v-spacer />
         <v-btn variant="outlined" @click="closeModal" :disabled="authStore.isLoading"> Annuler </v-btn>
         <v-btn variant="flat" color="primary" @click="handleSubmit" :loading="authStore.isLoading">
-          {{ isLogin ? 'Connexion' : "S'inscrire" }}
+          Connexion
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -64,7 +62,6 @@ import { useAuthStore } from '@/stores/authStore'
 const authStore = useAuthStore()
 
 const isOpen = ref(false)
-const isLogin = ref(true)
 const form = ref({
   username: '',
   password: ''
@@ -88,13 +85,7 @@ const handleSubmit = async () => {
     return
   }
 
-  let result
-
-  if (isLogin.value) {
-    result = await authStore.login(username, password)
-  } else {
-    result = await authStore.register(username, password)
-  }
+  const result = await authStore.login(username, password)
 
   if (result.success) {
     closeModal()

@@ -11,7 +11,7 @@
           </v-col>
         </v-row>
         <v-col v-if="isAuthenticated" class="d-flex align-center justify-center">
-          <BaseBtnPrimary @click="openAddVoyageModal" text="Ajouter un voyage" />
+          <BaseBtnPrimary @click="openAddVoyageModal" text="Ajouter un voyage" :append-icon="mdiPlus" />
         </v-col>
         <template v-if="displayedVoyages.length">
           <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
@@ -64,6 +64,7 @@ import VoyagesActionBar from './components/VoyagesListActionBar.vue'
 import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
+import { mdiPlus } from '@mdi/js'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()

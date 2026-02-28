@@ -15,7 +15,7 @@
       <v-col class="pr-4">
         <v-row>
           <v-col class="pa-3">
-            <AdressesActionBar :all-adresses="allAdresses" @update-view="handleViewUpdate($event)" />
+            <AdressesActionBar :all-adresses="allAdresses" @update-view="handleViewUpdate($event)" @address-added="reloadList" />
           </v-col>
         </v-row>
         <template v-if="isMap">

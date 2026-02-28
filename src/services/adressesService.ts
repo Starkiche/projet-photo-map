@@ -1,12 +1,15 @@
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 
-interface CreateAddressInput {
+export interface CreateAddressInput {
   title: string
   locationName: string
+  country: string
+  city?: string
   latitude: number
   longitude: number
   description: string
   typeOfAdress: string[]
+  pointsForts?: string[]
   noteConsomables?: number
   noteLieu?: number
   webSiteLink?: string
@@ -23,71 +26,56 @@ export interface PaginatedAddressesResponse {
   }
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001'
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
-/**
- * Charge toutes les adresses (pour la carte)
- * Nécessite que le backend soit en ligne
- */
-export async function loadAddresses(): Promise<IAdresse[]> {
-  const res = await fetch(`${API_URL}/api/addresses?limit=1000`)
-  if (!res.ok) {
-    throw new Error(`Erreur API: ${res.status} ${res.statusText}`)
-  }
+export const loadAddresses = async (): Promise<IAdresse[]> => {
+  const res = await fetch(`${API_BASE_URL}/addresses?limit=1000`)
   const data = await res.json()
   return data.data || []
 }
 
-/**
- * Charge les adresses de manière paginée
- * Nécessite que le backend soit en ligne
- * @param page - Numéro de la page (commence à 1)
- * @param limit - Nombre d'adresses par page (défaut: 20)
- */
-export async function loadAddressesPaginated(
+export const loadAddressesPaginated = async (
   page: number = 1,
   limit: number = 20
-): Promise<PaginatedAddressesResponse> {
-  const res = await fetch(`${API_URL}/api/addresses?page=${page}&limit=${limit}`)
-  if (!res.ok) {
-    throw new Error(`Erreur API: ${res.status} ${res.statusText}`)
-  }
+): Promise<PaginatedAddressesResponse> => {
+  const res = await fetch(`${API_BASE_URL}/addresses?page=${page}&limit=${limit}`)
   return res.json()
 }
 
-/**
- * Charge les photos d'une adresse en local depuis photoMap-adresses
- * @param adresseFolder - Le dossier de l'adresse (ex: 'bryans-cafe')
- * @returns Liste des noms de fichiers photos
- */
-export async function loadAdressePhotos(adresseFolder: string): Promise<string[]> {
-  try {
-    const res = await fetch(`/adressesPhotos/${adresseFolder}/`)
-    if (!res.ok) {
-      console.warn(`Pas de photos trouvées pour ${adresseFolder}`)
-      return []
-    }
-    return res.json()
-  } catch (error) {
-    console.error(`Erreur lors du chargement des photos de ${adresseFolder}:`, error)
-    return []
-  }
+export const createAddress = async (input: CreateAddressInput): Promise<IAdresse> => {
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(`${API_BASE_URL}/addresses`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify(input)
+  })
+  return res.json()
 }
 
-/**
- * Obtient le chemin complet d'une photo d'adresse
- * @param adresseFolder - Le dossier de l'adresse
- * @param photoName - Le nom du fichier photo
- * @returns L'URL complète de la photo
- */
-export function getAdressePhotoUrl(adresseFolder: string, photoName: string): string {
+export const updateAddress = async (id: number, input: Partial<CreateAddressInput>): Promise<IAdresse> => {
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(`${API_BASE_URL}/addresses/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify(input)
+  })
+  return res.json()
+}
+
+export const deleteAddress = async (id: number): Promise<void> => {
+  const token = localStorage.getItem('authToken')
+  await fetch(`${API_BASE_URL}/addresses/${id}`, {
+    method: 'DELETE',
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+}
+
+export const getAdressePhotoUrl = (adresseFolder: string, photoName: string): string => {
   return `/adressesPhotos/${adresseFolder}/${photoName}`
-}
-
-/**
- * Génère le JSON pour ajouter une adresse via le script CLI
- * Utilisez: node scripts/addAddress.mjs '<JSON>'
- */
-export function getAddressJSON(input: CreateAddressInput): string {
-  return JSON.stringify(input)
 }

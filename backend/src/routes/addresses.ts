@@ -10,7 +10,21 @@ const dataPath = path.join(backendRoot, 'data/adresses/dataAdresses.json')
 
 interface Address {
   id: number
-  [key: string]: unknown
+  typeOfAdress: string[]
+  title: string
+  pointsForts: string[]
+  locationName: string
+  country: string
+  city?: string
+  latitude: number
+  longitude: number
+  mainPicSrc: string
+  additionalPicsSrc: string[]
+  description: string
+  googleMapsLink: string
+  webSiteLink?: string
+  noteConsomables?: number
+  noteLieu?: number
 }
 
 let addresses: Address[] = []
@@ -98,10 +112,13 @@ export const addressesRoutes = {
     const {
       title,
       locationName,
+      country,
+      city,
       latitude,
       longitude,
       description,
       typeOfAdress,
+      pointsForts,
       noteConsomables,
       noteLieu,
       webSiteLink,
@@ -119,19 +136,22 @@ export const addressesRoutes = {
       lastCacheTime = now
     }
 
-    const newAddress = {
+    const newAddress: Address = {
       id: Math.max(...data.map((a) => a.id), 0) + 1,
       title,
       locationName,
-      latitude: parseFloat(latitude),
-      longitude: parseFloat(longitude),
+      country,
+      city,
+      latitude: typeof latitude === 'string' ? parseFloat(latitude) : latitude,
+      longitude: typeof longitude === 'string' ? parseFloat(longitude) : longitude,
       description,
-      typeOfAdress: typeof typeOfAdress === 'string' ? JSON.parse(typeOfAdress) : typeOfAdress,
-      noteConsomables: noteConsomables ? parseFloat(noteConsomables) : undefined,
-      noteLieu: noteLieu ? parseFloat(noteLieu) : undefined,
-      webSiteLink,
-      googleMapsLink,
-      mainPicSrc: '/adressesPhotos/placeholder/main.png',
+      typeOfAdress: typeof typeOfAdress === 'string' ? JSON.parse(typeOfAdress) : (typeOfAdress ?? []),
+      pointsForts: typeof pointsForts === 'string' ? JSON.parse(pointsForts) : (pointsForts ?? []),
+      noteConsomables: noteConsomables !== undefined ? parseFloat(noteConsomables) : undefined,
+      noteLieu: noteLieu !== undefined ? parseFloat(noteLieu) : undefined,
+      webSiteLink: webSiteLink || undefined,
+      googleMapsLink: googleMapsLink || '',
+      mainPicSrc: '',
       additionalPicsSrc: []
     }
 

@@ -1,9 +1,6 @@
 import type { Request, Response } from 'express'
 import { generateToken } from '../middleware/auth'
 
-// Mock users - à remplacer par une vraie BDD
-const users = [{ id: '1', username: 'user', password: 'user123' }]
-
 export const authRoutes = {
   login: (req: Request, res: Response): void => {
     const { username, password } = req.body
@@ -13,7 +10,17 @@ export const authRoutes = {
       return
     }
 
-    const user = users.find((u) => u.username === username && u.password === password)
+    const adminUsername = process.env.ADMIN_USERNAME
+    const adminPassword = process.env.ADMIN_PASSWORD
+    if (!adminUsername || !adminPassword) {
+      res.status(500).json({ error: 'Server configuration error' })
+      return
+    }
+
+    const user =
+      username === adminUsername && password === adminPassword
+        ? { id: '1', username: adminUsername }
+        : null
 
     if (!user) {
       res.status(401).json({ error: 'Invalid credentials' })
@@ -26,37 +33,6 @@ export const authRoutes = {
       user: {
         id: user.id,
         username: user.username
-      }
-    })
-  },
-
-  register: (req: Request, res: Response): void => {
-    const { username, password } = req.body
-
-    if (!username || !password) {
-      res.status(400).json({ error: 'Username and password required' })
-      return
-    }
-
-    if (users.some((u) => u.username === username)) {
-      res.status(400).json({ error: 'Username already exists' })
-      return
-    }
-
-    const newUser = {
-      id: String(users.length + 1),
-      username,
-      password
-    }
-
-    users.push(newUser)
-    const token = generateToken(newUser.id)
-
-    res.status(201).json({
-      token,
-      user: {
-        id: newUser.id,
-        username: newUser.username
       }
     })
   }

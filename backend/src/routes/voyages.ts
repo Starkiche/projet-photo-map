@@ -107,7 +107,7 @@ async function uploadFileToCloudinary(
   cloudinaryFolder: string,
   filename: string
 ): Promise<{ publicId: string; thumbUrl: string; fullUrl: string }> {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || 'dpikr7x83'
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || ''
 
   try {
     const result = await new Promise<CloudinaryUploadResult>((resolve, reject) => {

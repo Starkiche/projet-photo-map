@@ -1,10 +1,14 @@
 import jwt from 'jsonwebtoken'
 import type { Request, Response, NextFunction } from 'express'
 
-const JWT_SECRET = process.env.JWT_SECRET || 'your_secret_key'
-
 export interface AuthRequest extends Request {
   userId?: string
+}
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET
+  if (!secret) throw new Error('JWT_SECRET environment variable is required')
+  return secret
 }
 
 export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction): void => {
@@ -16,7 +20,7 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
   }
 
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string }
+    const decoded = jwt.verify(token, getJwtSecret()) as { userId: string }
     req.userId = decoded.userId
     next()
   } catch {
@@ -25,7 +29,7 @@ export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction)
 }
 
 export const generateToken = (userId: string): string => {
-  return jwt.sign({ userId }, JWT_SECRET, {
+  return jwt.sign({ userId }, getJwtSecret(), {
     expiresIn: process.env.JWT_EXPIRATION || '7d'
   } as jwt.SignOptions)
 }
