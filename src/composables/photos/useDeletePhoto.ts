@@ -1,7 +1,7 @@
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { deletePhotoEndpoint } from '@/services/photosService'
 import { ref } from 'vue'
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 
 export const useDeletePhoto = () => {
   const toast = useToast()

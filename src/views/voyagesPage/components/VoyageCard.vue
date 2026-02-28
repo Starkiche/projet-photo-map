@@ -117,7 +117,7 @@
 
 <script setup lang="ts">
 import noPhotoImg from '@/assets/images/no-photo.png'
-import { useDeleteVoyage } from '@/composables/useDeleteVoyage'
+import { useDeleteVoyage } from '@/composables/voyages/useDeleteVoyage'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'

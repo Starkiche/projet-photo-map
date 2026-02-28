@@ -1,6 +1,6 @@
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ref } from 'vue'
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 import { modifyPhotoEndpoint } from '@/services/photosService'
 
 export const useModifyPhoto = () => {

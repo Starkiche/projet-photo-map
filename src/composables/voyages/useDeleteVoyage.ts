@@ -2,7 +2,7 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import { deleteVoyageEndpoint } from '@/services/voyageService'
 import { ref } from 'vue'
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 
 export const useDeleteVoyage = () => {
   const toast = useToast()

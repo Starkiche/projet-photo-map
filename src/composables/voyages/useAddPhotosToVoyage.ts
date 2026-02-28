@@ -1,6 +1,6 @@
 import { addPhotosToVoyageEndpoint } from '@/services/voyageService'
 import { ref } from 'vue'
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 
 export const useAddPhotosToVoyage = () => {
   const toast = useToast()

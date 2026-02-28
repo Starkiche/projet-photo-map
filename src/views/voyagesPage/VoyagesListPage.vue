@@ -51,7 +51,7 @@
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
-import { useGetVoyagesList } from '@/composables/useGetVoyagesList'
+import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'

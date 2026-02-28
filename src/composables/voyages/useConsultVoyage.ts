@@ -2,7 +2,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { getVoyageByFolderFromDataVoyages } from '@/services/voyageService'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import { ref } from 'vue'
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 import { loadPhotosFromFolder } from '@/services/photosService'
 
 export const useConsultVoyage = () => {

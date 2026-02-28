@@ -1,4 +1,4 @@
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 import { createVoyageEndpoint } from '@/services/voyageService'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
 

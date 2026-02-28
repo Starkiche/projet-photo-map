@@ -18,7 +18,7 @@
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useDeletePhoto } from '@/composables/useDeletePhoto'
+import { useDeletePhoto } from '@/composables/photos/useDeletePhoto'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'

@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useGetHomePagePhotos } from '@/composables/useGetHomePagePhotos'
+import { useGetHomePagePhotos } from '@/composables/photos/useGetHomePagePhotos'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'

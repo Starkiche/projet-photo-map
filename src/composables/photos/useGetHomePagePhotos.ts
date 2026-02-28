@@ -1,5 +1,5 @@
 import { loadPhotosFromAllFolders } from '@/services/photosService'
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 
 export const useGetHomePagePhotos = () => {
   const toast = useToast()

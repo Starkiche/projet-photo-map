@@ -1,7 +1,7 @@
 import { getAllVoyagesFromDataVoyages } from '@/services/voyageService'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import { ref } from 'vue'
-import useToast from './utils/useToast'
+import useToast from '../utils/useToast'
 
 export const useGetVoyagesList = () => {
   const toast = useToast()

@@ -90,7 +90,7 @@
 
 <script setup lang="ts">
 import BaseInputCheckboxes from '@/components/ui-kit/form/BaseInputCheckboxes.vue'
-import { useModifyPhoto } from '@/composables/useModifyPhoto'
+import { useModifyPhoto } from '@/composables/photos/useModifyPhoto'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'

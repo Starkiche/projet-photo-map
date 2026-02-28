@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useAddPhotosToVoyage } from '@/composables/useAddPhotosToVoyage'
+import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { mdiClose, mdiCloudUploadOutline } from '@mdi/js'
