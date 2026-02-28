@@ -1,3 +1,14 @@
+// Type guard pour Axios error avec response
+function isAxiosErrorWithResponse(err: unknown): err is { response: { data?: { error?: string } } } {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'response' in err &&
+    typeof (err as { response?: unknown }).response === 'object' &&
+    (err as { response?: { data?: unknown } }).response !== null
+  )
+}
+
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import axios from 'axios'
@@ -19,13 +30,16 @@ export const useAuthStore = defineStore('authStore', () => {
 
   // Restore user from token on app start
   const restoreUser = async () => {
-    if (token.value) {
+    if (typeof token.value === 'string') {
       // In a real app, you might want to verify the token with the backend
       // For now, we'll just parse it if it's a JWT
       try {
-        const payload = JSON.parse(atob(token.value.split('.')[1]))
+        const parts = token.value.split('.')
+        if (parts.length !== 3 || typeof parts[1] !== 'string') throw new Error('Invalid token format')
+        const payload = JSON.parse(atob(parts[1]))
         user.value = { id: payload.userId, username: 'User' }
-      } catch (err) {
+      } catch (err: unknown) {
+        error.value = String(err)
         // Token is invalid, clear it
         logout()
       }
@@ -54,8 +68,11 @@ export const useAuthStore = defineStore('authStore', () => {
       axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
 
       return { success: true }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Login failed'
+    } catch (err: unknown) {
+      let errorMessage = 'Login failed'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = err.response.data?.error || errorMessage
+      }
       error.value = errorMessage
       return { success: false, error: errorMessage }
     } finally {
@@ -85,8 +102,11 @@ export const useAuthStore = defineStore('authStore', () => {
       axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
 
       return { success: true }
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.error || 'Registration failed'
+    } catch (err: unknown) {
+      let errorMessage = 'Registration failed'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = err.response.data?.error || errorMessage
+      }
       error.value = errorMessage
       return { success: false, error: errorMessage }
     } finally {

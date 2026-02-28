@@ -20,7 +20,7 @@ export const getVoyageByFolderFromDataVoyages = async (folder: string): Promise<
   return response.json()
 }
 
-export const modifyVoyageInDataVoyages = async (data: IVoyage) => {
+export const modifyVoyageEndpoint = async (data: IVoyage) => {
   const url = `${API_BASE_URL}/voyages/${data.id}`
   const token = localStorage.getItem('authToken')
 
@@ -31,6 +31,17 @@ export const modifyVoyageInDataVoyages = async (data: IVoyage) => {
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
     body: JSON.stringify(data)
+  })
+}
+
+export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: FormData) => {
+  const url = `${API_BASE_URL}/voyages/${voyageId}/photos/add`
+  const token = localStorage.getItem('authToken')
+  await fetch(url, {
+    method: 'PUT',
+    body: formData,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined
+    // Pas de Content-Type ici, le navigateur le gère pour FormData
   })
 }
 

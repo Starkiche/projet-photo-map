@@ -17,24 +17,23 @@
             class="mx-3"
             @click="goToAdressesPage()"
           />
-          <!-- Menu compte ou bouton connexion -->
-          <template v-if="authStore.isAuthenticated">
-            <BaseMenuLink class="mx-3" :items="account" :icon="mdiAccount" :append-icon="mdiChevronDown">
-              <template #btn>
-                <BaseBtnPrimary text="Déconnexion" @click="onLogout()" block />
-              </template>
-            </BaseMenuLink>
-          </template>
-          <template v-else>
-            <v-btn variant="text" :prepend-icon="mdiAccount" @click="openAuthModal()" class="mx-3"> Connexion </v-btn>
-          </template>
+        </div>
+        <div class="px-5">
+          <DarkModeToggle />
         </div>
       </template>
 
       <template v-slot:append>
-        <div class="px-5">
-          <DarkModeToggle />
-        </div>
+        <template v-if="authStore.isAuthenticated">
+          <BaseMenuLink class="mx-3" :items="account" :icon="mdiAccount" :append-icon="mdiChevronDown">
+            <template #btn>
+              <BaseBtnPrimary text="Déconnexion" @click="onLogout()" block />
+            </template>
+          </BaseMenuLink>
+        </template>
+        <template v-else>
+          <v-btn variant="text" :prepend-icon="mdiAccount" @click="openAuthModal()" class="mx-3"> Connexion </v-btn>
+        </template>
         <BaseBtnIcon :icon="mdiEmail" href="mailto:photoMap@gmail.com" class="mx-2" />
         <BaseBtnIcon :icon="mdiPoundBoxOutline" href="https://mapstr.com" target="_blank" class="mx-2" />
         <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
@@ -91,21 +90,6 @@ const account = ref([
     id: 'nav_account_infos',
     title: i18n.global.t('AppLayoutDefault.menu.account.informations'),
     name: RouteName.HOME
-  },
-  {
-    id: 'nav_account_users_list',
-    title: i18n.global.t('AppLayoutDefault.menu.account.users'),
-    name: RouteName.HOME
-  },
-  {
-    id: 'nav_account_admins_list',
-    title: i18n.global.t('AppLayoutDefault.menu.account.admin'),
-    name: RouteName.HOME
-  },
-  {
-    id: 'nav_account_claims',
-    title: i18n.global.t('AppLayoutDefault.menu.account.claims'),
-    href: 'mailto:locam.reclamations@locam.fr'
   }
 ])
 

@@ -13,20 +13,24 @@
 
         <!-- Formulaire -->
         <v-form @submit.prevent="handleSubmit">
-          <v-text-field v-model="form.username" label="Nom d'utilisateur" variant="outlined" class="mb-4" required />
+          <v-text-field
+            v-model="form.username"
+            label="Nom d'utilisateur"
+            variant="outlined"
+            class="mb-4"
+            required
+            @keydown.enter="handleSubmit"
+          />
 
-          <v-text-field v-model="form.password" label="Mot de passe" variant="outlined" type="password" required />
+          <v-text-field
+            v-model="form.password"
+            label="Mot de passe"
+            variant="outlined"
+            type="password"
+            required
+            @keydown.enter="handleSubmit"
+          />
         </v-form>
-
-        <!-- Bouton de bascule -->
-        <div class="text-center mt-4">
-          <span class="text-caption">
-            {{ isLogin ? 'Pas encore inscrit ? ' : 'Vous avez un compte ? ' }}
-            <v-btn variant="text" size="small" @click="isLogin = !isLogin" class="text-primary">
-              {{ isLogin ? "S'inscrire" : 'Se connecter' }}
-            </v-btn>
-          </span>
-        </div>
       </v-card-text>
 
       <v-card-actions class="px-8 py-6">
@@ -41,7 +45,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
+// Gestion Escape globale pour fermer le modal
+const handleEscape = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && isOpen.value) {
+    closeModal()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleEscape)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleEscape)
+})
 import { useAuthStore } from '@/stores/authStore'
 
 const authStore = useAuthStore()

@@ -49,7 +49,7 @@
           </v-card>
         </v-col>
 
-        <v-col cols="6" sm="6">
+        <v-col v-if="isAuthenticated" cols="6" sm="6">
           <v-card class="px-3 py-2 bg-blue100 h-100">
             <div class="d-flex flex-column align-center justify-center h-100">
               <BaseTypography
@@ -73,14 +73,11 @@
       <v-col>
         <CountriesChart :all-voyages="allVoyages" />
       </v-col>
-      <BaseDivider vertical />
-      <v-col>
+      <BaseDivider vertical v-if="isAuthenticated" />
+      <v-col v-if="isAuthenticated">
         <ParticipantsChart :all-voyages="allVoyages" />
       </v-col>
       <BaseDivider vertical />
-      <v-col class="d-flex align-center">
-        <BaseBtnPrimary @click="openAddVoyageModal" text="Ajouter un voyage" />
-      </v-col>
     </template>
 
     <AddVoyageModal v-model="isAddVoyageModalOpen" />
@@ -90,6 +87,7 @@
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import {
   ArcElement,
   BarController,
@@ -108,9 +106,7 @@ import { useDisplay } from 'vuetify'
 import type { IVoyage } from '../interfaces/IVoyage'
 import CountriesChart from './CountriesChart.vue'
 import ParticipantsChart from './ParticipantsChart.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { useModalStore } from '@/stores/modalStore'
-import ModalAddVoyage from './ModalAddVoyage.vue'
+import { useAuthStore } from '@/stores/authStore'
 
 ChartJS.register(
   PieController,
@@ -124,6 +120,9 @@ ChartJS.register(
   BarElement
 )
 
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+
 const chartTypeRef = ref<HTMLCanvasElement>()
 const chartCountriesRef = ref<HTMLCanvasElement>()
 const chartParticipantsRef = ref<HTMLCanvasElement>()
@@ -134,7 +133,6 @@ const charts = new Map<string, ChartJS>()
 const { mdAndDown } = useDisplay()
 const showCharts = ref(false)
 const isAddVoyageModalOpen = ref(false)
-const modalStore = useModalStore()
 
 interface IProps {
   allVoyages: IVoyage[]
@@ -291,12 +289,6 @@ const chartDataParticipants = computed(() => {
     ]
   }
 })
-
-const openAddVoyageModal = () => {
-  modalStore.open({
-    component: ModalAddVoyage
-  })
-}
 
 const calculateStats = () => {
   const voyages = props.allVoyages || []

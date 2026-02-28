@@ -35,7 +35,7 @@
         <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
           <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
         </div>
-        <div v-if="isGlobePage || isHomePage" class="d-flex justify-center w-100">
+        <div v-if="isGlobePage || isHomePage" class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
             text="Accéder au voyage correspondant"
             :append-icon="mdiImageMultiple"

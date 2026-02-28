@@ -216,6 +216,114 @@ async function deleteVoyageInDataVoyages(voyageId: number): Promise<void> {
 
 export const voyagesRoutes = {
   /**
+   * Ajoute des photos à un voyage existant (upload Cloudinary + update dataVoyages/dataPhotos)
+   */
+  addPhotosToVoyage: async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { voyageId } = req.params
+      const files = req.files as Express.Multer.File[] | undefined
+      if (!voyageId || !files || files.length === 0) {
+        console.log('[addPhotosToVoyage] Missing voyageId or files')
+        res.status(400).json({ error: 'Missing voyageId or files' })
+        return
+      }
+
+      // Charger le voyage existant
+      const voyages = loadDataVoyagesJson()
+      const voyageIndex = voyages.findIndex((v) => v.id === parseInt(voyageId))
+      if (voyageIndex === -1) {
+        console.log(`[addPhotosToVoyage] Voyage not found for id: ${voyageId}`)
+        res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+      const voyage = voyages[voyageIndex]
+      const folderName = voyage.folder || voyage.title || `voyage-${voyageId}`
+      const voyagePath = path.join(projectRoot, `public/voyages/${folderName}`)
+      const dataPhotosPath = path.join(voyagePath, 'dataPhotos.json')
+
+      // Charger les photos existantes
+      let photos: PhotoData[] = []
+      if (fs.existsSync(dataPhotosPath)) {
+        try {
+          const data = fs.readFileSync(dataPhotosPath, 'utf-8')
+          photos = JSON.parse(data)
+        } catch (err) {
+          console.warn(`[Voyages] Could not read dataPhotos.json:`, err)
+        }
+      }
+
+      const cloudinaryFolder = `photos/voyages/${folderName}`
+      let maxId = photos.length > 0 ? Math.max(...photos.map((p) => p.id)) : 0
+
+      // Traiter chaque fichier
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index]
+        if (!file) {
+          continue
+        }
+
+        // Extraire EXIF
+        const exifData = extractExifData(file.buffer)
+
+        // Upload Cloudinary
+        let publicId = ''
+        let thumbUrl = ''
+        let fullUrl = ''
+        try {
+          const uploadResult = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
+          publicId = uploadResult.publicId
+          thumbUrl = uploadResult.thumbUrl
+          fullUrl = uploadResult.fullUrl
+        } catch (uploadError) {
+          console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
+          continue
+        }
+
+        // Créer l'objet PhotoData
+        const photoData: PhotoData = {
+          id: ++maxId,
+          title: file.originalname,
+          thumb: thumbUrl,
+          full: fullUrl,
+          publicId,
+          type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+          latitude: exifData.latitude,
+          longitude: exifData.longitude,
+          size: Math.round((file.size / 1024 / 1024) * 100) / 100,
+          date: new Date().toLocaleDateString('fr-FR'),
+          isDisplayedOnHomePage: false,
+          cameraModel: exifData.model,
+          largeurPX: exifData.width,
+          longueurPX: exifData.height,
+          isMain: false
+        }
+        photos.push(photoData)
+      }
+
+      // Sauvegarder dataPhotos.json
+      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
+
+      // Mettre à jour la photo principale du voyage si aucune n'est définie
+      if (!voyage.picture && photos.length > 0) {
+        voyage.picture = photos[0].full
+        voyages[voyageIndex] = voyage
+        saveVoyagesLocal(voyages)
+      }
+
+      res.status(201).json({
+        message: 'Photos added to voyage',
+        voyageId,
+        photosCount: files.length,
+        totalPhotos: photos.length,
+        photos
+      })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error adding photos to voyage: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to add photos: ${errorMessage}` })
+    }
+  },
+  /**
    * Modifie les métadonnées d'une photo dans dataPhotos.json
    */
   modifyPhotoMeta: async (req: Request, res: Response): Promise<void> => {
@@ -229,7 +337,7 @@ export const voyagesRoutes = {
         return
       }
       const data = fs.readFileSync(dataPhotosPath, 'utf-8')
-      const photos: PhotoData[] = JSON.parse(data)
+      let photos: PhotoData[] = JSON.parse(data)
       const photoIndex = photos.findIndex((p) => p.id === Number(photoId))
       if (photoIndex === -1) {
         console.error(`Photo not found in dataPhotos ${photoId}`)
@@ -242,12 +350,35 @@ export const voyagesRoutes = {
       const updatedPhoto = {
         ...photos[photoIndex],
         ...updatedFields,
-        latitude: updatedFields.latitude !== undefined ? Number(updatedFields.latitude) : photos[photoIndex].latitude,
-        longitude:
-          updatedFields.longitude !== undefined ? Number(updatedFields.longitude) : photos[photoIndex].longitude
+        latitude: Number(updatedFields.latitude),
+        longitude: Number(updatedFields.longitude)
       }
-      photos[photoIndex] = updatedPhoto
+
+      // Si isMain est true, mettre tous les autres à false
+      let mainPhotoUrl: string | null = null
+      if (updatedFields.isMain === true) {
+        photos = photos.map((photo, idx) => {
+          if (idx === photoIndex) {
+            mainPhotoUrl = updatedPhoto.full
+            return { ...updatedPhoto, isMain: true }
+          } else {
+            return { ...photo, isMain: false }
+          }
+        })
+      } else {
+        photos[photoIndex] = updatedPhoto
+      }
+
       fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
+      // Mettre à jour la picture du voyage dans dataVoyages.json si isMain
+      if (mainPhotoUrl) {
+        const voyages = loadDataVoyagesJson()
+        const voyage = voyages.find((v) => v.folder === folder)
+        if (voyage) {
+          voyage.picture = mainPhotoUrl
+          saveVoyagesLocal(voyages)
+        }
+      }
       console.log(`[Voyages] ✅ Modified photo ${photoId} in dataPhotos.json (${folder})`)
       res.json({ success: true, message: 'Photo metadata updated successfully', photoId })
     } catch (error) {

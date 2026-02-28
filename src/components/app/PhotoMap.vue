@@ -17,7 +17,7 @@
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiCrosshairsGps } from '@mdi/js'
 import L from 'leaflet'
-import { nextTick, onMounted, ref, toRef, watch } from 'vue'
+import { nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 
 interface IProps {
   photos?: IPhoto[]
@@ -32,7 +32,7 @@ const props = withDefaults(defineProps<IProps>(), {
 const photos = toRef(props, 'photos')
 const map = ref<L.Map | null>(null)
 const photosOnMap = ref<IPhoto[]>([])
-const mapContainerId = 'photo-map-container'
+const mapContainerId = ref<string>(String(props.photos ? props.photos[0]?.id : 'photoId'))
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 
 const resetView = () => {
@@ -59,7 +59,7 @@ const createMap = async () => {
     const Lat = photosOnMap.value[0]?.latitude ?? 0
     const Lng = photosOnMap.value[0]?.longitude ?? 0
 
-    map.value = L.map(mapContainerId).setView([Lat, Lng], 16)
+    map.value = L.map(mapContainerId.value).setView([Lat, Lng], 16)
     initialView.value = { lat: Lat, lng: Lng, zoom: 16 }
   } else {
     // Filtrer les photos avec des coordonnées valides (exclure 0/0 et coordonnées manquantes)
@@ -69,7 +69,7 @@ const createMap = async () => {
 
     // Si pas de photos avec coordonnées, utiliser une position par défaut (centre du monde)
     if (validPhotos.length === 0) {
-      map.value = L.map(mapContainerId).setView([48.8566, 2.3522], 2) // Paris par défaut
+      map.value = L.map(mapContainerId.value).setView([48.8566, 2.3522], 2) // Paris par défaut
       initialView.value = { lat: 48.8566, lng: 2.3522, zoom: 2 }
       return
     }
@@ -80,7 +80,7 @@ const createMap = async () => {
 
     // Déterminer le zoom initial: 6 si plusieurs lieux, 12 sinon
     const initialZoom = validPhotos.length > 1 && !props.isEvenement ? 6 : 14
-    map.value = L.map(mapContainerId).setView([avgLat, avgLng], initialZoom)
+    map.value = L.map(mapContainerId.value).setView([avgLat, avgLng], initialZoom)
     initialView.value = { lat: avgLat, lng: avgLng, zoom: initialZoom }
   }
 
@@ -125,6 +125,13 @@ watch(
     }
   }
 )
+
+onUnmounted(() => {
+  if (map.value) {
+    map.value.remove()
+    map.value = null
+  }
+})
 </script>
 
 <style scoped>

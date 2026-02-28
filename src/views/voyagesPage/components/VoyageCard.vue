@@ -63,7 +63,7 @@
           />
         </div>
 
-        <div class="d-flex flex-row align-start ga-2">
+        <div v-if="isAuthenticated" class="d-flex flex-row align-start ga-2">
           <BaseTypography class="text-black300 mr-2" text="Avec: " :variant="ITypographyVariant.body1" />
           <BaseTypography
             class="text-black800 font-weight-bold"
@@ -127,6 +127,7 @@ import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, md
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import type { IVoyage } from '../interfaces/IVoyage'
+import { useAuthStore } from '@/stores/authStore'
 
 interface IProps {
   cardInfos?: IVoyage
@@ -151,6 +152,8 @@ const props = withDefaults(defineProps<IProps>(), {
 const { setSelectedVoyage } = useFilterVoyagesStore()
 const route = useRoute()
 const { deleteVoyage, isLoading } = useDeleteVoyage()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
 

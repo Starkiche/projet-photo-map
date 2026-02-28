@@ -46,6 +46,10 @@ app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ limit: '50mb', extended: true }))
 
 // Routes publiques
+
+// Ajout de photos à un voyage existant
+app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
+
 // Endpoint pour supprimer une photo d'un voyage
 app.post('/api/auth/login', authRoutes.login)
 app.post('/api/auth/register', authRoutes.register)

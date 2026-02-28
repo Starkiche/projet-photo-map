@@ -165,7 +165,7 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels v-if="isAuthenticated" :open="true" disabled color="white" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiAccountGroup" color="blue500" />
@@ -230,6 +230,7 @@ import type { IDatePickerProps } from '@/components/ui-kit/customs/base-input-da
 import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
 import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { mdiAccountGroup, mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTag } from '@mdi/js'
 import { storeToRefs } from 'pinia'
@@ -252,6 +253,8 @@ interface VoyageData {
 
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const emit = defineEmits(['update-filters'])
 

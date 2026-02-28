@@ -18,10 +18,17 @@
       </div>
       <div v-else>
         <v-row>
-          <v-col class="pa-3">
+          <v-col class="pa-3 justify-center align-center">
             <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" />
           </v-col>
         </v-row>
+
+        <v-row v-if="isAuthenticated">
+          <v-col class="d-flex justify-center my-5">
+            <BaseBtnPrimary :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
+          </v-col>
+        </v-row>
+
         <div class="masonry-container">
           <div v-for="photo in photos" :key="photo.id" class="masonry-item position-relative">
             <v-img
@@ -39,20 +46,22 @@
                 </div>
               </template>
             </v-img>
-            <v-icon
-              class="delete-photo-btn border"
-              color="primary"
-              @click.stop="deletePhoto(photo)"
-              style="position: absolute; top: 10px; right: 10px; z-index: 10"
-              :icon="mdiDelete"
-            />
-            <v-icon
-              class="edit-photo-btn mt-2 border"
-              color="primary"
-              @click.stop="editPhoto(photo)"
-              :icon="mdiPencil"
-              style="position: absolute; top: 50px; right: 10px; z-index: 10"
-            />
+            <div v-if="isAuthenticated">
+              <v-icon
+                class="delete-photo-btn border"
+                color="primary"
+                @click.stop="deletePhoto(photo)"
+                style="position: absolute; top: 10px; right: 10px; z-index: 10"
+                :icon="mdiDelete"
+              />
+              <v-icon
+                class="edit-photo-btn mt-2 border"
+                color="primary"
+                @click.stop="editPhoto(photo)"
+                :icon="mdiPencil"
+                style="position: absolute; top: 50px; right: 10px; z-index: 10"
+              />
+            </div>
           </div>
         </div>
       </div>
@@ -62,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-import { mdiDelete, mdiPencil } from '@mdi/js'
+import { mdiDelete, mdiPencil, mdiPlus } from '@mdi/js'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -79,7 +88,12 @@ import { useConsultVoyage } from '@/composables/useConsultVoyage'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import ModalDeletePhoto from '../voyagesPage/components/ModalDeletePhoto.vue'
 import ModalEditPhoto from '../voyagesPage/components/ModalEditPhoto.vue'
+import ModalAddPhotos from './components/ModalAddPhotos.vue'
+import { useAuthStore } from '@/stores/authStore'
+
 const route = useRoute()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const photos = ref<IPhoto[]>([])
 const mainContainer = ref<HTMLDivElement | null>(null)
@@ -107,6 +121,16 @@ const editPhoto = (photo: IPhoto) => {
     componentProps: {
       photo: photo,
       folder: folder.value
+    }
+  })
+}
+
+// Ajout de photos
+const addPhotos = () => {
+  modalStore.open({
+    component: ModalAddPhotos,
+    componentProps: {
+      voyageId: voyageInfo.value?.id
     }
   })
 }

@@ -127,7 +127,7 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary variant="outlined" text="Annuler" />
+      <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
       <BaseBtnPrimary text="Ajouter le voyage" @click="add()" />
     </template>
   </BaseDialog>
@@ -144,8 +144,10 @@ import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCr
 import { ref, onMounted } from 'vue'
 import { mdiCloudUploadOutline, mdiClose } from '@mdi/js'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import useModalStore from '@/stores/modalStore'
 
 const { createVoyage } = useCreateVoyage()
+const { close } = useModalStore()
 const fileInputRef = ref<HTMLInputElement>()
 
 const locationsInput = ref('')

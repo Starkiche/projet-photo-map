@@ -6,11 +6,11 @@
     "full": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-marseille/eqxez3fkq9qwt0vx21yj",
     "publicId": "photos/voyages/2025-11-marseille/eqxez3fkq9qwt0vx21yj",
     "type": "image",
-    "latitude": "43.2849552333696",
-    "longitude": "5.370461384870144",
+    "latitude": 43.2849552333696,
+    "longitude": 5.370461384870144,
     "size": 2.74,
     "date": "01/11/2025",
-    "isDisplayedOnHomePage": false,
+    "isDisplayedOnHomePage": true,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
@@ -40,15 +40,16 @@
     "full": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-marseille/iiknltl4yblnztrig0co",
     "publicId": "photos/voyages/2025-11-marseille/iiknltl4yblnztrig0co",
     "type": "image",
-    "latitude": 0,
-    "longitude": 0,
+    "latitude": 43.28496763873323,
+    "longitude": 5.370435415120559,
     "size": 3.44,
-    "date": "24/02/2026",
+    "date": "01/11/2025",
     "isDisplayedOnHomePage": false,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 5472,
     "longueurPX": 3648,
-    "isMain": false
+    "isMain": false,
+    "time": ""
   },
   {
     "id": 6,
@@ -125,10 +126,10 @@
     "full": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-marseille/cebbw52bz8srivqggf8w",
     "publicId": "photos/voyages/2025-11-marseille/cebbw52bz8srivqggf8w",
     "type": "image",
-    "latitude": 0,
-    "longitude": 0,
+    "latitude": 43.29541849886825,
+    "longitude": 5.36335850275952,
     "size": 2.66,
-    "date": "24/02/2026",
+    "date": "03/11/2025",
     "isDisplayedOnHomePage": false,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 5472,
@@ -150,7 +151,7 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 5472,
     "longueurPX": 3648,
-    "isMain": false
+    "isMain": true
   },
   {
     "id": 12,
@@ -184,6 +185,23 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 5472,
     "longueurPX": 3648,
+    "isMain": false
+  },
+  {
+    "id": 14,
+    "title": "20251103_121436.jpg",
+    "thumb": "https://res.cloudinary.com/dpikr7x83/image/upload/w_367,h_550,c_fit,q_auto,f_auto/photos/voyages/2025-11-marseille/xmcnbkterdwsiqosm4ti",
+    "full": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-marseille/xmcnbkterdwsiqosm4ti",
+    "publicId": "photos/voyages/2025-11-marseille/xmcnbkterdwsiqosm4ti",
+    "type": "image",
+    "latitude": 43.29560879972222,
+    "longitude": 5.373703299722222,
+    "size": 2.04,
+    "date": "27/02/2026",
+    "isDisplayedOnHomePage": false,
+    "cameraModel": "SM-G991B",
+    "largeurPX": 4032,
+    "longueurPX": 2268,
     "isMain": false
   }
 ]

@@ -10,6 +10,9 @@
             <VoyagesActionBar :all-voyages="allVoyages" />
           </v-col>
         </v-row>
+        <v-col v-if="isAuthenticated" class="d-flex align-center justify-center">
+          <BaseBtnPrimary @click="openAddVoyageModal" text="Ajouter un voyage" />
+        </v-col>
         <template v-if="displayedVoyages.length">
           <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
             <v-row class="my-6 justify-center">
@@ -47,23 +50,28 @@
 <script setup lang="ts">
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
+import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import { useGetVoyagesList } from '@/composables/useGetVoyagesList'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
+import useModalStore from '@/stores/modalStore'
 import { mdiAlertCircleOutline } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref } from 'vue'
+import ModalAddVoyage from './components/ModalAddVoyage.vue'
 import VoyageCard from './components/VoyageCard.vue'
 import VoyagesActionBar from './components/VoyagesListActionBar.vue'
 import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
-import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
-import { useGetVoyagesList } from '@/composables/useGetVoyagesList'
+import { useAuthStore } from '@/stores/authStore'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
-
+const modalStore = useModalStore()
 const { getVoyagesList } = useGetVoyagesList()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
@@ -102,6 +110,12 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 
 const reloadList = async () => {
   allVoyages.value = await getVoyagesList()
+}
+
+const openAddVoyageModal = () => {
+  modalStore.open({
+    component: ModalAddVoyage
+  })
 }
 
 const updateFilters = async () => {

@@ -1,0 +1,169 @@
+<template>
+  <BaseDialog :fullscreen="false" :transparent="false">
+    <template #dialog-title>
+      <BaseTypography :variant="ITypographyVariant.h3" text="Modifier le voyage" class="font-weight-bold" />
+    </template>
+
+    <template #dialog-text>
+      <div style="max-height: 70vh; overflow-y: auto" class="pa-2">
+        <v-form>
+          <v-row>
+            <v-col cols="12">
+              <BaseInputSelect v-model="form.type" :items="typeOptions" label="Type" required />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields v-model="form.title" label="Titre" placeholder="ex: Voyage en Italie" required />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields
+                v-model="form.folder"
+                label="nom du folder"
+                placeholder="ex: 2025-12-turin"
+                required
+              />
+            </v-col>
+            <!-- Résumé -->
+            <v-col cols="12">
+              <BaseInputTextarea v-model="form.resume" label="Résumé" placeholder="Décrivez votre voyage..." />
+            </v-col>
+            <!-- Pays -->
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields v-model="form.country" label="Pays" placeholder="ex: France" />
+            </v-col>
+            <!-- Lieux -->
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields
+                v-model="locationsInput"
+                label="Lieux (séparés par des virgules)"
+                placeholder="Paris, Versailles, Fontainebleau"
+                @blur="parseLocations"
+              />
+              <div v-if="form.locations.length" class="mt-2">
+                <v-chip
+                  v-for="(location, index) in form.locations"
+                  :key="index"
+                  closable
+                  @click:close="removeLocation(index)"
+                  class="mr-2 mb-2"
+                >
+                  {{ location }}
+                </v-chip>
+              </div>
+            </v-col>
+            <!-- Date de début -->
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields
+                v-model="form.startDate"
+                label="Date de début (DD-MM-YYYY)"
+                placeholder="01-01-2025"
+              />
+            </v-col>
+            <!-- Date de fin -->
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields v-model="form.endDate" label="Date de fin (DD-MM-YYYY)" placeholder="15-01-2025" />
+            </v-col>
+            <!-- Participants -->
+            <v-col cols="12">
+              <BaseInputTextFields
+                v-model="participantsInput"
+                label="Participants (séparés par des virgules)"
+                placeholder="Jean, Marie, Pierre"
+                @blur="parseParticipants"
+              />
+              <div v-if="form.participants.length" class="mt-2">
+                <v-chip
+                  v-for="(participant, index) in form.participants"
+                  :key="index"
+                  closable
+                  @click:close="removeParticipant(index)"
+                  class="mr-2 mb-2"
+                >
+                  {{ participant }}
+                </v-chip>
+              </div>
+            </v-col>
+          </v-row>
+        </v-form>
+      </div>
+    </template>
+
+    <template #dialog-actions>
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter le voyage" @click="add()" />
+    </template>
+  </BaseDialog>
+</template>
+
+<script setup lang="ts">
+import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import BaseInputSelect from '@/components/ui-kit/form/BaseInputSelect.vue'
+import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
+import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
+import { useModifyVoyage } from '@/composables/useModifyVoyage'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import useModalStore from '@/stores/modalStore'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import { ref } from 'vue'
+
+const props = defineProps<{ voyage: IVoyage }>()
+
+const { modifyVoyage } = useModifyVoyage()
+const { close } = useModalStore()
+
+const locationsInput = ref('')
+const participantsInput = ref('')
+
+const typeOptions = [
+  { title: 'Voyage', value: 'voyage' },
+  { title: 'Événement', value: 'evenement' }
+]
+
+const form = ref<IVoyage>({
+  type: props.voyage.type,
+  title: props.voyage.title,
+  folder: props.voyage.folder,
+  resume: props.voyage.resume,
+  country: props.voyage.country,
+  startDate: props.voyage.startDate,
+  endDate: props.voyage.endDate,
+  locations: props.voyage.locations,
+  participants: props.voyage.participants,
+  picture: props.voyage.picture,
+  id: props.voyage.id
+})
+
+const parseLocations = () => {
+  if (locationsInput.value.trim()) {
+    form.value.locations = locationsInput.value
+      .split(',')
+      .map((l) => l.trim())
+      .filter((l) => l)
+    locationsInput.value = ''
+  }
+}
+
+const parseParticipants = () => {
+  if (participantsInput.value.trim()) {
+    form.value.participants = participantsInput.value
+      .split(',')
+      .map((p) => p.trim())
+      .filter((p) => p)
+    participantsInput.value = ''
+  }
+}
+
+const removeLocation = (index: number) => {
+  form.value.locations?.splice(index, 1)
+}
+
+const removeParticipant = (index: number) => {
+  form.value.participants?.splice(index, 1)
+}
+
+const add = async () => {
+  await modifyVoyage(form.value)
+}
+</script>
+
+<style scoped></style>

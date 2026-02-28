@@ -1,7 +1,15 @@
 <template>
   <AppLayoutActionBar :class="mdAndDown ? ' position-absolute top-0 left-0 rounded-t-0' : ''">
     <template #left-side>
-      <VoyageCard :card-infos="voyageInfo" />
+      <div class="d-flex flex-column">
+        <VoyageCard :card-infos="voyageInfo" />
+        <BaseBtnPrimary
+          v-if="isAuthenticated"
+          class="mt-2"
+          text="Modifier les informations du voyage"
+          @click="editVoyage()"
+        />
+      </div>
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
       <div class="d-flex j flex-column mt-5">
@@ -50,12 +58,18 @@ import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import PhotoMap from '@/components/app/PhotoMap.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
 import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import { computed, toRef } from 'vue'
 import { useDisplay } from 'vuetify'
+import ModalEditVoyage from './ModalEditVoyage.vue'
 
 const { mdAndDown } = useDisplay()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+const modalStore = useModalStore()
 
 interface IProps {
   photos: IPhoto[]
@@ -82,6 +96,15 @@ const photosWithLoc = computed(() => {
   }
   return props.photos.filter((photo) => photo.latitude !== 0 && photo.longitude !== 0)
 })
+
+const editVoyage = () => {
+  modalStore.open({
+    component: ModalEditVoyage,
+    componentProps: {
+      voyage: voyageInfo
+    }
+  })
+}
 
 defineEmits(['reload-list'])
 </script>

@@ -14,7 +14,7 @@
     "cameraModel": "SM-G991B",
     "largeurPX": 2268,
     "longueurPX": 4032,
-    "isMain": true
+    "isMain": false
   },
   {
     "id": 2,
@@ -78,7 +78,7 @@
     "longitude": 0,
     "size": 2.36,
     "date": "24/02/2026",
-    "isDisplayedOnHomePage": false,
+    "isDisplayedOnHomePage": true,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
