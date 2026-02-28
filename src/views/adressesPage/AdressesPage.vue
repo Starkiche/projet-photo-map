@@ -2,20 +2,24 @@
   <v-container fluid class="pa-0 mb-5">
     <!-- Affichage d'erreur si le backend n'est pas disponible -->
     <v-alert v-if="error" type="error" class="ma-4" closable>
-      <strong>Erreur</strong> - Le backend n'est pas disponible.
+      <strong>Erreur</strong>
       <br />
       <small>{{ error }}</small>
       <br />
-      Assurez-vous que le serveur Express tourne avec <code>npm run dev:full</code> ou
-      <code>npm run backend:dev</code>
     </v-alert>
 
     <v-row v-if="!error" class="align-start">
-      <v-col cols="2" class="adresses-filters-container"> <AdressesSideFilter :all-adresses="allAdresses" /> </v-col>
+      <v-col cols="2" class="adresses-filters-container">
+        <AdressesSideFilter :all-adresses="allAdresses" />
+      </v-col>
       <v-col class="pr-4">
         <v-row>
           <v-col class="pa-3">
-            <AdressesActionBar :all-adresses="allAdresses" @update-view="handleViewUpdate($event)" @address-added="reloadList" />
+            <AdressesActionBar
+              :all-adresses="allAdresses"
+              @update-view="handleViewUpdate($event)"
+              @address-added="reloadList"
+            />
           </v-col>
         </v-row>
         <template v-if="isMap">
@@ -61,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { loadAddresses, loadAddressesPaginated } from '@/services/adressesService'
+import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import {
@@ -96,6 +100,7 @@ import type { IPointsForts } from './interfaces/IPointsForts'
 // const { lgAndDown } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const globalStore = useGlobalStore()
+const { getAdressesList, getAdressesListPaginated } = useGetAdressesList()
 
 const route = useRoute()
 const router = useRouter()
@@ -197,7 +202,7 @@ const locateUser = () => {
 }
 
 const reloadList = async () => {
-  const adressesData = await loadAddresses()
+  const adressesData = await getAdressesList()
   allAdresses.value = adressesData
   updateFilters()
 }
@@ -237,7 +242,7 @@ const updateFilters = () => {
 const loadPaginatedAddresses = async () => {
   try {
     const currentPage = Number(route.query.page) || 1
-    const response = await loadAddressesPaginated(currentPage, ITEMS_PER_PAGE)
+    const response = await getAdressesListPaginated(currentPage, ITEMS_PER_PAGE)
 
     displayedAdresses.value = response.data
     globalStore.pagination_max_page = response.pagination.totalPages
@@ -391,10 +396,7 @@ const initializeMap = () => {
 
 onMounted(async () => {
   try {
-    // Charger toutes les adresses pour la carte
-    const adressesData = await loadAddresses()
-    allAdresses.value = adressesData
-    error.value = null
+    reloadList()
 
     // Charger les adresses paginées pour la grille
     if (!isMap.value) {

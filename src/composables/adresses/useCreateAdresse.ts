@@ -4,12 +4,12 @@ import { ref } from 'vue'
 import useToast from '../utils/useToast'
 import { createAddress } from '@/services/adressesService'
 
-export const useAddAddress = () => {
+export const useCreateAdresse = () => {
   const toast = useToast()
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const addAdresse = async (input: CreateAddressInput): Promise<IAdresse> => {
+  const createAdresse = async (input: CreateAddressInput): Promise<IAdresse> => {
     try {
       isLoading.value = true
       error.value = null
@@ -24,5 +24,5 @@ export const useAddAddress = () => {
     }
   }
 
-  return { addAdresse, isLoading, error }
+  return { createAdresse, isLoading, error }
 }
