@@ -7,13 +7,13 @@ import { fileURLToPath } from 'url'
 import { ITags } from '../interfaces/ITags'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-// Chemin depuis le répertoire courant du backend vers public/voyages/
+// Chemin depuis backend/ vers data/voyages/
 // process.cwd() donne le répertoire courant (backend/)
-const projectRoot = path.resolve(process.cwd(), '..')
-const dataPath = path.join(projectRoot, 'public/voyages/dataVoyages.json')
+const dataRoot = path.resolve(process.cwd())
+const dataPath = path.join(dataRoot, 'data/voyages/dataVoyages.json')
 
 console.log('[Voyages] __dirname:', __dirname)
-console.log('[Voyages] projectRoot:', projectRoot)
+console.log('[Voyages] dataRoot:', dataRoot)
 console.log('[Voyages] dataPath:', dataPath)
 
 interface Voyage {
@@ -238,7 +238,7 @@ export const voyagesRoutes = {
       }
       const voyage = voyages[voyageIndex]
       const folderName = voyage.folder || voyage.title || `voyage-${voyageId}`
-      const voyagePath = path.join(projectRoot, `public/voyages/${folderName}`)
+      const voyagePath = path.join(dataRoot, `data/voyages/${folderName}`)
       const dataPhotosPath = path.join(voyagePath, 'dataPhotos.json')
 
       // Charger les photos existantes
@@ -328,8 +328,7 @@ export const voyagesRoutes = {
    */
   modifyPhotoMeta: async (req: Request, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
-    const projectRoot = path.resolve(process.cwd(), '..')
-    const dataPhotosPath = path.join(projectRoot, `public/voyages/${folder}/dataPhotos.json`)
+    const dataPhotosPath = path.join(dataRoot, `data/voyages/${folder}/dataPhotos.json`)
     try {
       if (!fs.existsSync(dataPhotosPath)) {
         console.error(`dataPhotos.json not found: ${dataPhotosPath}`)
@@ -392,8 +391,7 @@ export const voyagesRoutes = {
    */
   deletePhotoFromVoyage: async (req: Request, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
-    const projectRoot = path.resolve(process.cwd(), '..')
-    const dataPhotosPath = path.join(projectRoot, `public/voyages/${folder}/dataPhotos.json`)
+    const dataPhotosPath = path.join(dataRoot, `data/voyages/${folder}/dataPhotos.json`)
     try {
       if (!fs.existsSync(dataPhotosPath)) {
         console.error(`dataPhotos.json not found: ${dataPhotosPath}`)
@@ -436,7 +434,7 @@ export const voyagesRoutes = {
 
   loadPhotosFromAllFolders: async (req: Request, res: Response): Promise<void> => {
     try {
-      const voyagesDir = path.join(projectRoot, 'public/voyages')
+      const voyagesDir = path.join(dataRoot, 'data/voyages')
       const folders = fs.readdirSync(voyagesDir).filter((f) => {
         const fullPath = path.join(voyagesDir, f)
         return fs.statSync(fullPath).isDirectory()
@@ -519,7 +517,7 @@ export const voyagesRoutes = {
         return
       }
 
-      const voyageFolderPath = path.join(projectRoot, `public/voyages/${voyage.folder}`)
+      const voyageFolderPath = path.join(dataRoot, `data/voyages/${voyage.folder}`)
 
       // Appeler les 3 fonctions dans l'ordre
       await deleteCloudinaryPhotos(voyageFolderPath)
@@ -554,7 +552,7 @@ export const voyagesRoutes = {
       const folderName = folder.split('/').pop() || folder
 
       // Chemin où sauvegarder le JSON
-      const voyagePath = path.join(projectRoot, `public/voyages/${folderName}`)
+      const voyagePath = path.join(dataRoot, `data/voyages/${folderName}`)
 
       console.log(`[Voyages] Creating directory: ${voyagePath}`)
 
@@ -670,7 +668,7 @@ export const voyagesRoutes = {
       // Vérifier si le dossier Cloudinary existe déjà
       const folderName = voyageData.folder.split('/').pop() || voyageData.folder
       const cloudinaryFolder = `photos/voyages/${folderName}`
-      const voyagePath = path.join(projectRoot, `public/voyages/${folderName}`)
+      const voyagePath = path.join(dataRoot, `data/voyages/${folderName}`)
 
       // Vérifier localement d'abord
       if (fs.existsSync(voyagePath)) {

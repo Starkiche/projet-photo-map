@@ -14,6 +14,7 @@ import PhotoGlobeCesium from './components/PhotoGlobeCesium.vue'
   height: 100vh;
   display: flex;
   flex-direction: column;
+
   overflow: hidden;
 }
 </style>

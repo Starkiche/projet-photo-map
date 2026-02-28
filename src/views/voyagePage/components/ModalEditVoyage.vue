@@ -38,7 +38,11 @@
                 placeholder="Paris, Versailles, Fontainebleau"
                 @blur="parseLocations"
               />
-              <div v-if="form.locations.length" class="mt-2">
+              <div
+                v-if="form.locations.length"
+                class="mt-2 d-flex flex-column flex-wrap align-start"
+                style="width: fit-content; max-width: 100%"
+              >
                 <v-chip
                   v-for="(location, index) in form.locations"
                   :key="index"
@@ -70,7 +74,11 @@
                 placeholder="Jean, Marie, Pierre"
                 @blur="parseParticipants"
               />
-              <div v-if="form.participants.length" class="mt-2">
+              <div
+                v-if="form.participants.length"
+                class="mt-2 d-flex flex-column flex-wrap align-start"
+                style="width: fit-content; max-width: 100%"
+              >
                 <v-chip
                   v-for="(participant, index) in form.participants"
                   :key="index"
@@ -89,7 +97,7 @@
 
     <template #dialog-actions>
       <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Ajouter le voyage" @click="add()" />
+      <BaseBtnPrimary class="ma-2" text="Confirmer" @click="add()" />
     </template>
   </BaseDialog>
 </template>
@@ -135,20 +143,22 @@ const form = ref<IVoyage>({
 
 const parseLocations = () => {
   if (locationsInput.value.trim()) {
-    form.value.locations = locationsInput.value
+    const newLocations = locationsInput.value
       .split(',')
       .map((l) => l.trim())
-      .filter((l) => l)
+      .filter((l) => l && !form.value.locations.includes(l))
+    form.value.locations = [...form.value.locations, ...newLocations]
     locationsInput.value = ''
   }
 }
 
 const parseParticipants = () => {
   if (participantsInput.value.trim()) {
-    form.value.participants = participantsInput.value
+    const newParticipants = participantsInput.value
       .split(',')
       .map((p) => p.trim())
-      .filter((p) => p)
+      .filter((p) => p && !form.value.participants.includes(p))
+    form.value.participants = [...form.value.participants, ...newParticipants]
     participantsInput.value = ''
   }
 }

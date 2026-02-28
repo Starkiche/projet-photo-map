@@ -78,8 +78,8 @@ app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
 app.get('/api/photos/:folder', async (req, res) => {
   const { folder } = req.params
   try {
-    const projectRoot = path.resolve(process.cwd(), '..')
-    const dataPhotosPath = path.join(projectRoot, `public/voyages/${folder}/dataPhotos.json`)
+    const dataRoot = path.resolve(process.cwd())
+    const dataPhotosPath = path.join(dataRoot, `data/voyages/${folder}/dataPhotos.json`)
     console.log(`[Photos API] Loading from: ${dataPhotosPath}`)
     if (!fs.existsSync(dataPhotosPath)) {
       return res.status(404).json({

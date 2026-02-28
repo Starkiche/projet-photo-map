@@ -4,9 +4,9 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-// Chemin depuis backend/src/routes vers public/adresses/
-const projectRoot = path.resolve(__dirname, '../../../')
-const dataPath = path.join(projectRoot, 'public/adresses/dataAdresses.json')
+// Chemin depuis backend/src/routes vers backend/data/adresses/
+const backendRoot = path.resolve(__dirname, '../../')
+const dataPath = path.join(backendRoot, 'data/adresses/dataAdresses.json')
 
 interface Address {
   id: number
