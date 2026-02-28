@@ -7,7 +7,6 @@ export const useGetHomePagePhotos = () => {
   const getHomePagePhotos = async () => {
     try {
       const allPictures = await loadPhotosFromAllFolders()
-      console.log('🚀 ~ getHomePagePhotos ~ allPictures:', allPictures)
       return allPictures.filter((photo) => photo.isDisplayedOnHomePage)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
