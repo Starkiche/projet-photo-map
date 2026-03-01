@@ -32,7 +32,6 @@
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import { mdiGrid, mdiMapLegend, mdiPlus } from '@mdi/js'
 
-import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import { onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import ModalAddAdresse from './ModalAddAdresse.vue'
@@ -42,15 +41,9 @@ const { mdAndDown } = useDisplay()
 const selectedView = ref<'grille' | 'carte'>('carte')
 const modalStore = useModalStore()
 
-interface IProps {
-  allAdresses: IAdresse[]
-}
-
-defineProps<IProps>()
 
 const emit = defineEmits<{
   'update-view': [isMap: boolean]
-  addressAdded: [address: IAdresse]
 }>()
 
 const selectView = (view: 'grille' | 'carte') => {

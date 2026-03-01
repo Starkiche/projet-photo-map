@@ -2,6 +2,8 @@ import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
 import { updateAddressEndpoint } from '@/services/adressesService'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 
 export const useModifyAdresse = () => {
   const toast = useToast()
@@ -23,6 +25,7 @@ export const useModifyAdresse = () => {
 
       const result: IAdresse = await response.json()
       toast.displaySuccess({ message: 'Adresse modifiée avec succès !' })
+      bus.emit(EventBusName.TRIGGER_RELOAD_ADRESSES)
       return result
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)

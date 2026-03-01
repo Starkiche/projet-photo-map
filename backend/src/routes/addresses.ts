@@ -374,6 +374,17 @@ export const addressesRoutes = {
       return
     }
 
+    // Supprimer le dossier Cloudinary et son contenu
+    const cloudinaryFolder = `photos/adresses/${id}`
+    try {
+      await cloudinary.api.delete_resources_by_prefix(cloudinaryFolder)
+      console.log(`[Addresses] ✅ Deleted Cloudinary resources in folder: ${cloudinaryFolder}`)
+      await cloudinary.api.delete_folder(cloudinaryFolder)
+      console.log(`[Addresses] ✅ Deleted Cloudinary folder: ${cloudinaryFolder}`)
+    } catch (err) {
+      console.warn(`[Addresses] ⚠️ Could not delete Cloudinary folder ${cloudinaryFolder}:`, err)
+    }
+
     data.splice(addressIndex, 1)
     addressesCache = data
     saveAddressesLocal(data)

@@ -1,6 +1,8 @@
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
 import { deleteAddress } from '@/services/adressesService'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 
 export const useDeleteAdresse = () => {
   const toast = useToast()
@@ -12,6 +14,7 @@ export const useDeleteAdresse = () => {
       isLoading.value = true
       error.value = null
       await deleteAddress(id)
+      bus.emit(EventBusName.TRIGGER_RELOAD_ADRESSES)
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

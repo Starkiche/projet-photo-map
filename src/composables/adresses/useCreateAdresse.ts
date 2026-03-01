@@ -3,6 +3,8 @@ import type { CreateAddressInput } from '@/services/adressesService'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
 import { createAddressEndpoint } from '@/services/adressesService'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 
 export const useCreateAdresse = () => {
   const toast = useToast()
@@ -48,6 +50,7 @@ export const useCreateAdresse = () => {
 
       const result: IAdresse = await response.json()
       toast.displaySuccess({ message: `Adresse "${input.title}" créée avec succès !` })
+      bus.emit(EventBusName.TRIGGER_RELOAD_ADRESSES)
       return result
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)

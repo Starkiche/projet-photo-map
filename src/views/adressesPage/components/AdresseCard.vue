@@ -62,11 +62,15 @@
 
     <template #header-right>
       <div class="d-none d-sm-flex align-self-start justify-end gc-2 h-100">
-        <BaseBtnPrimary
-          text="Modifier les informations de l'adresse"
-          :append-icon="mdiPencil"
-          @click="editAdresse(props.adresse)"
-        />
+        <div v-if="isAuthenticated" class="d-flex flex-column">
+          <BaseBtnPrimary
+            text="Supprimer l'adresse"
+            class="mb-1"
+            :append-icon="mdiDelete"
+            @click="deleteAdresse(props.adresse)"
+          />
+          <BaseBtnPrimary text="Modifier l'adresse" :append-icon="mdiPencil" @click="editAdresse(props.adresse)" />
+        </div>
         <div class="d-flex align-center">
           <BaseBtnPrimary
             v-if="adresse.webSiteLink"
@@ -214,13 +218,15 @@
 import BaseCard from '@/components/app/brand/BaseCard.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiClose, mdiPencil } from '@mdi/js'
+import { mdiClose, mdiDelete, mdiPencil } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
+import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
 import ModalEditAdresse from './ModalEditAdresse.vue'
 
 interface Props {
@@ -228,23 +234,21 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ (e: 'adresseUpdated'): void }>()
-
 const { open } = useModalStore()
-
-const editAdresse = (adresse: IAdresse) => {
-  open({
-    component: ModalEditAdresse,
-    componentProps: {
-      adresse,
-      onSaved: () => emit('adresseUpdated')
-    }
-  })
-}
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const isModalOpen = ref(false)
 const selectedImageIndex = ref<number | null>(null)
 const mapInstance = ref<L.Map | null>(null)
+
+const editAdresse = (adresse: IAdresse) => {
+  open({ component: ModalEditAdresse, componentProps: { adresse } })
+}
+
+const deleteAdresse = (adresse: IAdresse) => {
+  open({ component: ModalDeleteAdresse, componentProps: { adresse } })
+}
 
 const selectedImage = computed(() => {
   if (selectedImageIndex.value !== null && props.adresse.additionalPicsSrc) {

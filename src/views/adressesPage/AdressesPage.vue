@@ -16,9 +16,7 @@
         <v-row>
           <v-col class="pa-3">
             <AdressesActionBar
-              :all-adresses="allAdresses"
               @update-view="handleViewUpdate($event)"
-              @address-added="reloadList()"
             />
           </v-col>
         </v-row>
@@ -59,13 +57,15 @@
 
     <!-- Dialog pour afficher AdresseCard -->
     <v-dialog v-model="showAdressDialog" max-width="1500">
-      <AdresseCard v-if="selectedAdresse" :adresse="selectedAdresse" @adresse-updated="reloadList()" />
+      <AdresseCard v-if="selectedAdresse" :adresse="selectedAdresse" />
     </v-dialog>
   </v-container>
 </template>
 
 <script setup lang="ts">
 import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import {
@@ -413,6 +413,10 @@ onMounted(async () => {
     error.value = `Impossible de charger les adresses: ${errorMsg}`
     console.error('Erreur lors du chargement des adresses:', err)
   }
+})
+
+bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, () => {
+  reloadList()
 })
 
 watch(isMap, (newVal) => {

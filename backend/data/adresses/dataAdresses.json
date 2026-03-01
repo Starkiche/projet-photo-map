@@ -1269,27 +1269,5 @@
     "webSiteLink": "https://hotel-bastide-sanilhac.com/",
     "noteConsomables": 8,
     "noteLieu": 8
-  },
-  {
-    "id": 59,
-    "title": "Arènes d'Arles",
-    "locationName": "1 Rdpt des Arènes, 13200 Arles",
-    "country": "France",
-    "city": "Arles",
-    "latitude": 43.6778084194877,
-    "longitude": 4.630894953876882,
-    "description": "",
-    "typeOfAdress": [
-      "A visiter"
-    ],
-    "pointsForts": [],
-    "noteLieu": 8,
-    "webSiteLink": "https://www.arenes-arles.com/",
-    "googleMapsLink": "https://maps.app.goo.gl/Mhb3ZuujHcEbf3LJ9",
-    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/59/syd6nrx1kw46uhkqreym",
-    "additionalPicsSrc": [
-      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/59/m9z9dv656o0oxe1usepu",
-      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/59/dfey0u5y2sofu2thqwdk"
-    ]
   }
 ]

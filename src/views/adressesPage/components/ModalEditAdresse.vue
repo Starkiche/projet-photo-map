@@ -320,7 +320,7 @@ import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
 import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
-const props = defineProps<{ adresse: IAdresse; onSaved?: () => void }>()
+const props = defineProps<{ adresse: IAdresse }>()
 
 const { modifyAdresse } = useModifyAdresse()
 const { close } = useModalStore()
@@ -468,7 +468,6 @@ const save = async () => {
   for (const pic of form.value.newAdditionalPics) formData.append('newAdditionalPics', pic)
 
   await modifyAdresse(props.adresse.id, formData)
-  props.onSaved?.()
   close()
 }
 </script>
