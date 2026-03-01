@@ -1,18 +1,54 @@
 <template>
   <v-row class="py-3">
-    <v-col v-for="adresse in adresses" :key="adresse.id" cols="12">
+    <v-col v-for="adresse in pagedAdresses" :key="adresse.id" cols="12">
       <AdresseCard :adresse="adresse" />
+    </v-col>
+  </v-row>
+  <v-row v-if="totalPages > 1" class="mt-8 mb-4">
+    <v-col class="d-flex justify-center align-center ga-4">
+      <BaseTypography
+        :text="`${adresses.length} résultat${adresses.length > 1 ? 's' : ''}`"
+        :variant="ITypographyVariant.body1"
+        class="text-black300"
+      />
+      <v-pagination
+        v-model="currentPage"
+        :length="totalPages"
+        :total-visible="mdAndDown ? 5 : 6"
+        :size="mdAndDown ? 'small' : 'large'"
+        variant="outlined"
+      />
     </v-col>
   </v-row>
 </template>
 
 <script setup lang="ts">
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '../interfaces/IAdresse'
 import AdresseCard from './AdresseCard.vue'
+import { computed, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
+
+const ITEMS_PER_PAGE = 20
 
 interface Props {
   adresses: IAdresse[]
 }
 
-defineProps<Props>()
+const props = defineProps<Props>()
+const { mdAndDown } = useDisplay()
+
+const currentPage = ref(1)
+
+const totalPages = computed(() => Math.ceil(props.adresses.length / ITEMS_PER_PAGE) || 1)
+
+const pagedAdresses = computed(() => {
+  const start = (currentPage.value - 1) * ITEMS_PER_PAGE
+  return props.adresses.slice(start, start + ITEMS_PER_PAGE)
+})
+
+watch(() => props.adresses, () => {
+  currentPage.value = 1
+})
 </script>

@@ -85,12 +85,8 @@ console.log(`[Addresses] Initialized with ${addressesCache.length} local address
 
 export const addressesRoutes = {
   getAll: async (req: Request, res: Response): Promise<void> => {
-    const page = Math.max(1, parseInt(req.query.page as string) || 1)
-    const limit = Math.min(100, parseInt(req.query.limit as string) || 20)
-
     const now = Date.now()
 
-    // Charger depuis le local ou cache
     let data = addressesCache
     if (addressesCache.length === 0 || now - lastCacheTime >= CACHE_DURATION) {
       loadAddressesLocal()
@@ -99,22 +95,7 @@ export const addressesRoutes = {
       lastCacheTime = now
     }
 
-    const total = data.length
-    const totalPages = Math.ceil(total / limit)
-    const start = (page - 1) * limit
-    const end = start + limit
-
-    const paginatedAddresses = data.slice(start, end)
-
-    res.json({
-      data: paginatedAddresses,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages
-      }
-    })
+    res.json(data)
   },
 
   getById: async (req: Request, res: Response): Promise<void> => {

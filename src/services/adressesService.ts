@@ -18,29 +18,10 @@ export interface CreateAddressInput {
   additionalPics?: File[]
 }
 
-export interface PaginatedAddressesResponse {
-  data: IAdresse[]
-  pagination: {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-  }
-}
-
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 export const loadAddresses = async (): Promise<IAdresse[]> => {
-  const res = await fetch(`${API_BASE_URL}/addresses?limit=1000`)
-  const data = await res.json()
-  return data.data || []
-}
-
-export const loadAddressesPaginated = async (
-  page: number = 1,
-  limit: number = 20
-): Promise<PaginatedAddressesResponse> => {
-  const res = await fetch(`${API_BASE_URL}/addresses?page=${page}&limit=${limit}`)
+  const res = await fetch(`${API_BASE_URL}/addresses`)
   return res.json()
 }
 

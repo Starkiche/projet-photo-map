@@ -38,9 +38,11 @@ import ModalAddAdresse from './ModalAddAdresse.vue'
 import useModalStore from '@/stores/modalStore'
 
 const { mdAndDown } = useDisplay()
-const selectedView = ref<'grille' | 'carte'>('carte')
 const modalStore = useModalStore()
 
+const SESSION_KEY = 'adresses-view'
+const savedView = sessionStorage.getItem(SESSION_KEY) as 'grille' | 'carte' | null
+const selectedView = ref<'grille' | 'carte'>(savedView ?? 'carte')
 
 const emit = defineEmits<{
   'update-view': [isMap: boolean]
@@ -48,6 +50,7 @@ const emit = defineEmits<{
 
 const selectView = (view: 'grille' | 'carte') => {
   selectedView.value = view
+  sessionStorage.setItem(SESSION_KEY, view)
   emit('update-view', view === 'carte')
 }
 
@@ -58,7 +61,6 @@ const openAddAdresseModal = () => {
 }
 
 onMounted(() => {
-  selectedView.value = 'carte'
-  emit('update-view', true)
+  emit('update-view', selectedView.value === 'carte')
 })
 </script>

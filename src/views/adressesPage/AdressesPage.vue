@@ -15,9 +15,7 @@
       <v-col class="pr-4">
         <v-row>
           <v-col class="pa-3">
-            <AdressesActionBar
-              @update-view="handleViewUpdate($event)"
-            />
+            <AdressesActionBar @update-view="handleViewUpdate($event)" />
           </v-col>
         </v-row>
         <template v-if="isMap">
@@ -45,12 +43,6 @@
         </template>
         <template v-else>
           <AdressesGrid :adresses="displayedAdresses" />
-          <!-- Pagination -->
-          <v-row class="mt-8 mb-4">
-            <v-col class="d-flex justify-center">
-              <AppPagination />
-            </v-col>
-          </v-row>
         </template>
       </v-col>
     </v-row>
@@ -67,7 +59,6 @@ import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
-import { useGlobalStore } from '@/stores/globalStore'
 import {
   mdiBankOutline,
   mdiBed,
@@ -99,9 +90,7 @@ import type { IPointsForts } from './interfaces/IPointsForts'
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
-const globalStore = useGlobalStore()
-const { getAdressesList, getAdressesListPaginated } = useGetAdressesList()
-
+const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
 const router = useRouter()
 
@@ -116,8 +105,6 @@ const markers = ref<L.Marker[]>([])
 const userMarker = ref<L.Marker | null>(null)
 const userPosition = ref<{ lat: number; lng: number } | null>(null)
 const error = ref<string | null>(null)
-
-const ITEMS_PER_PAGE = 20
 
 const handleViewUpdate = (viewValue: boolean) => {
   isMap.value = viewValue
@@ -239,21 +226,6 @@ const updateFilters = () => {
   })
 }
 
-const loadPaginatedAddresses = async () => {
-  try {
-    const currentPage = Number(route.query.page) || 1
-    const response = await getAdressesListPaginated(currentPage, ITEMS_PER_PAGE)
-
-    displayedAdresses.value = response.data
-    globalStore.pagination_max_page = response.pagination.totalPages
-    globalStore.pagination_totalResults = response.pagination.total
-    error.value = null
-  } catch (err) {
-    const errorMsg = err instanceof Error ? err.message : "Une erreur inconnue s'est produite"
-    error.value = `Impossible de charger les adresses: ${errorMsg}`
-    console.error('Erreur lors du chargement des adresses paginées:', err)
-  }
-}
 
 const mapAdressTypeIcon = (adresseType?: IAdresseType) => {
   switch (adresseType) {
@@ -395,16 +367,15 @@ const initializeMap = () => {
 }
 
 onMounted(async () => {
+  // Nettoyer le paramètre page résiduel de l'ancienne pagination URL
+  if (route.query.page) {
+    const query = { ...route.query }
+    delete query.page
+    router.replace({ query })
+  }
+
   try {
-    reloadList()
-
-    // Charger les adresses paginées pour la grille
-    if (!isMap.value) {
-      await loadPaginatedAddresses()
-    } else {
-      displayedAdresses.value = allAdresses.value
-    }
-
+    await reloadList()
     if (isMap.value) {
       initializeMap()
     }
@@ -421,34 +392,14 @@ bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, () => {
 
 watch(isMap, (newVal) => {
   if (newVal) {
-    // Bascule vers la carte : afficher toutes les adresses
-    displayedAdresses.value = allAdresses.value
     initializeMap()
-  } else {
-    // Bascule vers la grille : charger les adresses paginées
-    loadPaginatedAddresses()
   }
 })
 
 watch(
-  () => route.query.page,
-  () => {
-    if (!isMap.value) {
-      loadPaginatedAddresses()
-    }
-  }
-)
-
-watch(
   adressesFilter,
   () => {
-    if (isMap.value) {
-      // Appliquer les filtres à la carte
-      updateFilters()
-    } else {
-      // Recharger la première page avec les filtres
-      router.push({ query: { page: '1' } })
-    }
+    updateFilters()
   },
   { deep: true }
 )
