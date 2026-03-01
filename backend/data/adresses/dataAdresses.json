@@ -1,16 +1,24 @@
 [
   {
     "id": 1,
-    "typeOfAdress": ["Restaurant", "Bar"],
+    "typeOfAdress": [
+      "Restaurant",
+      "Bar"
+    ],
     "title": "Le Cerf-Volant",
     "locationName": "186 Av. des Frères Lumière",
-    "pointsForts": ["Terrasse"],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "country": "France",
     "city": "Lyon",
     "latitude": 45.74320390048655,
     "longitude": 4.874528803089334,
     "mainPicSrc": "/adressesPhotos/cerf-volant/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/cerf-volant/1.png", "/adressesPhotos/cerf-volant/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/cerf-volant/1.png",
+      "/adressesPhotos/cerf-volant/2.png"
+    ],
     "description": "Bar / Restaurant avec belle déco, grande terrasse agréable et bonne nourriture / cocktails",
     "googleMapsLink": "https://maps.app.goo.gl/wXwyzw3uXPLF735H8",
     "webSiteLink": "https://lecerf-volant.fr/",
@@ -19,7 +27,10 @@
   },
   {
     "id": 2,
-    "typeOfAdress": ["Bar", "Restaurant"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
     "title": "LA FABRYK LYON",
     "locationName": "74 Bd Jean XXIII",
     "pointsForts": [],
@@ -37,10 +48,15 @@
   },
   {
     "id": 3,
-    "typeOfAdress": ["Bar", "Bar dansant"],
+    "typeOfAdress": [
+      "Bar",
+      "Bar dansant"
+    ],
     "title": "Le Taros",
     "locationName": "Place Moulay Hassan",
-    "pointsForts": ["Rooftop"],
+    "pointsForts": [
+      "Rooftop"
+    ],
     "country": "Maroc",
     "city": "Essaouira",
     "latitude": 31.51217213899051,
@@ -55,7 +71,9 @@
   },
   {
     "id": 4,
-    "typeOfAdress": ["A visiter"],
+    "typeOfAdress": [
+      "A visiter"
+    ],
     "title": "La Koutoubia",
     "locationName": "Mosquée de la Koutoubia, 279 Av. Mohammed V",
     "pointsForts": [],
@@ -71,7 +89,9 @@
   },
   {
     "id": 5,
-    "typeOfAdress": ["Patisserie"],
+    "typeOfAdress": [
+      "Patisserie"
+    ],
     "pointsForts": [],
     "title": "Al Jawdaa",
     "locationName": "J2G7+QF",
@@ -87,8 +107,15 @@
   },
   {
     "id": 6,
-    "typeOfAdress": ["Bar", "Restaurant", "Café"],
-    "pointsForts": ["Terrasse", "Point de vue"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant",
+      "Café"
+    ],
+    "pointsForts": [
+      "Terrasse",
+      "Point de vue"
+    ],
     "title": "Barreirinha Bar Café",
     "locationName": "Largo do Socorro 1",
     "country": "Portugal",
@@ -96,7 +123,9 @@
     "latitude": 32.646996017973514,
     "longitude": -16.897375136720388,
     "mainPicSrc": "/adressesPhotos/barreirinha/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/barreirinha/1.jpg"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/barreirinha/1.jpg"
+    ],
     "description": "Excellent bar/restaurant, sur la côte et proche de l'eau, prix bas, vue magnifique sur le relief de Madère, et excellents produits",
     "googleMapsLink": "https://maps.app.goo.gl/YDkpWtE2LDJgrepz6",
     "webSiteLink": "https://www.instagram.com/barreirinhabarcafe/",
@@ -105,8 +134,13 @@
   },
   {
     "id": 7,
-    "typeOfAdress": ["Bar", "Restaurant"],
-    "pointsForts": ["Terrasse"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "title": "A la belle Epoque",
     "locationName": "31Rue Longefer",
     "country": "France",
@@ -114,7 +148,10 @@
     "latitude": 45.73864619469862,
     "longitude": 4.878231243034559,
     "mainPicSrc": "/adressesPhotos/a-la-belle-epoque/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/a-la-belle-epoque/1.png", "/adressesPhotos/a-la-belle-epoque/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/a-la-belle-epoque/1.png",
+      "/adressesPhotos/a-la-belle-epoque/2.png"
+    ],
     "description": "Super terrasse, jamais blindé. Servent de la mont blanc verte en pression et font pas mal de trucs à manger. Ambiance détente.\nIntérieur assez laid, profiter de la terrasse quand il fait beau & bon",
     "googleMapsLink": "https://maps.app.goo.gl/RS6ouEX6Bt3K6UEY7",
     "webSiteLink": "http://alabelleepoquelyon8.eatbu.com/",
@@ -123,8 +160,12 @@
   },
   {
     "id": 8,
-    "typeOfAdress": ["Bar"],
-    "pointsForts": ["Terrasse"],
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "title": "Malting-Pot",
     "locationName": "263 Grande Rue de la Guillotière",
     "country": "France",
@@ -132,7 +173,9 @@
     "latitude": 45.74744188509427,
     "longitude": 4.85833609821721,
     "mainPicSrc": "/adressesPhotos/malting-pot/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/malting-pot/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/malting-pot/1.png"
+    ],
     "description": "Bières et bouffe assez cher, mais super terrasse intérieure",
     "googleMapsLink": "https://maps.app.goo.gl/GNYCqvbJmK7KJnSQ9",
     "webSiteLink": "http://www.malting-pot.com/",
@@ -141,8 +184,13 @@
   },
   {
     "id": 9,
-    "typeOfAdress": ["Bar", "Restaurant"],
-    "pointsForts": ["Terrasse"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "title": "La Commune",
     "locationName": " 3 Rue Pré-Gaudry",
     "country": "France",
@@ -159,8 +207,13 @@
   },
   {
     "id": 10,
-    "typeOfAdress": ["Bar", "Restaurant"],
-    "pointsForts": ["Terrasse"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "title": "Le Jeu de Paume",
     "locationName": "35 Rue de l'Université",
     "country": "France",
@@ -168,7 +221,9 @@
     "latitude": 45.74990473056291,
     "longitude": 4.841132468736467,
     "mainPicSrc": "/adressesPhotos/le-jeu-de-paume/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/le-jeu-de-paume/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/le-jeu-de-paume/1.png"
+    ],
     "description": "Bar avec une grande terrasse, ils font de très bonnes pizza, bon choix de vin/cocktails/bières",
     "googleMapsLink": "https://maps.app.goo.gl/nYD5GMjGvVH2XXZSA",
     "webSiteLink": "https://www.instagram.com/jeudepaumelyon",
@@ -177,7 +232,9 @@
   },
   {
     "id": 11,
-    "typeOfAdress": ["Fast-Food"],
+    "typeOfAdress": [
+      "Fast-Food"
+    ],
     "pointsForts": [],
     "title": "Skepsi",
     "locationName": "35 Rue Chevreul",
@@ -186,7 +243,9 @@
     "latitude": 45.74907853584741,
     "longitude": 4.838994921906931,
     "mainPicSrc": "/adressesPhotos/skepsi/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/skepsi/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/skepsi/1.png"
+    ],
     "description": "Fast-food grec, avec de super frites, gyros et desserts. Le lieu est très petit, sympa sur place s'il fait assez bon pour profiter de la terrasse",
     "googleMapsLink": "https://maps.app.goo.gl/otbCLqNSian1Exds8",
     "webSiteLink": "https://skepsi-food.com/",
@@ -195,7 +254,9 @@
   },
   {
     "id": 12,
-    "typeOfAdress": ["Magasin"],
+    "typeOfAdress": [
+      "Magasin"
+    ],
     "pointsForts": [],
     "title": "Mousse",
     "locationName": "67 Rue de Marseille",
@@ -211,7 +272,9 @@
   },
   {
     "id": 13,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Pignouf",
     "locationName": " 22 Rue Chevreul",
@@ -229,7 +292,9 @@
   },
   {
     "id": 14,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Wasabi",
     "locationName": "76 Rue d'Anvers",
@@ -247,7 +312,10 @@
   },
   {
     "id": 15,
-    "typeOfAdress": ["Restaurant", "Bar"],
+    "typeOfAdress": [
+      "Restaurant",
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "MIMO",
     "locationName": "14 Rue de la Thibaudière",
@@ -256,7 +324,10 @@
     "latitude": 45.750789558340216,
     "longitude": 4.843908089891109,
     "mainPicSrc": "/adressesPhotos/mimo/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/mimo/1.png", "/adressesPhotos/mimo/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/mimo/1.png",
+      "/adressesPhotos/mimo/2.png"
+    ],
     "description": "Excellent restaurant italien. Idéal pour l'apéro, très belle carte des cocktails et planches délicieuses",
     "googleMapsLink": "https://maps.app.goo.gl/YyRKF8LWeGnBLNWJ7",
     "webSiteLink": "http://www.mimolyon.com/",
@@ -265,7 +336,9 @@
   },
   {
     "id": 16,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Le Flâneur Guesthouse",
     "locationName": "56 Rue Sébastien-Gryphe",
@@ -274,7 +347,9 @@
     "latitude": 45.75121680547562,
     "longitude": 4.842828473303818,
     "mainPicSrc": "/adressesPhotos/le-flaneur/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/le-flaneur/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/le-flaneur/1.png"
+    ],
     "description": "C'est le bar d'une auberge de jeunesses, peu de choix mais prix corrects, terrasse intérieure très sympa",
     "googleMapsLink": "https://maps.app.goo.gl/AnuMHxwPvpRkiHgR8",
     "webSiteLink": "http://www.leflaneur-guesthouse.com/",
@@ -283,7 +358,9 @@
   },
   {
     "id": 17,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "La Mecanique Des Fluides",
     "locationName": " 27 Avenue Jean Jaurès",
@@ -301,7 +378,10 @@
   },
   {
     "id": 18,
-    "typeOfAdress": ["Bar", "Café"],
+    "typeOfAdress": [
+      "Bar",
+      "Café"
+    ],
     "pointsForts": [],
     "title": "Hopper",
     "locationName": " 43 Cours Gambetta",
@@ -319,7 +399,9 @@
   },
   {
     "id": 19,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Petit Grain",
     "locationName": " 19 Rue de la Charité",
@@ -337,7 +419,10 @@
   },
   {
     "id": 20,
-    "typeOfAdress": ["Bar", "Restaurant"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Café Thomas",
     "locationName": "1 Rue Laurencin",
@@ -355,7 +440,9 @@
   },
   {
     "id": 21,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Noucadémie",
     "locationName": "9 Rue des Marronniers",
@@ -373,7 +460,9 @@
   },
   {
     "id": 22,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Chez Fyfy",
     "locationName": " 6 Rue des Marronniers",
@@ -391,7 +480,9 @@
   },
   {
     "id": 23,
-    "typeOfAdress": ["Fast-Food"],
+    "typeOfAdress": [
+      "Fast-Food"
+    ],
     "pointsForts": [],
     "title": "La Marinade",
     "locationName": "110 Rue du 4 Août 1789",
@@ -409,7 +500,9 @@
   },
   {
     "id": 24,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Bieristan",
     "locationName": "14 Rue Paul Lafargue",
@@ -418,7 +511,9 @@
     "latitude": 45.767964891956005,
     "longitude": 4.883537993559626,
     "mainPicSrc": "/adressesPhotos/bieristan/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/bieristan/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/bieristan/1.png"
+    ],
     "description": "Super bar engagé (pas à droite) avec une terrasse intérieure très agréable, prix un peu élevés en revanche",
     "googleMapsLink": "https://maps.app.goo.gl/QCumZxByx7FPx65Z9",
     "webSiteLink": "http://www.bieristan.fr/",
@@ -427,8 +522,12 @@
   },
   {
     "id": 25,
-    "typeOfAdress": ["Bar"],
-    "pointsForts": ["Terrasse"],
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "title": "Le Taille Crayon",
     "locationName": " 21-23 Rue Flachet",
     "country": "France",
@@ -436,7 +535,10 @@
     "latitude": 45.76964552883552,
     "longitude": 4.889983689680274,
     "mainPicSrc": "/adressesPhotos/le-taille-crayon/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/le-taille-crayon/1.png", "/adressesPhotos/le-taille-crayon/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/le-taille-crayon/1.png",
+      "/adressesPhotos/le-taille-crayon/2.png"
+    ],
     "description": "Intérieur bien banal mais une grande terrasse intérieure magnifique, bon choix de bières. Possibilité de faire de la pétanque",
     "googleMapsLink": "https://maps.app.goo.gl/PX6BYruBXbbX1M1fA",
     "webSiteLink": "http://www.le-taille-crayon.fr/",
@@ -445,8 +547,12 @@
   },
   {
     "id": 26,
-    "typeOfAdress": ["Bar"],
-    "pointsForts": ["Terrasse"],
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "title": "Loop's Pub",
     "locationName": "40 Av. Henri Barbusse",
     "country": "France",
@@ -454,7 +560,9 @@
     "latitude": 45.76727288802624,
     "longitude": 4.8793481298218015,
     "mainPicSrc": "/adressesPhotos/loops/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/loops/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/loops/1.png"
+    ],
     "description": "Super pub avec une terrasse sur une avenue piétonne de Villeurbanne, bon choix de bière, prix corrects, diffusent les matchs de rugby",
     "googleMapsLink": "https://maps.app.goo.gl/xRoQBbCvq4ZGceiD6",
     "webSiteLink": "https://www.loopspub.com/",
@@ -463,7 +571,9 @@
   },
   {
     "id": 27,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Bryan's Café",
     "locationName": "60 Cr Émile-Zola",
@@ -472,7 +582,9 @@
     "latitude": 45.77084286472599,
     "longitude": 4.868256079482328,
     "mainPicSrc": "/adressesPhotos/bryans-cafe/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/bryans-cafe/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/bryans-cafe/1.png"
+    ],
     "description": "Pub sympa, terrasse avec pas mal d'ambiance, diffusent les matchs de rugby, bières un peu chères",
     "googleMapsLink": "https://maps.app.goo.gl/UrDXiBo2Q2YNMF37A",
     "webSiteLink": "https://www.bryan-s-cafe-restaurant-villeurbanne.fr/",
@@ -481,7 +593,9 @@
   },
   {
     "id": 28,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Fratelli Parisi",
     "locationName": "67 bis Cours Vitton",
@@ -499,7 +613,9 @@
   },
   {
     "id": 29,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Barabaar",
     "locationName": " 4 Boulevard des Brotteaux",
@@ -517,7 +633,9 @@
   },
   {
     "id": 30,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Il Fico",
     "locationName": "54 Rue Ney",
@@ -535,7 +653,9 @@
   },
   {
     "id": 31,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Modulo",
     "locationName": "15 Quai du Général Sarrail",
@@ -544,7 +664,10 @@
     "latitude": 45.76426951059455,
     "longitude": 4.840815128518682,
     "mainPicSrc": "/adressesPhotos/modulo/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/modulo/1.png", "/adressesPhotos/modulo/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/modulo/1.png",
+      "/adressesPhotos/modulo/2.png"
+    ],
     "description": "Super en été, péniche avec une belle terrasse et déco, très bonnes bières",
     "googleMapsLink": "https://maps.app.goo.gl/N7mZNCGuro1AmBUf9",
     "webSiteLink": "https://restaurant-modulo.fr/fr",
@@ -553,7 +676,9 @@
   },
   {
     "id": 32,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Falcone",
     "locationName": "15 Rue Mercière",
@@ -562,7 +687,9 @@
     "latitude": 45.76386264367353,
     "longitude": 4.83265720800107,
     "mainPicSrc": "/adressesPhotos/falcone/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/falcone/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/falcone/1.png"
+    ],
     "description": "Super restaurant italien, pizzas excellentes, bonne ambiance",
     "googleMapsLink": "https://maps.app.goo.gl/oJMKLHqv5t7beSWQ7",
     "webSiteLink": "https://www.restaurantfalcone.com/",
@@ -571,8 +698,12 @@
   },
   {
     "id": 33,
-    "typeOfAdress": ["Restaurant"],
-    "pointsForts": ["Décoration"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Décoration"
+    ],
     "title": "Carmelo",
     "locationName": "7 Rue Neuve",
     "country": "France",
@@ -596,7 +727,10 @@
   },
   {
     "id": 34,
-    "typeOfAdress": ["Café", "Bar"],
+    "typeOfAdress": [
+      "Café",
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Café 203",
     "locationName": "9 Rue du Garet",
@@ -614,7 +748,9 @@
   },
   {
     "id": 35,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "L'Etoile Opéra",
     "locationName": "26 Rue de l'Arbre Sec",
@@ -623,7 +759,9 @@
     "latitude": 45.76664652926823,
     "longitude": 4.836399455756801,
     "mainPicSrc": "/adressesPhotos/etoile-opera/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/etoile-opera/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/etoile-opera/1.png"
+    ],
     "description": "Bar bien sympa avec le MKB, pas mal d'ambiance, la terrasse est agréable",
     "googleMapsLink": "https://maps.app.goo.gl/AkgDLqayaHPiVqEE8",
     "webSiteLink": "https://www.instagram.com/letoileopera_lyon",
@@ -632,7 +770,9 @@
   },
   {
     "id": 36,
-    "typeOfAdress": ["Magasin"],
+    "typeOfAdress": [
+      "Magasin"
+    ],
     "pointsForts": [],
     "title": "Le Bal des Ardents",
     "locationName": "17 Rue Neuve",
@@ -641,14 +781,20 @@
     "latitude": 45.76536603329763,
     "longitude": 4.835516397422068,
     "mainPicSrc": "/adressesPhotos/le-bal-des-ardents/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/le-bal-des-ardents/1.png", "/adressesPhotos/le-bal-des-ardents/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/le-bal-des-ardents/1.png",
+      "/adressesPhotos/le-bal-des-ardents/2.png"
+    ],
     "description": "Super librairie, très belle et bon choix de livres",
     "googleMapsLink": "https://maps.app.goo.gl/nUkDzAUbxaYdy2AC8",
     "webSiteLink": "http://www.lebaldesardents.com/"
   },
   {
     "id": 37,
-    "typeOfAdress": ["Bar", "Bar dansant"],
+    "typeOfAdress": [
+      "Bar",
+      "Bar dansant"
+    ],
     "pointsForts": [],
     "title": "Manneken-pis",
     "locationName": "7 Rue Sainte-Catherine",
@@ -666,7 +812,10 @@
   },
   {
     "id": 38,
-    "typeOfAdress": ["Bar", "Fast-Food"],
+    "typeOfAdress": [
+      "Bar",
+      "Fast-Food"
+    ],
     "pointsForts": [],
     "title": "Hopstore",
     "locationName": "27 Rue de la Martinière",
@@ -675,7 +824,9 @@
     "latitude": 45.768287065264,
     "longitude": 4.830409235007587,
     "mainPicSrc": "/adressesPhotos/hopstore/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/hopstore/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/hopstore/1.png"
+    ],
     "description": "Bar à l'ambiance détendue avec une terrasse côté rue, proposant de nombreuses bières artisanales\n+1 pour le plateau de frites",
     "googleMapsLink": "https://maps.app.goo.gl/yj6qWoupDKKixLtV9",
     "webSiteLink": "https://www.hopstorelyon.fr/",
@@ -684,7 +835,10 @@
   },
   {
     "id": 39,
-    "typeOfAdress": ["Patisserie", "Café"],
+    "typeOfAdress": [
+      "Patisserie",
+      "Café"
+    ],
     "pointsForts": [],
     "title": "Zoï",
     "locationName": "46 Montée de la Grande Côte",
@@ -693,7 +847,10 @@
     "latitude": 45.771446972113495,
     "longitude": 4.831491668617581,
     "mainPicSrc": "/adressesPhotos/zoi/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/zoi/1.png", "/adressesPhotos/zoi/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/zoi/1.png",
+      "/adressesPhotos/zoi/2.png"
+    ],
     "description": "Super pâtisserie végan, très bons produits",
     "googleMapsLink": "https://maps.app.goo.gl/oY4LD7YQgzxNzErT6",
     "webSiteLink": "https://www.zoi-kitchen.com/",
@@ -702,8 +859,12 @@
   },
   {
     "id": 40,
-    "typeOfAdress": ["Bar"],
-    "pointsForts": ["Rooftop"],
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Rooftop"
+    ],
     "title": "Collège Hôtel",
     "locationName": "5 Pl. Saint-Paul 69005",
     "country": "France",
@@ -711,7 +872,10 @@
     "latitude": 45.765742167312695,
     "longitude": 4.827913424856841,
     "mainPicSrc": "/adressesPhotos/college-hotel/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/college-hotel/1.png", "/adressesPhotos/college-hotel/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/college-hotel/1.png",
+      "/adressesPhotos/college-hotel/2.png"
+    ],
     "description": "Ouvert uniquement l'été, un des rares rooftop de Lyon. Peu connu donc peu fréquenté, c'est le bar de l'hôtel (ouvert au public)",
     "googleMapsLink": "",
     "webSiteLink": "http://www.college-hotel.com/",
@@ -720,7 +884,9 @@
   },
   {
     "id": 41,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Jack's Bar",
     "locationName": "3 Pl. Saint-Paul",
@@ -729,7 +895,9 @@
     "latitude": 45.76555705773103,
     "longitude": 4.827655641292199,
     "mainPicSrc": "/adressesPhotos/jacks-bar/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/jacks-bar/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/jacks-bar/1.png"
+    ],
     "description": "Petit bar irlandais très sympa, bonnes bières, terrasse très mignonne quand il fait bon",
     "googleMapsLink": "https://maps.app.goo.gl/etvLu7a6Xgh4a6oo6",
     "webSiteLink": "https://www.jacksbarlyon.com/",
@@ -738,7 +906,9 @@
   },
   {
     "id": 42,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "The Smoking Dog",
     "locationName": " 16 Rue Lainerie",
@@ -756,8 +926,13 @@
   },
   {
     "id": 43,
-    "typeOfAdress": ["Restaurant", "Café"],
-    "pointsForts": ["Terrasse"],
+    "typeOfAdress": [
+      "Restaurant",
+      "Café"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
     "title": "Café Gadagne",
     "locationName": "1 Pl. du Petit Collège",
     "country": "France",
@@ -765,7 +940,10 @@
     "latitude": 45.76405469024127,
     "longitude": 4.827404069116243,
     "mainPicSrc": "/adressesPhotos/cafe-gadagne/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/cafe-gadagne/1.png", "/adressesPhotos/cafe-gadagne/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/cafe-gadagne/1.png",
+      "/adressesPhotos/cafe-gadagne/2.png"
+    ],
     "description": "Traverser l'entrée du musée pour atteindre les escaliers / l'ascenseur et monter au dernier étage. Il y a un très beau jardin, l'ambiance est super calme et les brunchs le dimanche matin sont délicieux",
     "googleMapsLink": "https://maps.app.goo.gl/x8hyXGYuTtwLYXRy9",
     "webSiteLink": "https://www.cafegadagne.fr/",
@@ -774,7 +952,9 @@
   },
   {
     "id": 44,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Le Touareg",
     "locationName": "38 Rue du Bœuf",
@@ -792,7 +972,9 @@
   },
   {
     "id": 45,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Johnny's Kitchen",
     "locationName": "48 Rue Saint-Georges, 69005 Lyon",
@@ -810,8 +992,12 @@
   },
   {
     "id": 46,
-    "typeOfAdress": ["A visiter"],
-    "pointsForts": ["Point de vue"],
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [
+      "Point de vue"
+    ],
     "title": "Jardin des Curiosités",
     "locationName": "8 Pl. de l'Abbé Larue",
     "country": "France",
@@ -825,7 +1011,10 @@
   },
   {
     "id": 47,
-    "typeOfAdress": ["A visiter", "Musée"],
+    "typeOfAdress": [
+      "A visiter",
+      "Musée"
+    ],
     "pointsForts": [],
     "title": "Théâtre Gallo Romain",
     "locationName": "17 Rue Cleberg",
@@ -841,8 +1030,12 @@
   },
   {
     "id": 48,
-    "typeOfAdress": ["A visiter"],
-    "pointsForts": ["Point de vue"],
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [
+      "Point de vue"
+    ],
     "title": "Basilique Notre-Dame de Fourvière",
     "locationName": "8 Pl. de Fourvière",
     "country": "France",
@@ -857,7 +1050,9 @@
   },
   {
     "id": 49,
-    "typeOfAdress": ["A visiter"],
+    "typeOfAdress": [
+      "A visiter"
+    ],
     "pointsForts": [],
     "title": "Cathédrale Saint-Jean",
     "locationName": "Place Saint-Jean",
@@ -872,7 +1067,9 @@
   },
   {
     "id": 50,
-    "typeOfAdress": ["A visiter"],
+    "typeOfAdress": [
+      "A visiter"
+    ],
     "pointsForts": [],
     "title": "Théâtre Les Célestins",
     "locationName": "4 Rue Charles Dullin",
@@ -888,7 +1085,9 @@
   },
   {
     "id": 51,
-    "typeOfAdress": ["Musée"],
+    "typeOfAdress": [
+      "Musée"
+    ],
     "pointsForts": [],
     "title": "Musée Cinéma et Miniature",
     "locationName": "60 Rue Saint-Jean",
@@ -904,8 +1103,13 @@
   },
   {
     "id": 52,
-    "typeOfAdress": ["Bar", "Restaurant"],
-    "pointsForts": ["Décoration"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Décoration"
+    ],
     "title": "Le Minimistan",
     "locationName": "Cour Marcel Reymond, Rue des Minimes",
     "country": "France",
@@ -927,7 +1131,9 @@
   },
   {
     "id": 53,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "O'Callaghan Irish Pub",
     "locationName": "2 Pl. de Berulle",
@@ -945,7 +1151,9 @@
   },
   {
     "id": 54,
-    "typeOfAdress": ["Bar"],
+    "typeOfAdress": [
+      "Bar"
+    ],
     "pointsForts": [],
     "title": "Le Tonneau de Diogène",
     "locationName": "6 Place Notre Dame",
@@ -963,8 +1171,13 @@
   },
   {
     "id": 55,
-    "typeOfAdress": ["Bar", "Restaurant"],
-    "pointsForts": ["Rooftop"],
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Rooftop"
+    ],
     "title": "Le Bar Radis",
     "locationName": "15 Rue Gustave Flaubert, 38100 Grenoble",
     "country": "France",
@@ -972,7 +1185,10 @@
     "latitude": 45.172306064211966,
     "longitude": 5.7291494960083345,
     "mainPicSrc": "/adressesPhotos/bar-radis/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/bar-radis/1.png", "/adressesPhotos/bar-radis/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/bar-radis/1.png",
+      "/adressesPhotos/bar-radis/2.png"
+    ],
     "description": "Au dernier étage d'un ancien parking se trouve le bar-radis, un bar avec un superbe rooftop et une cuisine impeccable",
     "googleMapsLink": "https://maps.app.goo.gl/f4wvxjwTmore1d669",
     "webSiteLink": "https://lebarradis.fr/",
@@ -981,7 +1197,9 @@
   },
   {
     "id": 56,
-    "typeOfAdress": ["Restaurant"],
+    "typeOfAdress": [
+      "Restaurant"
+    ],
     "pointsForts": [],
     "title": "Le Fazao",
     "locationName": "37 Imp. du Bac",
@@ -990,7 +1208,10 @@
     "latitude": 44.511025096468614,
     "longitude": 4.3718697299650975,
     "mainPicSrc": "/adressesPhotos/fazao/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/fazao/1.png", "/adressesPhotos/fazao/2.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/fazao/1.png",
+      "/adressesPhotos/fazao/2.png"
+    ],
     "description": "Belle terrasse au bord de la rivière, on y mange super bien",
     "googleMapsLink": "https://maps.app.goo.gl/t6h78irYmHeNTP5G8",
     "webSiteLink": "https://www.facebook.com/profile.php?id=61556610009654",
@@ -999,7 +1220,10 @@
   },
   {
     "id": 57,
-    "typeOfAdress": ["Bar", "Café"],
+    "typeOfAdress": [
+      "Bar",
+      "Café"
+    ],
     "pointsForts": [],
     "title": "La Rive Gauche",
     "locationName": "13 Pl. du Sablas",
@@ -1008,7 +1232,9 @@
     "latitude": 44.448880071750374,
     "longitude": 4.307827383205372,
     "mainPicSrc": "/adressesPhotos/la-rive-gauche/main.png",
-    "additionalPicsSrc": ["/adressesPhotos/la-rive-gauche/1.png"],
+    "additionalPicsSrc": [
+      "/adressesPhotos/la-rive-gauche/1.png"
+    ],
     "description": "Bar détente dans un très beau village, avec vue sur la place principale, sous l'ombre des arbres",
     "googleMapsLink": "https://maps.app.goo.gl/G4kxpPUYneHeNxaB7",
     "noteConsomables": 7,
@@ -1016,8 +1242,15 @@
   },
   {
     "id": 58,
-    "typeOfAdress": ["Hotel", "Restaurant"],
-    "pointsForts": ["Piscine", "Terrasse", "Point de vue"],
+    "typeOfAdress": [
+      "Hotel",
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Piscine",
+      "Terrasse",
+      "Point de vue"
+    ],
     "title": "La Bastide de Sanilhac",
     "locationName": "505 Imp. La Bastide",
     "country": "France",
@@ -1036,5 +1269,27 @@
     "webSiteLink": "https://hotel-bastide-sanilhac.com/",
     "noteConsomables": 8,
     "noteLieu": 8
+  },
+  {
+    "id": 59,
+    "title": "Arènes d'Arles",
+    "locationName": "1 Rdpt des Arènes, 13200 Arles",
+    "country": "France",
+    "city": "Arles",
+    "latitude": 43.6778084194877,
+    "longitude": 4.630894953876882,
+    "description": "",
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [],
+    "noteLieu": 8,
+    "webSiteLink": "https://www.arenes-arles.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/Mhb3ZuujHcEbf3LJ9",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/59/syd6nrx1kw46uhkqreym",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/59/m9z9dv656o0oxe1usepu",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/59/dfey0u5y2sofu2thqwdk"
+    ]
   }
 ]

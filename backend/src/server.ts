@@ -46,8 +46,8 @@ app.post('/api/auth/login', authRoutes.login)
 // ─── Adresses (lecture publique, écriture protégée) ──────────────────────────
 app.get('/api/addresses', addressesRoutes.getAll)
 app.get('/api/addresses/:id', addressesRoutes.getById)
-app.post('/api/addresses', verifyToken, addressesRoutes.create)
-app.put('/api/addresses/:id', verifyToken, addressesRoutes.update)
+app.post('/api/addresses', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), addressesRoutes.create)
+app.put('/api/addresses/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), addressesRoutes.update)
 app.delete('/api/addresses/:id', verifyToken, addressesRoutes.delete)
 
 // ─── Voyages (lecture publique, écriture protégée) ───────────────────────────

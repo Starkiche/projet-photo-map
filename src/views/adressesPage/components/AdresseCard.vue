@@ -62,6 +62,11 @@
 
     <template #header-right>
       <div class="d-none d-sm-flex align-self-start justify-end gc-2 h-100">
+        <BaseBtnPrimary
+          text="Modifier les informations de l'adresse"
+          :append-icon="mdiPencil"
+          @click="editAdresse(props.adresse)"
+        />
         <div class="d-flex align-center">
           <BaseBtnPrimary
             v-if="adresse.webSiteLink"
@@ -209,18 +214,33 @@
 import BaseCard from '@/components/app/brand/BaseCard.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { mdiClose } from '@mdi/js'
+import useModalStore from '@/stores/modalStore'
+import { mdiClose, mdiPencil } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
+import ModalEditAdresse from './ModalEditAdresse.vue'
 
 interface Props {
   adresse: IAdresse
 }
 
 const props = defineProps<Props>()
+const emit = defineEmits<{ (e: 'adresseUpdated'): void }>()
+
+const { open } = useModalStore()
+
+const editAdresse = (adresse: IAdresse) => {
+  open({
+    component: ModalEditAdresse,
+    componentProps: {
+      adresse,
+      onSaved: () => emit('adresseUpdated')
+    }
+  })
+}
 
 const isModalOpen = ref(false)
 const selectedImageIndex = ref<number | null>(null)

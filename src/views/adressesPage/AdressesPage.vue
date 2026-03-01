@@ -18,7 +18,7 @@
             <AdressesActionBar
               :all-adresses="allAdresses"
               @update-view="handleViewUpdate($event)"
-              @address-added="reloadList"
+              @address-added="reloadList()"
             />
           </v-col>
         </v-row>
@@ -57,9 +57,9 @@
       </v-col>
     </v-row>
 
-    <!-- Dialog pour afficher AdressCard -->
+    <!-- Dialog pour afficher AdresseCard -->
     <v-dialog v-model="showAdressDialog" max-width="1500">
-      <AdressCard v-if="selectedAdresse" :adresse="selectedAdresse" />
+      <AdresseCard v-if="selectedAdresse" :adresse="selectedAdresse" @adresse-updated="reloadList()" />
     </v-dialog>
   </v-container>
 </template>
@@ -88,7 +88,7 @@ import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AdressCard from './components/AdressCard.vue'
+import AdresseCard from './components/AdresseCard.vue'
 import AdressesActionBar from './components/AdressesActionBar.vue'
 import AdressesGrid from './components/AdressesGrid.vue'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'

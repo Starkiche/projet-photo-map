@@ -2,7 +2,7 @@ import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import type { CreateAddressInput } from '@/services/adressesService'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
-import { createAddress } from '@/services/adressesService'
+import { createAddressEndpoint } from '@/services/adressesService'
 
 export const useCreateAdresse = () => {
   const toast = useToast()
@@ -13,12 +13,46 @@ export const useCreateAdresse = () => {
     try {
       isLoading.value = true
       error.value = null
-      return await createAddress(input)
+
+      const formData = new FormData()
+      formData.append('adresseData', JSON.stringify({
+        title: input.title,
+        locationName: input.locationName,
+        country: input.country,
+        city: input.city,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        description: input.description,
+        typeOfAdress: JSON.stringify(input.typeOfAdress),
+        pointsForts: JSON.stringify(input.pointsForts ?? []),
+        noteConsomables: input.noteConsomables,
+        noteLieu: input.noteLieu,
+        webSiteLink: input.webSiteLink,
+        googleMapsLink: input.googleMapsLink
+      }))
+
+      if (input.mainPic) {
+        formData.append('mainPic', input.mainPic)
+      }
+      for (const pic of input.additionalPics ?? []) {
+        formData.append('additionalPics', pic)
+      }
+
+      const response = await createAddressEndpoint(formData)
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        const errorMsg = errorData.error || response.statusText
+        toast.displayError({ message: `Erreur création de l'adresse: ${errorMsg}` })
+        throw new Error(errorMsg)
+      }
+
+      const result: IAdresse = await response.json()
+      toast.displaySuccess({ message: `Adresse "${input.title}" créée avec succès !` })
+      return result
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage
-      toast.displayError({ message: `Erreur création de l'adresse: ${errorMessage}` })
-      throw new Error(`Erreur création de l'adresse: ${errorMessage}`)
+      throw err
     } finally {
       isLoading.value = false
     }

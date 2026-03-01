@@ -14,6 +14,8 @@ export interface CreateAddressInput {
   noteLieu?: number
   webSiteLink?: string
   googleMapsLink?: string
+  mainPic?: File | null
+  additionalPics?: File[]
 }
 
 export interface PaginatedAddressesResponse {
@@ -42,17 +44,22 @@ export const loadAddressesPaginated = async (
   return res.json()
 }
 
-export const createAddress = async (input: CreateAddressInput): Promise<IAdresse> => {
+export const createAddressEndpoint = async (formData: FormData): Promise<Response> => {
   const token = localStorage.getItem('authToken')
-  const res = await fetch(`${API_BASE_URL}/addresses`, {
+  return fetch(`${API_BASE_URL}/addresses`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    body: JSON.stringify(input)
+    body: formData,
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
-  return res.json()
+}
+
+export const updateAddressEndpoint = async (id: number, formData: FormData): Promise<Response> => {
+  const token = localStorage.getItem('authToken')
+  return fetch(`${API_BASE_URL}/addresses/${id}`, {
+    method: 'PUT',
+    body: formData,
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
 }
 
 export const updateAddress = async (id: number, input: Partial<CreateAddressInput>): Promise<IAdresse> => {
