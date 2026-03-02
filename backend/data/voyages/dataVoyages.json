@@ -62,5 +62,40 @@
       "Léo"
     ],
     "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-12-marrakech/tyxlbqxtefv5cjquipis"
+  },
+  {
+    "id": 6,
+    "folder": "202512-lyon",
+    "type": "evenement",
+    "title": "Lyon",
+    "resume": "Quelques photos de Lyon que j'ai pu prendre en 2025",
+    "country": "France",
+    "locations": [
+      "Lyon"
+    ],
+    "startDate": "31-12-2025",
+    "endDate": "31-12-2025",
+    "participants": [
+      "Martin"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/202512-lyon/o4oljxuz6hjzqqos5dib"
+  },
+  {
+    "id": 7,
+    "folder": "2025-11-besancon",
+    "type": "voyage",
+    "title": "Besançon",
+    "resume": "Week-end de lovers",
+    "country": "France",
+    "locations": [
+      "Besançon"
+    ],
+    "startDate": "15-11-2025",
+    "endDate": "16-11-2025",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-besancon/pek1qnlkbvy15dlmzg2l"
   }
 ]

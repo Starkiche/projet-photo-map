@@ -166,8 +166,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Ajouter le voyage" @click="add()" />
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter le voyage" :loading="isLoading" @click="add()" />
     </template>
   </BaseDialog>
 </template>
@@ -185,7 +185,7 @@ import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCr
 import { mdiClose, mdiCloudUploadOutline } from '@mdi/js'
 import { ref } from 'vue'
 
-const { createVoyage } = useCreateVoyage()
+const { createVoyage, isLoading } = useCreateVoyage()
 const { close } = useModalStore()
 const fileInputRef = ref<HTMLInputElement>()
 

@@ -3,11 +3,15 @@ import EventBusName from '@/bus/EventBusName'
 import useToast from '../utils/useToast'
 import { createVoyageEndpoint } from '@/services/voyageService'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
+import { ref } from 'vue'
 
 export const useCreateVoyage = () => {
   const toast = useToast()
+  const isLoading = ref(false)
 
   const createVoyage = async (formData: IVoyageCreateForm) => {
+    isLoading.value = true
+
     try {
       console.log('💾 Création du voyage avec photos...')
 
@@ -51,8 +55,10 @@ export const useCreateVoyage = () => {
       console.error('❌ Erreur:', errorMessage)
       toast.displayError({ message: `Création voyage échouée: ${errorMessage}` })
       throw new Error(`Création voyage échouée: ${errorMessage}`)
+    } finally {
+      isLoading.value = false
     }
   }
 
-  return { createVoyage }
+  return { createVoyage, isLoading }
 }
