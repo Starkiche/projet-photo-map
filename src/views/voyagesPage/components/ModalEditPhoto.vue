@@ -5,7 +5,7 @@
     </template>
 
     <template #dialog-text>
-      <div style="min-width: 90vh; overflow-y: auto" class="pa-2">
+      <div style="min-width: 90vh; max-height: 70vh; overflow-y: auto" class="pa-2">
         <v-form>
           <v-row>
             <v-col cols="12" md="6" class="d-flex justify-end flex-md-row flex-wrap text-right">

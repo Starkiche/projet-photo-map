@@ -1,3 +1,5 @@
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 import useToast from '../utils/useToast'
 import { createVoyageEndpoint } from '@/services/voyageService'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
@@ -41,6 +43,7 @@ export const useCreateVoyage = () => {
       const result = await response.json()
       console.log('✅ Voyage créé avec succès!', result)
       toast.displaySuccess({ message: `Voyage "${formData.title}" créé avec succès !`, hideCloseButton: true })
+      bus.emit(EventBusName.TRIGGER_SEARCH_VOYAGES)
 
       return result
     } catch (error) {

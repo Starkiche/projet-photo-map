@@ -7,7 +7,15 @@ export const isPictureVertical = (photo?: IPhoto) => {
   return photo.longueurPX > photo.largeurPX
 }
 
-const PHOTO_WIDTH_MAP: Record<number, number> = {
+const PHOTO_VERTICAL_WIDTH_MAP: Record<number, number> = {
+  1: 300,
+  2: 350,
+  3: 400,
+  4: 450,
+  5: 500
+}
+
+const PHOTO_HORIZONTAL_WIDTH_MAP: Record<number, number> = {
   1: 400,
   2: 450,
   3: 500,
@@ -15,6 +23,8 @@ const PHOTO_WIDTH_MAP: Record<number, number> = {
   5: 600
 }
 
-export const getPhotoWidthFromSizeLevel = (sizeLevel?: number): number => {
-  return PHOTO_WIDTH_MAP[sizeLevel ?? 1] ?? 400
+export const getPhotoWidthFromSizeLevel = (photo?: IPhoto): number => {
+  return isPictureVertical(photo)
+    ? (PHOTO_VERTICAL_WIDTH_MAP[photo?.sizeLevel ?? 3] ?? 400)
+    : (PHOTO_HORIZONTAL_WIDTH_MAP[photo?.sizeLevel ?? 3] ?? 500)
 }

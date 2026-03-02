@@ -31,17 +31,18 @@
 
         <div class="masonry-container">
           <div v-for="photo in photos" :key="photo.id" class="masonry-item position-relative">
-            <v-img
-              class="mx-auto my-5 cursor-pointer"
-              @click="openPhoto(photo)"
-              :max-width="getPhotoWidthFromSizeLevel(photo.sizeLevel)"
-              :src="photo.full"
-              :alt="photo.title"
-              cover
-              eager
-              @load="onImageSettled"
-              @error="onImageSettled"
-            />
+            <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '20px auto' }">
+              <v-img
+                class="cursor-pointer"
+                @click="openPhoto(photo)"
+                :src="photo.full"
+                :alt="photo.title"
+                cover
+                eager
+                @load="onImageSettled"
+                @error="onImageSettled"
+              />
+            </div>
             <div v-if="isAuthenticated">
               <v-icon
                 class="delete-photo-btn border"
@@ -179,12 +180,11 @@ const loadVoyageData = async (folderValue: string) => {
 }
 
 const openPhoto = (photo: IPhoto) => {
-  const index = photos.value.findIndex((p) => p.id === photo.id)
   modalStore.open({
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      index: index
+      title: photo.title
     }
   })
 }

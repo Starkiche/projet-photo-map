@@ -48,17 +48,17 @@ import PhotoInfo from './PhotoInfo.vue'
 
 interface IProps {
   photos: IPhoto[]
-  index?: number
+  title?: string
 }
 const props = withDefaults(defineProps<IProps>(), {})
-const currentIndex = ref<number>(props.index ?? 0)
 const zoom = ref<number>(1)
 const offsetX = ref<number>(0)
 const offsetY = ref<number>(0)
 const isDragging = ref<boolean>(false)
 const dragStart = ref<{ x: number; y: number }>({ x: 0, y: 0 })
 
-const currentPhoto = computed(() => props.photos[currentIndex.value])
+const currentIndex = ref<number>(0)
+const currentPhoto = ref<IPhoto>()
 
 const hasPrevious = computed(() => currentIndex.value > 0)
 const hasNext = computed(() => currentIndex.value < props.photos.length - 1)
@@ -149,11 +149,23 @@ watch(
     offsetX.value = 0
     offsetY.value = 0
     isDragging.value = false
+    currentPhoto.value = props.photos[currentIndex.value]
   }
 )
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onMounted(() => {
+  window.addEventListener('keydown', onKeydown)
+  currentIndex.value = props.photos.findIndex((photo) => photo.title === props.title)
+  if (currentIndex.value) {
+    currentPhoto.value = props.photos[currentIndex.value]
+  } else {
+    currentPhoto.value = props.photos[0]
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <style scoped>

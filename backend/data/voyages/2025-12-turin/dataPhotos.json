@@ -15,7 +15,7 @@
     "largeurPX": 2268,
     "longueurPX": 4032,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 2,
@@ -33,7 +33,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 3,
@@ -51,7 +51,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 4,
@@ -69,7 +69,7 @@
     "largeurPX": 5472,
     "longueurPX": 3648,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 5,
@@ -87,7 +87,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 6,
@@ -105,7 +105,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 7,
@@ -123,7 +123,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 2
   },
   {
     "id": 8,
@@ -141,7 +141,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 9,
@@ -159,7 +159,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": true,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 10,
@@ -177,7 +177,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 11,
@@ -195,7 +195,7 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 3
   },
   {
     "id": 12,
@@ -213,6 +213,6 @@
     "largeurPX": 3648,
     "longueurPX": 5472,
     "isMain": false,
-    "sizeLevel": 1
+    "sizeLevel": 5
   }
 ]

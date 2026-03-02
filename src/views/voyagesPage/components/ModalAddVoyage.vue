@@ -307,7 +307,9 @@ const removeFile = (index: number) => {
 const add = async () => {
   parseLocations()
   parseParticipants()
-  if (!validate()) return
+  if (!validate()) {
+    return
+  }
 
   await createVoyage(form.value)
 
@@ -335,6 +337,7 @@ const add = async () => {
     endDate: '',
     participants: ''
   }
+  close()
 }
 </script>
 

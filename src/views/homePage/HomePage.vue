@@ -14,24 +14,25 @@
         :variant="ITypographyVariant.h1"
       />
       <div class="masonry-container">
-        <v-card v-for="photo in photos" :key="photo.id" color="transparent" class="masonry-item">
-          <v-img
-            @click="openPhoto(photo)"
-            :max-width="getPhotoWidthFromSizeLevel(photo.sizeLevel)"
-            class="mx-auto cursor-pointer"
-            :src="photo.full"
-            :alt="photo.title"
-            cover
-            eager
-            @load="onImageSettled"
-            @error="onImageSettled"
-          >
-            <template v-slot:placeholder>
-              <div class="d-flex align-center justify-center fill-height">
-                <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-              </div>
-            </template>
-          </v-img>
+        <v-card v-for="photo in photos" :key="photo.title" color="transparent" class="masonry-item">
+          <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '0 auto' }">
+            <v-img
+              @click="openPhoto(photo)"
+              class="cursor-pointer"
+              :src="photo.full"
+              :alt="photo.title"
+              cover
+              eager
+              @load="onImageSettled"
+              @error="onImageSettled"
+            >
+              <template v-slot:placeholder>
+                <div class="d-flex align-center justify-center fill-height">
+                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
+                </div>
+              </template>
+            </v-img>
+          </div>
         </v-card>
       </div>
     </v-container>
@@ -66,21 +67,13 @@ const onImageSettled = () => {
 }
 
 const openPhoto = (photo: IPhoto) => {
-  const index = photos.value.findIndex((p) => p.id === photo.id)
   modalStore.open({
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      index: index
+      title: photo.title
     }
   })
-}
-
-const assignIncrementalIds = (photos: IPhoto[]): IPhoto[] => {
-  return photos.map((photo, index) => ({
-    ...photo,
-    id: index + 1
-  }))
 }
 
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -97,8 +90,7 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 onMounted(async () => {
   loaderStore.show()
   const homePagePhotos = await getHomePagePhotos()
-  const shuffledPhotos = shuffleArray(homePagePhotos)
-  photos.value = assignIncrementalIds(shuffledPhotos)
+  photos.value = shuffleArray(homePagePhotos)
 
   if (!photos.value.length) {
     loaderStore.hide()
@@ -110,7 +102,9 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
-  if (loaderTimeout) clearTimeout(loaderTimeout)
+  if (loaderTimeout) {
+    clearTimeout(loaderTimeout)
+  }
 })
 </script>
 

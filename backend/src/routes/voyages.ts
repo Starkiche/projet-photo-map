@@ -777,7 +777,7 @@ export const voyagesRoutes = {
           largeurPX: exifData.width,
           longueurPX: exifData.height,
           isMain: index === 0,
-          sizeLevel: 1
+          sizeLevel: 3
         }
 
         photos.push(photoData)
