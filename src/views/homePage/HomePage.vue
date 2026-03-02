@@ -23,6 +23,8 @@
             :alt="photo.title"
             cover
             lazy-src="https://picsum.photos/id/11/100/60"
+            @load="onImageSettled"
+            @error="onImageSettled"
           >
             <template v-slot:placeholder>
               <div class="d-flex align-center justify-center fill-height">
@@ -43,12 +45,25 @@ import { isPictureVertical } from '@/helpers/Photo.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import { onMounted, ref } from 'vue'
+import { useLoaderStore } from '@/stores/loaderStore'
+import { onMounted, onUnmounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
 
 const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
+const loaderStore = useLoaderStore()
 const { getHomePagePhotos } = useGetHomePagePhotos()
+
+const settledCount = ref(0)
+let loaderTimeout: ReturnType<typeof setTimeout> | null = null
+
+const onImageSettled = () => {
+  settledCount.value++
+  if (settledCount.value >= photos.value.length) {
+    if (loaderTimeout) clearTimeout(loaderTimeout)
+    loaderStore.hide()
+  }
+}
 
 const openPhoto = (photo: IPhoto) => {
   const index = photos.value.findIndex((p) => p.id === photo.id)
@@ -80,9 +95,22 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 }
 
 onMounted(async () => {
+  loaderStore.show()
   const homePagePhotos = await getHomePagePhotos()
   const shuffledPhotos = shuffleArray(homePagePhotos)
   photos.value = assignIncrementalIds(shuffledPhotos)
+
+  if (!photos.value.length) {
+    loaderStore.hide()
+    return
+  }
+
+  // Timeout de sécurité : cacher le loader au bout de 10s quoi qu'il arrive
+  loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
+})
+
+onUnmounted(() => {
+  if (loaderTimeout) clearTimeout(loaderTimeout)
 })
 </script>
 

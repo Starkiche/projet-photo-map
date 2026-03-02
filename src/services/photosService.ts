@@ -10,11 +10,13 @@ export const modifyPhotoEndpoint = async (
   folder: string,
   data: IPhoto
 ): Promise<{ success: boolean; message: string }> => {
+  const token = localStorage.getItem('authToken')
   const url = `${API_BASE_URL}/voyages/${folder}/photos/${photoId}/meta`
   const response = await fetch(url, {
     method: 'PATCH',
     headers: {
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
     body: JSON.stringify(data)
   })
@@ -48,9 +50,11 @@ export const deletePhotoEndpoint = async (
   photoId: number,
   folder: string
 ): Promise<{ success: boolean; message: string }> => {
+  const token = localStorage.getItem('authToken')
   const url = `${API_BASE_URL}/voyages/${folder}/photos/${photoId}`
   const response = await fetch(url, {
-    method: 'DELETE'
+    method: 'DELETE',
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
   return response.json()
 }

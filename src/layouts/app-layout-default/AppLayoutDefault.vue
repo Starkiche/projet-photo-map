@@ -21,11 +21,14 @@
     <Teleport to="#snackbar">
       <BaseSnackbar />
     </Teleport>
+
+    <AppLoader />
   </v-app>
 </template>
 
 <script setup lang="ts">
 import AppLayoutModal from '@/components/app/AppLayoutModal.vue'
+import AppLoader from '@/components/app/AppLoader.vue'
 import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'
 import { useDisplay } from 'vuetify'
 import AppFooter from './components/app-footer/AppFooter.vue'

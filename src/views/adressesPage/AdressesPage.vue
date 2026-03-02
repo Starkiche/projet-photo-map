@@ -428,6 +428,11 @@ watch(
   overflow-y: auto;
   position: sticky;
   top: 0;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 .adresses-map-container {
