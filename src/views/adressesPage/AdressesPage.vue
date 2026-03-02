@@ -47,10 +47,6 @@
       </v-col>
     </v-row>
 
-    <!-- Dialog pour afficher AdresseCard -->
-    <v-dialog v-model="showAdressDialog" max-width="1500">
-      <AdresseCard v-if="selectedAdresse" :adresse="selectedAdresse" />
-    </v-dialog>
   </v-container>
 </template>
 
@@ -79,8 +75,9 @@ import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import AdresseCard from './components/AdresseCard.vue'
+import useModalStore from '@/stores/modalStore'
 import AdressesActionBar from './components/AdressesActionBar.vue'
+import ModalViewAdresseCard from './components/ModalViewAdresseCard.vue'
 import AdressesGrid from './components/AdressesGrid.vue'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
 import type { IAdresse } from './interfaces/IAdresse'
@@ -94,11 +91,11 @@ const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
 const router = useRouter()
 
+const { open } = useModalStore()
+
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
 const isMap = ref<boolean>(true)
-const selectedAdresse = ref<IAdresse | null>(null)
-const showAdressDialog = ref<boolean>(false)
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 const mapInstance = ref<L.Map | null>(null)
 const markers = ref<L.Marker[]>([])
@@ -306,8 +303,7 @@ const addMarkersToMap = () => {
 
       // Au clic sur le marqueur, ouvrir la card
       marker.on('click', () => {
-        selectedAdresse.value = adresse
-        showAdressDialog.value = true
+        open({ component: ModalViewAdresseCard, componentProps: { adresse } })
       })
     }
   })

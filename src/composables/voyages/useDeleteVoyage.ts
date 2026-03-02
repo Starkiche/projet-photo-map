@@ -22,7 +22,8 @@ export const useDeleteVoyage = () => {
       await deleteVoyageEndpoint(voyageId)
 
       toast.displaySuccess({
-        message: `Voyage "${voyageTitle}" supprimé avec succès`
+        message: `Voyage "${voyageTitle}" supprimé avec succès !`,
+        hideCloseButton: true
       })
 
       bus.emit(EventBusName.TRIGGER_SEARCH_VOYAGES)

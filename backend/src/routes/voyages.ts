@@ -39,6 +39,7 @@ interface PhotoData {
   largeurPX: number //en pixel
   longueurPX: number
   duration?: number // en secondes pour les vidéos
+  sizeLevel?: number // 1 à 5 — détermine la largeur d'affichage
 }
 
 interface CloudinaryUploadResult {
@@ -295,7 +296,8 @@ export const voyagesRoutes = {
           cameraModel: exifData.model,
           largeurPX: exifData.width,
           longueurPX: exifData.height,
-          isMain: false
+          isMain: false,
+          sizeLevel: 1
         }
         photos.push(photoData)
       }
@@ -607,7 +609,8 @@ export const voyagesRoutes = {
           cameraModel: exifData.model,
           largeurPX: exifData.width,
           longueurPX: exifData.height,
-          isMain: index === 0
+          isMain: index === 0,
+          sizeLevel: 1
         }
 
         photos.push(photoData)
@@ -773,7 +776,8 @@ export const voyagesRoutes = {
           cameraModel: exifData.model,
           largeurPX: exifData.width,
           longueurPX: exifData.height,
-          isMain: index === 0
+          isMain: index === 0,
+          sizeLevel: 1
         }
 
         photos.push(photoData)

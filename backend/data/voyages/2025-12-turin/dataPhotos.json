@@ -14,7 +14,8 @@
     "cameraModel": "SM-G991B",
     "largeurPX": 2268,
     "longueurPX": 4032,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 2,
@@ -31,7 +32,8 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 3,
@@ -44,11 +46,12 @@
     "longitude": 7.6988678719269865,
     "size": 2.86,
     "date": "24/02/2026",
-    "isDisplayedOnHomePage": false,
+    "isDisplayedOnHomePage": true,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 4,
@@ -61,11 +64,12 @@
     "longitude": 0,
     "size": 2.05,
     "date": "24/02/2026",
-    "isDisplayedOnHomePage": false,
+    "isDisplayedOnHomePage": true,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 5472,
     "longueurPX": 3648,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 5,
@@ -82,7 +86,8 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 6,
@@ -99,7 +104,8 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 7,
@@ -112,11 +118,12 @@
     "longitude": 0,
     "size": 3.69,
     "date": "24/02/2026",
-    "isDisplayedOnHomePage": false,
+    "isDisplayedOnHomePage": true,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 8,
@@ -133,7 +140,8 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 9,
@@ -150,7 +158,8 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": true
+    "isMain": true,
+    "sizeLevel": 1
   },
   {
     "id": 10,
@@ -167,7 +176,8 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 11,
@@ -184,7 +194,8 @@
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   },
   {
     "id": 12,
@@ -197,10 +208,11 @@
     "longitude": 0,
     "size": 2.72,
     "date": "24/02/2026",
-    "isDisplayedOnHomePage": false,
+    "isDisplayedOnHomePage": true,
     "cameraModel": "Canon EOS 70D",
     "largeurPX": 3648,
     "longueurPX": 5472,
-    "isMain": false
+    "isMain": false,
+    "sizeLevel": 1
   }
 ]

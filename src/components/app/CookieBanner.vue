@@ -1,7 +1,7 @@
 <template>
   <v-dialog :model-value="!cookieStore.hasAnswered" persistent width="auto" scrim="rgba(0,0,0,0.5)">
     <v-card class="overflow-hidden">
-      <v-card-title class="d-flex flex-column">
+      <v-card-title class="d-flex flex-column align-center">
         <BaseTypography
           class="font-weight-semiBold text-dark600 mb-5"
           text="Cookies"
@@ -21,9 +21,9 @@
         </div>
       </v-card-text>
 
-      <v-card-actions class="d-flex justify-end align-center pa-2 ma-5">
-        <BaseBtnPrimary text="Refuser" @click="refuseCookies()" />
-        <BaseBtnPrimary text="Accepter" @click="acceptCookies()" />
+      <v-card-actions class="border-t d-flex justify-end align-center pa-2">
+        <BaseBtnPrimary class="my-2" text="Refuser" @click="refuseCookies()" />
+        <BaseBtnPrimary class="ma-2" text="Accepter" @click="acceptCookies()" />
       </v-card-actions>
     </v-card>
   </v-dialog>

@@ -34,18 +34,14 @@
             <v-img
               class="mx-auto my-5 cursor-pointer"
               @click="openPhoto(photo)"
-              :max-width="isPictureVertical(photo) ? 400 : 550"
+              :max-width="getPhotoWidthFromSizeLevel(photo.sizeLevel)"
               :src="photo.full"
               :alt="photo.title"
               cover
-              lazy-src="https://picsum.photos/id/11/100/60"
-            >
-              <template v-slot:placeholder>
-                <div class="d-flex align-center justify-center fill-height">
-                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-                </div>
-              </template>
-            </v-img>
+              eager
+              @load="onImageSettled"
+              @error="onImageSettled"
+            />
             <div v-if="isAuthenticated">
               <v-icon
                 class="delete-photo-btn border"
@@ -73,14 +69,15 @@
 <script setup lang="ts">
 import { mdiDelete, mdiPencil, mdiPlus } from '@mdi/js'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { isPictureVertical } from '@/helpers/Photo.helper'
+import { getPhotoWidthFromSizeLevel } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
+import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ModalOpenPhoto from '../homePage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
@@ -98,10 +95,32 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const photos = ref<IPhoto[]>([])
 const mainContainer = ref<HTMLDivElement | null>(null)
 const modalStore = useModalStore()
+const loaderStore = useLoaderStore()
 const errorMessage = ref<string>('')
 const voyageInfo = ref<IVoyage>()
 
 const { getVoyagePhotos, getVoyageBannerInfos } = useConsultVoyage()
+
+const settledCount = ref(0)
+let loaderTimeout: ReturnType<typeof setTimeout> | null = null
+
+const onImageSettled = () => {
+  settledCount.value++
+  if (settledCount.value >= photos.value.length) {
+    if (loaderTimeout) clearTimeout(loaderTimeout)
+    loaderStore.hide()
+  }
+}
+
+const startLoader = (count: number) => {
+  settledCount.value = 0
+  if (!count) {
+    loaderStore.hide()
+    return
+  }
+  loaderStore.show()
+  loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
+}
 
 // Suppression d'une photo
 const deletePhoto = async (photo: IPhoto) => {
@@ -120,7 +139,13 @@ const editPhoto = (photo: IPhoto) => {
     component: ModalEditPhoto,
     componentProps: {
       photo: photo,
-      folder: folder.value
+      folder: folder.value,
+      onPhotoUpdated: (updatedPhoto: IPhoto) => {
+        const index = photos.value.findIndex((p) => p.id === updatedPhoto.id)
+        if (index !== -1) {
+          photos.value[index] = { ...updatedPhoto }
+        }
+      }
     }
   })
 }
@@ -144,7 +169,9 @@ const loadVoyageData = async (folderValue: string) => {
   try {
     voyageInfo.value = await getVoyageBannerInfos(folderValue)
     photos.value = await getVoyagePhotos(folderValue)
+    startLoader(photos.value.length)
   } catch (error) {
+    loaderStore.hide()
     if (String(error).includes('not valid JSON')) {
       errorMessage.value = "Ce voyage n'existe pas ou n'a pas pu être récupéré"
     }
@@ -178,6 +205,12 @@ const scrollToTop = () => {
 
 onMounted(async () => {
   await loadVoyageData(folder.value)
+})
+
+onUnmounted(() => {
+  if (loaderTimeout) {
+    clearTimeout(loaderTimeout)
+  }
 })
 
 watch(folder, async (newFolder) => {

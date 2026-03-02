@@ -17,12 +17,12 @@
         <v-card v-for="photo in photos" :key="photo.id" color="transparent" class="masonry-item">
           <v-img
             @click="openPhoto(photo)"
-            :max-width="isPictureVertical(photo) ? 400 : 550"
+            :max-width="getPhotoWidthFromSizeLevel(photo.sizeLevel)"
             class="mx-auto cursor-pointer"
             :src="photo.full"
             :alt="photo.title"
             cover
-            lazy-src="https://picsum.photos/id/11/100/60"
+            eager
             @load="onImageSettled"
             @error="onImageSettled"
           >
@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useGetHomePagePhotos } from '@/composables/photos/useGetHomePagePhotos'
-import { isPictureVertical } from '@/helpers/Photo.helper'
+import { getPhotoWidthFromSizeLevel } from '@/helpers/Photo.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'

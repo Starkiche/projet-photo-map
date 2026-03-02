@@ -289,8 +289,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary text="Enregistrer" @click="save()" />
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Enregistrer" @click="save()" />
     </template>
   </BaseDialog>
 </template>

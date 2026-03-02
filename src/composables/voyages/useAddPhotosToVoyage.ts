@@ -18,6 +18,7 @@ export const useAddPhotosToVoyage = () => {
         formData.append('photos', file)
       })
       await addPhotosToVoyageEndpoint(voyageId, formData)
+      toast.displaySuccess({ message: 'Photos ajoutées avec succès !', hideCloseButton: true })
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

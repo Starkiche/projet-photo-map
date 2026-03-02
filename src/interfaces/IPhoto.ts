@@ -16,4 +16,5 @@ export interface IPhoto {
   largeurPX: number //en pixel
   longueurPX: number
   duration?: number // en secondes pour les vidéos
+  sizeLevel?: number // 1 à 5 — détermine la largeur d'affichage (400 à 600px)
 }

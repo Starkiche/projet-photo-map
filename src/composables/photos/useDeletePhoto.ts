@@ -14,6 +14,7 @@ export const useDeletePhoto = () => {
 
     try {
       await deletePhotoEndpoint(photo.id, folder)
+      toast.displaySuccess({ message: 'Photo supprimée avec succès !', hideCloseButton: true })
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

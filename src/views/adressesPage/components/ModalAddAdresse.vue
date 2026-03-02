@@ -276,8 +276,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary text="Ajouter l'adresse" @click="add()" />
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter l'adresse" @click="add()" />
     </template>
   </BaseDialog>
 </template>

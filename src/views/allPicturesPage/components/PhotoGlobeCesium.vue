@@ -24,6 +24,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiCrosshairsGps, mdiPlus, mdiMinus } from '@mdi/js'
 import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useModalStore } from '@/stores/modalStore'
+import { useLoaderStore } from '@/stores/loaderStore'
 import { loadPhotosFromAllFolders } from '@/services/photosService'
 import ModalOpenPhotoGlobe from './ModalOpenPhotoGlobe.vue'
 
@@ -40,6 +41,21 @@ const globeContainerId = `cesium-globe-${Math.random().toString(36).substring(2,
 const initialView = ref<{ lat: number; lng: number; height: number } | null>(null)
 const isInitializing = ref(true)
 const modalStore = useModalStore()
+const loaderStore = useLoaderStore()
+
+let loaderTimeout: ReturnType<typeof setTimeout> | null = null
+const photosLoaded = ref(false)
+const globeLoaded = ref(false)
+
+const checkAllLoaded = () => {
+  if (photosLoaded.value && globeLoaded.value) {
+    loaderStore.hide()
+    if (loaderTimeout) {
+      clearTimeout(loaderTimeout)
+      loaderTimeout = null
+    }
+  }
+}
 
 // Limites de zoom
 const ZOOM_MAX_HEIGHT = 20987959 // Hauteur maximale (zoom out max)
@@ -184,6 +200,14 @@ const initializeCesium = async () => {
     enforceZoomLimits()
   })
 
+  // Écouter le chargement des tuiles du globe
+  viewer.scene.globe.tileLoadProgressEvent.addEventListener((queuedTileCount: number) => {
+    if (queuedTileCount === 0 && !globeLoaded.value) {
+      globeLoaded.value = true
+      checkAllLoaded()
+    }
+  })
+
   // Charger les photos depuis tous les dossiers
   let validPhotos: IPhoto[] = []
   try {
@@ -206,6 +230,9 @@ const initializeCesium = async () => {
     console.error('Erreur lors du chargement des photos:', error)
     photos.value = []
   }
+
+  photosLoaded.value = true
+  checkAllLoaded()
 
   if (photos.value.length === 0) {
     // Position par défaut (Levant - Méditerranée)
@@ -297,16 +324,32 @@ const onWindowResize = () => {
 }
 
 onMounted(async () => {
+  loaderStore.show()
+  loaderTimeout = setTimeout(() => {
+    loaderStore.hide()
+    loaderTimeout = null
+  }, 15000)
+
   await nextTick()
   try {
     await initializeCesium()
     window.addEventListener('resize', onWindowResize)
   } catch (error) {
     console.error("Erreur lors de l'initialisation de Cesium:", error)
+    loaderStore.hide()
+    if (loaderTimeout) {
+      clearTimeout(loaderTimeout)
+      loaderTimeout = null
+    }
   }
 })
 
 onBeforeUnmount(() => {
+  loaderStore.hide()
+  if (loaderTimeout) {
+    clearTimeout(loaderTimeout)
+    loaderTimeout = null
+  }
   if (cesium.value.viewer) {
     cesium.value.viewer.destroy()
     cesium.value.viewer = null
@@ -317,10 +360,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .photo-globe-container {
-  width: 100%;
-  height: 100vh;
+  width: 80%;
+  height: 80vh;
   position: relative;
-  border-radius: 0;
+  border-radius: 8px;
   overflow: hidden;
   background-color: #000;
 }

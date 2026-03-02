@@ -193,34 +193,16 @@
     </template>
   </BaseCard>
 
-  <v-dialog v-model="isModalOpen" fullscreen>
-    <div v-if="selectedImage" class="d-flex align-center justify-center w-screen h-screen">
-      <div
-        class="d-flex flex-column pa-3 rounded-lg position-relative"
-        style="flex: 1; max-width: 40vw; max-height: 90vh"
-      >
-        <div class="d-flex align-center justify-center overflow-hidden rounded-md" style="flex: 1">
-          <img :src="selectedImage" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
-        </div>
-        <v-btn
-          :icon="mdiClose"
-          color="red"
-          size="small"
-          style="position: absolute; top: 8px; right: 8px; z-index: 10"
-          @click="isModalOpen = false"
-        />
-      </div>
-    </div>
-  </v-dialog>
 </template>
 
 <script setup lang="ts">
 import BaseCard from '@/components/app/brand/BaseCard.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import ModalViewImageAdresse from './ModalViewImageAdresse.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiClose, mdiDelete, mdiPencil } from '@mdi/js'
+import { mdiDelete, mdiPencil } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -238,8 +220,6 @@ const { open } = useModalStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
-const isModalOpen = ref(false)
-const selectedImageIndex = ref<number | null>(null)
 const mapInstance = ref<L.Map | null>(null)
 
 const editAdresse = (adresse: IAdresse) => {
@@ -250,16 +230,11 @@ const deleteAdresse = (adresse: IAdresse) => {
   open({ component: ModalDeleteAdresse, componentProps: { adresse } })
 }
 
-const selectedImage = computed(() => {
-  if (selectedImageIndex.value !== null && props.adresse.additionalPicsSrc) {
-    return props.adresse.additionalPicsSrc[selectedImageIndex.value]
-  }
-  return null
-})
-
 const openImageModal = (index: number) => {
-  selectedImageIndex.value = index
-  isModalOpen.value = true
+  const src = props.adresse.additionalPicsSrc?.[index]
+  if (src) {
+    open({ component: ModalViewImageAdresse, componentProps: { src } })
+  }
 }
 
 const mainPicSrcOrDefault = computed(() => {

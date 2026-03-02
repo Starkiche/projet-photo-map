@@ -23,7 +23,7 @@
             </v-row>
             <v-row>
               <v-col v-for="voyage in groupedByYear" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4">
-                <VoyageCard :card-infos="voyage" />
+                <VoyageCard :card-infos="voyage" @image-settled="onImageSettled" />
               </v-col>
             </v-row>
           </div>
@@ -55,9 +55,10 @@ import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'
+import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAlertCircleOutline } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ModalAddVoyage from './components/ModalAddVoyage.vue'
 import VoyageCard from './components/VoyageCard.vue'
 import VoyagesActionBar from './components/VoyagesListActionBar.vue'
@@ -70,12 +71,24 @@ import { mdiPlus } from '@mdi/js'
 // const { lgAndDown } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const modalStore = useModalStore()
+const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
+
+const settledCount = ref(0)
+let loaderTimeout: ReturnType<typeof setTimeout> | null = null
+
+const onImageSettled = () => {
+  settledCount.value++
+  if (settledCount.value >= displayedVoyages.value.length) {
+    if (loaderTimeout) clearTimeout(loaderTimeout)
+    loaderStore.hide()
+  }
+}
 
 const voyagesByYear = computed(() => {
   const grouped: Record<number, IVoyage[]> = {}
@@ -179,7 +192,19 @@ const updateFilters = async () => {
 }
 
 onMounted(async () => {
+  loaderStore.show()
   await reloadList()
   updateFilters()
+  if (!displayedVoyages.value.length) {
+    loaderStore.hide()
+    return
+  }
+  loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
+})
+
+onUnmounted(() => {
+  if (loaderTimeout) {
+    clearTimeout(loaderTimeout)
+  }
 })
 </script>

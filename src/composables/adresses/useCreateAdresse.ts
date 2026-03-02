@@ -49,7 +49,7 @@ export const useCreateAdresse = () => {
       }
 
       const result: IAdresse = await response.json()
-      toast.displaySuccess({ message: `Adresse "${input.title}" créée avec succès !` })
+      toast.displaySuccess({ message: `Adresse "${input.title}" créée avec succès !`, hideCloseButton: true })
       bus.emit(EventBusName.TRIGGER_RELOAD_ADRESSES)
       return result
     } catch (err) {

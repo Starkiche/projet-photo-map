@@ -14,6 +14,7 @@ export const useModifyPhoto = () => {
 
     try {
       await modifyPhotoEndpoint(photo.id, folder, data)
+      toast.displaySuccess({ message: 'Photo modifiée avec succès !', hideCloseButton: true })
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

@@ -11,10 +11,10 @@ import PhotoGlobeCesium from './components/PhotoGlobeCesium.vue'
 <style scoped lang="scss">
 .all-pictures-container {
   width: 100%;
-  height: 100vh;
+  height: 100%;
   display: flex;
-  flex-direction: column;
-
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 </style>

@@ -46,8 +46,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary text="Ajouter" @click="add()" />
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter" @click="add()" />
     </template>
   </BaseDialog>
 </template>

@@ -24,7 +24,7 @@ export const useModifyAdresse = () => {
       }
 
       const result: IAdresse = await response.json()
-      toast.displaySuccess({ message: 'Adresse modifiée avec succès !' })
+      toast.displaySuccess({ message: 'Adresse modifiée avec succès !', hideCloseButton: true })
       bus.emit(EventBusName.TRIGGER_RELOAD_ADRESSES)
       return result
     } catch (err) {

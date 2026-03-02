@@ -1,5 +1,5 @@
 <template>
-  <v-card class="mx-auto d-flex flex-column" max-width="400" style="overflow: visible; position: relative">
+  <v-card class="mx-auto d-flex flex-column border" max-width="400" style="overflow: visible; position: relative">
     <!-- Bouton supprimer en haut à droite -->
     <div
       v-if="!isVoyageConsultPage"
@@ -17,8 +17,10 @@
         height="200"
         :src="imageSrc"
         cover
+        eager
         class="align-end"
         style="position: relative; overflow: visible"
+        @load="emit('image-settled')"
         @error="handleImageError"
       >
         <div
@@ -133,6 +135,8 @@ interface IProps {
   cardInfos?: IVoyage
 }
 
+const emit = defineEmits<{ 'image-settled': [] }>()
+
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
     id: 0,
@@ -216,5 +220,6 @@ const goToVoyagesList = async () => {
 
 const handleImageError = () => {
   imageFailed.value = true
+  emit('image-settled')
 }
 </script>

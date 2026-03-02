@@ -14,6 +14,9 @@ export default defineConfig({
   server: {
     port: 2000,
     middlewareMode: false,
+    watch: {
+      ignored: ['**/backend/data/**']
+    },
     proxy: {
       '/api': {
         target: 'http://localhost:3001',

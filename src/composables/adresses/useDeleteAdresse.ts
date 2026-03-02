@@ -14,6 +14,7 @@ export const useDeleteAdresse = () => {
       isLoading.value = true
       error.value = null
       await deleteAddress(id)
+      toast.displaySuccess({ message: 'Adresse supprimée avec succès !', hideCloseButton: true })
       bus.emit(EventBusName.TRIGGER_RELOAD_ADRESSES)
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)

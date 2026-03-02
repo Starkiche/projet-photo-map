@@ -14,6 +14,7 @@ export const useModifyVoyage = () => {
 
     try {
       await modifyVoyageEndpoint(data)
+      toast.displaySuccess({ message: 'Voyage modifié avec succès !', hideCloseButton: true })
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

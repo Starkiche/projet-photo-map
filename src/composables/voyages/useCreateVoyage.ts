@@ -40,7 +40,7 @@ export const useCreateVoyage = () => {
 
       const result = await response.json()
       console.log('✅ Voyage créé avec succès!', result)
-      toast.displaySuccess({ message: `Voyage "${formData.title}" créé avec succès!` })
+      toast.displaySuccess({ message: `Voyage "${formData.title}" créé avec succès !`, hideCloseButton: true })
 
       return result
     } catch (error) {
