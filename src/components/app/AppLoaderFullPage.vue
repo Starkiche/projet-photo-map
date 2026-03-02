@@ -9,5 +9,4 @@
 
 <script lang="ts" setup>
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import LottieLoader from '../shared/lottie/LottieLoader.vue'
 </script>

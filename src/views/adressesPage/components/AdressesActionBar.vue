@@ -19,6 +19,7 @@
 
     <template #right-side>
       <BaseBtnPrimary
+        v-if="isAuthenticated"
         :prepend-icon="mdiPlus"
         text="Ajouter une adresse"
         variant="outlined"
@@ -32,13 +33,16 @@
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import { mdiGrid, mdiMapLegend, mdiPlus } from '@mdi/js'
 
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import ModalAddAdresse from './ModalAddAdresse.vue'
 import useModalStore from '@/stores/modalStore'
+import { useAuthStore } from '@/stores/authStore'
 
 const { mdAndDown } = useDisplay()
 const modalStore = useModalStore()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const SESSION_KEY = 'adresses-view'
 const savedView = sessionStorage.getItem(SESSION_KEY) as 'grille' | 'carte' | null

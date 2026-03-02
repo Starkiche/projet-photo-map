@@ -1,52 +1,59 @@
 <template>
-  <v-dialog v-model="isOpen" class="auth-modal" max-width="500" persistent>
-    <v-card>
-      <v-card-title class="text-center py-8"> Connexion </v-card-title>
+  <BaseDialog min-width="500" persistent>
+    <template #dialog-title>
+      <BaseTypography :variant="ITypographyVariant.h1" text="Connexion" class="font-weight-bold" />
+    </template>
 
-      <v-card-text class="px-8 py-4">
-        <!-- Affichage des erreurs -->
-        <v-alert v-if="authStore.error" type="error" class="mb-4" closable>
-          {{ authStore.error }}
-        </v-alert>
+    <template #dialog-text>
+      <BaseAlert v-if="authStore.error" type="error" class="mb-4" closable>
+        <template #alert-text>
+          <BaseTypography :variant="ITypographyVariant.h2" :text="authStore.error" class="text-grey800" />
+        </template>
+      </BaseAlert>
 
-        <!-- Formulaire -->
-        <v-form @submit.prevent="handleSubmit">
-          <v-text-field
-            v-model="form.username"
-            label="Nom d'utilisateur"
-            variant="outlined"
-            class="mb-4"
-            required
-            @keydown.enter="handleSubmit"
-          />
+      <v-form @submit.prevent="handleSubmit" class="ma-5">
+        <BaseInputTextFields
+          v-model="form.username"
+          label="Nom d'utilisateur"
+          variant="outlined"
+          class="mb-4"
+          required
+          @keydown.enter="handleSubmit"
+        />
 
-          <v-text-field
-            v-model="form.password"
-            label="Mot de passe"
-            variant="outlined"
-            type="password"
-            required
-            @keydown.enter="handleSubmit"
-          />
-        </v-form>
-      </v-card-text>
+        <BaseInputTextFields
+          v-model="form.password"
+          label="Mot de passe"
+          variant="outlined"
+          type="password"
+          required
+          @keydown.enter="handleSubmit"
+        />
+      </v-form>
+    </template>
 
-      <v-card-actions class="px-8 py-6">
-        <v-spacer />
-        <v-btn variant="outlined" @click="closeModal" :disabled="authStore.isLoading"> Annuler </v-btn>
-        <v-btn variant="flat" color="primary" @click="handleSubmit" :loading="authStore.isLoading">
-          Connexion
-        </v-btn>
-      </v-card-actions>
-    </v-card>
-  </v-dialog>
+    <template #dialog-actions>
+      <BaseBtnPrimary
+        :disabled="authStore.isLoading"
+        class="my-2"
+        variant="outlined"
+        text="Annuler"
+        @click="closeModal()"
+      />
+      <BaseBtnPrimary :disabled="authStore.isLoading" class="ma-2" text="Connexion" @click="handleSubmit()" />
+    </template>
+  </BaseDialog>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
 // Gestion Escape globale pour fermer le modal
 const handleEscape = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && isOpen.value) {
+  if (e.key === 'Escape') {
     closeModal()
   }
 }
@@ -57,25 +64,19 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleEscape)
 })
-import { useAuthStore } from '@/stores/authStore'
 
 const authStore = useAuthStore()
+const { close } = useModalStore()
 
-const isOpen = ref(false)
 const form = ref({
   username: '',
   password: ''
 })
 
-const openModal = () => {
-  isOpen.value = true
-  authStore.clearError()
-}
-
 const closeModal = () => {
-  isOpen.value = false
   form.value = { username: '', password: '' }
   authStore.clearError()
+  close()
 }
 
 const handleSubmit = async () => {
@@ -93,17 +94,6 @@ const handleSubmit = async () => {
 }
 
 defineExpose({
-  openModal,
   closeModal
 })
 </script>
-
-<style scoped lang="scss">
-.auth-modal {
-  ::v-deep .v-dialog__content {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-}
-</style>

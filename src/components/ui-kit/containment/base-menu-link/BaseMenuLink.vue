@@ -13,12 +13,11 @@
 </template>
 
 <script setup lang="ts">
-import type { RIGHTS } from '@/interfaces/Rights'
 import BaseMenuLinkItem from './components/BaseMenuLinkItem.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 
 export type IItemBaseMenuLink =
-  | { title: string; name?: string; id: string; href?: string; onClick?: never; icon?: string; accessRights?: RIGHTS[] }
+  | { title: string; name?: string; id: string; href?: string; onClick?: never; icon?: string }
   | {
       title: string
       name?: string
@@ -26,7 +25,6 @@ export type IItemBaseMenuLink =
       href?: never
       onClick?: () => void
       icon?: string
-      accessRights?: RIGHTS[]
     }
 
 interface IProps {

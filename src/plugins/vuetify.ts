@@ -91,8 +91,7 @@ const locamLightTheme: ThemeDefinition = {
     blue900: '#003257',
 
     white: '#FFFFFF',
-    // mainBg: '#F8FAFC',
-    mainBg: '#fffaf3',
+    mainBg: '#ffffff',
     lightBorder: '#EDEDF0',
     darkBorder: '#CBD5E1'
   }

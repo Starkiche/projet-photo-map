@@ -33,9 +33,9 @@ watch(
   align-items: center;
   gap: 16px;
   padding: 1px 1px;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  border-radius: 24px;
-  background-color: rgba(255, 255, 255, 0.05);
+  // border: 1px solid rgba(0, 0, 0, 0.2);
+  // border-radius: 24px;
+  // background-color: rgba(255, 255, 255, 0.05);
 
   .icon {
     display: flex;

@@ -42,7 +42,7 @@
             @click="goToVoyagePage()"
           />
         </div>
-        <div v-if="!isGlobePage" class="d-flex justify-center w-100 my-2">
+        <div v-if="!isGlobePage && isAuthenticated" class="d-flex justify-center w-100 my-2">
           <BaseBtnPrimary
             text="Modifier les informations de la photo"
             :append-icon="mdiPencil"
@@ -68,6 +68,7 @@ import router from '@/router'
 import { useModalStore } from '@/stores/modalStore'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/authStore'
 
 interface IProps {
   isLoading?: boolean
@@ -78,6 +79,9 @@ const route = useRoute()
 const modalStore = useModalStore()
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)
+
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const isHomePage = route.name === RouteName.HOME
 const isGlobePage = route.name === RouteName.ALL_PICTURES
