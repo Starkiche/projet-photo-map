@@ -2,7 +2,7 @@
   <BaseDialog fullscreen transparent>
     <template #dialog-text>
       <div class="photo-viewer" @click.self="closeOnMobile">
-        <v-btn :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" :disabled="!hasPrevious" />
+        <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
         <div class="photo-content">
           <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]">
             <div
@@ -36,7 +36,14 @@
             <PhotoInfo :photo="currentPhoto" class="photo-info" />
           </div>
         </div>
-        <v-btn :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" :disabled="!hasNext" />
+        <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
+        <div
+          v-if="mobile"
+          class="d-flex align-center justify-center bg-white rounded-circle elevation-2 close-btn"
+          @click="close()"
+        >
+          <v-icon :icon="mdiClose" color="red" size="24" />
+        </div>
       </div>
     </template>
   </BaseDialog>
@@ -46,7 +53,7 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
-import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight, mdiClose } from '@mdi/js'
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -319,5 +326,15 @@ onBeforeUnmount(() => {
 
 .nav-btn.right {
   right: 16px;
+}
+
+.close-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
 }
 </style>

@@ -1,7 +1,8 @@
 <template>
   <v-row class="py-3">
     <v-col v-for="adresse in pagedAdresses" :key="adresse.id" cols="12">
-      <AdresseCard :adresse="adresse" class="ml-5" />
+      <AdresseCardMobile v-if="smAndDown" :adresse="adresse" />
+      <AdresseCard v-else :adresse="adresse" class="ml-5" />
     </v-col>
   </v-row>
   <v-row v-if="totalPages > 1" class="mt-8 mb-4">
@@ -27,6 +28,7 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '../interfaces/IAdresse'
 import AdresseCard from './AdresseCard.vue'
+import AdresseCardMobile from './AdresseCardMobile.vue'
 import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
@@ -37,7 +39,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const { mdAndDown } = useDisplay()
+const { mdAndDown, smAndDown } = useDisplay()
 
 const currentPage = ref(1)
 

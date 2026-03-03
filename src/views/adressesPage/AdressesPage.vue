@@ -11,9 +11,8 @@
     <v-row v-if="!error" class="align-start">
       <v-col class="pr-4">
         <v-row>
-          <v-col class="pa-3 d-flex align-center ga-2">
-            <BaseBtnSecondary :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
-            <AdressesActionBar @update-view="handleViewUpdate($event)" class="flex-grow-1" />
+          <v-col class="pa-3">
+            <AdressesActionBar @update-view="handleViewUpdate($event)" />
           </v-col>
         </v-row>
         <template v-if="isMap">
@@ -54,7 +53,7 @@ import EventBusName from '@/bus/EventBusName'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiCrosshairsGps, mdiMapMarker, mdiTune } from '@mdi/js'
+import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
@@ -72,7 +71,7 @@ import type { IAdresseType } from './interfaces/IAdresseType'
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
-const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
+const { sidebarProps } = storeToRefs(useGlobalStore())
 const loaderStore = useLoaderStore()
 const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
@@ -80,9 +79,6 @@ const router = useRouter()
 
 const { open } = useModalStore()
 
-const openFilters = () => {
-  toggle_sidebar.value = true
-}
 
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])

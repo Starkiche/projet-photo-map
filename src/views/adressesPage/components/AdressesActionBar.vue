@@ -1,5 +1,5 @@
 <template>
-  <AppLayoutActionBar :class="mdAndDown ? ' position-absolute top-0 left-0 rounded-t-0' : ''">
+  <AppLayoutActionBar>
     <template #left-side>
       <BaseBtnTertiary
         :icon="mdiGrid"
@@ -18,6 +18,7 @@
     </template>
 
     <template #right-side>
+      <BaseBtnSecondary :icon="mdiTune" @click="toggle_sidebar = true" />
       <BaseBtnPrimary
         v-if="isAuthenticated"
         :prepend-icon="mdiPlus"
@@ -31,18 +32,19 @@
 
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
-import { mdiGrid, mdiMapLegend, mdiPlus } from '@mdi/js'
+import { mdiGrid, mdiMapLegend, mdiPlus, mdiTune } from '@mdi/js'
 
 import { computed, onMounted, ref } from 'vue'
-import { useDisplay } from 'vuetify'
+import { storeToRefs } from 'pinia'
 import ModalAddAdresse from './ModalAddAdresse.vue'
 import useModalStore from '@/stores/modalStore'
 import { useAuthStore } from '@/stores/authStore'
+import { useGlobalStore } from '@/stores/globalStore'
 
-const { mdAndDown } = useDisplay()
 const modalStore = useModalStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
+const { toggle_sidebar } = storeToRefs(useGlobalStore())
 
 const SESSION_KEY = 'adresses-view'
 const savedView = sessionStorage.getItem(SESSION_KEY) as 'grille' | 'carte' | null

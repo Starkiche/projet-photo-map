@@ -6,12 +6,17 @@
     </div>
     <div class="cesium-instructions">
       <div class="instructions-content">
-        <div class="instructions-title">🎮 Contrôles de la souris</div>
-        <ul class="instructions-list">
-          <li><strong>Clic gauche + Glisser</strong> → Rotation du globe</li>
-          <li><strong>Roulette souris</strong> → Zoom avant/arrière</li>
-          <li><strong>Clic gauche sur un point rouge</strong> → Afficher la photo</li>
-        </ul>
+        <template v-if="mobile">
+          <div class="instructions-title">Appuyer sur un point rouge pour afficher la photo</div>
+        </template>
+        <template v-else>
+          <div class="instructions-title">🎮 Contrôles de la souris</div>
+          <ul class="instructions-list">
+            <li><strong>Clic gauche + Glisser</strong> → Rotation du globe</li>
+            <li><strong>Roulette souris</strong> → Zoom avant/arrière</li>
+            <li><strong>Clic gauche sur un point rouge</strong> → Afficher la photo</li>
+          </ul>
+        </template>
       </div>
     </div>
   </div>
@@ -21,6 +26,7 @@
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiCrosshairsGps } from '@mdi/js'
 import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useModalStore } from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { loadPhotosFromAllFolders } from '@/services/photosService'
@@ -33,6 +39,7 @@ interface CesiumInstance {
   Cesium?: any
 }
 
+const { mobile } = useDisplay()
 const cesium = ref<CesiumInstance>({})
 const photos = ref<IPhoto[]>([])
 const globeContainerId = `cesium-globe-${Math.random().toString(36).substring(2, 11)}`
@@ -380,7 +387,7 @@ onBeforeUnmount(() => {
 @media (max-width: 1023px) {
   .photo-globe-container {
     width: 100%;
-    height: 100%;
+    height: calc(100dvh - 56px);
     border-radius: 0;
   }
 }
@@ -416,6 +423,14 @@ onBeforeUnmount(() => {
   padding: 16px;
   max-width: 300px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+@media (max-width: 1023px) {
+  .cesium-instructions {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
 }
 
 .instructions-content {
