@@ -12,9 +12,16 @@ import PhotoGlobeCesium from './components/PhotoGlobeCesium.vue'
 .all-pictures-container {
   width: 100%;
   height: 100%;
+  min-height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+@media (max-width: 1023px) {
+  .all-pictures-container {
+    align-items: stretch;
+  }
 }
 </style>

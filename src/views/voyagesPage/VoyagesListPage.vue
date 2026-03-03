@@ -1,17 +1,20 @@
 <template>
   <v-container fluid class="pa-0 mb-5">
     <v-row>
-      <v-col cols="2">
-        <VoyagesListSideFilter @update-filters="updateFilters()" />
-      </v-col>
       <v-col>
         <v-row>
           <v-col class="pa-3">
             <VoyagesActionBar :all-voyages="allVoyages" />
           </v-col>
         </v-row>
-        <v-col v-if="isAuthenticated" class="d-flex align-center justify-center">
-          <BaseBtnPrimary @click="openAddVoyageModal" text="Ajouter un voyage" :append-icon="mdiPlus" />
+        <v-col class="d-flex align-center justify-center ga-3">
+          <BaseBtnSecondary :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
+          <BaseBtnPrimary
+            v-if="isAuthenticated"
+            @click="openAddVoyageModal"
+            text="Ajouter un voyage"
+            :append-icon="mdiPlus"
+          />
         </v-col>
         <template v-if="displayedVoyages.length">
           <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
@@ -22,7 +25,7 @@
               </v-col>
             </v-row>
             <v-row>
-              <v-col v-for="voyage in groupedByYear" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4">
+              <v-col v-for="voyage in groupedByYear" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4" class="px-4">
                 <VoyageCard :card-infos="voyage" @image-settled="onImageSettled" />
               </v-col>
             </v-row>
@@ -54,27 +57,31 @@ import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
+import { useGlobalStore } from '@/stores/globalStore'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import ModalAddVoyage from './components/ModalAddVoyage.vue'
 import VoyageCard from './components/VoyageCard.vue'
 import VoyagesActionBar from './components/VoyagesListActionBar.vue'
-import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
-import { mdiPlus } from '@mdi/js'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
+const { toggle_sidebar } = storeToRefs(useGlobalStore())
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
+
+const openFilters = () => {
+  toggle_sidebar.value = true
+}
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
@@ -190,6 +197,8 @@ const updateFilters = async () => {
     return parseDate(b.startDate) - parseDate(a.startDate)
   })
 }
+
+watch(voyageListFilter, () => updateFilters(), { deep: true })
 
 onMounted(async () => {
   loaderStore.show()

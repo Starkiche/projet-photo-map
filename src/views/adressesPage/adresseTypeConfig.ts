@@ -1,0 +1,42 @@
+import {
+  mdiBankOutline,
+  mdiBed,
+  mdiCamera,
+  mdiCoffee,
+  mdiDanceBallroom,
+  mdiFoodCroissant,
+  mdiGlassMugVariant,
+  mdiHamburger,
+  mdiShopping,
+  mdiSilverwareForkKnife,
+  mdiStar
+} from '@mdi/js'
+import { ADRESSE_TYPE, type IAdresseType } from './interfaces/IAdresseType'
+
+export interface IAdresseTypeConfig {
+  icon: string
+  vuetifyColor: string
+  hexColor: string
+}
+
+export const ADRESSE_TYPE_CONFIG: Record<ADRESSE_TYPE, IAdresseTypeConfig> = {
+  [ADRESSE_TYPE.RESTAURANT]: { icon: mdiSilverwareForkKnife, vuetifyColor: 'red',    hexColor: '#E53935' },
+  [ADRESSE_TYPE.FAST_FOOD]:  { icon: mdiHamburger,           vuetifyColor: 'amber',  hexColor: '#FFA000' },
+  [ADRESSE_TYPE.BAR]:        { icon: mdiGlassMugVariant,     vuetifyColor: 'blue',   hexColor: '#1E88E5' },
+  [ADRESSE_TYPE.CAFE]:       { icon: mdiCoffee,              vuetifyColor: 'brown',  hexColor: '#6D4C41' },
+  [ADRESSE_TYPE.MUSEE]:      { icon: mdiBankOutline,         vuetifyColor: 'purple', hexColor: '#8E24AA' },
+  [ADRESSE_TYPE.BAR_DANSANT]:{ icon: mdiDanceBallroom,       vuetifyColor: 'pink',   hexColor: '#E91E63' },
+  [ADRESSE_TYPE.A_VISITER]:  { icon: mdiCamera,              vuetifyColor: 'orange', hexColor: '#FB8C00' },
+  [ADRESSE_TYPE.PATISSERIE]: { icon: mdiFoodCroissant,       vuetifyColor: 'pink',   hexColor: '#F06292' },
+  [ADRESSE_TYPE.MAGASIN]:    { icon: mdiShopping,            vuetifyColor: 'teal',   hexColor: '#00897B' },
+  [ADRESSE_TYPE.HOTEL]:      { icon: mdiBed,                 vuetifyColor: 'indigo', hexColor: '#3949AB' },
+}
+
+const DEFAULT_CONFIG: IAdresseTypeConfig = { icon: mdiStar, vuetifyColor: 'grey', hexColor: '#757575' }
+
+export const getAdresseTypeConfig = (type?: IAdresseType): IAdresseTypeConfig => {
+  if (!type) {
+    return DEFAULT_CONFIG
+  }
+  return ADRESSE_TYPE_CONFIG[type] ?? DEFAULT_CONFIG
+}

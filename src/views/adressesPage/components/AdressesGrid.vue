@@ -1,7 +1,7 @@
 <template>
   <v-row class="py-3">
     <v-col v-for="adresse in pagedAdresses" :key="adresse.id" cols="12">
-      <AdresseCard :adresse="adresse" />
+      <AdresseCard :adresse="adresse" class="ml-5" />
     </v-col>
   </v-row>
   <v-row v-if="totalPages > 1" class="mt-8 mb-4">
@@ -48,7 +48,10 @@ const pagedAdresses = computed(() => {
   return props.adresses.slice(start, start + ITEMS_PER_PAGE)
 })
 
-watch(() => props.adresses, () => {
-  currentPage.value = 1
-})
+watch(
+  () => props.adresses,
+  () => {
+    currentPage.value = 1
+  }
+)
 </script>

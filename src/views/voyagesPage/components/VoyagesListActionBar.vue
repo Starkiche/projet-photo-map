@@ -1,5 +1,5 @@
 <template>
-  <AppLayoutActionBar :class="mdAndDown ? ' position-absolute top-0 left-0 rounded-t-0' : ''">
+  <AppLayoutActionBar>
     <template #left-side>
       <v-row class="g-1">
         <v-col cols="6" sm="6">
@@ -70,11 +70,11 @@
 
     <template #right-side>
       <BaseDivider vertical />
-      <v-col>
+      <v-col v-if="!mobile">
         <CountriesChart :all-voyages="allVoyages" />
       </v-col>
-      <BaseDivider vertical v-if="isAuthenticated" />
-      <v-col v-if="isAuthenticated">
+      <BaseDivider vertical v-if="isAuthenticated && !mobile" />
+      <v-col v-if="isAuthenticated && !mobile">
         <ParticipantsChart :all-voyages="allVoyages" />
       </v-col>
       <BaseDivider vertical />
@@ -130,7 +130,7 @@ const chartCountriesPieRef = ref<HTMLCanvasElement>()
 
 const charts = new Map<string, ChartJS>()
 
-const { mdAndDown } = useDisplay()
+const { mdAndDown, mobile } = useDisplay()
 const showCharts = ref(false)
 const isAddVoyageModalOpen = ref(false)
 

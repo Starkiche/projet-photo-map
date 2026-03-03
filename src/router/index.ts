@@ -4,6 +4,7 @@ import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
+import { useLoaderStore } from '@/stores/loaderStore'
 import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
@@ -62,6 +63,9 @@ router.beforeEach(async (to, from) => {
   const { close } = useModalStore()
   const nav = useNavigationStore()
   const filterVoyagesStore = useFilterVoyagesStore()
+  const loaderStore = useLoaderStore()
+
+  loaderStore.show()
 
   resetPagination()
 

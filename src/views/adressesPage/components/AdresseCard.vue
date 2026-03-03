@@ -3,16 +3,16 @@
     <template #header-left>
       <div class="w-100 d-flex align-self-start gc-2">
         <v-row no-gutters>
-          <v-col cols="12" sm="6" md="6" class="d-flex align-center">
-            <BaseTypography :text="adresse.title" :variant="ITypographyVariant.h3" class="mr-2 font-weight-semiBold" />
+          <v-col cols="12" sm="6" md="6" class="d-flex flex-column">
+            <BaseTypography :text="adresse.title" :variant="ITypographyVariant.h3" class="font-weight-semiBold" />
 
-            <div v-if="adresse.typeOfAdress.length > 0" class="mb-2">
+            <div v-if="adresse.typeOfAdress.length > 0" class="d-flex flex-wrap mt-1">
               <v-chip
                 v-for="typeofAdress in adresse.typeOfAdress"
                 :key="typeofAdress"
                 size="small"
                 class="text-uppercase font-weight-bold ma-1"
-                :color="getChipColor(typeofAdress)"
+                :color="getAdresseTypeConfig(typeofAdress).vuetifyColor"
               >
                 {{ typeofAdress }}
               </v-chip>
@@ -62,14 +62,9 @@
 
     <template #header-right>
       <div class="d-none d-sm-flex align-self-start justify-end gc-2 h-100">
-        <div v-if="isAuthenticated" class="d-flex flex-column">
-          <BaseBtnPrimary
-            text="Supprimer l'adresse"
-            class="mb-1"
-            :append-icon="mdiDelete"
-            @click="deleteAdresse(props.adresse)"
-          />
-          <BaseBtnPrimary text="Modifier l'adresse" :append-icon="mdiPencil" @click="editAdresse(props.adresse)" />
+        <div v-if="isAuthenticated" class="d-flex flex-column ga-1">
+          <BaseBtnPrimary :icon="mdiDelete" size="small" @click="deleteAdresse(props.adresse)" />
+          <BaseBtnPrimary :icon="mdiPencil" size="small" @click="editAdresse(props.adresse)" />
         </div>
         <div class="d-flex align-center">
           <BaseBtnPrimary
@@ -100,11 +95,9 @@
               aspect-ratio="1/1"
               cover
               class="rounded-lg align-self-center"
-              width="200px"
-              height="200px"
+              width="100%"
               max-height="200px"
               max-width="200px"
-              style="flex-shrink: 0"
             />
           </div>
         </v-col>
@@ -174,12 +167,37 @@
               class="rounded-lg cursor-pointer mr-1"
               max-width="80px"
               height="80px"
-              @click="openImageModal(index)"
+              @click="selectedImageSrc = pic"
             />
           </div>
+
+          <v-dialog
+            :model-value="!!selectedImageSrc"
+            fullscreen
+            scrim="rgba(0,0,0,0.85)"
+            @update:model-value="selectedImageSrc = null"
+          >
+            <div class="d-flex align-center justify-center w-screen h-screen">
+              <div
+                class="d-flex flex-column pa-3 rounded-lg position-relative"
+                style="flex: 1; max-width: 40vw; max-height: 90vh"
+              >
+                <div class="d-flex align-center justify-center overflow-hidden rounded-md" style="flex: 1">
+                  <img :src="selectedImageSrc ?? ''" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
+                </div>
+                <v-btn
+                  :icon="mdiClose"
+                  color="red"
+                  size="small"
+                  style="position: absolute; top: 8px; right: 8px; z-index: 10"
+                  @click="selectedImageSrc = null"
+                />
+              </div>
+            </div>
+          </v-dialog>
         </v-col>
 
-        <v-col v-if="adresse.latitude && adresse.longitude" class="d-flex justify-end align-center gc-2">
+        <v-col v-if="adresse.latitude && adresse.longitude && !lgAndDown" class="d-flex justify-end align-center gc-2">
           <BaseDivider vertical class="mx-4" style="align-self: stretch" />
           <div class="d-flex flex-column gap-3 right-side">
             <div
@@ -198,16 +216,16 @@
 <script setup lang="ts">
 import BaseCard from '@/components/app/brand/BaseCard.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
-import ModalViewImageAdresse from './ModalViewImageAdresse.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiDelete, mdiPencil } from '@mdi/js'
+import { mdiClose, mdiDelete, mdiPencil } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 import type { IAdresse } from '../interfaces/IAdresse'
-import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
+import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
 import ModalEditAdresse from './ModalEditAdresse.vue'
 
@@ -219,8 +237,10 @@ const props = defineProps<Props>()
 const { open } = useModalStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
+const { lgAndDown } = useDisplay()
 
 const mapInstance = ref<L.Map | null>(null)
+const selectedImageSrc = ref<string | null>(null)
 
 const editAdresse = (adresse: IAdresse) => {
   open({ component: ModalEditAdresse, componentProps: { adresse } })
@@ -228,13 +248,6 @@ const editAdresse = (adresse: IAdresse) => {
 
 const deleteAdresse = (adresse: IAdresse) => {
   open({ component: ModalDeleteAdresse, componentProps: { adresse } })
-}
-
-const openImageModal = (index: number) => {
-  const src = props.adresse.additionalPicsSrc?.[index]
-  if (src) {
-    open({ component: ModalViewImageAdresse, componentProps: { src } })
-  }
 }
 
 const mainPicSrcOrDefault = computed(() => {
@@ -273,28 +286,6 @@ const parseAddress = (locationName: string): { street?: string; city?: string; c
   return result
 }
 
-const getChipColor = (type?: IAdresseType): string => {
-  switch (type) {
-    case ADRESSE_TYPE.BAR:
-      return 'blue'
-    case ADRESSE_TYPE.CAFE:
-      return 'brown'
-    case ADRESSE_TYPE.MUSEE:
-      return 'purple'
-    case ADRESSE_TYPE.RESTAURANT:
-      return 'red'
-    case ADRESSE_TYPE.BAR_DANSANT:
-      return 'blue800'
-    case ADRESSE_TYPE.A_VISITER:
-      return 'orange'
-    case ADRESSE_TYPE.FAST_FOOD:
-      return 'yellow700'
-    case ADRESSE_TYPE.PATISSERIE:
-      return 'brown300'
-    default:
-      return 'grey'
-  }
-}
 
 const initializeMap = () => {
   const mapId = `map-${props.adresse.id}`

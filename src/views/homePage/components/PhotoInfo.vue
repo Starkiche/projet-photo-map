@@ -8,32 +8,34 @@
       </template>
 
       <template #expansion-panel-text>
-        <LocamInfoContainer divider label="Nom:" :value="photo?.title" />
-        <LocamInfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
-        <LocamInfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
-        <LocamInfoContainer
-          v-if="photo?.cameraModel"
-          divider
-          label="Modèle d'appareil photo:"
-          :value="photo?.cameraModel"
-        />
-        <LocamInfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
-        <LocamInfoContainer
-          v-if="photo?.longueurPX"
-          divider
-          label="Longueur en pixel:"
-          :value="String(photo?.longueurPX)"
-        />
-        <LocamInfoContainer
-          v-if="photo?.largeurPX"
-          divider
-          label="Largeur en pixel:"
-          :value="String(photo?.largeurPX)"
-        />
-        <LocamInfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
-        <LocamInfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
-        <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
-          <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
+        <div v-if="!mobile">
+          <LocamInfoContainer divider label="Nom:" :value="photo?.title" />
+          <LocamInfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
+          <LocamInfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
+          <LocamInfoContainer
+            v-if="photo?.cameraModel"
+            divider
+            label="Modèle d'appareil photo:"
+            :value="photo?.cameraModel"
+          />
+          <LocamInfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
+          <LocamInfoContainer
+            v-if="photo?.longueurPX"
+            divider
+            label="Longueur en pixel:"
+            :value="String(photo?.longueurPX)"
+          />
+          <LocamInfoContainer
+            v-if="photo?.largeurPX"
+            divider
+            label="Largeur en pixel:"
+            :value="String(photo?.largeurPX)"
+          />
+          <LocamInfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
+          <LocamInfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
+          <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
+            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
+          </div>
         </div>
         <div v-if="isGlobePage || isHomePage" class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
@@ -69,12 +71,15 @@ import { useModalStore } from '@/stores/modalStore'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
+import { useDisplay } from 'vuetify'
 
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
   isGlobe?: boolean
 }
+
+const { mobile } = useDisplay()
 const route = useRoute()
 const modalStore = useModalStore()
 const props = defineProps<IProps>()

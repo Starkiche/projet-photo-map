@@ -9,17 +9,15 @@
     </v-alert>
 
     <v-row v-if="!error" class="align-start">
-      <v-col cols="2" class="adresses-filters-container">
-        <AdressesSideFilter :all-adresses="allAdresses" />
-      </v-col>
       <v-col class="pr-4">
         <v-row>
-          <v-col class="pa-3">
-            <AdressesActionBar @update-view="handleViewUpdate($event)" />
+          <v-col class="pa-3 d-flex align-center ga-2">
+            <BaseBtnSecondary :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
+            <AdressesActionBar @update-view="handleViewUpdate($event)" class="flex-grow-1" />
           </v-col>
         </v-row>
         <template v-if="isMap">
-          <div class="adresses-map-container">
+          <div class="adresses-map-container ml-3">
             <div :key="`map-${isMap}`" id="map" class="adresses-map"></div>
             <v-btn
               v-if="mapInstance"
@@ -46,7 +44,6 @@
         </template>
       </v-col>
     </v-row>
-
   </v-container>
 </template>
 
@@ -55,21 +52,9 @@ import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
-import {
-  mdiBankOutline,
-  mdiBed,
-  mdiCamera,
-  mdiCoffee,
-  mdiCrosshairsGps,
-  mdiDanceBallroom,
-  mdiFoodCroissant,
-  mdiGlassMugVariant,
-  mdiHamburger,
-  mdiMapMarker,
-  mdiShopping,
-  mdiSilverwareForkKnife,
-  mdiStar
-} from '@mdi/js'
+import { useGlobalStore } from '@/stores/globalStore'
+import { useLoaderStore } from '@/stores/loaderStore'
+import { mdiCrosshairsGps, mdiMapMarker, mdiTune } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
@@ -79,19 +64,25 @@ import useModalStore from '@/stores/modalStore'
 import AdressesActionBar from './components/AdressesActionBar.vue'
 import ModalViewAdresseCard from './components/ModalViewAdresseCard.vue'
 import AdressesGrid from './components/AdressesGrid.vue'
-import AdressesSideFilter from './components/AdressesSideFilter.vue'
 import type { IAdresse } from './interfaces/IAdresse'
-import { ADRESSE_TYPE, type IAdresseType } from './interfaces/IAdresseType'
 import type { IPointsForts } from './interfaces/IPointsForts'
+import { getAdresseTypeConfig } from './adresseTypeConfig'
+import type { IAdresseType } from './interfaces/IAdresseType'
 
 // const { mdAndDown } = useDisplay()
 // const { lgAndDown } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
+const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
+const loaderStore = useLoaderStore()
 const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
 const router = useRouter()
 
 const { open } = useModalStore()
+
+const openFilters = () => {
+  toggle_sidebar.value = true
+}
 
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
@@ -188,6 +179,7 @@ const locateUser = () => {
 const reloadList = async () => {
   const adressesData = await getAdressesList()
   allAdresses.value = adressesData
+  sidebarProps.value = { allAdresses: allAdresses.value }
   updateFilters()
 }
 
@@ -223,34 +215,6 @@ const updateFilters = () => {
   })
 }
 
-
-const mapAdressTypeIcon = (adresseType?: IAdresseType) => {
-  switch (adresseType) {
-    case ADRESSE_TYPE.BAR:
-      return mdiGlassMugVariant
-    case ADRESSE_TYPE.CAFE:
-      return mdiCoffee
-    case ADRESSE_TYPE.MUSEE:
-      return mdiBankOutline
-    case ADRESSE_TYPE.RESTAURANT:
-      return mdiSilverwareForkKnife
-    case ADRESSE_TYPE.BAR_DANSANT:
-      return mdiDanceBallroom
-    case ADRESSE_TYPE.A_VISITER:
-      return mdiCamera
-    case ADRESSE_TYPE.PATISSERIE:
-      return mdiFoodCroissant
-    case ADRESSE_TYPE.FAST_FOOD:
-      return mdiHamburger
-    case ADRESSE_TYPE.MAGASIN:
-      return mdiShopping
-    case ADRESSE_TYPE.HOTEL:
-      return mdiBed
-    default:
-      return mdiStar
-  }
-}
-
 const addMarkersToMap = () => {
   if (!mapInstance.value) {
     return
@@ -258,16 +222,15 @@ const addMarkersToMap = () => {
 
   displayedAdresses.value.forEach((adresse: IAdresse) => {
     if (adresse.latitude && adresse.longitude && mapInstance.value) {
-      // Récupérer l'icône mdi
-      const iconPath = mapAdressTypeIcon(adresse?.typeOfAdress[0])
+      const typeConfig = getAdresseTypeConfig(adresse?.typeOfAdress[0])
 
       // Créer une icône personnalisée avec SVG de mdi
       const customIcon = L.divIcon({
         html: `
           <div style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;">
             <svg class="leaflet-marker-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-              style="width: 32px; height: 32px; fill: #304FFE; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));">
-              <path d="${iconPath}"></path>
+              style="width: 32px; height: 32px; fill: ${typeConfig.hexColor}; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));">
+              <path d="${typeConfig.icon}"></path>
             </svg>
           </div>
         `,
@@ -379,6 +342,8 @@ onMounted(async () => {
     const errorMsg = err instanceof Error ? err.message : "Une erreur inconnue s'est produite"
     error.value = `Impossible de charger les adresses: ${errorMsg}`
     console.error('Erreur lors du chargement des adresses:', err)
+  } finally {
+    loaderStore.hide()
   }
 })
 

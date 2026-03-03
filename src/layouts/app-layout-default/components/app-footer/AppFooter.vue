@@ -19,33 +19,15 @@
       <v-col>
         <img :src="logoImage" class="justify-center" id="nav_home_logo" height="100px" alt="photo-map-logo" />
       </v-col>
-      <v-col class="d-flex flex-column">
-        <BaseBtnLink
-          variant="text"
-          :prepend-icon="mdiFileChartCheckOutline"
-          color="dark800"
-          text="Conditions générales d'utilisation"
-        />
-        <BaseBtnLink
-          variant="text"
-          :prepend-icon="mdiCookieOutline"
-          color="dark800"
-          @click="authStore.reset()"
-          text="Gestion des cookies"
-        />
-      </v-col>
+      <v-col class="d-flex flex-column" />
     </v-row>
   </v-footer>
 </template>
 
 <script lang="ts" setup>
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useAuthStore } from '@/stores/authStore'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { mdiCookieOutline, mdiFileChartCheckOutline } from '@mdi/js'
 import logoImage from '@/assets/images/logophotomapcolored.png'
-
-const authStore = useAuthStore()
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 </script>
 
 <style scoped>

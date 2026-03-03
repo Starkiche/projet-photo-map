@@ -78,7 +78,7 @@ import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ModalOpenPhoto from '../homePage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
@@ -207,6 +207,10 @@ onMounted(async () => {
   await loadVoyageData(folder.value)
 })
 
+onActivated(() => {
+  loaderStore.hide()
+})
+
 onUnmounted(() => {
   if (loaderTimeout) {
     clearTimeout(loaderTimeout)
@@ -242,6 +246,12 @@ watch(folder, async (newFolder) => {
   bottom: 30px !important;
   right: 30px !important;
   z-index: 1000 !important;
+}
+
+@media (max-width: 1023px) {
+  .scroll-to-top {
+    bottom: 86px !important;
+  }
 }
 
 @media (max-width: 1200px) {

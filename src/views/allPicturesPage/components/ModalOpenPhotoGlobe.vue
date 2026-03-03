@@ -1,22 +1,27 @@
 <template>
   <BaseDialog fullscreen transparent>
     <template #dialog-text>
-      <div class="photo-viewer-globe">
-        <div class="photo-content">
-          <div class="photo-frame">
-            <div class="photo-wrapper">
-              <img
-                v-if="photo?.type === 'image'"
-                :src="photo?.full"
-                :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
-              />
-              <video v-else-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
-            </div>
-          </div>
-          <div class="d-flex flex-column">
-            <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
-          </div>
+      <!-- Mobile : photo uniquement -->
+      <div v-if="mobile" class="photo-viewer-mobile">
+        <img
+          v-if="photo?.type === 'image'"
+          :src="photo?.full"
+          :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
+        />
+        <video v-else-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
+      </div>
+
+      <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
+      <div v-else class="photo-viewer-desktop">
+        <div class="photo-frame">
+          <img
+            v-if="photo?.type === 'image'"
+            :src="photo?.full"
+            :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
+          />
+          <video v-else-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
         </div>
+        <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
       </div>
     </template>
   </BaseDialog>
@@ -26,7 +31,7 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
-import { onBeforeUnmount, onMounted } from 'vue'
+import { useDisplay } from 'vuetify'
 import PhotoInfo from '@/views/homePage/components/PhotoInfo.vue'
 
 interface IProps {
@@ -35,66 +40,52 @@ interface IProps {
 
 defineProps<IProps>()
 
-/* 🎹 navigation clavier */
-const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape') {
-    // optionnel : fermer le dialog via emit
-  }
-}
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+const { mobile } = useDisplay()
 </script>
 
 <style scoped>
-.photo-viewer-globe {
+/* Mobile */
+.photo-viewer-mobile {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0px;
   width: 100vw;
   height: 100vh;
 }
 
-.photo-content {
+/* Desktop */
+.photo-viewer-desktop {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  justify-content: center;
   gap: 24px;
+  width: 100vw;
+  height: 100vh;
+  padding: 16px;
+  box-sizing: border-box;
 }
 
 .photo-frame {
   display: flex;
-  flex-direction: column;
-  padding: 12px;
-  background: #111;
-  border-radius: 6px;
-  position: relative;
-  flex: 1;
-}
-
-.photo-wrapper {
-  display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  border-radius: 4px;
-  flex: 1;
 }
 
 .photo-img {
   max-width: 70vw;
-  max-height: 80vh;
+  max-height: 85vh;
   object-fit: contain;
   display: block;
+  border-radius: 4px;
 }
 
 .photo-img-vertical {
-  max-width: 50vw !important;
-  max-height: 90vh !important;
+  max-width: 50vw;
+  max-height: 90vh;
 }
 
 .photo-info {
-  width: 500px;
-  overflow: visible;
+  width: 300px;
+  flex-shrink: 0;
 }
 </style>

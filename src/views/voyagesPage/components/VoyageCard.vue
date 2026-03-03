@@ -14,6 +14,7 @@
 
     <div class="d-flex flex-column h-100">
       <v-img
+        v-if="!props.hidePicture"
         height="200"
         :src="imageSrc"
         cover
@@ -133,6 +134,7 @@ import { useAuthStore } from '@/stores/authStore'
 
 interface IProps {
   cardInfos?: IVoyage
+  hidePicture?: boolean
 }
 
 const emit = defineEmits<{ 'image-settled': [] }>()

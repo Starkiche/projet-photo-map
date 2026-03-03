@@ -197,19 +197,9 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import {
   mdiArrowDownThin,
-  mdiBankOutline,
-  mdiBed,
-  mdiCamera,
   mdiClose,
-  mdiCoffee,
-  mdiDanceBallroom,
   mdiFileDocumentOutline,
-  mdiFoodCroissant,
-  mdiGlassMugVariant,
-  mdiHamburger,
   mdiMapMarkerRadius,
-  mdiShopping,
-  mdiSilverwareForkKnife,
   mdiStar,
   mdiTag
 } from '@mdi/js'
@@ -217,7 +207,8 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'
 import type { IAdressesFilter } from '../interfaces/IAdressesFilter'
-import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
+import { ADRESSE_TYPE } from '../interfaces/IAdresseType'
+import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import { POINT_FORT } from '../interfaces/IPointsForts'
 
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
@@ -237,44 +228,19 @@ const defaultAdressesFilter: IAdressesFilter = {
 const tempAdressesFilter = ref<IAdressesFilter>({ ...defaultAdressesFilter })
 
 interface IProps {
-  allAdresses: IAdresse[]
+  allAdresses?: IAdresse[]
 }
 
-const props = defineProps<IProps>()
-
-const mapAdressTypeIcon = (adresseType?: IAdresseType) => {
-  switch (adresseType) {
-    case ADRESSE_TYPE.BAR:
-      return mdiGlassMugVariant
-    case ADRESSE_TYPE.CAFE:
-      return mdiCoffee
-    case ADRESSE_TYPE.MUSEE:
-      return mdiBankOutline
-    case ADRESSE_TYPE.RESTAURANT:
-      return mdiSilverwareForkKnife
-    case ADRESSE_TYPE.BAR_DANSANT:
-      return mdiDanceBallroom
-    case ADRESSE_TYPE.A_VISITER:
-      return mdiCamera
-    case ADRESSE_TYPE.PATISSERIE:
-      return mdiFoodCroissant
-    case ADRESSE_TYPE.FAST_FOOD:
-      return mdiHamburger
-    case ADRESSE_TYPE.MAGASIN:
-      return mdiShopping
-    case ADRESSE_TYPE.HOTEL:
-      return mdiBed
-    default:
-      return mdiStar
-  }
-}
+const props = withDefaults(defineProps<IProps>(), {
+  allAdresses: () => []
+})
 
 const buildTypeOptions = () => {
   return Object.values(ADRESSE_TYPE)
     .map((type) => ({
       label: type,
       value: type,
-      icon: mapAdressTypeIcon(type)
+      icon: getAdresseTypeConfig(type).icon
     }))
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }

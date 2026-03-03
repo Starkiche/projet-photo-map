@@ -3,8 +3,6 @@
     <div :id="globeContainerId" class="cesium-container"></div>
     <div class="cesium-controls">
       <v-btn :icon="mdiCrosshairsGps" size="small" variant="text" @click="resetView" title="Réinitialiser la vue" />
-      <v-btn :icon="mdiPlus" size="small" variant="text" @click="zoomIn" title="Zoomer" />
-      <v-btn :icon="mdiMinus" size="small" variant="text" @click="zoomOut" title="Dézoomer" />
     </div>
     <div class="cesium-instructions">
       <div class="instructions-content">
@@ -21,7 +19,7 @@
 
 <script setup lang="ts">
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiCrosshairsGps, mdiPlus, mdiMinus } from '@mdi/js'
+import { mdiCrosshairsGps } from '@mdi/js'
 import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useModalStore } from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -99,32 +97,36 @@ const enforceZoomLimits = () => {
   }
 }
 
-const zoomIn = () => {
-  if (cesium.value.viewer) {
-    const camera = cesium.value.viewer.camera
-    const distance = cesium.value.Cesium.Cartesian3.distance(
-      camera.position,
-      cesium.value.viewer.scene.globe.cartographicLimitRectangle?.center || cesium.value.Cesium.Cartesian3.ZERO
-    )
-    camera.zoomIn(distance * 0.2)
-    setTimeout(() => {
-      enforceZoomLimits()
-    }, 100)
+// Pinch-to-zoom
+let pinchStartDistance = 0
+
+const getPinchDistance = (touches: TouchList): number => {
+  const dx = touches[0].clientX - touches[1].clientX
+  const dy = touches[0].clientY - touches[1].clientY
+  return Math.sqrt(dx * dx + dy * dy)
+}
+
+const onPinchStart = (e: TouchEvent) => {
+  if (e.touches.length === 2) {
+    pinchStartDistance = getPinchDistance(e.touches)
   }
 }
 
-const zoomOut = () => {
-  if (cesium.value.viewer) {
-    const camera = cesium.value.viewer.camera
-    const distance = cesium.value.Cesium.Cartesian3.distance(
-      camera.position,
-      cesium.value.viewer.scene.globe.cartographicLimitRectangle?.center || cesium.value.Cesium.Cartesian3.ZERO
-    )
-    camera.zoomOut(distance * 0.2)
-    setTimeout(() => {
-      enforceZoomLimits()
-    }, 100)
+const onPinchMove = (e: TouchEvent) => {
+  if (e.touches.length !== 2 || !cesium.value.viewer) { return }
+  e.preventDefault()
+  const currentDistance = getPinchDistance(e.touches)
+  const ratio = currentDistance / pinchStartDistance
+  pinchStartDistance = currentDistance
+  const height = getZoomHeight()
+  const delta = height * (1 - ratio) * 0.8
+  const camera = cesium.value.viewer.camera
+  if (delta > 0) {
+    camera.zoomOut(delta)
+  } else {
+    camera.zoomIn(-delta)
   }
+  setTimeout(() => enforceZoomLimits(), 50)
 }
 
 const generateUniqueId = (): number => {
@@ -194,6 +196,10 @@ const initializeCesium = async () => {
 
   cesium.value.viewer = viewer
   cesium.value.Cesium = Cesium
+
+  // Pinch-to-zoom sur mobile
+  viewer.scene.canvas.addEventListener('touchstart', onPinchStart, { passive: true })
+  viewer.scene.canvas.addEventListener('touchmove', onPinchMove, { passive: false })
 
   // Logger automatiquement chaque changement de zoom et enforcer les limites
   viewer.camera.changed.addEventListener(() => {
@@ -351,6 +357,9 @@ onBeforeUnmount(() => {
     loaderTimeout = null
   }
   if (cesium.value.viewer) {
+    const canvas = cesium.value.viewer.scene.canvas
+    canvas.removeEventListener('touchstart', onPinchStart)
+    canvas.removeEventListener('touchmove', onPinchMove)
     cesium.value.viewer.destroy()
     cesium.value.viewer = null
   }
@@ -366,6 +375,14 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   overflow: hidden;
   background-color: #000;
+}
+
+@media (max-width: 1023px) {
+  .photo-globe-container {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
 }
 
 .cesium-container {

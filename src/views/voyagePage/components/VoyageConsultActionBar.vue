@@ -1,5 +1,24 @@
 <template>
-  <AppLayoutActionBar :class="mdAndDown ? ' position-absolute top-0 left-0 rounded-t-0' : ''">
+  <!-- Layout mobile -->
+  <div v-if="mobile" class="d-flex flex-column pa-3 ga-3">
+    <VoyageCard :card-infos="voyageInfo" hide-picture />
+    <div v-if="voyageInfo?.resume">
+      <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
+      <BaseTypography
+        class="font-weight-semiBold text-black800 mt-1"
+        :text="voyageInfo?.resume"
+        :variant="ITypographyVariant.body2"
+      />
+    </div>
+    <BaseBtnPrimary
+      v-if="isAuthenticated"
+      text="Modifier les informations du voyage"
+      @click="editVoyage()"
+    />
+  </div>
+
+  <!-- Layout desktop -->
+  <AppLayoutActionBar v-else>
     <template #left-side>
       <div class="d-flex flex-column">
         <VoyageCard :card-infos="voyageInfo" />
@@ -12,7 +31,7 @@
       </div>
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
-      <div class="d-flex j flex-column mt-5">
+      <div class="d-flex flex-column mt-5" style="flex: 1; min-width: 0">
         <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
         <BaseTypography
           class="font-weight-semiBold text-black800 mt-2"
@@ -25,10 +44,10 @@
     <template #right-side>
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
-      <div v-if="props.photos" class="d-flex flex-column align-center justify-center">
+      <div v-if="props.photos && !lgAndDown" class="d-flex flex-column align-center justify-center">
         <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :is-evenement="voyageInfo?.type === 'evenement'" />
       </div>
-      <BaseDivider v-if="props.photos" vertical class="mx-4" style="align-self: stretch" />
+      <BaseDivider v-if="props.photos && !lgAndDown" vertical class="mx-4" style="align-self: stretch" />
       <div class="d-flex flex-column">
         <BaseTypography
           class="font-weight-semiBold justify-center text-black800 mt-5"
@@ -66,7 +85,7 @@ import { computed, toRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import ModalEditVoyage from './ModalEditVoyage.vue'
 
-const { mdAndDown } = useDisplay()
+const { mdAndDown, lgAndDown, mobile } = useDisplay()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const modalStore = useModalStore()

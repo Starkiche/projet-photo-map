@@ -81,17 +81,11 @@ function extractExifData(buffer: Buffer): {
     model = tags.Model || 'Unknown'
 
     // Coordonnées GPS
-    if (tags.GPSLatitude && tags.GPSLongitude) {
+    // exif-parser applique déjà le signe via GPSLatitudeRef/GPSLongitudeRef (N/S, E/W)
+    // GPSLatitude et GPSLongitude sont donc déjà signés (négatif pour S/W)
+    if (tags.GPSLatitude !== undefined && tags.GPSLongitude !== undefined) {
       latitude = tags.GPSLatitude
       longitude = tags.GPSLongitude
-
-      // Appliquer la référence (N/S, E/W)
-      if (tags.GPSLatitudeRef === 'S') {
-        latitude = -latitude
-      }
-      if (tags.GPSLongitudeRef === 'W') {
-        longitude = -longitude
-      }
     }
   } catch (error) {
     console.warn('[Voyages] Could not extract EXIF data:', error)

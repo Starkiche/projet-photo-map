@@ -4,7 +4,7 @@
       <div class="photo-viewer">
         <v-btn :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" :disabled="!hasPrevious" />
         <div class="photo-content">
-          <div class="photo-frame">
+          <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]">
             <div
               class="photo-wrapper"
               @wheel.prevent="handleZoom"
@@ -12,22 +12,27 @@
               @mousemove="handleMouseMove"
               @mouseup="handleMouseUp"
               @mouseleave="handleMouseLeave"
+              @touchstart.passive="handleTouchStart"
+              @touchend.passive="handleTouchEnd"
             >
               <img
                 v-if="currentPhoto?.type === 'image'"
                 :src="currentPhoto?.full"
-                :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
+                :class="[
+                  'photo-img',
+                  { 'photo-img-vertical': !mobile && isPictureVertical(currentPhoto), 'photo-img-mobile': mobile }
+                ]"
                 :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
               />
               <video v-else-if="currentPhoto?.type === 'video'" :src="currentPhoto?.full" class="photo-img" controls />
             </div>
-            <div class="zoom-controls">
+            <div v-if="!mobile" class="zoom-controls">
               <v-btn size="small" @click="zoomOut" :disabled="zoom <= 1">−</v-btn>
               <span class="zoom-level">{{ (zoom * 100).toFixed(0) }}%</span>
               <v-btn size="small" @click="zoomIn" :disabled="zoom >= 3">+</v-btn>
             </div>
           </div>
-          <div class="d-flex flex-column">
+          <div v-if="!mobile" class="d-flex flex-column">
             <PhotoInfo :photo="currentPhoto" class="photo-info" />
           </div>
         </div>
@@ -44,7 +49,10 @@ import { isPictureVertical } from '@/helpers/Photo.helper'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import PhotoInfo from './PhotoInfo.vue'
+
+const { mobile } = useDisplay()
 
 interface IProps {
   photos: IPhoto[]
@@ -141,6 +149,25 @@ const handleMouseLeave = () => {
   isDragging.value = false
 }
 
+/* 👆 navigation tactile */
+const touchStartX = ref<number>(0)
+
+const handleTouchStart = (e: TouchEvent) => {
+  touchStartX.value = e.touches[0].clientX
+}
+
+const handleTouchEnd = (e: TouchEvent) => {
+  if (zoom.value > 1) {
+    return
+  }
+  const deltaX = e.changedTouches[0].clientX - touchStartX.value
+  if (deltaX < -50 && hasNext.value) {
+    next()
+  } else if (deltaX > 50 && hasPrevious.value) {
+    previous()
+  }
+}
+
 // Réinitialiser le zoom et les offsets quand on change de photo
 watch(
   () => currentIndex.value,
@@ -224,6 +251,20 @@ onBeforeUnmount(() => {
   max-height: 90vh !important;
 }
 
+.photo-img-mobile {
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  width: 100vw;
+  height: 100vh;
+  object-fit: contain;
+}
+
+.photo-frame--fullscreen {
+  background: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
 .zoom-controls {
   display: flex;
   align-items: center;
@@ -243,8 +284,18 @@ onBeforeUnmount(() => {
 }
 
 .photo-info {
-  width: 500px; /* plus large */
-  overflow: visible; /* plus de scroll */
+  width: 500px;
+  overflow: visible;
+}
+
+@media (max-width: 1400px) {
+  .photo-img {
+    max-width: 55vw;
+  }
+
+  .photo-info {
+    width: 320px;
+  }
 }
 
 .nav-btn {
