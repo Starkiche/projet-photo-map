@@ -2,13 +2,29 @@
   <BaseDialog fullscreen transparent>
     <template #dialog-text>
       <!-- Mobile : photo uniquement -->
-      <div v-if="mobile" class="photo-viewer-mobile">
-        <img
-          v-if="photo?.type === 'image'"
-          :src="photo?.full"
-          :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
-        />
-        <video v-else-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
+      <div v-if="mobile" class="photo-viewer-mobile" @click.self="close()">
+        <div style="position: relative; width: 100%; display: flex; justify-content: center; align-items: center">
+          <img
+            v-if="photo?.type === 'image'"
+            :src="photo?.full"
+            :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
+          />
+          <div
+            class="d-flex align-center justify-center bg-white rounded-circle elevation-2"
+            style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
+            @click="close()"
+          >
+            <v-icon :icon="mdiClose" color="red" size="24"></v-icon>
+          </div>
+        </div>
+        <video v-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
+        <div class="d-flex justify-center w-100 mt-2">
+          <BaseBtnPrimary
+            text="Accéder au voyage correspondant"
+            :append-icon="mdiImageMultiple"
+            @click="goToVoyagePage()"
+          />
+        </div>
       </div>
 
       <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
@@ -33,20 +49,42 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { useDisplay } from 'vuetify'
 import PhotoInfo from '@/views/homePage/components/PhotoInfo.vue'
+import { mdiClose, mdiImageMultiple } from '@mdi/js'
+import useModalStore from '@/stores/modalStore'
+import RouteName from '@/router/RouteName'
+import router from '@/router'
 
 interface IProps {
   photo: IPhoto
 }
 
-defineProps<IProps>()
+const props = defineProps<IProps>()
 
 const { mobile } = useDisplay()
+const { close } = useModalStore()
+
+const goToVoyagePage = async () => {
+  const voyageFolder = extractFolderFromPublicId(props.photo?.publicId || '')
+  close()
+  await router.push({
+    name: RouteName.VOYAGE_CONSULT,
+    params: {
+      folder: voyageFolder
+    }
+  })
+}
+
+const extractFolderFromPublicId = (publicId: string): string => {
+  const match = publicId.match(/^photos\/voyages\/([^/]+)/)
+  return match && match[1] ? match[1] : ''
+}
 </script>
 
 <style scoped>
 /* Mobile */
 .photo-viewer-mobile {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   width: 100vw;
@@ -72,16 +110,21 @@ const { mobile } = useDisplay()
 }
 
 .photo-img {
-  max-width: 70vw;
-  max-height: 85vh;
+  max-width: 90%;
+  max-height: 90%;
   object-fit: contain;
   display: block;
+  transition: transform 0.15s ease-in-out;
   border-radius: 4px;
 }
 
 .photo-img-vertical {
-  max-width: 50vw;
-  max-height: 90vh;
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.15s ease-in-out;
+  cursor: grab;
 }
 
 .photo-info {

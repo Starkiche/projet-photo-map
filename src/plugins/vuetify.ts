@@ -8,7 +8,7 @@ import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 import { en } from 'vuetify/locale'
 import 'vuetify/styles'
 
-const locamLightTheme: ThemeDefinition = {
+const lightTheme: ThemeDefinition = {
   dark: false,
   colors: {
     primary: '#ca0631',
@@ -97,7 +97,7 @@ const locamLightTheme: ThemeDefinition = {
   }
 }
 
-const locamDarkTheme: ThemeDefinition = {
+const darkTheme: ThemeDefinition = {
   dark: true,
   colors: {
     primary: '#ff4081',
@@ -219,10 +219,10 @@ export const vuetify = createVuetify({
     }
   },
   theme: {
-    defaultTheme: localStorage.getItem('photomap-theme') === 'dark' ? 'locamDarkTheme' : 'locamLightTheme',
+    defaultTheme: localStorage.getItem('photomap-theme') === 'dark' ? 'darkTheme' : 'lightTheme',
     themes: {
-      locamLightTheme,
-      locamDarkTheme
+      lightTheme,
+      darkTheme
     }
   },
   aliases: {

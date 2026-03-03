@@ -9,30 +9,30 @@
 
       <template #expansion-panel-text>
         <div v-if="!mobile">
-          <LocamInfoContainer divider label="Nom:" :value="photo?.title" />
-          <LocamInfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
-          <LocamInfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
-          <LocamInfoContainer
+          <InfoContainer divider label="Nom:" :value="photo?.title" />
+          <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
+          <InfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
+          <InfoContainer
             v-if="photo?.cameraModel"
             divider
             label="Modèle d'appareil photo:"
             :value="photo?.cameraModel"
           />
-          <LocamInfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
-          <LocamInfoContainer
+          <InfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
+          <InfoContainer
             v-if="photo?.longueurPX"
             divider
             label="Longueur en pixel:"
             :value="String(photo?.longueurPX)"
           />
-          <LocamInfoContainer
+          <InfoContainer
             v-if="photo?.largeurPX"
             divider
             label="Largeur en pixel:"
             :value="String(photo?.largeurPX)"
           />
-          <LocamInfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
-          <LocamInfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
+          <InfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
+          <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
           <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
           </div>
@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import LocamInfoContainer from '@/components/app/brand/LocamInfoContainer.vue'
+import InfoContainer from '@/components/app/brand/InfoContainer.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'

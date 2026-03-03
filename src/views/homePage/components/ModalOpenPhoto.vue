@@ -1,7 +1,7 @@
 <template>
   <BaseDialog fullscreen transparent>
     <template #dialog-text>
-      <div class="photo-viewer">
+      <div class="photo-viewer" @click.self="closeOnMobile">
         <v-btn :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" :disabled="!hasPrevious" />
         <div class="photo-content">
           <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]">
@@ -51,8 +51,16 @@ import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import PhotoInfo from './PhotoInfo.vue'
+import useModalStore from '@/stores/modalStore'
 
 const { mobile } = useDisplay()
+const { close } = useModalStore()
+
+const closeOnMobile = () => {
+  if (mobile.value) {
+    close()
+  }
+}
 
 interface IProps {
   photos: IPhoto[]
@@ -153,14 +161,14 @@ const handleMouseLeave = () => {
 const touchStartX = ref<number>(0)
 
 const handleTouchStart = (e: TouchEvent) => {
-  touchStartX.value = e.touches[0].clientX
+  touchStartX.value = e.touches[0] ? e.touches[0].clientX : 0
 }
 
 const handleTouchEnd = (e: TouchEvent) => {
   if (zoom.value > 1) {
     return
   }
-  const deltaX = e.changedTouches[0].clientX - touchStartX.value
+  const deltaX = e.changedTouches[0] ? e.changedTouches[0].clientX - touchStartX.value : touchStartX.value
   if (deltaX < -50 && hasNext.value) {
     next()
   } else if (deltaX > 50 && hasPrevious.value) {
@@ -254,8 +262,8 @@ onBeforeUnmount(() => {
 .photo-img-mobile {
   max-width: 100vw !important;
   max-height: 100vh !important;
-  width: 100vw;
-  height: 100vh;
+  width: auto;
+  height: auto;
   object-fit: contain;
 }
 

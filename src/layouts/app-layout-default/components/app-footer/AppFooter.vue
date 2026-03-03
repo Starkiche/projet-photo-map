@@ -11,7 +11,7 @@
         />
         <BaseTypography
           :variant="ITypographyVariant.h4"
-          :text="$t('AppLayoutDefault.footer.copyright', { date: new Date().getFullYear() })"
+          text=" 2026 Tout droits réservés"
           class="font-weight-semiBold"
           text-color="dark800"
         />

@@ -32,7 +32,7 @@ export const useThemeStore = defineStore('themeStore', () => {
 
   // Apply theme
   const applyTheme = (): void => {
-    const themeName = isDarkMode.value ? 'locamDarkTheme' : 'locamLightTheme'
+    const themeName = isDarkMode.value ? 'darkTheme' : 'lightTheme'
     localStorage.setItem('photomap-theme', isDarkMode.value ? 'dark' : 'light')
 
     if (vuetifyInstance?.theme?.global?.name) {

@@ -1,14 +1,5 @@
 <template>
   <div class="d-flex align-center ga-4">
-    <BaseTypography
-      :variant="ITypographyVariant.body1"
-      class="text-black300"
-      :text="
-        $t('base.AppPagination.result', {
-          count: pagination.totalResults
-        })
-      "
-    />
     <v-pagination
       v-model="pagination.currentPage"
       :length="pagination.nbPage"
@@ -20,7 +11,6 @@
 </template>
 
 <script setup lang="ts">
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useGlobalStore } from '@/stores/globalStore'
 import { storeToRefs } from 'pinia'
 import { ref, watch } from 'vue'
