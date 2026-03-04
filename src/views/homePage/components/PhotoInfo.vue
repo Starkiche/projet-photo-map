@@ -18,38 +18,30 @@
             label="Modèle d'appareil photo:"
             :value="photo?.cameraModel"
           />
-          <InfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
+          <!-- <InfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
           <InfoContainer
             v-if="photo?.longueurPX"
             divider
             label="Longueur en pixel:"
             :value="String(photo?.longueurPX)"
           />
-          <InfoContainer
-            v-if="photo?.largeurPX"
-            divider
-            label="Largeur en pixel:"
-            :value="String(photo?.largeurPX)"
-          />
-          <InfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" />
+          <InfoContainer v-if="photo?.largeurPX" divider label="Largeur en pixel:" :value="String(photo?.largeurPX)" />
+          <InfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" /> -->
           <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
           <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
           </div>
         </div>
         <div v-if="isGlobePage || isHomePage" class="d-flex justify-center w-100 mt-2">
-          <BaseBtnPrimary
-            text="Accéder au voyage correspondant"
+          <BaseBtnTertiary
+            class="text-decoration-underline"
+            text="Voir le voyage"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
           />
         </div>
         <div v-if="!isGlobePage && isAuthenticated" class="d-flex justify-center w-100 my-2">
-          <BaseBtnPrimary
-            text="Modifier les informations de la photo"
-            :append-icon="mdiPencil"
-            @click="editPhoto(props.photo)"
-          />
+          <BaseBtnPrimary text="Modifier la photo" :append-icon="mdiPencil" @click="editPhoto(props.photo)" />
         </div>
       </template>
     </BaseExpansionPanels>
@@ -107,35 +99,35 @@ const showMap = (photo?: IPhoto): boolean => {
   return true
 }
 
-const getClosestRatio = (photo?: IPhoto): string => {
-  if (!photo?.largeurPX || !photo.longueurPX) {
-    return 'unknown'
-  }
+// const getClosestRatio = (photo?: IPhoto): string => {
+//   if (!photo?.largeurPX || !photo.longueurPX) {
+//     return 'unknown'
+//   }
 
-  const w = photo.largeurPX
-  const h = photo.longueurPX
+//   const w = photo.largeurPX
+//   const h = photo.longueurPX
 
-  // carré
-  if (w === h) {
-    return 'square 1/1'
-  }
+//   // carré
+//   if (w === h) {
+//     return 'square 1/1'
+//   }
 
-  const orientation = w > h ? 'horizontal' : 'vertical'
-  const ratio = w / h
+//   const orientation = w > h ? 'horizontal' : 'vertical'
+//   const ratio = w / h
 
-  let closest = COMMON_RATIOS[0]
-  let minDiff = Infinity
+//   let closest = COMMON_RATIOS[0]
+//   let minDiff = Infinity
 
-  for (const r of COMMON_RATIOS) {
-    const diff = Math.abs(ratio - r.value)
-    if (diff < minDiff) {
-      minDiff = diff
-      closest = r
-    }
-  }
+//   for (const r of COMMON_RATIOS) {
+//     const diff = Math.abs(ratio - r.value)
+//     if (diff < minDiff) {
+//       minDiff = diff
+//       closest = r
+//     }
+//   }
 
-  return `${orientation} ${closest?.label}`
-}
+//   return `${orientation} ${closest?.label}`
+// }
 
 const goToVoyagePage = async () => {
   const voyageFolder = extractFolderFromPublicId(props.photo?.publicId || '')

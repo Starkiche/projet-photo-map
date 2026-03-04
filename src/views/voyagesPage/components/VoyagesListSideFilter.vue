@@ -3,14 +3,14 @@
     <div class="d-flex flex-column align-center mt-5">
       <BaseTypography
         :variant="ITypographyVariant.body1"
-        text="Filtrer les voyages / évènements"
+        text="Filtrer les voyages"
         class="my-1 ml-1 font-weight-semiBold text-black300"
       />
       <v-icon :icon="mdiArrowDownThin" color="blue500" class="mr-3" />
     </div>
 
     <div v-if="isAnyFilterActive" class="d-flex justify-center w-100">
-      <BaseBtnSecondary text="Réinitialiser tous les filtres" @click="resetAllFilters()" />
+      <BaseBtnSecondary text="Réinitialiser les filtres" @click="resetAllFilters()" />
     </div>
 
     <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">

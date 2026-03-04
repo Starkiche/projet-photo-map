@@ -3,39 +3,41 @@
     <template #dialog-text>
       <div class="photo-viewer" @click.self="closeOnMobile">
         <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
-        <div class="photo-content">
-          <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]">
-            <div
-              class="photo-wrapper"
-              @wheel.prevent="handleZoom"
-              @mousedown="handleMouseDown"
-              @mousemove="handleMouseMove"
-              @mouseup="handleMouseUp"
-              @mouseleave="handleMouseLeave"
-              @touchstart.passive="handleTouchStart"
-              @touchend.passive="handleTouchEnd"
-            >
-              <img
-                v-if="currentPhoto?.type === 'image'"
-                :src="currentPhoto?.full"
-                :class="[
-                  'photo-img',
-                  { 'photo-img-vertical': !mobile && isPictureVertical(currentPhoto), 'photo-img-mobile': mobile }
-                ]"
-                :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
-              />
-              <video v-else-if="currentPhoto?.type === 'video'" :src="currentPhoto?.full" class="photo-img" controls />
+        <Transition :name="slideDirection" mode="out-in">
+          <div :key="currentIndex" class="photo-content">
+            <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]">
+              <div
+                class="photo-wrapper"
+                @wheel.prevent="handleZoom"
+                @mousedown="handleMouseDown"
+                @mousemove="handleMouseMove"
+                @mouseup="handleMouseUp"
+                @mouseleave="handleMouseLeave"
+                @touchstart.passive="handleTouchStart"
+                @touchend.passive="handleTouchEnd"
+              >
+                <img
+                  v-if="currentPhoto?.type === 'image'"
+                  :src="currentPhoto?.full"
+                  :class="[
+                    'photo-img',
+                    { 'photo-img-vertical': !mobile && isPictureVertical(currentPhoto), 'photo-img-mobile': mobile }
+                  ]"
+                  :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
+                />
+                <video v-else-if="currentPhoto?.type === 'video'" :src="currentPhoto?.full" class="photo-img" controls />
+              </div>
+              <div v-if="!mobile" class="zoom-controls">
+                <v-btn size="small" @click="zoomOut" :disabled="zoom <= 1">−</v-btn>
+                <span class="zoom-level">{{ (zoom * 100).toFixed(0) }}%</span>
+                <v-btn size="small" @click="zoomIn" :disabled="zoom >= 3">+</v-btn>
+              </div>
             </div>
-            <div v-if="!mobile" class="zoom-controls">
-              <v-btn size="small" @click="zoomOut" :disabled="zoom <= 1">−</v-btn>
-              <span class="zoom-level">{{ (zoom * 100).toFixed(0) }}%</span>
-              <v-btn size="small" @click="zoomIn" :disabled="zoom >= 3">+</v-btn>
+            <div v-if="!mobile" class="d-flex flex-column">
+              <PhotoInfo :photo="currentPhoto" class="photo-info" />
             </div>
           </div>
-          <div v-if="!mobile" class="d-flex flex-column">
-            <PhotoInfo :photo="currentPhoto" class="photo-info" />
-          </div>
-        </div>
+        </Transition>
         <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
         <div
           v-if="mobile"
@@ -85,6 +87,7 @@ const currentPhoto = ref<IPhoto>()
 
 const hasPrevious = computed(() => currentIndex.value > 0)
 const hasNext = computed(() => currentIndex.value < props.photos.length - 1)
+const slideDirection = ref<'slide-next' | 'slide-prev'>('slide-next')
 
 /* 🎹 navigation clavier */
 const onKeydown = (e: KeyboardEvent) => {
@@ -100,10 +103,12 @@ const onKeydown = (e: KeyboardEvent) => {
 }
 
 const next = () => {
+  slideDirection.value = 'slide-next'
   currentIndex.value += 1
 }
 
 const previous = () => {
+  slideDirection.value = 'slide-prev'
   currentIndex.value -= 1
 }
 
@@ -222,7 +227,7 @@ onBeforeUnmount(() => {
 
 .photo-content {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   gap: 24px;
 }
 
@@ -299,7 +304,8 @@ onBeforeUnmount(() => {
 }
 
 .photo-info {
-  width: 500px;
+  width: clamp(300px, 20vw, 600px);
+  flex-shrink: 0;
   overflow: visible;
 }
 
@@ -309,7 +315,7 @@ onBeforeUnmount(() => {
   }
 
   .photo-info {
-    width: 320px;
+    width: 260px;
   }
 }
 
@@ -336,5 +342,32 @@ onBeforeUnmount(() => {
   width: 40px;
   height: 40px;
   cursor: pointer;
+}
+
+.slide-next-enter-active,
+.slide-next-leave-active,
+.slide-prev-enter-active,
+.slide-prev-leave-active {
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.slide-next-enter-from {
+  opacity: 0;
+  transform: translateX(60px);
+}
+
+.slide-next-leave-to {
+  opacity: 0;
+  transform: translateX(-60px);
+}
+
+.slide-prev-enter-from {
+  opacity: 0;
+  transform: translateX(-60px);
+}
+
+.slide-prev-leave-to {
+  opacity: 0;
+  transform: translateX(60px);
 }
 </style>

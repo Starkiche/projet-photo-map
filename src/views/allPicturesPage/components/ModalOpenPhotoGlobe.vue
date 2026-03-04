@@ -20,7 +20,7 @@
         <video v-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
         <div class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
-            text="Accéder au voyage correspondant"
+            text="Accéder au voyage"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
           />
@@ -110,8 +110,8 @@ const extractFolderFromPublicId = (publicId: string): string => {
 }
 
 .photo-img {
-  max-width: 90%;
-  max-height: 90%;
+  max-width: 70vw;
+  max-height: 80vh;
   object-fit: contain;
   display: block;
   transition: transform 0.15s ease-in-out;
@@ -119,12 +119,18 @@ const extractFolderFromPublicId = (publicId: string): string => {
 }
 
 .photo-img-vertical {
-  max-width: 90%;
-  max-height: 90%;
+  max-width: 50vw !important;
+  max-height: 90vh !important;
   object-fit: contain;
   display: block;
   transition: transform 0.15s ease-in-out;
   cursor: grab;
+}
+
+@media (max-width: 1400px) {
+  .photo-img {
+    max-width: 55vw;
+  }
 }
 
 .photo-info {

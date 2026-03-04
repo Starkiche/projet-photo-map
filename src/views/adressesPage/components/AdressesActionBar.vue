@@ -18,7 +18,7 @@
     </template>
 
     <template #right-side>
-      <BaseBtnSecondary :icon="mdiTune" @click="toggle_sidebar = true" />
+      <BaseBtnSecondary v-if="mobile" :icon="mdiTune" @click="toggle_sidebar = true" />
       <BaseBtnPrimary
         v-if="isAuthenticated"
         :prepend-icon="mdiPlus"
@@ -36,6 +36,7 @@ import { mdiGrid, mdiMapLegend, mdiPlus, mdiTune } from '@mdi/js'
 
 import { computed, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useDisplay } from 'vuetify'
 import ModalAddAdresse from './ModalAddAdresse.vue'
 import useModalStore from '@/stores/modalStore'
 import { useAuthStore } from '@/stores/authStore'
@@ -45,6 +46,7 @@ const modalStore = useModalStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const { toggle_sidebar } = storeToRefs(useGlobalStore())
+const { mobile } = useDisplay()
 
 const SESSION_KEY = 'adresses-view'
 const savedView = sessionStorage.getItem(SESSION_KEY) as 'grille' | 'carte' | null

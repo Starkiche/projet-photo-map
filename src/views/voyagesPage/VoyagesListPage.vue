@@ -1,14 +1,26 @@
 <template>
   <v-container fluid class="pa-0 mb-5">
-    <v-row>
-      <v-col>
-        <v-row>
-          <v-col class="pa-3">
-            <VoyagesActionBar :all-voyages="allVoyages" />
-          </v-col>
-        </v-row>
+    <!-- Hero parallax -->
+    <div class="hero-parallax">
+      <div class="hero-overlay">
+        <BaseTypography text="Mes Voyages" :variant="ITypographyVariant.h1" class="hero-title" />
+        <span class="hero-subtitle typewriter-text font-italic"
+          >{{ typewriterDisplay }}<span class="typewriter-cursor" :class="{ visible: cursorVisible }">|</span></span
+        >
+      </div>
+    </div>
+
+    <v-row class="align-start">
+      <!-- Colonne filtres (desktop uniquement) -->
+      <v-col v-if="!mobile" cols="3" xl="2" class="filters-col">
+        <VoyagesListSideFilter />
+      </v-col>
+
+      <!-- Colonne contenu principal -->
+      <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10">
+        <!-- Boutons : filtres (mobile seulement) + ajouter voyage -->
         <v-col class="d-flex align-center justify-center ga-3">
-          <BaseBtnSecondary :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
+          <BaseBtnSecondary v-if="mobile" :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
           <BaseBtnPrimary
             v-if="isAuthenticated"
             @click="openAddVoyageModal"
@@ -16,6 +28,7 @@
             :append-icon="mdiPlus"
           />
         </v-col>
+
         <template v-if="displayedVoyages.length">
           <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
             <v-row class="my-6 justify-center">
@@ -25,7 +38,16 @@
               </v-col>
             </v-row>
             <v-row>
-              <v-col v-for="voyage in groupedByYear" :key="voyage.id" cols="12" sm="6" md="4" lg="4" xl="4" class="px-4">
+              <v-col
+                v-for="voyage in groupedByYear"
+                :key="voyage.id"
+                cols="12"
+                sm="6"
+                md="6"
+                lg="6"
+                xl="4"
+                class="px-4"
+              >
                 <VoyageCard :card-infos="voyage" @image-settled="onImageSettled" />
               </v-col>
             </v-row>
@@ -63,14 +85,14 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAlertCircleOutline, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import ModalAddVoyage from './components/ModalAddVoyage.vue'
 import VoyageCard from './components/VoyageCard.vue'
-import VoyagesActionBar from './components/VoyagesListActionBar.vue'
+import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
-// const { mdAndDown } = useDisplay()
-// const { lgAndDown } = useDisplay()
+const { mobile } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { toggle_sidebar } = storeToRefs(useGlobalStore())
 const modalStore = useModalStore()
@@ -85,6 +107,38 @@ const openFilters = () => {
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
+
+// Typewriter
+const typewriterDisplay = ref('')
+const cursorVisible = ref(true)
+let typewriterInterval: ReturnType<typeof setInterval> | null = null
+let cursorInterval: ReturnType<typeof setInterval> | null = null
+
+const buildTypewriterText = (voyages: IVoyage[]): string => {
+  const voyageCount = voyages.filter((v) => v.type === 'voyage').length
+  const countryCount = new Set(voyages.map((v) => v.country).filter(Boolean)).size
+  const locationCount = new Set(voyages.flatMap((v) => v.locations ?? [])).size
+  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux et encore plus à venir...`
+}
+
+const startTypewriter = (text: string) => {
+  typewriterDisplay.value = ''
+  let index = 0
+  cursorInterval = setInterval(() => {
+    cursorVisible.value = !cursorVisible.value
+  }, 500)
+  typewriterInterval = setInterval(() => {
+    if (index < text.length) {
+      typewriterDisplay.value += text[index]
+      index++
+    } else {
+      if (typewriterInterval) {
+        clearInterval(typewriterInterval)
+        typewriterInterval = null
+      }
+    }
+  }, 75)
+}
 
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
@@ -131,6 +185,7 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 
 const reloadList = async () => {
   allVoyages.value = await getVoyagesList()
+  startTypewriter(buildTypewriterText(allVoyages.value))
 }
 
 const openAddVoyageModal = () => {
@@ -215,5 +270,69 @@ onUnmounted(() => {
   if (loaderTimeout) {
     clearTimeout(loaderTimeout)
   }
+  if (typewriterInterval) {
+    clearInterval(typewriterInterval)
+  }
+  if (cursorInterval) {
+    clearInterval(cursorInterval)
+  }
 })
 </script>
+
+<style scoped lang="scss">
+.hero-parallax {
+  width: 100%;
+  height: 70vh;
+  background-image: url('https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/background/voyagePage');
+  background-attachment: fixed;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hero-title {
+  color: #fff !important;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.typewriter-text {
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  font-size: 1.5rem;
+  font-weight: 400;
+  font-family: 'Courier New', monospace;
+}
+
+.typewriter-cursor {
+  opacity: 0;
+  transition: opacity 0.1s;
+
+  &.visible {
+    opacity: 1;
+  }
+}
+
+.filters-col {
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 4rem);
+  overflow-y: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+</style>

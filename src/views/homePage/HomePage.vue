@@ -6,6 +6,11 @@
         text="Martin Couderc"
         :variant="ITypographyVariant.body1"
       />
+      <BaseTypography
+        class="text-black300 font-weight-bold"
+        text="Photographe en voyage"
+        :variant="ITypographyVariant.body2"
+      />
     </div>
     <v-container fluid class="pa-0 ma-0">
       <BaseTypography

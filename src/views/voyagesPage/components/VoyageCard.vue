@@ -2,7 +2,7 @@
   <v-card class="mx-auto d-flex flex-column border" max-width="400" style="overflow: visible; position: relative">
     <!-- Bouton supprimer en haut à droite -->
     <div
-      v-if="!isVoyageConsultPage"
+      v-if="!isVoyageConsultPage && isAuthenticated"
       class="d-flex align-center justify-center bg-white rounded-circle elevation-2"
       style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
       :style="{ opacity: isLoading ? 0.6 : 1, pointerEvents: isLoading ? 'none' : 'auto' }"

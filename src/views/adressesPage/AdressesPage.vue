@@ -9,7 +9,12 @@
     </v-alert>
 
     <v-row v-if="!error" class="align-start">
-      <v-col class="pr-4">
+      <!-- Colonne filtres (desktop uniquement) -->
+      <v-col v-if="!mobile" cols="3" xl="2" class="adresses-filters-container">
+        <AdressesSideFilter :all-adresses="allAdresses" />
+      </v-col>
+
+      <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10" class="pr-4">
         <v-row>
           <v-col class="pa-3">
             <AdressesActionBar @update-view="handleViewUpdate($event)" />
@@ -59,8 +64,10 @@ import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useDisplay } from 'vuetify'
 import useModalStore from '@/stores/modalStore'
 import AdressesActionBar from './components/AdressesActionBar.vue'
+import AdressesSideFilter from './components/AdressesSideFilter.vue'
 import ModalViewAdresseCard from './components/ModalViewAdresseCard.vue'
 import AdressesGrid from './components/AdressesGrid.vue'
 import type { IAdresse } from './interfaces/IAdresse'
@@ -68,8 +75,7 @@ import type { IPointsForts } from './interfaces/IPointsForts'
 import { getAdresseTypeConfig } from './adresseTypeConfig'
 import type { IAdresseType } from './interfaces/IAdresseType'
 
-// const { mdAndDown } = useDisplay()
-// const { lgAndDown } = useDisplay()
+const { mobile } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { sidebarProps } = storeToRefs(useGlobalStore())
 const loaderStore = useLoaderStore()
@@ -381,7 +387,7 @@ watch(
 
 <style scoped lang="scss">
 .adresses-filters-container {
-  height: 90vh;
+  height: calc(100vh - 4rem);
   overflow-y: auto;
   position: sticky;
   top: 0;
