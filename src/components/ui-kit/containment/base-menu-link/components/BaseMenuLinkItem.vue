@@ -4,6 +4,7 @@
     @click="handleClick(item)"
     :active="isSamePage"
     :disabled="isSamePage"
+    active-color="primary"
     :id="item.id"
     :prepend-icon="item.icon"
   >

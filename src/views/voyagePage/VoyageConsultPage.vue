@@ -63,7 +63,7 @@
         </div>
       </div>
     </v-container>
-    <v-btn :icon="mdiChevronUp" class="scroll-to-top" variant="elevated" @click="scrollToTop()" />
+    <v-btn :icon="mdiChevronUp" class="scroll-to-top" variant="elevated" color="primary" @click="scrollToTop()" />
   </div>
 </template>
 
@@ -80,7 +80,7 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import ModalOpenPhoto from '../homePage/components/ModalOpenPhoto.vue'
+import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 import { useConsultVoyage } from '@/composables/voyages/useConsultVoyage'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
@@ -205,6 +205,7 @@ const scrollToTop = () => {
 
 onMounted(async () => {
   await loadVoyageData(folder.value)
+  scrollToTop()
 })
 
 onActivated(() => {

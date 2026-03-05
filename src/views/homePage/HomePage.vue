@@ -15,31 +15,9 @@
     <v-container fluid class="pa-0 ma-0">
       <BaseTypography
         class="text-black300 text-center font-weight-bold my-5"
-        text="Photos à la une"
+        text="Notes: faire une section 'Notes de voyage' dans consult voyage; mettre un bouton 'voir les bonnes adresses à Madère'"
         :variant="ITypographyVariant.h1"
       />
-      <div class="masonry-container">
-        <v-card v-for="photo in photos" :key="photo.title" color="transparent" class="masonry-item">
-          <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '0 auto' }">
-            <v-img
-              @click="openPhoto(photo)"
-              class="cursor-pointer"
-              :src="photo.full"
-              :alt="photo.title"
-              cover
-              eager
-              @load="onImageSettled"
-              @error="onImageSettled"
-            >
-              <template v-slot:placeholder>
-                <div class="d-flex align-center justify-center fill-height">
-                  <v-progress-circular color="grey-lighten-4" indeterminate></v-progress-circular>
-                </div>
-              </template>
-            </v-img>
-          </div>
-        </v-card>
-      </div>
     </v-container>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
@@ -47,20 +25,17 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useGetHomePagePhotos } from '@/composables/photos/useGetHomePagePhotos'
-import { getPhotoWidthFromSizeLevel } from '@/helpers/Photo.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { onMounted, onUnmounted, ref } from 'vue'
-import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
+import useModalStore from '@/stores/modalStore'
 import { mdiChevronUp } from '@mdi/js'
+import { onMounted, onUnmounted, ref } from 'vue'
+import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 
 const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
-const { getHomePagePhotos } = useGetHomePagePhotos()
 
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
@@ -83,17 +58,6 @@ const openPhoto = (photo: IPhoto) => {
   })
 }
 
-const shuffleArray = <T,>(array: T[]): T[] => {
-  const shuffled = [...array]
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const temp = shuffled[i]!
-    shuffled[i] = shuffled[j]!
-    shuffled[j] = temp
-  }
-  return shuffled
-}
-
 const scrollToTop = () => {
   const main = document.getElementById('main')
   if (main) {
@@ -103,15 +67,11 @@ const scrollToTop = () => {
 
 onMounted(async () => {
   loaderStore.show()
-  const homePagePhotos = await getHomePagePhotos()
-  photos.value = shuffleArray(homePagePhotos)
-
   if (!photos.value.length) {
     loaderStore.hide()
     return
   }
 
-  // Timeout de sécurité : cacher le loader au bout de 10s quoi qu'il arrive
   loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
 })
 

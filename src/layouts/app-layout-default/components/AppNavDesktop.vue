@@ -48,6 +48,7 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiAccount,
+  mdiCamera,
   mdiChevronDown,
   mdiEarth,
   mdiEmail,
@@ -103,6 +104,12 @@ const accountUnLogged = ref([
 ])
 
 const photoItems = ref([
+  {
+    id: 'nav_main',
+    title: 'A LA UNE',
+    name: RouteName.MAIN_PICTURES,
+    icon: mdiCamera
+  },
   {
     id: 'nav_voyages',
     title: 'VOYAGES',

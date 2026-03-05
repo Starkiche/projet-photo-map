@@ -2,11 +2,7 @@
   <Transition name="loader">
     <div v-if="loaderStore.isLoading" class="app-loader">
       <div class="loader-content">
-        <img
-          src="@/assets/images/logophotomapcolored.png"
-          alt="Photo Map"
-          class="loader-logo"
-        />
+        <img src="@/assets/images/logophotomapcolored.png" alt="Photo Map" class="loader-logo" />
         <div class="loader-dots">
           <span></span>
           <span></span>
@@ -54,7 +50,7 @@ const loaderStore = useLoaderStore()
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background-color: #ca0631;
+    background-color: rgb(var(--v-theme-primary));
     animation: blink 1.2s infinite ease-in-out;
 
     &:nth-child(2) {

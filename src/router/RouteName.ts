@@ -1,18 +1,14 @@
-import routeNameAllPictures from '@/views/allPicturesPage/router/routeName'
-import routeNameVoyagesList from '@/views/voyagesPage/router/routeName'
-import routeNameVoyagePage from '@/views/voyagePage/router/routeName'
-import routeNameAdressesPage from '@/views/adressesPage/router/routeName'
-
 const RouteName = {
   ROOT: 'root',
   HOME: 'home',
   MENTIONS_LEGALES: 'mentions_legales',
   PERSONAL_DATA: 'personal_data',
   CGU: 'cgu',
-  ...routeNameAllPictures,
-  ...routeNameVoyagesList,
-  ...routeNameVoyagePage,
-  ...routeNameAdressesPage
+  VOYAGE_CONSULT: 'voyage_consult',
+  MAIN_PICTURES: 'main_pictures',
+  VOYAGES: 'voyages',
+  ADRESSES: 'adresses',
+  ALL_PICTURES: 'all_pictures'
 }
 
 export default RouteName

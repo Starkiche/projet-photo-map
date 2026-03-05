@@ -32,11 +32,11 @@
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
           </div>
         </div>
-        <div v-if="isGlobePage || isHomePage" class="d-flex justify-center w-100 mt-2">
+        <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">
           <BaseBtnTertiary
             class="text-decoration-underline"
             color="primary"
-            text="Voir le voyage"
+            text="Accéder au voyage"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
           />
@@ -81,7 +81,7 @@ const photo = computed(() => props.photo)
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
-const isHomePage = route.name === RouteName.HOME
+const isMainPicturesPage = route.name === RouteName.MAIN_PICTURES
 const isGlobePage = route.name === RouteName.ALL_PICTURES
 
 // const COMMON_RATIOS = [

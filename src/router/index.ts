@@ -1,18 +1,19 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
+import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
+import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
-import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
-import { useLoaderStore } from '@/stores/loaderStore'
+import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
 import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
+import { mainPicturesRoutes } from '@/views/mainPicturesPage/router/mainPicturesRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import { storeToRefs } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import RouteName from './RouteName'
-import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -40,6 +41,7 @@ const routes: RouteRecordRaw[] = [
   ...voyagePageRoutes,
   ...allPicturesRoutes,
   ...adressesPageRoutes,
+  ...mainPicturesRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

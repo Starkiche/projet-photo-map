@@ -1,6 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
-import RouteName from './routeName'
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
+import RouteName from '@/router/RouteName'
 
 export const allPicturesRoutes: RouteRecordRaw[] = [
   {
