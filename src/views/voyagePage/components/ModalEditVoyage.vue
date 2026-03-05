@@ -263,9 +263,12 @@ const removeParticipant = (index: number) => {
 const add = async () => {
   parseLocations()
   parseParticipants()
-  if (!validate()) return
+  if (!validate()) {
+    return
+  }
 
   await modifyVoyage(form.value)
+  close()
 }
 </script>
 

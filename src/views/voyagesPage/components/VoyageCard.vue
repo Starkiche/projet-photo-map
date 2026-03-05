@@ -36,7 +36,8 @@
           "
         >
           <BaseTypography
-            class="text-black font-weight-bold"
+            class="text-black"
+            style="font-weight: bold"
             text-color="primary"
             :text="props.cardInfos.title"
             :variant="ITypographyVariant.body1"

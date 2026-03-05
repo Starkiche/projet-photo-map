@@ -15,6 +15,7 @@
                 :items="typeOptions"
                 label="Type"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.type"
                 @update:model-value="errors.type = ''"
               />
@@ -26,6 +27,7 @@
                 label="Titre"
                 placeholder="ex: Voyage en Italie"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.title"
                 @update:model-value="errors.title = ''"
               />
@@ -36,13 +38,14 @@
                 label="nom du folder"
                 placeholder="ex: 2025-12-turin"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.folder"
                 @update:model-value="errors.folder = ''"
               />
             </v-col>
             <!-- Résumé -->
             <v-col cols="12">
-              <BaseInputTextarea v-model="form.resume" label="Résumé" placeholder="Décrivez votre voyage..." />
+              <BaseInputTextarea v-model="form.resume" label="Résumé" placeholder="Décrivez votre voyage..." :disabled="isLoading" />
             </v-col>
             <!-- Pays -->
             <v-col cols="12" sm="6">
@@ -51,6 +54,7 @@
                 label="Pays"
                 placeholder="ex: France"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.country"
                 @update:model-value="errors.country = ''"
               />
@@ -62,6 +66,7 @@
                 label="Lieux (séparés par des virgules)"
                 placeholder="Paris, Versailles, Fontainebleau"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.locations"
                 @update:model-value="errors.locations = ''"
                 @blur="parseLocations"
@@ -71,6 +76,7 @@
                   v-for="(location, index) in form.locations"
                   :key="index"
                   closable
+                  :disabled="isLoading"
                   @click:close="removeLocation(index)"
                   class="mr-2 mb-2"
                 >
@@ -85,6 +91,7 @@
                 label="Date de début (DD-MM-YYYY)"
                 placeholder="01-01-2025"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.startDate"
                 @update:model-value="errors.startDate = ''"
               />
@@ -96,6 +103,7 @@
                 label="Date de fin (DD-MM-YYYY)"
                 placeholder="15-01-2025"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.endDate"
                 @update:model-value="errors.endDate = ''"
               />
@@ -107,6 +115,7 @@
                 label="Participants (séparés par des virgules)"
                 placeholder="Jean, Marie, Pierre"
                 required
+                :disabled="isLoading"
                 :error-messages="errors.participants"
                 @update:model-value="errors.participants = ''"
                 @blur="parseParticipants"
@@ -116,6 +125,7 @@
                   v-for="(participant, index) in form.participants"
                   :key="index"
                   closable
+                  :disabled="isLoading"
                   @click:close="removeParticipant(index)"
                   class="mr-2 mb-2"
                 >
@@ -127,8 +137,8 @@
             <v-col cols="12">
               <div
                 class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
-                @click="triggerFileInput"
-                style="cursor: pointer; border-color: rgba(0, 0, 0, 0.1)"
+                @click="!isLoading && triggerFileInput()"
+                :style="{ cursor: isLoading ? 'not-allowed' : 'pointer', borderColor: 'rgba(0, 0, 0, 0.1)' }"
               >
                 <input
                   ref="fileInputRef"
@@ -156,7 +166,7 @@
                   class="d-flex align-center justify-between mb-2 pa-2 bg-blue50 rounded"
                 >
                   <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" />
-                  <v-icon :icon="mdiClose" size="small" @click="removeFile(index)" style="cursor: pointer" />
+                  <v-icon :icon="mdiClose" size="small" @click="!isLoading && removeFile(index)" :style="{ cursor: isLoading ? 'not-allowed' : 'pointer' }" />
                 </div>
               </div>
             </v-col>

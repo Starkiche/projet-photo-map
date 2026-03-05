@@ -44,6 +44,7 @@ interface PhotoData {
 
 interface CloudinaryUploadResult {
   public_id: string
+  resource_type: string
   [key: string]: unknown
 }
 
@@ -117,8 +118,13 @@ async function uploadFileToCloudinary(
     })
 
     const publicId = result.public_id || ''
-    const thumbUrl = `https://res.cloudinary.com/${cloudName}/image/upload/w_367,h_550,c_fit,q_auto,f_auto/${publicId}`
-    const fullUrl = `https://res.cloudinary.com/${cloudName}/image/upload/q_auto,f_auto/${publicId}`
+    const isVideo = result.resource_type === 'video'
+    const thumbUrl = isVideo
+      ? `https://res.cloudinary.com/${cloudName}/video/upload/w_367,h_550,c_fit,q_auto,f_jpg/${publicId}`
+      : `https://res.cloudinary.com/${cloudName}/image/upload/w_367,h_550,c_fit,q_auto,f_auto/${publicId}`
+    const fullUrl = isVideo
+      ? `https://res.cloudinary.com/${cloudName}/video/upload/q_auto/${publicId}`
+      : `https://res.cloudinary.com/${cloudName}/image/upload/q_auto,f_auto/${publicId}`
 
     return { publicId, thumbUrl, fullUrl }
   } catch (error) {

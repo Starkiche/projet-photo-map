@@ -46,8 +46,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Ajouter" @click="add()" />
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" :loading="isLoading" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter" @click="add()" :loading="isLoading" />
     </template>
   </BaseDialog>
 </template>
@@ -66,7 +66,7 @@ const { close } = useModalStore()
 
 const photos = ref<File[]>([])
 
-const { addPhotosToVoyage } = useAddPhotosToVoyage()
+const { addPhotosToVoyage, isLoading } = useAddPhotosToVoyage()
 const fileInputRef = ref<HTMLInputElement>()
 
 const triggerFileInput = () => {
