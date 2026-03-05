@@ -4,19 +4,19 @@
       <BaseTypography
         :variant="ITypographyVariant.body1"
         text="Filtrer les adresses"
-        class="my-1 ml-1 font-weight-semiBold text-black300"
+        class="my-1 ml-1 font-weight-semiBold text-black800"
       />
-      <v-icon :icon="mdiArrowDownThin" color="blue500" class="mr-3" />
+      <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
     </div>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiTag" color="blue500" />
+          <v-icon :icon="mdiTag" color="black800" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Type d'adresse"
-            class="ml-2 font-weight-semiBold text-black300"
+            class="ml-2 font-weight-semiBold text-black800"
           />
         </div>
       </template>
@@ -51,14 +51,14 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiFileDocumentOutline" color="blue500" />
+          <v-icon :icon="mdiFileDocumentOutline" color="black800" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Titre"
-            class="ml-2 font-weight-semiBold text-black300"
+            class="ml-2 font-weight-semiBold text-black800"
           />
         </div>
       </template>
@@ -88,14 +88,14 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiMapMarkerRadius" color="blue500" />
+          <v-icon :icon="mdiMapMarkerRadius" color="black800" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Localisation"
-            class="ml-2 font-weight-semiBold text-black300"
+            class="ml-2 font-weight-semiBold text-black800"
           />
         </div>
       </template>
@@ -148,14 +148,14 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiStar" color="blue500" />
+          <v-icon :icon="mdiStar" color="black800" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Points forts"
-            class="ml-2 font-weight-semiBold text-black300"
+            class="ml-2 font-weight-semiBold text-black800"
           />
         </div>
       </template>
@@ -195,14 +195,7 @@
 import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
-import {
-  mdiArrowDownThin,
-  mdiClose,
-  mdiFileDocumentOutline,
-  mdiMapMarkerRadius,
-  mdiStar,
-  mdiTag
-} from '@mdi/js'
+import { mdiArrowDownThin, mdiClose, mdiFileDocumentOutline, mdiMapMarkerRadius, mdiStar, mdiTag } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'

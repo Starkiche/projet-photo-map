@@ -1,5 +1,9 @@
 <template>
-  <v-card :class="['mx-auto d-flex flex-column', { border: !isVoyageConsultPage }]" max-width="400" style="overflow: visible; position: relative">
+  <v-card
+    :class="['mx-auto d-flex flex-column', { border: !isVoyageConsultPage }]"
+    :max-width="props.maxWidth ?? 400"
+    style="overflow: visible; position: relative"
+  >
     <!-- Bouton supprimer en haut à droite -->
     <div
       v-if="!isVoyageConsultPage && isAuthenticated"
@@ -15,7 +19,7 @@
     <div class="d-flex flex-column h-100">
       <v-img
         v-if="!props.hidePicture"
-        height="200"
+        :height="props.imageHeight ?? 200"
         :src="imageSrc"
         cover
         eager
@@ -45,7 +49,7 @@
         </div>
       </v-img>
 
-      <v-card-subtitle class="pt-4">
+      <v-card-subtitle>
         <BaseTypography
           class="text-black800 font-weight-bold"
           :text="props.cardInfos.country"
@@ -55,7 +59,7 @@
       </v-card-subtitle>
 
       <v-card-text>
-        <div class="d-flex flex-row mb-5">
+        <div class="d-flex flex-row">
           <BaseTypography
             class="text-black300 mr-2"
             :text="props.cardInfos.locations.length === 1 ? 'Lieu: ' : 'Lieux: '"
@@ -137,6 +141,8 @@ import { useAuthStore } from '@/stores/authStore'
 interface IProps {
   cardInfos?: IVoyage
   hidePicture?: boolean
+  imageHeight?: number
+  maxWidth?: number
 }
 
 const emit = defineEmits<{ 'image-settled': [] }>()

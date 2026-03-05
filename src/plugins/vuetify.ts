@@ -11,7 +11,7 @@ import 'vuetify/styles'
 const lightTheme: ThemeDefinition = {
   dark: false,
   colors: {
-    primary: '#3e642f',
+    primary: '#44593a',
 
     red50: '#FAE6EA',
     red100: '#EFB2BF',

@@ -56,7 +56,14 @@ const routes: RouteRecordRaw[] = [
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: routes
+  routes: routes,
+  scrollBehavior() {
+    const main = document.getElementById('main')
+    if (main) {
+      main.scrollTop = 0
+    }
+    return { top: 0 }
+  }
 })
 
 router.beforeEach(async (to, from) => {
