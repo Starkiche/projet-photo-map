@@ -6,21 +6,21 @@
         text="Filtrer les voyages"
         class="my-1 ml-1 font-weight-semiBold text-black300"
       />
-      <v-icon :icon="mdiArrowDownThin" color="blue500" class="mr-3" />
+      <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
     </div>
 
     <div v-if="isAnyFilterActive" class="d-flex justify-center w-100">
       <BaseBtnSecondary text="Réinitialiser les filtres" @click="resetAllFilters()" />
     </div>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiTag" color="blue500" />
+          <v-icon :icon="mdiTag" color="black500" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Type"
-            class="ml-2 font-weight-semiBold text-black300"
+            class="ml-2 font-weight-semiBold text-black500"
           />
         </div>
       </template>
@@ -54,10 +54,10 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiMapMarkerRadius" color="blue500" />
+          <v-icon :icon="mdiMapMarkerRadius" color="black500" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Localisation"
@@ -102,10 +102,10 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiCalendarClock" color="blue500" />
+          <v-icon :icon="mdiCalendarClock" color="black500" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Dates"
@@ -161,10 +161,17 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels v-if="isAuthenticated" :open="true" disabled color="white" :hide-actions="true">
+    <BaseExpansionPanels
+      v-if="isAuthenticated"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiAccountGroup" color="blue500" />
+          <v-icon :icon="mdiAccountGroup" color="black500" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Participants"

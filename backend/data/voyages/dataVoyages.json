@@ -97,5 +97,23 @@
       "Louise"
     ],
     "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-besancon/pek1qnlkbvy15dlmzg2l"
+  },
+  {
+    "id": 8,
+    "folder": "2025-09-turin",
+    "type": "voyage",
+    "title": "Turin",
+    "resume": "Week-end à Turin",
+    "country": "Italie",
+    "locations": [
+      "Turin"
+    ],
+    "startDate": "20-09-2025",
+    "endDate": "21-09-2025",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-09-turin/x6d9kti940vzep7iwisd"
   }
 ]

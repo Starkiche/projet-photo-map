@@ -19,7 +19,7 @@
       <!-- Colonne contenu principal -->
       <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10">
         <!-- Boutons : filtres (mobile seulement) + ajouter voyage -->
-        <v-col class="d-flex align-center justify-center ga-3">
+        <v-col class="d-flex align-center justify-center ga-3 mt-2">
           <BaseBtnSecondary v-if="mobile" :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
           <BaseBtnPrimary
             v-if="isAuthenticated"

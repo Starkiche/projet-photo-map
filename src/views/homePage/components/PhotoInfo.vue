@@ -1,15 +1,15 @@
 <template>
   <div>
-    <BaseExpansionPanels :open="true" disabled :hide-actions="true">
+    <BaseExpansionPanels :open="true" disabled :hide-actions="true" color="primary" border-color="primary">
       <template #expansion-panel-title>
-        <div class="d-flex justify-space-between align-center w-100">
-          <BaseTypography :variant="ITypographyVariant.body2" text="Informations" class="font-weight-semiBold" />
+        <div class="d-flex justify-center align-center w-100">
+          <BaseTypography :variant="ITypographyVariant.body1" :text="photo?.title" class="font-weight-semiBold" />
         </div>
       </template>
 
       <template #expansion-panel-text>
         <div v-if="!mobile">
-          <InfoContainer divider label="Nom:" :value="photo?.title" />
+          <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
           <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
           <InfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
           <InfoContainer
@@ -35,6 +35,7 @@
         <div v-if="isGlobePage || isHomePage" class="d-flex justify-center w-100 mt-2">
           <BaseBtnTertiary
             class="text-decoration-underline"
+            color="primary"
             text="Voir le voyage"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
@@ -83,14 +84,14 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isHomePage = route.name === RouteName.HOME
 const isGlobePage = route.name === RouteName.ALL_PICTURES
 
-const COMMON_RATIOS = [
-  { label: '1/1', value: 1 },
-  { label: '3/2', value: 3 / 2 },
-  { label: '4/3', value: 4 / 3 },
-  { label: '2/3', value: 2 / 3 },
-  { label: '16/9', value: 16 / 9 },
-  { label: '9/16', value: 9 / 16 }
-]
+// const COMMON_RATIOS = [
+//   { label: '1/1', value: 1 },
+//   { label: '3/2', value: 3 / 2 },
+//   { label: '4/3', value: 4 / 3 },
+//   { label: '2/3', value: 2 / 3 },
+//   { label: '16/9', value: 16 / 9 },
+//   { label: '9/16', value: 9 / 16 }
+// ]
 
 const showMap = (photo?: IPhoto): boolean => {
   if (!photo?.latitude || !photo?.longitude || props.isGlobe) {

@@ -1,5 +1,5 @@
 <template>
-  <v-card class="mx-auto d-flex flex-column border" max-width="400" style="overflow: visible; position: relative">
+  <v-card :class="['mx-auto d-flex flex-column', { border: !isVoyageConsultPage }]" max-width="400" style="overflow: visible; position: relative">
     <!-- Bouton supprimer en haut à droite -->
     <div
       v-if="!isVoyageConsultPage && isAuthenticated"
@@ -8,8 +8,8 @@
       :style="{ opacity: isLoading ? 0.6 : 1, pointerEvents: isLoading ? 'none' : 'auto' }"
       @click="deleteVoyage(props.cardInfos.id, props.cardInfos.title)"
     >
-      <v-progress-circular v-if="isLoading" size="24" indeterminate color="red"></v-progress-circular>
-      <v-icon v-else :icon="mdiClose" color="red" size="24"></v-icon>
+      <v-progress-circular v-if="isLoading" size="24" indeterminate color="primary"></v-progress-circular>
+      <v-icon v-else :icon="mdiClose" color="primary" size="24"></v-icon>
     </div>
 
     <div class="d-flex flex-column h-100">
@@ -37,6 +37,7 @@
         >
           <BaseTypography
             class="text-black font-weight-bold"
+            text-color="primary"
             :text="props.cardInfos.title"
             :variant="ITypographyVariant.body1"
           />
@@ -84,7 +85,7 @@
       </v-card-text>
 
       <v-card-actions>
-        <v-btn v-if="!isVoyageConsultPage" color="orange" text="Voir les photos" @click="goToVoyagePage"></v-btn>
+        <v-btn v-if="!isVoyageConsultPage" color="primary" text="Voir les photos" @click="goToVoyagePage"></v-btn>
         <v-btn
           v-if="cardInfos.resume && !isVoyageConsultPage"
           :icon="show ? mdiChevronUp : mdiChevronDown"

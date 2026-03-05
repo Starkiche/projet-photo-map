@@ -1,21 +1,7 @@
 <template>
-  <!-- <AppFooterPagination /> -->
   <v-footer id="footer" class="text-center d-flex flex-column border-t border-opacity-30">
     <v-row class="d-flex justify-center align-center w-100">
-      <v-col>
-        <BaseTypography
-          :variant="ITypographyVariant.h2"
-          class="font-weight-semiBold"
-          text="Photo Map 2026"
-          text-color="dark800"
-        />
-        <BaseTypography
-          :variant="ITypographyVariant.h4"
-          text=" 2026 Tout droits réservés"
-          class="font-weight-semiBold"
-          text-color="dark800"
-        />
-      </v-col>
+      <v-col />
       <v-col>
         <img :src="logoImage" class="justify-center" id="nav_home_logo" height="100px" alt="photo-map-logo" />
       </v-col>
@@ -25,14 +11,12 @@
 </template>
 
 <script lang="ts" setup>
-import logoImage from '@/assets/images/logophotomapcolored.png'
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import logoImage from '@/assets/images/logophotomapcolored.png';
 </script>
 
 <style scoped>
 #footer {
-  background-color: rgb(var(--v-theme-black100));
+  background-color: rgb(var(--v-theme-white));
   height: 150px !important;
   max-height: 150px !important;
 }

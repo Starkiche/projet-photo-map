@@ -1,6 +1,7 @@
 <template>
   <v-expansion-panels
     class="mb-3 border-sm rounded"
+    :class="borderColor ? `border-${borderColor}` : ''"
     v-model="openPanel"
     :variant="variant"
     :disabled="disabled"
@@ -35,6 +36,7 @@ interface IProps {
   hasStatus?: boolean
   statusColor?: string
   hideActions?: boolean
+  borderColor?: string
 }
 
 const props = withDefaults(defineProps<IProps>(), {
@@ -44,7 +46,8 @@ const props = withDefaults(defineProps<IProps>(), {
   color: 'mainBg',
   hasStatus: false,
   statusColor: '',
-  hideActions: false
+  hideActions: false,
+  borderColor: ''
 })
 
 onMounted(() => {

@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="photo-viewer" @click.self="closeOnMobile">
         <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
-        <Transition :name="slideDirection" mode="out-in">
+        <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentIndex" class="photo-content">
             <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]">
               <div
@@ -25,12 +25,12 @@
                   ]"
                   :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
                 />
-                <video v-else-if="currentPhoto?.type === 'video'" :src="currentPhoto?.full" class="photo-img" controls />
-              </div>
-              <div v-if="!mobile" class="zoom-controls">
-                <v-btn size="small" @click="zoomOut" :disabled="zoom <= 1">−</v-btn>
-                <span class="zoom-level">{{ (zoom * 100).toFixed(0) }}%</span>
-                <v-btn size="small" @click="zoomIn" :disabled="zoom >= 3">+</v-btn>
+                <video
+                  v-else-if="currentPhoto?.type === 'video'"
+                  :src="currentPhoto?.full"
+                  class="photo-img"
+                  controls
+                />
               </div>
             </div>
             <div v-if="!mobile" class="d-flex flex-column">
@@ -44,7 +44,7 @@
           class="d-flex align-center justify-center bg-white rounded-circle elevation-2 close-btn"
           @click="close()"
         >
-          <v-icon :icon="mdiClose" color="red" size="24" />
+          <v-icon :icon="mdiClose" color="primary" size="24" />
         </div>
       </div>
     </template>
@@ -88,6 +88,7 @@ const currentPhoto = ref<IPhoto>()
 const hasPrevious = computed(() => currentIndex.value > 0)
 const hasNext = computed(() => currentIndex.value < props.photos.length - 1)
 const slideDirection = ref<'slide-next' | 'slide-prev'>('slide-next')
+const isNavigating = ref(false)
 
 /* 🎹 navigation clavier */
 const onKeydown = (e: KeyboardEvent) => {
@@ -103,25 +104,15 @@ const onKeydown = (e: KeyboardEvent) => {
 }
 
 const next = () => {
+  isNavigating.value = true
   slideDirection.value = 'slide-next'
   currentIndex.value += 1
 }
 
 const previous = () => {
+  isNavigating.value = true
   slideDirection.value = 'slide-prev'
   currentIndex.value -= 1
-}
-
-const zoomIn = () => {
-  if (zoom.value < 3) {
-    zoom.value += 0.2
-  }
-}
-
-const zoomOut = () => {
-  if (zoom.value > 1) {
-    zoom.value -= 0.2
-  }
 }
 
 const handleZoom = (e: WheelEvent) => {
@@ -147,17 +138,12 @@ const handleMouseMove = (e: MouseEvent) => {
   if (!isDragging.value || zoom.value <= 1) {
     return
   }
-
   const deltaX = e.clientX - dragStart.value.x
   const deltaY = e.clientY - dragStart.value.y
-
-  // Calculer les limites basées sur le zoom
-  const maxOffsetX = (window.innerWidth * 0.7 * (zoom.value - 1)) / 2 // 70vw est la max-width
-  const maxOffsetY = (window.innerHeight * 0.8 * (zoom.value - 1)) / 2 // 80vh est la max-height
-
+  const maxOffsetX = (window.innerWidth * 0.7 * (zoom.value - 1)) / 2
+  const maxOffsetY = (window.innerHeight * 0.8 * (zoom.value - 1)) / 2
   offsetX.value = clampOffset(offsetX.value + deltaX, maxOffsetX)
   offsetY.value = clampOffset(offsetY.value + deltaY, maxOffsetY)
-
   dragStart.value = { x: e.clientX, y: e.clientY }
 }
 
@@ -188,7 +174,6 @@ const handleTouchEnd = (e: TouchEvent) => {
   }
 }
 
-// Réinitialiser le zoom et les offsets quand on change de photo
 watch(
   () => currentIndex.value,
   () => {
@@ -235,7 +220,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   padding: 12px;
-  background: #111;
+  background: rgb(var(--v-theme-primary));
   border-radius: 6px;
   position: relative;
 }
@@ -285,23 +270,6 @@ onBeforeUnmount(() => {
   border-radius: 0 !important;
 }
 
-.zoom-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 4px;
-}
-
-.zoom-level {
-  min-width: 60px;
-  text-align: center;
-  color: #fff;
-  font-size: 14px;
-}
 
 .photo-info {
   width: clamp(300px, 20vw, 600px);
@@ -348,7 +316,9 @@ onBeforeUnmount(() => {
 .slide-next-leave-active,
 .slide-prev-enter-active,
 .slide-prev-leave-active {
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease;
 }
 
 .slide-next-enter-from {

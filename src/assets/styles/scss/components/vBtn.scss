@@ -9,7 +9,7 @@
   }
   &.v-btn--variant-text {
     &:hover {
-      color: rgb(var(--v-theme-red500)) !important;
+      color: rgb(var(--v-theme-green800)) !important;
     }
   }
   &:hover {
@@ -43,7 +43,7 @@
     bottom: 10%;
     height: 0.125rem;
     width: 60%;
-    background-color: rgb(var(--v-theme-red500));
+    background-color: rgb(var(--v-theme-green800));
     border-radius: 1em;
     transform: translate(-150%, 0);
     opacity: 0;
@@ -60,7 +60,7 @@
   }
   &.v-btn--active {
     background-color: unset !important;
-    color: rgb(var(--v-theme-red500)) !important;
+    color: rgb(var(--v-theme-green800)) !important;
     .v-btn__overlay {
       opacity: 0;
     }

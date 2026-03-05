@@ -1,7 +1,7 @@
 <template>
   <BaseDialog min-width="500" persistent>
     <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h1" text="Connexion" class="font-weight-bold" />
+      <BaseTypography :variant="ITypographyVariant.h1" text="Connexion" class="font-weight-bold" text-color="primary" />
     </template>
 
     <template #dialog-text>
@@ -40,7 +40,12 @@
         text="Annuler"
         @click="closeModal()"
       />
-      <BaseBtnPrimary :disabled="authStore.isLoading" class="ma-2" text="Connexion" @click="handleSubmit()" />
+      <BaseBtnPrimary
+        :disabled="authStore.isLoading || !form.username || !form.password"
+        class="ma-2"
+        text="Connexion"
+        @click="handleSubmit()"
+      />
     </template>
   </BaseDialog>
 </template>
