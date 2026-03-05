@@ -5,7 +5,7 @@
     </template>
 
     <template #dialog-text>
-      <div class="pa-2" max-width="800px" width="100%">
+      <div class="pa-2" style="max-height: 70vh; overflow-y: auto" width="100%">
         <v-col cols="12">
           <div
             class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"

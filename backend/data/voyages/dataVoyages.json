@@ -4,7 +4,7 @@
     "folder": "2025-11-marseille",
     "type": "voyage",
     "title": "Marseille",
-    "resume": "",
+    "resume": "Un dernier week-end au chaud à Marseille",
     "country": "France",
     "locations": [
       "Marseille"
@@ -217,5 +217,44 @@
       "Rémi"
     ],
     "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-saint-malo/s0ekrslcutfgm6xkgcdq"
+  },
+  {
+    "id": 14,
+    "folder": "2025-05-levant",
+    "type": "voyage",
+    "title": "Île du Levant",
+    "resume": "Week-end sur l'île du Levant, en détente",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "08-05-2025",
+    "endDate": "12-05-2025",
+    "participants": [
+      "Martin",
+      "Luna",
+      "Clémentine",
+      "Antonin",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-levant/rv8lftbzkedqneido6ix"
+  },
+  {
+    "id": 15,
+    "folder": "2025-06-madere",
+    "type": "voyage",
+    "title": "Madère",
+    "resume": "Une semaine avec le daron à Madère",
+    "country": "Portugal",
+    "locations": [
+      "Funchal"
+    ],
+    "startDate": "14-06-2025",
+    "endDate": "22-06-2025",
+    "participants": [
+      "Martin",
+      "Laurent"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-06-madere/odgwspdrt3zswos8l1d2"
   }
 ]

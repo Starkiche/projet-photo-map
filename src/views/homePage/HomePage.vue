@@ -95,10 +95,9 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 }
 
 const scrollToTop = () => {
-  if (mainContainer.value) {
-    mainContainer.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  } else {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const main = document.getElementById('main')
+  if (main) {
+    main.scrollTo({ top: 0, behavior: 'smooth' })
   }
 }
 

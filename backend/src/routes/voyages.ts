@@ -3,6 +3,7 @@ import ExifParser from 'exif-parser'
 import type { Request, Response } from 'express'
 import fs from 'fs'
 import path from 'path'
+import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import { ITags } from '../interfaces/ITags'
 
@@ -126,6 +127,23 @@ function extractExifData(buffer: Buffer): {
   return { latitude, longitude, width, height, model, date, time }
 }
 
+const MAX_CLOUDINARY_SIZE = 9 * 1024 * 1024 // 9 MB (marge sous la limite de 10 MB)
+
+/**
+ * Compresse une image si elle dépasse la limite Cloudinary
+ */
+async function compressIfNeeded(buffer: Buffer, filename: string): Promise<Buffer> {
+  if (buffer.length <= MAX_CLOUDINARY_SIZE) {
+    return buffer
+  }
+  console.log(`[Voyages] 🗜️ Compression de ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
+  const compressed = await sharp(buffer)
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toBuffer()
+  console.log(`[Voyages] ✅ Compressé: ${(compressed.length / 1024 / 1024).toFixed(1)} MB`)
+  return compressed
+}
+
 /**
  * Upload un fichier sur Cloudinary et génère les URLs optimisées
  */
@@ -137,6 +155,7 @@ async function uploadFileToCloudinary(
   const cloudName = process.env.CLOUDINARY_CLOUD_NAME || ''
 
   try {
+    const bufferToUpload = await compressIfNeeded(buffer, filename)
     const result = await new Promise<CloudinaryUploadResult>((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         { folder: cloudinaryFolder, resource_type: 'image' },
@@ -145,7 +164,7 @@ async function uploadFileToCloudinary(
           else resolve(result as CloudinaryUploadResult)
         }
       )
-      uploadStream.end(buffer)
+      uploadStream.end(bufferToUpload)
     })
 
     const publicId = result.public_id || ''
