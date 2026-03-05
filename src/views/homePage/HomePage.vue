@@ -42,6 +42,7 @@
       </div>
     </v-container>
   </div>
+  <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
 </template>
 
 <script setup lang="ts">
@@ -54,6 +55,7 @@ import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { onMounted, onUnmounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
+import { mdiChevronUp } from '@mdi/js'
 
 const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
@@ -90,6 +92,14 @@ const shuffleArray = <T,>(array: T[]): T[] => {
     shuffled[j] = temp
   }
   return shuffled
+}
+
+const scrollToTop = () => {
+  if (mainContainer.value) {
+    mainContainer.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 }
 
 onMounted(async () => {
@@ -143,5 +153,12 @@ onUnmounted(() => {
   .masonry-container {
     column-count: 1;
   }
+}
+
+.scroll-to-top {
+  position: fixed !important;
+  bottom: 30px !important;
+  right: 30px !important;
+  z-index: 1000 !important;
 }
 </style>

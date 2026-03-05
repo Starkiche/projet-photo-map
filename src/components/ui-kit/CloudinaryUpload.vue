@@ -3,7 +3,7 @@
     <input
       ref="fileInput"
       type="file"
-      accept="image/*,video/*"
+      accept="image/*"
       :multiple="multiple"
       :disabled="isUploading"
       @change="handleFileSelect"

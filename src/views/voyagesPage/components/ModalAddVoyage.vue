@@ -144,7 +144,7 @@
                   ref="fileInputRef"
                   type="file"
                   multiple
-                  accept="image/*,video/*"
+                  accept="image/*"
                   style="display: none"
                   @change="handleFileSelect"
                 />

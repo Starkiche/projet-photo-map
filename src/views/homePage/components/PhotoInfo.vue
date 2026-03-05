@@ -153,9 +153,6 @@ const editPhoto = (photo?: IPhoto) => {
 }
 
 const getLocationLabel = computed(() => {
-  if (props.photo?.type === 'video') {
-    return 'Prise de la vidéo depuis:'
-  }
   return 'Prise de la photo depuis:'
 })
 

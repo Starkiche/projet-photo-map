@@ -14,7 +14,7 @@
     "cameraModel": "SM-G991B",
     "largeurPX": 2268,
     "longueurPX": 4032,
-    "isMain": true,
+    "isMain": false,
     "sizeLevel": 2
   },
   {
@@ -104,7 +104,7 @@
     "cameraModel": "SM-G991B",
     "largeurPX": 2268,
     "longueurPX": 4032,
-    "isMain": false,
+    "isMain": true,
     "sizeLevel": 4
   },
   {

@@ -17,19 +17,12 @@
                 @touchend.passive="handleTouchEnd"
               >
                 <img
-                  v-if="currentPhoto?.type === 'image'"
                   :src="currentPhoto?.full"
                   :class="[
                     'photo-img',
                     { 'photo-img-vertical': !mobile && isPictureVertical(currentPhoto), 'photo-img-mobile': mobile }
                   ]"
                   :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
-                />
-                <video
-                  v-else-if="currentPhoto?.type === 'video'"
-                  :src="currentPhoto?.full"
-                  class="photo-img"
-                  controls
                 />
               </div>
             </div>

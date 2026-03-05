@@ -10,11 +10,7 @@
         :variant="ITypographyVariant.body2"
       />
     </div>
-    <BaseBtnPrimary
-      v-if="isAuthenticated"
-      text="Modifier les informations du voyage"
-      @click="editVoyage()"
-    />
+    <BaseBtnPrimary v-if="isAuthenticated" text="Modifier les informations du voyage" @click="editVoyage()" />
   </div>
 
   <!-- Layout desktop -->
@@ -85,7 +81,7 @@ import { computed, toRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import ModalEditVoyage from './ModalEditVoyage.vue'
 
-const { mdAndDown, lgAndDown, mobile } = useDisplay()
+const { lgAndDown, mobile } = useDisplay()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const modalStore = useModalStore()
@@ -106,7 +102,7 @@ const mapImagePath = computed(() => {
     return str.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   }
   const cityName = removeAccents(voyageInfo.value.locations[0]?.toLowerCase() || '')
-  return `/map/${cityName}.png`
+  return new URL(`../../../assets/map/${cityName}.png`, import.meta.url).href
 })
 
 const photosWithLoc = computed(() => {

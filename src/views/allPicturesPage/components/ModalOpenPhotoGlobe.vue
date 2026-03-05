@@ -5,7 +5,6 @@
       <div v-if="mobile" class="photo-viewer-mobile" @click.self="close()">
         <div style="position: relative; width: 100%; display: flex; justify-content: center; align-items: center">
           <img
-            v-if="photo?.type === 'image'"
             :src="photo?.full"
             :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
           />
@@ -17,7 +16,6 @@
             <v-icon :icon="mdiClose" color="red" size="24"></v-icon>
           </div>
         </div>
-        <video v-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
         <div class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
             text="Accéder au voyage"
@@ -31,11 +29,9 @@
       <div v-else class="photo-viewer-desktop">
         <div class="photo-frame">
           <img
-            v-if="photo?.type === 'image'"
             :src="photo?.full"
             :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
           />
-          <video v-else-if="photo?.type === 'video'" :src="photo?.full" class="photo-img" controls />
         </div>
         <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
       </div>

@@ -26,7 +26,7 @@ interface PhotoData {
   title: string
   thumb: string
   full: string
-  type: 'image' | 'video'
+  type: 'image'
   latitude: number
   longitude: number
   size: number // taille en Mo
@@ -38,14 +38,27 @@ interface PhotoData {
   cameraModel: string
   largeurPX: number //en pixel
   longueurPX: number
-  duration?: number // en secondes pour les vidéos
   sizeLevel?: number // 1 à 5 — détermine la largeur d'affichage
 }
 
 interface CloudinaryUploadResult {
   public_id: string
-  resource_type: string
   [key: string]: unknown
+}
+
+/**
+ * Extrait la date et l'heure depuis un nom de fichier de type YYYYMMDD_HHmmss
+ */
+function extractDateTimeFromFilename(filename: string): { date: string; time: string } | null {
+  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
+  if (!match) {
+    return null
+  }
+  const [, year, month, day, hour, minute, second] = match
+  return {
+    date: `${day}/${month}/${year}`,
+    time: `${hour}:${minute}:${second}`
+  }
 }
 
 /**
@@ -57,12 +70,16 @@ function extractExifData(buffer: Buffer): {
   width: number
   height: number
   model: string
+  date: string
+  time: string
 } {
   let latitude = 0
   let longitude = 0
   let width = 0
   let height = 0
   let model = ''
+  let date = ''
+  let time = ''
 
   try {
     const parser = ExifParser.create(buffer)
@@ -88,11 +105,25 @@ function extractExifData(buffer: Buffer): {
       latitude = tags.GPSLatitude
       longitude = tags.GPSLongitude
     }
+
+    // Date et heure depuis EXIF (DateTimeOriginal est un timestamp Unix en secondes)
+    const exifTimestamp = tags.DateTimeOriginal || tags.CreateDate
+    if (exifTimestamp) {
+      const d = new Date(exifTimestamp * 1000)
+      const dd = String(d.getDate()).padStart(2, '0')
+      const mm = String(d.getMonth() + 1).padStart(2, '0')
+      const yyyy = d.getFullYear()
+      const hh = String(d.getHours()).padStart(2, '0')
+      const min = String(d.getMinutes()).padStart(2, '0')
+      const ss = String(d.getSeconds()).padStart(2, '0')
+      date = `${dd}/${mm}/${yyyy}`
+      time = `${hh}:${min}:${ss}`
+    }
   } catch (error) {
     console.warn('[Voyages] Could not extract EXIF data:', error)
   }
 
-  return { latitude, longitude, width, height, model }
+  return { latitude, longitude, width, height, model, date, time }
 }
 
 /**
@@ -108,7 +139,7 @@ async function uploadFileToCloudinary(
   try {
     const result = await new Promise<CloudinaryUploadResult>((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
-        { folder: cloudinaryFolder, resource_type: 'auto' },
+        { folder: cloudinaryFolder, resource_type: 'image' },
         (error, result) => {
           if (error) reject(error)
           else resolve(result as CloudinaryUploadResult)
@@ -118,13 +149,8 @@ async function uploadFileToCloudinary(
     })
 
     const publicId = result.public_id || ''
-    const isVideo = result.resource_type === 'video'
-    const thumbUrl = isVideo
-      ? `https://res.cloudinary.com/${cloudName}/video/upload/w_367,h_550,c_fit,q_auto,f_jpg/${publicId}`
-      : `https://res.cloudinary.com/${cloudName}/image/upload/w_367,h_550,c_fit,q_auto,f_auto/${publicId}`
-    const fullUrl = isVideo
-      ? `https://res.cloudinary.com/${cloudName}/video/upload/q_auto/${publicId}`
-      : `https://res.cloudinary.com/${cloudName}/image/upload/q_auto,f_auto/${publicId}`
+    const thumbUrl = `https://res.cloudinary.com/${cloudName}/image/upload/w_367,h_550,c_fit,q_auto,f_auto/${publicId}`
+    const fullUrl = `https://res.cloudinary.com/${cloudName}/image/upload/q_auto,f_auto/${publicId}`
 
     return { publicId, thumbUrl, fullUrl }
   } catch (error) {
@@ -281,17 +307,21 @@ export const voyagesRoutes = {
         }
 
         // Créer l'objet PhotoData
+        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
+        const photoTime = filenameDateTime?.time || exifData.time || ''
         const photoData: PhotoData = {
           id: ++maxId,
           title: file.originalname,
           thumb: thumbUrl,
           full: fullUrl,
           publicId,
-          type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+          type: 'image',
           latitude: exifData.latitude,
           longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: new Date().toLocaleDateString('fr-FR'),
+          date: photoDate,
+          time: photoTime,
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model,
           largeurPX: exifData.width,
@@ -594,17 +624,21 @@ export const voyagesRoutes = {
         }
 
         // 3. Créer l'objet PhotoData
+        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
+        const photoTime = filenameDateTime?.time || exifData.time || ''
         const photoData: PhotoData = {
           id: index + 1,
           title: file.originalname,
           thumb: thumbUrl,
           full: fullUrl,
           publicId,
-          type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+          type: 'image',
           latitude: exifData.latitude,
           longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: new Date().toLocaleDateString('fr-FR'),
+          date: photoDate,
+          time: photoTime,
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model,
           largeurPX: exifData.width,
@@ -761,17 +795,21 @@ export const voyagesRoutes = {
         }
 
         // Créer l'objet PhotoData
+        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
+        const photoTime = filenameDateTime?.time || exifData.time || ''
         const photoData: PhotoData = {
           id: index + 1,
           title: file.originalname,
           thumb: thumbUrl,
           full: fullUrl,
           publicId,
-          type: file.mimetype.startsWith('image/') ? 'image' : 'video',
+          type: 'image',
           latitude: exifData.latitude,
           longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: new Date().toLocaleDateString('fr-FR'),
+          date: photoDate,
+          time: photoTime,
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model,
           largeurPX: exifData.width,
