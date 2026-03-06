@@ -50,11 +50,21 @@
             <v-btn-toggle v-model="activeTab" mandatory color="primary" class="w-100 tabs-bar" rounded="0">
               <v-btn value="photos" class="flex-grow-1" height="48">
                 <v-icon :icon="mdiImageMultipleOutline" class="mr-2" />
-                <BaseTypography text="Toutes les photos" :variant="ITypographyVariant.body2" />
+                <BaseTypography
+                  text="TOUTES LES PHOTOS"
+                  class="font-weight-semiBold"
+                  :text-color="activeTab === 'photos' ? 'white' : 'black800'"
+                  :variant="ITypographyVariant.body2"
+                />
               </v-btn>
               <v-btn value="notes" class="flex-grow-1" height="48">
                 <v-icon :icon="mdiNoteTextOutline" class="mr-2" />
-                <BaseTypography text="Notes de voyage" :variant="ITypographyVariant.body2" />
+                <BaseTypography
+                  text="NOTES DE VOYAGE"
+                  class="font-weight-semiBold"
+                  :text-color="activeTab === 'notes' ? 'white' : 'black800'"
+                  :variant="ITypographyVariant.body2"
+                />
               </v-btn>
             </v-btn-toggle>
           </v-col>

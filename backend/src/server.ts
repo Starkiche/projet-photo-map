@@ -9,6 +9,7 @@ import fs from 'fs'
 import { authRoutes } from './routes/auth'
 import { addressesRoutes } from './routes/addresses'
 import { voyagesRoutes } from './routes/voyages'
+import { lieuxRoutes } from './routes/lieux'
 import { cloudinaryRouter } from './routes/cloudinary'
 import { verifyToken } from './middleware/auth'
 
@@ -80,6 +81,13 @@ app.get('/api/photos/:folder', async (req, res) => {
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
 app.delete('/api/voyages/:folder/photos/:photoId', verifyToken, voyagesRoutes.deletePhotoFromVoyage)
+
+// ─── Lieux (lecture publique, écriture protégée) ─────────────────────────────
+app.get('/api/lieux', lieuxRoutes.getAll)
+app.get('/api/lieux/:nom', lieuxRoutes.getByNom)
+app.post('/api/lieux', verifyToken, lieuxRoutes.create)
+app.put('/api/lieux/:id', verifyToken, lieuxRoutes.update)
+app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
 
 // ─── Cloudinary ──────────────────────────────────────────────────────────────
 app.use('/api/cloudinary', cloudinaryRouter)

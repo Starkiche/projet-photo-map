@@ -63,6 +63,24 @@
           width="200"
           alt="photo-map"
         />
+        <!-- Bouton consultation lieux (si au moins un lieu a des infos) -->
+        <BaseBtnPrimary
+          v-if="lieuxDuVoyage.length > 0"
+          class="mt-3"
+          text="En savoir plus sur les lieux"
+          @click="openConsultLieux()"
+        />
+        <!-- Boutons ajout lieux manquants (admin seulement) -->
+        <template v-if="isAuthenticated">
+          <BaseBtnPrimary
+            v-for="loc in locationsSansInfos"
+            :key="loc"
+            class="mt-2"
+            variant="outlined"
+            :text="`Ajouter les infos du lieu : ${loc}`"
+            @click="openAddLieu(loc)"
+          />
+        </template>
       </div>
     </template>
   </AppLayoutActionBar>
@@ -71,14 +89,19 @@
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import PhotoMap from '@/components/app/PhotoMap.vue'
+import { useGetLieux } from '@/composables/lieux/useGetLieux'
+import type { ILieu } from '@/interfaces/ILieu'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { normalizeLocationName } from '@/services/lieuxService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { computed, toRef } from 'vue'
+import { computed, onMounted, toRef } from 'vue'
 import { useDisplay } from 'vuetify'
+import ModalAddInfoLieu from './ModalAddInfoLieu.vue'
+import ModalConsultLieux from './ModalConsultLieux.vue'
 import ModalEditVoyage from './ModalEditVoyage.vue'
 
 const { lgAndDown, mobile } = useDisplay()
@@ -93,6 +116,12 @@ interface IProps {
 
 const props = defineProps<IProps>()
 const voyageInfo = toRef(props, 'voyageInfo')
+
+const { lieux, fetchLieux } = useGetLieux()
+
+onMounted(() => {
+  fetchLieux()
+})
 
 const mapImagePath = computed(() => {
   if (!voyageInfo.value) {
@@ -111,6 +140,44 @@ const photosWithLoc = computed(() => {
   }
   return props.photos.filter((photo) => photo.latitude !== 0 && photo.longitude !== 0)
 })
+
+// Lieux du voyage qui ont des infos enregistrées
+const lieuxDuVoyage = computed((): ILieu[] => {
+  if (!voyageInfo.value || !lieux.value.length) {
+    return []
+  }
+  return voyageInfo.value.locations
+    .map((loc) => lieux.value.find((l) => l.nomNormalise === normalizeLocationName(loc)))
+    .filter((l): l is ILieu => l !== undefined)
+})
+
+// Locations du voyage sans infos enregistrées
+const locationsSansInfos = computed((): string[] => {
+  if (!voyageInfo.value) {
+    return []
+  }
+  const normalises = lieux.value.map((l) => l.nomNormalise)
+  return voyageInfo.value.locations.filter((loc) => !normalises.includes(normalizeLocationName(loc)))
+})
+
+const openConsultLieux = () => {
+  modalStore.open({
+    component: ModalConsultLieux,
+    componentProps: {
+      lieuxTrouves: lieuxDuVoyage.value
+    }
+  })
+}
+
+const openAddLieu = (nomLieu: string) => {
+  modalStore.open({
+    component: ModalAddInfoLieu,
+    componentProps: {
+      nomLieu,
+      onAdded: () => fetchLieux()
+    }
+  })
+}
 
 const editVoyage = () => {
   modalStore.open({
