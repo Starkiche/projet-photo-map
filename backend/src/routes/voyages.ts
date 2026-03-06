@@ -692,6 +692,47 @@ export const voyagesRoutes = {
     }
   },
 
+  deleteVoyageNotes: async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params
+    const voyages = loadDataVoyagesJson()
+    const voyageIndex = voyages.findIndex((v) => v.id === parseInt(id))
+
+    if (voyageIndex === -1) {
+      res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+
+    const voyage = { ...voyages[voyageIndex] } as Record<string, unknown>
+    delete voyage['notes']
+    voyages[voyageIndex] = voyage as Voyage
+    saveVoyagesLocal(voyages)
+
+    res.json(voyages[voyageIndex])
+  },
+
+  updateVoyageNotes: async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { notes } = req.body
+
+    if (!Array.isArray(notes)) {
+      res.status(400).json({ error: 'notes must be an array of strings' })
+      return
+    }
+
+    const voyages = loadDataVoyagesJson()
+    const voyageIndex = voyages.findIndex((v) => v.id === parseInt(id))
+
+    if (voyageIndex === -1) {
+      res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+
+    voyages[voyageIndex] = { ...voyages[voyageIndex], notes }
+    saveVoyagesLocal(voyages)
+
+    res.json(voyages[voyageIndex])
+  },
+
   createVoyage: async (req: Request, res: Response): Promise<void> => {
     try {
       let voyageData = req.body.voyageData

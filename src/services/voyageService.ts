@@ -64,6 +64,30 @@ export const uploadPhotosAndGenerateDataPhotosJson = async (data: FormData) => {
   })
 }
 
+export const deleteVoyageNotesEndpoint = async (id: number): Promise<void> => {
+  const url = `${API_BASE_URL}/voyages/${id}/notes`
+  const token = localStorage.getItem('authToken')
+
+  await fetch(url, {
+    method: 'DELETE',
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+}
+
+export const updateVoyageNotesEndpoint = async (id: number, notes: string[]): Promise<void> => {
+  const url = `${API_BASE_URL}/voyages/${id}/notes`
+  const token = localStorage.getItem('authToken')
+
+  await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ notes })
+  })
+}
+
 export const createVoyageEndpoint = async (data: FormData) => {
   const url = `${API_BASE_URL}/voyages/create`
   const token = localStorage.getItem('authToken')

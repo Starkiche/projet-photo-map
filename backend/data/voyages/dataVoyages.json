@@ -256,5 +256,92 @@
       "Laurent"
     ],
     "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-06-madere/gmhrgb9bbf2fui3piezl"
+  },
+  {
+    "id": 16,
+    "folder": "2025-05-chapois",
+    "type": "voyage",
+    "title": "Chapois",
+    "resume": "Week-end de pont à Chapois et visite du village de Baume-les-Messieurs",
+    "country": "France",
+    "locations": [
+      "Chapois",
+      "Baume-les-Messieurs"
+    ],
+    "startDate": "29-05-2025",
+    "endDate": "31-05-2025",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Léo",
+      "Augustin",
+      "Valentine",
+      "Antonin",
+      "Clémentine",
+      "Lucile",
+      "Angéline",
+      "Nicolas"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-chapois/zmttgr8vygiqgaevhhs8"
+  },
+  {
+    "id": 17,
+    "folder": "2025-03-marrakech",
+    "type": "voyage",
+    "title": "Marrakech",
+    "resume": "Une semaine à Marrakech",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech"
+    ],
+    "startDate": "12-03-2025",
+    "endDate": "18-03-2025",
+    "participants": [
+      "Martin",
+      "Angéline",
+      "Louise D"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-03-marrakech/t32hdpfvysrrq0auo9nz"
+  },
+  {
+    "id": 18,
+    "folder": "2024-12-marrakech",
+    "type": "voyage",
+    "title": "Maroc",
+    "resume": "Une semaine au Maroc: Marrakech & Essaouira",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech",
+      "Essaouira"
+    ],
+    "startDate": "04-12-2024",
+    "endDate": "11-12-2024",
+    "participants": [
+      "Martin",
+      "Luna",
+      "Antonin",
+      "Léo",
+      "Neige"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-12-marrakech/q7qrjnsnepfnwuz9pb6r"
+  },
+  {
+    "id": 19,
+    "folder": "2025-10-venise",
+    "type": "voyage",
+    "title": "Venise",
+    "resume": "Quelque jours à Venise et Vérone",
+    "country": "Italie",
+    "locations": [
+      "Venise",
+      "Vérone"
+    ],
+    "startDate": "27-10-2024",
+    "endDate": "31-10-2024",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-10-venise/s9kbreuyjrvqzbkhdvch"
   }
 ]

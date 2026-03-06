@@ -2,11 +2,9 @@
   <StyleProvider>
     <component :is="route.meta.layout || 'div'">
       <RouterView v-slot="{ Component, route }">
-        <KeepAlive>
-          <Transition>
-            <component :is="Component" :key="route.path" />
-          </Transition>
-        </KeepAlive>
+        <Transition>
+          <component :is="Component" :key="route.path" />
+        </Transition>
       </RouterView>
     </component>
   </StyleProvider>

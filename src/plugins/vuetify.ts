@@ -100,7 +100,7 @@ const lightTheme: ThemeDefinition = {
 const darkTheme: ThemeDefinition = {
   dark: true,
   colors: {
-    primary: '#8ABE74',
+    primary: '#44593a',
 
     red50: '#550315',
     red100: '#6F031B',

@@ -26,7 +26,7 @@
                 />
               </div>
             </div>
-            <div v-if="!mobile" class="d-flex flex-column">
+            <div v-if="!mobile && !props.singlePicture" class="d-flex flex-column">
               <PhotoInfo :photo="currentPhoto" class="photo-info" />
             </div>
           </div>
@@ -67,6 +67,7 @@ const closeOnMobile = () => {
 interface IProps {
   photos: IPhoto[]
   title?: string
+  singlePicture?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), {})
 const zoom = ref<number>(1)
@@ -78,17 +79,17 @@ const dragStart = ref<{ x: number; y: number }>({ x: 0, y: 0 })
 const currentIndex = ref<number>(0)
 const currentPhoto = ref<IPhoto>()
 
-const hasPrevious = computed(() => currentIndex.value > 0)
-const hasNext = computed(() => currentIndex.value < props.photos.length - 1)
+const hasPrevious = computed(() => !props.singlePicture && currentIndex.value > 0)
+const hasNext = computed(() => !props.singlePicture && currentIndex.value < props.photos.length - 1)
 const slideDirection = ref<'slide-next' | 'slide-prev'>('slide-next')
 const isNavigating = ref(false)
 
 /* 🎹 navigation clavier */
 const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'ArrowRight' && hasNext.value) {
+  if (!props.singlePicture && e.key === 'ArrowRight' && hasNext.value) {
     next()
   }
-  if (e.key === 'ArrowLeft' && hasPrevious.value) {
+  if (!props.singlePicture && e.key === 'ArrowLeft' && hasPrevious.value) {
     previous()
   }
   if (e.key === 'Escape') {
@@ -160,9 +161,9 @@ const handleTouchEnd = (e: TouchEvent) => {
     return
   }
   const deltaX = e.changedTouches[0] ? e.changedTouches[0].clientX - touchStartX.value : touchStartX.value
-  if (deltaX < -50 && hasNext.value) {
+  if (!props.singlePicture && deltaX < -50 && hasNext.value) {
     next()
-  } else if (deltaX > 50 && hasPrevious.value) {
+  } else if (!props.singlePicture && deltaX > 50 && hasPrevious.value) {
     previous()
   }
 }
@@ -262,7 +263,6 @@ onBeforeUnmount(() => {
   padding: 0 !important;
   border-radius: 0 !important;
 }
-
 
 .photo-info {
   width: clamp(300px, 20vw, 600px);

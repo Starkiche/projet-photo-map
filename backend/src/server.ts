@@ -56,6 +56,8 @@ app.get('/api/voyages/by-folder/:folder', voyagesRoutes.getVoyageByFolderFromDat
 app.get('/api/voyages/:id', voyagesRoutes.getVoyageByIdFromDataVoyages)
 app.post('/api/voyages/create', verifyToken, upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.post('/api/voyages/photos', verifyToken, upload.array('photos', 100), voyagesRoutes.uploadPhotosAndGenerateDataPhotosJson)
+app.delete('/api/voyages/:id/notes', verifyToken, voyagesRoutes.deleteVoyageNotes)
+app.patch('/api/voyages/:id/notes', verifyToken, voyagesRoutes.updateVoyageNotes)
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 

@@ -10,4 +10,5 @@ export interface IVoyage {
   startDate: string
   endDate: string
   participants: string[]
+  notes?: string[]
 }

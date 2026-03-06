@@ -1,0 +1,29 @@
+import { ref } from 'vue'
+import useToast from '../utils/useToast'
+import { updateVoyageNotesEndpoint } from '@/services/voyageService'
+
+export const useUpdateVoyageNotes = () => {
+  const toast = useToast()
+  const isLoading = ref(false)
+  const error = ref<string | null>(null)
+
+  const updateVoyageNotes = async (id: number, notes: string[]): Promise<void> => {
+    isLoading.value = true
+    error.value = null
+
+    try {
+      await updateVoyageNotesEndpoint(id, notes)
+      toast.displaySuccess({ message: 'Notes sauvegardées avec succès !', hideCloseButton: true })
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err)
+      error.value = errorMessage
+      console.error('❌ Erreur lors de la sauvegarde des notes:', errorMessage)
+      toast.displayError({ message: `Erreur lors de la sauvegarde des notes: ${errorMessage}` })
+      throw err
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  return { updateVoyageNotes, isLoading, error }
+}

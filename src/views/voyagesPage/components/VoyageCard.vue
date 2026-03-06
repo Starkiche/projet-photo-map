@@ -98,7 +98,7 @@
           @click="show = !show"
         ></v-btn>
 
-        <BaseBtnSecondary
+        <BaseBtnPrimary
           v-if="isVoyageConsultPage"
           class="mx-5 justify-center"
           :prepend-icon="mdiKeyboardReturn"

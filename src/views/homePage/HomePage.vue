@@ -1,5 +1,5 @@
 <template>
-  <div class="px-5">
+  <div class="px-5 mb-5">
     <div class="d-flex flex-column text-center my-12">
       <BaseTypography
         class="text-black300 font-weight-bold"
@@ -24,7 +24,7 @@
               <v-card
                 v-for="item in menuCards"
                 :key="item.title"
-                class="pa-4 mx-3 text-center d-flex flex-column align-center ga-2"
+                class="pa-4 mx-3 text-center d-flex flex-column align-center ga-2 menu-card"
                 elevation="2"
                 width="200"
                 style="cursor: pointer"
@@ -81,7 +81,7 @@
             z-index: 1;
           "
         >
-          <BaseBtnPrimary text="Voir tous les voyages +" @click="goToVoyages()" />
+          <BaseBtnPrimary text="Voir tous les voyages" :append-icon="mdiPlus" @click="goToVoyages()" />
         </div>
       </div>
     </div>
@@ -93,7 +93,7 @@
             <BaseTypography text="Salut" text-color="wihte" :variant="ITypographyVariant.h1" />
             <BaseTypography
               text-color="wihte"
-              text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certaainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
+              text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
               :variant="ITypographyVariant.body1"
             />
           </div>
@@ -105,6 +105,37 @@
       alt=""
       class="full-width-img"
     />
+
+    <!-- Carousel photos -->
+    <BaseTypography
+      class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
+      text="Les photos à la une"
+      :variant="ITypographyVariant.h3"
+    />
+    <div v-if="visibleCarouselPhotos.length" class="d-flex align-center justify-center ga-2">
+      <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
+      <div class="carousel-overflow">
+        <TransitionGroup
+          :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'"
+          tag="div"
+          class="carousel-track"
+        >
+          <v-img
+            v-for="photo in visibleCarouselPhotos"
+            :key="photo.id"
+            :src="photo.full"
+            height="300"
+            cover
+            class="cursor-pointer rounded"
+            @click="openCarouselPhoto(photo)"
+          />
+        </TransitionGroup>
+      </div>
+      <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
+    </div>
+    <div class="d-flex justify-center mt-4">
+      <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
+    </div>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
 </template>
@@ -115,10 +146,13 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiChevronUp } from '@mdi/js'
+import useModalStore from '@/stores/modalStore'
+import { mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiPlus } from '@mdi/js'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import VoyageCard from '../voyagesPage/components/VoyageCard.vue'
+import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
+import type { IPhoto } from '@/interfaces/IPhoto'
 import { Vue3Lottie } from 'vue3-lottie'
 import PhotographyAnimation from '@/assets/lottie/Photography.json'
 import TravelAnimation from '@/assets/lottie/Travel.json'
@@ -132,8 +166,73 @@ const menuCards = [
   { title: 'Toutes mes bonnes adresses', route: RouteName.ADRESSES, animation: StoreAnimation }
 ]
 
+const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
+
+const CLOUDINARY = 'https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/'
+const makePhoto = (id: number, publicId: string): IPhoto => ({
+  id,
+  title: `carousel-${id}`,
+  thumb: CLOUDINARY + publicId,
+  full: CLOUDINARY + publicId,
+  type: 'image',
+  latitude: 0,
+  longitude: 0,
+  size: 0,
+  date: '',
+  isDisplayedOnHomePage: true,
+  isMain: false,
+  cameraModel: '',
+  largeurPX: 1,
+  longueurPX: 0,
+  sizeLevel: 1
+})
+
+const carouselPhotos: IPhoto[] = [
+  makePhoto(1, 'photos/voyages/2025-06-madere/me9ftxkz0rdgzvxxa3zn'),
+  makePhoto(2, 'photos/voyages/2025-05-levant/lz8pqsniy5kgiyrxifen'),
+  makePhoto(3, 'photos/voyages/2025-05-saint-malo/s0ekrslcutfgm6xkgcdq'),
+  makePhoto(4, 'photos/voyages/2025-06-turballe/a2g4z3jg4yexlrtft0te'),
+  makePhoto(5, 'photos/voyages/202512-lyon/pbwowdgmtqbcbfxbrjcn'),
+  makePhoto(6, 'photos/voyages/2025-06-madere/cuotu6veyt56uhyy3du7'),
+  makePhoto(7, 'photos/voyages/2025-06-madere/gmhrgb9bbf2fui3piezl'),
+  makePhoto(8, 'photos/voyages/2025-10-venise/wganxjc1cj7hiqyglpsh'),
+  makePhoto(9, 'photos/voyages/2025-10-venise/u6apbuoogffx5drvloji'),
+  makePhoto(10, 'photos/voyages/2025-10-venise/iw9gklr0zmnxjtjrtawm'),
+  makePhoto(11, 'photos/voyages/2024-12-marrakech/k13glcg7esbuxxkt1xrk'),
+  makePhoto(12, 'photos/voyages/2025-05-chapois/nk3icgkow4moh5dezxnn')
+]
+
+const carouselStart = ref(0)
+const carouselDirection = ref<'next' | 'prev'>('next')
+
+const visibleCarouselPhotos = computed(() =>
+  Array.from({ length: 5 }, (_, i) => carouselPhotos[(carouselStart.value + i) % carouselPhotos.length]).filter(
+    (p): p is IPhoto => p !== undefined
+  )
+)
+
+const carouselPrev = () => {
+  carouselDirection.value = 'prev'
+  carouselStart.value = (carouselStart.value - 1 + carouselPhotos.length) % carouselPhotos.length
+}
+
+const carouselNext = () => {
+  carouselDirection.value = 'next'
+  carouselStart.value = (carouselStart.value + 1) % carouselPhotos.length
+}
+
+const openCarouselPhoto = (photo: IPhoto) => {
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: {
+      photos: [photo],
+      title: photo.title,
+      singlePicture: true
+    }
+  })
+}
 const allVoyages = ref<IVoyage[]>([])
 
 const sortedVoyages = computed(() => {
@@ -169,6 +268,10 @@ const scrollToTop = () => {
 
 const goToVoyages = () => {
   router.push({ name: RouteName.VOYAGES })
+}
+
+const goToMainPics = () => {
+  router.push({ name: RouteName.MAIN_PICTURES })
 }
 
 onMounted(async () => {
@@ -231,11 +334,72 @@ onUnmounted(() => {
   pointer-events: none;
 }
 
+.v-theme--darkTheme .preview-gradient {
+  background: linear-gradient(to bottom, rgba(13, 13, 13, 0.05) 0%, rgba(13, 13, 13, 0.7) 10%, #0d0d0d 80%);
+}
+
 .scroll-to-top {
   position: fixed !important;
   bottom: 30px !important;
   right: 30px !important;
   z-index: 1000 !important;
+}
+
+.carousel-overflow {
+  width: 750px;
+  overflow: hidden;
+}
+
+.carousel-track {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  position: relative;
+}
+
+/* Photos qui se déplacent (FLIP) */
+.slide-left-move,
+.slide-right-move {
+  transition: transform 0.35s ease;
+}
+
+/* Entrée / sortie */
+.slide-left-enter-active,
+.slide-right-enter-active {
+  transition: transform 0.35s ease;
+}
+
+.slide-left-leave-active,
+.slide-right-leave-active {
+  transition: transform 0.35s ease;
+  position: absolute;
+}
+
+/* Next : entre par la droite, sort par la gauche */
+.slide-left-enter-from {
+  transform: translateX(100%);
+}
+.slide-left-leave-to {
+  transform: translateX(-100%);
+}
+
+/* Prev : entre par la gauche, sort par la droite */
+.slide-right-enter-from {
+  transform: translateX(-100%);
+}
+.slide-right-leave-to {
+  transform: translateX(100%);
+}
+
+.menu-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.menu-card:hover {
+  transform: scale(1.05);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15) !important;
 }
 
 .full-width-img {
