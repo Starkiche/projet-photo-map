@@ -17,8 +17,8 @@
     </template>
 
     <template v-slot:default="{ isActive }">
-      <v-card class="overflow-hidden" :class="props.transparent ? 'bg-transparent' : ''">
-        <v-card-title v-if="slots['dialog-title']" :class="props.transparent ? '' : 'border-b'">
+      <v-card class="overflow-hidden" :class="[props.transparent ? 'bg-transparent' : '', props.cardClass ?? '']" :style="props.cardStyle">
+        <v-card-title v-if="slots['dialog-title']" :class="[props.transparent ? '' : 'border-b', props.titleClass ?? '']">
           <slot name="dialog-title"></slot>
           <BaseBtnPrimary :icon="mdiClose" color="black" variant="text" @click="isActive.value = false" />
         </v-card-title>
@@ -54,6 +54,9 @@ interface IProps {
   color?: string
   transparent?: boolean
   fullscreen?: boolean
+  cardClass?: string
+  cardStyle?: string
+  titleClass?: string
 }
 
 const props = withDefaults(defineProps<IProps>(), {

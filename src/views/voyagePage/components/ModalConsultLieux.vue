@@ -1,25 +1,28 @@
 <template>
-  <BaseDialog :fullscreen="true" :transparent="false">
+  <BaseDialog
+    :fullscreen="false"
+    :transparent="false"
+    card-style="border: 3px solid rgb(var(--v-theme-primary))"
+    title-class="bg-primary"
+  >
     <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Informations sur les lieux" class="font-weight-bold" />
+      <BaseTypography
+        :variant="ITypographyVariant.h3"
+        :text="displayName"
+        class="font-weight-semiBold text-white"
+      />
     </template>
 
     <template #dialog-text>
-      <div
-        v-for="(lieu, index) in lieuxTrouves"
-        :key="lieu.id"
-      >
-        <!-- En-tête du lieu -->
-        <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-4">
-          <BaseTypography :variant="ITypographyVariant.h4" :text="lieu.nom" class="font-weight-bold" />
-          <div v-if="isAuthenticated" class="d-flex ga-2">
-            <BaseBtnPrimary text="Modifier" size="small" @click="openModify(lieu)" />
-            <BaseBtnPrimary text="Supprimer" size="small" variant="outlined" @click="openDelete(lieu)" />
-          </div>
+      <div style="min-width: min(1100px, 82vw); max-height: 80vh; overflow-y: auto" class="pa-2">
+        <!-- Boutons admin -->
+        <div v-if="isAuthenticated" class="d-flex ga-2 mb-2">
+          <BaseBtnPrimary text="Modifier" size="small" @click="openModify()" />
+          <BaseBtnPrimary text="Supprimer" size="small" variant="outlined" @click="openDelete()" />
         </div>
 
         <!-- 3 colonnes -->
-        <v-row>
+        <v-row class="mt-2">
           <!-- Colonne gauche : statistiques -->
           <v-col cols="12" md="4">
             <BaseTypography
@@ -61,9 +64,11 @@
                   <td class="font-weight-medium">Langue</td>
                   <td>{{ lieu.stats.langue }}</td>
                 </tr>
-                <tr v-if="lieu.stats.religion">
-                  <td class="font-weight-medium">Religion</td>
-                  <td>{{ lieu.stats.religion }}</td>
+                <tr v-if="lieu.stats.religions?.length">
+                  <td class="font-weight-medium" style="vertical-align: top">Religion</td>
+                  <td>
+                    <div v-for="r in lieu.stats.religions" :key="r.nom">{{ r.nom }} — {{ r.pourcentage }}%</div>
+                  </td>
                 </tr>
                 <tr v-if="lieu.stats.systemePolitique">
                   <td class="font-weight-medium">Système politique</td>
@@ -74,13 +79,13 @@
           </v-col>
 
           <!-- Colonne centrale : carte -->
-          <v-col cols="12" md="4" style="min-height: 400px">
+          <v-col cols="12" md="4" style="height: 60vh">
             <LieuMap :latitude="lieu.latitude" :longitude="lieu.longitude" :nom="lieu.nomNormalise" />
           </v-col>
 
           <!-- Colonne droite : textes -->
-          <v-col cols="12" md="4">
-            <div v-if="lieu.histoire" class="mb-4">
+          <v-col cols="12" md="4" style="height: 60vh; overflow-y: auto">
+            <div v-if="lieu.histoire" class="mb-4" style="white-space: pre-wrap">
               <BaseTypography
                 :variant="ITypographyVariant.body1"
                 text="HISTOIRE"
@@ -88,7 +93,7 @@
               />
               <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.histoire" />
             </div>
-            <div v-if="lieu.culture" class="mb-4">
+            <div v-if="lieu.culture" class="mb-4" style="white-space: pre-wrap">
               <BaseTypography
                 :variant="ITypographyVariant.body1"
                 text="CULTURE"
@@ -96,7 +101,7 @@
               />
               <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.culture" />
             </div>
-            <div v-if="lieu.interetsAVisiter">
+            <div v-if="lieu.interetsAVisiter" style="white-space: pre-wrap">
               <BaseTypography
                 :variant="ITypographyVariant.body1"
                 text="INTÉRÊTS À VISITER"
@@ -106,13 +111,7 @@
             </div>
           </v-col>
         </v-row>
-
-        <BaseDivider v-if="index < lieuxTrouves.length - 1" class="my-6" />
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary text="Fermer" variant="outlined" @click="close()" />
     </template>
   </BaseDialog>
 </template>
@@ -128,27 +127,34 @@ import ModalDeleteInfoLieu from './ModalDeleteInfoLieu.vue'
 import ModalModifyInfoLieu from './ModalModifyInfoLieu.vue'
 
 interface IProps {
-  lieuxTrouves: ILieu[]
+  lieu: ILieu
+  onUpdated?: () => void
+  onDeleted?: () => void
 }
 
 const props = defineProps<IProps>()
 
+const NAME_OVERRIDES: Record<string, string> = {
+  Funchal: 'Madère'
+}
+
+const displayName = computed(() => NAME_OVERRIDES[props.lieu.nom] ?? props.lieu.titreAffiche ?? props.lieu.nom)
+
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const modalStore = useModalStore()
-const { close } = modalStore
 
-const openModify = (lieu: ILieu) => {
+const openModify = () => {
   modalStore.open({
     component: ModalModifyInfoLieu,
-    componentProps: { lieu }
+    componentProps: { lieu: props.lieu, onUpdated: props.onUpdated }
   })
 }
 
-const openDelete = (lieu: ILieu) => {
+const openDelete = () => {
   modalStore.open({
     component: ModalDeleteInfoLieu,
-    componentProps: { lieu }
+    componentProps: { lieu: props.lieu, onDeleted: props.onDeleted }
   })
 }
 </script>

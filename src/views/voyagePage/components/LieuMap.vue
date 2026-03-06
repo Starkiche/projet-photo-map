@@ -1,5 +1,5 @@
 <template>
-  <div :id="mapId" style="height: 100%; min-height: 400px; width: 100%; border-radius: 4px" />
+  <div :id="mapId" style="height: 100%; width: 100%; border-radius: 4px" />
 </template>
 
 <script setup lang="ts">
@@ -20,7 +20,7 @@ let map: L.Map | null = null
 onMounted(async () => {
   await nextTick()
 
-  map = L.map(mapId).setView([props.latitude, props.longitude], 12)
+  map = L.map(mapId).setView([props.latitude, props.longitude], 10)
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',

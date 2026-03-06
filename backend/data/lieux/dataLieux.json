@@ -1,1 +1,92 @@
-[]
+[
+  {
+    "id": 1,
+    "nom": "Funchal",
+    "latitude": "32.75458473121132",
+    "longitude": "-16.960611680663625",
+    "stats": {
+      "population": "250 000 (112 000 à Funchal)",
+      "superficie": "741 km2",
+      "ageMedian": "46 ans",
+      "plusHautSommet": "Pico Ruivo — 1 861 m",
+      "climat": "Subtropical océanique, doux toute l’année",
+      "temperatureEteMax": 26,
+      "temperatureEteMin": 20,
+      "temperatureHiverMax": 20,
+      "temperatureHiverMin": 16,
+      "langue": "Portugais",
+      "religions": [
+        {
+          "nom": "Catholique",
+          "pourcentage": "90-99"
+        }
+      ],
+      "systemePolitique": "Région autonome du Portugal avec assemblée législative et gouvernement régional"
+    },
+    "histoire": "L’histoire de Madère commence officiellement en 1419 lorsque les navigateurs portugais João Gonçalves Zarco et Tristão Vaz Teixeira découvrent et colonisent l’île pour le compte du Portugal. L’archipel est d’abord couvert de forêts (d’où son nom, « bois » en portugais) et devient rapidement un centre important de production de sucre au XVe siècle, utilisant des esclaves venus d’Afrique. À partir du XVIIe siècle, l’économie se tourne vers la production du célèbre vin de Madère, exporté dans toute l’Europe et en Amérique. L’archipel reste sous souveraineté portugaise et obtient en 1976 le statut de région autonome, avec son propre gouvernement régional. Aujourd’hui, il est connu pour son tourisme, sa nature volcanique et son climat doux toute l’année.",
+    "culture": "La culture de Madère est fortement influencée par les traditions du Portugal et par son histoire maritime. Elle se caractérise par une musique et des danses folkloriques, souvent accompagnées d’instruments traditionnels comme le braguinha (petite guitare). Les fêtes et festivals sont très importants, notamment le célèbre Carnaval de Madère et la Fête des Fleurs de Madère, qui célèbrent la nature et les traditions locales. La gastronomie occupe aussi une place centrale avec des spécialités comme l’espetada (brochettes de bœuf grillées) et le bolo do caco (pain typique), souvent accompagnées du célèbre vin de Madère. L’artisanat, notamment la broderie traditionnelle et le travail de l’osier, fait également partie de l’identité culturelle de l’archipel",
+    "interetsAVisiter": "Voici quelques raisons principales de visiter Madère :\n\nNature spectaculaire 🌿\nL’île possède des paysages volcaniques impressionnants, des falaises parmi les plus hautes d’Europe et une forêt laurifère classée à l’UNESCO.\n\nRandonnées uniques 🥾\nLes sentiers le long des levadas (canaux d’irrigation) permettent de découvrir des montagnes, cascades et forêts, notamment vers le sommet du Pico Ruivo.\n\nClimat doux toute l’année ☀️\nGrâce à son climat subtropical, les températures restent agréables en toutes saisons.\n\nPaysages côtiers spectaculaires 🌊\nLes falaises de Cabo Girão offrent des panoramas impressionnants sur l’océan Atlantique.\n\nVille charmante et culture locale 🎭\nLa capitale Funchal propose marchés, jardins botaniques, architecture historique et festivals.\n\nGastronomie et vin 🍷\nOn peut y goûter le célèbre vin de Madère ainsi que des spécialités locales comme l’espetada.\n\nEn résumé : Madère est une destination idéale pour la nature, la randonnée, les paysages spectaculaires et une culture portugaise authentique.",
+    "nomNormalise": "funchal",
+    "titreAffiche": ""
+  },
+  {
+    "id": 2,
+    "nom": "Marrakech",
+    "latitude": "31.6284445280281",
+    "longitude": "-7.988389819655232",
+    "titreAffiche": "",
+    "stats": {
+      "population": "1 100 000",
+      "superficie": "230 km2",
+      "ageMedian": "29",
+      "plusHautSommet": "Toubkal — 4 167 m",
+      "climat": "Semi-aride chaud",
+      "temperatureEteMax": 40,
+      "temperatureEteMin": 25,
+      "temperatureHiverMax": 20,
+      "temperatureHiverMin": 6,
+      "langue": "Arabe marocain (darija), berbère, français",
+      "religions": [
+        {
+          "nom": "Islam",
+          "pourcentage": "99"
+        }
+      ],
+      "systemePolitique": "Monarchie constitutionnelle du Maroc"
+    },
+    "histoire": "Marrakech a été fondée en 1070 par la dynastie des Almoravides et devient rapidement une capitale politique et commerciale importante du Maroc. Située au pied de l’Atlas, la ville se développe grâce aux routes commerciales reliant l’Afrique subsaharienne au nord de l’Afrique et à l’Europe. Elle connaît un grand essor sous les dynasties suivantes, notamment les Almohades et les Saadiens, qui construisent de nombreux monuments et jardins. Aujourd’hui, sa médina historique est classée au patrimoine mondial de l’UNESCO et témoigne de son riche passé.",
+    "culture": "La culture de Marrakech est un mélange d’influences arabes, berbères et africaines. La médina et la célèbre place Jemaa el-Fnaa sont au cœur de la vie culturelle, avec conteurs, musiciens, artisans et marchés traditionnels. L’architecture est marquée par des palais, des riads et des monuments comme la Mosquée Koutoubia. La gastronomie joue aussi un rôle important avec des plats typiques comme le tajine ou le couscous. Les souks, l’artisanat (cuir, tapis, poterie) et les festivals font partie intégrante de l’identité culturelle de la ville.",
+    "interetsAVisiter": "1. Médina historique 🕌\nLa vieille ville classée par l’UNESCO est remplie de ruelles, souks et monuments.\n\n2. Monuments emblématiques 🏛️\nComme la Mosquée Koutoubia, le Palais de la Bahia ou les Jardins Majorelle.\n\n3. Atmosphère unique 🌙\nLa place Jemaa el-Fnaa devient très animée le soir avec spectacles et stands de nourriture.\n\n4. Paysages proches 🏔️\nLa ville est proche des montagnes de l’Atlas et du désert.\n\n5. Cuisine marocaine 🍽️\nLes visiteurs peuvent découvrir des spécialités comme le tajine ou le couscous.",
+    "nomNormalise": "marrakech"
+  },
+  {
+    "id": 3,
+    "nom": "Merzouga",
+    "latitude": "31.0796193202603",
+    "longitude": "-4.0110524996674055",
+    "titreAffiche": "",
+    "stats": {
+      "population": "5 000",
+      "superficie": "Quelques km2",
+      "ageMedian": "27 ans",
+      "plusHautSommet": "Erg Chebbi — dunes jusqu’à ≈ 150 m",
+      "climat": "Désertique chaud",
+      "temperatureEteMax": 45,
+      "temperatureEteMin": 30,
+      "temperatureHiverMax": 20,
+      "temperatureHiverMin": 5,
+      "langue": "Arabe marocain, berbère, français",
+      "religions": [
+        {
+          "nom": "Islam",
+          "pourcentage": "99"
+        }
+      ],
+      "systemePolitique": "Monarchie constitutionnelle du Maroc"
+    },
+    "histoire": "Merzouga est un petit village situé au sud-est du Maroc, près de la frontière avec l’Algérie. Il s’est développé grâce aux routes caravanières reliant l’Afrique subsaharienne au nord du Maroc. La région est habitée principalement par des populations berbères qui vivaient autrefois du commerce, de l’élevage et des caravanes traversant le désert. Aujourd’hui, Merzouga est surtout connu comme porte d’entrée du désert du Sahara et des dunes de Erg Chebbi, attirant de nombreux voyageurs.",
+    "culture": "La culture de Merzouga est fortement liée aux traditions berbères et au mode de vie du désert. La musique traditionnelle, notamment la musique gnawa, est souvent jouée lors de soirées dans les camps du désert. Les habitants vivent encore en partie de l’élevage, de l’artisanat et du tourisme. La cuisine locale comprend des plats marocains traditionnels comme le tajine et le couscous, souvent préparés dans les campements du désert.",
+    "interetsAVisiter": "1. Dunes du Sahara 🏜️\nLes grandes dunes dorées de Erg Chebbi comptent parmi les plus impressionnantes du Maroc.\n\n2. Balades à dos de dromadaire 🐪\nLes excursions permettent de découvrir le désert comme les anciennes caravanes.\n\n3. Nuits dans le désert ✨\nDormir dans un camp berbère sous les étoiles est une expérience unique.\n\n4. Paysages désertiques spectaculaires 🌅\nLes levers et couchers de soleil sur les dunes sont particulièrement célèbres.\n\n5. Culture berbère authentique 🎶\nLes visiteurs peuvent découvrir la musique, la cuisine et les traditions du désert.",
+    "nomNormalise": "merzouga"
+  }
+]

@@ -63,12 +63,13 @@
           width="200"
           alt="photo-map"
         />
-        <!-- Bouton consultation lieux (si au moins un lieu a des infos) -->
+        <!-- Un bouton par lieu ayant des infos -->
         <BaseBtnPrimary
-          v-if="lieuxDuVoyage.length > 0"
+          v-for="lieu in lieuxDuVoyage"
+          :key="lieu.id"
           class="mt-3"
-          text="En savoir plus sur les lieux"
-          @click="openConsultLieux()"
+          :text="`En savoir plus : ${lieu.nom}`"
+          @click="openConsultLieu(lieu)"
         />
         <!-- Boutons ajout lieux manquants (admin seulement) -->
         <template v-if="isAuthenticated">
@@ -160,12 +161,10 @@ const locationsSansInfos = computed((): string[] => {
   return voyageInfo.value.locations.filter((loc) => !normalises.includes(normalizeLocationName(loc)))
 })
 
-const openConsultLieux = () => {
+const openConsultLieu = (lieu: ILieu) => {
   modalStore.open({
     component: ModalConsultLieux,
-    componentProps: {
-      lieuxTrouves: lieuxDuVoyage.value
-    }
+    componentProps: { lieu, onUpdated: () => fetchLieux(), onDeleted: () => fetchLieux() }
   })
 }
 

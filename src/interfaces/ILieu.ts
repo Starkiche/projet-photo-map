@@ -9,7 +9,7 @@ export interface ILieuStats {
   temperatureHiverMax?: number
   temperatureHiverMin?: number
   langue?: string
-  religion?: string
+  religions?: { nom: string; pourcentage: number }[]
   systemePolitique?: string
 }
 
@@ -20,6 +20,7 @@ export interface ILieu {
   latitude: number
   longitude: number
   stats: ILieuStats
+  titreAffiche?: string
   histoire?: string
   culture?: string
   interetsAVisiter?: string

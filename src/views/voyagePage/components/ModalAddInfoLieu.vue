@@ -19,13 +19,35 @@
           />
           <v-row>
             <v-col cols="12" sm="4">
-              <BaseInputTextFields v-model="form.nom" label="Nom du lieu" required :error-messages="errors.nom" @update:model-value="errors.nom = ''" />
+              <BaseInputTextFields
+                v-model="form.nom"
+                label="Nom du lieu"
+                required
+                :error-messages="errors.nom"
+                @update:model-value="errors.nom = ''"
+              />
             </v-col>
             <v-col cols="12" sm="4">
-              <BaseInputNumber v-model="form.latitude" label="Latitude" :error-messages="errors.latitude" @update:model-value="errors.latitude = ''" />
+              <BaseInputTextFields
+                v-model="form.latitude"
+                label="Latitude (-90 à 90)"
+                :error-messages="errors.latitude"
+                @update:model-value="errors.latitude = ''"
+              />
             </v-col>
             <v-col cols="12" sm="4">
-              <BaseInputNumber v-model="form.longitude" label="Longitude" :error-messages="errors.longitude" @update:model-value="errors.longitude = ''" />
+              <BaseInputTextFields
+                v-model="form.longitude"
+                label="Longitude (-180 à 180)"
+                :error-messages="errors.longitude"
+                @update:model-value="errors.longitude = ''"
+              />
+            </v-col>
+            <v-col cols="12">
+              <BaseInputTextFields
+                v-model="form.titreAffiche"
+                label="Titre affiché dans le modal (optionnel — si différent du nom)"
+              />
             </v-col>
           </v-row>
 
@@ -56,8 +78,16 @@
             <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.stats.langue" label="Langue(s)" />
             </v-col>
-            <v-col cols="12" sm="6">
-              <BaseInputTextFields v-model="form.stats.religion" label="Religion(s)" />
+            <v-col cols="12">
+              <BaseTypography :variant="ITypographyVariant.body2" text="Religions" class="font-weight-medium mb-1" />
+              <div v-for="(religion, i) in form.stats.religions" :key="i" class="d-flex align-center ga-2 mb-2">
+                <BaseInputTextFields v-model="religion.nom" label="Religion" style="flex: 2" />
+                <BaseInputTextFields v-model="religion.pourcentage" label="%" style="flex: 1" />
+                <v-btn icon size="small" variant="text" @click="removeReligion(i)">
+                  <v-icon>mdi-close</v-icon>
+                </v-btn>
+              </div>
+              <BaseBtnPrimary size="small" variant="outlined" text="+ Ajouter une religion" @click="addReligion()" />
             </v-col>
             <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.stats.systemePolitique" label="Système politique" />
@@ -92,7 +122,11 @@
               <BaseInputTextarea v-model="form.culture" label="Culture" placeholder="Culture du lieu..." />
             </v-col>
             <v-col cols="12">
-              <BaseInputTextarea v-model="form.interetsAVisiter" label="Intérêts à visiter" placeholder="Lieux à voir, activités recommandées..." />
+              <BaseInputTextarea
+                v-model="form.interetsAVisiter"
+                label="Intérêts à visiter"
+                placeholder="Lieux à voir, activités recommandées..."
+              />
             </v-col>
           </v-row>
         </v-form>
@@ -100,8 +134,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary text="Ajouter" :loading="isLoading" @click="submit()" />
+      <BaseBtnPrimary class="mx-2" variant="outlined" text="Annuler" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter" :loading="isLoading" @click="submit()" />
     </template>
   </BaseDialog>
 </template>
@@ -134,7 +168,7 @@ const emptyStats = (): ILieuStats => ({
   temperatureHiverMax: undefined,
   temperatureHiverMin: undefined,
   langue: '',
-  religion: '',
+  religions: [],
   systemePolitique: ''
 })
 
@@ -142,11 +176,20 @@ const form = ref<Omit<ILieu, 'id' | 'nomNormalise'>>({
   nom: props.nomLieu,
   latitude: 0,
   longitude: 0,
+  titreAffiche: '',
   stats: emptyStats(),
   histoire: '',
   culture: '',
   interetsAVisiter: ''
 })
+
+const addReligion = () => {
+  form.value.stats.religions = [...(form.value.stats.religions ?? []), { nom: '', pourcentage: 0 }]
+}
+
+const removeReligion = (index: number) => {
+  form.value.stats.religions?.splice(index, 1)
+}
 
 const errors = ref({ nom: '', latitude: '', longitude: '' })
 
@@ -156,12 +199,14 @@ const validate = (): boolean => {
     errors.value.nom = 'Le nom est requis'
     valid = false
   }
-  if (!form.value.latitude) {
-    errors.value.latitude = 'La latitude est requise'
+  const lat = Number(form.value.latitude)
+  if (isNaN(lat) || lat < -90 || lat > 90 || lat === 0) {
+    errors.value.latitude = 'Doit être un nombre entre -90 et 90'
     valid = false
   }
-  if (!form.value.longitude) {
-    errors.value.longitude = 'La longitude est requise'
+  const lng = Number(form.value.longitude)
+  if (isNaN(lng) || lng < -180 || lng > 180 || lng === 0) {
+    errors.value.longitude = 'Doit être un nombre entre -180 et 180'
     valid = false
   }
   return valid
