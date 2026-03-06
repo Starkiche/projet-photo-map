@@ -38,7 +38,6 @@
 
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
@@ -90,12 +89,12 @@ const numberOfDays = computed(() => {
 })
 
 // Initialisation des textes (pré-remplissage si notes existantes)
-const dayTexts = ref<string[]>(() => {
-  const texts = new Array<string>(numberOfDays.value).fill('')
+const dayTexts = ref<string[]>((() => {
+  const texts = Array.from({ length: numberOfDays.value }, () => '')
   for (const note of props.voyage.notes ?? []) {
     const match = note.match(/^Jour\s*(\d+)\s*:\s*([\s\S]*)$/)
     if (match) {
-      const dayNum = parseInt(match[1])
+      const dayNum = parseInt(match[1] ?? '0')
       const text = match[2] ?? ''
       if (dayNum >= 1 && dayNum <= numberOfDays.value) {
         texts[dayNum - 1] = text
@@ -103,7 +102,7 @@ const dayTexts = ref<string[]>(() => {
     }
   }
   return texts
-})
+})())
 
 const save = async () => {
   try {

@@ -19,12 +19,12 @@
       <v-row class="justify-center">
         <v-col cols="12">
           <div class="d-flex flex-column bg-primary pa-2 text-center py-5">
-            <BaseTypography text="Tu peux retrouver ici :" text-color="wihte" :variant="ITypographyVariant.h3" />
+            <BaseTypography text="Sur ce site" text-color="wihte" :variant="ITypographyVariant.h3" />
             <div class="d-flex justify-center flex-wrap ga-3 mt-4">
               <v-card
                 v-for="item in menuCards"
                 :key="item.title"
-                class="pa-4 mx-3 text-center d-flex flex-column align-center ga-2 menu-card"
+                class="pa-4 mx-3 mb-8 text-center d-flex flex-column align-center ga-2 menu-card"
                 elevation="2"
                 width="200"
                 style="cursor: pointer"
@@ -43,10 +43,61 @@
       </v-row>
     </div>
 
+    <!-- Carousel photos -->
+    <BaseTypography
+      class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
+      text="Quelques photos à la une"
+      :variant="ITypographyVariant.h3"
+    />
+    <div v-if="visibleCarouselPhotos.length" class="d-flex align-center justify-center ga-2">
+      <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
+      <div class="carousel-overflow">
+        <TransitionGroup
+          :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'"
+          tag="div"
+          class="carousel-track"
+        >
+          <v-img
+            v-for="photo in visibleCarouselPhotos"
+            :key="photo.id"
+            :src="photo.full"
+            height="300"
+            cover
+            class="cursor-pointer rounded"
+            @click="openCarouselPhoto(photo)"
+          />
+        </TransitionGroup>
+      </div>
+      <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
+    </div>
+    <div class="d-flex justify-center my-4">
+      <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
+    </div>
+
+    <div style="position: relative; z-index: 1">
+      <v-row class="justify-center">
+        <v-col cols="12" md="8">
+          <div class="d-flex flex-column bg-primary pa-8 text-center">
+            <BaseTypography text="Salut" text-color="wihte" :variant="ITypographyVariant.h1" />
+            <BaseTypography
+              text-color="wihte"
+              text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
+              :variant="ITypographyVariant.body1"
+            />
+          </div>
+        </v-col>
+      </v-row>
+    </div>
+    <img
+      src="https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/background/mainPage"
+      alt=""
+      class="full-width-img"
+    />
+
     <!-- Section derniers voyages -->
     <BaseTypography
-      class="text-black300 font-weight-bold text-center mb-6"
-      text="Derniers voyages"
+      class="text-black300 font-weight-bold text-center my-6"
+      text="Les derniers voyages"
       :variant="ITypographyVariant.h1"
     />
     <div style="position: relative">
@@ -84,57 +135,6 @@
           <BaseBtnPrimary text="Voir tous les voyages" :append-icon="mdiPlus" @click="goToVoyages()" />
         </div>
       </div>
-    </div>
-
-    <div style="position: relative; z-index: 1">
-      <v-row class="justify-center">
-        <v-col cols="12" md="8">
-          <div class="d-flex flex-column bg-primary pa-8 text-center">
-            <BaseTypography text="Salut" text-color="wihte" :variant="ITypographyVariant.h1" />
-            <BaseTypography
-              text-color="wihte"
-              text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
-              :variant="ITypographyVariant.body1"
-            />
-          </div>
-        </v-col>
-      </v-row>
-    </div>
-    <img
-      src="https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/background/mainPage"
-      alt=""
-      class="full-width-img"
-    />
-
-    <!-- Carousel photos -->
-    <BaseTypography
-      class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
-      text="Les photos à la une"
-      :variant="ITypographyVariant.h3"
-    />
-    <div v-if="visibleCarouselPhotos.length" class="d-flex align-center justify-center ga-2">
-      <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
-      <div class="carousel-overflow">
-        <TransitionGroup
-          :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'"
-          tag="div"
-          class="carousel-track"
-        >
-          <v-img
-            v-for="photo in visibleCarouselPhotos"
-            :key="photo.id"
-            :src="photo.full"
-            height="300"
-            cover
-            class="cursor-pointer rounded"
-            @click="openCarouselPhoto(photo)"
-          />
-        </TransitionGroup>
-      </div>
-      <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
-    </div>
-    <div class="d-flex justify-center mt-4">
-      <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
     </div>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />

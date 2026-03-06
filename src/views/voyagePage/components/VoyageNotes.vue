@@ -3,9 +3,15 @@
     <div v-for="group in dayGroups" :key="group.dayNum" class="day-section mb-8">
       <!-- En-tête du jour -->
       <div class="d-flex align-center mb-3">
-        <div class="day-badge mr-3">Jour {{ group.dayNum }}</div>
+        <div class="day-badge mr-3">
+          <BaseTypography
+            :text="String(group.dayNum)"
+            :variant="ITypographyVariant.caption"
+            class="font-weight-bold text-white"
+          />
+        </div>
         <BaseTypography
-          :text="group.dateFormatted"
+          :text="`Jour ${group.dayNum} — ${group.dateFormatted}`"
           :variant="ITypographyVariant.body1"
           class="text-black600 font-weight-semiBold"
         />
@@ -38,7 +44,11 @@
             <BaseTypography :text="group.note" :variant="ITypographyVariant.body2" class="text-black800" />
           </div>
           <div v-else class="note-empty pa-3">
-            <BaseTypography text="Pas de note pour ce jour." :variant="ITypographyVariant.body2" class="text-grey400 font-italic" />
+            <BaseTypography
+              text="Pas de note pour ce jour."
+              :variant="ITypographyVariant.body2"
+              class="text-grey400 font-italic"
+            />
           </div>
         </div>
       </div>
@@ -47,8 +57,14 @@
     <!-- Photos non datées -->
     <div v-if="undatedPhotos.length > 0" class="day-section mb-8">
       <div class="d-flex align-center mb-3">
-        <div class="day-badge day-badge--undated mr-3">?</div>
-        <BaseTypography text="Photos non datées" :variant="ITypographyVariant.body1" class="text-black600 font-weight-semiBold" />
+        <div class="day-badge day-badge--undated mr-3">
+          <BaseTypography text="?" :variant="ITypographyVariant.caption" class="font-weight-bold text-white" />
+        </div>
+        <BaseTypography
+          text="Photos non datées"
+          :variant="ITypographyVariant.body1"
+          class="text-black600 font-weight-semiBold"
+        />
       </div>
       <BaseDivider class="mb-4" />
       <div class="photos-grid">
@@ -66,7 +82,6 @@
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
@@ -109,7 +124,7 @@ function toPhotoDateKey(photoDate: string): string {
   const parts = photoDate.split('/')
   if (parts.length === 3) {
     const [dd, mm, yyyy] = parts
-    return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`
+    return `${yyyy}-${(mm ?? '').padStart(2, '0')}-${(dd ?? '').padStart(2, '0')}`
   }
   // Fallback ISO
   const d = new Date(photoDate)
@@ -121,8 +136,18 @@ function toPhotoDateKey(photoDate: string): string {
 
 const DAYS_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MONTHS_FR = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre'
 ]
 
 function formatDate(date: Date): string {
@@ -150,7 +175,7 @@ const dayGroups = computed<DayGroup[]>(() => {
   for (const note of props.voyageInfo.notes ?? []) {
     const match = note.match(/^Jour\s*(\d+)\s*:\s*([\s\S]*)$/)
     if (match) {
-      notesMap.set(parseInt(match[1]), match[2])
+      notesMap.set(parseInt(match[1] ?? '0'), match[2] ?? '')
     }
   }
 
@@ -188,16 +213,14 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 <style scoped>
 .day-badge {
   background-color: rgb(var(--v-theme-primary));
-  color: white;
   border-radius: 50%;
   width: 36px;
   height: 36px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 0.85rem;
   flex-shrink: 0;
+  line-height: 1;
 }
 
 .day-badge--undated {

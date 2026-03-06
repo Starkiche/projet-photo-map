@@ -25,7 +25,7 @@
         </v-row>
 
         <v-row v-if="isAuthenticated">
-          <v-col class="d-flex justify-center gap-3 my-5 flex-wrap">
+          <v-col class="d-flex justify-center gap-3 flex-wrap">
             <BaseBtnPrimary :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
             <BaseBtnPrimary
               :prepend-icon="mdiNoteTextOutline"
@@ -45,16 +45,16 @@
           </v-col>
         </v-row>
         <!-- Barre de tabs (visible uniquement si le voyage a des notes) -->
-        <v-row v-if="hasNotes">
+        <v-row v-if="hasNotes" class="pb-5">
           <v-col class="pa-0">
             <v-btn-toggle v-model="activeTab" mandatory color="primary" class="w-100 tabs-bar" rounded="0">
               <v-btn value="photos" class="flex-grow-1" height="48">
                 <v-icon :icon="mdiImageMultipleOutline" class="mr-2" />
-                Toutes les photos
+                <BaseTypography text="Toutes les photos" :variant="ITypographyVariant.body2" />
               </v-btn>
               <v-btn value="notes" class="flex-grow-1" height="48">
                 <v-icon :icon="mdiNoteTextOutline" class="mr-2" />
-                Notes de voyage
+                <BaseTypography text="Notes de voyage" :variant="ITypographyVariant.body2" />
               </v-btn>
             </v-btn-toggle>
           </v-col>
@@ -115,7 +115,6 @@ import {
   mdiNoteTextOutline,
   mdiNoteRemoveOutline
 } from '@mdi/js'
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { getPhotoWidthFromSizeLevel } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -159,11 +158,11 @@ const removeNotes = async () => {
   if (!voyageInfo.value) {
     return
   }
-    await deleteVoyageNotes(voyageInfo.value.id)
-    const updated = { ...voyageInfo.value }
-    delete updated.notes
-    voyageInfo.value = updated
-    activeTab.value = 'photos'
+  await deleteVoyageNotes(voyageInfo.value.id)
+  const updated = { ...voyageInfo.value }
+  delete updated.notes
+  voyageInfo.value = updated
+  activeTab.value = 'photos'
 }
 
 const settledCount = ref(0)
@@ -335,11 +334,10 @@ watch(folder, async (newFolder) => {
 }
 
 .tabs-bar {
-  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  border: 3px solid rgb(var(--v-theme-primary)) !important;
 }
 
 .tabs-bar .v-btn {
-  border-radius: 0 !important;
   font-weight: 600;
   letter-spacing: 0.02em;
 }

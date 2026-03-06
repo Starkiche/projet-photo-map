@@ -33,9 +33,8 @@
           </div>
         </div>
         <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">
-          <BaseBtnTertiary
+          <BaseBtnPrimary
             class="text-decoration-underline"
-            color="primary"
             text="Accéder au voyage"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
