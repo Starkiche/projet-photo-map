@@ -50,7 +50,7 @@
       "Merzouga"
     ],
     "startDate": "10-12-2025",
-    "endDate": "17-12-2025",
+    "endDate": "16-12-2025",
     "participants": [
       "Martin",
       "Sophie",
@@ -63,7 +63,11 @@
     ],
     "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-12-marrakech/tyxlbqxtefv5cjquipis",
     "notes": [
-      "Jour 1: Arrivée à Marrkech; on s'installe au riad et on part visiter les souks. Le soir, repas au riad"
+      "Jour 1: Arrivée à Marrkech; on s'installe au riad et on part visiter les souks. Le soir, repas au riad",
+      "Jour 2: Grand soleil à Marrakech, visite du palais El Badi, repas à Shams et l'après-midi on se balade de terrasse en terrasse, jusqu'au coucher de soleil au",
+      "Jour 4: On part en mini-bus visiter Hait Ben Haddou, un vieux village fortifié, puis le soir on dort à l'auberge près de Boumalne Dadès",
+      "Jour 5: Il a neigé pendant la nuit, une première depuis des années ici, on fait un arrêt au doigts de singe et on continue la route direction Merzouga, où des 4x4 nous récupèrent pour nous amener dans un camp dans le désert",
+      "Jour 6: Réveil au matin pour profiter du lever de soleil. Les courageux s'en vont grimper la grande dune avant l'aube. Départ du camp et 8h de route pour rentrer à Marrakech"
     ]
   },
   {
@@ -207,7 +211,8 @@
     "resume": "Samaine à Saint-Malo",
     "country": "France",
     "locations": [
-      "Saint-Malo"
+      "Saint-Malo",
+      "Dinard"
     ],
     "startDate": "28-04-2025",
     "endDate": "03-05-2025",
@@ -219,7 +224,13 @@
       "Léo",
       "Rémi"
     ],
-    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-saint-malo/s0ekrslcutfgm6xkgcdq"
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-saint-malo/s0ekrslcutfgm6xkgcdq",
+    "notes": [
+      "Jour 1: Arrivée à Saint-Malo, visite de la vieille-ville",
+      "Jour 2: Visite d'Alet et de son fort, balade le soir le long des remparts",
+      "Jour 3: Visite de Dinard. Des services de bateaux et de bus réguliers relient facilement Dinard à Saint-Malo",
+      "Jour 4: Visite de la Pointe du Groin et de Cancale (accessibles en bus)"
+    ]
   },
   {
     "id": 14,
@@ -350,6 +361,263 @@
       "Martin",
       "Louise"
     ],
-    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-10-venise/s9kbreuyjrvqzbkhdvch"
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-10-venise/s9kbreuyjrvqzbkhdvch",
+    "notes": [
+      "Jour 1: Balade dans Venise, le soir bateau pour Murano",
+      "Jour 2: Train pour Vérone, visite de la ville",
+      "Jour 3: Retour à Venise, balade en bateau sur l'artère fluviale principale",
+      "Jour 4: Visite du musée Collection Peggy Guggenheim et balades dans Venise"
+    ]
+  },
+  {
+    "id": 20,
+    "folder": "2024-07-marrakech",
+    "type": "voyage",
+    "title": "Maroc",
+    "resume": "Une semaine au Maroc",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech",
+      "Essaouira"
+    ],
+    "startDate": "05-07-2024",
+    "endDate": "13-07-2024",
+    "participants": [
+      "Martin",
+      "Laurent",
+      "Nathalie"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-07-marrakech/zyn10sym5maebjty0l5j"
+  },
+  {
+    "id": 21,
+    "folder": "2024-05-levant",
+    "type": "voyage",
+    "title": "Île du Levant",
+    "resume": "Week-end de pont sur la belle île",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "08-05-2024",
+    "endDate": "12-05-2024",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Lucas",
+      "Rémi",
+      "Marie",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-05-levant/nxjujpvsw1j8q89yjfjf"
+  },
+  {
+    "id": 22,
+    "folder": "2024-02-luchon",
+    "type": "voyage",
+    "title": "Luchon",
+    "resume": "Une semaine à Luchon",
+    "country": "France",
+    "locations": [
+      "Bagnères-de-Luchon",
+      "Saint-Bertrand-de-Comminges"
+    ],
+    "startDate": "22-02-2024",
+    "endDate": "28-02-2024",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Emma"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-02-luchon/iafru3yevlrouvsw9xuw"
+  },
+  {
+    "id": 23,
+    "folder": "2025-01-barcelone",
+    "type": "voyage",
+    "title": "Bercelone",
+    "resume": "Week-end à Barcelone",
+    "country": "Espagne",
+    "locations": [
+      "Barcelone"
+    ],
+    "startDate": "13-01-2024",
+    "endDate": "14-01-2024",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-01-barcelone/gbgvpabxmwy8gvxuifvi"
+  },
+  {
+    "id": 24,
+    "folder": "2024-04-sicile",
+    "type": "voyage",
+    "title": "Sicile",
+    "resume": "Une semaine en vadrouille en Sicile",
+    "country": "Italie",
+    "locations": [
+      "Palerme",
+      "Taormine",
+      "Syracuse"
+    ],
+    "startDate": "23-04-2024",
+    "endDate": "30-04-2024",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-04-sicile/m2awbrfhegpjh8ixu5sq"
+  },
+  {
+    "id": 25,
+    "folder": "2023-12-marrakech",
+    "type": "voyage",
+    "title": "Marrakech",
+    "resume": "Un week-end à Marrakech",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech"
+    ],
+    "startDate": "08-12-2023",
+    "endDate": "10-12-2023",
+    "participants": [
+      "Martin",
+      "Laurent",
+      "Nathalie",
+      "Louis"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-12-marrakech/z7k4zjvxsngsrzi8rj2j"
+  },
+  {
+    "id": 26,
+    "folder": "2025-11-ciotat",
+    "type": "voyage",
+    "title": "La Ciotat",
+    "resume": "",
+    "country": "France",
+    "locations": [
+      "La Ciotat",
+      "Le Castellet"
+    ],
+    "startDate": "01-11-2023",
+    "endDate": "04-11-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Valentine",
+      "Léo"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-ciotat/ssfh7kcehnlahdmuavsx"
+  },
+  {
+    "id": 27,
+    "folder": "2023-12-levant",
+    "type": "evenement",
+    "title": "Nouvel an au Levant",
+    "resume": "Le nouvel an, au Levant",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "30-12-2023",
+    "endDate": "03-01-2024",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Clémentine",
+      "Antonin",
+      "Léo"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-12-levant/p69fqjsaveguu1iosnvl"
+  },
+  {
+    "id": 28,
+    "folder": "2023-09-orleans",
+    "type": "voyage",
+    "title": "Châteaux de la Loire",
+    "resume": "Un week-end à visiter les châteaux de la Loire:\nVisite d'Orléans\nVisite de Chambord\nVisite de Chenonceau\nVisite de Blois\nVisite de Amboise",
+    "country": "France",
+    "locations": [
+      "Orléans"
+    ],
+    "startDate": "29-09-2023",
+    "endDate": "01-10-2023",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-09-orleans/tyry1r4by8qm9ryb2q0b"
+  },
+  {
+    "id": 29,
+    "folder": "2023-05-levant",
+    "type": "voyage",
+    "title": "Levant",
+    "resume": "Quelques jours au Levant",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "04-05-2023",
+    "endDate": "08-05-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Guillaume",
+      "Marie",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-05-levant/ureyqpedcpcv5eshhxri"
+  },
+  {
+    "id": 30,
+    "folder": "2023-05-chapois",
+    "type": "voyage",
+    "title": "Chapois",
+    "resume": "",
+    "country": "France",
+    "locations": [
+      "Chapois"
+    ],
+    "startDate": "19-05-2023",
+    "endDate": "21-05-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Charlie",
+      "Léo",
+      "Valentine",
+      "Augustin",
+      "Clémentine",
+      "Antonin",
+      "Hippolyte",
+      "Guillaume D",
+      "Julien",
+      "Lucas"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-05-chapois/gyfzpnx9n9jc24kgcujl"
+  },
+  {
+    "id": 31,
+    "folder": "2023-02-turin",
+    "type": "voyage",
+    "title": "Turin",
+    "resume": "",
+    "country": "Italie",
+    "locations": [
+      "Turin"
+    ],
+    "startDate": "03-02-2023",
+    "endDate": "05-02-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Lucas",
+      "Guillaume",
+      "Francis",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-02-turin/wkbdizxgd2mhugoydpr7"
   }
 ]

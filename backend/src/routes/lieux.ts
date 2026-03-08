@@ -26,6 +26,7 @@ interface ILieu {
   nomNormalise: string
   latitude: number
   longitude: number
+  pays?: string
   stats: ILieuStats
   titreAffiche?: string
   histoire?: string

@@ -278,7 +278,8 @@ const openPhoto = (photo: IPhoto) => {
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      title: photo.title
+      title: photo.title,
+      singlePicture: activeTab.value === 'notes'
     }
   })
 }

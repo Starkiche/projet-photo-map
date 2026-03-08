@@ -69,6 +69,7 @@
         </v-row>
       </v-col>
     </v-row>
+    <v-btn :icon="mdiChevronUp" class="scroll-to-top" variant="elevated" color="primary" @click="scrollToTop()" />
   </v-container>
 </template>
 
@@ -82,7 +83,7 @@ import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiChevronUp, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -266,6 +267,10 @@ onMounted(async () => {
   loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
 })
 
+const scrollToTop = () => {
+  document.getElementById('main')?.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
 onUnmounted(() => {
   if (loaderTimeout) {
     clearTimeout(loaderTimeout)
@@ -321,6 +326,19 @@ onUnmounted(() => {
 
   &.visible {
     opacity: 1;
+  }
+}
+
+.scroll-to-top {
+  position: fixed !important;
+  bottom: 30px !important;
+  right: 30px !important;
+  z-index: 1000 !important;
+}
+
+@media (max-width: 1023px) {
+  .scroll-to-top {
+    bottom: 86px !important;
   }
 }
 

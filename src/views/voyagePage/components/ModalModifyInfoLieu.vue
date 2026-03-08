@@ -27,7 +27,10 @@
             <v-col cols="12" sm="4">
               <BaseInputTextFields v-model="form.longitude" label="Longitude (-180 à 180)" :error-messages="errors.longitude" @update:model-value="errors.longitude = ''" />
             </v-col>
-            <v-col cols="12">
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields v-model="form.pays" label="Pays" />
+            </v-col>
+            <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.titreAffiche" label="Titre affiché dans le modal (optionnel — si différent du nom)" />
             </v-col>
           </v-row>
@@ -142,6 +145,7 @@ const form = ref<Omit<ILieu, 'id' | 'nomNormalise'>>({
   nom: props.lieu.nom,
   latitude: props.lieu.latitude,
   longitude: props.lieu.longitude,
+  pays: props.lieu.pays ?? '',
   titreAffiche: props.lieu.titreAffiche ?? '',
   stats: { ...props.lieu.stats, religions: props.lieu.stats.religions ? [...props.lieu.stats.religions] : [] },
   histoire: props.lieu.histoire ?? '',
