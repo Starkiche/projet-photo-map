@@ -17,6 +17,12 @@
             class="mx-3"
             @click="goToAdressesPage()"
           />
+          <BaseMenuLink
+            :prepend-icon="mdiMapSearch"
+            buttonText="Destinations"
+            class="mx-3"
+            @click="goToDestinationsPage()"
+          />
         </div>
         <div class="px-5">
           <DarkModeToggle />
@@ -56,6 +62,7 @@ import {
   mdiInstagram,
   mdiLogin,
   mdiLogout,
+  mdiMapSearch,
   mdiPanoramaVariantOutline,
   mdiPoundBoxOutline,
   mdiSilverwareForkKnife
@@ -83,6 +90,10 @@ const goToHomePage = async () => {
 
 const goToAdressesPage = async () => {
   router.push({ name: RouteName.ADRESSES })
+}
+
+const goToDestinationsPage = async () => {
+  router.push({ name: RouteName.DESTINATIONS })
 }
 
 const accountLogged = ref([

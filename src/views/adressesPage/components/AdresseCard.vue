@@ -1,11 +1,17 @@
 <template>
-  <BaseCard>
+  <BaseCard header-bg-class="bg-primary">
     <template #header-left>
       <div class="w-100 d-flex align-self-start gc-2">
         <v-row no-gutters>
           <v-col cols="12" sm="6" md="6" class="d-flex flex-column">
-            <BaseTypography :text="adresse.title" :variant="ITypographyVariant.h3" class="font-weight-semiBold" />
-
+            <div class="d-flex justify-start">
+              <BaseTypography
+                :text="adresse.title"
+                :variant="ITypographyVariant.h3"
+                class="font-weight-semiBold"
+                text-color="white"
+              />
+            </div>
             <div v-if="adresse.typeOfAdress.length > 0" class="d-flex flex-wrap mt-1">
               <v-chip
                 v-for="typeofAdress in adresse.typeOfAdress"
@@ -19,41 +25,51 @@
             </div>
           </v-col>
 
-          <v-col cols="12" sm="6" md="3" class="d-flex align-center">
-            <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center gap-2 mr-3">
-              <BaseTypography text="Nourriture / Boissons:" :variant="ITypographyVariant.body2" />
-              <div class="d-flex gap-2 mx-1">
-                <div
-                  v-for="i in 10"
-                  :key="`consomable-${i}`"
-                  :style="{
-                    backgroundColor: i <= adresse.noteConsomables ? '#FFC107' : '#E0E0E0',
-                    width: '12px',
-                    height: '12px',
-                    border: '1px solid #999'
-                  }"
-                  class="rounded-sm"
+          <v-col cols="12" sm="6" md="3" class="d-flex flex-column justify-center">
+            <div class="d-flex align-center">
+              <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center gap-2 mr-3">
+                <BaseTypography text="Nourriture / Boissons:" :variant="ITypographyVariant.body2" text-color="white" />
+                <div class="d-flex gap-2 mx-1">
+                  <div
+                    v-for="i in 10"
+                    :key="`consomable-${i}`"
+                    :style="{
+                      backgroundColor: i <= adresse.noteConsomables ? '#FFC107' : '#E0E0E0',
+                      width: '12px',
+                      height: '12px',
+                      border: '1px solid #999'
+                    }"
+                    class="rounded-sm"
+                  />
+                </div>
+                <BaseTypography
+                  :text="`${adresse.noteConsomables}/10`"
+                  :variant="ITypographyVariant.body2"
+                  text-color="white"
                 />
               </div>
-              <BaseTypography :text="`${adresse.noteConsomables}/10`" :variant="ITypographyVariant.body2" />
-            </div>
 
-            <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center gap-2 ml-2">
-              <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" />
-              <div class="d-flex gap-2 mx-1">
-                <div
-                  v-for="i in 10"
-                  :key="`lieu-${i}`"
-                  :style="{
-                    backgroundColor: i <= adresse.noteLieu ? '#FFC107' : '#E0E0E0',
-                    width: '12px',
-                    height: '12px',
-                    border: '1px solid #999'
-                  }"
-                  class="rounded-sm"
+              <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center gap-2 ml-2">
+                <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" text-color="white" />
+                <div class="d-flex gap-2 mx-1">
+                  <div
+                    v-for="i in 10"
+                    :key="`lieu-${i}`"
+                    :style="{
+                      backgroundColor: i <= adresse.noteLieu ? '#FFC107' : '#E0E0E0',
+                      width: '12px',
+                      height: '12px',
+                      border: '1px solid #999'
+                    }"
+                    class="rounded-sm"
+                  />
+                </div>
+                <BaseTypography
+                  :text="`${adresse.noteLieu}/10`"
+                  :variant="ITypographyVariant.body2"
+                  text-color="white"
                 />
               </div>
-              <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" />
             </div>
           </v-col>
         </v-row>
@@ -73,6 +89,7 @@
             :variant="ITypographyVariant.body2"
             :href="adresse.webSiteLink"
             target="_blank"
+            class="text-white"
           />
           <BaseBtnPrimary
             v-if="adresse.googleMapsLink"
@@ -80,6 +97,7 @@
             :variant="ITypographyVariant.body2"
             :href="adresse.googleMapsLink"
             target="_blank"
+            class="text-white"
           />
         </div>
       </div>
@@ -144,9 +162,7 @@
           </div>
         </v-col>
 
-        <BaseDivider vertical class="mx-1" style="align-self: stretch" />
-
-        <v-col v-if="true" cols="12" md="3" lg="5" class="d-flex flex-column gc-2">
+        <v-col v-if="true" cols="12" md="3" lg="5" class="d-flex flex-column gc-2 border-left-divider">
           <BaseTypography
             :text="adresse.description"
             :is-html="true"
@@ -183,7 +199,10 @@
                 style="flex: 1; max-width: 40vw; max-height: 90vh"
               >
                 <div class="d-flex align-center justify-center overflow-hidden rounded-md" style="flex: 1">
-                  <img :src="selectedImageSrc ?? ''" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
+                  <img
+                    :src="selectedImageSrc ?? ''"
+                    style="max-width: 100%; max-height: 100%; object-fit: contain; display: block"
+                  />
                 </div>
                 <v-btn
                   :icon="mdiClose"
@@ -197,8 +216,12 @@
           </v-dialog>
         </v-col>
 
-        <v-col v-if="adresse.latitude && adresse.longitude && !lgAndDown" class="d-flex justify-end align-center gc-2">
-          <BaseDivider vertical class="mx-4" style="align-self: stretch" />
+        <v-col
+          v-if="adresse.latitude && adresse.longitude && !lgAndDown"
+          cols="12"
+          xl="3"
+          class="d-flex justify-end align-center gc-2 border-left-divider"
+        >
           <div class="d-flex flex-column gap-3 right-side">
             <div
               :id="`map-${adresse.id}`"
@@ -210,12 +233,10 @@
       </v-row>
     </template>
   </BaseCard>
-
 </template>
 
 <script setup lang="ts">
 import BaseCard from '@/components/app/brand/BaseCard.vue'
-import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
@@ -286,7 +307,6 @@ const parseAddress = (locationName: string): { street?: string; city?: string; c
   return result
 }
 
-
 const initializeMap = () => {
   const mapId = `map-${props.adresse.id}`
   const container = document.getElementById(mapId)
@@ -327,3 +347,10 @@ onBeforeUnmount(() => {
   }
 })
 </script>
+
+<style scoped>
+.border-left-divider {
+  border-left: 1px solid rgba(0, 0, 0, 0.12);
+  padding-left: 8px;
+}
+</style>

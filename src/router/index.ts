@@ -8,6 +8,7 @@ import { toastStore } from '@/stores/toastStore'
 import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
 import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
+import { destinationsRoutes } from '@/views/destinationsPage/router/destinationsRoutes'
 import { mainPicturesRoutes } from '@/views/mainPicturesPage/router/mainPicturesRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
@@ -42,6 +43,7 @@ const routes: RouteRecordRaw[] = [
   ...allPicturesRoutes,
   ...adressesPageRoutes,
   ...mainPicturesRoutes,
+  ...destinationsRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

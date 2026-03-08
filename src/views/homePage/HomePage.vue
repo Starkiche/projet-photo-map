@@ -96,7 +96,7 @@
 
     <!-- Section derniers voyages -->
     <BaseTypography
-      class="text-black300 font-weight-bold text-center my-6"
+      class="text-black300 font-weight-bold text-center mt-6"
       text="Les derniers voyages"
       :variant="ITypographyVariant.h1"
     />
@@ -136,29 +136,106 @@
         </div>
       </div>
     </div>
+
+    <!-- Section bonnes adresses -->
+    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+      <v-avatar class="border border-primary border-opacity-100" :icon="mdiSilverwareForkKnife" size="36" />
+    </v-divider>
+    <div class="text-center mb-6">
+      <BaseTypography
+        class="text-black300 font-weight-bold mb-3"
+        text="Tu cherches une bonne adresse pour visiter, bien manger, boire un coup dans un cadre sympa ou prendre un café ?"
+        :variant="ITypographyVariant.h3"
+      />
+      <BaseTypography
+        class="text-black500"
+        text="Mes meilleures adresses sont ici :"
+        :variant="ITypographyVariant.body1"
+      />
+    </div>
+    <img
+      src="@/assets/images/map-adresses-short.png"
+      alt="Carte des adresses"
+      class="map-adresses-img mt-4"
+      @click="goToAdressesMap()"
+    />
+    <v-row class="mt-4" no-gutters>
+      <v-col
+        v-for="(src, i) in adresseExampleImgs.slice(0, 2)"
+        :key="i"
+        cols="12"
+        md="6"
+        :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
+      >
+        <img
+          :src="src"
+          :alt="`Exemple adresse ${i + 1}`"
+          class="adresse-example-img my-2"
+          :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
+        />
+      </v-col>
+    </v-row>
+    <div style="position: relative">
+      <v-row no-gutters>
+        <v-col
+          v-for="(src, i) in adresseExampleImgs.slice(2)"
+          :key="i"
+          cols="12"
+          md="6"
+          :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
+        >
+          <img
+            :src="src"
+            :alt="`Exemple adresse ${i + 3}`"
+            class="adresse-example-img my-2"
+            :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
+          />
+        </v-col>
+      </v-row>
+      <div class="preview-gradient" />
+      <div
+        style="
+          position: absolute;
+          top: 50%;
+          left: 0;
+          right: 0;
+          transform: translateY(-50%);
+          display: flex;
+          justify-content: center;
+          z-index: 1;
+        "
+      >
+        <BaseBtnPrimary text="Voir toutes les bonnes adresses" :append-icon="mdiPlus" @click="goToAdresses()" />
+      </div>
+    </div>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
 </template>
 
 <script setup lang="ts">
+import adresseExample1 from '@/assets/images/adresse-example-1.png'
+import adresseExample2 from '@/assets/images/adresse-example-2.png'
+import adresseExample3 from '@/assets/images/adresse-example-3.png'
+import adresseExample4 from '@/assets/images/adresse-example-4.png'
+import GlobeAnimation from '@/assets/lottie/Globe.json'
+import PhotographyAnimation from '@/assets/lottie/Photography.json'
+import StoreAnimation from '@/assets/lottie/Store.json'
+import TravelAnimation from '@/assets/lottie/Travel.json'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
+import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiPlus } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import VoyageCard from '../voyagesPage/components/VoyageCard.vue'
-import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
-import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
-import type { IPhoto } from '@/interfaces/IPhoto'
 import { Vue3Lottie } from 'vue3-lottie'
-import PhotographyAnimation from '@/assets/lottie/Photography.json'
-import TravelAnimation from '@/assets/lottie/Travel.json'
-import GlobeAnimation from '@/assets/lottie/Globe.json'
-import StoreAnimation from '@/assets/lottie/Store.json'
+import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
+import VoyageCard from '../voyagesPage/components/VoyageCard.vue'
+import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 
+const adresseExampleImgs = [adresseExample1, adresseExample2, adresseExample3, adresseExample4]
 const menuCards = [
   { title: 'Mes photos préférées', route: RouteName.MAIN_PICTURES, animation: PhotographyAnimation },
   { title: 'Mes Voyages', route: RouteName.VOYAGES, animation: TravelAnimation },
@@ -268,6 +345,15 @@ const scrollToTop = () => {
 
 const goToVoyages = () => {
   router.push({ name: RouteName.VOYAGES })
+}
+
+const goToAdresses = () => {
+  router.push({ name: RouteName.ADRESSES })
+}
+
+const goToAdressesMap = () => {
+  sessionStorage.setItem('adresses-view', 'carte')
+  router.push({ name: RouteName.ADRESSES })
 }
 
 const goToMainPics = () => {
@@ -400,6 +486,42 @@ onUnmounted(() => {
 .menu-card:hover {
   transform: scale(1.05);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15) !important;
+}
+
+.map-adresses-img {
+  display: block;
+  width: 100%;
+  max-width: 600px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  margin: 0 auto;
+}
+
+.map-adresses-img:hover {
+  opacity: 0.85;
+}
+
+.adresse-example-img {
+  display: block;
+  width: 100%;
+  max-width: 700px;
+  border-radius: 8px;
+  transition: opacity 0.2s ease;
+}
+
+.img-align-end {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.img-align-start {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.adresse-example-img:hover {
+  opacity: 0.85;
 }
 
 .full-width-img {

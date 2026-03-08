@@ -1,7 +1,7 @@
 <template>
   <v-card :class="`mt-3 mb-3 border-sm rounded`" color="white">
     <template v-if="!mdAndDown">
-      <v-card-item class="bg-grey200 border-b-sm">
+      <v-card-item :class="`${headerBgClass} border-b-sm`">
         <v-card-title id="header">
           <v-row>
             <v-col cols="6" md="9" class="d-flex flex-md-row flex-wrap">
@@ -64,6 +64,12 @@
 
 <script setup lang="ts">
 import { useDisplay } from 'vuetify'
+
+interface Props {
+  headerBgClass?: string
+}
+
+const { headerBgClass = 'bg-grey200' } = defineProps<Props>()
 
 const { mdAndDown } = useDisplay()
 
