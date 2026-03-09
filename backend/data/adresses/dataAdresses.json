@@ -2855,7 +2855,7 @@
     "longitude": 5.420327625530978,
     "description": "Grande baie aux eaux bleu vif et destination bien connue des grimpeurs dans parc national des Calanques.",
     "typeOfAdress": [
-      "A visiter"
+      "Plage"
     ],
     "pointsForts": [],
     "googleMapsLink": "https://maps.app.goo.gl/fcSGNK14yPhxTbEcA",
@@ -3171,5 +3171,500 @@
       "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/143/lso5elvu49cb9p2zxdcv",
       "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/143/crv6ana9zzcv6cbjkwho"
     ]
+  },
+  {
+    "id": 144,
+    "title": "La Guinguette du Lac de badech",
+    "locationName": "All. du Corps Franc Pommiès, 31110 Bagnères-de-Luchon",
+    "country": "France",
+    "city": "Bagnères-de-Luchon",
+    "latitude": 42.80044582756688,
+    "longitude": 0.602431946637121,
+    "description": "Petite ginguette près du lac, terrasse sympa et bons produits",
+    "typeOfAdress": [
+      "Café",
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "https://www.facebook.com/share/1APV1WFZs4/",
+    "googleMapsLink": "https://maps.app.goo.gl/1XcnfeVyqdCK8rtk8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/144/v9raikzumbnejprn74uu",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 145,
+    "title": "Le Castellet, village mediéval",
+    "locationName": "2 Pl. du Jeu de Paume, 83330 Le Castellet",
+    "country": "France",
+    "city": "Le Castellet",
+    "latitude": 43.20301296014665,
+    "longitude": 5.77634870884392,
+    "description": "Ancien village médiéval, très bien entretenu et super à visiter",
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [],
+    "googleMapsLink": "https://maps.app.goo.gl/jYxMsNuFn3q4pRwC6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/145/pso9xwlbl0jqtugqm3mm",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/145/ntbxpqi15q8ycd6c2ufi"
+    ]
+  },
+  {
+    "id": 146,
+    "title": "Le Castel d'Alti",
+    "locationName": "21 All. d'Etigny, 31110 Bagnères-de-Luchon",
+    "country": "France",
+    "city": "Bagnères-de-Luchon",
+    "latitude": 42.789367682940686,
+    "longitude": 0.5923036898782496,
+    "description": "Restaurant / Bar chic de l'hôtel, belle terrasse mais intérieur sans charme, sympa l'été",
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://www.lecasteldalti.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/EbaW3ZsnNYcquNmy8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/146/bnowk2oixd3achzygnql",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 147,
+    "title": "L' Échoppe du Venasque",
+    "locationName": "18 Pl. Maréchal Joffre, 31110 Bagnères-de-Luchon",
+    "country": "France",
+    "city": "Bagnères-de-Luchon",
+    "latitude": 42.79092830264217,
+    "longitude": 0.5909523286914118,
+    "description": "Bar relativement animé, bons produits",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://www.facebook.com/lechoppeduvenasque",
+    "googleMapsLink": "https://maps.app.goo.gl/mYm4ReKGFYiQWJqG8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/147/fthcemypwbam4uzyluma",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 148,
+    "title": "Hôtel Le Sauvage",
+    "locationName": "6 Rue du Chapitre, 25000 Besançon",
+    "country": "France",
+    "city": "Besançon",
+    "latitude": 47.2317522037028,
+    "longitude": 6.027651280498379,
+    "description": "Très beau bâtiment, super spa, terrasse au top pour l'été. Restaurant assez cher mais de bonne qualité",
+    "typeOfAdress": [
+      "Hotel"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "https://lesauvage-besancon.fr/",
+    "googleMapsLink": "https://maps.app.goo.gl/hwz9hGoLVxSbpj2v7",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/148/bghj4oirdrbraqhcwe4f",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/148/hfc9bhfpc9afnv7m7yrw",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/148/bz3vj2rybtp1vhoab9iu",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/148/dyxqfpvx9i1pp6xcqgxw"
+    ]
+  },
+  {
+    "id": 149,
+    "title": "Musée du Temps",
+    "locationName": "96 Grande Rue, 25000 Besançon",
+    "country": "France",
+    "city": "Besançon",
+    "latitude": 47.23578960352884,
+    "longitude": 6.0268192980468385,
+    "description": "Super musée sur le temps en général et sur la tradition horlogère de la région",
+    "typeOfAdress": [
+      "Musée"
+    ],
+    "pointsForts": [],
+    "webSiteLink": "https://www.mdt.besancon.fr/",
+    "googleMapsLink": "https://maps.app.goo.gl/anXZ8bMj585gzGib6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/149/wgxforp3pczjn4faz3xx",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 150,
+    "title": "Iguane Café",
+    "locationName": "14 Pl. du 8 Septembre, 25000 Besançon",
+    "country": "France",
+    "city": "Besançon",
+    "latitude": 47.23812442765397,
+    "longitude": 6.024918384315573,
+    "description": "Terrasse très agréable, bar animé",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "https://m.facebook.com/IguaneCafeBesancon/",
+    "googleMapsLink": "https://maps.app.goo.gl/cF3u9n5PX2TgUqfb7",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/150/azy4vqjdmn7xp043qflj",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/150/xpecxlwvzdt5brvkzqes"
+    ]
+  },
+  {
+    "id": 151,
+    "title": "Le Brass'éliande",
+    "locationName": "1 Pl. Claude François Jouffroy d'Abbans, 25000 Besançon",
+    "country": "France",
+    "city": "Besançon",
+    "latitude": 47.239851940764545,
+    "longitude": 6.019837824096612,
+    "description": "Bar a la déco assez atypique mais dans le bon sens, bons produits prix raisonnables",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Décoration"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "https://www.facebook.com/Brasseliandecafe/",
+    "googleMapsLink": "https://maps.app.goo.gl/LP5VmT68FFqjYUTT9",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/151/cwk6udfhntnrycdz4uud",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/151/swpuhgsiy0sa1h1tftrl"
+    ]
+  },
+  {
+    "id": 152,
+    "title": "La Citadelle",
+    "locationName": "99 Rue des Fusillés de la Résistance, 25000 Besançon",
+    "country": "France",
+    "city": "Besançon",
+    "latitude": 47.23204885732878,
+    "longitude": 6.031800821876686,
+    "description": "Citadelle du XVIIe siècle avec tours & remparts imposants, musée de la Résistance française & vue panoramique.",
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [
+      "Point de vue"
+    ],
+    "webSiteLink": "https://www.citadelle.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/QTYZZDykkaBEpwEf9",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/152/q1rhcayxfzdxruov93uv",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 153,
+    "title": "Château de Chenonceau",
+    "locationName": "37150 Chenonceaux",
+    "country": "France",
+    "city": "Chenonceaux",
+    "latitude": 47.32494351974077,
+    "longitude": 1.0702984195082945,
+    "description": "Superbe château et jardins, la visite permet d'en apprendre énormément sur une partie du passé",
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [
+      "Culture"
+    ],
+    "googleMapsLink": "https://maps.app.goo.gl/gwDTRcYXGfhxTFh26",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/153/ygwqqciuhtlesnrqqdv2",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/153/ct115nctjt4cxl8hmvv3",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/153/d6cxhvzjk9edumuw0d2d",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/153/dwwmygkisoqydojl3riw"
+    ],
+    "noteLieu": 10
+  },
+  {
+    "id": 154,
+    "title": "Château du Clos Lucé",
+    "locationName": "2 Rue du Clos Lucé, 37400 Amboise",
+    "country": "France",
+    "city": "Amboise",
+    "latitude": 47.41031439291031,
+    "longitude": 0.9921438884689986,
+    "description": "Petit musée aménagé dans l'ancienne maison de Léonard de Vinci exposant les maquettes de ses travaux. Grands jardins attenants",
+    "typeOfAdress": [
+      "A visiter",
+      "Musée"
+    ],
+    "pointsForts": [],
+    "webSiteLink": "https://vinci-closluce.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/zAK43wMwA666uJ4eA",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/154/vxuwomsqnnhtyfjahijv",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/154/vuq65b4ccgd2zoyhf84e",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/154/zcnyybcyvm69cltli2ry",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/154/ng0ae9cq0kmue9ybyrmi"
+    ],
+    "noteLieu": 7
+  },
+  {
+    "id": 155,
+    "title": "Château de Blois",
+    "locationName": "6 Pl. du Château, 41000 Blois",
+    "country": "France",
+    "city": "Blois",
+    "latitude": 47.58574419574494,
+    "longitude": 1.3314203672123406,
+    "description": "",
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [],
+    "googleMapsLink": "https://maps.app.goo.gl/6z9sRrwfi6AzrGar6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/155/hdgnjqxjjdwkt353qeaf",
+    "additionalPicsSrc": [],
+    "noteLieu": 6
+  },
+  {
+    "id": 156,
+    "title": "Château de Chambord",
+    "locationName": "41250 Chambord",
+    "country": "France",
+    "city": "Chambord",
+    "latitude": 47.61622107474125,
+    "longitude": 1.5172944336934098,
+    "description": "Immense palais royal du XVIe siècle entouré de douves avec tours et coupoles.",
+    "typeOfAdress": [
+      "A visiter",
+      "Musée"
+    ],
+    "pointsForts": [],
+    "noteLieu": 8,
+    "webSiteLink": "https://www.chambord.org/fr/",
+    "googleMapsLink": "https://maps.app.goo.gl/ir9D95RM4bGawoQEA",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/156/bbl05rfrz9ej2oynlxti",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/156/bjoney9avnazuhv9bheb",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/156/f6niejdxnf3lwxdki6k3"
+    ]
+  },
+  {
+    "id": 157,
+    "title": "Château royal d'Amboise",
+    "locationName": "Mnt de l'Emir Abd el Kader, 37400 Amboise",
+    "country": "France",
+    "city": "Amboise",
+    "latitude": 47.413622151750815,
+    "longitude": 0.9859707327378897,
+    "description": "Château gothique et Renaissance du XVe siècle, pièces décorées de tapisseries et terrasse panoramique.",
+    "typeOfAdress": [
+      "A visiter",
+      "Musée"
+    ],
+    "pointsForts": [],
+    "noteLieu": 8,
+    "googleMapsLink": "",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/157/hejycdwgv1jnqgaic79c",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/157/fniedyz2sbhwgn39kqpu",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/157/yrniz1pgr4zblbqvnspq"
+    ]
+  },
+  {
+    "id": 158,
+    "title": "Don Camillo",
+    "locationName": "54 Rue Sainte-Catherine, 45000 Orléans",
+    "country": "France",
+    "city": "Orléans",
+    "latitude": 47.902055424769046,
+    "longitude": 1.9052741088003713,
+    "description": "Excellent restaurant italien",
+    "typeOfAdress": [
+      "Restaurant"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 8,
+    "noteLieu": 7,
+    "webSiteLink": "https://don-camillo-orleans.fr/wp-content/uploads/2023/07/Carte-don-camillo-ete-2023.pdf",
+    "googleMapsLink": "https://maps.app.goo.gl/qd2xnmW7hd38vUfZA",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/158/dt5aytzhxrjitrnsi7jj",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 159,
+    "title": "Le café du port",
+    "locationName": "4 Quai Saint-Pierre, 44420 La Turballe",
+    "country": "France",
+    "city": "La Turballe",
+    "latitude": 47.347786313574744,
+    "longitude": -2.511743730366007,
+    "description": "Terrasse très sympa quand il fait beau, assez animé",
+    "typeOfAdress": [
+      "Café",
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://cafe-du-port-la-turballe.eatbu.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/RbVRkTWqXa4dEgyv6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/159/hx2yfd5wl9utz7el1kfk",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 160,
+    "title": "Burger et Sarrasin",
+    "locationName": "3 Rue des Lauriers, 44350 Guérande",
+    "country": "France",
+    "city": "Guérande",
+    "latitude": 47.328419088935014,
+    "longitude": -2.4290626799536725,
+    "description": "Le cadre est super, quand il fait beau la terrasse au soleil est un plaisir",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "http://burger-et-sarrasin-guerande.eatbu.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/vAr1U3qxGZH3rfJTA",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/160/sopafrnzr8tu7yf8hx6h",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 161,
+    "title": "Le Barbichet",
+    "locationName": "2 Le Bichet, 44420 Piriac-sur-Mer",
+    "country": "France",
+    "city": "Piriac-sur-Mer",
+    "latitude": 47.37023330500182,
+    "longitude": -2.5519440869240726,
+    "description": "Guinguette estivale, uniquement en extérieur, au bord de l'eau, super",
+    "typeOfAdress": [
+      "Bar",
+      "Café"
+    ],
+    "pointsForts": [
+      "Point de vue",
+      "Terrasse"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 9,
+    "webSiteLink": "https://m.facebook.com/LeBarbichet44/",
+    "googleMapsLink": "https://maps.app.goo.gl/ctvc9BeLcc2ceGkf9",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/161/qob2rbw8qrc2ifehs97f",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/161/ylsk0jnu7cgvudnrva9p"
+    ]
+  },
+  {
+    "id": 162,
+    "title": "Le Phare 1852",
+    "locationName": "8 Pl. de l'Église, 44420 Piriac-sur-Mer",
+    "country": "France",
+    "city": "Piriac-sur-Mer",
+    "latitude": 47.38067111863961,
+    "longitude": -2.5459332297391537,
+    "description": "Bon resto, bonne qualité et prix raisonnables",
+    "typeOfAdress": [
+      "Restaurant"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://lephare.cloud1852.fr/cartes.html",
+    "googleMapsLink": "https://maps.app.goo.gl/uoWtPfo8BVBbNGs37",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/162/ctam4j4cy6u0ss5og5dp",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 163,
+    "title": "Le 356 Beach",
+    "locationName": "face, Boulevard Hennecard Plage de, Av. du Général de Gaulle B.P. 80127, 44500 La Baule-Escoublac",
+    "country": "France",
+    "city": "La Baule-Escoublac",
+    "latitude": 47.2815954985228,
+    "longitude": -2.3916602423885744,
+    "description": "Petit bar / café sur la plage, belle terrasse et vue sympa",
+    "typeOfAdress": [
+      "Café",
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://m.facebook.com/Le-356-Beach-105359715019321/?ref=page_internal&mt_nav=0",
+    "googleMapsLink": "https://maps.app.goo.gl/ahxmBqqjMS65thG3A",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/163/aziu4zd9qk9vtxafve51",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/163/spbybmp9apuzpcwy3gf7"
+    ]
+  },
+  {
+    "id": 164,
+    "title": "Le Pantalon",
+    "locationName": "7 Rue Royer-Collard, 75005 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.845732738997945,
+    "longitude": 2.342010599197044,
+    "description": "Prix bas, ambiance top, déco et agencement sympa",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "googleMapsLink": "https://maps.app.goo.gl/Q31vjgMAJx9MKdrb8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/164/mocl5xwjqodehkdimvbw",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 165,
+    "title": "BAH LOULOU",
+    "locationName": "40 Rue Descartes 40, 75005 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.84573879879375,
+    "longitude": 2.3489978572867916,
+    "description": "Bar étudiant très peu cher, bcp d'ambiance",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 8,
+    "noteLieu": 7,
+    "webSiteLink": "http://www.bah-loulou.eatbu.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/2kVLabkrao8gEsNv5",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/165/kqhcrtjari62i5d3ajp3",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 166,
+    "title": "Shakespeare and Company",
+    "locationName": "37 Rue de la Bûcherie, 75005 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.85261534398752,
+    "longitude": 2.347143167725479,
+    "description": "Célèbre librairie anglophone qui propose des ouvrages neufs et d'occasion dans une atmosphère bohème depuis 1951.",
+    "typeOfAdress": [
+      "Magasin"
+    ],
+    "pointsForts": [
+      "Culture"
+    ],
+    "webSiteLink": "https://www.shakespeareandcompany.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/MkHuE4hpRZr1SgFG6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/166/lte4qnlfjskiumhkdsuq",
+    "additionalPicsSrc": []
   }
 ]
