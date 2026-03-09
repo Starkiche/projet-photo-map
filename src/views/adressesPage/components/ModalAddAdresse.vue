@@ -6,7 +6,7 @@
 
     <template #dialog-text>
       <div style="max-height: 70vh; overflow-y: auto" class="pa-2">
-        <v-form>
+        <v-form :disabled="isLoading">
           <v-row>
             <!-- Titre -->
             <v-col cols="12" sm="6">
@@ -108,6 +108,7 @@
                   :key="option.value"
                   v-model="form.typeOfAdress"
                   :value="option.value"
+                  :disabled="isLoading"
                   density="compact"
                   class="mx-3"
                   hide-details
@@ -131,6 +132,7 @@
                   :key="option.value"
                   v-model="form.pointsForts"
                   :value="option.value"
+                  :disabled="isLoading"
                   density="compact"
                   class="mx-3"
                   hide-details
@@ -149,6 +151,7 @@
                 label="Note Nourriture/Boissons sur 10"
                 :min="0"
                 :max="10"
+                :disabled="isLoading"
                 variant="outlined"
                 control-variant="stacked"
               />
@@ -159,6 +162,7 @@
                 label="Note du Lieu sur 10"
                 :min="0"
                 :max="10"
+                :disabled="isLoading"
                 variant="outlined"
                 control-variant="stacked"
               />
@@ -169,17 +173,19 @@
               <v-label class="text-body-2 mb-2">Photo principale</v-label>
               <div
                 class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
-                tabindex="0"
+                :tabindex="isLoading ? -1 : 0"
                 :style="
-                  mainPicDragging
-                    ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
-                    : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
+                  isLoading
+                    ? 'cursor:not-allowed;border-color:rgba(0,0,0,0.1);opacity:0.5'
+                    : mainPicDragging
+                      ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
+                      : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
                 "
-                @click="mainPicInputRef?.click()"
-                @dragover.prevent="mainPicDragging = true"
+                @click="!isLoading && mainPicInputRef?.click()"
+                @dragover.prevent="!isLoading && (mainPicDragging = true)"
                 @dragleave.prevent="mainPicDragging = false"
-                @drop.prevent="handleMainPicDrop"
-                @paste.prevent="handleMainPicPaste"
+                @drop.prevent="!isLoading && handleMainPicDrop($event as DragEvent)"
+                @paste.prevent="!isLoading && handleMainPicPaste($event as ClipboardEvent)"
               >
                 <input
                   ref="mainPicInputRef"
@@ -198,7 +204,12 @@
               </div>
               <div v-if="form.mainPic" class="mt-2 d-flex align-center justify-between pa-2 bg-blue50 rounded">
                 <BaseTypography :text="form.mainPic.name" :variant="ITypographyVariant.caption" />
-                <v-icon :icon="mdiClose" size="small" @click="form.mainPic = null" style="cursor: pointer" />
+                <v-icon
+                  :icon="mdiClose"
+                  size="small"
+                  :style="isLoading ? 'pointer-events:none;opacity:0.4' : 'cursor:pointer'"
+                  @click="!isLoading && (form.mainPic = null)"
+                />
               </div>
             </v-col>
 
@@ -207,17 +218,19 @@
               <v-label class="text-body-2 mb-2">Photos supplémentaires</v-label>
               <div
                 class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
-                tabindex="0"
+                :tabindex="isLoading ? -1 : 0"
                 :style="
-                  additionalPicsDragging
-                    ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
-                    : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
+                  isLoading
+                    ? 'cursor:not-allowed;border-color:rgba(0,0,0,0.1);opacity:0.5'
+                    : additionalPicsDragging
+                      ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
+                      : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
                 "
-                @click="additionalPicsInputRef?.click()"
-                @dragover.prevent="additionalPicsDragging = true"
+                @click="!isLoading && additionalPicsInputRef?.click()"
+                @dragover.prevent="!isLoading && (additionalPicsDragging = true)"
                 @dragleave.prevent="additionalPicsDragging = false"
-                @drop.prevent="handleAdditionalPicsDrop"
-                @paste.prevent="handleAdditionalPicsPaste"
+                @drop.prevent="!isLoading && handleAdditionalPicsDrop($event as DragEvent)"
+                @paste.prevent="!isLoading && handleAdditionalPicsPaste($event as ClipboardEvent)"
               >
                 <input
                   ref="additionalPicsInputRef"
@@ -248,8 +261,8 @@
                   <v-icon
                     :icon="mdiClose"
                     size="small"
-                    @click="form.additionalPics.splice(index, 1)"
-                    style="cursor: pointer"
+                    :style="isLoading ? 'pointer-events:none;opacity:0.4' : 'cursor:pointer'"
+                    @click="!isLoading && form.additionalPics.splice(index, 1)"
                   />
                 </div>
               </div>
@@ -261,6 +274,7 @@
                 v-model="form.webSiteLink"
                 label="Lien site web (optionnel)"
                 placeholder="https://example.com"
+                :disabled="isLoading"
               />
             </v-col>
             <v-col cols="12" sm="6">
@@ -268,6 +282,7 @@
                 v-model="form.googleMapsLink"
                 label="Lien Google Maps (optionnel)"
                 placeholder="https://maps.app.goo.gl/..."
+                :disabled="isLoading"
               />
             </v-col>
           </v-row>
@@ -276,8 +291,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Ajouter l'adresse" @click="add()" />
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter l'adresse" :loading="isLoading" @click="add()" />
     </template>
   </BaseDialog>
 </template>
@@ -301,13 +316,15 @@ import {
   mdiSilverwareForkKnife,
   mdiStar
 } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
 import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
 const { createAdresse } = useCreateAdresse()
 const { close } = useModalStore()
+
+const isLoading = ref(false)
 
 const mainPicInputRef = ref<HTMLInputElement>()
 const additionalPicsInputRef = ref<HTMLInputElement>()
@@ -387,7 +404,8 @@ const handleMainPicSelect = (event: Event) => {
 const handleAdditionalPicsSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
   if (target.files) {
-    form.value.additionalPics = Array.from(target.files)
+    form.value.additionalPics = [...form.value.additionalPics, ...Array.from(target.files)]
+    target.value = ''
   }
 }
 
@@ -455,8 +473,11 @@ const countryOptions = computed(() =>
 )
 
 const add = async () => {
-  if (!validate()) return
+  if (!validate()) {
+    return
+  }
 
+  isLoading.value = true
   await createAdresse({
     title: form.value.title,
     locationName: form.value.locationName,
@@ -493,25 +514,7 @@ const add = async () => {
     additionalPics: []
   }
   errors.value = { title: '', locationName: '', country: '', city: '', latitude: '', longitude: '' }
+  isLoading.value = false
+  close()
 }
-
-onMounted(() => {
-  form.value = {
-    title: "Arènes d'Arles",
-    locationName: '1 Rdpt des Arènes, 13200 Arles',
-    country: 'France',
-    city: 'Arles',
-    latitude: '43.6778084194877',
-    longitude: '4.630894953876882',
-    description: '',
-    typeOfAdress: [ADRESSE_TYPE.A_VISITER],
-    pointsForts: [],
-    noteLieu: 8,
-    noteConsomables: undefined,
-    webSiteLink: 'https://www.arenes-arles.com/',
-    googleMapsLink: 'https://maps.app.goo.gl/Mhb3ZuujHcEbf3LJ9',
-    mainPic: null,
-    additionalPics: []
-  }
-})
 </script>

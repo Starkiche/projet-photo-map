@@ -143,7 +143,7 @@
     </v-divider>
     <div class="text-center mb-6">
       <BaseTypography
-        class="text-black300 font-weight-bold mb-3"
+        class="text-black300 font-weight-bold my-3"
         text="Tu cherches une bonne adresse pour visiter, bien manger, boire un coup dans un cadre sympa ou prendre un café ?"
         :variant="ITypographyVariant.h3"
       />
@@ -505,7 +505,7 @@ onUnmounted(() => {
 .adresse-example-img {
   display: block;
   width: 100%;
-  max-width: 700px;
+  max-width: 600px;
   border-radius: 8px;
   transition: opacity 0.2s ease;
 }

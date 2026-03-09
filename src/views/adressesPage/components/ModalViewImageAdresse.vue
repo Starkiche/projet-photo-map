@@ -26,8 +26,18 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useModalStore from '@/stores/modalStore'
 import { mdiClose } from '@mdi/js'
+import { onMounted, onUnmounted } from 'vue'
 
 defineProps<{ src: string }>()
 
 const { close } = useModalStore()
+
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    close()
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', handleKeydown))
+onUnmounted(() => window.removeEventListener('keydown', handleKeydown))
 </script>
