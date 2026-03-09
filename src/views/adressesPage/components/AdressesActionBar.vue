@@ -15,6 +15,14 @@
         :color="selectedView === 'carte' ? 'primary' : undefined"
         @click="selectView('carte')"
       />
+      <div class="d-flex align-center">
+        <BaseTypography
+          :text="`${totalAdresses} adresses`"
+          class="font-weight-semiBold"
+          :variant="ITypographyVariant.h4"
+          text-color="primary"
+        />
+      </div>
     </template>
 
     <template #right-side>
@@ -32,6 +40,7 @@
 
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { mdiGrid, mdiMapLegend, mdiPlus, mdiTune } from '@mdi/js'
 
 import { computed, onMounted, ref } from 'vue'
@@ -41,6 +50,8 @@ import ModalAddAdresse from './ModalAddAdresse.vue'
 import useModalStore from '@/stores/modalStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useGlobalStore } from '@/stores/globalStore'
+
+defineProps<{ totalAdresses: number }>()
 
 const modalStore = useModalStore()
 const authStore = useAuthStore()

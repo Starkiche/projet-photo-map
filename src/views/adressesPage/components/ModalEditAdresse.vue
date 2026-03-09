@@ -302,6 +302,8 @@ import useModalStore from '@/stores/modalStore'
 import {
   mdiBankOutline,
   mdiBed,
+  mdiBeach,
+  mdiBreadSlice,
   mdiCamera,
   mdiClose,
   mdiCloudUploadOutline,
@@ -426,6 +428,8 @@ const mapAdressTypeIcon = (type: IAdresseType) => {
     case ADRESSE_TYPE.FAST_FOOD: return mdiHamburger
     case ADRESSE_TYPE.MAGASIN: return mdiShopping
     case ADRESSE_TYPE.HOTEL: return mdiBed
+    case ADRESSE_TYPE.PLAGE: return mdiBeach
+    case ADRESSE_TYPE.BOULANGERIE: return mdiBreadSlice
     default: return mdiStar
   }
 }

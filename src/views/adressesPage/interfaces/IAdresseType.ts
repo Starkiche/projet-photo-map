@@ -8,7 +8,9 @@ export enum ADRESSE_TYPE {
   A_VISITER = 'A visiter',
   PATISSERIE = 'Patisserie',
   MAGASIN = 'Magasin',
-  HOTEL = 'Hotel'
+  HOTEL = 'Hotel',
+  PLAGE = 'Plage',
+  BOULANGERIE = 'Boulangerie'
 }
 
 export type IAdresseType =
@@ -22,3 +24,5 @@ export type IAdresseType =
   | ADRESSE_TYPE.FAST_FOOD
   | ADRESSE_TYPE.MAGASIN
   | ADRESSE_TYPE.HOTEL
+  | ADRESSE_TYPE.PLAGE
+  | ADRESSE_TYPE.BOULANGERIE

@@ -1,6 +1,8 @@
 import {
   mdiBankOutline,
   mdiBed,
+  mdiBeach,
+  mdiBreadSlice,
   mdiCamera,
   mdiCoffee,
   mdiDanceBallroom,
@@ -28,8 +30,10 @@ export const ADRESSE_TYPE_CONFIG: Record<ADRESSE_TYPE, IAdresseTypeConfig> = {
   [ADRESSE_TYPE.BAR_DANSANT]:{ icon: mdiDanceBallroom,       vuetifyColor: 'pink',   hexColor: '#E91E63' },
   [ADRESSE_TYPE.A_VISITER]:  { icon: mdiCamera,              vuetifyColor: 'orange', hexColor: '#FB8C00' },
   [ADRESSE_TYPE.PATISSERIE]: { icon: mdiFoodCroissant,       vuetifyColor: 'pink',   hexColor: '#F06292' },
-  [ADRESSE_TYPE.MAGASIN]:    { icon: mdiShopping,            vuetifyColor: 'teal',   hexColor: '#00897B' },
-  [ADRESSE_TYPE.HOTEL]:      { icon: mdiBed,                 vuetifyColor: 'indigo', hexColor: '#3949AB' },
+  [ADRESSE_TYPE.MAGASIN]:     { icon: mdiShopping,     vuetifyColor: 'teal',   hexColor: '#00897B' },
+  [ADRESSE_TYPE.HOTEL]:       { icon: mdiBed,           vuetifyColor: 'indigo', hexColor: '#3949AB' },
+  [ADRESSE_TYPE.PLAGE]:       { icon: mdiBeach,         vuetifyColor: 'yellow', hexColor: '#F9A825' },
+  [ADRESSE_TYPE.BOULANGERIE]: { icon: mdiBreadSlice,    vuetifyColor: 'brown',  hexColor: '#6D4C41' },
 }
 
 const DEFAULT_CONFIG: IAdresseTypeConfig = { icon: mdiStar, vuetifyColor: 'grey', hexColor: '#757575' }

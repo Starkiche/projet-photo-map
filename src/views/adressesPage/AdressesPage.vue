@@ -17,7 +17,7 @@
       <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10" class="pr-4">
         <v-row>
           <v-col class="pa-3">
-            <AdressesActionBar @update-view="handleViewUpdate($event)" />
+            <AdressesActionBar :total-adresses="allAdresses.length" @update-view="handleViewUpdate($event)" />
           </v-col>
         </v-row>
         <template v-if="isMap">
