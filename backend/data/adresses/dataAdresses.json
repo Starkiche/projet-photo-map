@@ -3666,5 +3666,430 @@
     "googleMapsLink": "https://maps.app.goo.gl/MkHuE4hpRZr1SgFG6",
     "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/166/lte4qnlfjskiumhkdsuq",
     "additionalPicsSrc": []
+  },
+  {
+    "id": 167,
+    "title": "La Gare - Le Gore",
+    "locationName": "1 Av. Corentin Cariou, 75019 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.89541961031049,
+    "longitude": 2.381513801349194,
+    "description": "Bar insolite décoré de graffitis avec tables en extérieur, accueillant des concerts et servant des plats de pubs et des boissons. Terrasse sur la petite ceinture, très sympa",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "http://www.instagram.com/La_Gare_Le_Gore",
+    "googleMapsLink": "https://maps.app.goo.gl/gvuWiwEeacvW5EMe9",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/167/zjos9tk01pssqcne5xjs",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/167/r9gwjjida6pqfluxnfiy"
+    ]
+  },
+  {
+    "id": 168,
+    "title": "Rosa Bonheur Buttes Chaumont",
+    "locationName": "2 Av. de la Cascade, 75019 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.87993594338249,
+    "longitude": 2.3862088129428423,
+    "description": "Tapas et plats camarguais servis dans un pavillon aux baies vitrées avec vue sur le parc. Soirées dansantes.",
+    "typeOfAdress": [
+      "Bar",
+      "Bar dansant"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "http://rosabonheur.fr/",
+    "googleMapsLink": "https://maps.app.goo.gl/qdTFUqzBfn5ucFjp6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/168/fsnadigcljmbwwlrn81v",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/168/unhsmohcntph8cp7u4vn"
+    ]
+  },
+  {
+    "id": 169,
+    "title": "Aux Folies",
+    "locationName": "8 Rue de Belleville, 75020 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.87228295546749,
+    "longitude": 2.378041342672787,
+    "description": "Boissons chaudes et cocktails proposés dans un café-bar pittoresque connu pour sa grande terrasse et son animation en soirée.",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "https://auxfolies.shop/",
+    "googleMapsLink": "https://maps.app.goo.gl/EeP84URECe1pvXaMA",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/169/j6jjel9r4hrrwgjwssdx",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 170,
+    "title": "Le Comptoir Général",
+    "locationName": "84 Quai de Jemmapes, 75010 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.87240287402376,
+    "longitude": 2.364895796435841,
+    "description": "",
+    "typeOfAdress": [
+      "Restaurant",
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "http://www.lecomptoirgeneral.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/xZM4XTDig6hC2LGq6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/170/gpi5jp2gmkj3xrvjagqe",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 171,
+    "title": "Pizzeria Iovine's",
+    "locationName": "7bis Rue du Colonel Driant, 75001 Paris",
+    "country": "France",
+    "city": "Paris",
+    "latitude": 48.863239197060246,
+    "longitude": 2.3405684551768187,
+    "description": "Comptoir italien cosy en bleu et bois offrant pizzas napolitaines et plats italiens modernes aux produits bio.",
+    "typeOfAdress": [
+      "Restaurant"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 8,
+    "noteLieu": 7,
+    "webSiteLink": "http://www.iovines.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/4GwvSrjQStwuivvA6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/171/pajyo7xislzarghkukpq",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/171/d83cnygnq9uiriu210aa"
+    ]
+  },
+  {
+    "id": 172,
+    "title": "Le Commerce",
+    "locationName": "37 Pl. de la Halle, 60300 Senlis",
+    "country": "France",
+    "city": "Senlis",
+    "latitude": 49.20518937844443,
+    "longitude": 2.5859301845747567,
+    "description": "Bar très classique mais terrasse et cadre sympa",
+    "typeOfAdress": [
+      "Bar",
+      "Café"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://le-commerce-restaurant-senlis.eatbu.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/pXnS5easxXHEkvK68",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/172/misecxa2n28kjjysn8xf",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 173,
+    "title": "Le Sylvia",
+    "locationName": "14 Av. du Maréchal Joffre, 60500 Chantilly",
+    "country": "France",
+    "city": "Chantilly",
+    "latitude": 49.19253301353224,
+    "longitude": 2.4644753551772447,
+    "description": "Cette brasserie dotée de fauteuils confortables et d'une grande terrasse propose des plats classiques.",
+    "typeOfAdress": [
+      "Bar",
+      "Restaurant"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://www.facebook.com/lesylvia60/",
+    "googleMapsLink": "https://maps.app.goo.gl/eXfzCGXy55FVTY6g9",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/173/qw7m32igvud1cngvxens",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 174,
+    "title": "Château de Chantilly",
+    "locationName": "Rue du Connétable, 60500 Chantilly",
+    "country": "France",
+    "city": "Chantilly",
+    "latitude": 49.19382593742007,
+    "longitude": 2.485403674638419,
+    "description": "Château opulent reconstruit après la Révolution avec importante collection d'art, musée du Cheval et jardins.",
+    "typeOfAdress": [
+      "A visiter"
+    ],
+    "pointsForts": [],
+    "noteLieu": 9,
+    "webSiteLink": "https://chateaudechantilly.fr/",
+    "googleMapsLink": "https://maps.app.goo.gl/m5uf6hBHXD4Tc6q37",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/174/lggt94wvdsecgg8l7ua5",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/174/ifglntsf39k6gy3aowhr",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/174/tulgaoz0ie1pxitm1san",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/174/kxlu8spxw2kz2u15p06v",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/174/zrlnatbpa9waljlbyxha"
+    ]
+  },
+  {
+    "id": 175,
+    "title": "L'Embarcadère Pierrefonds",
+    "locationName": "Deflube, 60350 Pierrefonds",
+    "country": "France",
+    "city": "Pierrefonds",
+    "latitude": 49.349258857236514,
+    "longitude": 2.97693157358424,
+    "description": "Terrasse surplombant le lac et pédalos pour ce bar, brasserie et glacier saisonnier avec vue sur le château.",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 8,
+    "webSiteLink": "http://lembarcadere-pierrefonds.fr/",
+    "googleMapsLink": "https://maps.app.goo.gl/g7NDQJ7qq766Rdh8A",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/175/jbxzsz6vfwlw4fnlqggy",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 176,
+    "title": "Friterie Meunier",
+    "locationName": "56 Pl. du Général de Gaulle, 59000 Lille",
+    "country": "France",
+    "city": "Lille",
+    "latitude": 50.63749160652619,
+    "longitude": 3.063213722245862,
+    "description": "Collations telles que des croquettes, des frites, des saucisses et des burgers servies dans un cadre simple et lumineux.",
+    "typeOfAdress": [
+      "Fast-Food"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 6,
+    "googleMapsLink": "https://maps.app.goo.gl/AwVH8SNiFhQguWKb8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/176/g0dh9w1atgbgt3xy2bvd",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 177,
+    "title": "La Pharmacie Bar",
+    "locationName": "45 Rue Royale, 59800 Lille",
+    "country": "France",
+    "city": "Lille",
+    "latitude": 50.63998349599231,
+    "longitude": 3.0577559651238544,
+    "description": "Bar à cocktail original, sur le thème de la pharmacie",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 8,
+    "noteLieu": 7,
+    "webSiteLink": "https://www.privateaser.com/lieu/45695-la-pharmacie-bar",
+    "googleMapsLink": "https://maps.app.goo.gl/V8PAfbuGK9W63NyP8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/177/wfvsnmpf7tecxl8ihvng",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 178,
+    "title": "Plage de l'Écluse",
+    "locationName": "4 Plage de l'Écluse, 35800 Dinard",
+    "country": "France",
+    "city": "Dinard",
+    "latitude": 48.63697276089038,
+    "longitude": -2.0538201568199925,
+    "description": "Des tentes de plage à rayures bleues et blanches parsèment cette étendue de sable fin populaire avec piscine d'eau salée et promenade.",
+    "typeOfAdress": [
+      "Plage"
+    ],
+    "pointsForts": [],
+    "noteLieu": null,
+    "googleMapsLink": "https://maps.app.goo.gl/wgaJkzeGVFf1xzR78",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/178/ojgtcu0omwyctckrfrkg",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/178/xpnaf1ynv6an82mf2o7l"
+    ]
+  },
+  {
+    "id": 179,
+    "title": "Le Point Zéro, Bar Éphémère",
+    "locationName": "Camping de la Cité d’Alet, 35400, 35400 Saint-Malo",
+    "country": "France",
+    "city": "Saint-Malo",
+    "latitude": 48.63526245314628,
+    "longitude": -2.030302287414476,
+    "description": "Super bar ouvert à la belle saison, une vue magnifique, un grand jardin et top pour les couchers de soleil + super ambiance\nDes stands de nourriture sont présents et varient souvent",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Point de vue",
+      "Terrasse"
+    ],
+    "noteConsomables": 8,
+    "noteLieu": 9,
+    "webSiteLink": "https://linktr.ee/lesondyvonne?utm_source=linktree_profile_share&ltsid=39e14036-beb5-4eb3-af52-30d25d4e37ae",
+    "googleMapsLink": "https://maps.app.goo.gl/GWHHaRmECXoKiEk6A",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/179/dpbix5ou8tvmtxsdjtjr",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/179/cxclcutauksrxkie9cyo",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/179/ibu9f7svn34dpmsuimuo"
+    ]
+  },
+  {
+    "id": 180,
+    "title": "Le Cancalais - Bar Brasserie Saint-Malo",
+    "locationName": "1 Quai Solidor, 35400 Saint-Malo",
+    "country": "France",
+    "city": "Saint-Malo",
+    "latitude": 48.63533964677507,
+    "longitude": -2.0228221780689726,
+    "description": "Super bar, terrasse au top",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [
+      "Terrasse"
+    ],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "https://lecancalais-saintmalo.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/CSkJcXUjCqWWaLJF7",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/180/d5lvmguljf7gbjq3pvvt",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 181,
+    "title": "La Fabrique",
+    "locationName": "7 Rue de Chartres, 35400 Saint-Malo",
+    "country": "France",
+    "city": "Saint-Malo",
+    "latitude": 48.64767000002912,
+    "longitude": -2.0238787386119688,
+    "description": "Super bar, de nombreux cocktails originaux, pas mal de canapés, bonne ambiance",
+    "typeOfAdress": [
+      "Bar"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 8,
+    "noteLieu": 7,
+    "webSiteLink": "https://lafabrique-saintmalo.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/iEUZM3RmVDjVrR5V8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/181/j0u1vqjjvbpkopuzhmbn",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 182,
+    "title": "Crêperie Le Corps de Garde",
+    "locationName": "3 Montée Notre Dame, 35400 Saint-Malo",
+    "country": "France",
+    "city": "Saint-Malo",
+    "latitude": 48.64905182827302,
+    "longitude": -2.0282620966225124,
+    "description": "Super resto servant de très bonne crêpes, vue sur la mer",
+    "typeOfAdress": [
+      "Restaurant"
+    ],
+    "pointsForts": [
+      "Terrasse",
+      "Point de vue"
+    ],
+    "noteConsomables": 9,
+    "noteLieu": 8,
+    "webSiteLink": "https://le-corps-de-garde.restranslate.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/DuPaVsiZauvpfNoR6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/182/nyvx4umlaebh1d2ha2o0",
+    "additionalPicsSrc": [
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/182/xknadf5g0mrcr7g4y86y",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/182/tpudfpdtzeqfhqehobc8"
+    ]
+  },
+  {
+    "id": 183,
+    "title": "La Maison du Beurre Bordier",
+    "locationName": "9 Rue de l'Orme, 35400 Saint-Malo",
+    "country": "France",
+    "city": "Saint-Malo",
+    "latitude": 48.6481680315518,
+    "longitude": -2.0252115070598715,
+    "description": "Boutique qui vend du beurre artisanal parfumé à toutes sortes de choses, très bons produits",
+    "typeOfAdress": [
+      "Magasin"
+    ],
+    "pointsForts": [],
+    "webSiteLink": "http://www.maisonbordier.com/",
+    "googleMapsLink": "https://maps.app.goo.gl/DyEgdrk6FnxTQBUj8",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/183/uawhxrqgcs0y5kqnrair",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 184,
+    "title": "Boulangerie Pâtisserie de la Cathédrale",
+    "locationName": "1 Rue du Pourpris, 35400 Saint-Malo",
+    "country": "France",
+    "city": "Saint-Malo",
+    "latitude": 48.649208038588824,
+    "longitude": -2.025912262071006,
+    "description": "Excellents produits, spécialités bretonnes",
+    "typeOfAdress": [
+      "Patisserie",
+      "Boulangerie"
+    ],
+    "pointsForts": [],
+    "webSiteLink": "https://www.facebook.com/boulangjotom/",
+    "googleMapsLink": "https://maps.app.goo.gl/rm62g2bNRD5sLYKs6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/184/y1bvarmdelllh35ry2gp",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 185,
+    "title": "Le Surcouf",
+    "locationName": "7 Quai Gambetta, 35260 Cancale",
+    "country": "France",
+    "city": "Cancale",
+    "latitude": 48.67124810267486,
+    "longitude": -1.8539368518559685,
+    "description": "Très bon resto de fruits de mer, vue sur mer",
+    "typeOfAdress": [
+      "Restaurant"
+    ],
+    "pointsForts": [],
+    "noteConsomables": 7,
+    "noteLieu": 7,
+    "webSiteLink": "http://surcoufcancale.fr/",
+    "googleMapsLink": "https://maps.app.goo.gl/2P26PCQwQTJR4ytt5",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/185/mloyqge8czp2rsl3swsj",
+    "additionalPicsSrc": []
+  },
+  {
+    "id": 186,
+    "title": "Plage du Guesclin",
+    "locationName": "D201, 35350 Saint-Coulomb",
+    "country": "France",
+    "city": "Saint-Malo",
+    "latitude": 48.6928983854188,
+    "longitude": -1.8961797812660657,
+    "description": "Magnifique plage",
+    "typeOfAdress": [
+      "Plage"
+    ],
+    "pointsForts": [],
+    "googleMapsLink": "https://maps.app.goo.gl/4BRwgfneHvWQKqYE6",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/186/qo7wc55snmlansvvcmbp",
+    "additionalPicsSrc": []
   }
 ]
