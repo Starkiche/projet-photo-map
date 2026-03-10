@@ -14,7 +14,8 @@ export enum ADRESSE_TYPE {
   GLACIER = 'Glacier',
   PIZZERIA = 'Pizzeria',
   SPA = 'Spa',
-  CLUB = 'Club'
+  CLUB = 'Club',
+  PARC = 'Parc'
 }
 
 export type IAdresseType =
@@ -34,3 +35,4 @@ export type IAdresseType =
   | ADRESSE_TYPE.PIZZERIA
   | ADRESSE_TYPE.SPA
   | ADRESSE_TYPE.CLUB
+  | ADRESSE_TYPE.PARC

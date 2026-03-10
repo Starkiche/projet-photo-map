@@ -153,7 +153,7 @@ import useModalStore from '@/stores/modalStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import { ref } from 'vue'
 
-const props = defineProps<{ voyage: IVoyage }>()
+const props = defineProps<{ voyage: IVoyage; onModified?: (voyage: IVoyage) => void }>()
 
 const { modifyVoyage } = useModifyVoyage()
 const { close } = useModalStore()
@@ -267,7 +267,8 @@ const add = async () => {
     return
   }
 
-  await modifyVoyage(form.value)
+  const updated = await modifyVoyage(form.value)
+  props.onModified?.(updated)
   close()
 }
 </script>

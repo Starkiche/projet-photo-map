@@ -320,7 +320,8 @@ import {
   mdiPizza,
   mdiShopping,
   mdiSilverwareForkKnife,
-  mdiStar
+  mdiStar,
+  mdiTree
 } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
@@ -477,6 +478,8 @@ const mapAdressTypeIcon = (type: IAdresseType) => {
       return mdiSpa
     case ADRESSE_TYPE.CLUB:
       return mdiMusic
+    case ADRESSE_TYPE.PARC:
+      return mdiTree
     default:
       return mdiStar
   }

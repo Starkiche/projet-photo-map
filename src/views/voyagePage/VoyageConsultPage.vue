@@ -20,7 +20,7 @@
       <div v-else>
         <v-row>
           <v-col class="pa-3 justify-center align-center">
-            <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" />
+            <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" @voyage-modified="voyageInfo = $event" />
           </v-col>
         </v-row>
 

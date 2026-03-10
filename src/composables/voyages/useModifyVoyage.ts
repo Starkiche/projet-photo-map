@@ -8,13 +8,14 @@ export const useModifyVoyage = () => {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const modifyVoyage = async (data: IVoyage): Promise<void> => {
+  const modifyVoyage = async (data: IVoyage): Promise<IVoyage> => {
     isLoading.value = true
     error.value = null
 
     try {
-      await modifyVoyageEndpoint(data)
+      const updated = await modifyVoyageEndpoint(data)
       toast.displaySuccess({ message: 'Voyage modifié avec succès !', hideCloseButton: true })
+      return updated
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

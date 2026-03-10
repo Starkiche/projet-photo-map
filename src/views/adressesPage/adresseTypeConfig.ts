@@ -11,6 +11,7 @@ import {
   mdiHamburger,
   mdiMusic,
   mdiSpa,
+  mdiTree,
   mdiIceCream,
   mdiPizza,
   mdiShopping,
@@ -42,6 +43,7 @@ export const ADRESSE_TYPE_CONFIG: Record<ADRESSE_TYPE, IAdresseTypeConfig> = {
   [ADRESSE_TYPE.PIZZERIA]: { icon: mdiPizza, vuetifyColor: 'orange', hexColor: '#FF7043' },
   [ADRESSE_TYPE.SPA]:  { icon: mdiSpa,   vuetifyColor: 'light-blue', hexColor: '#29B6F6' },
   [ADRESSE_TYPE.CLUB]: { icon: mdiMusic, vuetifyColor: 'deep-purple', hexColor: '#7B1FA2' },
+  [ADRESSE_TYPE.PARC]: { icon: mdiTree,  vuetifyColor: 'green',       hexColor: '#43A047' },
 }
 
 const DEFAULT_CONFIG: IAdresseTypeConfig = { icon: mdiStar, vuetifyColor: 'grey', hexColor: '#757575' }

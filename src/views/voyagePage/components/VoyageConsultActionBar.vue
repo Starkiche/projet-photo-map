@@ -182,10 +182,11 @@ const editVoyage = () => {
   modalStore.open({
     component: ModalEditVoyage,
     componentProps: {
-      voyage: voyageInfo
+      voyage: voyageInfo,
+      onModified: (updated: IVoyage) => emit('voyage-modified', updated)
     }
   })
 }
 
-defineEmits(['reload-list'])
+const emit = defineEmits<{ (e: 'voyage-modified', voyage: IVoyage): void }>()
 </script>
