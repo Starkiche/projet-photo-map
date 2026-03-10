@@ -61,7 +61,12 @@
                 required
                 inputmode="decimal"
                 :error-messages="errors.latitude"
-                @update:model-value="(v: string | number | null) => { form.latitude = filterNumbersAndDots(v); errors.latitude = '' }"
+                @update:model-value="
+                  (v: string | number | null) => {
+                    form.latitude = filterNumbersAndDots(v)
+                    errors.latitude = ''
+                  }
+                "
                 @blur="form.latitude = filterNumbersAndDots(form.latitude)"
               />
             </v-col>
@@ -74,7 +79,12 @@
                 required
                 inputmode="decimal"
                 :error-messages="errors.longitude"
-                @update:model-value="(v: string | number | null) => { form.longitude = filterNumbersAndDots(v); errors.longitude = '' }"
+                @update:model-value="
+                  (v: string | number | null) => {
+                    form.longitude = filterNumbersAndDots(v)
+                    errors.longitude = ''
+                  }
+                "
                 @blur="form.longitude = filterNumbersAndDots(form.longitude)"
               />
             </v-col>
@@ -156,18 +166,12 @@
               <!-- Photo existante -->
               <div v-if="form.currentMainPicSrc && !form.newMainPic" class="mb-2">
                 <div class="position-relative d-inline-block">
-                  <v-img
-                    :src="form.currentMainPicSrc"
-                    width="120"
-                    height="120"
-                    cover
-                    class="rounded-lg"
-                  />
+                  <v-img :src="form.currentMainPicSrc" width="120" height="120" cover class="rounded-lg" />
                   <v-btn
                     :icon="mdiClose"
                     size="x-small"
                     color="red"
-                    style="position:absolute;top:4px;right:4px"
+                    style="position: absolute; top: 4px; right: 4px"
                     @click="form.currentMainPicSrc = ''"
                   />
                 </div>
@@ -177,7 +181,11 @@
               <div
                 class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
                 tabindex="0"
-                :style="mainPicDragging ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)' : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'"
+                :style="
+                  mainPicDragging
+                    ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
+                    : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
+                "
                 :class="{ 'border-red': errors.mainPic }"
                 @click="mainPicInputRef?.click()"
                 @dragover.prevent="mainPicDragging = true"
@@ -195,7 +203,9 @@
                 <div class="text-center" style="pointer-events: none">
                   <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
                   <BaseTypography
-                    :text="form.currentMainPicSrc ? 'Changer la photo principale' : 'Cliquez, glissez ou collez une photo'"
+                    :text="
+                      form.currentMainPicSrc ? 'Changer la photo principale' : 'Cliquez, glissez ou collez une photo'
+                    "
                     :variant="ITypographyVariant.body2"
                   />
                 </div>
@@ -215,17 +225,13 @@
 
               <!-- Photos existantes -->
               <div v-if="form.currentAdditionalPicsSrc.length" class="d-flex flex-wrap gap-2 mb-2">
-                <div
-                  v-for="(url, index) in form.currentAdditionalPicsSrc"
-                  :key="url"
-                  class="position-relative"
-                >
+                <div v-for="(url, index) in form.currentAdditionalPicsSrc" :key="url" class="position-relative">
                   <v-img :src="url" width="70" height="70" cover class="rounded-lg" />
                   <v-btn
                     :icon="mdiClose"
                     size="x-small"
                     color="red"
-                    style="position:absolute;top:2px;right:2px"
+                    style="position: absolute; top: 2px; right: 2px"
                     @click="form.currentAdditionalPicsSrc.splice(index, 1)"
                   />
                 </div>
@@ -235,7 +241,11 @@
               <div
                 class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
                 tabindex="0"
-                :style="additionalPicsDragging ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)' : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'"
+                :style="
+                  additionalPicsDragging
+                    ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
+                    : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
+                "
                 @click="additionalPicsInputRef?.click()"
                 @dragover.prevent="additionalPicsDragging = true"
                 @dragleave.prevent="additionalPicsDragging = false"
@@ -271,17 +281,30 @@
                   class="d-flex align-center justify-between mb-1 pa-2 bg-blue50 rounded"
                 >
                   <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" />
-                  <v-icon :icon="mdiClose" size="small" @click="form.newAdditionalPics.splice(index, 1)" style="cursor: pointer" />
+                  <v-icon
+                    :icon="mdiClose"
+                    size="small"
+                    @click="form.newAdditionalPics.splice(index, 1)"
+                    style="cursor: pointer"
+                  />
                 </div>
               </div>
             </v-col>
 
             <!-- Liens -->
             <v-col cols="12" sm="6">
-              <BaseInputTextFields v-model="form.webSiteLink" label="Lien site web (optionnel)" placeholder="https://example.com" />
+              <BaseInputTextFields
+                v-model="form.webSiteLink"
+                label="Lien site web (optionnel)"
+                  placeholder="https://example.com"
+              />
             </v-col>
             <v-col cols="12" sm="6">
-              <BaseInputTextFields v-model="form.googleMapsLink" label="Lien Google Maps (optionnel)" placeholder="https://maps.app.goo.gl/..." />
+              <BaseInputTextFields
+                v-model="form.googleMapsLink"
+                label="Lien Google Maps (optionnel)"
+                placeholder="https://maps.app.goo.gl/..."
+              />
             </v-col>
           </v-row>
         </v-form>
@@ -289,8 +312,8 @@
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Enregistrer" @click="save()" />
+      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
+      <BaseBtnPrimary class="ma-2" text="Enregistrer" :loading="isLoading" @click="save()" />
     </template>
   </BaseDialog>
 </template>
@@ -312,6 +335,10 @@ import {
   mdiFoodCroissant,
   mdiGlassMugVariant,
   mdiHamburger,
+  mdiMusic,
+  mdiSpa,
+  mdiIceCream,
+  mdiPizza,
   mdiShopping,
   mdiSilverwareForkKnife,
   mdiStar
@@ -324,7 +351,7 @@ import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
 const props = defineProps<{ adresse: IAdresse }>()
 
-const { modifyAdresse } = useModifyAdresse()
+const { modifyAdresse, isLoading } = useModifyAdresse()
 const { close } = useModalStore()
 
 const mainPicInputRef = ref<HTMLInputElement>()
@@ -365,12 +392,30 @@ const errors = ref({
 const validate = (): boolean => {
   let valid = true
 
-  if (!form.value.title.trim()) { errors.value.title = 'Le titre est requis'; valid = false }
-  if (!form.value.locationName.trim()) { errors.value.locationName = "L'adresse est requise"; valid = false }
-  if (!form.value.country) { errors.value.country = 'Le pays est requis'; valid = false }
-  if (!form.value.city.trim()) { errors.value.city = 'La ville est requise'; valid = false }
-  if (!form.value.latitude.trim()) { errors.value.latitude = 'La latitude est requise'; valid = false }
-  if (!form.value.longitude.trim()) { errors.value.longitude = 'La longitude est requise'; valid = false }
+  if (!form.value.title.trim()) {
+    errors.value.title = 'Le titre est requis'
+    valid = false
+  }
+  if (!form.value.locationName.trim()) {
+    errors.value.locationName = "L'adresse est requise"
+    valid = false
+  }
+  if (!form.value.country) {
+    errors.value.country = 'Le pays est requis'
+    valid = false
+  }
+  if (!form.value.city.trim()) {
+    errors.value.city = 'La ville est requise'
+    valid = false
+  }
+  if (!form.value.latitude.trim()) {
+    errors.value.latitude = 'La latitude est requise'
+    valid = false
+  }
+  if (!form.value.longitude.trim()) {
+    errors.value.longitude = 'La longitude est requise'
+    valid = false
+  }
   if (!form.value.currentMainPicSrc && !form.value.newMainPic) {
     errors.value.mainPic = 'Une photo principale est requise'
     valid = false
@@ -386,18 +431,30 @@ const filterNumbersAndDots = (value: string | number | null): string => {
 
 const handleMainPicSelect = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) { form.value.newMainPic = file; form.value.currentMainPicSrc = ''; errors.value.mainPic = '' }
+  if (file) {
+    form.value.newMainPic = file
+    form.value.currentMainPicSrc = ''
+    errors.value.mainPic = ''
+  }
 }
 
 const handleMainPicDrop = (event: DragEvent) => {
   mainPicDragging.value = false
   const file = event.dataTransfer?.files?.[0]
-  if (file) { form.value.newMainPic = file; form.value.currentMainPicSrc = ''; errors.value.mainPic = '' }
+  if (file) {
+    form.value.newMainPic = file
+    form.value.currentMainPicSrc = ''
+    errors.value.mainPic = ''
+  }
 }
 
 const handleMainPicPaste = (event: ClipboardEvent) => {
   const file = event.clipboardData?.files?.[0]
-  if (file) { form.value.newMainPic = file; form.value.currentMainPicSrc = ''; errors.value.mainPic = '' }
+  if (file) {
+    form.value.newMainPic = file
+    form.value.currentMainPicSrc = ''
+    errors.value.mainPic = ''
+  }
 }
 
 const handleAdditionalPicsSelect = (event: Event) => {
@@ -418,28 +475,47 @@ const handleAdditionalPicsPaste = (event: ClipboardEvent) => {
 
 const mapAdressTypeIcon = (type: IAdresseType) => {
   switch (type) {
-    case ADRESSE_TYPE.BAR: return mdiGlassMugVariant
-    case ADRESSE_TYPE.CAFE: return mdiCoffee
-    case ADRESSE_TYPE.MUSEE: return mdiBankOutline
-    case ADRESSE_TYPE.RESTAURANT: return mdiSilverwareForkKnife
-    case ADRESSE_TYPE.BAR_DANSANT: return mdiDanceBallroom
-    case ADRESSE_TYPE.A_VISITER: return mdiCamera
-    case ADRESSE_TYPE.PATISSERIE: return mdiFoodCroissant
-    case ADRESSE_TYPE.FAST_FOOD: return mdiHamburger
-    case ADRESSE_TYPE.MAGASIN: return mdiShopping
-    case ADRESSE_TYPE.HOTEL: return mdiBed
-    case ADRESSE_TYPE.PLAGE: return mdiBeach
-    case ADRESSE_TYPE.BOULANGERIE: return mdiBreadSlice
-    default: return mdiStar
+    case ADRESSE_TYPE.BAR:
+      return mdiGlassMugVariant
+    case ADRESSE_TYPE.CAFE:
+      return mdiCoffee
+    case ADRESSE_TYPE.MUSEE:
+      return mdiBankOutline
+    case ADRESSE_TYPE.RESTAURANT:
+      return mdiSilverwareForkKnife
+    case ADRESSE_TYPE.BAR_DANSANT:
+      return mdiDanceBallroom
+    case ADRESSE_TYPE.A_VISITER:
+      return mdiCamera
+    case ADRESSE_TYPE.PATISSERIE:
+      return mdiFoodCroissant
+    case ADRESSE_TYPE.FAST_FOOD:
+      return mdiHamburger
+    case ADRESSE_TYPE.MAGASIN:
+      return mdiShopping
+    case ADRESSE_TYPE.HOTEL:
+      return mdiBed
+    case ADRESSE_TYPE.PLAGE:
+      return mdiBeach
+    case ADRESSE_TYPE.BOULANGERIE:
+      return mdiBreadSlice
+    case ADRESSE_TYPE.GLACIER:
+      return mdiIceCream
+    case ADRESSE_TYPE.PIZZERIA:
+      return mdiPizza
+    case ADRESSE_TYPE.SPA:
+      return mdiSpa
+    case ADRESSE_TYPE.CLUB:
+      return mdiMusic
+    default:
+      return mdiStar
   }
 }
 
 const adresseTypeOptions = computed(() =>
   Object.values(ADRESSE_TYPE).map((type) => ({ value: type, title: type, icon: mapAdressTypeIcon(type) }))
 )
-const pointsFortsOptions = computed(() =>
-  Object.values(POINT_FORT).map((point) => ({ value: point, title: point }))
-)
+const pointsFortsOptions = computed(() => Object.values(POINT_FORT).map((point) => ({ value: point, title: point })))
 const countryOptions = computed(() =>
   Object.values(COUNTRY)
     .map((country) => ({ title: country, value: country }))
@@ -450,23 +526,26 @@ const save = async () => {
   if (!validate()) return
 
   const formData = new FormData()
-  formData.append('adresseData', JSON.stringify({
-    title: form.value.title,
-    locationName: form.value.locationName,
-    country: form.value.country,
-    city: form.value.city,
-    latitude: form.value.latitude,
-    longitude: form.value.longitude,
-    description: form.value.description,
-    typeOfAdress: JSON.stringify(form.value.typeOfAdress),
-    pointsForts: JSON.stringify(form.value.pointsForts),
-    noteConsomables: form.value.noteConsomables,
-    noteLieu: form.value.noteLieu,
-    webSiteLink: form.value.webSiteLink,
-    googleMapsLink: form.value.googleMapsLink,
-    keepMainPicSrc: form.value.currentMainPicSrc,
-    keepAdditionalPicsSrc: JSON.stringify(form.value.currentAdditionalPicsSrc)
-  }))
+  formData.append(
+    'adresseData',
+    JSON.stringify({
+      title: form.value.title,
+      locationName: form.value.locationName,
+      country: form.value.country,
+      city: form.value.city,
+      latitude: form.value.latitude,
+      longitude: form.value.longitude,
+      description: form.value.description,
+      typeOfAdress: JSON.stringify(form.value.typeOfAdress),
+      pointsForts: JSON.stringify(form.value.pointsForts),
+      noteConsomables: form.value.noteConsomables,
+      noteLieu: form.value.noteLieu,
+      webSiteLink: form.value.webSiteLink,
+      googleMapsLink: form.value.googleMapsLink,
+      keepMainPicSrc: form.value.currentMainPicSrc,
+      keepAdditionalPicsSrc: JSON.stringify(form.value.currentAdditionalPicsSrc)
+    })
+  )
 
   if (form.value.newMainPic) formData.append('newMainPic', form.value.newMainPic)
   for (const pic of form.value.newAdditionalPics) formData.append('newAdditionalPics', pic)

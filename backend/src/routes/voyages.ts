@@ -5,21 +5,33 @@ import fs from 'fs'
 import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
+import db from '../db.js'
 import { ITags } from '../interfaces/ITags'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-// Chemin depuis backend/ vers data/voyages/
-// process.cwd() donne le répertoire courant (backend/)
 const dataRoot = path.resolve(process.cwd())
-const dataPath = path.join(dataRoot, 'data/voyages/dataVoyages.json')
 
 console.log('[Voyages] __dirname:', __dirname)
 console.log('[Voyages] dataRoot:', dataRoot)
-console.log('[Voyages] dataPath:', dataPath)
 
 interface Voyage {
   id: number
   [key: string]: unknown
+}
+
+interface VoyageRow {
+  id: number
+  folder: string
+  type: string
+  title: string
+  resume: string | null
+  country: string | null
+  locations: string
+  startDate: string | null
+  endDate: string | null
+  participants: string
+  picture: string
+  notes: string | null
 }
 
 interface PhotoData {
@@ -30,16 +42,38 @@ interface PhotoData {
   type: 'image'
   latitude: number
   longitude: number
-  size: number // taille en Mo
-  date: string // format ISO ou "YYYY-MM-DD"
+  size: number
+  date: string
   time?: string
   publicId?: string
   isDisplayedOnHomePage: boolean
-  isMain: boolean // true si c'est la photo principale du voyage
+  isMain: boolean
   cameraModel: string
-  largeurPX: number //en pixel
+  largeurPX: number
   longueurPX: number
-  sizeLevel?: number // 1 à 5 — détermine la largeur d'affichage
+  sizeLevel?: number
+}
+
+interface PhotoRow {
+  id: number
+  voyage_folder: string
+  photo_id: number
+  title: string
+  thumb: string
+  full: string
+  type: string
+  latitude: number
+  longitude: number
+  size: number
+  date: string
+  time: string | null
+  publicId: string | null
+  isDisplayedOnHomePage: number
+  isMain: number
+  cameraModel: string
+  largeurPX: number
+  longueurPX: number
+  sizeLevel: number | null
 }
 
 interface CloudinaryUploadResult {
@@ -47,9 +81,45 @@ interface CloudinaryUploadResult {
   [key: string]: unknown
 }
 
-/**
- * Extrait la date et l'heure depuis un nom de fichier de type YYYYMMDD_HHmmss
- */
+function rowToVoyage(row: VoyageRow): Voyage {
+  return {
+    id: row.id,
+    folder: row.folder,
+    type: row.type,
+    title: row.title,
+    ...(row.resume !== null && { resume: row.resume }),
+    ...(row.country !== null && { country: row.country }),
+    locations: JSON.parse(row.locations),
+    ...(row.startDate !== null && { startDate: row.startDate }),
+    ...(row.endDate !== null && { endDate: row.endDate }),
+    participants: JSON.parse(row.participants),
+    picture: row.picture,
+    ...(row.notes !== null && { notes: JSON.parse(row.notes) })
+  }
+}
+
+function rowToPhotoData(row: PhotoRow): PhotoData {
+  return {
+    id: row.photo_id,
+    title: row.title,
+    thumb: row.thumb,
+    full: row.full,
+    type: 'image',
+    latitude: row.latitude,
+    longitude: row.longitude,
+    size: row.size,
+    date: row.date,
+    time: row.time ?? undefined,
+    publicId: row.publicId ?? undefined,
+    isDisplayedOnHomePage: row.isDisplayedOnHomePage === 1,
+    isMain: row.isMain === 1,
+    cameraModel: row.cameraModel,
+    largeurPX: row.largeurPX,
+    longueurPX: row.longueurPX,
+    sizeLevel: row.sizeLevel ?? undefined
+  }
+}
+
 function extractDateTimeFromFilename(filename: string): { date: string; time: string } | null {
   const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
   if (!match) {
@@ -62,9 +132,6 @@ function extractDateTimeFromFilename(filename: string): { date: string; time: st
   }
 }
 
-/**
- * Extrait les données EXIF d'un buffer image
- */
 function extractExifData(buffer: Buffer): {
   latitude: number
   longitude: number
@@ -85,10 +152,8 @@ function extractExifData(buffer: Buffer): {
   try {
     const parser = ExifParser.create(buffer)
     const result = parser.parse()
-
     const tags: ITags = result.tags
 
-    // Dimensions
     const isPortrait = tags.Orientation === 6 || tags.Orientation === 8
     console.log('🚀 ~ extractExifData ~ tags.Orientation:', tags.Orientation)
     width = (isPortrait ? tags.ExifImageHeight : tags.ExifImageWidth) || 0
@@ -96,18 +161,13 @@ function extractExifData(buffer: Buffer): {
     height = (isPortrait ? tags.ExifImageWidth : tags.ExifImageHeight) || 0
     console.log('🚀 ~ extractExifData ~ tags.ExifImageWidth:', tags.ExifImageWidth)
 
-    // Modèle de l'appareil
     model = tags.Model || 'Unknown'
 
-    // Coordonnées GPS
-    // exif-parser applique déjà le signe via GPSLatitudeRef/GPSLongitudeRef (N/S, E/W)
-    // GPSLatitude et GPSLongitude sont donc déjà signés (négatif pour S/W)
     if (tags.GPSLatitude !== undefined && tags.GPSLongitude !== undefined) {
       latitude = tags.GPSLatitude
       longitude = tags.GPSLongitude
     }
 
-    // Date et heure depuis EXIF (DateTimeOriginal est un timestamp Unix en secondes)
     const exifTimestamp = tags.DateTimeOriginal || tags.CreateDate
     if (exifTimestamp) {
       const d = new Date(exifTimestamp * 1000)
@@ -127,11 +187,8 @@ function extractExifData(buffer: Buffer): {
   return { latitude, longitude, width, height, model, date, time }
 }
 
-const MAX_CLOUDINARY_SIZE = 9 * 1024 * 1024 // 9 MB (marge sous la limite de 10 MB)
+const MAX_CLOUDINARY_SIZE = 9 * 1024 * 1024
 
-/**
- * Compresse une image si elle dépasse la limite Cloudinary
- */
 async function compressIfNeeded(buffer: Buffer, filename: string): Promise<Buffer> {
   if (buffer.length <= MAX_CLOUDINARY_SIZE) {
     return buffer
@@ -144,9 +201,6 @@ async function compressIfNeeded(buffer: Buffer, filename: string): Promise<Buffe
   return compressed
 }
 
-/**
- * Upload un fichier sur Cloudinary et génère les URLs optimisées
- */
 async function uploadFileToCloudinary(
   buffer: Buffer,
   cloudinaryFolder: string,
@@ -178,92 +232,44 @@ async function uploadFileToCloudinary(
   }
 }
 
-// Charger les données depuis le fichier
-const loadDataVoyagesJson = (): Voyage[] => {
-  try {
-    const data = fs.readFileSync(dataPath, 'utf-8')
-    return JSON.parse(data)
-  } catch (err) {
-    console.error('Error loading voyages from local:', err)
-    return []
-  }
-}
-
-/**
- * Supprime les photos correspondantes de Cloudinary
- */
-async function deleteCloudinaryPhotos(voyageFolderPath: string): Promise<void> {
-  try {
-    const dataPhotosPath = path.join(voyageFolderPath, 'dataPhotos.json')
-    let photos: PhotoData[] = []
-
-    if (fs.existsSync(dataPhotosPath)) {
-      const data = fs.readFileSync(dataPhotosPath, 'utf-8')
-      photos = JSON.parse(data)
-      console.log(`[Voyages] Found ${photos.length} photos to delete from Cloudinary`)
+function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): void {
+  const insertPhoto = db.prepare(`
+    INSERT OR REPLACE INTO photos
+      (voyage_folder, photo_id, title, thumb, full, type, latitude, longitude,
+       size, date, time, publicId, isDisplayedOnHomePage, isMain,
+       cameraModel, largeurPX, longueurPX, sizeLevel)
+    VALUES
+      (@voyage_folder, @photo_id, @title, @thumb, @full, @type, @latitude, @longitude,
+       @size, @date, @time, @publicId, @isDisplayedOnHomePage, @isMain,
+       @cameraModel, @largeurPX, @longueurPX, @sizeLevel)
+  `)
+  db.transaction(() => {
+    for (const p of photos) {
+      insertPhoto.run({
+        voyage_folder: voyageFolder,
+        photo_id: p.id,
+        title: p.title,
+        thumb: p.thumb,
+        full: p.full,
+        type: p.type,
+        latitude: p.latitude,
+        longitude: p.longitude,
+        size: p.size,
+        date: p.date,
+        time: p.time ?? null,
+        publicId: p.publicId ?? null,
+        isDisplayedOnHomePage: p.isDisplayedOnHomePage ? 1 : 0,
+        isMain: p.isMain ? 1 : 0,
+        cameraModel: p.cameraModel,
+        largeurPX: p.largeurPX,
+        longueurPX: p.longueurPX,
+        sizeLevel: p.sizeLevel ?? 1
+      })
     }
-
-    // 1. Supprimer les photos individuelles
-    for (const photo of photos) {
-      if (photo.publicId) {
-        try {
-          await cloudinary.uploader.destroy(photo.publicId)
-          console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${photo.publicId}`)
-        } catch (error) {
-          console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${photo.publicId}`, error)
-        }
-      }
-    }
-
-    // 2. Supprimer le dossier Cloudinary
-    const folderName = path.basename(voyageFolderPath)
-    const cloudinaryFolder = `photos/voyages/${folderName}`
-
-    try {
-      await cloudinary.api.delete_folder(cloudinaryFolder)
-      console.log(`[Voyages] ✅ Deleted Cloudinary folder: ${cloudinaryFolder}`)
-    } catch (error) {
-      // Le dossier peut déjà être vide ou ne pas exister, ce n'est pas critique
-      console.warn(`[Voyages] ⚠️ Could not delete empty Cloudinary folder ${cloudinaryFolder}:`, error)
-    }
-  } catch (error) {
-    console.error(`[Voyages] ⚠️ Error deleting Cloudinary photos: ${error}`)
-  }
-}
-
-/**
- * Supprime le dossier du voyage et son contenu (dataPhotos.json inclus)
- */
-async function deleteVoyageFolderAndDataPhotos(voyageFolderPath: string): Promise<void> {
-  try {
-    if (fs.existsSync(voyageFolderPath)) {
-      fs.rmSync(voyageFolderPath, { recursive: true, force: true })
-      console.log(`[Voyages] ✅ Deleted voyage folder: ${voyageFolderPath}`)
-    }
-  } catch (error) {
-    console.error(`[Voyages] ⚠️ Error deleting voyage folder: ${error}`)
-  }
-}
-
-/**
- * Supprime un voyage de dataVoyages.json
- */
-async function deleteVoyageInDataVoyages(voyageId: number): Promise<void> {
-  const voyages = loadDataVoyagesJson()
-  const voyageIndex = voyages.findIndex((v) => v.id === voyageId)
-
-  if (voyageIndex === -1) {
-    throw new Error('Voyage not found')
-  }
-
-  voyages.splice(voyageIndex, 1)
-  saveVoyagesLocal(voyages)
+  })()
 }
 
 export const voyagesRoutes = {
-  /**
-   * Ajoute des photos à un voyage existant (upload Cloudinary + update dataVoyages/dataPhotos)
-   */
   addPhotosToVoyage: async (req: Request, res: Response): Promise<void> => {
     try {
       const { voyageId } = req.params
@@ -274,44 +280,23 @@ export const voyagesRoutes = {
         return
       }
 
-      // Charger le voyage existant
-      const voyages = loadDataVoyagesJson()
-      const voyageIndex = voyages.findIndex((v) => v.id === parseInt(voyageId))
-      if (voyageIndex === -1) {
+      const voyageRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(voyageId)) as VoyageRow | undefined
+      if (!voyageRow) {
         console.log(`[addPhotosToVoyage] Voyage not found for id: ${voyageId}`)
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
-      const voyage = voyages[voyageIndex]
-      const folderName = voyage.folder || voyage.title || `voyage-${voyageId}`
-      const voyagePath = path.join(dataRoot, `data/voyages/${folderName}`)
-      const dataPhotosPath = path.join(voyagePath, 'dataPhotos.json')
-
-      // Charger les photos existantes
-      let photos: PhotoData[] = []
-      if (fs.existsSync(dataPhotosPath)) {
-        try {
-          const data = fs.readFileSync(dataPhotosPath, 'utf-8')
-          photos = JSON.parse(data)
-        } catch (err) {
-          console.warn(`[Voyages] Could not read dataPhotos.json:`, err)
-        }
-      }
-
+      const folderName = voyageRow.folder as string
       const cloudinaryFolder = `photos/voyages/${folderName}`
-      let maxId = photos.length > 0 ? Math.max(...photos.map((p) => p.id)) : 0
 
-      // Traiter chaque fichier
-      for (let index = 0; index < files.length; index++) {
-        const file = files[index]
-        if (!file) {
-          continue
-        }
+      const maxIdRow = db.prepare('SELECT MAX(photo_id) as maxId FROM photos WHERE voyage_folder = ?').get(folderName) as { maxId: number | null }
+      let maxId = maxIdRow.maxId ?? 0
 
-        // Extraire EXIF
+      const newPhotos: PhotoData[] = []
+
+      for (const file of files) {
         const exifData = extractExifData(file.buffer)
 
-        // Upload Cloudinary
         let publicId = ''
         let thumbUrl = ''
         let fullUrl = ''
@@ -325,7 +310,6 @@ export const voyagesRoutes = {
           continue
         }
 
-        // Créer l'objet PhotoData
         const filenameDateTime = extractDateTimeFromFilename(file.originalname)
         const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
         const photoTime = filenameDateTime?.time || exifData.time || ''
@@ -348,25 +332,24 @@ export const voyagesRoutes = {
           isMain: false,
           sizeLevel: 1
         }
-        photos.push(photoData)
+        newPhotos.push(photoData)
       }
 
-      // Sauvegarder dataPhotos.json
-      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
+      insertPhotosToDb(newPhotos, folderName)
 
       // Mettre à jour la photo principale du voyage si aucune n'est définie
-      if (!voyage.picture && photos.length > 0) {
-        voyage.picture = photos[0].full
-        voyages[voyageIndex] = voyage
-        saveVoyagesLocal(voyages)
+      if (!voyageRow.picture && newPhotos.length > 0) {
+        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(newPhotos[0].full, parseInt(voyageId))
       }
+
+      const allPhotosRows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folderName) as PhotoRow[]
 
       res.status(201).json({
         message: 'Photos added to voyage',
         voyageId,
         photosCount: files.length,
-        totalPhotos: photos.length,
-        photos
+        totalPhotos: allPhotosRows.length,
+        photos: newPhotos
       })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -374,62 +357,69 @@ export const voyagesRoutes = {
       res.status(500).json({ error: `Failed to add photos: ${errorMessage}` })
     }
   },
-  /**
-   * Modifie les métadonnées d'une photo dans dataPhotos.json
-   */
+
   modifyPhotoMeta: async (req: Request, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
-    const dataPhotosPath = path.join(dataRoot, `data/voyages/${folder}/dataPhotos.json`)
     try {
-      if (!fs.existsSync(dataPhotosPath)) {
-        console.error(`dataPhotos.json not found: ${dataPhotosPath}`)
-        res.status(400).json({ error: `dataPhotos.json not found: ${dataPhotosPath}` })
+      const row = db.prepare('SELECT * FROM photos WHERE voyage_folder = ? AND photo_id = ?').get(folder, parseInt(photoId)) as PhotoRow | undefined
+      if (!row) {
+        console.error(`Photo not found in DB: folder=${folder}, photoId=${photoId}`)
+        res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
-      const data = fs.readFileSync(dataPhotosPath, 'utf-8')
-      let photos: PhotoData[] = JSON.parse(data)
-      const photoIndex = photos.findIndex((p) => p.id === Number(photoId))
-      if (photoIndex === -1) {
-        console.error(`Photo not found in dataPhotos ${photoId}`)
-        res.status(400).json({ error: `Photo not found in dataPhotos ${photoId}` })
-        return
-      }
-      // Mettre à jour les métadonnées
+
       const updatedFields = req.body
-      // Forcer latitude/longitude à être des nombres si présents
-      const updatedPhoto = {
-        ...photos[photoIndex],
+      const updatedPhoto: PhotoData = {
+        ...rowToPhotoData(row),
         ...updatedFields,
         latitude: Number(updatedFields.latitude),
         longitude: Number(updatedFields.longitude)
       }
 
-      // Si isMain est true, mettre tous les autres à false
-      let mainPhotoUrl: string | null = null
       if (updatedFields.isMain === true) {
-        photos = photos.map((photo, idx) => {
-          if (idx === photoIndex) {
-            mainPhotoUrl = updatedPhoto.full
-            return { ...updatedPhoto, isMain: true }
-          } else {
-            return { ...photo, isMain: false }
-          }
-        })
+        // Remettre toutes les photos du voyage à isMain = false, puis mettre celle-ci à true
+        db.transaction(() => {
+          db.prepare('UPDATE photos SET isMain = 0 WHERE voyage_folder = ?').run(folder)
+          db.prepare(`
+            UPDATE photos SET
+              title = @title, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
+              size = @size, date = @date, time = @time, publicId = @publicId,
+              isDisplayedOnHomePage = @isDisplayedOnHomePage, isMain = 1,
+              cameraModel = @cameraModel, largeurPX = @largeurPX, longueurPX = @longueurPX, sizeLevel = @sizeLevel
+            WHERE voyage_folder = @voyage_folder AND photo_id = @photo_id
+          `).run({
+            ...updatedPhoto,
+            voyage_folder: folder,
+            photo_id: row.photo_id,
+            time: updatedPhoto.time ?? null,
+            publicId: updatedPhoto.publicId ?? null,
+            isDisplayedOnHomePage: updatedPhoto.isDisplayedOnHomePage ? 1 : 0,
+            isMain: 1
+          })
+        })()
+
+        // Mettre à jour la picture du voyage
+        db.prepare('UPDATE voyages SET picture = ? WHERE folder = ?').run(updatedPhoto.full, folder)
       } else {
-        photos[photoIndex] = updatedPhoto
+        db.prepare(`
+          UPDATE photos SET
+            title = @title, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
+            size = @size, date = @date, time = @time, publicId = @publicId,
+            isDisplayedOnHomePage = @isDisplayedOnHomePage, isMain = @isMain,
+            cameraModel = @cameraModel, largeurPX = @largeurPX, longueurPX = @longueurPX, sizeLevel = @sizeLevel
+          WHERE voyage_folder = @voyage_folder AND photo_id = @photo_id
+        `).run({
+          ...updatedPhoto,
+          voyage_folder: folder,
+          photo_id: row.photo_id,
+          time: updatedPhoto.time ?? null,
+          publicId: updatedPhoto.publicId ?? null,
+          isDisplayedOnHomePage: updatedPhoto.isDisplayedOnHomePage ? 1 : 0,
+          isMain: updatedPhoto.isMain ? 1 : 0
+        })
       }
 
-      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
-      // Mettre à jour la picture du voyage dans dataVoyages.json si isMain
-      if (mainPhotoUrl) {
-        const voyages = loadDataVoyagesJson()
-        const voyage = voyages.find((v) => v.folder === folder)
-        if (voyage) {
-          voyage.picture = mainPhotoUrl
-          saveVoyagesLocal(voyages)
-        }
-      }
-      console.log(`[Voyages] ✅ Modified photo ${photoId} in dataPhotos.json (${folder})`)
+      console.log(`[Voyages] ✅ Modified photo ${photoId} (${folder})`)
       res.json({ success: true, message: 'Photo metadata updated successfully', photoId })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -437,40 +427,28 @@ export const voyagesRoutes = {
       res.status(500).json({ error: `Failed to modify photo: ${errorMessage}` })
     }
   },
-  /**
-   * Supprime une photo d'un voyage (Cloudinary + dataPhotos.json)
-   */
+
   deletePhotoFromVoyage: async (req: Request, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
-    const dataPhotosPath = path.join(dataRoot, `data/voyages/${folder}/dataPhotos.json`)
     try {
-      if (!fs.existsSync(dataPhotosPath)) {
-        console.error(`dataPhotos.json not found: ${dataPhotosPath}`)
-        res.status(400).json({ error: `dataPhotos.json not found:  ${dataPhotosPath}` })
+      const row = db.prepare('SELECT * FROM photos WHERE voyage_folder = ? AND photo_id = ?').get(folder, parseInt(photoId)) as PhotoRow | undefined
+      if (!row) {
+        console.error(`Photo not found in DB: folder=${folder}, photoId=${photoId}`)
+        res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
-      const data = fs.readFileSync(dataPhotosPath, 'utf-8')
-      const photos: PhotoData[] = JSON.parse(data)
-      const photoIndex = photos.findIndex((p) => p.id === Number(photoId))
-      if (photoIndex === -1) {
-        console.error(`Photo not found in dataPhotos  ${photoId}`)
-        res.status(400).json({ error: `Photo not found in dataPhotos  ${photoId}` })
-        return
-      }
-      const photo = photos[photoIndex]
-      // Suppression Cloudinary
-      if (photo.publicId) {
+
+      if (row.publicId) {
         try {
-          await cloudinary.uploader.destroy(photo.publicId)
-          console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${photo.publicId}`)
+          await cloudinary.uploader.destroy(row.publicId)
+          console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${row.publicId}`)
         } catch (error) {
-          console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${photo.publicId}`, error)
+          console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${row.publicId}`, error)
         }
       }
-      // Suppression du tableau
-      photos.splice(photoIndex, 1)
-      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
-      console.log(`[Voyages] ✅ Deleted photo ${photoId} from dataPhotos.json (${folder})`)
+
+      db.prepare('DELETE FROM photos WHERE voyage_folder = ? AND photo_id = ?').run(folder, parseInt(photoId))
+      console.log(`[Voyages] ✅ Deleted photo ${photoId} from DB (${folder})`)
       res.json({ success: true, message: 'Photo deleted successfully', photoId })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -478,80 +456,71 @@ export const voyagesRoutes = {
       res.status(500).json({ error: `Failed to delete photo: ${errorMessage}` })
     }
   },
-  getAllVoyagesFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
-    const voyages = loadDataVoyagesJson()
-    res.json(voyages)
+
+  getAllVoyagesFromDataVoyages: (_req: Request, res: Response): void => {
+    const rows = db.prepare('SELECT * FROM voyages').all() as VoyageRow[]
+    res.json(rows.map(rowToVoyage))
   },
 
-  loadPhotosFromAllFolders: async (req: Request, res: Response): Promise<void> => {
-    try {
-      const voyagesDir = path.join(dataRoot, 'data/voyages')
-      const folders = fs.readdirSync(voyagesDir).filter((f) => {
-        const fullPath = path.join(voyagesDir, f)
-        return fs.statSync(fullPath).isDirectory()
-      })
-      let allPhotos: PhotoData[] = []
-      for (const folder of folders) {
-        const dataPhotosPath = path.join(voyagesDir, folder, 'dataPhotos.json')
-        if (fs.existsSync(dataPhotosPath)) {
-          try {
-            const data = fs.readFileSync(dataPhotosPath, 'utf-8')
-            const photos: PhotoData[] = JSON.parse(data)
-            allPhotos = allPhotos.concat(photos)
-          } catch (err) {
-            console.warn(`[Voyages] Could not read dataPhotos.json in ${folder}:`, err)
-          }
-        }
-      }
-      res.json(allPhotos)
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : String(error)
-      console.error(`[Voyages] ❌ Error loading all photos: ${errorMessage}`)
-      res.status(500).json({ error: `Failed to load all photos: ${errorMessage}` })
-    }
+  loadPhotosFromAllFolders: (_req: Request, res: Response): void => {
+    const rows = db.prepare('SELECT * FROM photos').all() as PhotoRow[]
+    res.json(rows.map(rowToPhotoData))
   },
 
-  getVoyageByIdFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  getVoyageByIdFromDataVoyages: (req: Request, res: Response): void => {
     const { id } = req.params
-    const voyages = loadDataVoyagesJson()
-    const voyage = voyages.find((v) => v.id === parseInt(id))
-
-    if (!voyage) {
+    const row = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow | undefined
+    if (!row) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
-
-    res.json(voyage)
+    res.json(rowToVoyage(row))
   },
 
-  getVoyageByFolderFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  getVoyageByFolderFromDataVoyages: (req: Request, res: Response): void => {
     const { folder } = req.params
-    const voyages = loadDataVoyagesJson()
-    const voyage = voyages.find((v) => v.folder === folder)
-
-    if (!voyage) {
+    const row = db.prepare('SELECT * FROM voyages WHERE folder = ?').get(folder) as VoyageRow | undefined
+    if (!row) {
       res.status(404).json({ error: `Voyage not found for folder: ${folder}` })
       return
     }
-
-    console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${voyage.id})`)
-    res.json(voyage)
+    console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${row.id})`)
+    res.json(rowToVoyage(row))
   },
 
-  modifyVoyageInDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  modifyVoyageInDataVoyages: (req: Request, res: Response): void => {
     const { id } = req.params
-    const voyages = loadDataVoyagesJson()
-    const voyageIndex = voyages.findIndex((v) => v.id === parseInt(id))
-
-    if (voyageIndex === -1) {
+    const row = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow | undefined
+    if (!row) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
 
-    voyages[voyageIndex] = { ...voyages[voyageIndex], ...req.body }
-    saveVoyagesLocal(voyages)
+    const updated = { ...rowToVoyage(row), ...req.body, id: row.id }
 
-    res.json(voyages[voyageIndex])
+    db.prepare(`
+      UPDATE voyages SET
+        folder = @folder, type = @type, title = @title, resume = @resume, country = @country,
+        locations = @locations, startDate = @startDate, endDate = @endDate,
+        participants = @participants, picture = @picture, notes = @notes
+      WHERE id = @id
+    `).run({
+      id: updated.id,
+      folder: updated.folder,
+      type: updated.type,
+      title: updated.title,
+      resume: (updated.resume as string | undefined) ?? null,
+      country: (updated.country as string | undefined) ?? null,
+      locations: JSON.stringify(updated.locations ?? []),
+      startDate: (updated.startDate as string | undefined) ?? null,
+      endDate: (updated.endDate as string | undefined) ?? null,
+      participants: JSON.stringify(updated.participants ?? []),
+      picture: updated.picture ?? '',
+      notes: updated.notes ? JSON.stringify(updated.notes) : null
+    })
+
+    const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow
+    res.json(rowToVoyage(updatedRow))
   },
 
   deleteVoyage: async (req: Request, res: Response): Promise<void> => {
@@ -559,21 +528,44 @@ export const voyagesRoutes = {
       const { id } = req.params
       const voyageId = parseInt(id)
 
-      // Récupérer le voyage pour accéder au dossier
-      const voyages = loadDataVoyagesJson()
-      const voyage = voyages.find((v) => v.id === voyageId)
-
-      if (!voyage) {
+      const row = db.prepare('SELECT * FROM voyages WHERE id = ?').get(voyageId) as VoyageRow | undefined
+      if (!row) {
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
+      const folder = row.folder
 
-      const voyageFolderPath = path.join(dataRoot, `data/voyages/${voyage.folder}`)
+      // 1. Supprimer les photos de Cloudinary
+      const photoRows = db.prepare('SELECT publicId FROM photos WHERE voyage_folder = ?').all(folder) as { publicId: string | null }[]
+      for (const p of photoRows) {
+        if (p.publicId) {
+          try {
+            await cloudinary.uploader.destroy(p.publicId)
+            console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${p.publicId}`)
+          } catch (error) {
+            console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${p.publicId}`, error)
+          }
+        }
+      }
+      try {
+        await cloudinary.api.delete_folder(`photos/voyages/${folder}`)
+        console.log(`[Voyages] ✅ Deleted Cloudinary folder: photos/voyages/${folder}`)
+      } catch (error) {
+        console.warn(`[Voyages] ⚠️ Could not delete Cloudinary folder:`, error)
+      }
 
-      // Appeler les 3 fonctions dans l'ordre
-      await deleteCloudinaryPhotos(voyageFolderPath)
-      await deleteVoyageFolderAndDataPhotos(voyageFolderPath)
-      await deleteVoyageInDataVoyages(voyageId)
+      // 2. Supprimer de la DB
+      db.transaction(() => {
+        db.prepare('DELETE FROM photos WHERE voyage_folder = ?').run(folder)
+        db.prepare('DELETE FROM voyages WHERE id = ?').run(voyageId)
+      })()
+
+      // 3. Supprimer le dossier local si existant (données legacy)
+      const voyageFolderPath = path.join(dataRoot, `data/voyages/${folder}`)
+      if (fs.existsSync(voyageFolderPath)) {
+        fs.rmSync(voyageFolderPath, { recursive: true, force: true })
+        console.log(`[Voyages] ✅ Deleted local folder: ${voyageFolderPath}`)
+      }
 
       res.json({ success: true, message: 'Voyage deleted successfully' })
     } catch (error) {
@@ -599,22 +591,13 @@ export const voyagesRoutes = {
         return
       }
 
-      // Extraire juste le nom du dossier
       const folderName = folder.split('/').pop() || folder
-
-      // Chemin où sauvegarder le JSON
-      const voyagePath = path.join(dataRoot, `data/voyages/${folderName}`)
-
-      console.log(`[Voyages] Creating directory: ${voyagePath}`)
-
-      if (!fs.existsSync(voyagePath)) {
-        fs.mkdirSync(voyagePath, { recursive: true })
-        console.log(`[Voyages] ✅ Created local directory: ${voyagePath}`)
-      }
-
-      // Traiter chaque fichier
-      const photos: PhotoData[] = []
       const cloudinaryFolder = `photos/voyages/${folderName}`
+
+      const maxIdRow = db.prepare('SELECT MAX(photo_id) as maxId FROM photos WHERE voyage_folder = ?').get(folderName) as { maxId: number | null }
+      let startIndex = (maxIdRow.maxId ?? 0)
+
+      const photos: PhotoData[] = []
 
       for (let index = 0; index < files.length; index++) {
         const file = files[index]
@@ -624,14 +607,11 @@ export const voyagesRoutes = {
 
         console.log(`[Voyages] Processing file ${index + 1}/${files.length}: ${file.originalname}`)
 
-        // 1. Extraire les EXIF
         const exifData = extractExifData(file.buffer)
 
-        // 2. Upload sur Cloudinary et générer les URLs
         let publicId = ''
         let thumbUrl = ''
         let fullUrl = ''
-
         try {
           const uploadResult = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
           publicId = uploadResult.publicId
@@ -642,12 +622,11 @@ export const voyagesRoutes = {
           continue
         }
 
-        // 3. Créer l'objet PhotoData
         const filenameDateTime = extractDateTimeFromFilename(file.originalname)
         const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
         const photoTime = filenameDateTime?.time || exifData.time || ''
         const photoData: PhotoData = {
-          id: index + 1,
+          id: ++startIndex,
           title: file.originalname,
           thumb: thumbUrl,
           full: fullUrl,
@@ -667,23 +646,17 @@ export const voyagesRoutes = {
         }
 
         photos.push(photoData)
-        console.log(
-          `[Voyages] ✅ Processed: ${file.originalname} (lat: ${exifData.latitude}, lon: ${exifData.longitude})`
-        )
+        console.log(`[Voyages] ✅ Processed: ${file.originalname} (lat: ${exifData.latitude}, lon: ${exifData.longitude})`)
       }
 
-      // 4. Sauvegarder le dataPhotos.json
-      const dataPhotosPath = path.join(voyagePath, 'dataPhotos.json')
-      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
-
-      console.log(`[Voyages] ✅ Saved photos metadata: ${dataPhotosPath}`)
+      insertPhotosToDb(photos, folderName)
+      console.log(`[Voyages] ✅ Saved ${photos.length} photos to DB (folder: ${folderName})`)
 
       res.status(201).json({
         message: 'Photos processed and saved successfully',
-        path: dataPhotosPath,
         folder: folderName,
         photosCount: photos.length,
-        photos: photos
+        photos
       })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -692,25 +665,19 @@ export const voyagesRoutes = {
     }
   },
 
-  deleteVoyageNotes: async (req: Request, res: Response): Promise<void> => {
-    const { id } = req.params
-    const voyages = loadDataVoyagesJson()
-    const voyageIndex = voyages.findIndex((v) => v.id === parseInt(id))
-
-    if (voyageIndex === -1) {
+  deleteVoyageNotes: (_req: Request & { params: { id: string } }, res: Response): void => {
+    const { id } = _req.params
+    const row = db.prepare('SELECT id FROM voyages WHERE id = ?').get(parseInt(id))
+    if (!row) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
-
-    const voyage = { ...voyages[voyageIndex] } as Record<string, unknown>
-    delete voyage['notes']
-    voyages[voyageIndex] = voyage as Voyage
-    saveVoyagesLocal(voyages)
-
-    res.json(voyages[voyageIndex])
+    db.prepare('UPDATE voyages SET notes = NULL WHERE id = ?').run(parseInt(id))
+    const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow
+    res.json(rowToVoyage(updatedRow))
   },
 
-  updateVoyageNotes: async (req: Request, res: Response): Promise<void> => {
+  updateVoyageNotes: (req: Request, res: Response): void => {
     const { id } = req.params
     const { notes } = req.body
 
@@ -719,30 +686,23 @@ export const voyagesRoutes = {
       return
     }
 
-    const voyages = loadDataVoyagesJson()
-    const voyageIndex = voyages.findIndex((v) => v.id === parseInt(id))
-
-    if (voyageIndex === -1) {
+    const row = db.prepare('SELECT id FROM voyages WHERE id = ?').get(parseInt(id))
+    if (!row) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
 
-    voyages[voyageIndex] = { ...voyages[voyageIndex], notes }
-    saveVoyagesLocal(voyages)
-
-    res.json(voyages[voyageIndex])
+    db.prepare('UPDATE voyages SET notes = ? WHERE id = ?').run(JSON.stringify(notes), parseInt(id))
+    const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow
+    res.json(rowToVoyage(updatedRow))
   },
 
   createVoyage: async (req: Request, res: Response): Promise<void> => {
     try {
       let voyageData = req.body.voyageData
-
-      // Parse voyageData si c'est une string JSON (venant de FormData)
       if (typeof voyageData === 'string') {
         voyageData = JSON.parse(voyageData)
       }
-
-      // Parse les champs imbriqués qui sont aussi des strings JSON
       if (typeof voyageData?.locations === 'string') {
         voyageData.locations = JSON.parse(voyageData.locations)
       }
@@ -752,9 +712,7 @@ export const voyagesRoutes = {
 
       const files = req.files as Express.Multer.File[] | undefined
 
-      console.log(
-        `[Voyages] createVoyage called with folder: ${voyageData?.folder}, files count: ${files?.length || 0}`
-      )
+      console.log(`[Voyages] createVoyage called with folder: ${voyageData?.folder}, files count: ${files?.length || 0}`)
 
       if (!voyageData || !voyageData.folder) {
         console.error('[Voyages] Missing voyage data')
@@ -762,27 +720,26 @@ export const voyagesRoutes = {
         return
       }
 
-      // Vérifier si le dossier Cloudinary existe déjà
       const folderName = voyageData.folder.split('/').pop() || voyageData.folder
       const cloudinaryFolder = `photos/voyages/${folderName}`
-      const voyagePath = path.join(dataRoot, `data/voyages/${folderName}`)
 
-      // Vérifier localement d'abord
-      if (fs.existsSync(voyagePath)) {
-        console.error(`[Voyages] ❌ Local folder already exists: ${voyagePath}`)
+      // Vérifier les doublons dans la DB
+      const existing = db.prepare('SELECT id FROM voyages WHERE folder = ?').get(folderName)
+      if (existing) {
+        console.error(`[Voyages] ❌ Voyage already exists in DB: ${folderName}`)
         res.status(409).json({
-          error: `Un voyage avec ce nom existe déjà en local (${folderName}). Veuillez choisir un autre nom.`
+          error: `Un voyage avec ce nom existe déjà (${folderName}). Veuillez choisir un autre nom.`
         })
         return
       }
 
+      // Vérifier aussi sur Cloudinary
       try {
         const existingResources = await cloudinary.api.resources({
           type: 'upload',
           prefix: cloudinaryFolder,
           max_results: 1
         })
-
         if (existingResources.resources && existingResources.resources.length > 0) {
           console.error(`[Voyages] ❌ Cloudinary folder already exists: ${cloudinaryFolder}`)
           res.status(409).json({
@@ -792,36 +749,43 @@ export const voyagesRoutes = {
         }
       } catch (error) {
         console.error(`[Voyages] Error checking Cloudinary folder:`, error)
-        // On continue même si la vérification échoue
       }
 
-      // 1. Créer le voyage
-      const voyages = loadDataVoyagesJson()
-      const newVoyage: Voyage = {
-        id: Math.max(...voyages.map((v) => v.id), 0) + 1,
-        ...voyageData,
-        picture: '' // À mettre à jour avec la première photo
-      }
-      voyages.push(newVoyage)
-      saveVoyagesLocal(voyages)
-      console.log(`[Voyages] ✅ Created voyage: ${newVoyage.id}`)
+      // Créer le voyage en DB
+      const maxIdRow = db.prepare('SELECT MAX(id) as maxId FROM voyages').get() as { maxId: number | null }
+      const newId = (maxIdRow.maxId ?? 0) + 1
 
-      // 2. Si pas de fichiers, retourner le voyage
+      db.prepare(`
+        INSERT INTO voyages (id, folder, type, title, resume, country, locations, startDate, endDate, participants, picture, notes)
+        VALUES (@id, @folder, @type, @title, @resume, @country, @locations, @startDate, @endDate, @participants, @picture, @notes)
+      `).run({
+        id: newId,
+        folder: folderName,
+        type: voyageData.type ?? 'voyage',
+        title: voyageData.title,
+        resume: voyageData.resume ?? null,
+        country: voyageData.country ?? null,
+        locations: JSON.stringify(voyageData.locations ?? []),
+        startDate: voyageData.startDate ?? null,
+        endDate: voyageData.endDate ?? null,
+        participants: JSON.stringify(voyageData.participants ?? []),
+        picture: '',
+        notes: null
+      })
+      console.log(`[Voyages] ✅ Created voyage: ${newId}`)
+
       if (!files || files.length === 0) {
-        console.log(`[Voyages] ⚠️ No files provided for voyage ${newVoyage.id}`)
+        console.log(`[Voyages] ⚠️ No files provided for voyage ${newId}`)
+        const newVoyageRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(newId) as VoyageRow
         res.status(201).json({
           message: 'Voyage created successfully without pictures',
-          voyage: newVoyage,
+          voyage: rowToVoyage(newVoyageRow),
           photos: []
         })
         return
       }
 
-      console.log(`[Voyages] 📸 Processing ${files.length} files for voyage ${newVoyage.id}`)
-
-      // 3. Créer le dossier local pour le voyage
-      fs.mkdirSync(voyagePath, { recursive: true })
-      console.log(`[Voyages] ✅ Created local directory: ${voyagePath}`)
+      console.log(`[Voyages] 📸 Processing ${files.length} files for voyage ${newId}`)
 
       const photos: PhotoData[] = []
 
@@ -834,14 +798,11 @@ export const voyagesRoutes = {
 
         console.log(`[Voyages] 📄 File ${index + 1}/${files.length}: ${file.originalname} (size: ${file.size} bytes)`)
 
-        // Extraire les EXIF
         const exifData = extractExifData(file.buffer)
 
-        // Upload sur Cloudinary
         let publicId = ''
         let thumbUrl = ''
         let fullUrl = ''
-
         try {
           console.log(`[Voyages] 🚀 Uploading to Cloudinary: ${cloudinaryFolder}/${file.originalname}`)
           const uploadResult = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
@@ -854,7 +815,6 @@ export const voyagesRoutes = {
           continue
         }
 
-        // Créer l'objet PhotoData
         const filenameDateTime = extractDateTimeFromFilename(file.originalname)
         const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
         const photoTime = filenameDateTime?.time || exifData.time || ''
@@ -879,54 +839,33 @@ export const voyagesRoutes = {
         }
 
         photos.push(photoData)
-        console.log(
-          `[Voyages] ✅ Processed: ${file.originalname} (lat: ${exifData.latitude}, lon: ${exifData.longitude})`
-        )
+        console.log(`[Voyages] ✅ Processed: ${file.originalname} (lat: ${exifData.latitude}, lon: ${exifData.longitude})`)
       }
 
-      // 4. Sauvegarder le dataPhotos.json
-      const dataPhotosPath = path.join(voyagePath, 'dataPhotos.json')
-      fs.writeFileSync(dataPhotosPath, JSON.stringify(photos, null, 2), 'utf-8')
-      console.log(`[Voyages] ✅ Saved ${photos.length} photos metadata to: ${dataPhotosPath}`)
+      insertPhotosToDb(photos, folderName)
+      console.log(`[Voyages] ✅ Saved ${photos.length} photos to DB`)
 
-      // 5. Mettre à jour la photo principale du voyage
+      // Mettre à jour la photo principale du voyage
       if (photos.length > 0) {
-        const updatedVoyage: Voyage = {
-          ...newVoyage,
-          picture: photos[0].full
-        }
-        const updatedVoyages = loadDataVoyagesJson()
-        const index = updatedVoyages.findIndex((v) => v.id === newVoyage.id)
-        if (index !== -1) {
-          updatedVoyages[index] = updatedVoyage
-          saveVoyagesLocal(updatedVoyages)
-          console.log(`[Voyages] ✅ Updated voyage main photo`)
-        }
+        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(photos[0].full, newId)
       }
+
+      const newVoyageRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(newId) as VoyageRow
 
       console.log(`[Voyages] 🎉 Voyage created successfully:`)
-      console.log(`   - ID: ${newVoyage.id}`)
-      console.log(`   - Title: ${newVoyage.title}`)
+      console.log(`   - ID: ${newId}`)
+      console.log(`   - Title: ${voyageData.title}`)
       console.log(`   - Photos: ${photos.length}`)
-      console.log(`   - Folder: ${voyagePath}`)
 
       res.status(201).json({
         message: 'Voyage created successfully with photos',
-        voyage: { ...newVoyage, picture: photos.length > 0 ? photos[0].full : '' },
-        photos: photos
+        voyage: rowToVoyage(newVoyageRow),
+        photos
       })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error creating voyage: ${errorMessage}`)
       res.status(500).json({ error: `Failed to create voyage: ${errorMessage}` })
     }
-  }
-}
-
-const saveVoyagesLocal = (data: Voyage[]): void => {
-  try {
-    fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), 'utf-8')
-  } catch (err) {
-    console.error('Error saving voyages locally:', err)
   }
 }

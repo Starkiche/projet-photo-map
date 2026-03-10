@@ -1,13 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary'
 import type { Request, Response } from 'express'
-import fs from 'fs'
-import path from 'path'
-import { fileURLToPath } from 'url'
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-// Chemin depuis backend/src/routes vers backend/data/adresses/
-const backendRoot = path.resolve(__dirname, '../../')
-const dataPath = path.join(backendRoot, 'data/adresses/dataAdresses.json')
+import db from '../db.js'
 
 interface Address {
   id: number
@@ -28,9 +21,49 @@ interface Address {
   noteLieu?: number
 }
 
+interface AddressRow {
+  id: number
+  typeOfAdress: string
+  title: string
+  pointsForts: string
+  locationName: string
+  country: string
+  city: string | null
+  latitude: number
+  longitude: number
+  mainPicSrc: string
+  additionalPicsSrc: string
+  description: string
+  googleMapsLink: string
+  webSiteLink: string | null
+  noteConsomables: number | null
+  noteLieu: number | null
+}
+
 interface CloudinaryUploadResult {
   public_id: string
   [key: string]: unknown
+}
+
+function rowToAddress(row: AddressRow): Address {
+  return {
+    id: row.id,
+    typeOfAdress: JSON.parse(row.typeOfAdress),
+    title: row.title,
+    pointsForts: JSON.parse(row.pointsForts),
+    locationName: row.locationName,
+    country: row.country,
+    city: row.city ?? undefined,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    mainPicSrc: row.mainPicSrc,
+    additionalPicsSrc: JSON.parse(row.additionalPicsSrc),
+    description: row.description,
+    googleMapsLink: row.googleMapsLink,
+    webSiteLink: row.webSiteLink ?? undefined,
+    noteConsomables: row.noteConsomables ?? undefined,
+    noteLieu: row.noteLieu ?? undefined
+  }
 }
 
 async function uploadFileToCloudinary(
@@ -59,66 +92,20 @@ function extractPublicId(url: string): string {
   return parts[1].split('/').slice(1).join('/')
 }
 
-let addresses: Address[] = []
-let addressesCache: Address[] = []
-let lastCacheTime = 0
-const CACHE_DURATION = 5 * 60 * 1000 // 5 minutes
-
-// Charger les données au démarrage (fallback local)
-const loadAddressesLocal = (): void => {
-  try {
-    const data = fs.readFileSync(dataPath, 'utf-8')
-    addresses = JSON.parse(data)
-  } catch (err) {
-    console.error('Error loading addresses from local:', err)
-    addresses = []
-  }
-}
-
-loadAddressesLocal()
-
-// Initialiser le cache avec les données locales au démarrage
-addressesCache = [...addresses]
-lastCacheTime = Date.now()
-
-console.log(`[Addresses] Initialized with ${addressesCache.length} local addresses`)
-
 export const addressesRoutes = {
-  getAll: async (req: Request, res: Response): Promise<void> => {
-    const now = Date.now()
-
-    let data = addressesCache
-    if (addressesCache.length === 0 || now - lastCacheTime >= CACHE_DURATION) {
-      loadAddressesLocal()
-      data = addresses
-      addressesCache = data
-      lastCacheTime = now
-    }
-
-    res.json(data)
+  getAll: (_req: Request, res: Response): void => {
+    const rows = db.prepare('SELECT * FROM addresses').all() as AddressRow[]
+    res.json(rows.map(rowToAddress))
   },
 
-  getById: async (req: Request, res: Response): Promise<void> => {
+  getById: (req: Request, res: Response): void => {
     const { id } = req.params
-
-    const now = Date.now()
-    let data = addressesCache
-
-    if (addressesCache.length === 0 || now - lastCacheTime >= CACHE_DURATION) {
-      loadAddressesLocal()
-      data = addresses
-      addressesCache = data
-      lastCacheTime = now
-    }
-
-    const address = data.find((a) => a.id === parseInt(id))
-
-    if (!address) {
+    const row = db.prepare('SELECT * FROM addresses WHERE id = ?').get(parseInt(id)) as AddressRow | undefined
+    if (!row) {
       res.status(404).json({ error: 'Address not found' })
       return
     }
-
-    res.json(address)
+    res.json(rowToAddress(row))
   },
 
   create: async (req: Request, res: Response): Promise<void> => {
@@ -127,7 +114,6 @@ export const addressesRoutes = {
       if (typeof adresseData === 'string') {
         adresseData = JSON.parse(adresseData)
       }
-
       if (typeof adresseData?.typeOfAdress === 'string') {
         adresseData.typeOfAdress = JSON.parse(adresseData.typeOfAdress)
       }
@@ -138,28 +124,20 @@ export const addressesRoutes = {
       const { title, locationName, country, city, latitude, longitude, description,
         typeOfAdress, pointsForts, noteConsomables, noteLieu, webSiteLink, googleMapsLink } = adresseData
 
-      // Charger les données actuelles
-      const now = Date.now()
-      let data = addressesCache
-      if (addressesCache.length === 0 || now - lastCacheTime >= CACHE_DURATION) {
-        loadAddressesLocal()
-        data = addresses
-        addressesCache = data
-        lastCacheTime = now
-      }
-
       // Vérifier les doublons
-      const duplicate = data.find(
-        (a) => a.title.toLowerCase() === (title ?? '').toLowerCase() &&
-               a.locationName.toLowerCase() === (locationName ?? '').toLowerCase()
-      )
+      const duplicate = db.prepare(
+        'SELECT id FROM addresses WHERE lower(title) = lower(?) AND lower(locationName) = lower(?)'
+      ).get(title ?? '', locationName ?? '')
       if (duplicate) {
         res.status(409).json({ error: `Une adresse "${title}" à "${locationName}" existe déjà.` })
         return
       }
 
+      const maxIdRow = db.prepare('SELECT MAX(id) as maxId FROM addresses').get() as { maxId: number | null }
+      const newId = (maxIdRow.maxId ?? 0) + 1
+
       const newAddress: Address = {
-        id: Math.max(...data.map((a) => a.id), 0) + 1,
+        id: newId,
         title,
         locationName,
         country,
@@ -177,20 +155,36 @@ export const addressesRoutes = {
         additionalPicsSrc: []
       }
 
-      data.push(newAddress)
-      addressesCache = data
-      saveAddressesLocal(data)
-      console.log(`[Addresses] ✅ Created address: ${newAddress.id}`)
+      db.prepare(`
+        INSERT INTO addresses
+          (id, typeOfAdress, title, pointsForts, locationName, country, city,
+           latitude, longitude, mainPicSrc, additionalPicsSrc, description,
+           googleMapsLink, webSiteLink, noteConsomables, noteLieu)
+        VALUES
+          (@id, @typeOfAdress, @title, @pointsForts, @locationName, @country, @city,
+           @latitude, @longitude, @mainPicSrc, @additionalPicsSrc, @description,
+           @googleMapsLink, @webSiteLink, @noteConsomables, @noteLieu)
+      `).run({
+        ...newAddress,
+        city: newAddress.city ?? null,
+        typeOfAdress: JSON.stringify(newAddress.typeOfAdress),
+        pointsForts: JSON.stringify(newAddress.pointsForts),
+        additionalPicsSrc: JSON.stringify(newAddress.additionalPicsSrc),
+        webSiteLink: newAddress.webSiteLink ?? null,
+        noteConsomables: newAddress.noteConsomables ?? null,
+        noteLieu: newAddress.noteLieu ?? null
+      })
+      console.log(`[Addresses] ✅ Created address: ${newId}`)
 
       // Upload des photos sur Cloudinary
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {
-        const cloudinaryFolder = `photos/adresses/${newAddress.id}`
+        const cloudinaryFolder = `photos/adresses/${newId}`
 
         if (files.mainPic?.[0]) {
           try {
             newAddress.mainPicSrc = await uploadFileToCloudinary(files.mainPic[0].buffer, cloudinaryFolder, files.mainPic[0].originalname)
-            console.log(`[Addresses] ✅ Uploaded mainPic for address ${newAddress.id}`)
+            console.log(`[Addresses] ✅ Uploaded mainPic for address ${newId}`)
           } catch (err) {
             console.error(`[Addresses] ⚠️ Error uploading mainPic:`, err)
           }
@@ -205,13 +199,13 @@ export const addressesRoutes = {
           }
         }
 
-        // Sauvegarder avec les URLs photos
-        const idx = data.findIndex((a) => a.id === newAddress.id)
-        if (idx !== -1) {
-          data[idx] = newAddress
-          addressesCache = data
-          saveAddressesLocal(data)
-        }
+        db.prepare(
+          'UPDATE addresses SET mainPicSrc = @mainPicSrc, additionalPicsSrc = @additionalPicsSrc WHERE id = @id'
+        ).run({
+          id: newId,
+          mainPicSrc: newAddress.mainPicSrc,
+          additionalPicsSrc: JSON.stringify(newAddress.additionalPicsSrc)
+        })
       }
 
       res.status(201).json(newAddress)
@@ -231,27 +225,17 @@ export const addressesRoutes = {
         adresseData = JSON.parse(adresseData)
       }
       if (!adresseData) adresseData = req.body
-
       if (typeof adresseData?.typeOfAdress === 'string') adresseData.typeOfAdress = JSON.parse(adresseData.typeOfAdress)
       if (typeof adresseData?.pointsForts === 'string') adresseData.pointsForts = JSON.parse(adresseData.pointsForts)
       if (typeof adresseData?.keepAdditionalPicsSrc === 'string') adresseData.keepAdditionalPicsSrc = JSON.parse(adresseData.keepAdditionalPicsSrc)
 
-      const now = Date.now()
-      let data = addressesCache
-      if (addressesCache.length === 0 || now - lastCacheTime >= CACHE_DURATION) {
-        loadAddressesLocal()
-        data = addresses
-        addressesCache = data
-        lastCacheTime = now
-      }
-
-      const addressIndex = data.findIndex((a) => a.id === parseInt(id))
-      if (addressIndex === -1) {
+      const existingRow = db.prepare('SELECT * FROM addresses WHERE id = ?').get(parseInt(id)) as AddressRow | undefined
+      if (!existingRow) {
         res.status(404).json({ error: 'Address not found' })
         return
       }
+      const existingAddress = rowToAddress(existingRow)
 
-      const existingAddress = data[addressIndex]
       const keepMainPicSrc: string = adresseData.keepMainPicSrc ?? existingAddress.mainPicSrc
       const keepAdditionalPicsSrc: string[] = adresseData.keepAdditionalPicsSrc ?? existingAddress.additionalPicsSrc
 
@@ -322,9 +306,25 @@ export const addressesRoutes = {
         additionalPicsSrc: finalAdditionalPicsSrc
       }
 
-      data[addressIndex] = updatedAddress
-      addressesCache = data
-      saveAddressesLocal(data)
+      db.prepare(`
+        UPDATE addresses SET
+          typeOfAdress = @typeOfAdress, title = @title, pointsForts = @pointsForts,
+          locationName = @locationName, country = @country, city = @city,
+          latitude = @latitude, longitude = @longitude, mainPicSrc = @mainPicSrc,
+          additionalPicsSrc = @additionalPicsSrc, description = @description,
+          googleMapsLink = @googleMapsLink, webSiteLink = @webSiteLink,
+          noteConsomables = @noteConsomables, noteLieu = @noteLieu
+        WHERE id = @id
+      `).run({
+        ...updatedAddress,
+        city: updatedAddress.city ?? null,
+        typeOfAdress: JSON.stringify(updatedAddress.typeOfAdress),
+        pointsForts: JSON.stringify(updatedAddress.pointsForts),
+        additionalPicsSrc: JSON.stringify(updatedAddress.additionalPicsSrc),
+        webSiteLink: updatedAddress.webSiteLink ?? null,
+        noteConsomables: updatedAddress.noteConsomables ?? null,
+        noteLieu: updatedAddress.noteLieu ?? null
+      })
       console.log(`[Addresses] ✅ Updated address: ${id}`)
 
       res.json(updatedAddress)
@@ -338,19 +338,8 @@ export const addressesRoutes = {
   delete: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
 
-    const now = Date.now()
-    let data = addressesCache
-
-    if (addressesCache.length === 0 || now - lastCacheTime >= CACHE_DURATION) {
-      loadAddressesLocal()
-      data = addresses
-      addressesCache = data
-      lastCacheTime = now
-    }
-
-    const addressIndex = data.findIndex((a) => a.id === parseInt(id))
-
-    if (addressIndex === -1) {
+    const row = db.prepare('SELECT id FROM addresses WHERE id = ?').get(parseInt(id))
+    if (!row) {
       res.status(404).json({ error: 'Address not found' })
       return
     }
@@ -366,18 +355,8 @@ export const addressesRoutes = {
       console.warn(`[Addresses] ⚠️ Could not delete Cloudinary folder ${cloudinaryFolder}:`, err)
     }
 
-    data.splice(addressIndex, 1)
-    addressesCache = data
-    saveAddressesLocal(data)
+    db.prepare('DELETE FROM addresses WHERE id = ?').run(parseInt(id))
 
     res.json({ message: 'Address deleted' })
-  }
-}
-
-const saveAddressesLocal = (data: Address[]): void => {
-  try {
-    fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), 'utf-8')
-  } catch (err) {
-    console.error('Error saving addresses locally:', err)
   }
 }

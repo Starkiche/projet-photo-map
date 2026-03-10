@@ -7,7 +7,7 @@ export enum COUNTRY {
   GRECE = 'Grèce',
   THAILANDE = 'Thailande',
   HONGRIE = 'Hongrie',
-  ALLEMAGNE = 'Allemange'
+  ALLEMAGNE = 'Allemagne'
 }
 
 export type ICountry =

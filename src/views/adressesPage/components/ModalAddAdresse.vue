@@ -71,7 +71,7 @@
                     errors.latitude = ''
                   }
                 "
-                @blur="form.latitude = filterNumbersAndDots(form.latitude)"
+                @blur="form.latitude = cleanCoordinate(filterNumbersAndDots(form.latitude))"
               />
             </v-col>
 
@@ -90,7 +90,7 @@
                     errors.longitude = ''
                   }
                 "
-                @blur="form.longitude = filterNumbersAndDots(form.longitude)"
+                @blur="form.longitude = cleanCoordinate(filterNumbersAndDots(form.longitude))"
               />
             </v-col>
 
@@ -303,8 +303,8 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiBankOutline,
-  mdiBed,
   mdiBeach,
+  mdiBed,
   mdiBreadSlice,
   mdiCamera,
   mdiClose,
@@ -314,6 +314,10 @@ import {
   mdiFoodCroissant,
   mdiGlassMugVariant,
   mdiHamburger,
+  mdiMusic,
+  mdiSpa,
+  mdiIceCream,
+  mdiPizza,
   mdiShopping,
   mdiSilverwareForkKnife,
   mdiStar
@@ -323,10 +327,8 @@ import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
 import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
-const { createAdresse } = useCreateAdresse()
+const { createAdresse, isLoading } = useCreateAdresse()
 const { close } = useModalStore()
-
-const isLoading = ref(false)
 
 const mainPicInputRef = ref<HTMLInputElement>()
 const additionalPicsInputRef = ref<HTMLInputElement>()
@@ -396,6 +398,10 @@ const filterNumbersAndDots = (value: string | number | null): string => {
   return String(value).replace(/[^0-9.,\- ]/g, '')
 }
 
+const cleanCoordinate = (value: string): string => {
+  return value.replace(/,/g, '').replace(/\s/g, '')
+}
+
 const handleMainPicSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
   if (target.files?.[0]) {
@@ -463,6 +469,14 @@ const mapAdressTypeIcon = (type: IAdresseType) => {
       return mdiBeach
     case ADRESSE_TYPE.BOULANGERIE:
       return mdiBreadSlice
+    case ADRESSE_TYPE.GLACIER:
+      return mdiIceCream
+    case ADRESSE_TYPE.PIZZERIA:
+      return mdiPizza
+    case ADRESSE_TYPE.SPA:
+      return mdiSpa
+    case ADRESSE_TYPE.CLUB:
+      return mdiMusic
     default:
       return mdiStar
   }
@@ -483,7 +497,6 @@ const add = async () => {
     return
   }
 
-  isLoading.value = true
   await createAdresse({
     title: form.value.title,
     locationName: form.value.locationName,
@@ -520,7 +533,6 @@ const add = async () => {
     additionalPics: []
   }
   errors.value = { title: '', locationName: '', country: '', city: '', latitude: '', longitude: '' }
-  isLoading.value = false
   close()
 }
 </script>

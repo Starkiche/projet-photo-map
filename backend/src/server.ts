@@ -4,9 +4,8 @@ import cors from 'cors'
 import type { Application } from 'express'
 import { v2 as cloudinary } from 'cloudinary'
 import multer from 'multer'
-import path from 'path'
-import fs from 'fs'
 import { authRoutes } from './routes/auth'
+import db from './db'
 import { addressesRoutes } from './routes/addresses'
 import { voyagesRoutes } from './routes/voyages'
 import { lieuxRoutes } from './routes/lieux'
@@ -64,16 +63,22 @@ app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
 app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
-app.get('/api/photos/:folder', async (req, res) => {
+app.get('/api/photos/:folder', (req, res) => {
   const { folder } = req.params
   try {
-    const dataRoot = path.resolve(process.cwd())
-    const dataPhotosPath = path.join(dataRoot, `data/voyages/${folder}/dataPhotos.json`)
-    if (!fs.existsSync(dataPhotosPath)) {
+    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: number; isMain: number; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null }
+    const rows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folder) as PhotoRow[]
+    if (rows.length === 0) {
       return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
     }
-    const photos = JSON.parse(fs.readFileSync(dataPhotosPath, 'utf-8'))
-    res.json(photos)
+    res.json(rows.map((r) => ({
+      id: r.photo_id, title: r.title, thumb: r.thumb, full: r.full, type: r.type,
+      latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
+      time: r.time ?? undefined, publicId: r.publicId ?? undefined,
+      isDisplayedOnHomePage: r.isDisplayedOnHomePage === 1, isMain: r.isMain === 1,
+      cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
+      sizeLevel: r.sizeLevel ?? undefined
+    })))
   } catch (error) {
     res.status(500).json({ error: 'Failed to load photos', details: error instanceof Error ? error.message : 'Unknown error' })
   }
