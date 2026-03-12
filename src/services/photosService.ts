@@ -1,20 +1,60 @@
-export interface IPhoto {
-  id: number
-  title: string
-  thumb: string
-  full: string
-  latitude: number
-  longitude: number
-  size: number // taille en Mo
-  date: string // format ISO ou "YYYY-MM-DD"
-  time?: string
-  isDisplayedOnHomePage: boolean
-  cameraModel: string
-  largeurPX: number //en pixel
-  longueurPX: number
+/**
+ * Modifie les métadonnées d'une photo dans dataPhotos.json
+ * @param photoId - L'id de la photo
+ * @param folder - Le dossier du voyage
+ * @param updatedFields - Les champs à mettre à jour
+ * @returns Résultat de la modification
+ */
+export const modifyPhotoEndpoint = async (
+  photoId: number,
+  folder: string,
+  data: IPhoto
+): Promise<{ success: boolean; message: string }> => {
+  const token = localStorage.getItem('authToken')
+  const url = `${API_BASE_URL}/voyages/${folder}/photos/${photoId}/meta`
+  const response = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify(data)
+  })
+  return response.json()
+}
+/**
+ * Charge toutes les photos depuis tous les dossiers (dataPhotos.json)
+ * @returns Toutes les photos
+ */
+export async function loadPhotosFromAllFolders(): Promise<IPhoto[]> {
+  const url = `${API_BASE_URL}/photos/all`
+  const response = await fetch(url)
+  return response.json()
+}
+import type { IPhoto } from '@/interfaces/IPhoto'
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+
+/**
+ * Charge les photos d'un dossier spécifique
+ * @param folder - Le dossier du voyage
+ * @returns Les photos du dossier
+ */
+export async function loadPhotosFromFolder(folder: string): Promise<IPhoto[]> {
+  const url = `${API_BASE_URL}/photos/${folder}`
+  const response = await fetch(url)
+  return response.json()
 }
 
-export async function loadMarseillePhotos(): Promise<IPhoto[]> {
-  const res = await fetch('/photos/2025-11-marseille/dataPhotos.json')
-  return res.json()
+export const deletePhotoEndpoint = async (
+  photoId: number,
+  folder: string
+): Promise<{ success: boolean; message: string }> => {
+  const token = localStorage.getItem('authToken')
+  const url = `${API_BASE_URL}/voyages/${folder}/photos/${photoId}`
+  const response = await fetch(url, {
+    method: 'DELETE',
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  return response.json()
 }

@@ -9,17 +9,17 @@
     temporary
     floating
   >
-    <div class="sidebar d-flex flex-column">
-      <v-sheet class="d-flex justify-space-between align-center ps-5 pe-1 py-2 border-b-thin border-b">
+    <div class="sidebar d-flex flex-column" style="height: 100%">
+      <v-sheet class="d-flex justify-space-between align-center ps-5 pe-1 py-2 border-b-thin border-b flex-shrink-0">
+        <v-icon color="black500" :icon="mdiArrowLeft" id="icon_btn_back" @click="toggle" class="mr-2" />
         <BaseTypography
           :variant="ITypographyVariant.body1"
           :text="`${route.meta.sidebar?.title}`"
-          class="font-weight-semiBold"
+          class="font-weight-semiBold flex-grow-1"
         />
-        <v-icon color="black500" :icon="mdiClose" id="icon_btn_close" @click="toggle" />
       </v-sheet>
 
-      <div class="d-flex flex-column">
+      <div class="flex-grow-1 overflow-y-auto">
         <v-container class="pa-0" fluid>
           <component :is="route.meta.sidebar?.component || 'div'" v-bind="sidebarProps" :key="route.path" />
         </v-container>
@@ -31,7 +31,7 @@
 <script setup lang="ts">
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useGlobalStore } from '@/stores/globalStore'
-import { mdiClose } from '@mdi/js'
+import { mdiArrowLeft } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 

@@ -1,0 +1,51 @@
+<template>
+  <v-container class="h-screen w-100 pa-0 ma-0">
+    <v-row class="my-5 justify-center">
+      <BaseTypography class="text-red500" :variant="ITypographyVariant.h1" text="Cette page s'est envolée…" />
+    </v-row>
+
+    <v-row class="my-5 justify-center">
+      <BaseTypography
+        class="text-red500"
+        :variant="ITypographyVariant.body1"
+        text="Elle est inaccessible et n'existe plus… Retournez à la page d'accueil ou effectuez une recherche pour continuer votre navigation."
+      />
+    </v-row>
+
+    <v-row class="justify-center my-5">
+      <BaseBtnSecondary text="Retourner à la page d'accueil" @click="goHome" />
+    </v-row>
+
+    <v-row class="justify-center my-5">
+      <div ref="applottie"></div>
+    </v-row>
+  </v-container>
+</template>
+
+<script lang="ts" setup>
+import * as NotFoundViewAnimationData from '@/assets/lottie/404.json'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import RouteName from '@/router/RouteName'
+import lottie from 'lottie-web'
+import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
+const applottie = ref()
+
+const goHome = () => {
+  router.push({ name: RouteName.HOME })
+}
+
+onMounted(() => {
+  lottie.loadAnimation({
+    container: applottie.value,
+    renderer: 'svg',
+    loop: true,
+    autoplay: true,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    animationData: (NotFoundViewAnimationData as any).default
+  })
+})
+</script>

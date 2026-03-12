@@ -1,14 +1,5 @@
 <template>
   <div class="d-flex align-center ga-4">
-    <BaseTypography
-      :variant="ITypographyVariant.body1"
-      class="text-black300"
-      :text="
-        $t('base.AppPagination.result', {
-          count: pagination.totalResults
-        })
-      "
-    />
     <v-pagination
       v-model="pagination.currentPage"
       :length="pagination.nbPage"
@@ -20,10 +11,9 @@
 </template>
 
 <script setup lang="ts">
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useGlobalStore } from '@/stores/globalStore'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
@@ -36,8 +26,8 @@ const router = useRouter()
 
 const pagination = ref({
   currentPage: Number(route.query.page) || 1,
-  nbPage: pagination_max_page || 1,
-  totalResults: pagination_totalResults || 0
+  nbPage: pagination_max_page.value || 1,
+  totalResults: pagination_totalResults.value || 0
 })
 
 const validatePage = (page: number) => {
@@ -52,6 +42,14 @@ const updateUrl = (page: number) => {
     }
   })
 }
+
+watch(pagination_max_page, (newVal) => {
+  pagination.value.nbPage = newVal || 1
+})
+
+watch(pagination_totalResults, (newVal) => {
+  pagination.value.totalResults = newVal ?? 0
+})
 
 watch(
   () => pagination.value.currentPage,
@@ -71,8 +69,4 @@ watch(
     pagination.value.currentPage = route.query.page ? Number(route.query.page) : 1
   }
 )
-
-onMounted(() => {
-  pagination.value.nbPage = pagination_max_page.value
-})
 </script>

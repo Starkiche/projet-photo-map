@@ -1,0 +1,31 @@
+h1.tagline {
+  font-size: 4vw;
+  line-height: 5vw;
+  width: fit-content;
+}
+
+h2.tagline {
+  font-size: 4vw;
+  line-height: 5vw;
+  width: fit-content;
+}
+
+h3.tagline {
+  font-size: 3vw;
+  line-height: 4vw;
+  width: fit-content;
+}
+
+#aside {
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+.partner {
+  background-image: url("/src/assets/images/red-shapes.png");
+}
+
+.admin {
+  background-image: url("/src/assets/images/yellow-shapes.png");
+}

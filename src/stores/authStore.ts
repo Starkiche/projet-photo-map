@@ -1,159 +1,140 @@
-import type { IConnexionAIMXResponse } from '@/api/middleware/authentification/interfaces/IConnexionAIMX'
-import type { IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauActionResponse } from '@/api/middleware/groupe/interfaces/IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauAction'
-import type { IRecupertionDesInformationsComplementairesDeLUtilisateurResponse } from '@/api/middleware/utilisateur-imx/interfaces/IRecupertionDesInformationsComplementairesDeLUtilisateur'
-import { isObjectEmpty } from '@/helpers/Object.helper'
+// Type guard pour Axios error avec response
+function isAxiosErrorWithResponse(err: unknown): err is { response: { data?: { error?: string } } } {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'response' in err &&
+    typeof (err as { response?: unknown }).response === 'object' &&
+    (err as { response?: { data?: unknown } }).response !== null
+  )
+}
+
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { ref, computed } from 'vue'
+import axios from 'axios'
+
+export interface User {
+  id: string
+  username: string
+}
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 export const useAuthStore = defineStore('authStore', () => {
-  const authTokens = ref<IConnexionAIMXResponse | null>()
-  const additionalData = ref<IRecupertionDesInformationsComplementairesDeLUtilisateurResponse | null>()
-  const partnerCaseData = ref<IRecupertionDesInformationsComplementairesDeLUtilisateurResponse['partnerCases'] | null>()
-  const authorizations = ref<IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauActionResponse | null>()
+  const token = ref<string | null>(localStorage.getItem('authToken'))
+  const user = ref<User | null>(null)
+  const isLoading = ref(false)
+  const error = ref<string | null>(null)
 
-  const init = () => {
-    const sessionStorageAuthTokens = sessionStorage.getItem('sessionStorageAuthTokens')
-    if (sessionStorageAuthTokens) {
-      const strgTokens: IConnexionAIMXResponse = JSON.parse(sessionStorageAuthTokens)
-      setAuthToken(strgTokens)
-    }
+  const isAuthenticated = computed(() => !!token.value)
 
-    const sessionStorageAdditionalData = sessionStorage.getItem('sessionStorageAdditionalData')
-    if (sessionStorageAdditionalData) {
-      const strgAdditionalData: IRecupertionDesInformationsComplementairesDeLUtilisateurResponse =
-        JSON.parse(sessionStorageAdditionalData)
-      setAdditionalData(strgAdditionalData)
-    }
-
-    const sessionStorageAdditionalDataPartnerCases = sessionStorage.getItem('sessionStorageAdditionalDataPartnerCases')
-    if (sessionStorageAdditionalDataPartnerCases) {
-      const strgPartnerCaseData: IRecupertionDesInformationsComplementairesDeLUtilisateurResponse['partnerCases'] =
-        JSON.parse(sessionStorageAdditionalDataPartnerCases)
-      setAdditionalDataPartnerCases(strgPartnerCaseData)
-    }
-
-    const sessionStorageAuthorizations = sessionStorage.getItem('sessionStorageAuthorizations')
-    if (sessionStorageAuthorizations) {
-      const strgAuthorizations: IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauActionResponse =
-        JSON.parse(sessionStorageAuthorizations)
-      setAuthorizations(strgAuthorizations)
+  // Restore user from token on app start
+  const restoreUser = async () => {
+    if (typeof token.value === 'string') {
+      // In a real app, you might want to verify the token with the backend
+      // For now, we'll just parse it if it's a JWT
+      try {
+        const parts = token.value.split('.')
+        if (parts.length !== 3 || typeof parts[1] !== 'string') throw new Error('Invalid token format')
+        const payload = JSON.parse(atob(parts[1]))
+        user.value = { id: payload.userId, username: 'User' }
+      } catch (err: unknown) {
+        error.value = String(err)
+        // Token is invalid, clear it
+        logout()
+      }
     }
   }
 
-  const isAuthenticated = computed<boolean>(() => {
-    return (
-      !!authTokens.value?.token &&
-      !isObjectEmpty(additionalData.value || {}) &&
-      !isObjectEmpty(partnerCaseData.value || {}) &&
-      !isObjectEmpty(authorizations.value || {})
-    )
-  })
+  const login = async (username: string, password: string) => {
+    isLoading.value = true
+    error.value = null
 
-  const jwtDecode = (t: string) => {
-    const [headerPart = '', payloadPart = ''] = t.split('.')
-    const token = {
-      raw: t,
-      header: JSON.parse(window.atob(headerPart)),
-      payload: JSON.parse(window.atob(payloadPart))
+    try {
+      const response = await axios.post(`${API_URL}/auth/login`, {
+        username,
+        password
+      })
+
+      const { token: newToken, user: newUser } = response.data
+
+      token.value = newToken
+      user.value = newUser
+
+      // Save token to localStorage
+      localStorage.setItem('authToken', newToken)
+
+      // Set default auth header for axios
+      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
+
+      return { success: true }
+    } catch (err: unknown) {
+      let errorMessage = 'Login failed'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = err.response.data?.error || errorMessage
+      }
+      error.value = errorMessage
+      return { success: false, error: errorMessage }
+    } finally {
+      isLoading.value = false
     }
-    return token
   }
 
-  const isJwtValid = () => {
-    const today = new Date()
-    const token = authTokens.value?.token
-    if (!token) {
-      return false
+  const register = async (username: string, password: string) => {
+    isLoading.value = true
+    error.value = null
+
+    try {
+      const response = await axios.post(`${API_URL}/auth/register`, {
+        username,
+        password
+      })
+
+      const { token: newToken, user: newUser } = response.data
+
+      token.value = newToken
+      user.value = newUser
+
+      // Save token to localStorage
+      localStorage.setItem('authToken', newToken)
+
+      // Set default auth header for axios
+      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
+
+      return { success: true }
+    } catch (err: unknown) {
+      let errorMessage = 'Registration failed'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = err.response.data?.error || errorMessage
+      }
+      error.value = errorMessage
+      return { success: false, error: errorMessage }
+    } finally {
+      isLoading.value = false
     }
-    const exp = new Date(jwtDecode(token)?.payload?.exp * 1000)
-    return today < exp
   }
 
-  const setAuthToken = async (_tokens: IConnexionAIMXResponse): Promise<void> => {
-    authTokens.value = _tokens
-    sessionStorage.setItem('sessionStorageAuthTokens', JSON.stringify(_tokens))
+  const logout = () => {
+    token.value = null
+    user.value = null
+    localStorage.removeItem('authToken')
+    delete axios.defaults.headers.common['Authorization']
   }
 
-  const setAdditionalData = async (
-    _additionalData: IRecupertionDesInformationsComplementairesDeLUtilisateurResponse
-  ) => {
-    additionalData.value = _additionalData
-    sessionStorage.setItem('sessionStorageAdditionalData', JSON.stringify(_additionalData))
+  const clearError = () => {
+    error.value = null
   }
-
-  const setAdditionalDataPartnerCases = async (
-    _partnerCaseData: IRecupertionDesInformationsComplementairesDeLUtilisateurResponse['partnerCases']
-  ) => {
-    partnerCaseData.value = _partnerCaseData
-    sessionStorage.setItem('sessionStorageAdditionalDataPartnerCases', JSON.stringify(_partnerCaseData))
-  }
-
-  const setAuthorizations = async (
-    _authorizations: IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauActionResponse
-  ) => {
-    authorizations.value = _authorizations
-    sessionStorage.setItem('sessionStorageAuthorizations', JSON.stringify(_authorizations))
-  }
-
-  const permissionToStringArray = (
-    data: IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauActionResponse
-  ): string[] => {
-    return data.section
-      .map((section: IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauActionResponse['section'][number]) =>
-        section?.sousSection?.map(
-          (
-            subSection: IAffichageDesInformationsDUnGroupeSansLesInfosDuNiveauActionResponse['section'][number]['sousSection'][number]
-          ) => (subSection?.actif ? subSection?.libelle : '')
-        )
-      )
-      .flat()
-  }
-
-  const permissions = computed((): string[] => {
-    return authorizations.value ? permissionToStringArray(authorizations.value) : []
-  })
-
-  const isUserAProspect = computed((): boolean => {
-    const infoPartner = partnerCaseData.value
-    if (!infoPartner || infoPartner.length <= 0) {
-      return false
-    }
-
-    if (infoPartner[0]?.status === 'P') {
-      return true
-    }
-
-    return false
-  })
-
-  const clearAuth = async (): Promise<void> => {
-    authTokens.value = null
-    additionalData.value = null
-    partnerCaseData.value = null
-    authorizations.value = null
-    sessionStorage.removeItem('sessionStorageAuthTokens')
-    sessionStorage.removeItem('sessionStorageAdditionalData')
-    sessionStorage.removeItem('sessionStorageAdditionalDataPartnerCases')
-    sessionStorage.removeItem('sessionStorageAuthorizations')
-    sessionStorage.clear()
-    localStorage.clear()
-  }
-
-  init()
 
   return {
-    authTokens,
-    authorizations,
-    additionalData,
-    partnerCaseData,
-    permissions,
-    isUserAProspect,
+    token,
+    user,
+    isLoading,
+    error,
     isAuthenticated,
-    setAuthToken,
-    setAdditionalData,
-    setAdditionalDataPartnerCases,
-    setAuthorizations,
-    clearAuth,
-    isJwtValid
+    login,
+    register,
+    logout,
+    restoreUser,
+    clearError
   }
 })

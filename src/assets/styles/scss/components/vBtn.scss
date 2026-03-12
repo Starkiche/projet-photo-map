@@ -1,0 +1,102 @@
+.v-btn {
+  &.v-btn--icon,
+  &.v-btn__prepend {
+    text-decoration: none !important;
+  }
+  &.v-btn--disabled {
+    background-color: rgb(var(--v-theme-grey50)) !important;
+    color: rgb(var(--v-theme-black200)) !important;
+  }
+  &.v-btn--variant-text {
+    &:hover {
+      color: rgb(var(--v-theme-green800)) !important;
+    }
+  }
+  &:hover {
+    transition: all 0.25s ease-in-out;
+    border-color: rgb(var(--v-theme-black500)) !important;
+    > .v-btn__overlay {
+      --v-hover-opacity: 0.1;
+      background-color: rgb(var(--v-theme-white));
+    }
+  }
+  .v-btn__prepend,
+  .v-btn__append {
+    text-decoration: none !important;
+    i {
+      text-decoration: none !important;
+    }
+  }
+}
+
+.nav-btn {
+  text-decoration: unset !important;
+  color: rgb(var(--v-theme-black500)) !important;
+  opacity: 1;
+  .v-btn__content {
+    text-decoration: unset !important;
+  }
+  &::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 10%;
+    height: 0.125rem;
+    width: 60%;
+    background-color: rgb(var(--v-theme-green800));
+    border-radius: 1em;
+    transform: translate(-150%, 0);
+    opacity: 0;
+    transition:
+      opacity 500ms,
+      transform 500ms;
+  }
+  &:hover {
+    transition: transform 0.25s ease-out;
+    &::before {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  }
+  &.v-btn--active {
+    background-color: unset !important;
+    color: rgb(var(--v-theme-green800)) !important;
+    .v-btn__overlay {
+      opacity: 0;
+    }
+    &::before {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  }
+}
+
+/* Hack de l'overlay des btn dans les toggle */
+.v-btn-toggle > .v-btn.v-btn--active:not(.v-btn--disabled) > .v-btn__overlay {
+  opacity: 0;
+}
+
+.base-btn-link {
+  .v-btn__content {
+    i {
+      text-decoration: none;
+    }
+  }
+  .v-btn__overlay {
+    display: none;
+  }
+}
+
+/*Hack button toggle*/
+.v-btn-toggle {
+  .v-btn:not(.v-btn--active) {
+    .v-btn__underlay {
+      display: none;
+    }
+  }
+  .v-btn--active {
+    &.v-btn--disabled {
+      background-color: rgb(var(--v-theme-black900)) !important;
+    }
+  }
+}

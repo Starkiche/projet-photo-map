@@ -37,11 +37,11 @@
 <script lang="ts" setup>
 import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
 import type { IDensity } from '@/interfaces/Density'
-import { i18n } from '@/plugins/i18n'
 import { mdiCalendar } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { type IDatePickerProps } from './components/BaseDatePicker.vue'
 import { getMaxDate, getMinDate } from './composables/useDatePicker'
+import BaseDatePicker from './components/BaseDatePicker.vue'
 
 interface IProps {
   label: string
@@ -79,7 +79,7 @@ const isMultiple = computed((): boolean => {
   return multiple === true || multiple === 'range' || typeof multiple === 'number'
 })
 
-const invalidDateMessage = i18n.global.t('base.datepicker.input.invalid')
+const invalidDateMessage = 'Date invalide'
 
 const maxLength = computed((): number => {
   return isMultiple.value ? 27 : 10
@@ -126,13 +126,17 @@ const getAllDatesBetweenTwoDates = (startDate: Date, endDate: Date) => {
 const setInputDateText = () => {
   if (isMultiple.value) {
     const [start, end] = [selectedDates.value[0], selectedDates.value[1]]
-    inputDateText.value =
-      start && end
-        ? i18n.global.t('base.datepicker.input.multiple', {
-            start: `${selectedDates.value[0]?.toLocaleDateString('fr')}`,
-            end: `${selectedDates.value[1]?.toLocaleDateString('fr')}`
-          })
-        : ''
+    if (start && end) {
+      const formatShort = (date: Date) => {
+        const d = date.getDate().toString().padStart(2, '0')
+        const m = (date.getMonth() + 1).toString().padStart(2, '0')
+        const y = date.getFullYear().toString().slice(-2)
+        return `${d}/${m}/${y}`
+      }
+      inputDateText.value = `${formatShort(start)} - ${formatShort(end)}`
+    } else {
+      inputDateText.value = ''
+    }
   } else if (selectedDates.value.length === 1) {
     inputDateText.value = selectedDates.value[0]?.toLocaleDateString('fr') ?? ''
   } else {

@@ -1,0 +1,104 @@
+<template>
+  <BaseDialog min-width="500" persistent>
+    <template #dialog-title>
+      <BaseTypography :variant="ITypographyVariant.h1" text="Connexion" class="font-weight-bold" text-color="primary" />
+    </template>
+
+    <template #dialog-text>
+      <BaseAlert v-if="authStore.error" type="error" class="mb-4" closable>
+        <template #alert-text>
+          <BaseTypography :variant="ITypographyVariant.h2" :text="authStore.error" class="text-grey800" />
+        </template>
+      </BaseAlert>
+
+      <v-form @submit.prevent="handleSubmit" class="ma-5">
+        <BaseInputTextFields
+          v-model="form.username"
+          label="Nom d'utilisateur"
+          variant="outlined"
+          class="mb-4"
+          required
+          @keydown.enter="handleSubmit"
+        />
+
+        <BaseInputTextFields
+          v-model="form.password"
+          label="Mot de passe"
+          variant="outlined"
+          type="password"
+          required
+          @keydown.enter="handleSubmit"
+        />
+      </v-form>
+    </template>
+
+    <template #dialog-actions>
+      <BaseBtnPrimary
+        :disabled="authStore.isLoading"
+        class="my-2"
+        variant="outlined"
+        text="Annuler"
+        @click="closeModal()"
+      />
+      <BaseBtnPrimary
+        :disabled="authStore.isLoading || !form.username || !form.password"
+        class="ma-2"
+        text="Connexion"
+        @click="handleSubmit()"
+      />
+    </template>
+  </BaseDialog>
+</template>
+
+<script setup lang="ts">
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+
+// Gestion Escape globale pour fermer le modal
+const handleEscape = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') {
+    closeModal()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleEscape)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleEscape)
+})
+
+const authStore = useAuthStore()
+const { close } = useModalStore()
+
+const form = ref({
+  username: '',
+  password: ''
+})
+
+const closeModal = () => {
+  form.value = { username: '', password: '' }
+  authStore.clearError()
+  close()
+}
+
+const handleSubmit = async () => {
+  const { username, password } = form.value
+
+  if (!username || !password) {
+    return
+  }
+
+  const result = await authStore.login(username, password)
+
+  if (result.success) {
+    closeModal()
+  }
+}
+
+defineExpose({
+  closeModal
+})
+</script>

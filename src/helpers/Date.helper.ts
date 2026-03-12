@@ -117,13 +117,39 @@ export const convertDateStringToFr = (date: string): string => {
   })
 }
 
-export const formatPhotoDate = (dateStr: string): string => {
-  const date = new Date(dateStr)
-
+export const formatPhotoDate = (dateStr?: string): string => {
+  if (!dateStr) {
+    return ''
+  }
+  let day: number, month: number, year: number
+  if (dateStr.includes('-')) {
+    const parts = dateStr.split('-')
+    if (parts.length === 3) {
+      // Format JJ-MM-YYYY
+      if (parts[2] && parts[2].length === 4) {
+        day = parseInt(parts[0] ?? '', 10)
+        month = parseInt(parts[1] ?? '', 10) - 1
+        year = parseInt(parts[2] ?? '', 10)
+      } else {
+        // Format YYYY-MM-DD
+        year = parseInt(parts[0] ?? '', 10)
+        month = parseInt(parts[1] ?? '', 10) - 1
+        day = parseInt(parts[2] ?? '', 10)
+      }
+    } else {
+      return 'date invalide'
+    }
+  } else if (dateStr.includes('/')) {
+    // Format DD/MM/YYYY
+    const [dayStr, monthStr, yearStr] = dateStr.split('/')
+    day = parseInt(dayStr ?? '', 10)
+    month = parseInt(monthStr ?? '', 10) - 1
+    year = parseInt(yearStr ?? '', 10)
+  } else {
+    return 'date invalide'
+  }
+  const date = new Date(year, month, day)
   if (isNaN(date.getTime())) return 'date invalide'
-
-  const day = date.getDate()
-  const year = date.getFullYear()
 
   const months = [
     'janvier',
@@ -139,9 +165,7 @@ export const formatPhotoDate = (dateStr: string): string => {
     'novembre',
     'décembre'
   ]
-
   const dayLabel = day === 1 ? '1er' : day.toString()
   const monthLabel = months[date.getMonth()]
-
   return `${dayLabel} ${monthLabel} ${year}`
 }

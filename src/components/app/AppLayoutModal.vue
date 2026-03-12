@@ -1,6 +1,15 @@
 <template>
   <div v-if="state.isOpen && state.component" id="modal-layout" @click.self="close">
-    <component :is="state.component" v-bind="state.componentProps" @close="close" v-model="state.isOpen" />
+    <component
+      :is="state.component"
+      v-bind="{ ...state.componentProps, modelValue: state.isOpen }"
+      @update:modelValue="
+        (val) => {
+          if (!val) close()
+        }
+      "
+      @close="close"
+    />
   </div>
 </template>
 

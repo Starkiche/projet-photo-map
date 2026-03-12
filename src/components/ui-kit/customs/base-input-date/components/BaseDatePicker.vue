@@ -17,9 +17,8 @@
 </template>
 
 <script lang="ts" setup>
-import { i18n } from '@/plugins/i18n'
-import { getMaxDate, getMinDate } from '../composables/useDatePicker'
 import { computed } from 'vue'
+import { getMaxDate, getMinDate } from '../composables/useDatePicker'
 
 export interface IDatePickerProps {
   title?: string
@@ -49,9 +48,9 @@ const isPickerDate = computed(() => {
 
 const getTitle = (multiple: IDatePickerProps['multiple']) => {
   if (multiple === 'range') {
-    return i18n.global.t('base.datepicker.range')
+    return 'Sélectionner un intervalle de dates'
   } else {
-    return i18n.global.t('base.datepicker.single')
+    return 'Sélectionner une date'
   }
 }
 

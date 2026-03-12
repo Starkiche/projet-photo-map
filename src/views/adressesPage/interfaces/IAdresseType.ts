@@ -1,0 +1,38 @@
+export enum ADRESSE_TYPE {
+  RESTAURANT = 'Restaurant',
+  FAST_FOOD = 'Fast-Food',
+  BAR = 'Bar',
+  CAFE = 'Café',
+  MUSEE = 'Musée',
+  BAR_DANSANT = 'Bar dansant',
+  A_VISITER = 'A visiter',
+  PATISSERIE = 'Patisserie',
+  MAGASIN = 'Magasin',
+  HOTEL = 'Hotel',
+  PLAGE = 'Plage',
+  BOULANGERIE = 'Boulangerie',
+  GLACIER = 'Glacier',
+  PIZZERIA = 'Pizzeria',
+  SPA = 'Spa',
+  CLUB = 'Club',
+  PARC = 'Parc'
+}
+
+export type IAdresseType =
+  | ADRESSE_TYPE.RESTAURANT
+  | ADRESSE_TYPE.BAR
+  | ADRESSE_TYPE.CAFE
+  | ADRESSE_TYPE.MUSEE
+  | ADRESSE_TYPE.BAR_DANSANT
+  | ADRESSE_TYPE.A_VISITER
+  | ADRESSE_TYPE.PATISSERIE
+  | ADRESSE_TYPE.FAST_FOOD
+  | ADRESSE_TYPE.MAGASIN
+  | ADRESSE_TYPE.HOTEL
+  | ADRESSE_TYPE.PLAGE
+  | ADRESSE_TYPE.BOULANGERIE
+  | ADRESSE_TYPE.GLACIER
+  | ADRESSE_TYPE.PIZZERIA
+  | ADRESSE_TYPE.SPA
+  | ADRESSE_TYPE.CLUB
+  | ADRESSE_TYPE.PARC

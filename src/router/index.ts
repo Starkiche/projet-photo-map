@@ -1,9 +1,17 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
-import AppLayoutEmpty from '@/layouts/AppLayoutEmpty.vue'
+import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
+import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
+import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
+import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
+import { catchRoutes } from '@/views/catch/router/catchRoutes'
+import { destinationsRoutes } from '@/views/destinationsPage/router/destinationsRoutes'
+import { mainPicturesRoutes } from '@/views/mainPicturesPage/router/mainPicturesRoutes'
+import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
+import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import { storeToRefs } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import RouteName from './RouteName'
@@ -16,8 +24,7 @@ const routes: RouteRecordRaw[] = [
       name: RouteName.HOME
     },
     meta: {
-      requiresAuth: true,
-      layout: AppLayoutEmpty
+      layout: AppLayoutDefault
     }
   },
   {
@@ -29,12 +36,36 @@ const routes: RouteRecordRaw[] = [
     meta: {
       layout: AppLayoutDefault
     }
+  },
+  ...catchRoutes,
+  ...voyagesListRoutes,
+  ...voyagePageRoutes,
+  ...allPicturesRoutes,
+  ...adressesPageRoutes,
+  ...mainPicturesRoutes,
+  ...destinationsRoutes,
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => {
+      return import('@/views/catch/views/NotFoundView.vue')
+    },
+    meta: {
+      layout: AppLayoutDefault
+    }
   }
 ]
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: routes
+  routes: routes,
+  scrollBehavior() {
+    const main = document.getElementById('main')
+    if (main) {
+      main.scrollTop = 0
+    }
+    return { top: 0 }
+  }
 })
 
 router.beforeEach(async (to, from) => {
@@ -42,6 +73,10 @@ router.beforeEach(async (to, from) => {
   const { toggle_sidebar } = storeToRefs(useGlobalStore())
   const { close } = useModalStore()
   const nav = useNavigationStore()
+  const filterVoyagesStore = useFilterVoyagesStore()
+  const loaderStore = useLoaderStore()
+
+  loaderStore.show()
 
   resetPagination()
 
@@ -57,6 +92,12 @@ router.beforeEach(async (to, from) => {
     resetSidebar()
   } else if (to.meta.sidebar) {
     toggle_sidebar.value = true
+  }
+
+  // Gérer les filtres des voyages
+  // Réinitialiser les filtres si on va vers la liste des voyages depuis une autre page que VOYAGE_CONSULT
+  if (to.name === RouteName.VOYAGES && from.name !== RouteName.VOYAGE_CONSULT) {
+    filterVoyagesStore.resetVoyageListFilter()
   }
 
   return true

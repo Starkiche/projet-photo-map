@@ -1,0 +1,15 @@
+.v-input--density-compact {
+  .v-input__control {
+    max-height: 2.25rem;
+  }
+}
+
+.v-text-field {
+  .v-input__control {
+    background-color: rgb(var(--v-theme-white));
+  }
+  .v-field__input,
+  .v-field-label {
+    font-size: 0.75rem;
+  }
+}

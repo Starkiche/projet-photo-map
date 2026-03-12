@@ -1,0 +1,10 @@
+.v-checkbox {
+  &.justify-left {
+    .v-checkbox-btn {
+      column-gap: 0.25rem;
+      .v-selection-control__input {
+        justify-content: left;
+      }
+    }
+  }
+}

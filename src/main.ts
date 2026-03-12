@@ -8,9 +8,8 @@ import BaseExpansionPanels from '@/components/ui-kit/containment/BaseExpansionPa
 import BaseInputCalendarRange from '@/components/ui-kit/containment/BaseInputCalendarRange.vue'
 import BaseProgressLinear from '@/components/ui-kit/containment/BaseProgressLinear.vue'
 import BaseToolTip from '@/components/ui-kit/containment/BaseToolTip.vue'
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
-import BaseDatePicker from './components/ui-kit/customs/base-input-date/components/BaseDatePicker.vue'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseTable from '@/components/ui-kit/data-display/BaseTable.vue'
 import BaseAlert from '@/components/ui-kit/feedback/BaseAlert.vue'
 import BaseBadge from '@/components/ui-kit/feedback/BaseBadge.vue'
@@ -28,15 +27,18 @@ import BaseInputSwitch from '@/components/ui-kit/form/BaseInputSwitch.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseAvatar from '@/components/ui-kit/images-icons/BaseAvatar.vue'
-import BaseListLoader from './components/ui-kit/feedback/BaseListLoader.vue'
 import { i18n } from '@/plugins/i18n'
 import { vuetify } from '@/plugins/vuetify'
+import { setVuetifyInstance, useThemeStore } from '@/stores/themeStore'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
+import BaseListLoader from './components/ui-kit/feedback/BaseListLoader.vue'
 import router from './router'
+import 'leaflet/dist/leaflet.css'
 
 const app = createApp(App)
+const pinia = createPinia()
 
 app
   .component('BaseMenuLink', BaseMenuLink)
@@ -51,7 +53,6 @@ app
   .component('BaseToolTip', BaseToolTip)
   .component('BaseTypography', BaseTypography)
   .component('BaseInputDate', BaseInputDate)
-  .component('BaseDatePicker', BaseDatePicker)
   .component('BaseTable', BaseTable)
   .component('BaseAlert', BaseAlert)
   .component('BaseBadge', BaseBadge)
@@ -71,6 +72,16 @@ app
   .component('BaseAvatar', BaseAvatar)
   .component('BaseListLoader', BaseListLoader)
 
-app.use(createPinia()).use(router).use(i18n).use(vuetify)
+app.use(pinia).use(router).use(i18n).use(vuetify)
+
+// Initialize theme store with vuetify instance BEFORE mounting
+setVuetifyInstance(vuetify)
+const themeStore = useThemeStore()
+themeStore.loadTheme()
+
+// Restore authentication state
+const { useAuthStore } = await import('@/stores/authStore')
+const authStore = useAuthStore()
+authStore.restoreUser()
 
 app.mount('#app')

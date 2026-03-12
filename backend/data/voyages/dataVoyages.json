@@ -1,0 +1,623 @@
+[
+  {
+    "id": 3,
+    "folder": "2025-11-marseille",
+    "type": "voyage",
+    "title": "Marseille",
+    "resume": "Un dernier week-end au chaud à Marseille",
+    "country": "France",
+    "locations": [
+      "Marseille"
+    ],
+    "startDate": "31-10-2025",
+    "endDate": "03-11-2025",
+    "participants": [
+      "Martin",
+      "Nicolas",
+      "Angeline"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-marseille/pwpdj4dg0vsrqexut9u7"
+  },
+  {
+    "id": 4,
+    "folder": "2025-12-turin",
+    "type": "voyage",
+    "title": "Turin",
+    "resume": "Week-end à Turin en famille",
+    "country": "Italie",
+    "locations": [
+      "Turin"
+    ],
+    "startDate": "05-12-2025",
+    "endDate": "07-12-2025",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Nathalie",
+      "Laurent"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-12-turin/jse0hvskpsnf2z9vt0ti"
+  },
+  {
+    "id": 5,
+    "folder": "2025-12-marrakech",
+    "type": "voyage",
+    "title": "Maroc",
+    "resume": "Une semaine au Maroc avec les copains",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech",
+      "Merzouga"
+    ],
+    "startDate": "10-12-2025",
+    "endDate": "16-12-2025",
+    "participants": [
+      "Martin",
+      "Sophie",
+      "Guillaume",
+      "Nicolas",
+      "Angeline",
+      "Laurine F",
+      "Mathieu",
+      "Léo"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-12-marrakech/tyxlbqxtefv5cjquipis",
+    "notes": [
+      "Jour 1: Arrivée à Marrkech; on s'installe au riad et on part visiter les souks. Le soir, repas au riad",
+      "Jour 2: Grand soleil à Marrakech, visite du palais El Badi, repas à Shams et l'après-midi on se balade de terrasse en terrasse, jusqu'au coucher de soleil au",
+      "Jour 4: On part en mini-bus visiter Hait Ben Haddou, un vieux village fortifié, puis le soir on dort à l'auberge près de Boumalne Dadès",
+      "Jour 5: Il a neigé pendant la nuit, une première depuis des années ici, on fait un arrêt au doigts de singe et on continue la route direction Merzouga, où des 4x4 nous récupèrent pour nous amener dans un camp dans le désert",
+      "Jour 6: Réveil au matin pour profiter du lever de soleil. Les courageux s'en vont grimper la grande dune avant l'aube. Départ du camp et 8h de route pour rentrer à Marrakech"
+    ]
+  },
+  {
+    "id": 6,
+    "folder": "202512-lyon",
+    "type": "evenement",
+    "title": "Lyon",
+    "resume": "Quelques photos de Lyon que j'ai pu prendre en 2025",
+    "country": "France",
+    "locations": [
+      "Lyon"
+    ],
+    "startDate": "31-12-2025",
+    "endDate": "31-12-2025",
+    "participants": [
+      "Martin"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/202512-lyon/o4oljxuz6hjzqqos5dib"
+  },
+  {
+    "id": 7,
+    "folder": "2025-11-besancon",
+    "type": "voyage",
+    "title": "Besançon",
+    "resume": "Week-end de lovers",
+    "country": "France",
+    "locations": [
+      "Besançon"
+    ],
+    "startDate": "15-11-2025",
+    "endDate": "16-11-2025",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-besancon/pek1qnlkbvy15dlmzg2l"
+  },
+  {
+    "id": 8,
+    "folder": "2025-09-turin",
+    "type": "voyage",
+    "title": "Turin",
+    "resume": "Week-end à Turin",
+    "country": "Italie",
+    "locations": [
+      "Turin"
+    ],
+    "startDate": "20-09-2025",
+    "endDate": "21-09-2025",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-09-turin/glxhte5oymvy15e01zlj"
+  },
+  {
+    "id": 9,
+    "folder": "2025-08-sanilhac",
+    "type": "voyage",
+    "title": "Ardèche",
+    "resume": "Week-end en Ardèche",
+    "country": "France",
+    "locations": [
+      "Sanilhac",
+      "Labeaume",
+      "Balazuc"
+    ],
+    "startDate": "30-08-2025",
+    "endDate": "31-08-2025",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Laurent"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-08-sanilhac/vf3exlff0kmm599tzhvi"
+  },
+  {
+    "id": 10,
+    "folder": "2025-08-levant",
+    "type": "voyage",
+    "title": "Levant",
+    "resume": "Une semaine de TT sur l'île du levant",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "09-08-2025",
+    "endDate": "16-08-2025",
+    "participants": [
+      "Martin",
+      "Antonin",
+      "Clémentine",
+      "Rémi"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-08-levant/oxpb17uzjlad7v2a95uf"
+  },
+  {
+    "id": 11,
+    "folder": "2025-08-arles",
+    "type": "voyage",
+    "title": "Arles",
+    "resume": "Week-end à Arles",
+    "country": "France",
+    "locations": [
+      "Arles"
+    ],
+    "startDate": "22-08-2025",
+    "endDate": "24-08-2025",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-08-arles/quxwqfsr7gj3hq4iphzk"
+  },
+  {
+    "id": 12,
+    "folder": "2025-06-turballe",
+    "type": "voyage",
+    "title": "La Turballe",
+    "resume": "Week-end à La Turballe",
+    "country": "France",
+    "locations": [
+      "La Turballe",
+      "Guérande"
+    ],
+    "startDate": "07-06-2025",
+    "endDate": "09-06-2025",
+    "participants": [
+      "Martin",
+      "Rémi",
+      "Francis",
+      "Luna"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-06-turballe/ut6vqrbl4qtw3fkrl2ro"
+  },
+  {
+    "id": 13,
+    "folder": "2025-05-saint-malo",
+    "type": "voyage",
+    "title": "Saint-Malo",
+    "resume": "Samaine à Saint-Malo",
+    "country": "France",
+    "locations": [
+      "Saint-Malo",
+      "Dinard"
+    ],
+    "startDate": "28-04-2025",
+    "endDate": "03-05-2025",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Sophie",
+      "Marie",
+      "Léo",
+      "Rémi"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-saint-malo/s0ekrslcutfgm6xkgcdq",
+    "notes": [
+      "Jour 1: Arrivée à Saint-Malo, visite de la vieille-ville",
+      "Jour 2: Visite d'Alet et de son fort, balade le soir le long des remparts",
+      "Jour 3: Visite de Dinard. Des services de bateaux et de bus réguliers relient facilement Dinard à Saint-Malo",
+      "Jour 4: Visite de la Pointe du Groin et de Cancale (accessibles en bus)"
+    ]
+  },
+  {
+    "id": 14,
+    "folder": "2025-05-levant",
+    "type": "voyage",
+    "title": "Île du Levant",
+    "resume": "Week-end sur l'île du Levant, en détente",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "08-05-2025",
+    "endDate": "12-05-2025",
+    "participants": [
+      "Martin",
+      "Luna",
+      "Clémentine",
+      "Antonin",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-levant/rv8lftbzkedqneido6ix"
+  },
+  {
+    "id": 15,
+    "folder": "2025-06-madere",
+    "type": "voyage",
+    "title": "Madère",
+    "resume": "Une semaine avec le daron à Madère",
+    "country": "Portugal",
+    "locations": [
+      "Funchal"
+    ],
+    "startDate": "14-06-2025",
+    "endDate": "21-06-2025",
+    "participants": [
+      "Martin",
+      "Laurent"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-06-madere/gmhrgb9bbf2fui3piezl",
+    "notes": [
+      "Jour 1: Arrivée à Funchal, la ville principale de Madère. On pose nos valises à l'appart, et on sort se balader dans la vieille ville.",
+      "Jour 2: Objectif du jour : aller visiter le jardin botanique de Funchal. Perché dans les hauteurs, il profite du climat exotique de l'île. On se balade dans Funchal, ville pleine de montées et de collines.\nLe jardin nous offre une vue sublime sur la ville et est effectivement superbe. \nLe soir, on se rend dans un bar que j'avais repéré, et on profite du coucher de soleil ainsi que de la vue sur la côte.",
+      "Jour 3: Départ pour Curral Das Freiras"
+    ]
+  },
+  {
+    "id": 16,
+    "folder": "2025-05-chapois",
+    "type": "voyage",
+    "title": "Chapois",
+    "resume": "Week-end de pont à Chapois et visite du village de Baume-les-Messieurs",
+    "country": "France",
+    "locations": [
+      "Chapois",
+      "Baume-les-Messieurs"
+    ],
+    "startDate": "29-05-2025",
+    "endDate": "31-05-2025",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Léo",
+      "Augustin",
+      "Valentine",
+      "Antonin",
+      "Clémentine",
+      "Lucile",
+      "Angéline",
+      "Nicolas"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-05-chapois/zmttgr8vygiqgaevhhs8"
+  },
+  {
+    "id": 17,
+    "folder": "2025-03-marrakech",
+    "type": "voyage",
+    "title": "Marrakech",
+    "resume": "Une semaine à Marrakech",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech"
+    ],
+    "startDate": "12-03-2025",
+    "endDate": "18-03-2025",
+    "participants": [
+      "Martin",
+      "Angéline",
+      "Louise D"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-03-marrakech/t32hdpfvysrrq0auo9nz"
+  },
+  {
+    "id": 18,
+    "folder": "2024-12-marrakech",
+    "type": "voyage",
+    "title": "Maroc",
+    "resume": "Une semaine au Maroc: Marrakech & Essaouira",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech",
+      "Essaouira"
+    ],
+    "startDate": "04-12-2024",
+    "endDate": "11-12-2024",
+    "participants": [
+      "Martin",
+      "Luna",
+      "Antonin",
+      "Léo",
+      "Neige"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-12-marrakech/q7qrjnsnepfnwuz9pb6r"
+  },
+  {
+    "id": 19,
+    "folder": "2025-10-venise",
+    "type": "voyage",
+    "title": "Venise",
+    "resume": "Quelque jours à Venise et Vérone",
+    "country": "Italie",
+    "locations": [
+      "Venise",
+      "Vérone"
+    ],
+    "startDate": "27-10-2024",
+    "endDate": "31-10-2024",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-10-venise/s9kbreuyjrvqzbkhdvch",
+    "notes": [
+      "Jour 1: Balade dans Venise, le soir bateau pour Murano",
+      "Jour 2: Train pour Vérone, visite de la ville",
+      "Jour 3: Retour à Venise, balade en bateau sur l'artère fluviale principale",
+      "Jour 4: Visite du musée Collection Peggy Guggenheim et balades dans Venise"
+    ]
+  },
+  {
+    "id": 20,
+    "folder": "2024-07-marrakech",
+    "type": "voyage",
+    "title": "Maroc",
+    "resume": "Une semaine au Maroc",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech",
+      "Essaouira"
+    ],
+    "startDate": "05-07-2024",
+    "endDate": "13-07-2024",
+    "participants": [
+      "Martin",
+      "Laurent",
+      "Nathalie"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-07-marrakech/zyn10sym5maebjty0l5j"
+  },
+  {
+    "id": 21,
+    "folder": "2024-05-levant",
+    "type": "voyage",
+    "title": "Île du Levant",
+    "resume": "Week-end de pont sur la belle île",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "08-05-2024",
+    "endDate": "12-05-2024",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Lucas",
+      "Rémi",
+      "Marie",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-05-levant/nxjujpvsw1j8q89yjfjf"
+  },
+  {
+    "id": 22,
+    "folder": "2024-02-luchon",
+    "type": "voyage",
+    "title": "Luchon",
+    "resume": "Une semaine à Luchon",
+    "country": "France",
+    "locations": [
+      "Bagnères-de-Luchon",
+      "Saint-Bertrand-de-Comminges"
+    ],
+    "startDate": "22-02-2024",
+    "endDate": "28-02-2024",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Emma"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-02-luchon/iafru3yevlrouvsw9xuw"
+  },
+  {
+    "id": 23,
+    "folder": "2025-01-barcelone",
+    "type": "voyage",
+    "title": "Bercelone",
+    "resume": "Week-end à Barcelone",
+    "country": "Espagne",
+    "locations": [
+      "Barcelone"
+    ],
+    "startDate": "13-01-2024",
+    "endDate": "14-01-2024",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-01-barcelone/gbgvpabxmwy8gvxuifvi"
+  },
+  {
+    "id": 24,
+    "folder": "2024-04-sicile",
+    "type": "voyage",
+    "title": "Sicile",
+    "resume": "Une semaine en vadrouille en Sicile",
+    "country": "Italie",
+    "locations": [
+      "Palerme",
+      "Taormine",
+      "Syracuse"
+    ],
+    "startDate": "23-04-2024",
+    "endDate": "30-04-2024",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2024-04-sicile/m2awbrfhegpjh8ixu5sq"
+  },
+  {
+    "id": 25,
+    "folder": "2023-12-marrakech",
+    "type": "voyage",
+    "title": "Marrakech",
+    "resume": "Un week-end à Marrakech",
+    "country": "Maroc",
+    "locations": [
+      "Marrakech"
+    ],
+    "startDate": "08-12-2023",
+    "endDate": "10-12-2023",
+    "participants": [
+      "Martin",
+      "Laurent",
+      "Nathalie",
+      "Louis"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-12-marrakech/z7k4zjvxsngsrzi8rj2j"
+  },
+  {
+    "id": 26,
+    "folder": "2025-11-ciotat",
+    "type": "voyage",
+    "title": "La Ciotat",
+    "resume": "",
+    "country": "France",
+    "locations": [
+      "La Ciotat",
+      "Le Castellet"
+    ],
+    "startDate": "01-11-2023",
+    "endDate": "04-11-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Valentine",
+      "Léo"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2025-11-ciotat/ssfh7kcehnlahdmuavsx"
+  },
+  {
+    "id": 27,
+    "folder": "2023-12-levant",
+    "type": "evenement",
+    "title": "Nouvel an au Levant",
+    "resume": "Le nouvel an, au Levant",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "30-12-2023",
+    "endDate": "03-01-2024",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Clémentine",
+      "Antonin",
+      "Léo"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-12-levant/p69fqjsaveguu1iosnvl"
+  },
+  {
+    "id": 28,
+    "folder": "2023-09-orleans",
+    "type": "voyage",
+    "title": "Châteaux de la Loire",
+    "resume": "Un week-end à visiter les châteaux de la Loire:\nVisite d'Orléans\nVisite de Chambord\nVisite de Chenonceau\nVisite de Blois\nVisite de Amboise",
+    "country": "France",
+    "locations": [
+      "Orléans"
+    ],
+    "startDate": "29-09-2023",
+    "endDate": "01-10-2023",
+    "participants": [
+      "Martin",
+      "Louise"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-09-orleans/tyry1r4by8qm9ryb2q0b"
+  },
+  {
+    "id": 29,
+    "folder": "2023-05-levant",
+    "type": "voyage",
+    "title": "Levant",
+    "resume": "Quelques jours au Levant",
+    "country": "France",
+    "locations": [
+      "Île du Levant"
+    ],
+    "startDate": "04-05-2023",
+    "endDate": "08-05-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Guillaume",
+      "Marie",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-05-levant/ureyqpedcpcv5eshhxri"
+  },
+  {
+    "id": 30,
+    "folder": "2023-05-chapois",
+    "type": "voyage",
+    "title": "Chapois",
+    "resume": "",
+    "country": "France",
+    "locations": [
+      "Chapois"
+    ],
+    "startDate": "19-05-2023",
+    "endDate": "21-05-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Charlie",
+      "Léo",
+      "Valentine",
+      "Augustin",
+      "Clémentine",
+      "Antonin",
+      "Hippolyte",
+      "Guillaume D",
+      "Julien",
+      "Lucas"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-05-chapois/gyfzpnx9n9jc24kgcujl"
+  },
+  {
+    "id": 31,
+    "folder": "2023-02-turin",
+    "type": "voyage",
+    "title": "Turin",
+    "resume": "",
+    "country": "Italie",
+    "locations": [
+      "Turin"
+    ],
+    "startDate": "03-02-2023",
+    "endDate": "05-02-2023",
+    "participants": [
+      "Martin",
+      "Louise",
+      "Lucas",
+      "Guillaume",
+      "Francis",
+      "Valentine"
+    ],
+    "picture": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/voyages/2023-02-turin/wkbdizxgd2mhugoydpr7"
+  }
+]

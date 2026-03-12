@@ -13,6 +13,9 @@ dist
 dist-ssr
 coverage
 *.local
+.env
+.env.local
+backend/.env
 
 # Editor directories and files
 .vscode/*
@@ -27,7 +30,6 @@ coverage
 *.tsbuildinfo
 
 .eslintcache
-
 # Cypress
 /cypress/videos/
 /cypress/screenshots/
@@ -37,3 +39,6 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Claude Code
+.claude/

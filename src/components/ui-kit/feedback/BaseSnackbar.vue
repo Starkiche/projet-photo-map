@@ -2,7 +2,7 @@
   <v-snackbar v-model="showToast" :color="color" :timeout="snackBarTimeout" elevation="24" right>
     {{ message }}
     <template v-slot:actions>
-      <BaseBtnPrimary color="white" @click="hideToast()" text="Fermer" />
+      <BaseBtnPrimary v-if="!toast.hideCloseButton" color="white" @click="hideToast()" text="Fermer" />
     </template>
   </v-snackbar>
 </template>
@@ -24,7 +24,17 @@ const color = computed(() => toast.value.color || detfaultToast.color)
 
 const INFINITE_DURATION = '-1'
 const THREE_MINUTES = '180000'
-const snackBarTimeout = computed(() => (toast.value.color === 'orange' ? INFINITE_DURATION : THREE_MINUTES))
+const FIVE_SECONDS = '5000'
+
+const snackBarTimeout = computed(() => {
+  if (toast.value.color === 'orange') {
+    return INFINITE_DURATION
+  }
+  if (toast.value.color === 'red') {
+    return THREE_MINUTES
+  }
+  return FIVE_SECONDS
+})
 
 watch(
   () => [toast.value.showToast, toast.value.message],

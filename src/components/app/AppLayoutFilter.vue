@@ -15,7 +15,7 @@
             <BaseBtnTertiary
               id="btn_filter_refresh"
               :prepend-icon="mdiRefresh"
-              :text="$t('FinancingRequestListView.filter.action.resetFilter')"
+              text="Réinitialiser"
               @click="resetFilters"
             />
           </v-col>
@@ -24,16 +24,11 @@
             <BaseBtnSecondary
               id="btn_filter_close"
               :prepend-icon="mdiClose"
-              :text="$t('FinancingRequestListView.filter.action.closeFilter')"
+              text="Fermer"
               @click="globalStore.resetSidebar"
             />
 
-            <BaseBtnPrimary
-              id="btn_filter_apply"
-              :prepend-icon="mdiCheck"
-              :text="$t('FinancingRequestListView.filter.action.applyFilter')"
-              type="submit"
-            />
+            <BaseBtnPrimary id="btn_filter_apply" :prepend-icon="mdiCheck" text="Appliquer" type="submit" />
           </v-col>
         </v-row>
       </template>

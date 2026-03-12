@@ -1,0 +1,6 @@
+/* Cache les jours sélectionnés dans le header des dates picker */
+.date-picker-range {
+  .v-picker__header {
+    display: none;
+  }
+}
