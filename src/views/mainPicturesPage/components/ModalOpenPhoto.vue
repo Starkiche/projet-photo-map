@@ -69,15 +69,16 @@ interface IProps {
   title?: string
   singlePicture?: boolean
   hidePhotoInfo?: boolean
+  startIndex?: number
 }
-const props = withDefaults(defineProps<IProps>(), {})
+const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
 const zoom = ref<number>(1)
 const offsetX = ref<number>(0)
 const offsetY = ref<number>(0)
 const isDragging = ref<boolean>(false)
 const dragStart = ref<{ x: number; y: number }>({ x: 0, y: 0 })
 
-const currentIndex = ref<number>(0)
+const currentIndex = ref<number>(props.startIndex)
 const currentPhoto = ref<IPhoto>()
 
 const hasPrevious = computed(() => !props.singlePicture && currentIndex.value > 0)
@@ -182,12 +183,9 @@ watch(
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  currentIndex.value = props.photos.findIndex((photo) => photo.title === props.title)
-  if (currentIndex.value) {
-    currentPhoto.value = props.photos[currentIndex.value]
-  } else {
-    currentPhoto.value = props.photos[0]
-  }
+  const byTitle = props.title ? props.photos.findIndex((photo) => photo.title === props.title) : -1
+  currentIndex.value = byTitle >= 0 ? byTitle : props.startIndex ?? 0
+  currentPhoto.value = props.photos[currentIndex.value] ?? props.photos[0]
 })
 
 onBeforeUnmount(() => {

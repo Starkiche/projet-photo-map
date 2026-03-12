@@ -22,6 +22,7 @@
       <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
     </div>
     <DestinationsExplorer v-if="!error && lieux.length" :lieux="lieux" @updated="reloadLieux" />
+    <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
   </v-container>
 </template>
 
@@ -30,7 +31,7 @@ import type { ILieu } from '@/interfaces/ILieu'
 import { getAllLieux } from '@/services/lieuxService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
+import { mdiChevronUp, mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { onMounted, ref } from 'vue'
@@ -148,6 +149,13 @@ const initializeMap = () => {
   }, 100)
 }
 
+const scrollToTop = () => {
+  const main = document.getElementById('main')
+  if (main) {
+    main.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
 const reloadLieux = async () => {
   lieux.value = await getAllLieux()
 }
@@ -183,5 +191,12 @@ onMounted(async () => {
   top: 8px;
   right: 8px;
   z-index: 1000;
+}
+
+.scroll-to-top {
+  position: fixed !important;
+  bottom: 30px !important;
+  right: 30px !important;
+  z-index: 1000 !important;
 }
 </style>

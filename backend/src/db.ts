@@ -66,6 +66,17 @@ db.exec(`
     UNIQUE(voyage_folder, photo_id)
   );
 
+  CREATE TABLE IF NOT EXISTS pays (
+    id INTEGER PRIMARY KEY,
+    nom TEXT NOT NULL UNIQUE,
+    latitude REAL NOT NULL DEFAULT 0,
+    longitude REAL NOT NULL DEFAULT 0,
+    stats TEXT NOT NULL DEFAULT '{}',
+    histoire TEXT,
+    culture TEXT,
+    interetsAVisiter TEXT
+  );
+
   CREATE TABLE IF NOT EXISTS lieux (
     id INTEGER PRIMARY KEY,
     nom TEXT NOT NULL,

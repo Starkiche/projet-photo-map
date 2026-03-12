@@ -16,7 +16,7 @@
       {{ item?.title }}<span v-if="items?.length && index < items.length - 1">, </span>
     </template>
     <template v-slot:item="{ props, item }">
-      <v-list-item :prepend-avatar="item?.raw?.asset" class="d-flex text-body-2" v-bind="props"> </v-list-item>
+      <v-list-item v-bind="{ ...props, prependAvatar: item?.raw?.asset }" class="d-flex text-body-2" />
     </template>
   </v-select>
 </template>

@@ -1,14 +1,11 @@
 <template>
   <div class="d-flex flex-column justify-center">
-    <BaseDivider class="my-6" />
-    <BaseTypography :variant="ITypographyVariant.h3" :text="`Les bonnes adresses à ${lieu.titreAffiche || lieu.nom}`" class="mb-4 text-center" />
     <div v-if="!loading" :id="mapId" class="adresses-ville-map" />
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ILieu } from '@/interfaces/ILieu'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { loadAddresses } from '@/services/adressesService'
 import useModalStore from '@/stores/modalStore'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'

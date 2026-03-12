@@ -9,6 +9,7 @@ import db from './db'
 import { addressesRoutes } from './routes/addresses'
 import { voyagesRoutes } from './routes/voyages'
 import { lieuxRoutes } from './routes/lieux'
+import { paysRoutes } from './routes/pays'
 import { cloudinaryRouter } from './routes/cloudinary'
 import { verifyToken } from './middleware/auth'
 
@@ -86,6 +87,13 @@ app.get('/api/photos/:folder', (req, res) => {
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
 app.delete('/api/voyages/:folder/photos/:photoId', verifyToken, voyagesRoutes.deletePhotoFromVoyage)
+
+// ─── Pays (lecture publique, écriture protégée) ──────────────────────────────
+app.get('/api/pays', paysRoutes.getAll)
+app.get('/api/pays/:nom', paysRoutes.getByNom)
+app.post('/api/pays', verifyToken, paysRoutes.create)
+app.put('/api/pays/:id', verifyToken, paysRoutes.update)
+app.delete('/api/pays/:id', verifyToken, paysRoutes.delete)
 
 // ─── Lieux (lecture publique, écriture protégée) ─────────────────────────────
 app.get('/api/lieux', lieuxRoutes.getAll)

@@ -9,7 +9,18 @@
         <v-img :src="lieu.photo" max-height="600" class="rounded mb-4" cover />
       </v-col>
     </v-row>
-    <v-row class="mt-2">
+
+    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+      <v-avatar class="border border-primary border-opacity-100" :icon="mdiHelp" size="36" />
+    </v-divider>
+    <BaseTypography
+      :variant="ITypographyVariant.h2"
+      text="Infos sur la ville"
+      text-color="primary"
+      class="font-weight-semiBold my-2 text-center"
+    />
+
+    <v-row class="mt-5">
       <!-- Statistiques -->
       <v-col cols="12" md="4">
         <BaseTypography
@@ -101,10 +112,21 @@
           <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.interetsAVisiter" />
         </div>
       </v-col>
+    </v-row>
 
-      <!-- Photos supplémentaires -->
+    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+      <v-avatar class="border border-primary border-opacity-100" :icon="mdiImageMultiple" size="36" />
+    </v-divider>
+    <BaseTypography
+      :variant="ITypographyVariant.h2"
+      text="Quelques photos"
+      text-color="primary"
+      class="font-weight-semiBold my-2 text-center"
+    />
+
+    <!-- Photos supplémentaires -->
+    <v-row class="my-5">
       <v-col v-if="lieu.additionalPics?.length" cols="12">
-        <BaseDivider class="my-4" />
         <div class="d-flex flex-wrap ga-3">
           <v-img
             v-for="(src, i) in lieu.additionalPics"
@@ -119,14 +141,25 @@
           />
         </div>
       </v-col>
-
-      <!-- Adresses de la ville -->
-      <v-row class="d-flex justify-center">
-        <v-col cols="12" md="6">
-          <AdressesVilleMap :lieu="lieu" />
-        </v-col>
-      </v-row>
     </v-row>
+
+    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+      <v-avatar class="border border-primary border-opacity-100" :icon="mdiSilverwareForkKnife" size="36" />
+    </v-divider>
+    <BaseTypography
+      :variant="ITypographyVariant.h2"
+      :text="`Les bonnes adresses à ${lieu.titreAffiche || lieu.nom}`"
+      text-color="primary"
+      class="font-weight-semiBold my-2 text-center"
+    />
+
+    <!-- Adresses de la ville -->
+    <v-row class="d-flex justify-center mt-5">
+      <v-col cols="12" md="6">
+        <AdressesVilleMap :lieu="lieu" />
+      </v-col>
+    </v-row>
+
   </div>
 </template>
 
@@ -141,6 +174,7 @@ import ModalOpenPhoto from '../../mainPicturesPage/components/ModalOpenPhoto.vue
 import LieuMap from '../../voyagePage/components/LieuMap.vue'
 import ModalModifyInfoLieu from '../../voyagePage/components/ModalModifyInfoLieu.vue'
 import AdressesVilleMap from './AdressesVilleMap.vue'
+import { mdiHelp, mdiImageMultiple, mdiSilverwareForkKnife } from '@mdi/js'
 
 interface IProps {
   lieu: ILieu
@@ -164,7 +198,7 @@ const openPhoto = (startIndex: number) => {
   const pics = props.lieu.additionalPics ?? []
   const photos: IPhoto[] = pics.map((url, i) => ({
     id: i,
-    title: '',
+    title: String(i),
     thumb: url,
     full: url,
     type: 'image',
@@ -178,6 +212,6 @@ const openPhoto = (startIndex: number) => {
     largeurPX: 0,
     longueurPX: 0
   }))
-  open({ component: ModalOpenPhoto, componentProps: { photos, title: photos[startIndex]?.title, hidePhotoInfo: true } })
+  open({ component: ModalOpenPhoto, componentProps: { photos, title: String(startIndex), hidePhotoInfo: true } })
 }
 </script>
