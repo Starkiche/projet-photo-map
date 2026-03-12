@@ -1,0 +1,183 @@
+<template>
+  <div>
+    <div v-if="isAuthenticated" class="d-flex justify-end mb-2">
+      <BaseBtnPrimary text="Modifier" @click="openModify" />
+    </div>
+    <v-row class="mt-2 d-flex align-center justify-center">
+      <!-- Photo -->
+      <v-col v-if="lieu.photo" cols="8">
+        <v-img :src="lieu.photo" max-height="600" class="rounded mb-4" cover />
+      </v-col>
+    </v-row>
+    <v-row class="mt-2">
+      <!-- Statistiques -->
+      <v-col cols="12" md="4">
+        <BaseTypography
+          :variant="ITypographyVariant.body1"
+          text="STATISTIQUES"
+          class="font-weight-bold text-black800 mb-2 text-center"
+        />
+        <BaseTable>
+          <template #body>
+            <tr v-if="lieu.pays">
+              <td class="font-weight-medium"><BaseTypography :variant="ITypographyVariant.body2" text="Pays" /></td>
+              <td><BaseTypography :variant="ITypographyVariant.body2" :text="lieu.pays" /></td>
+            </tr>
+            <tr v-if="lieu.stats.population">
+              <td class="font-weight-medium">
+                <BaseTypography :variant="ITypographyVariant.body2" text="Population" />
+              </td>
+              <td><BaseTypography :variant="ITypographyVariant.body2" :text="lieu.stats.population" /></td>
+            </tr>
+            <tr v-if="lieu.stats.superficie">
+              <td class="font-weight-medium">
+                <BaseTypography :variant="ITypographyVariant.body2" text="Superficie" />
+              </td>
+              <td><BaseTypography :variant="ITypographyVariant.body2" :text="lieu.stats.superficie" /></td>
+            </tr>
+            <tr v-if="lieu.stats.climat">
+              <td class="font-weight-medium"><BaseTypography :variant="ITypographyVariant.body2" text="Climat" /></td>
+              <td><BaseTypography :variant="ITypographyVariant.body2" :text="lieu.stats.climat" /></td>
+            </tr>
+            <tr v-if="lieu.stats.langue">
+              <td class="font-weight-medium"><BaseTypography :variant="ITypographyVariant.body2" text="Langue" /></td>
+              <td><BaseTypography :variant="ITypographyVariant.body2" :text="lieu.stats.langue" /></td>
+            </tr>
+            <tr v-if="lieu.stats.temperatureEteMax !== undefined || lieu.stats.temperatureEteMin !== undefined">
+              <td class="font-weight-medium">
+                <BaseTypography :variant="ITypographyVariant.body2" text="Température été" />
+              </td>
+              <td>
+                <BaseTypography
+                  :variant="ITypographyVariant.body2"
+                  :text="`${lieu.stats.temperatureEteMin}°C / ${lieu.stats.temperatureEteMax}°C`"
+                />
+              </td>
+            </tr>
+            <tr v-if="lieu.stats.temperatureHiverMax !== undefined || lieu.stats.temperatureHiverMin !== undefined">
+              <td class="font-weight-medium">
+                <BaseTypography :variant="ITypographyVariant.body2" text="Température hiver" />
+              </td>
+              <td>
+                <BaseTypography
+                  :variant="ITypographyVariant.body2"
+                  :text="`${lieu.stats.temperatureHiverMin}°C / ${lieu.stats.temperatureHiverMax}°C`"
+                />
+              </td>
+            </tr>
+          </template>
+        </BaseTable>
+      </v-col>
+
+      <!-- Carte -->
+      <v-col cols="12" md="4" style="height: 300px">
+        <LieuMap :latitude="lieu.latitude" :longitude="lieu.longitude" :nom="lieu.nomNormalise" />
+      </v-col>
+
+      <!-- Textes -->
+      <v-col cols="12" md="4" style="max-height: 300px; overflow-y: auto">
+        <div v-if="lieu.histoire" class="mb-4" style="white-space: pre-wrap">
+          <BaseTypography
+            :variant="ITypographyVariant.body1"
+            text="HISTOIRE"
+            class="font-weight-bold text-black800 mb-1"
+          />
+          <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.histoire" />
+        </div>
+        <div v-if="lieu.culture" class="mb-4" style="white-space: pre-wrap">
+          <BaseTypography
+            :variant="ITypographyVariant.body1"
+            text="CULTURE"
+            class="font-weight-bold text-black800 mb-1"
+          />
+          <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.culture" />
+        </div>
+        <div v-if="lieu.interetsAVisiter" style="white-space: pre-wrap">
+          <BaseTypography
+            :variant="ITypographyVariant.body1"
+            text="INTÉRÊTS À VISITER"
+            class="font-weight-bold text-black800 mb-1"
+          />
+          <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.interetsAVisiter" />
+        </div>
+      </v-col>
+
+      <!-- Photos supplémentaires -->
+      <v-col v-if="lieu.additionalPics?.length" cols="12">
+        <BaseDivider class="my-4" />
+        <div class="d-flex flex-wrap ga-3">
+          <v-img
+            v-for="(src, i) in lieu.additionalPics"
+            :key="i"
+            :src="src"
+            max-width="300"
+            max-height="300"
+            class="rounded"
+            style="cursor: pointer"
+            cover
+            @click="openPhoto(i)"
+          />
+        </div>
+      </v-col>
+
+      <!-- Adresses de la ville -->
+      <v-row class="d-flex justify-center">
+        <v-col cols="12" md="6">
+          <AdressesVilleMap :lieu="lieu" />
+        </v-col>
+      </v-row>
+    </v-row>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { ILieu } from '@/interfaces/ILieu'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
+import { computed } from 'vue'
+import ModalOpenPhoto from '../../mainPicturesPage/components/ModalOpenPhoto.vue'
+import LieuMap from '../../voyagePage/components/LieuMap.vue'
+import ModalModifyInfoLieu from '../../voyagePage/components/ModalModifyInfoLieu.vue'
+import AdressesVilleMap from './AdressesVilleMap.vue'
+
+interface IProps {
+  lieu: ILieu
+}
+
+const props = defineProps<IProps>()
+const emit = defineEmits<{ updated: [] }>()
+
+const { open } = useModalStore()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+
+const openModify = () => {
+  open({
+    component: ModalModifyInfoLieu,
+    componentProps: { lieu: props.lieu, onUpdated: () => emit('updated') }
+  })
+}
+
+const openPhoto = (startIndex: number) => {
+  const pics = props.lieu.additionalPics ?? []
+  const photos: IPhoto[] = pics.map((url, i) => ({
+    id: i,
+    title: '',
+    thumb: url,
+    full: url,
+    type: 'image',
+    latitude: 0,
+    longitude: 0,
+    size: 0,
+    date: '',
+    isDisplayedOnHomePage: false,
+    isMain: false,
+    cameraModel: '',
+    largeurPX: 0,
+    longueurPX: 0
+  }))
+  open({ component: ModalOpenPhoto, componentProps: { photos, title: photos[startIndex]?.title, hidePhotoInfo: true } })
+}
+</script>

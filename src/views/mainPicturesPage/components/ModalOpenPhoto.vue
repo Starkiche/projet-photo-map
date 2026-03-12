@@ -26,7 +26,7 @@
                 />
               </div>
             </div>
-            <div v-if="!mobile && !props.singlePicture" class="d-flex flex-column">
+            <div v-if="!mobile && !props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
               <PhotoInfo :photo="currentPhoto" class="photo-info" />
             </div>
           </div>
@@ -68,6 +68,7 @@ interface IProps {
   photos: IPhoto[]
   title?: string
   singlePicture?: boolean
+  hidePhotoInfo?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), {})
 const zoom = ref<number>(1)

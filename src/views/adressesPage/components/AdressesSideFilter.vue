@@ -118,20 +118,11 @@
             hide-details="auto"
             no-data-text="Aucune donnée disponible"
           />
-          <BaseInputAutocomplete
-            v-model="tempAdressesFilter.locationName"
-            :items="optionsLocation"
-            label="Sélectionner une localisation"
-            :density="DENSITY.COMFORTABLE"
-            hide-details="auto"
-            no-data-text="Aucune donnée disponible"
-          />
         </div>
         <div
           v-if="
             tempAdressesFilter.country?.length ||
-            tempAdressesFilter.city?.length ||
-            tempAdressesFilter.locationName?.length
+            tempAdressesFilter.city?.length
           "
           class="d-flex justify-center w-100 mt-2"
         >
@@ -253,21 +244,6 @@ const buildTitleOptions = () => {
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
 
-const buildLocationOptions = () => {
-  const locations = new Set<string>()
-  props.allAdresses.forEach((adresse: IAdresse) => {
-    if (Array.isArray(adresse.locationName)) {
-      adresse.locationName.forEach((location) => locations.add(location))
-    }
-  })
-  return Array.from(locations)
-    .map((location) => ({
-      label: location,
-      value: location.toUpperCase()
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-}
-
 const buildCountryOptions = () => {
   const countries = new Set<string>()
   props.allAdresses.forEach((adresse: IAdresse) => {
@@ -288,15 +264,13 @@ const buildCityOptions = () => {
   const seen = new Set<string>()
 
   props.allAdresses.forEach((adresse: IAdresse) => {
-    if (adresse.city && adresse.country) {
-      const cityKey = `${adresse.city}-${adresse.country}`
+    const cityName = (adresse.city || adresse.locationName)?.trim()
+    const country = adresse.country
+    if (cityName && country) {
+      const cityKey = `${cityName}-${country}`
       if (!seen.has(cityKey)) {
         seen.add(cityKey)
-        cities.push({
-          label: adresse.city,
-          value: adresse.city,
-          country: adresse.country
-        })
+        cities.push({ label: cityName, value: cityName, country })
       }
     }
   })
@@ -315,7 +289,6 @@ const buildPointsFortsOptions = () => {
 
 const optionsType = computed(() => buildTypeOptions())
 const optionsTitle = computed(() => buildTitleOptions())
-const optionsLocation = computed(() => buildLocationOptions())
 const optionsCountry = computed(() => buildCountryOptions())
 const optionsPointsForts = computed(() => buildPointsFortsOptions())
 

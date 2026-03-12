@@ -210,8 +210,10 @@ const updateFilters = () => {
     if (filterCountry && adress.country) {
       match = match && adress.country.toUpperCase() === filterCountry
     }
-    if (filterCity && adress.city) {
-      match = match && adress.city.toUpperCase() === filterCity
+    if (filterCity) {
+      const cityMatch = adress.city && adress.city.trim().toUpperCase() === filterCity
+      const locationMatch = adress.locationName && adress.locationName.trim().toUpperCase() === filterCity
+      match = match && !!(cityMatch || locationMatch)
     }
     return match
   })

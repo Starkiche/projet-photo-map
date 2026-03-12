@@ -372,6 +372,7 @@ const submit = async () => {
   if (!validate()) {
     return
   }
+  form.value.nom = form.value.nom.trim()
 
   if (mainPic.value) {
     const result = await CloudinaryService.uploadImage(mainPic.value, { folder: 'lieux' })

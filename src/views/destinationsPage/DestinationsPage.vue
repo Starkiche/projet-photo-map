@@ -21,7 +21,7 @@
     <div v-if="!error" class="d-flex justify-center mt-4">
       <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
     </div>
-    <DestinationsExplorer v-if="!error && lieux.length" :lieux="lieux" />
+    <DestinationsExplorer v-if="!error && lieux.length" :lieux="lieux" @updated="reloadLieux" />
   </v-container>
 </template>
 
@@ -146,6 +146,10 @@ const initializeMap = () => {
       addMarkersToMap()
     })
   }, 100)
+}
+
+const reloadLieux = async () => {
+  lieux.value = await getAllLieux()
 }
 
 onMounted(async () => {

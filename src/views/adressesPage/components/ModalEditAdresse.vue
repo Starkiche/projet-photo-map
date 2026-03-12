@@ -535,7 +535,7 @@ const save = async () => {
       title: form.value.title,
       locationName: form.value.locationName,
       country: form.value.country,
-      city: form.value.city,
+      city: form.value.city.trim(),
       latitude: form.value.latitude,
       longitude: form.value.longitude,
       description: form.value.description,
