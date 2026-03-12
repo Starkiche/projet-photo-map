@@ -18,29 +18,50 @@
         title="Recentrer la carte"
       />
     </div>
+    <div v-if="!error" class="d-flex justify-center mt-4">
+      <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
+    </div>
+    <DestinationsExplorer v-if="!error && lieux.length" :lieux="lieux" />
   </v-container>
 </template>
 
 <script setup lang="ts">
 import type { ILieu } from '@/interfaces/ILieu'
 import { getAllLieux } from '@/services/lieuxService'
+import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { onMounted, ref } from 'vue'
+import ModalAddInfoLieu from '../voyagePage/components/ModalAddInfoLieu.vue'
 import ModalConsultLieux from '../voyagePage/components/ModalConsultLieux.vue'
+import DestinationsExplorer from './components/DestinationsExplorer.vue'
 
 const { open } = useModalStore()
+const { hide } = useLoaderStore()
 
 const lieux = ref<ILieu[]>([])
 const mapInstance = ref<L.Map | null>(null)
 const markers = ref<L.Marker[]>([])
 const error = ref<string | null>(null)
 
-const DEFAULT_LAT = 20
-const DEFAULT_LNG = 10
+const DEFAULT_LAT = 46.5
+const DEFAULT_LNG = 2.5
 const DEFAULT_ZOOM = 3
+
+const openAddLieu = () => {
+  open({
+    component: ModalAddInfoLieu,
+    componentProps: {
+      nomLieu: '',
+      onAdded: () => {
+        lieux.value = []
+        initializeMap()
+      }
+    }
+  })
+}
 
 const resetView = () => {
   mapInstance.value?.setView([DEFAULT_LAT, DEFAULT_LNG], DEFAULT_ZOOM)
@@ -83,8 +104,12 @@ const addMarkersToMap = () => {
         </div>
       `)
 
-      marker.on('mouseover', () => { marker.openPopup() })
-      marker.on('mouseout', () => { marker.closePopup() })
+      marker.on('mouseover', () => {
+        marker.openPopup()
+      })
+      marker.on('mouseout', () => {
+        marker.closePopup()
+      })
       marker.on('click', () => {
         open({ component: ModalConsultLieux, componentProps: { lieu } })
       })
@@ -114,8 +139,12 @@ const initializeMap = () => {
 
     addMarkersToMap()
 
-    mapInstance.value.on('zoomstart', () => { clearMarkers() })
-    mapInstance.value.on('zoomend', () => { addMarkersToMap() })
+    mapInstance.value.on('zoomstart', () => {
+      clearMarkers()
+    })
+    mapInstance.value.on('zoomend', () => {
+      addMarkersToMap()
+    })
   }, 100)
 }
 
@@ -124,7 +153,9 @@ onMounted(async () => {
     lieux.value = await getAllLieux()
     initializeMap()
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Impossible de charger les destinations"
+    error.value = err instanceof Error ? err.message : 'Impossible de charger les destinations'
+  } finally {
+    hide()
   }
 })
 </script>

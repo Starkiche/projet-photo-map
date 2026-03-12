@@ -75,10 +75,21 @@ db.exec(`
     pays TEXT,
     stats TEXT NOT NULL DEFAULT '{}',
     titreAffiche TEXT,
+    photo TEXT,
+    additionalPics TEXT NOT NULL DEFAULT '[]',
     histoire TEXT,
     culture TEXT,
     interetsAVisiter TEXT
   );
 `)
+
+// Migration : ajout des colonnes photo/additionalPics si elles n'existent pas (DB existante)
+const lieuxCols = (db.prepare(`PRAGMA table_info(lieux)`).all() as { name: string }[]).map(c => c.name)
+if (!lieuxCols.includes('photo')) {
+  db.exec(`ALTER TABLE lieux ADD COLUMN photo TEXT`)
+}
+if (!lieuxCols.includes('additionalPics')) {
+  db.exec(`ALTER TABLE lieux ADD COLUMN additionalPics TEXT NOT NULL DEFAULT '[]'`)
+}
 
 export default db

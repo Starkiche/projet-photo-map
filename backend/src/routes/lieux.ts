@@ -25,6 +25,8 @@ interface ILieu {
   pays?: string
   stats: ILieuStats
   titreAffiche?: string
+  photo?: string
+  additionalPics?: string[]
   histoire?: string
   culture?: string
   interetsAVisiter?: string
@@ -39,6 +41,8 @@ interface LieuRow {
   pays: string | null
   stats: string
   titreAffiche: string | null
+  photo: string | null
+  additionalPics: string
   histoire: string | null
   culture: string | null
   interetsAVisiter: string | null
@@ -54,6 +58,8 @@ function rowToLieu(row: LieuRow): ILieu {
     pays: row.pays ?? undefined,
     stats: JSON.parse(row.stats),
     titreAffiche: row.titreAffiche ?? undefined,
+    photo: row.photo ?? undefined,
+    additionalPics: JSON.parse(row.additionalPics ?? '[]'),
     histoire: row.histoire ?? undefined,
     culture: row.culture ?? undefined,
     interetsAVisiter: row.interetsAVisiter ?? undefined
@@ -102,10 +108,10 @@ export const lieuxRoutes = {
     db.prepare(`
       INSERT INTO lieux
         (id, nom, nomNormalise, latitude, longitude, pays, stats,
-         titreAffiche, histoire, culture, interetsAVisiter)
+         titreAffiche, photo, additionalPics, histoire, culture, interetsAVisiter)
       VALUES
         (@id, @nom, @nomNormalise, @latitude, @longitude, @pays, @stats,
-         @titreAffiche, @histoire, @culture, @interetsAVisiter)
+         @titreAffiche, @photo, @additionalPics, @histoire, @culture, @interetsAVisiter)
     `).run({
       id: newLieu.id,
       nom: newLieu.nom,
@@ -115,6 +121,8 @@ export const lieuxRoutes = {
       pays: newLieu.pays ?? null,
       stats: JSON.stringify(newLieu.stats ?? {}),
       titreAffiche: newLieu.titreAffiche ?? null,
+      photo: newLieu.photo ?? null,
+      additionalPics: JSON.stringify(newLieu.additionalPics ?? []),
       histoire: newLieu.histoire ?? null,
       culture: newLieu.culture ?? null,
       interetsAVisiter: newLieu.interetsAVisiter ?? null
@@ -142,6 +150,7 @@ export const lieuxRoutes = {
       UPDATE lieux SET
         nom = @nom, nomNormalise = @nomNormalise, latitude = @latitude, longitude = @longitude,
         pays = @pays, stats = @stats, titreAffiche = @titreAffiche,
+        photo = @photo, additionalPics = @additionalPics,
         histoire = @histoire, culture = @culture, interetsAVisiter = @interetsAVisiter
       WHERE id = @id
     `).run({
@@ -153,6 +162,8 @@ export const lieuxRoutes = {
       pays: updated.pays ?? null,
       stats: JSON.stringify(updated.stats ?? {}),
       titreAffiche: updated.titreAffiche ?? null,
+      photo: updated.photo ?? null,
+      additionalPics: JSON.stringify(updated.additionalPics ?? []),
       histoire: updated.histoire ?? null,
       culture: updated.culture ?? null,
       interetsAVisiter: updated.interetsAVisiter ?? null
