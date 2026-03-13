@@ -21,7 +21,7 @@
     <div v-if="!error" class="d-flex justify-center mt-4">
       <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
     </div>
-    <DestinationsExplorer v-if="!error && lieux.length" :lieux="lieux" @updated="reloadLieux" />
+    <DestinationsExplorer v-if="!error && lieux.length" :lieux="lieux" @updated="reloadLieux" @pays-located="focusOnPays" @pays-reset="resetView" />
     <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
   </v-container>
 </template>
@@ -147,6 +147,13 @@ const initializeMap = () => {
       addMarkersToMap()
     })
   }, 100)
+}
+
+const focusOnPays = (lat: number, lng: number) => {
+  if (!mapInstance.value) { return }
+  const currentZoom = mapInstance.value.getZoom()
+  mapInstance.value.setView([lat, lng], currentZoom + 3, { animate: true })
+  scrollToTop()
 }
 
 const scrollToTop = () => {

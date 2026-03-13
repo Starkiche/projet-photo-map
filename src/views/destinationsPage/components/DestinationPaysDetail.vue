@@ -4,7 +4,17 @@
       <BaseBtnPrimary text="Modifier" @click="openModify" />
     </div>
 
-    <v-row class="mt-2">
+    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+      <v-avatar class="border border-primary border-opacity-100" :icon="mdiHelp" size="36" />
+    </v-divider>
+    <BaseTypography
+      :variant="ITypographyVariant.h2"
+      text="Infos sur le pays"
+      text-color="primary"
+      class="font-weight-semiBold my-2 text-center"
+    />
+
+    <v-row class="mt-2 mb-5">
       <!-- Statistiques -->
       <v-col cols="12" md="4">
         <BaseTypography
@@ -137,19 +147,46 @@
       </v-col>
     </v-row>
 
+    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+      <v-avatar class="border border-primary border-opacity-100" :icon="mdiMapMarker" size="36" />
+    </v-divider>
+    <BaseTypography
+      :variant="ITypographyVariant.h2"
+      text="Quelques villes/villages à visiter"
+      text-color="primary"
+      class="font-weight-semiBold my-2 text-center"
+    />
+
     <!-- Cards des villes -->
-    <BaseDivider class="my-6" />
-    <DestinationPaysCards :lieux="lieux" @ville-selected="emit('villeSelected', $event)" />
+    <DestinationPaysCards :lieux="lieux" @ville-selected="emit('villeSelected', $event)" class="my-5" />
+
+    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+      <v-avatar class="border border-primary border-opacity-100" :icon="mdiCamera" size="36" />
+    </v-divider>
+    <BaseTypography
+      :variant="ITypographyVariant.h2"
+      text="Les coins sympas à visiter"
+      text-color="primary"
+      class="font-weight-semiBold my-2 text-center"
+    />
+
+    <v-row justify="center">
+      <v-col cols="12" lg="6">
+        <AdressesPaysMap :pays="pays" />
+      </v-col>
+    </v-row>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { IPays } from '@/interfaces/IPays'
 import type { ILieu } from '@/interfaces/ILieu'
+import type { IPays } from '@/interfaces/IPays'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
+import { mdiHelp, mdiMapMarker, mdiCamera } from '@mdi/js'
 import { computed } from 'vue'
+import AdressesPaysMap from './AdressesPaysMap.vue'
 import DestinationPaysCards from './DestinationPaysCards.vue'
 import ModalModifyInfoPays from './ModalModifyInfoPays.vue'
 
@@ -222,5 +259,4 @@ const openModify = () => {
     }
   })
 }
-
 </script>

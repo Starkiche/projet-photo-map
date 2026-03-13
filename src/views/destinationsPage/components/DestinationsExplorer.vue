@@ -73,7 +73,7 @@ interface IProps {
 }
 
 const props = defineProps<IProps>()
-const emit = defineEmits<{ updated: [] }>()
+const emit = defineEmits<{ updated: []; paysLocated: [lat: number, lng: number]; paysReset: [] }>()
 
 const { open } = useModalStore()
 const authStore = useAuthStore()
@@ -145,6 +145,11 @@ const onPaysChanged = async (pays: string | null) => {
   paysData.value = null
   if (pays) {
     paysData.value = await getPays(pays)
+    if (paysData.value?.latitude && paysData.value?.longitude) {
+      emit('paysLocated', paysData.value.latitude, paysData.value.longitude)
+    }
+  } else {
+    emit('paysReset')
   }
 }
 
