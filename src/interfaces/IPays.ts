@@ -1,18 +1,17 @@
 export interface IPaysStats {
+  capitale?: string
   population?: string
   superficie?: string
   langue?: string
   systemePolitique?: string
-  temperatureEteMax?: number
-  temperatureEteMin?: number
-  temperatureHiverMax?: number
-  temperatureHiverMin?: number
+  indiceDemocratique?: string
   salaireMedian?: string
   smic?: string
   securiteSociale?: string
   retraite?: string
   droitsHumains?: string
   droitsDeLaPresse?: string
+  droitsFemmes?: string
 }
 
 export interface IPays {

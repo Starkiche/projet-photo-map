@@ -46,6 +46,9 @@
           />
           <v-row>
             <v-col cols="12" sm="6">
+              <BaseInputTextFields v-model="form.stats.capitale" label="Capitale" />
+            </v-col>
+            <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.stats.population" label="Population" />
             </v-col>
             <v-col cols="12" sm="6">
@@ -57,17 +60,8 @@
             <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.stats.systemePolitique" label="Système politique" />
             </v-col>
-            <v-col cols="12" sm="3">
-              <BaseInputNumber v-model="form.stats.temperatureEteMin" label="Temp. été min (°C)" />
-            </v-col>
-            <v-col cols="12" sm="3">
-              <BaseInputNumber v-model="form.stats.temperatureEteMax" label="Temp. été max (°C)" />
-            </v-col>
-            <v-col cols="12" sm="3">
-              <BaseInputNumber v-model="form.stats.temperatureHiverMin" label="Temp. hiver min (°C)" />
-            </v-col>
-            <v-col cols="12" sm="3">
-              <BaseInputNumber v-model="form.stats.temperatureHiverMax" label="Temp. hiver max (°C)" />
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields v-model="form.stats.indiceDemocratique" label="Indice démocratique" />
             </v-col>
             <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.stats.salaireMedian" label="Salaire médian" />
@@ -86,6 +80,9 @@
             </v-col>
             <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.stats.droitsDeLaPresse" label="Droits de la presse" />
+            </v-col>
+            <v-col cols="12" sm="6">
+              <BaseInputTextFields v-model="form.stats.droitsFemmes" label="Droits des femmes" />
             </v-col>
           </v-row>
 
