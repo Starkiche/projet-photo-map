@@ -9,7 +9,7 @@
     </v-divider>
     <BaseTypography
       :variant="ITypographyVariant.h2"
-      text="Infos sur le pays"
+      text="Informations sur le pays"
       text-color="primary"
       class="font-weight-semiBold my-2 text-center"
     />

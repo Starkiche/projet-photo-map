@@ -53,7 +53,8 @@ onMounted(async () => {
     adresses.value = all.filter((a) => {
       const countryMatch = a.country && a.country.trim().toLowerCase() === paysName
       const hasAVisiter = a.typeOfAdress.includes(ADRESSE_TYPE.A_VISITER)
-      return countryMatch && hasAVisiter
+      const hasVille = a.typeOfAdress.includes(ADRESSE_TYPE.VILLE)
+      return countryMatch && (hasAVisiter || hasVille)
     })
   } finally {
     loading.value = false

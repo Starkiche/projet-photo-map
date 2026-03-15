@@ -62,7 +62,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { getPays } from '@/services/paysService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import DestinationPaysCards from './DestinationPaysCards.vue'
 import DestinationPaysDetail from './DestinationPaysDetail.vue'
 import DestinationVilleDetail from './DestinationVilleDetail.vue'
@@ -73,7 +73,7 @@ interface IProps {
 }
 
 const props = defineProps<IProps>()
-const emit = defineEmits<{ updated: []; paysLocated: [lat: number, lng: number]; paysReset: [] }>()
+const emit = defineEmits<{ updated: []; paysLocated: [lat: number, lng: number, zoom: number]; paysReset: [] }>()
 
 const { open } = useModalStore()
 const authStore = useAuthStore()
@@ -146,12 +146,20 @@ const onPaysChanged = async (pays: string | null) => {
   if (pays) {
     paysData.value = await getPays(pays)
     if (paysData.value?.latitude && paysData.value?.longitude) {
-      emit('paysLocated', paysData.value.latitude, paysData.value.longitude)
+      emit('paysLocated', paysData.value.latitude, paysData.value.longitude, 5)
     }
   } else {
     emit('paysReset')
   }
 }
+
+watch(selectedVille, (ville) => {
+  if (ville && selectedLieu.value?.latitude && selectedLieu.value?.longitude) {
+    emit('paysLocated', selectedLieu.value.latitude, selectedLieu.value.longitude, 10)
+  } else if (paysData.value?.latitude && paysData.value?.longitude) {
+    emit('paysLocated', paysData.value.latitude, paysData.value.longitude, 5)
+  }
+})
 
 const openAddInfoPays = () => {
   if (!selectedPays.value) {
