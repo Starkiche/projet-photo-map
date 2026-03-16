@@ -80,13 +80,8 @@
         </BaseTable>
       </v-col>
 
-      <!-- Carte -->
-      <v-col cols="12" md="4" style="height: 300px">
-        <LieuMap :latitude="lieu.latitude" :longitude="lieu.longitude" :nom="lieu.nomNormalise" />
-      </v-col>
-
       <!-- Textes -->
-      <v-col cols="12" md="4" style="max-height: 300px; overflow-y: auto">
+      <v-col cols="12" md="8">
         <div v-if="lieu.histoire" class="mb-4" style="white-space: pre-wrap">
           <BaseTypography
             :variant="ITypographyVariant.body1"
@@ -114,10 +109,11 @@
       </v-col>
     </v-row>
 
-    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+    <v-divider v-if="lieu.additionalPics?.length" color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
       <v-avatar class="border border-primary border-opacity-100" :icon="mdiImageMultiple" size="36" />
     </v-divider>
     <BaseTypography
+      v-if="lieu.additionalPics?.length"
       :variant="ITypographyVariant.h2"
       text="Quelques photos"
       text-color="primary"
@@ -159,7 +155,6 @@
         <AdressesVilleMap :lieu="lieu" />
       </v-col>
     </v-row>
-
   </div>
 </template>
 
@@ -171,7 +166,6 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { computed } from 'vue'
 import ModalOpenPhoto from '../../mainPicturesPage/components/ModalOpenPhoto.vue'
-import LieuMap from '../../voyagePage/components/LieuMap.vue'
 import ModalModifyInfoLieu from '../../voyagePage/components/ModalModifyInfoLieu.vue'
 import AdressesVilleMap from './AdressesVilleMap.vue'
 import { mdiHelp, mdiImageMultiple, mdiSilverwareForkKnife } from '@mdi/js'
