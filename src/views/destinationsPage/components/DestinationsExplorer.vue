@@ -3,24 +3,26 @@
     <BaseTypography :variant="ITypographyVariant.h2" text="Des idées de voyage" class="text-center mb-6" />
 
     <!-- Dropdowns -->
-    <v-row justify="center" class="mb-6">
-      <v-col cols="12" sm="5">
-        <BaseInputSelect
-          v-model="selectedPays"
-          :items="paysOptions"
-          label="Sélectionner un pays"
-          @update:model-value="onPaysChanged"
-        />
-      </v-col>
-      <v-col cols="12" sm="5">
-        <BaseInputSelect
-          v-model="selectedVille"
-          :items="villesOptions"
-          label="Sélectionner une ville"
-          :disabled="!selectedPays"
-        />
-      </v-col>
-    </v-row>
+    <div class="bg-primary pa-4 rounded">
+      <v-row justify="center" class="mb-6">
+        <v-col cols="12" sm="5" class="d-flex flex-column">
+          <BaseTypography
+            :variant="ITypographyVariant.body1"
+            text="Sélectionner un pays"
+            class="text-center mb-6 font-weight-semibold"
+          />
+          <BaseInputSelect v-model="selectedPays" :items="paysOptions" @update:model-value="onPaysChanged" />
+        </v-col>
+        <v-col cols="12" sm="5">
+          <BaseTypography
+            :variant="ITypographyVariant.body1"
+            text="Sélectionner une ville"
+            class="text-center mb-6 font-weight-semibold"
+          />
+          <BaseInputSelect v-model="selectedVille" :items="villesOptions" :disabled="!selectedPays" />
+        </v-col>
+      </v-row>
+    </div>
 
     <!-- Vue détail d'une ville -->
     <div v-if="selectedLieu">
@@ -44,10 +46,7 @@
       <!-- Pas d'infos pays -->
       <div v-else>
         <div v-if="isAuthenticated" class="d-flex justify-center mb-6">
-          <BaseBtnPrimary
-            :text="`Ajouter les infos sur le pays : ${selectedPays}`"
-            @click="openAddInfoPays"
-          />
+          <BaseBtnPrimary :text="`Ajouter les infos sur le pays : ${selectedPays}`" @click="openAddInfoPays" />
         </div>
         <DestinationPaysCards :lieux="lieuxDuPays" @ville-selected="selectedVille = $event" />
       </div>
@@ -176,3 +175,27 @@ const openAddInfoPays = () => {
   })
 }
 </script>
+
+<style scoped>
+.bg-primary :deep(.v-field-label),
+.bg-primary :deep(.v-select__selection),
+.bg-primary :deep(.v-field__clearable .v-icon),
+.bg-primary :deep(.v-field__append-inner .v-icon) {
+  color: black !important;
+  opacity: 1;
+}
+
+.bg-primary :deep(input) {
+  color: transparent !important;
+}
+</style>
+
+<style>
+.v-theme--darkTheme .bg-primary .v-field-label,
+.v-theme--darkTheme .bg-primary .v-select__selection,
+.v-theme--darkTheme .bg-primary .v-field__clearable .v-icon,
+.v-theme--darkTheme .bg-primary .v-field__append-inner .v-icon {
+  color: white !important;
+  opacity: 1;
+}
+</style>

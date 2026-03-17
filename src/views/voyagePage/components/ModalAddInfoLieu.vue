@@ -187,7 +187,7 @@
                 <BaseInputTextFields v-model="religion.nom" label="Religion" style="flex: 2" />
                 <BaseInputTextFields v-model="religion.pourcentage" label="%" style="flex: 1" />
                 <v-btn icon size="small" variant="text" @click="removeReligion(i)">
-                  <v-icon>mdi-close</v-icon>
+                  <v-icon :icon="mdiClose" />
                 </v-btn>
               </div>
               <BaseBtnPrimary size="small" variant="outlined" text="+ Ajouter une religion" @click="addReligion()" />
@@ -287,12 +287,16 @@ const handleAdditionalPicsSelect = (event: Event) => {
 const handleMainPicDrop = (event: DragEvent) => {
   mainPicDragging.value = false
   const file = event.dataTransfer?.files?.[0]
-  if (file) { mainPic.value = file }
+  if (file) {
+    mainPic.value = file
+  }
 }
 
 const handleMainPicPaste = (event: ClipboardEvent) => {
   const file = event.clipboardData?.files?.[0]
-  if (file) { mainPic.value = file }
+  if (file) {
+    mainPic.value = file
+  }
 }
 
 const handleAdditionalPicsDrop = (event: DragEvent) => {
@@ -381,9 +385,9 @@ const submit = async () => {
 
   if (additionalPics.value.length) {
     const uploads = await Promise.all(
-      additionalPics.value.map(f => CloudinaryService.uploadImage(f, { folder: 'lieux' }))
+      additionalPics.value.map((f) => CloudinaryService.uploadImage(f, { folder: 'lieux' }))
     )
-    form.value.additionalPics = uploads.map(r => r.secureUrl)
+    form.value.additionalPics = uploads.map((r) => r.secureUrl)
   }
 
   await addLieu(form.value)

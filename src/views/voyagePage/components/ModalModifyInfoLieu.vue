@@ -19,19 +19,38 @@
           />
           <v-row>
             <v-col cols="12" sm="4">
-              <BaseInputTextFields v-model="form.nom" label="Nom du lieu" required :error-messages="errors.nom" @update:model-value="errors.nom = ''" />
+              <BaseInputTextFields
+                v-model="form.nom"
+                label="Nom du lieu"
+                required
+                :error-messages="errors.nom"
+                @update:model-value="errors.nom = ''"
+              />
             </v-col>
             <v-col cols="12" sm="4">
-              <BaseInputTextFields v-model="form.latitude" label="Latitude (-90 à 90)" :error-messages="errors.latitude" @update:model-value="errors.latitude = ''" />
+              <BaseInputTextFields
+                v-model="form.latitude"
+                label="Latitude (-90 à 90)"
+                :error-messages="errors.latitude"
+                @update:model-value="errors.latitude = ''"
+              />
             </v-col>
             <v-col cols="12" sm="4">
-              <BaseInputTextFields v-model="form.longitude" label="Longitude (-180 à 180)" :error-messages="errors.longitude" @update:model-value="errors.longitude = ''" />
+              <BaseInputTextFields
+                v-model="form.longitude"
+                label="Longitude (-180 à 180)"
+                :error-messages="errors.longitude"
+                @update:model-value="errors.longitude = ''"
+              />
             </v-col>
             <v-col cols="12" sm="6">
               <BaseInputTextFields v-model="form.pays" label="Pays" />
             </v-col>
             <v-col cols="12" sm="6">
-              <BaseInputTextFields v-model="form.titreAffiche" label="Titre affiché dans le modal (optionnel — si différent du nom)" />
+              <BaseInputTextFields
+                v-model="form.titreAffiche"
+                label="Titre affiché dans le modal (optionnel — si différent du nom)"
+              />
             </v-col>
 
             <!-- Photo principale -->
@@ -72,7 +91,13 @@
                 <div class="text-center" style="pointer-events: none">
                   <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
                   <BaseTypography
-                    :text="mainPic ? mainPic.name : form.photo ? 'Remplacer la photo' : 'Cliquez, glissez ou collez la photo principale'"
+                    :text="
+                      mainPic
+                        ? mainPic.name
+                        : form.photo
+                          ? 'Remplacer la photo'
+                          : 'Cliquez, glissez ou collez la photo principale'
+                    "
                     :variant="ITypographyVariant.body2"
                   />
                 </div>
@@ -98,7 +123,11 @@
                     :icon="mdiClose"
                     size="x-small"
                     color="error"
-                    :style="isLoading ? 'pointer-events:none;opacity:0.4' : 'cursor:pointer;position:absolute;top:-4px;right:-4px;background:white;border-radius:50%'"
+                    :style="
+                      isLoading
+                        ? 'pointer-events:none;opacity:0.4'
+                        : 'cursor:pointer;position:absolute;top:-4px;right:-4px;background:white;border-radius:50%'
+                    "
                     @click="!isLoading && existingAdditionalPics.splice(i, 1)"
                   />
                 </div>
@@ -185,15 +214,11 @@
             </v-col>
             <v-col cols="12">
               <BaseTypography :variant="ITypographyVariant.body2" text="Religions" class="font-weight-medium mb-1" />
-              <div
-                v-for="(religion, i) in form.stats.religions"
-                :key="i"
-                class="d-flex align-center ga-2 mb-2"
-              >
+              <div v-for="(religion, i) in form.stats.religions" :key="i" class="d-flex align-center ga-2 mb-2">
                 <BaseInputTextFields v-model="religion.nom" label="Religion" style="flex: 2" />
                 <BaseInputTextFields v-model="religion.pourcentage" label="%" style="flex: 1" />
                 <v-btn icon size="small" variant="text" @click="removeReligion(i)">
-                  <v-icon>mdi-close</v-icon>
+                  <v-icon :icon="mdiClose" />
                 </v-btn>
               </div>
               <BaseBtnPrimary size="small" variant="outlined" text="+ Ajouter une religion" @click="addReligion()" />
@@ -231,7 +256,11 @@
               <BaseInputTextarea v-model="form.culture" label="Culture" placeholder="Culture du lieu..." />
             </v-col>
             <v-col cols="12">
-              <BaseInputTextarea v-model="form.interetsAVisiter" label="Intérêts à visiter" placeholder="Lieux à voir, activités recommandées..." />
+              <BaseInputTextarea
+                v-model="form.interetsAVisiter"
+                label="Intérêts à visiter"
+                placeholder="Lieux à voir, activités recommandées..."
+              />
             </v-col>
           </v-row>
         </v-form>
@@ -290,12 +319,16 @@ const handleAdditionalPicsSelect = (event: Event) => {
 const handleMainPicDrop = (event: DragEvent) => {
   mainPicDragging.value = false
   const file = event.dataTransfer?.files?.[0]
-  if (file) { mainPic.value = file }
+  if (file) {
+    mainPic.value = file
+  }
 }
 
 const handleMainPicPaste = (event: ClipboardEvent) => {
   const file = event.clipboardData?.files?.[0]
-  if (file) { mainPic.value = file }
+  if (file) {
+    mainPic.value = file
+  }
 }
 
 const handleAdditionalPicsDrop = (event: DragEvent) => {
@@ -367,13 +400,10 @@ const submit = async () => {
   }
 
   const newUploads = additionalPics.value.length
-    ? await Promise.all(additionalPics.value.map(f => CloudinaryService.uploadImage(f, { folder: 'lieux' })))
+    ? await Promise.all(additionalPics.value.map((f) => CloudinaryService.uploadImage(f, { folder: 'lieux' })))
     : []
 
-  form.value.additionalPics = [
-    ...existingAdditionalPics.value,
-    ...newUploads.map(r => r.secureUrl)
-  ]
+  form.value.additionalPics = [...existingAdditionalPics.value, ...newUploads.map((r) => r.secureUrl)]
 
   await updateLieu(props.lieu.id, form.value)
   props.onUpdated?.()

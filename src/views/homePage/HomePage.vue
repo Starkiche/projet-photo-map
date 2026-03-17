@@ -8,11 +8,9 @@
       />
       <BaseTypography
         class="text-black300 font-weight-bold"
-        text="Photographe, mais seulement en voyage"
+        text="Photographe en voyage"
         :variant="ITypographyVariant.body2"
       />
-      Notes: faire une section 'Notes de voyage' dans consult voyage; mettre un bouton 'voir les bonnes adresses à
-      Madère'
     </div>
 
     <div class="py-5">
@@ -220,6 +218,7 @@ import adresseExample4 from '@/assets/images/adresse-example-4.png'
 import GlobeAnimation from '@/assets/lottie/Globe.json'
 import PhotographyAnimation from '@/assets/lottie/Photography.json'
 import StoreAnimation from '@/assets/lottie/Store.json'
+import LuggageAnimation from '@/assets/lottie/Luggage.json'
 import TravelAnimation from '@/assets/lottie/Travel.json'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -240,7 +239,8 @@ const menuCards = [
   { title: 'Mes photos préférées', route: RouteName.MAIN_PICTURES, animation: PhotographyAnimation },
   { title: 'Mes Voyages', route: RouteName.VOYAGES, animation: TravelAnimation },
   { title: 'Mes photos sur un globe interactif', route: RouteName.ALL_PICTURES, animation: GlobeAnimation },
-  { title: 'Toutes mes bonnes adresses', route: RouteName.ADRESSES, animation: StoreAnimation }
+  { title: 'Toutes mes bonnes adresses', route: RouteName.ADRESSES, animation: StoreAnimation },
+  { title: 'Mes destinations de voyage', route: RouteName.DESTINATIONS, animation: LuggageAnimation }
 ]
 
 const modalStore = useModalStore()
