@@ -6,7 +6,7 @@
       <small>{{ error }}</small>
     </v-alert>
 
-    <div v-else class="destinations-map-container">
+    <div v-else class="destinations-map-container d-none d-sm-block">
       <div id="destinations-map" class="destinations-map"></div>
       <v-btn
         v-if="mapInstance"

@@ -44,65 +44,15 @@
 
     <!-- Body -->
     <v-card-text class="pa-3 pt-2">
-      <!-- Localisation -->
-      <div class="d-flex flex-wrap ga-2 mb-2">
-        <div v-if="adresse.country" class="d-flex align-center ga-1">
-          <BaseTypography text="Pays:" :variant="ITypographyVariant.body2" class="text-grey-darken-1 font-weight-semibold" />
-          <BaseTypography :text="adresse.country" :variant="ITypographyVariant.body2" />
-        </div>
-        <div v-if="adresse.city" class="d-flex align-center ga-1">
-          <BaseTypography text="Ville:" :variant="ITypographyVariant.body2" class="text-grey-darken-1 font-weight-semibold" />
-          <BaseTypography :text="adresse.city" :variant="ITypographyVariant.body2" />
-        </div>
-      </div>
-
-      <!-- Points forts -->
-      <div v-if="adresse.pointsForts && adresse.pointsForts.length > 0" class="d-flex flex-row align-center ga-1 mb-2 flex-wrap">
-        <BaseTypography text="Points forts:" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
-        <BaseTypography
-          v-for="pointFort in adresse.pointsForts"
-          :key="pointFort"
-          :text="pointFort"
-          :variant="ITypographyVariant.body2"
-          class="font-weight-bold text-decoration-underline"
-        />
-      </div>
-
       <!-- Notes -->
-      <div class="d-flex flex-column ga-1 mb-2">
-        <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center ga-2 flex-wrap">
-          <BaseTypography text="Nourriture / Boissons:" :variant="ITypographyVariant.body2" class="text-caption" />
-          <div class="d-flex ga-1">
-            <div
-              v-for="i in 10"
-              :key="`consomable-${i}`"
-              :style="{
-                backgroundColor: i <= adresse.noteConsomables ? '#FFC107' : '#E0E0E0',
-                width: '10px',
-                height: '10px',
-                border: '1px solid #999'
-              }"
-              class="rounded-sm"
-            />
-          </div>
-          <BaseTypography :text="`${adresse.noteConsomables}/10`" :variant="ITypographyVariant.body2" class="text-caption" />
+      <div class="d-flex flex-wrap ga-2 mb-2">
+        <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center ga-1">
+          <BaseTypography text="Nourriture:" :variant="ITypographyVariant.body2" class="text-grey-darken-1 font-weight-semibold" />
+          <BaseTypography :text="`${adresse.noteConsomables}/10`" :variant="ITypographyVariant.body2" />
         </div>
-        <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center ga-2 flex-wrap">
-          <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" class="text-caption" />
-          <div class="d-flex ga-1">
-            <div
-              v-for="i in 10"
-              :key="`lieu-${i}`"
-              :style="{
-                backgroundColor: i <= adresse.noteLieu ? '#FFC107' : '#E0E0E0',
-                width: '10px',
-                height: '10px',
-                border: '1px solid #999'
-              }"
-              class="rounded-sm"
-            />
-          </div>
-          <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" class="text-caption" />
+        <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center ga-1">
+          <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" class="text-grey-darken-1 font-weight-semibold" />
+          <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" />
         </div>
       </div>
 

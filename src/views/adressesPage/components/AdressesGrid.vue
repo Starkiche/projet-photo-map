@@ -1,7 +1,7 @@
 <template>
   <v-row class="py-3">
     <v-col v-for="adresse in pagedAdresses" :key="adresse.id" cols="12">
-      <AdresseCardMobile v-if="smAndDown" :adresse="adresse" />
+      <AdresseCardMobile v-if="mobile" :adresse="adresse" />
       <AdresseCard v-else :adresse="adresse" class="ml-5" />
     </v-col>
   </v-row>
@@ -39,7 +39,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const { mdAndDown, smAndDown } = useDisplay()
+const { mdAndDown, mobile } = useDisplay()
 
 const currentPage = ref(1)
 
