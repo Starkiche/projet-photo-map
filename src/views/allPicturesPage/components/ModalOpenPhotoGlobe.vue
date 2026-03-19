@@ -27,11 +27,18 @@
 
       <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
       <div v-else class="photo-viewer-desktop">
-        <div class="photo-frame">
+        <div style="position: relative">
           <img
             :src="photo?.full"
             :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
           />
+          <div
+            class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
+            style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
+            @click="close()"
+          >
+            <v-icon :icon="mdiClose" color="white" size="24" />
+          </div>
         </div>
         <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
       </div>

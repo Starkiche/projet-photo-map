@@ -5,7 +5,7 @@
         <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentIndex" class="photo-content">
-            <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]">
+            <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]" style="position: relative">
               <div
                 class="photo-wrapper"
                 @wheel.prevent="handleZoom"
@@ -24,6 +24,14 @@
                   ]"
                   :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
                 />
+              </div>
+              <div
+                v-if="!mobile"
+                class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
+                style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
+                @click="close()"
+              >
+                <v-icon :icon="mdiClose" color="white" size="24" />
               </div>
             </div>
             <div v-if="!mobile && !props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">

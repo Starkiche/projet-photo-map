@@ -29,7 +29,7 @@
           <InfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" /> -->
           <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
           <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
-            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
+            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
         </div>
         <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">

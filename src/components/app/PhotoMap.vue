@@ -1,6 +1,6 @@
 <template>
   <div class="photo-map-container">
-    <div :id="mapContainerId" style="height: 350px; width: 600px"></div>
+    <div :id="mapContainerId" style="height: 350px; width: 100%"></div>
     <v-btn
       v-if="map"
       :icon="mdiCrosshairsGps"
@@ -22,6 +22,7 @@ import { nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 interface IProps {
   photos?: IPhoto[]
   isEvenement?: boolean
+  disablePopup?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {
@@ -84,6 +85,8 @@ const createMap = async () => {
     initialView.value = { lat: avgLat, lng: avgLng, zoom: initialZoom }
   }
 
+  map.value.invalidateSize()
+
   // Fond OpenStreetMap
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
@@ -101,15 +104,17 @@ const createMap = async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const marker = L.marker([photo.latitude, photo.longitude]).addTo(map.value as any)
 
-    marker.bindPopup(`
-      <div style="text-align:center; min-width: 200px;">
-        <strong>${photo.title}</strong><br/>
-        <img src="${photo.full}" width="180" style="margin-top: 8px; border-radius: 4px;" />
-        <p style="font-size: 12px; margin-top: 8px; color: #666;">
-          ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}
-        </p>
-      </div>
-    `)
+    if (!props.disablePopup) {
+      marker.bindPopup(`
+        <div style="text-align:center; min-width: 200px;">
+          <strong>${photo.title}</strong><br/>
+          <img src="${photo.full}" width="180" style="margin-top: 8px; border-radius: 4px;" />
+          <p style="font-size: 12px; margin-top: 8px; color: #666;">
+            ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}
+          </p>
+        </div>
+      `)
+    }
   })
 }
 

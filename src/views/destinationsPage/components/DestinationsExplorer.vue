@@ -12,6 +12,7 @@
             class="text-center mb-6 font-weight-semibold"
           />
           <BaseInputSelect v-model="selectedPays" :items="paysOptions" @update:model-value="onPaysChanged" />
+          
         </v-col>
         <v-col cols="12" sm="5">
           <BaseTypography

@@ -21,7 +21,13 @@
     <div v-if="!error" class="d-flex justify-center mt-4">
       <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
     </div>
-    <DestinationsExplorer v-if="!error && lieux.length" :lieux="lieux" @updated="reloadLieux" @pays-located="(lat, lng, zoom) => focusOnPays(lat, lng, zoom)" @pays-reset="resetView" />
+    <DestinationsExplorer
+      v-if="!error && lieux.length"
+      :lieux="lieux"
+      @updated="reloadLieux"
+      @pays-located="(lat, lng, zoom) => focusOnPays(lat, lng, zoom)"
+      @pays-reset="resetView"
+    />
     <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
   </v-container>
 </template>
@@ -36,7 +42,6 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { onMounted, ref } from 'vue'
 import ModalAddInfoLieu from '../voyagePage/components/ModalAddInfoLieu.vue'
-import ModalConsultLieux from '../voyagePage/components/ModalConsultLieux.vue'
 import DestinationsExplorer from './components/DestinationsExplorer.vue'
 
 const { open } = useModalStore()
@@ -111,9 +116,6 @@ const addMarkersToMap = () => {
       marker.on('mouseout', () => {
         marker.closePopup()
       })
-      marker.on('click', () => {
-        open({ component: ModalConsultLieux, componentProps: { lieu } })
-      })
     }
   })
 }
@@ -150,7 +152,9 @@ const initializeMap = () => {
 }
 
 const focusOnPays = (lat: number, lng: number, zoom = 5) => {
-  if (!mapInstance.value) { return }
+  if (!mapInstance.value) {
+    return
+  }
   mapInstance.value.setView([lat, lng], zoom, { animate: true })
   scrollToTop()
 }
