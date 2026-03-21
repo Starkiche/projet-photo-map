@@ -15,7 +15,7 @@
     </v-divider>
     <BaseTypography
       :variant="ITypographyVariant.h2"
-      text="Infos sur la ville"
+      text="Informations sur la ville"
       text-color="primary"
       class="font-weight-semiBold my-2 text-center"
     />
@@ -120,23 +120,22 @@
       class="font-weight-semiBold my-2 text-center"
     />
 
-    <!-- Photos supplémentaires -->
-    <v-row v-if="lieu.additionalPics?.length" class="my-5">
-      <v-col
+    <!-- Photos supplémentaires - desktop : ligne unique scrollable -->
+    <div v-if="lieu.additionalPics?.length" class="d-none d-sm-flex my-5" style="gap: 8px; overflow-x: auto">
+      <div
         v-for="(src, i) in lieu.additionalPics"
         :key="i"
-        cols="4"
-        md="3"
-        lg="2"
+        style="flex: 0 0 auto; width: 120px; cursor: pointer"
+        @click="openPhoto(i)"
       >
-        <v-img
-          :src="src"
-          :aspect-ratio="1"
-          class="rounded"
-          style="cursor: pointer"
-          cover
-          @click="openPhoto(i)"
-        />
+        <v-img :src="src" :aspect-ratio="1" class="rounded" cover />
+      </div>
+    </div>
+
+    <!-- Photos supplémentaires - mobile : grille -->
+    <v-row v-if="lieu.additionalPics?.length" class="d-flex d-sm-none my-5">
+      <v-col v-for="(src, i) in lieu.additionalPics" :key="i" cols="4">
+        <v-img :src="src" :aspect-ratio="1" class="rounded" style="cursor: pointer" cover @click="openPhoto(i)" />
       </v-col>
     </v-row>
 

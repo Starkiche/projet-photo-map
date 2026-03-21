@@ -1,18 +1,14 @@
 <template>
-  <div class="px-5 mb-5">
-    <div class="d-flex flex-column text-center my-12">
-      <BaseTypography
-        class="text-black300 font-weight-bold"
-        text="Martin Couderc"
-        :variant="ITypographyVariant.body1"
-      />
-      <BaseTypography
-        class="text-black300 font-weight-bold"
-        text="Photographe en voyage"
-        :variant="ITypographyVariant.body2"
-      />
+  <div class="mb-5">
+    <!-- Hero parallax -->
+    <div class="hero-parallax">
+      <div class="hero-overlay">
+        <BaseTypography text="Martin Couderc" :variant="ITypographyVariant.h1" class="hero-title" />
+        <BaseTypography text="Photographe en voyage" :variant="ITypographyVariant.body1" class="hero-subtitle" />
+      </div>
     </div>
 
+    <div class="px-5">
     <div class="py-5">
       <v-row class="justify-center">
         <v-col cols="12">
@@ -102,23 +98,19 @@
     />
     <div style="position: relative">
       <!-- Cards principales -->
-      <v-row justify="center" class="mx-0">
-        <v-col v-for="voyage in lastVoyages" :key="voyage.id" cols="12" sm="6" md="4" class="d-flex justify-center">
-          <div style="width: 280px; max-width: 100%">
-            <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" @image-settled="onImageSettled" />
-          </div>
-        </v-col>
-      </v-row>
+      <div class="d-flex flex-wrap justify-center" style="gap: 16px">
+        <div v-for="voyage in lastVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
+          <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" @image-settled="onImageSettled" />
+        </div>
+      </div>
 
       <!-- Cards preview (non-cliquables, opacité progressive) + bouton overlay -->
       <div v-if="previewVoyages.length" class="mt-4" style="position: relative">
-        <v-row justify="center" class="mx-0" style="pointer-events: none">
-          <v-col v-for="voyage in previewVoyages" :key="voyage.id" cols="12" sm="6" md="4" class="d-flex justify-center">
-            <div style="width: 280px; max-width: 100%">
-              <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" />
-            </div>
-          </v-col>
-        </v-row>
+        <div class="d-flex flex-wrap justify-center" style="gap: 16px; pointer-events: none">
+          <div v-for="voyage in previewVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
+            <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" />
+          </div>
+        </div>
 
         <!-- Gradient overlay -->
         <div class="preview-gradient" />
@@ -211,6 +203,7 @@
       >
         <BaseBtnPrimary text="Voir toutes les bonnes adresses" :append-icon="mdiPlus" @click="goToAdresses()" />
       </div>
+    </div>
     </div>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
@@ -395,6 +388,39 @@ onUnmounted(() => {
 </script>
 
 <style>
+.hero-parallax {
+  width: 100%;
+  height: 70vh;
+  background-image: url('@/assets/images/BG_HomePage.jpg');
+  background-attachment: fixed;
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+
+.hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.hero-title {
+  color: #fff !important;
+  font-weight: 700;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.hero-subtitle {
+  color: rgba(255, 255, 255, 0.85) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  font-style: italic;
+}
+
 .v-card-title {
   width: 100%;
   text-align: center;

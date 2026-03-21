@@ -1,16 +1,41 @@
 <template>
   <div class="destinations-explorer pa-4">
-    <BaseTypography :variant="ITypographyVariant.h2" text="Des idées de voyage" class="text-center mb-6" />
+<BaseTypography :variant="ITypographyVariant.h2" text="Des idées de voyage" class="text-center mb-6" />
+
+    <!-- Sticky bar (desktop uniquement, téléportée dans body pour éviter les problèmes de transform) -->
+    <Teleport to="body">
+      <div
+        v-show="showSticky"
+        style="position:fixed;top:64px;left:0;right:0;z-index:1000;background:rgb(var(--v-theme-primary));border-bottom:2px solid white;display:flex;align-items:center;justify-content:center;padding:8px 16px;gap:16px"
+      >
+        <BaseInputSelect
+          v-model="selectedPays"
+          :items="paysOptions"
+          hide-details
+          density="compact"
+          style="flex:1;max-width:350px"
+          @update:model-value="onPaysChanged"
+        />
+        <BaseInputSelect
+          v-model="selectedVille"
+          :items="villesOptions"
+          :disabled="!selectedPays"
+          hide-details
+          density="compact"
+          style="flex:1;max-width:350px"
+        />
+      </div>
+    </Teleport>
 
     <!-- Dropdowns -->
-    <div class="dropdowns-bg d-flex justify-center align-center" style="min-height: 700px">
-      <div class="bg-primary px-4 rounded-lg" style="width: fit-content; border: 2px solid white">
-        <v-row justify="center" class="mb-6" style="min-width: 500px">
+    <div ref="dropdownsContainer" class="dropdowns-bg d-flex justify-center align-center">
+      <div class="dropdowns-inner px-4 rounded-lg" style="width: fit-content">
+        <v-row justify="center" class="dropdowns-row mb-6">
           <v-col cols="12" sm="6" class="d-flex flex-column">
             <BaseTypography
               :variant="ITypographyVariant.body1"
               text="Sélectionner un pays"
-              class="text-center mb-2 font-weight-semibold"
+              class="text-center my-2 font-weight-semiBold"
             />
             <BaseInputSelect
               v-model="selectedPays"
@@ -23,7 +48,7 @@
             <BaseTypography
               :variant="ITypographyVariant.body1"
               text="Sélectionner une ville"
-              class="text-center mb-2 font-weight-semibold"
+              class="text-center my-2 font-weight-semiBold"
             />
             <BaseInputSelect v-model="selectedVille" :items="villesOptions" :disabled="!selectedPays" hide-details />
           </v-col>
@@ -32,13 +57,13 @@
     </div>
 
     <!-- Vue détail d'une ville -->
-    <div v-if="selectedLieu">
+    <div ref="villeSection" v-if="selectedLieu">
       <BaseDivider class="mb-6" />
-      <DestinationVilleDetail :lieu="selectedLieu" @updated="emit('updated')" />
+      <DestinationVilleDetail :key="selectedLieu.nom" :lieu="selectedLieu" @updated="emit('updated')" />
     </div>
 
     <!-- Vue pays -->
-    <div v-else-if="selectedPays && lieuxDuPays.length">
+    <div ref="paysSection" v-else-if="selectedPays && lieuxDuPays.length">
       <BaseDivider class="mb-6" />
 
       <!-- Infos pays existantes -->
@@ -68,7 +93,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { getPays } from '@/services/paysService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import DestinationPaysCards from './DestinationPaysCards.vue'
 import DestinationPaysDetail from './DestinationPaysDetail.vue'
 import DestinationVilleDetail from './DestinationVilleDetail.vue'
@@ -88,6 +113,32 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const selectedPays = ref<string | null>(null)
 const selectedVille = ref<string | null>(null)
 const paysData = ref<IPays | null>(null)
+const paysSection = ref<HTMLElement | null>(null)
+const villeSection = ref<HTMLElement | null>(null)
+const dropdownsContainer = ref<HTMLElement | null>(null)
+const showSticky = ref(false)
+let cleanupScroll: (() => void) | null = null
+
+onMounted(() => {
+  const main = document.getElementById('main')
+  if (!main) {
+    return
+  }
+  const onScroll = () => {
+    if (!dropdownsContainer.value) {
+      return
+    }
+    const rect = dropdownsContainer.value.getBoundingClientRect()
+    const mainRect = main.getBoundingClientRect()
+    showSticky.value = rect.bottom < mainRect.top
+  }
+  main.addEventListener('scroll', onScroll)
+  cleanupScroll = () => main.removeEventListener('scroll', onScroll)
+})
+
+onUnmounted(() => {
+  cleanupScroll?.()
+})
 
 const PEU_IMPORTE = { title: 'Peu importe', value: null }
 
@@ -154,6 +205,7 @@ const onPaysChanged = async (pays: string | null) => {
     if (paysData.value?.latitude && paysData.value?.longitude) {
       emit('paysLocated', paysData.value.latitude, paysData.value.longitude, 5)
     }
+    nextTick(() => paysSection.value?.scrollIntoView({ behavior: 'smooth' }))
   } else {
     emit('paysReset')
   }
@@ -164,6 +216,11 @@ watch(selectedVille, (ville) => {
     emit('paysLocated', selectedLieu.value.latitude, selectedLieu.value.longitude, 10)
   } else if (paysData.value?.latitude && paysData.value?.longitude) {
     emit('paysLocated', paysData.value.latitude, paysData.value.longitude, 5)
+  }
+  if (ville) {
+    nextTick(() => villeSection.value?.scrollIntoView({ behavior: 'smooth' }))
+  } else {
+    nextTick(() => paysSection.value?.scrollIntoView({ behavior: 'smooth' }))
   }
 })
 
@@ -185,30 +242,46 @@ const openAddInfoPays = () => {
 
 <style scoped>
 .dropdowns-bg {
-  background-image: url('@/assets/images/destinations-BG.jpg');
-  background-size: cover;
-  background-position: center;
   border-radius: 8px;
 }
 
-.bg-primary :deep(.v-field-label),
-.bg-primary :deep(.v-select__selection),
-.bg-primary :deep(.v-field__clearable .v-icon),
-.bg-primary :deep(.v-field__append-inner .v-icon) {
+.dropdowns-inner {
+  background-color: rgb(var(--v-theme-primary));
+  border: 2px solid white;
+}
+
+@media (min-width: 600px) {
+  .dropdowns-bg {
+    background-image: url('@/assets/images/destinations-BG.jpg');
+    background-size: cover;
+    background-position: center;
+    min-height: 700px;
+  }
+
+  .dropdowns-row {
+    min-width: 500px;
+  }
+}
+
+.dropdowns-inner :deep(.v-field-label),
+.dropdowns-inner :deep(.v-select__selection),
+.dropdowns-inner :deep(.v-field__clearable .v-icon),
+.dropdowns-inner :deep(.v-field__append-inner .v-icon) {
   color: black !important;
   opacity: 1;
 }
 
-.bg-primary :deep(input) {
+.dropdowns-inner :deep(input) {
   color: transparent !important;
 }
 </style>
 
 <style>
-.v-theme--darkTheme .bg-primary .v-field-label,
-.v-theme--darkTheme .bg-primary .v-select__selection,
-.v-theme--darkTheme .bg-primary .v-field__clearable .v-icon,
-.v-theme--darkTheme .bg-primary .v-field__append-inner .v-icon {
+
+.v-theme--darkTheme .dropdowns-inner .v-field-label,
+.v-theme--darkTheme .dropdowns-inner .v-select__selection,
+.v-theme--darkTheme .dropdowns-inner .v-field__clearable .v-icon,
+.v-theme--darkTheme .dropdowns-inner .v-field__append-inner .v-icon {
   color: white !important;
   opacity: 1;
 }
