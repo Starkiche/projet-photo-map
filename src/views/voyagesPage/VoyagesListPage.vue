@@ -119,7 +119,7 @@ const buildTypewriterText = (voyages: IVoyage[]): string => {
   const voyageCount = voyages.filter((v) => v.type === 'voyage').length
   const countryCount = new Set(voyages.map((v) => v.country).filter(Boolean)).size
   const locationCount = new Set(voyages.flatMap((v) => v.locations ?? [])).size
-  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux`
+  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux...`
 }
 
 const startTypewriter = (text: string) => {

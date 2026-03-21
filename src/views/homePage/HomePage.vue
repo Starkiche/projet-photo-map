@@ -3,119 +3,212 @@
     <!-- Hero parallax -->
     <div class="hero-parallax">
       <div class="hero-overlay">
-        <BaseTypography text="Martin Couderc" :variant="ITypographyVariant.h1" class="hero-title" />
-        <BaseTypography text="Photographe en voyage" :variant="ITypographyVariant.body1" class="hero-subtitle" />
+        <div class="hero-frame">
+          <BaseTypography text="Martin Couderc" :variant="ITypographyVariant.h1" class="hero-title" />
+          <BaseTypography text="Photographe en voyage" :variant="ITypographyVariant.body1" class="hero-subtitle" />
+        </div>
       </div>
     </div>
 
     <div class="px-5">
-    <div class="py-5">
-      <v-row class="justify-center">
-        <v-col cols="12">
-          <div class="d-flex flex-column bg-primary pa-2 text-center py-5">
-            <BaseTypography text="Sur ce site" text-color="wihte" :variant="ITypographyVariant.h3" />
-            <div class="d-flex justify-center flex-wrap ga-3 mt-4">
-              <v-card
-                v-for="item in menuCards"
-                :key="item.title"
-                class="pa-4 mx-3 mb-8 text-center d-flex flex-column align-center ga-2 menu-card"
-                elevation="2"
-                width="200"
-                style="cursor: pointer"
-                @click="router.push({ name: item.route })"
+      <div class="py-5">
+        <v-row class="justify-center">
+          <v-col cols="12">
+            <div class="d-flex flex-column bg-primary pa-2 text-center py-5">
+              <BaseTypography text="Sur ce site" text-color="wihte" :variant="ITypographyVariant.h3" />
+              <div class="d-flex justify-center flex-wrap ga-3 mt-4">
+                <v-card
+                  v-for="item in menuCards"
+                  :key="item.title"
+                  class="pa-4 mx-3 mb-8 text-center d-flex flex-column align-center ga-2 menu-card"
+                  elevation="2"
+                  width="200"
+                  style="cursor: pointer"
+                  @click="router.push({ name: item.route })"
+                >
+                  <Vue3Lottie :animation-data="item.animation" :height="120" :width="120" />
+                  <BaseTypography
+                    :text="item.title"
+                    :variant="ITypographyVariant.body1"
+                    class="text-primary font-weight-bold"
+                  />
+                </v-card>
+              </div>
+            </div>
+          </v-col>
+        </v-row>
+      </div>
+
+      <!-- Carousel photos -->
+      <BaseTypography
+        class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
+        text="Quelques photos à la une"
+        :variant="ITypographyVariant.h3"
+      />
+      <div v-if="visibleCarouselPhotos.length" class="d-flex align-center justify-center ga-2">
+        <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
+        <div class="carousel-overflow" :style="mobile ? { width: '100%' } : {}">
+          <TransitionGroup
+            :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'"
+            tag="div"
+            class="carousel-track"
+            :style="mobile ? { gridTemplateColumns: '1fr' } : {}"
+          >
+            <v-img
+              v-for="photo in visibleCarouselPhotos"
+              :key="photo.id"
+              :src="photo.full"
+              :height="mobile ? undefined : 300"
+              :aspect-ratio="mobile ? 3 / 4 : undefined"
+              cover
+              class="cursor-pointer rounded"
+              @click="openCarouselPhoto(photo)"
+            />
+          </TransitionGroup>
+        </div>
+        <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
+      </div>
+      <div class="d-flex justify-center my-4">
+        <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
+      </div>
+
+      <div style="position: relative; z-index: 1">
+        <v-row class="justify-center">
+          <v-col cols="12" md="8">
+            <div class="d-flex flex-column bg-primary pa-8 text-center">
+              <BaseTypography text="Salut" text-color="wihte" :variant="ITypographyVariant.h1" />
+              <BaseTypography
+                text-color="wihte"
+                text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
+                :variant="ITypographyVariant.body1"
+              />
+            </div>
+          </v-col>
+        </v-row>
+      </div>
+      <img
+        src="https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/v2/photos/background/mainPage"
+        alt=""
+        class="full-width-img"
+      />
+
+      <!-- Section derniers voyages : border collée aux cards, remonte dans l'image -->
+      <div
+        style="
+          border-left: 8px solid rgb(var(--v-theme-primary));
+          border-right: 8px solid rgb(var(--v-theme-primary));
+          width: fit-content;
+          margin-left: auto;
+          margin-right: auto;
+          margin-top: -4px;
+          padding-top: 4px;
+          padding-left: 64px;
+          padding-right: 64px;
+          position: relative;
+          z-index: 1;
+        "
+      >
+        <div style="margin-top: 24px">
+          <BaseTypography
+            class="text-black300 font-weight-bold text-center mb-4"
+            text="Les derniers voyages"
+            :variant="ITypographyVariant.h1"
+          />
+          <div style="position: relative">
+            <!-- Cards principales -->
+            <div class="d-flex flex-wrap justify-center" style="gap: 16px">
+              <div v-for="voyage in lastVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
+                <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" @image-settled="onImageSettled" />
+              </div>
+            </div>
+
+            <!-- Cards preview (non-cliquables, opacité progressive) + bouton overlay -->
+            <div v-if="previewVoyages.length" class="mt-4" style="position: relative">
+              <div class="d-flex flex-wrap justify-center" style="gap: 16px; pointer-events: none">
+                <div v-for="voyage in previewVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
+                  <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" />
+                </div>
+              </div>
+
+              <!-- Gradient overlay -->
+              <div class="preview-gradient" />
+
+              <!-- Bouton centré par-dessus le gradient -->
+              <div
+                style="
+                  position: absolute;
+                  top: 50%;
+                  left: 0;
+                  right: 0;
+                  transform: translateY(-50%);
+                  display: flex;
+                  justify-content: center;
+                  z-index: 1;
+                "
               >
-                <Vue3Lottie :animation-data="item.animation" :height="120" :width="120" />
-                <BaseTypography
-                  :text="item.title"
-                  :variant="ITypographyVariant.body1"
-                  class="text-primary font-weight-bold"
-                />
-              </v-card>
+                <BaseBtnPrimary text="Voir tous les voyages" :append-icon="mdiPlus" @click="goToVoyages()" />
+              </div>
             </div>
           </div>
-        </v-col>
-      </v-row>
-    </div>
+        </div>
+      </div>
 
-    <!-- Carousel photos -->
-    <BaseTypography
-      class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
-      text="Quelques photos à la une"
-      :variant="ITypographyVariant.h3"
-    />
-    <div v-if="visibleCarouselPhotos.length" class="d-flex align-center justify-center ga-2">
-      <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
-      <div class="carousel-overflow" :style="mobile ? { width: '100%' } : {}">
-        <TransitionGroup
-          :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'"
-          tag="div"
-          class="carousel-track"
-          :style="mobile ? { gridTemplateColumns: '1fr' } : {}"
+      <!-- Section bonnes adresses -->
+      <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+        <v-avatar class="border border-primary border-opacity-100" :icon="mdiSilverwareForkKnife" size="36" />
+      </v-divider>
+      <div class="text-center mb-6">
+        <BaseTypography
+          class="text-black300 font-weight-bold my-3"
+          text="Tu cherches une bonne adresse pour visiter, bien manger, boire un coup dans un cadre sympa ou prendre un café ?"
+          :variant="ITypographyVariant.h3"
+        />
+        <BaseTypography
+          class="text-black500"
+          text="Mes meilleures adresses sont ici :"
+          :variant="ITypographyVariant.body1"
+        />
+      </div>
+      <img
+        src="@/assets/images/map-adresses-short.png"
+        alt="Carte des adresses"
+        class="map-adresses-img mt-4"
+        @click="goToAdressesMap()"
+      />
+      <v-row class="mt-4" no-gutters>
+        <v-col
+          v-for="(src, i) in mainAdresseImgs"
+          :key="i"
+          cols="12"
+          md="6"
+          :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
         >
-          <v-img
-            v-for="photo in visibleCarouselPhotos"
-            :key="photo.id"
-            :src="photo.full"
-            :height="mobile ? undefined : 300"
-            :aspect-ratio="mobile ? 3/4 : undefined"
-            cover
-            class="cursor-pointer rounded"
-            @click="openCarouselPhoto(photo)"
+          <img
+            :src="src"
+            :alt="`Exemple adresse ${i + 1}`"
+            class="adresse-example-img my-2"
+            :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
           />
-        </TransitionGroup>
-      </div>
-      <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
-    </div>
-    <div class="d-flex justify-center my-4">
-      <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
-    </div>
-
-    <div style="position: relative; z-index: 1">
-      <v-row class="justify-center">
-        <v-col cols="12" md="8">
-          <div class="d-flex flex-column bg-primary pa-8 text-center">
-            <BaseTypography text="Salut" text-color="wihte" :variant="ITypographyVariant.h1" />
-            <BaseTypography
-              text-color="wihte"
-              text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
-              :variant="ITypographyVariant.body1"
-            />
-          </div>
         </v-col>
       </v-row>
-    </div>
-    <img
-      src="https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/background/mainPage"
-      alt=""
-      class="full-width-img"
-    />
-
-    <!-- Section derniers voyages -->
-    <BaseTypography
-      class="text-black300 font-weight-bold text-center mt-6"
-      text="Les derniers voyages"
-      :variant="ITypographyVariant.h1"
-    />
-    <div style="position: relative">
-      <!-- Cards principales -->
-      <div class="d-flex flex-wrap justify-center" style="gap: 16px">
-        <div v-for="voyage in lastVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
-          <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" @image-settled="onImageSettled" />
-        </div>
-      </div>
-
-      <!-- Cards preview (non-cliquables, opacité progressive) + bouton overlay -->
-      <div v-if="previewVoyages.length" class="mt-4" style="position: relative">
-        <div class="d-flex flex-wrap justify-center" style="gap: 16px; pointer-events: none">
-          <div v-for="voyage in previewVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
-            <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" />
-          </div>
-        </div>
-
-        <!-- Gradient overlay -->
+      <div style="position: relative">
+        <v-row no-gutters>
+          <v-col
+            v-for="(src, i) in previewAdresseImgs"
+            :key="i"
+            cols="12"
+            md="6"
+            :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
+          >
+            <img
+              :src="src"
+              :alt="`Exemple adresse ${i + (sm ? 2 : 3)}`"
+              class="adresse-example-img my-2"
+              :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
+            />
+          </v-col>
+        </v-row>
         <div class="preview-gradient" />
-
-        <!-- Bouton centré par-dessus le gradient -->
         <div
           style="
             position: absolute;
@@ -128,82 +221,88 @@
             z-index: 1;
           "
         >
-          <BaseBtnPrimary text="Voir tous les voyages" :append-icon="mdiPlus" @click="goToVoyages()" />
+          <BaseBtnPrimary text="Voir toutes les bonnes adresses" :append-icon="mdiPlus" @click="goToAdresses()" />
         </div>
       </div>
-    </div>
 
-    <!-- Section bonnes adresses -->
-    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
-      <v-avatar class="border border-primary border-opacity-100" :icon="mdiSilverwareForkKnife" size="36" />
-    </v-divider>
-    <div class="text-center mb-6">
-      <BaseTypography
-        class="text-black300 font-weight-bold my-3"
-        text="Tu cherches une bonne adresse pour visiter, bien manger, boire un coup dans un cadre sympa ou prendre un café ?"
-        :variant="ITypographyVariant.h3"
-      />
-      <BaseTypography
-        class="text-black500"
-        text="Mes meilleures adresses sont ici :"
-        :variant="ITypographyVariant.body1"
-      />
-    </div>
-    <img
-      src="@/assets/images/map-adresses-short.png"
-      alt="Carte des adresses"
-      class="map-adresses-img mt-4"
-      @click="goToAdressesMap()"
-    />
-    <v-row class="mt-4" no-gutters>
-      <v-col
-        v-for="(src, i) in mainAdresseImgs"
-        :key="i"
-        cols="12"
-        md="6"
-        :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
-      >
-        <img
-          :src="src"
-          :alt="`Exemple adresse ${i + 1}`"
-          class="adresse-example-img my-2"
-          :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
-        />
-      </v-col>
-    </v-row>
-    <div style="position: relative">
-      <v-row no-gutters>
-        <v-col
-          v-for="(src, i) in previewAdresseImgs"
-          :key="i"
-          cols="12"
-          md="6"
-          :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
-        >
-          <img
-            :src="src"
-            :alt="`Exemple adresse ${i + (sm ? 2 : 3)}`"
-            class="adresse-example-img my-2"
-            :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
-          />
-        </v-col>
-      </v-row>
-      <div class="preview-gradient" />
-      <div
-        style="
-          position: absolute;
-          top: 50%;
-          left: 0;
-          right: 0;
-          transform: translateY(-50%);
-          display: flex;
-          justify-content: center;
-          z-index: 1;
-        "
-      >
-        <BaseBtnPrimary text="Voir toutes les bonnes adresses" :append-icon="mdiPlus" @click="goToAdresses()" />
+      <!-- Section destinations -->
+      <div class="mt-8">
+        <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+          <v-avatar class="border border-primary border-opacity-100" :icon="mdiMapSearch" size="36" />
+        </v-divider>
       </div>
-    </div>
+      <div class="text-center mb-6">
+        <BaseTypography
+          class="text-black300 font-weight-bold my-3"
+          text="Envie de partir en voyage ?"
+          :variant="ITypographyVariant.h3"
+        />
+        <BaseTypography
+          class="text-black500"
+          text="Retrouve toutes les destinations que j'ai visitées :"
+          :variant="ITypographyVariant.body1"
+        />
+      </div>
+      <div class="destinations-wrapper">
+      <div class="destinations-grid">
+        <div
+          v-for="lieu in mainLieux"
+          :key="lieu.id"
+          class="destination-card cursor-pointer"
+          @click="goToDestinations()"
+        >
+          <img :src="lieu.photo" :alt="lieu.nom" class="destination-img" />
+          <div class="destination-overlay">
+            <BaseTypography
+              :text="lieu.titreAffiche || lieu.nom"
+              :variant="ITypographyVariant.h3"
+              class="destination-name"
+            />
+            <BaseTypography
+              v-if="lieu.pays"
+              :text="lieu.pays"
+              :variant="ITypographyVariant.body2"
+              class="destination-pays"
+            />
+          </div>
+        </div>
+      </div>
+      <div v-if="previewLieux.length" style="position: relative; margin-top: 12px">
+        <div class="destinations-grid" style="pointer-events: none">
+          <div v-for="lieu in previewLieux" :key="lieu.id" class="destination-card">
+            <img :src="lieu.photo" :alt="lieu.nom" class="destination-img" />
+            <div class="destination-overlay">
+              <BaseTypography
+                :text="lieu.titreAffiche || lieu.nom"
+                :variant="ITypographyVariant.h3"
+                class="destination-name"
+              />
+              <BaseTypography
+                v-if="lieu.pays"
+                :text="lieu.pays"
+                :variant="ITypographyVariant.body2"
+                class="destination-pays"
+              />
+            </div>
+          </div>
+        </div>
+        <div class="preview-gradient" />
+        <div
+          style="
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            transform: translateY(-50%);
+            display: flex;
+            justify-content: center;
+            z-index: 1;
+          "
+        >
+          <BaseBtnPrimary text="Voir toutes les destinations" :append-icon="mdiPlus" @click="goToDestinations()" />
+        </div>
+      </div>
+      </div>
     </div>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
@@ -220,13 +319,15 @@ import StoreAnimation from '@/assets/lottie/Store.json'
 import LuggageAnimation from '@/assets/lottie/Luggage.json'
 import TravelAnimation from '@/assets/lottie/Travel.json'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
+import type { ILieu } from '@/interfaces/ILieu'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
+import { getAllLieux } from '@/services/lieuxService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiMapSearch, mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import { Vue3Lottie } from 'vue3-lottie'
@@ -288,9 +389,10 @@ const carouselDirection = ref<'next' | 'prev'>('next')
 
 const visibleCarouselPhotos = computed(() => {
   const count = mobile.value ? 1 : 5
-  return Array.from({ length: count }, (_, i) => carouselPhotos[(carouselStart.value + i) % carouselPhotos.length]).filter(
-    (p): p is IPhoto => p !== undefined
-  )
+  return Array.from(
+    { length: count },
+    (_, i) => carouselPhotos[(carouselStart.value + i) % carouselPhotos.length]
+  ).filter((p): p is IPhoto => p !== undefined)
 })
 
 const carouselPrev = () => {
@@ -327,12 +429,16 @@ const sortedVoyages = computed(() => {
 
 const lastVoyages = computed(() => sortedVoyages.value.slice(0, mobile.value ? 1 : sm.value ? 2 : 3))
 const previewVoyages = computed(() => {
-  if (mobile.value) { return sortedVoyages.value.slice(1, 2) }
+  if (mobile.value) {
+    return sortedVoyages.value.slice(1, 2)
+  }
   return sortedVoyages.value.slice(sm.value ? 2 : 3, sm.value ? 4 : 6)
 })
 
 const mainAdresseImgs = computed(() => adresseExampleImgs.slice(0, mobile.value ? 1 : sm.value ? 1 : 2))
-const previewAdresseImgs = computed(() => adresseExampleImgs.slice(mobile.value ? 1 : sm.value ? 1 : 2, mobile.value ? 2 : sm.value ? 2 : 4))
+const previewAdresseImgs = computed(() =>
+  adresseExampleImgs.slice(mobile.value ? 1 : sm.value ? 1 : 2, mobile.value ? 2 : sm.value ? 2 : 4)
+)
 
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
@@ -365,6 +471,34 @@ const goToAdressesMap = () => {
   router.push({ name: RouteName.ADRESSES })
 }
 
+const goToDestinations = () => {
+  router.push({ name: RouteName.DESTINATIONS })
+}
+
+const allLieux = ref<ILieu[]>([])
+
+const uniqueCountryLieux = computed(() => {
+  const seen = new Set<string>()
+  return allLieux.value
+    .filter((l) => l.photo)
+    .filter((l) => {
+      const key = l.pays || l.nom
+      if (seen.has(key)) {
+        return false
+      }
+      seen.add(key)
+      return true
+    })
+    .slice(0, 6)
+})
+
+const mainLieux = computed(() =>
+  uniqueCountryLieux.value.slice(0, mobile.value ? 1 : sm.value ? 2 : 3)
+)
+const previewLieux = computed(() =>
+  uniqueCountryLieux.value.slice(mobile.value ? 1 : sm.value ? 2 : 3)
+)
+
 const goToMainPics = () => {
   router.push({ name: RouteName.MAIN_PICTURES })
 }
@@ -372,6 +506,7 @@ const goToMainPics = () => {
 onMounted(async () => {
   loaderStore.show()
   allVoyages.value = await getVoyagesList()
+  allLieux.value = await getAllLieux()
   if (!lastVoyages.value.length) {
     loaderStore.hide()
     return
@@ -407,6 +542,16 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 8px;
+}
+
+.hero-frame {
+  border: 6px solid white;
+  padding: 64px 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
 }
 
 .hero-title {
@@ -574,6 +719,72 @@ onUnmounted(() => {
   opacity: 0.85;
 }
 
+.destinations-wrapper {
+  max-width: 900px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.destinations-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 959px) {
+  .destinations-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .destinations-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.destination-card {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 4/3;
+}
+
+.destination-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+  display: block;
+}
+
+.destination-card:hover .destination-img {
+  transform: scale(1.05);
+}
+
+.destination-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 100%);
+  padding: 16px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.destination-name {
+  color: white !important;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.destination-pays {
+  color: rgba(255, 255, 255, 0.85) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
 .full-width-img {
   display: block;
   width: calc(100% + 40px);
@@ -582,6 +793,7 @@ onUnmounted(() => {
   object-fit: cover;
   margin-top: -80px; /* remonte l'image pour chevaucher le bas du bloc texte */
   position: relative;
+  border: 8px solid rgb(var(--v-theme-primary));
   z-index: 0;
 }
 </style>
