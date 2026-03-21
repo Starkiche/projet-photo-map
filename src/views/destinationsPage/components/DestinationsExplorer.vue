@@ -3,26 +3,32 @@
     <BaseTypography :variant="ITypographyVariant.h2" text="Des idées de voyage" class="text-center mb-6" />
 
     <!-- Dropdowns -->
-    <div class="bg-primary pa-4 rounded">
-      <v-row justify="center" class="mb-6">
-        <v-col cols="12" sm="5" class="d-flex flex-column">
-          <BaseTypography
-            :variant="ITypographyVariant.body1"
-            text="Sélectionner un pays"
-            class="text-center mb-6 font-weight-semibold"
-          />
-          <BaseInputSelect v-model="selectedPays" :items="paysOptions" @update:model-value="onPaysChanged" />
-          
-        </v-col>
-        <v-col cols="12" sm="5">
-          <BaseTypography
-            :variant="ITypographyVariant.body1"
-            text="Sélectionner une ville"
-            class="text-center mb-6 font-weight-semibold"
-          />
-          <BaseInputSelect v-model="selectedVille" :items="villesOptions" :disabled="!selectedPays" />
-        </v-col>
-      </v-row>
+    <div class="dropdowns-bg d-flex justify-center align-center" style="min-height: 700px">
+      <div class="bg-primary px-4 rounded-lg" style="width: fit-content; border: 2px solid white">
+        <v-row justify="center" class="mb-6" style="min-width: 500px">
+          <v-col cols="12" sm="6" class="d-flex flex-column">
+            <BaseTypography
+              :variant="ITypographyVariant.body1"
+              text="Sélectionner un pays"
+              class="text-center mb-2 font-weight-semibold"
+            />
+            <BaseInputSelect
+              v-model="selectedPays"
+              :items="paysOptions"
+              hide-details
+              @update:model-value="onPaysChanged"
+            />
+          </v-col>
+          <v-col cols="12" sm="6">
+            <BaseTypography
+              :variant="ITypographyVariant.body1"
+              text="Sélectionner une ville"
+              class="text-center mb-2 font-weight-semibold"
+            />
+            <BaseInputSelect v-model="selectedVille" :items="villesOptions" :disabled="!selectedPays" hide-details />
+          </v-col>
+        </v-row>
+      </div>
     </div>
 
     <!-- Vue détail d'une ville -->
@@ -178,6 +184,13 @@ const openAddInfoPays = () => {
 </script>
 
 <style scoped>
+.dropdowns-bg {
+  background-image: url('@/assets/images/destinations-BG.jpg');
+  background-size: cover;
+  background-position: center;
+  border-radius: 8px;
+}
+
 .bg-primary :deep(.v-field-label),
 .bg-primary :deep(.v-select__selection),
 .bg-primary :deep(.v-field__clearable .v-icon),

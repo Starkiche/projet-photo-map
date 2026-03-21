@@ -18,7 +18,7 @@
         title="Recentrer la carte"
       />
     </div>
-    <div v-if="!error" class="d-flex justify-center mt-4">
+    <div v-if="!error && isAuthenticated" class="d-flex justify-center mt-4">
       <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
     </div>
     <DestinationsExplorer
@@ -40,12 +40,15 @@ import useModalStore from '@/stores/modalStore'
 import { mdiChevronUp, mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import ModalAddInfoLieu from '../voyagePage/components/ModalAddInfoLieu.vue'
 import DestinationsExplorer from './components/DestinationsExplorer.vue'
+import { useAuthStore } from '@/stores/authStore'
 
 const { open } = useModalStore()
 const { hide } = useLoaderStore()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const lieux = ref<ILieu[]>([])
 const mapInstance = ref<L.Map | null>(null)

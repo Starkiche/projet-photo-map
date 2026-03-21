@@ -86,7 +86,7 @@
           <BaseTypography
             :variant="ITypographyVariant.body1"
             text="HISTOIRE"
-            class="font-weight-bold text-black800 mb-1"
+            class="font-weight-bold text-black800 mb-1 text-center text-md-left"
           />
           <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.histoire" />
         </div>
@@ -94,7 +94,7 @@
           <BaseTypography
             :variant="ITypographyVariant.body1"
             text="CULTURE"
-            class="font-weight-bold text-black800 mb-1"
+            class="font-weight-bold text-black800 mb-1 text-center text-md-left"
           />
           <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.culture" />
         </div>
@@ -102,7 +102,7 @@
           <BaseTypography
             :variant="ITypographyVariant.body1"
             text="INTÉRÊTS À VISITER"
-            class="font-weight-bold text-black800 mb-1"
+            class="font-weight-bold text-black800 mb-1 text-center text-md-left"
           />
           <BaseTypography :variant="ITypographyVariant.body2" :text="lieu.interetsAVisiter" />
         </div>
@@ -121,21 +121,22 @@
     />
 
     <!-- Photos supplémentaires -->
-    <v-row class="my-5">
-      <v-col v-if="lieu.additionalPics?.length" cols="12">
-        <div class="d-flex flex-wrap ga-3">
-          <v-img
-            v-for="(src, i) in lieu.additionalPics"
-            :key="i"
-            :src="src"
-            max-width="300"
-            max-height="300"
-            class="rounded"
-            style="cursor: pointer"
-            cover
-            @click="openPhoto(i)"
-          />
-        </div>
+    <v-row v-if="lieu.additionalPics?.length" class="my-5">
+      <v-col
+        v-for="(src, i) in lieu.additionalPics"
+        :key="i"
+        cols="4"
+        md="3"
+        lg="2"
+      >
+        <v-img
+          :src="src"
+          :aspect-ratio="1"
+          class="rounded"
+          style="cursor: pointer"
+          cover
+          @click="openPhoto(i)"
+        />
       </v-col>
     </v-row>
 

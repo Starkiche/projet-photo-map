@@ -24,30 +24,72 @@
             @click="goToDestinationsPage()"
           />
         </div>
-        <div class="px-5">
+        <div v-if="lgAndUp" class="px-5">
           <DarkModeToggle />
         </div>
       </template>
 
       <template v-slot:append>
-        <BaseMenuLink
-          class="mx-3"
-          :items="isAuthenticated ? accountLogged : accountUnLogged"
-          :icon="mdiAccount"
-          :append-icon="mdiChevronDown"
-        />
-        <BaseBtnIcon :icon="mdiEmail" href="mailto:photoMap@gmail.com" class="mx-2" />
-        <BaseBtnIcon :icon="mdiPoundBoxOutline" href="https://mapstr.com" target="_blank" class="mx-2" />
-        <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
+        <template v-if="lgAndUp">
+          <BaseMenuLink
+            class="mx-3"
+            :items="isAuthenticated ? accountLogged : accountUnLogged"
+            :icon="mdiAccount"
+            :append-icon="mdiChevronDown"
+          />
+          <BaseBtnIcon :icon="mdiEmail" href="mailto:photoMap@gmail.com" class="mx-2" />
+          <BaseBtnIcon :icon="mdiPoundBoxOutline" href="https://mapstr.com" target="_blank" class="mx-2" />
+          <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
+        </template>
+        <v-btn v-else :prepend-icon="mdiInformationOutline" variant="text" @click="infoSheet = true">
+          Informations
+        </v-btn>
       </template>
     </v-app-bar>
   </nav>
+
+  <v-bottom-sheet v-model="infoSheet" max-width="500">
+    <v-card>
+      <v-card-title class="pa-4 pb-2">Informations</v-card-title>
+
+      <v-list>
+        <v-list-item>
+          <div class="d-flex align-center justify-space-between">
+            <BaseTypography text="Thème" :variant="ITypographyVariant.body1" />
+            <DarkModeToggle />
+          </div>
+        </v-list-item>
+
+        <v-divider />
+
+        <v-list-item
+          v-if="isAuthenticated"
+          @click="onLogout()"
+          :prepend-icon="mdiLogout"
+          title="Se déconnecter"
+          class="text-error"
+        />
+        <v-list-item v-else @click="openAuthModal()" :prepend-icon="mdiLogin" title="Connexion" />
+
+        <v-divider />
+
+        <v-list-item href="mailto:photoMap@gmail.com" :prepend-icon="mdiEmail" title="Email" />
+        <v-list-item href="https://mapstr.com" target="_blank" :prepend-icon="mdiPoundBoxOutline" title="Mapstr" />
+        <v-list-item href="https://www.instagram.com/" target="_blank" :prepend-icon="mdiInstagram" title="Instagram" />
+      </v-list>
+
+      <div class="pa-4">
+        <v-btn block variant="outlined" @click="infoSheet = false">Fermer</v-btn>
+      </div>
+    </v-card>
+  </v-bottom-sheet>
 </template>
 
 <script setup lang="ts">
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
 import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
@@ -59,6 +101,7 @@ import {
   mdiEarth,
   mdiEmail,
   mdiHomeOutline,
+  mdiInformationOutline,
   mdiInstagram,
   mdiLogin,
   mdiLogout,
@@ -69,18 +112,21 @@ import {
 } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const modalStore = useModalStore()
+const { lgAndUp } = useDisplay()
+const infoSheet = ref(false)
 
 const openAuthModal = () => {
-  modalStore.open({
-    component: AuthModal
-  })
+  infoSheet.value = false
+  modalStore.open({ component: AuthModal })
 }
 
 const onLogout = () => {
+  infoSheet.value = false
   authStore.logout()
 }
 

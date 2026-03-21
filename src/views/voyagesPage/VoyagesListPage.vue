@@ -119,7 +119,7 @@ const buildTypewriterText = (voyages: IVoyage[]): string => {
   const voyageCount = voyages.filter((v) => v.type === 'voyage').length
   const countryCount = new Set(voyages.map((v) => v.country).filter(Boolean)).size
   const locationCount = new Set(voyages.flatMap((v) => v.locations ?? [])).size
-  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux et encore plus à venir...`
+  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux`
 }
 
 const startTypewriter = (text: string) => {
@@ -318,6 +318,9 @@ onUnmounted(() => {
   font-size: 1.5rem;
   font-weight: 400;
   font-family: 'Courier New', monospace;
+  text-align: center;
+  width: 100%;
+  display: block;
 }
 
 .typewriter-cursor {

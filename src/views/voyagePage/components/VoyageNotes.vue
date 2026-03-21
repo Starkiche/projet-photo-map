@@ -265,7 +265,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 
 @media (max-width: 768px) {
   .day-content {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
 
   .photos-column {

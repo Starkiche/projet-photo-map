@@ -160,4 +160,10 @@ onUnmounted(() => {
   right: 30px !important;
   z-index: 1000 !important;
 }
+
+@media (max-width: 959px) {
+  .scroll-to-top {
+    bottom: 76px !important;
+  }
+}
 </style>

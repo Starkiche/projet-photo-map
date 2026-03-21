@@ -49,17 +49,19 @@
     />
     <div v-if="visibleCarouselPhotos.length" class="d-flex align-center justify-center ga-2">
       <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
-      <div class="carousel-overflow">
+      <div class="carousel-overflow" :style="mobile ? { width: '100%' } : {}">
         <TransitionGroup
           :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'"
           tag="div"
           class="carousel-track"
+          :style="mobile ? { gridTemplateColumns: '1fr' } : {}"
         >
           <v-img
             v-for="photo in visibleCarouselPhotos"
             :key="photo.id"
             :src="photo.full"
-            height="300"
+            :height="mobile ? undefined : 300"
+            :aspect-ratio="mobile ? 3/4 : undefined"
             cover
             class="cursor-pointer rounded"
             @click="openCarouselPhoto(photo)"
@@ -100,19 +102,23 @@
     />
     <div style="position: relative">
       <!-- Cards principales -->
-      <div class="d-flex justify-center ga-4 flex-wrap">
-        <div v-for="voyage in lastVoyages" :key="voyage.id" style="width: 280px">
-          <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" @image-settled="onImageSettled" />
-        </div>
-      </div>
+      <v-row justify="center" class="mx-0">
+        <v-col v-for="voyage in lastVoyages" :key="voyage.id" cols="12" sm="6" md="4" class="d-flex justify-center">
+          <div style="width: 280px; max-width: 100%">
+            <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" @image-settled="onImageSettled" />
+          </div>
+        </v-col>
+      </v-row>
 
       <!-- Cards preview (non-cliquables, opacité progressive) + bouton overlay -->
       <div v-if="previewVoyages.length" class="mt-4" style="position: relative">
-        <div class="d-flex justify-center ga-4 flex-wrap" style="pointer-events: none">
-          <div v-for="voyage in previewVoyages" :key="voyage.id" style="width: 280px">
-            <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" />
-          </div>
-        </div>
+        <v-row justify="center" class="mx-0" style="pointer-events: none">
+          <v-col v-for="voyage in previewVoyages" :key="voyage.id" cols="12" sm="6" md="4" class="d-flex justify-center">
+            <div style="width: 280px; max-width: 100%">
+              <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" />
+            </div>
+          </v-col>
+        </v-row>
 
         <!-- Gradient overlay -->
         <div class="preview-gradient" />
@@ -159,7 +165,7 @@
     />
     <v-row class="mt-4" no-gutters>
       <v-col
-        v-for="(src, i) in adresseExampleImgs.slice(0, 2)"
+        v-for="(src, i) in mainAdresseImgs"
         :key="i"
         cols="12"
         md="6"
@@ -176,7 +182,7 @@
     <div style="position: relative">
       <v-row no-gutters>
         <v-col
-          v-for="(src, i) in adresseExampleImgs.slice(2)"
+          v-for="(src, i) in previewAdresseImgs"
           :key="i"
           cols="12"
           md="6"
@@ -184,7 +190,7 @@
         >
           <img
             :src="src"
-            :alt="`Exemple adresse ${i + 3}`"
+            :alt="`Exemple adresse ${i + (sm ? 2 : 3)}`"
             class="adresse-example-img my-2"
             :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
           />
@@ -229,10 +235,13 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 import { Vue3Lottie } from 'vue3-lottie'
 import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageCard from '../voyagesPage/components/VoyageCard.vue'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
+
+const { sm, mobile } = useDisplay()
 
 const adresseExampleImgs = [adresseExample1, adresseExample2, adresseExample3, adresseExample4]
 const menuCards = [
@@ -284,11 +293,12 @@ const carouselPhotos: IPhoto[] = [
 const carouselStart = ref(0)
 const carouselDirection = ref<'next' | 'prev'>('next')
 
-const visibleCarouselPhotos = computed(() =>
-  Array.from({ length: 5 }, (_, i) => carouselPhotos[(carouselStart.value + i) % carouselPhotos.length]).filter(
+const visibleCarouselPhotos = computed(() => {
+  const count = mobile.value ? 1 : 5
+  return Array.from({ length: count }, (_, i) => carouselPhotos[(carouselStart.value + i) % carouselPhotos.length]).filter(
     (p): p is IPhoto => p !== undefined
   )
-)
+})
 
 const carouselPrev = () => {
   carouselDirection.value = 'prev'
@@ -322,8 +332,14 @@ const sortedVoyages = computed(() => {
   })
 })
 
-const lastVoyages = computed(() => sortedVoyages.value.slice(0, 3))
-const previewVoyages = computed(() => sortedVoyages.value.slice(3, 6))
+const lastVoyages = computed(() => sortedVoyages.value.slice(0, mobile.value ? 1 : sm.value ? 2 : 3))
+const previewVoyages = computed(() => {
+  if (mobile.value) { return sortedVoyages.value.slice(1, 2) }
+  return sortedVoyages.value.slice(sm.value ? 2 : 3, sm.value ? 4 : 6)
+})
+
+const mainAdresseImgs = computed(() => adresseExampleImgs.slice(0, mobile.value ? 1 : sm.value ? 1 : 2))
+const previewAdresseImgs = computed(() => adresseExampleImgs.slice(mobile.value ? 1 : sm.value ? 1 : 2, mobile.value ? 2 : sm.value ? 2 : 4))
 
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
@@ -518,6 +534,14 @@ onUnmounted(() => {
 .img-align-start {
   margin-left: 0;
   margin-right: auto;
+}
+
+@media (max-width: 959px) {
+  .img-align-end,
+  .img-align-start {
+    margin-left: auto;
+    margin-right: auto;
+  }
 }
 
 .adresse-example-img:hover {
