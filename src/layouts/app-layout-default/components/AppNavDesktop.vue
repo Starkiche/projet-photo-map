@@ -27,6 +27,7 @@
         <div v-if="lgAndUp" class="px-5">
           <DarkModeToggle />
         </div>
+        {{ name }}
       </template>
 
       <template v-slot:append>
@@ -119,6 +120,7 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const modalStore = useModalStore()
 const { lgAndUp } = useDisplay()
 const infoSheet = ref(false)
+const { name } = useDisplay()
 
 const openAuthModal = () => {
   infoSheet.value = false

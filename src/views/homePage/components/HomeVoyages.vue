@@ -17,7 +17,7 @@
     <div style="margin-top: 24px">
       <BaseTypography
         class="text-black300 font-weight-bold text-center mb-4"
-        text="Les derniers voyages"
+        text="Mes derniers voyages"
         :variant="ITypographyVariant.h1"
       />
       <div style="position: relative">

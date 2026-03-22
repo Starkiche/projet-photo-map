@@ -120,6 +120,10 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
   }
 }
 
+function decodeFilename(filename: string): string {
+  return Buffer.from(filename, 'latin1').toString('utf8')
+}
+
 function extractDateTimeFromFilename(filename: string): { date: string; time: string } | null {
   const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
   if (!match) {
@@ -315,7 +319,7 @@ export const voyagesRoutes = {
         const photoTime = filenameDateTime?.time || exifData.time || ''
         const photoData: PhotoData = {
           id: ++maxId,
-          title: file.originalname,
+          title: decodeFilename(file.originalname),
           thumb: thumbUrl,
           full: fullUrl,
           publicId,
@@ -330,7 +334,7 @@ export const voyagesRoutes = {
           largeurPX: exifData.width,
           longueurPX: exifData.height,
           isMain: false,
-          sizeLevel: 1
+          sizeLevel: 3
         }
         newPhotos.push(photoData)
       }
@@ -627,7 +631,7 @@ export const voyagesRoutes = {
         const photoTime = filenameDateTime?.time || exifData.time || ''
         const photoData: PhotoData = {
           id: ++startIndex,
-          title: file.originalname,
+          title: decodeFilename(file.originalname),
           thumb: thumbUrl,
           full: fullUrl,
           publicId,
@@ -820,7 +824,7 @@ export const voyagesRoutes = {
         const photoTime = filenameDateTime?.time || exifData.time || ''
         const photoData: PhotoData = {
           id: index + 1,
-          title: file.originalname,
+          title: decodeFilename(file.originalname),
           thumb: thumbUrl,
           full: fullUrl,
           publicId,

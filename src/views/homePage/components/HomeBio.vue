@@ -4,7 +4,7 @@
       <v-row class="justify-center">
         <v-col cols="12" md="8">
           <div class="d-flex flex-column bg-primary pa-8 text-center">
-            <BaseTypography text="Salut" text-color="wihte" :variant="ITypographyVariant.h1" />
+            <BaseTypography text="Salut !" text-color="wihte" :variant="ITypographyVariant.h1" />
             <BaseTypography
               text-color="wihte"
               text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
@@ -35,7 +35,8 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
   object-fit: cover;
   margin-top: -80px; /* remonte l'image pour chevaucher le bas du bloc texte */
   position: relative;
-  border: 8px solid rgb(var(--v-theme-primary));
+  border-top: 8px solid rgb(var(--v-theme-primary));
+  border-bottom: 8px solid rgb(var(--v-theme-primary));
   z-index: 0;
 }
 </style>

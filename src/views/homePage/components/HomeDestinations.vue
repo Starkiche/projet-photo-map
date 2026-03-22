@@ -13,7 +13,7 @@
       />
       <BaseTypography
         class="text-black500"
-        text="Retrouve toutes les destinations que j'ai visitées :"
+        text="Les destinations que j'ai visitées :"
         :variant="ITypographyVariant.body1"
       />
     </div>

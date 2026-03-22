@@ -6,7 +6,7 @@
     <div class="text-center mb-6">
       <BaseTypography
         class="text-black300 font-weight-bold my-3"
-        text="Tu cherches une bonne adresse pour visiter, bien manger, boire un coup dans un cadre sympa ou prendre un café ?"
+        text="À la recherche d'une bonne adresse pour visiter, bien manger, boire un coup dans un cadre sympa ou prendre un café ?"
         :variant="ITypographyVariant.h3"
       />
       <BaseTypography
@@ -22,13 +22,7 @@
       @click="goToAdressesMap()"
     />
     <v-row class="mt-4" no-gutters>
-      <v-col
-        v-for="(src, i) in mainAdresseImgs"
-        :key="i"
-        cols="12"
-        md="6"
-        :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
-      >
+      <v-col v-for="(src, i) in mainAdresseImgs" :key="i" cols="12" md="6" :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'">
         <img
           :src="src"
           :alt="`Exemple adresse ${i + 1}`"

@@ -82,7 +82,7 @@
           height="48"
           max-width="48"
           max-height="48"
-          @click="selectedImageSrc = pic"
+          @click="openViewer(index)"
         />
       </div>
     </v-card-text>
@@ -111,28 +111,11 @@
       </v-btn>
     </div>
 
-    <!-- Dialog photo plein écran -->
-    <v-dialog
-      :model-value="!!selectedImageSrc"
-      fullscreen
-      scrim="rgba(0,0,0,0.85)"
-      @update:model-value="selectedImageSrc = null"
-    >
-      <div class="d-flex align-center justify-center w-screen h-screen">
-        <div class="d-flex flex-column pa-3 rounded-lg position-relative" style="flex: 1; max-width: 90vw; max-height: 90vh">
-          <div class="d-flex align-center justify-center overflow-hidden rounded-md" style="flex: 1">
-            <img :src="selectedImageSrc ?? ''" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
-          </div>
-          <v-btn
-            :icon="mdiClose"
-            color="red"
-            size="small"
-            style="position: absolute; top: 8px; right: 8px; z-index: 10"
-            @click="selectedImageSrc = null"
-          />
-        </div>
-      </div>
-    </v-dialog>
+    <AdressePhotoViewerDialog
+      v-model="viewerOpen"
+      :pics="adresse.additionalPicsSrc"
+      :start-index="selectedImageIndex"
+    />
   </v-card>
 </template>
 
@@ -140,12 +123,13 @@
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiClose, mdiDelete, mdiPencil } from '@mdi/js'
+import { mdiDelete, mdiPencil } from '@mdi/js'
 import { computed, ref } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'
 import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
 import ModalEditAdresse from './ModalEditAdresse.vue'
+import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
 
 interface Props {
   adresse: IAdresse
@@ -156,7 +140,13 @@ const { open } = useModalStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
-const selectedImageSrc = ref<string | null>(null)
+const viewerOpen = ref(false)
+const selectedImageIndex = ref(0)
+
+const openViewer = (index: number) => {
+  selectedImageIndex.value = index
+  viewerOpen.value = true
+}
 
 const editAdresse = (adresse: IAdresse) => {
   open({ component: ModalEditAdresse, componentProps: { adresse } })
