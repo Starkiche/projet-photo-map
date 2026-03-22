@@ -3,7 +3,7 @@
     <div class="hero-overlay">
       <div class="hero-frame">
         <BaseTypography text="Martin Couderc" :variant="ITypographyVariant.h1" class="hero-title" />
-        <BaseTypography text="Photographe en voyage" :variant="ITypographyVariant.body1" class="hero-subtitle" />
+        <BaseTypography text="Photos de voyage" :variant="ITypographyVariant.body1" class="hero-subtitle" />
       </div>
     </div>
   </div>

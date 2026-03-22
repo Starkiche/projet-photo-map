@@ -3,7 +3,6 @@
     <v-row class="justify-center">
       <v-col cols="12">
         <div class="d-flex flex-column bg-primary pa-2 text-center py-5">
-          <BaseTypography text="Sur ce site" text-color="wihte" :variant="ITypographyVariant.h3" />
           <div class="d-flex justify-center flex-wrap ga-3 mt-4">
             <v-card
               v-for="item in menuCards"
