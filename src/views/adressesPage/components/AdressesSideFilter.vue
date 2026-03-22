@@ -22,19 +22,29 @@
       </template>
 
       <template #expansion-panel-text>
-        <div class="d-flex flex-column">
-          <BaseInputCheckboxes
-            v-for="option in optionsType"
-            :id="`filter-type-adress-field-${option.label}`"
-            :key="`filter-type-adress-field-${option.label}`"
-            v-model="tempAdressesFilter.typeOfAdress"
-            :label="option.label"
-            :value="option.value"
-            :icon="option.icon"
-            :density="DENSITY.COMPACT"
-            color="primary"
-            hide-details="auto"
-          />
+        <div class="d-flex flex-column ga-2">
+          <div v-for="group in typeGroups" :key="group.label">
+            <div class="d-flex align-center mb-1">
+              <v-icon :icon="group.icon" size="15" color="primary" class="mr-1" />
+              <BaseTypography
+                :text="group.label"
+                :variant="ITypographyVariant.caption"
+                class="font-weight-bold text-primary text-uppercase"
+              />
+            </div>
+            <BaseInputCheckboxes
+              v-for="option in group.types"
+              :id="`filter-type-adress-field-${option.label}`"
+              :key="`filter-type-adress-field-${option.label}`"
+              v-model="tempAdressesFilter.typeOfAdress"
+              :label="option.label"
+              :value="option.value"
+              :icon="option.icon"
+              :density="DENSITY.COMPACT"
+              color="primary"
+              hide-details="auto"
+            />
+          </div>
         </div>
         <div v-if="tempAdressesFilter.typeOfAdress.length" class="d-flex flex-column justify-center w-100 mt-2">
           <BaseDivider class="mb-2" />
@@ -186,7 +196,21 @@
 import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
-import { mdiArrowDownThin, mdiClose, mdiFileDocumentOutline, mdiMapMarkerRadius, mdiStar, mdiTag } from '@mdi/js'
+import {
+  mdiArrowDownThin,
+  mdiBed,
+  mdiCamera,
+  mdiClose,
+  mdiCoffee,
+  mdiFileDocumentOutline,
+  mdiGlassMugVariant,
+  mdiMapMarkerRadius,
+  mdiShopping,
+  mdiSilverwareForkKnife,
+  mdiSpa,
+  mdiStar,
+  mdiTag
+} from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'
@@ -219,15 +243,43 @@ const props = withDefaults(defineProps<IProps>(), {
   allAdresses: () => []
 })
 
-const buildTypeOptions = () => {
-  return Object.values(ADRESSE_TYPE)
-    .map((type) => ({
-      label: type,
-      value: type,
-      icon: getAdresseTypeConfig(type).icon
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-}
+const TYPE_GROUPS = [
+  {
+    label: 'Se restaurer',
+    icon: mdiSilverwareForkKnife,
+    types: [ADRESSE_TYPE.RESTAURANT, ADRESSE_TYPE.FAST_FOOD, ADRESSE_TYPE.PIZZERIA]
+  },
+  {
+    label: 'Boire un verre',
+    icon: mdiGlassMugVariant,
+    types: [ADRESSE_TYPE.BAR, ADRESSE_TYPE.BAR_DANSANT, ADRESSE_TYPE.CLUB]
+  },
+  {
+    label: 'Pause gourmande',
+    icon: mdiCoffee,
+    types: [ADRESSE_TYPE.CAFE, ADRESSE_TYPE.BOULANGERIE, ADRESSE_TYPE.PATISSERIE, ADRESSE_TYPE.GLACIER]
+  },
+  {
+    label: 'Visiter',
+    icon: mdiCamera,
+    types: [ADRESSE_TYPE.MUSEE, ADRESSE_TYPE.A_VISITER, ADRESSE_TYPE.VILLE, ADRESSE_TYPE.PARC]
+  },
+  {
+    label: 'Se détendre',
+    icon: mdiSpa,
+    types: [ADRESSE_TYPE.SPA, ADRESSE_TYPE.PLAGE]
+  },
+  {
+    label: 'Dormir',
+    icon: mdiBed,
+    types: [ADRESSE_TYPE.HOTEL]
+  },
+  {
+    label: 'Shopping',
+    icon: mdiShopping,
+    types: [ADRESSE_TYPE.MAGASIN]
+  }
+]
 
 const buildTitleOptions = () => {
   const titles = new Set<string>()
@@ -287,7 +339,16 @@ const buildPointsFortsOptions = () => {
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
 
-const optionsType = computed(() => buildTypeOptions())
+const typeGroups = computed(() =>
+  TYPE_GROUPS.map((group) => ({
+    ...group,
+    types: group.types.map((type) => ({
+      label: type,
+      value: type,
+      icon: getAdresseTypeConfig(type).icon
+    }))
+  }))
+)
 const optionsTitle = computed(() => buildTitleOptions())
 const optionsCountry = computed(() => buildCountryOptions())
 const optionsPointsForts = computed(() => buildPointsFortsOptions())
