@@ -16,8 +16,8 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 <style>
 .hero-parallax {
   width: 100%;
-  height: 90vh;
-  background-image: url('@/assets/images/BG_HomePage_2.jpg');
+  height: 70vh;
+  background-image: url('@/assets/images/BG_HomePage.jpg');
   background-attachment: fixed;
   background-size: cover;
   background-position: center;
