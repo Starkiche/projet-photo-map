@@ -1,7 +1,7 @@
 <template>
   <v-card class="mb-3 border-sm rounded" color="white">
     <!-- Header: image + titre + chips -->
-    <v-card-item class="pa-3 pb-2">
+    <v-card-item class="pa-3 pb-2 bg-primary">
       <div class="d-flex align-start ga-3">
         <v-img
           :src="mainPicSrcOrDefault"
@@ -19,6 +19,7 @@
             :text="adresse.title"
             :variant="ITypographyVariant.h3"
             class="font-weight-semiBold text-truncate"
+            text-color="white"
           />
           <div v-if="adresse.typeOfAdress.length > 0" class="d-flex flex-wrap ga-1 mt-1">
             <v-chip

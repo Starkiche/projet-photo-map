@@ -23,6 +23,7 @@
         <template v-if="isMap">
           <div class="adresses-map-container ml-3">
             <div :key="`map-${isMap}`" id="map" class="adresses-map"></div>
+            <AdresseMapSidebar :adresse="selectedAdresse" @close="selectedAdresse = null" />
             <v-btn
               v-if="mapInstance"
               :icon="mdiCrosshairsGps"
@@ -45,6 +46,7 @@
         </template>
         <template v-else>
           <AdressesGrid :adresses="displayedAdresses" />
+          <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop" />
         </template>
       </v-col>
     </v-row>
@@ -58,17 +60,16 @@ import EventBusName from '@/bus/EventBusName'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
+import { mdiChevronUp, mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
-import useModalStore from '@/stores/modalStore'
 import AdressesActionBar from './components/AdressesActionBar.vue'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
-import ModalViewAdresseCard from './components/ModalViewAdresseCard.vue'
+import AdresseMapSidebar from './components/AdresseMapSidebar.vue'
 import AdressesGrid from './components/AdressesGrid.vue'
 import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
@@ -83,11 +84,10 @@ const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
 const router = useRouter()
 
-const { open } = useModalStore()
-
 
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
+const selectedAdresse = ref<IAdresse | null>(null)
 const isMap = ref<boolean>(true)
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 const mapInstance = ref<L.Map | null>(null)
@@ -98,6 +98,13 @@ const error = ref<string | null>(null)
 
 const handleViewUpdate = (viewValue: boolean) => {
   isMap.value = viewValue
+}
+
+const scrollToTop = () => {
+  const main = document.getElementById('main')
+  if (main) {
+    main.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 }
 
 const resetView = () => {
@@ -268,9 +275,9 @@ const addMarkersToMap = () => {
         marker.closePopup()
       })
 
-      // Au clic sur le marqueur, ouvrir la card
+      // Au clic sur le marqueur, ouvrir la sidebar
       marker.on('click', () => {
-        open({ component: ModalViewAdresseCard, componentProps: { adresse } })
+        selectedAdresse.value = adresse
       })
     }
   })
@@ -426,5 +433,12 @@ watch(
   top: 8px;
   right: 48px;
   z-index: 1000;
+}
+
+.scroll-to-top {
+  position: fixed !important;
+  bottom: 30px !important;
+  right: 30px !important;
+  z-index: 1000 !important;
 }
 </style>

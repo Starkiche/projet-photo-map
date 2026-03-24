@@ -116,8 +116,8 @@
               cover
               class="rounded-lg align-self-center"
               width="100%"
-              max-height="400px"
-              max-width="400px"
+              max-height="200px"
+              max-width="300px"
             />
           </div>
         </v-col>
@@ -126,7 +126,7 @@
           v-if="adresse.description || adresse.additionalPicsSrc || adresse.pointsForts"
           cols="12"
           md="9"
-          87455555555tr(f(rf(r((((((((((((((((((((((((((((((((((((((((((((lg="10"
+          lg="10"
           xl="10"
           class="d-flex border-left-divider"
         >
