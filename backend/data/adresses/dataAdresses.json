@@ -14,10 +14,10 @@
     "city": "Lyon",
     "latitude": 45.74320390048655,
     "longitude": 4.874528803089334,
-    "mainPicSrc": "/adressesPhotos/cerf-volant/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/1/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/cerf-volant/1.png",
-      "/adressesPhotos/cerf-volant/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/1/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/1/2"
     ],
     "description": "Bar / Restaurant avec belle déco, grande terrasse agréable et bonne nourriture / cocktails",
     "googleMapsLink": "https://maps.app.goo.gl/wXwyzw3uXPLF735H8",
@@ -38,7 +38,7 @@
     "city": "Lyon",
     "latitude": 45.73676627563575,
     "longitude": 4.869592858108163,
-    "mainPicSrc": "/adressesPhotos/la-fabryk/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/2/main",
     "additionalPicsSrc": [],
     "description": "Pratique pour la terrasse chauffée pendant l'hiver",
     "googleMapsLink": "https://maps.app.goo.gl/MesV9hFqSu7G1Wnb7",
@@ -61,7 +61,7 @@
     "city": "Essaouira",
     "latitude": 31.51217213899051,
     "longitude": -9.772085171079917,
-    "mainPicSrc": "/adressesPhotos/le-taros/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/3/main",
     "additionalPicsSrc": [],
     "description": "Beau rooftop animé avec vue sur la place, le port et le large",
     "googleMapsLink": "https://maps.app.goo.gl/P3iHv5AqH97tFT1e9",
@@ -81,7 +81,7 @@
     "city": "Marrakech",
     "latitude": 31.62391998487421,
     "longitude": -7.993218626890646,
-    "mainPicSrc": "/adressesPhotos/koutoubia/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/4/main",
     "additionalPicsSrc": [],
     "description": "Grande mosquée du XIIe siècle à l'architecture almohade comprenant une place avec des jardins et une fontaine.",
     "googleMapsLink": "https://maps.app.goo.gl/GRE1R18zvfhYs7jK6",
@@ -99,7 +99,7 @@
     "city": "Marrakech",
     "latitude": 31.626962838156157,
     "longitude": -7.986289886168781,
-    "mainPicSrc": "/adressesPhotos/al-jawda/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/5/main",
     "additionalPicsSrc": [],
     "description": "Excellents jus de fruits et très bonnes pâtisseries à prix correct",
     "googleMapsLink": "https://maps.app.goo.gl/XF4SQ2sdSZ7HGoAW7",
@@ -122,9 +122,9 @@
     "city": "Funchal",
     "latitude": 32.646996017973514,
     "longitude": -16.897375136720388,
-    "mainPicSrc": "/adressesPhotos/barreirinha/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/6/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/barreirinha/1.jpg"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/6/1"
     ],
     "description": "Excellent bar/restaurant, sur la côte et proche de l'eau, prix bas, vue magnifique sur le relief de Madère, et excellents produits",
     "googleMapsLink": "https://maps.app.goo.gl/YDkpWtE2LDJgrepz6",
@@ -147,10 +147,10 @@
     "city": "Lyon",
     "latitude": 45.73864619469862,
     "longitude": 4.878231243034559,
-    "mainPicSrc": "/adressesPhotos/a-la-belle-epoque/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/7/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/a-la-belle-epoque/1.png",
-      "/adressesPhotos/a-la-belle-epoque/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/7/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/7/2"
     ],
     "description": "Super terrasse, jamais blindé. Servent de la mont blanc verte en pression et font pas mal de trucs à manger. Ambiance détente.\nIntérieur assez laid, profiter de la terrasse quand il fait beau & bon",
     "googleMapsLink": "https://maps.app.goo.gl/RS6ouEX6Bt3K6UEY7",
@@ -172,9 +172,9 @@
     "city": "Lyon",
     "latitude": 45.74744188509427,
     "longitude": 4.85833609821721,
-    "mainPicSrc": "/adressesPhotos/malting-pot/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/8/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/malting-pot/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/8/1"
     ],
     "description": "Bières et bouffe assez cher, mais super terrasse intérieure",
     "googleMapsLink": "https://maps.app.goo.gl/GNYCqvbJmK7KJnSQ9",
@@ -197,7 +197,7 @@
     "city": "Lyon",
     "latitude": 45.74220617600313,
     "longitude": 4.833855826895202,
-    "mainPicSrc": "/adressesPhotos/la-commune/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/9/main",
     "additionalPicsSrc": [],
     "description": "Plusieurs stands de nourriture et plusieurs comptoir, prix un peu élevé mais super lieu, bonne ambiance, terrasse très sympa, évènements réguliers",
     "googleMapsLink": "https://maps.app.goo.gl/ZR6fwZf9ScaJN68e7",
@@ -220,9 +220,9 @@
     "city": "Lyon",
     "latitude": 45.74990473056291,
     "longitude": 4.841132468736467,
-    "mainPicSrc": "/adressesPhotos/le-jeu-de-paume/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/10/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/le-jeu-de-paume/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/10/1"
     ],
     "description": "Bar avec une grande terrasse, ils font de très bonnes pizza, bon choix de vin/cocktails/bières",
     "googleMapsLink": "https://maps.app.goo.gl/nYD5GMjGvVH2XXZSA",
@@ -242,9 +242,9 @@
     "city": "Lyon",
     "latitude": 45.74907853584741,
     "longitude": 4.838994921906931,
-    "mainPicSrc": "/adressesPhotos/skepsi/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/11/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/skepsi/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/11/1"
     ],
     "description": "Fast-food grec, avec de super frites, gyros et desserts. Le lieu est très petit, sympa sur place s'il fait assez bon pour profiter de la terrasse",
     "googleMapsLink": "https://maps.app.goo.gl/otbCLqNSian1Exds8",
@@ -264,7 +264,7 @@
     "city": "Lyon",
     "latitude": 45.7487973232794,
     "longitude": 4.838312985341826,
-    "mainPicSrc": "/adressesPhotos/mousse/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/12/main",
     "additionalPicsSrc": [],
     "description": "Cave à bière",
     "googleMapsLink": "https://maps.app.goo.gl/sSmqjmY7ho5F5b3S9",
@@ -282,7 +282,7 @@
     "city": "Lyon",
     "latitude": 45.749029989725805,
     "longitude": 4.83852068532639,
-    "mainPicSrc": "/adressesPhotos/pignouf/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/13/main",
     "additionalPicsSrc": [],
     "description": "Bar bien sympa, super burgers, terrasse animée",
     "googleMapsLink": "https://maps.app.goo.gl/N5LYguAKu34vCENY9",
@@ -302,7 +302,7 @@
     "city": "Lyon",
     "latitude": 45.7489852292631,
     "longitude": 4.841467442006508,
-    "mainPicSrc": "/adressesPhotos/wasabi/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/14/main",
     "additionalPicsSrc": [],
     "description": "Excellent restaurant japonais, prix relativement élevés",
     "googleMapsLink": "https://maps.app.goo.gl/z4ro8p2sj6Nk4ouS9",
@@ -323,10 +323,10 @@
     "city": "Lyon",
     "latitude": 45.750789558340216,
     "longitude": 4.843908089891109,
-    "mainPicSrc": "/adressesPhotos/mimo/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/15/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/mimo/1.png",
-      "/adressesPhotos/mimo/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/15/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/15/2"
     ],
     "description": "Excellent restaurant italien. Idéal pour l'apéro, très belle carte des cocktails et planches délicieuses",
     "googleMapsLink": "https://maps.app.goo.gl/YyRKF8LWeGnBLNWJ7",
@@ -346,9 +346,9 @@
     "city": "Lyon",
     "latitude": 45.75121680547562,
     "longitude": 4.842828473303818,
-    "mainPicSrc": "/adressesPhotos/le-flaneur/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/16/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/le-flaneur/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/16/1"
     ],
     "description": "C'est le bar d'une auberge de jeunesses, peu de choix mais prix corrects, terrasse intérieure très sympa",
     "googleMapsLink": "https://maps.app.goo.gl/AnuMHxwPvpRkiHgR8",
@@ -368,7 +368,7 @@
     "city": "Lyon",
     "latitude": 45.751444024299005,
     "longitude": 4.845768107793262,
-    "mainPicSrc": "/adressesPhotos/la-mecanique-des-fluides/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/17/main",
     "additionalPicsSrc": [],
     "description": "Bar bien animé, bonnes bières, nourriture correcte mais moyenne, ils diffusent les match de rugby de l'équipe de France  (et prennent les réservations)",
     "googleMapsLink": "https://maps.app.goo.gl/aUR4xgFm8m1hUqKNA",
@@ -389,7 +389,7 @@
     "city": "Lyon",
     "latitude": 45.754284956967105,
     "longitude": 4.8466696881616675,
-    "mainPicSrc": "/adressesPhotos/hopper/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/18/main",
     "additionalPicsSrc": [],
     "description": "Bar animé de style industriel servant des bières artisanales et des plats légers, ainsi que du café et des viennoiseries le matin.\nGrande terrasse extérieure, bien animée\n\nPrennent la carte ticket restaurant pour l'alcool",
     "googleMapsLink": "https://maps.app.goo.gl/13ukxjzEVXZ2kwrU8",
@@ -409,7 +409,7 @@
     "city": "Lyon",
     "latitude": 45.75329529397629,
     "longitude": 4.831973527874697,
-    "mainPicSrc": "/adressesPhotos/petit-grain/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/19/main",
     "additionalPicsSrc": [],
     "description": "Restaurant vietnamien, prix abordables, nourriture excellente",
     "googleMapsLink": "https://maps.app.goo.gl/PBU1PguqR4dY46wP8",
@@ -430,7 +430,7 @@
     "city": "Lyon",
     "latitude": 45.753097257343065,
     "longitude": 4.831924131300927,
-    "mainPicSrc": "/adressesPhotos/cafe-thomas/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/20/main",
     "additionalPicsSrc": [],
     "description": "Bar servant de nombreux tapas chaud/froid de qualité. Bonne ambiance",
     "googleMapsLink": "https://maps.app.goo.gl/TJeTYnsmaPnJxmU99",
@@ -450,7 +450,7 @@
     "city": "Lyon",
     "latitude": 45.75701962591108,
     "longitude": 4.834774310991894,
-    "mainPicSrc": "/adressesPhotos/noucademie/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/21/main",
     "additionalPicsSrc": [],
     "description": "Restaurant chinois de très bonne qualité",
     "googleMapsLink": "https://maps.app.goo.gl/fZyQX4dUqZTsGNb36",
@@ -470,7 +470,7 @@
     "city": "Lyon",
     "latitude": 45.75715226258616,
     "longitude": 4.834597974665657,
-    "mainPicSrc": "/adressesPhotos/chez-fyfy/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/22/main",
     "additionalPicsSrc": [],
     "description": "Restaurant japonais, prix abordables et sushis excellents",
     "googleMapsLink": "https://maps.app.goo.gl/iRMi2zuVzMdC3AXz7",
@@ -490,7 +490,7 @@
     "city": "Lyon",
     "latitude": 45.764639894771605,
     "longitude": 4.887219916018948,
-    "mainPicSrc": "/adressesPhotos/la-marinade/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/23/main",
     "additionalPicsSrc": [],
     "description": "Les meilleurs tacos de Lyon, et de loin. \n Beaucoup d'attente pour commander, bien commander et payer à l'avance",
     "googleMapsLink": "https://maps.app.goo.gl/mF5Nm9oyuRQdMhtS6",
@@ -512,7 +512,7 @@
     "longitude": 4.883537993559626,
     "mainPicSrc": "/adressesPhotos/bieristan/main.png",
     "additionalPicsSrc": [
-      "/adressesPhotos/bieristan/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/1_fgkmvi"
     ],
     "description": "Super bar engagé (pas à droite) avec une terrasse intérieure très agréable, prix un peu élevés en revanche",
     "googleMapsLink": "https://maps.app.goo.gl/QCumZxByx7FPx65Z9",
@@ -534,10 +534,10 @@
     "city": "Lyon",
     "latitude": 45.76964552883552,
     "longitude": 4.889983689680274,
-    "mainPicSrc": "/adressesPhotos/le-taille-crayon/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/25/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/le-taille-crayon/1.png",
-      "/adressesPhotos/le-taille-crayon/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/25/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/25/2"
     ],
     "description": "Intérieur bien banal mais une grande terrasse intérieure magnifique, bon choix de bières. Possibilité de faire de la pétanque",
     "googleMapsLink": "https://maps.app.goo.gl/PX6BYruBXbbX1M1fA",
@@ -559,9 +559,9 @@
     "city": "Lyon",
     "latitude": 45.76727288802624,
     "longitude": 4.8793481298218015,
-    "mainPicSrc": "/adressesPhotos/loops/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/26/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/loops/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/26/1"
     ],
     "description": "Super pub avec une terrasse sur une avenue piétonne de Villeurbanne, bon choix de bière, prix corrects, diffusent les matchs de rugby",
     "googleMapsLink": "https://maps.app.goo.gl/xRoQBbCvq4ZGceiD6",
@@ -581,9 +581,9 @@
     "city": "Lyon",
     "latitude": 45.77084286472599,
     "longitude": 4.868256079482328,
-    "mainPicSrc": "/adressesPhotos/bryans-cafe/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/27/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/bryans-cafe/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/27/1"
     ],
     "description": "Pub sympa, terrasse avec pas mal d'ambiance, diffusent les matchs de rugby, bières un peu chères",
     "googleMapsLink": "https://maps.app.goo.gl/UrDXiBo2Q2YNMF37A",
@@ -603,7 +603,7 @@
     "city": "Lyon",
     "latitude": 45.77010669902846,
     "longitude": 4.8573727872514985,
-    "mainPicSrc": "/adressesPhotos/fratelli-parisi/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/28/main",
     "additionalPicsSrc": [],
     "description": "Très bon restaurant italien",
     "googleMapsLink": "https://maps.app.goo.gl/9gmwNm8uB5MUxZie7",
@@ -623,7 +623,7 @@
     "city": "Lyon",
     "latitude": 45.76963400892537,
     "longitude": 4.8568558086939975,
-    "mainPicSrc": "/adressesPhotos/barabaar/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/29/main",
     "additionalPicsSrc": [],
     "description": "Bar avec un grand choix de bières, très animé dedans et sur la terrasse",
     "googleMapsLink": "https://maps.app.goo.gl/KKn6KdT9uaaPsTjZ8",
@@ -643,7 +643,7 @@
     "city": "Lyon",
     "latitude": 45.76797617849766,
     "longitude": 4.8553748814157105,
-    "mainPicSrc": "/adressesPhotos/il-fico/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/30/main",
     "additionalPicsSrc": [],
     "description": "Bonne pizzeria",
     "googleMapsLink": "https://maps.app.goo.gl/kdXCpP7j62uuMBks9",
@@ -663,10 +663,10 @@
     "city": "Lyon",
     "latitude": 45.76426951059455,
     "longitude": 4.840815128518682,
-    "mainPicSrc": "/adressesPhotos/modulo/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/31/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/modulo/1.png",
-      "/adressesPhotos/modulo/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/31/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/31/2"
     ],
     "description": "Super en été, péniche avec une belle terrasse et déco, très bonnes bières",
     "googleMapsLink": "https://maps.app.goo.gl/N7mZNCGuro1AmBUf9",
@@ -686,9 +686,9 @@
     "city": "Lyon",
     "latitude": 45.76386264367353,
     "longitude": 4.83265720800107,
-    "mainPicSrc": "/adressesPhotos/falcone/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/32/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/falcone/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/32/1"
     ],
     "description": "Super restaurant italien, pizzas excellentes, bonne ambiance",
     "googleMapsLink": "https://maps.app.goo.gl/oJMKLHqv5t7beSWQ7",
@@ -710,14 +710,14 @@
     "city": "Lyon",
     "latitude": 45.76529821157804,
     "longitude": 4.834965111122797,
-    "mainPicSrc": "/adressesPhotos/carmelo/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/33/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/carmelo/1.png",
-      "/adressesPhotos/carmelo/2.png",
-      "/adressesPhotos/carmelo/3.png",
-      "/adressesPhotos/carmelo/4.png",
-      "/adressesPhotos/carmelo/5.png",
-      "/adressesPhotos/carmelo/6.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/33/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/33/2",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/33/3",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/33/4",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/33/5",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/33/6"
     ],
     "description": "Super restaurant italien, décoration magnifique, plats délicieux, ambiance géniale",
     "googleMapsLink": "https://maps.app.goo.gl/hZLaAvAebVKyJ2tS6",
@@ -738,7 +738,7 @@
     "city": "Lyon",
     "latitude": 45.76694225876911,
     "longitude": 4.836940848513154,
-    "mainPicSrc": "/adressesPhotos/cafe-203/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/34/main",
     "additionalPicsSrc": [],
     "description": "Très beau café, terrasse très agréable quand il fait bon",
     "googleMapsLink": "https://maps.app.goo.gl/WGFEdUYYwkwVyZsk7",
@@ -758,9 +758,9 @@
     "city": "Lyon",
     "latitude": 45.76664652926823,
     "longitude": 4.836399455756801,
-    "mainPicSrc": "/adressesPhotos/etoile-opera/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/35/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/etoile-opera/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/35/1"
     ],
     "description": "Bar bien sympa avec le MKB, pas mal d'ambiance, la terrasse est agréable",
     "googleMapsLink": "https://maps.app.goo.gl/AkgDLqayaHPiVqEE8",
@@ -780,10 +780,10 @@
     "city": "Lyon",
     "latitude": 45.76536603329763,
     "longitude": 4.835516397422068,
-    "mainPicSrc": "/adressesPhotos/le-bal-des-ardents/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/36/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/le-bal-des-ardents/1.png",
-      "/adressesPhotos/le-bal-des-ardents/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/36/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/36/2"
     ],
     "description": "Super librairie, très belle et bon choix de livres",
     "googleMapsLink": "https://maps.app.goo.gl/nUkDzAUbxaYdy2AC8",
@@ -802,7 +802,7 @@
     "city": "Lyon",
     "latitude": 45.76819607945069,
     "longitude": 4.832836948807841,
-    "mainPicSrc": "/adressesPhotos/manneken/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/37/main",
     "additionalPicsSrc": [],
     "description": "Bar belge sans terrasse mais avec plein d'alcools pas cher, bonne ambiance, devient un bar dansant à partir de 2h du mat",
     "googleMapsLink": "https://maps.app.goo.gl/KK7nW4yVXsbrfozk9",
@@ -823,9 +823,9 @@
     "city": "Lyon",
     "latitude": 45.768287065264,
     "longitude": 4.830409235007587,
-    "mainPicSrc": "/adressesPhotos/hopstore/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/38/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/hopstore/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/38/1"
     ],
     "description": "Bar à l'ambiance détendue avec une terrasse côté rue, proposant de nombreuses bières artisanales\n+1 pour le plateau de frites",
     "googleMapsLink": "https://maps.app.goo.gl/yj6qWoupDKKixLtV9",
@@ -846,10 +846,10 @@
     "city": "Lyon",
     "latitude": 45.771446972113495,
     "longitude": 4.831491668617581,
-    "mainPicSrc": "/adressesPhotos/zoi/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/39/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/zoi/1.png",
-      "/adressesPhotos/zoi/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/39/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/39/2"
     ],
     "description": "Super pâtisserie végan, très bons produits",
     "googleMapsLink": "https://maps.app.goo.gl/oY4LD7YQgzxNzErT6",
@@ -871,10 +871,10 @@
     "city": "Lyon",
     "latitude": 45.765742167312695,
     "longitude": 4.827913424856841,
-    "mainPicSrc": "/adressesPhotos/college-hotel/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/40/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/college-hotel/1.png",
-      "/adressesPhotos/college-hotel/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/40/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/40/2"
     ],
     "description": "Ouvert uniquement l'été, un des rares rooftop de Lyon. Peu connu donc peu fréquenté, c'est le bar de l'hôtel (ouvert au public)",
     "googleMapsLink": "",
@@ -894,9 +894,9 @@
     "city": "Lyon",
     "latitude": 45.76555705773103,
     "longitude": 4.827655641292199,
-    "mainPicSrc": "/adressesPhotos/jacks-bar/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/41/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/jacks-bar/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/41/1"
     ],
     "description": "Petit bar irlandais très sympa, bonnes bières, terrasse très mignonne quand il fait bon",
     "googleMapsLink": "https://maps.app.goo.gl/etvLu7a6Xgh4a6oo6",
@@ -916,7 +916,7 @@
     "city": "Lyon",
     "latitude": 45.764930033143514,
     "longitude": 4.828027974602832,
-    "mainPicSrc": "/adressesPhotos/smoking-dog/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/42/main",
     "additionalPicsSrc": [],
     "description": "Pub anglais du vieux-lyon, très bien décoré, bonne ambiance",
     "googleMapsLink": "https://maps.app.goo.gl/kJe8bHhz7yvewgYS8",
@@ -939,10 +939,10 @@
     "city": "Lyon",
     "latitude": 45.76405469024127,
     "longitude": 4.827404069116243,
-    "mainPicSrc": "/adressesPhotos/cafe-gadagne/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/43/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/cafe-gadagne/1.png",
-      "/adressesPhotos/cafe-gadagne/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/43/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/43/2"
     ],
     "description": "Traverser l'entrée du musée pour atteindre les escaliers / l'ascenseur et monter au dernier étage. Il y a un très beau jardin, l'ambiance est super calme et les brunchs le dimanche matin sont délicieux",
     "googleMapsLink": "https://maps.app.goo.gl/x8hyXGYuTtwLYXRy9",
@@ -962,7 +962,7 @@
     "city": "Lyon",
     "latitude": 45.76225861146799,
     "longitude": 4.826417391573779,
-    "mainPicSrc": "/adressesPhotos/le-touareg/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/44/main",
     "additionalPicsSrc": [],
     "description": "Restaurant maghrébin, belle déco et excellente nourriture ",
     "googleMapsLink": "https://maps.app.goo.gl/MMz6T1Jd1F1chsP39",
@@ -982,7 +982,7 @@
     "city": "Lyon",
     "latitude": 45.75758414060544,
     "longitude": 4.824875540282433,
-    "mainPicSrc": "/adressesPhotos/johnys-kitchen/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/45/main",
     "additionalPicsSrc": [],
     "description": "Petit pub tranquille dans un coin calme du vieux-lyon",
     "googleMapsLink": "https://maps.app.goo.gl/tY3kUz1ar6f8qcZcA",
@@ -1004,7 +1004,7 @@
     "city": "Lyon",
     "latitude": 45.754983581142405,
     "longitude": 4.821817853824091,
-    "mainPicSrc": "/adressesPhotos/jardin-curiosites/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/46/main",
     "additionalPicsSrc": [],
     "description": "Petit jardin surplombant la ville, très belle vue",
     "googleMapsLink": "https://maps.app.goo.gl/dZLWLudoTiz87Asr8"
@@ -1022,7 +1022,7 @@
     "city": "Lyon",
     "latitude": 45.75976711074535,
     "longitude": 4.8200669663613045,
-    "mainPicSrc": "/adressesPhotos/theatre-gallo-romain/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/47/main",
     "additionalPicsSrc": [],
     "description": "Le musée est attenant au théâtre mais l'un peut se faire sans l'autre",
     "googleMapsLink": "https://maps.app.goo.gl/MCKs6ibPcc2UEGj8A",
@@ -1042,7 +1042,7 @@
     "city": "Lyon",
     "latitude": 45.762356718308205,
     "longitude": 4.822173550669621,
-    "mainPicSrc": "/adressesPhotos/fourviere/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/48/main",
     "additionalPicsSrc": [],
     "description": "Le point de vue à côté est top",
     "googleMapsLink": "https://maps.app.goo.gl/orhvs8jFJKU54k359",
@@ -1060,28 +1060,10 @@
     "city": "Lyon",
     "latitude": 45.76087609136163,
     "longitude": 4.827037743802909,
-    "mainPicSrc": "/adressesPhotos/cathedrale-saint-jean/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/49/main",
     "additionalPicsSrc": [],
     "description": "",
     "googleMapsLink": "https://maps.app.goo.gl/byEdQbc8ErFeVhuv7"
-  },
-  {
-    "id": 50,
-    "typeOfAdress": [
-      "A visiter"
-    ],
-    "pointsForts": [],
-    "title": "Théâtre Les Célestins",
-    "locationName": "4 Rue Charles Dullin",
-    "country": "France",
-    "city": "Lyon",
-    "latitude": 45.760023555181796,
-    "longitude": 4.8315578469690905,
-    "mainPicSrc": "/adressesPhotos/theatre-celestins/main.png",
-    "additionalPicsSrc": [],
-    "description": "",
-    "googleMapsLink": "https://maps.app.goo.gl/rzNQsnrQi1V9jEBt7",
-    "webSiteLink": "http://www.theatredescelestins.com/"
   },
   {
     "id": 51,
@@ -1095,7 +1077,7 @@
     "city": "Lyon",
     "latitude": 45.761904082648286,
     "longitude": 4.827285490280771,
-    "mainPicSrc": "/adressesPhotos/musee-cinema-miniature/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/51/main",
     "additionalPicsSrc": [],
     "description": "Le billet d'entrée est un peu cher mais c'est à faire",
     "googleMapsLink": "https://maps.app.goo.gl/NhJtBR8LhfhiTNLe7",
@@ -1116,12 +1098,12 @@
     "city": "Grenoble",
     "latitude": 45.19314528801811,
     "longitude": 5.733551857074684,
-    "mainPicSrc": "/adressesPhotos/minimistan/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/52/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/minimistan/1.png",
-      "/adressesPhotos/minimistan/2.png",
-      "/adressesPhotos/minimistan/3.png",
-      "/adressesPhotos/minimistan/4.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/52/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/52/2",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/52/3",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/52/4"
     ],
     "description": "L'endroit est très grand, avec une immense cour intérieure, le tout dans un décor magnifique. Concerts et évènements réguliers",
     "googleMapsLink": "https://maps.app.goo.gl/g9AtFBRrVHKw8JjE6",
@@ -1141,7 +1123,7 @@
     "city": "Grenoble",
     "latitude": 45.19370337129141,
     "longitude": 5.729424276601439,
-    "mainPicSrc": "/adressesPhotos/ocallaghan/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/53/main",
     "additionalPicsSrc": [],
     "description": "Pub irlandais très sympa, bon choix de bières et bonne ambiance",
     "googleMapsLink": "https://maps.app.goo.gl/xZw4eeKKSfMhZFPK9",
@@ -1161,7 +1143,7 @@
     "city": "Grenoble",
     "latitude": 45.19302156867435,
     "longitude": 5.731465597815997,
-    "mainPicSrc": "/adressesPhotos/tonneau-diogene/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/54/main",
     "additionalPicsSrc": [],
     "description": "",
     "googleMapsLink": "https://maps.app.goo.gl/x5m4WXQk8pfcaCPX6",
@@ -1184,10 +1166,10 @@
     "city": "Grenoble",
     "latitude": 45.172306064211966,
     "longitude": 5.7291494960083345,
-    "mainPicSrc": "/adressesPhotos/bar-radis/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/55/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/bar-radis/1.png",
-      "/adressesPhotos/bar-radis/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/55/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/55/2"
     ],
     "description": "Au dernier étage d'un ancien parking se trouve le bar-radis, un bar avec un superbe rooftop et une cuisine impeccable",
     "googleMapsLink": "https://maps.app.goo.gl/f4wvxjwTmore1d669",
@@ -1207,10 +1189,10 @@
     "city": "Balazuc",
     "latitude": 44.511025096468614,
     "longitude": 4.3718697299650975,
-    "mainPicSrc": "/adressesPhotos/fazao/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/56/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/fazao/1.png",
-      "/adressesPhotos/fazao/2.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/56/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/56/2"
     ],
     "description": "Belle terrasse au bord de la rivière, on y mange super bien",
     "googleMapsLink": "https://maps.app.goo.gl/t6h78irYmHeNTP5G8",
@@ -1231,9 +1213,9 @@
     "city": "Labeaume",
     "latitude": 44.448880071750374,
     "longitude": 4.307827383205372,
-    "mainPicSrc": "/adressesPhotos/la-rive-gauche/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/57/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/la-rive-gauche/1.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/57/1"
     ],
     "description": "Bar détente dans un très beau village, avec vue sur la place principale, sous l'ombre des arbres",
     "googleMapsLink": "https://maps.app.goo.gl/G4kxpPUYneHeNxaB7",
@@ -1257,12 +1239,12 @@
     "city": "Sanilhac",
     "latitude": 44.5424228906046,
     "longitude": 4.256454497673359,
-    "mainPicSrc": "/adressesPhotos/bastide-sanilhac/main.png",
+    "mainPicSrc": "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/58/main",
     "additionalPicsSrc": [
-      "/adressesPhotos/bastide-sanilhac/1.png",
-      "/adressesPhotos/bastide-sanilhac/2.png",
-      "/adressesPhotos/bastide-sanilhac/3.png",
-      "/adressesPhotos/bastide-sanilhac/4.png"
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/58/1",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/58/2",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/58/3",
+      "https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/adresses/58/4"
     ],
     "description": "Bel hôtel avec vue sur les environs, très confort, piscine, bon restaurant",
     "googleMapsLink": "https://maps.app.goo.gl/eWFwbpxhsTwg2AKS8",

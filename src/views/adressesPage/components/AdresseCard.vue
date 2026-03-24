@@ -1,5 +1,5 @@
 <template>
-  <BaseCard header-bg-class="bg-primary">
+  <BaseCard header-bg-class="bg-primary" :no-margin="noMargin">
     <template #header-left>
       <div class="d-flex flex-column gap-1">
         <BaseTypography
@@ -116,8 +116,8 @@
               cover
               class="rounded-lg align-self-center"
               width="100%"
-              max-height="200px"
-              max-width="200px"
+              max-height="400px"
+              max-width="400px"
             />
           </div>
         </v-col>
@@ -126,7 +126,7 @@
           v-if="adresse.description || adresse.additionalPicsSrc || adresse.pointsForts"
           cols="12"
           md="9"
-          lg="10"
+          87455555555tr(f(rf(r((((((((((((((((((((((((((((((((((((((((((((lg="10"
           xl="10"
           class="d-flex border-left-divider"
         >
@@ -208,6 +208,7 @@ import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
 
 interface Props {
   adresse: IAdresse
+  noMargin?: boolean
 }
 
 const props = defineProps<Props>()

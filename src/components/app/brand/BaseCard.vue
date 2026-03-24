@@ -1,5 +1,5 @@
 <template>
-  <v-card class="mt-3 mb-3 rounded" color="white" style="border: 3px solid rgb(var(--v-theme-primary)) !important">
+  <v-card :class="['rounded', noMargin ? '' : 'mt-3 mb-3']" color="white" style="border: 3px solid rgb(var(--v-theme-primary)) !important">
     <template v-if="!mdAndDown">
       <v-card-item :class="`${headerBgClass} border-b-sm`">
         <v-card-title id="header">
@@ -61,9 +61,10 @@ import { useDisplay } from 'vuetify'
 
 interface Props {
   headerBgClass?: string
+  noMargin?: boolean
 }
 
-const { headerBgClass = 'bg-grey200' } = defineProps<Props>()
+const { headerBgClass = 'bg-grey200', noMargin = false } = defineProps<Props>()
 
 const { mdAndDown } = useDisplay()
 

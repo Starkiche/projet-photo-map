@@ -1,8 +1,8 @@
 <template>
   <BaseDialog max-width="1500">
-    <template #dialog-text>
+    <template #dialog-text> 
       <AdresseCardMobile v-if="mobile" :adresse="adresse" />
-      <AdresseCard v-else :adresse="adresse" />
+      <AdresseCard v-else :adresse="adresse" no-margin />
     </template>
   </BaseDialog>
 </template>
