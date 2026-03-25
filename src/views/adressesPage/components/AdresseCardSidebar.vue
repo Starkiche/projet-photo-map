@@ -154,24 +154,30 @@
             class="text-grey-darken-1 sidebar-address-text"
           />
         </div>
-        <div class="d-flex gap-4">
-          <BaseBtnPrimary
-            v-if="adresse.webSiteLink"
-            text="Site web"
-            :href="adresse.webSiteLink"
-            target="_blank"
-            class="mr-2"
-            :prepend-icon="mdiWeb"
-            size="small"
-          />
-          <BaseBtnPrimary
-            v-if="adresse.googleMapsLink"
-            text="Google Maps"
-            :href="adresse.googleMapsLink"
-            target="_blank"
-            :prepend-icon="mdiGoogleMaps"
-            size="small"
-          />
+        <div class="d-flex justify-space-between align-center gap-2">
+          <div class="d-flex gap-2">
+            <BaseBtnPrimary
+              v-if="adresse.webSiteLink"
+              class="mr-1"
+              text="Site web"
+              :href="adresse.webSiteLink"
+              target="_blank"
+              :prepend-icon="mdiWeb"
+              size="small"
+            />
+            <BaseBtnPrimary
+              v-if="adresse.googleMapsLink"
+              text="Google Maps"
+              :href="adresse.googleMapsLink"
+              target="_blank"
+              :prepend-icon="mdiGoogleMaps"
+              size="small"
+            />
+          </div>
+          <div v-if="isAuthenticated" class="d-flex gap-2">
+            <BaseBtnPrimary :icon="mdiPencil" size="small" class="mr-1" @click="editAdresse(adresse)" />
+            <BaseBtnPrimary :icon="mdiDelete" size="small" @click="deleteAdresse(adresse)" />
+          </div>
         </div>
       </div>
     </div>
@@ -186,17 +192,33 @@
 </template>
 
 <script setup lang="ts">
-import { mdiClose, mdiGoogleMaps, mdiMapMarkerOutline, mdiWeb } from '@mdi/js'
-import { ref } from 'vue'
+import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarkerOutline, mdiPencil, mdiWeb } from '@mdi/js'
+import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
-
-const { mobile } = useDisplay()
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '../interfaces/IAdresse'
 import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
+import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
+import ModalEditAdresse from './ModalEditAdresse.vue'
+
+const { mobile } = useDisplay()
 
 defineProps<{ adresse: IAdresse | null }>()
 const emit = defineEmits<{ close: [] }>()
+
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+const { open } = useModalStore()
+
+const editAdresse = (adresse: IAdresse) => {
+  open({ component: ModalEditAdresse, componentProps: { adresse } })
+}
+
+const deleteAdresse = (adresse: IAdresse) => {
+  open({ component: ModalDeleteAdresse, componentProps: { adresse } })
+}
 
 const viewerOpen = ref(false)
 const selectedImageIndex = ref(0)

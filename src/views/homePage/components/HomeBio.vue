@@ -5,11 +5,7 @@
         <v-col cols="12" md="8">
           <div class="d-flex flex-column bg-primary pa-8 text-center">
             <BaseTypography text="Salut !" text-color="wihte" :variant="ITypographyVariant.h1" />
-            <BaseTypography
-              text-color="wihte"
-              text="J'aime prendre des photos en voyage, de bâtiments, de paysages. Mon kiff c'est jouer sur la profondeur de champ, avoir un zoom sympa pour créer de belles photos. Je ne suis certainement pas un vrai photographe, mais en vacances dans de beaux endroits c'est un paisir"
-              :variant="ITypographyVariant.body1"
-            />
+            <BaseTypography text-color="wihte" :text="BIO_TEXT" :variant="ITypographyVariant.body1" />
           </div>
         </v-col>
       </v-row>
@@ -24,6 +20,9 @@
 
 <script setup lang="ts">
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+
+const BIO_TEXT =
+  "J'ai créé ce site pour y exposer mes photos, mes voyages et mes bonnes adresses. Si vous avez envie de voyager, je propose quelques recommandations de lieux où voyager, et des photos pour vous convaincre. Si vous êtes en voyage et voulez profter d'une bonne adresse, j'y expose aussi mes adresses préférées."
 </script>
 
 <style>

@@ -94,6 +94,12 @@ db.exec(`
   );
 `)
 
+// Migration : ajout colonne day_adresses sur voyages
+const voyagesCols = (db.prepare(`PRAGMA table_info(voyages)`).all() as { name: string }[]).map(c => c.name)
+if (!voyagesCols.includes('day_adresses')) {
+  db.exec(`ALTER TABLE voyages ADD COLUMN day_adresses TEXT`)
+}
+
 // Migration : ajout des colonnes photo/additionalPics si elles n'existent pas (DB existante)
 const lieuxCols = (db.prepare(`PRAGMA table_info(lieux)`).all() as { name: string }[]).map(c => c.name)
 if (!lieuxCols.includes('photo')) {

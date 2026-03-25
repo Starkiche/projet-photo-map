@@ -1,6 +1,6 @@
 <template>
   <v-expansion-panels
-    class="mb-3 border-sm rounded"
+    class="mb-3 border-sm rounded rounded-lg"
     :class="borderColor ? `border-${borderColor}` : ''"
     v-model="openPanel"
     :variant="variant"

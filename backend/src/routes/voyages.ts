@@ -32,6 +32,7 @@ interface VoyageRow {
   participants: string
   picture: string
   notes: string | null
+  day_adresses: string | null
 }
 
 interface PhotoData {
@@ -94,7 +95,8 @@ function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.endDate !== null && { endDate: row.endDate }),
     participants: JSON.parse(row.participants),
     picture: row.picture,
-    ...(row.notes !== null && { notes: JSON.parse(row.notes) })
+    ...(row.notes !== null && { notes: JSON.parse(row.notes) }),
+    ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) })
   }
 }
 
@@ -683,7 +685,7 @@ export const voyagesRoutes = {
 
   updateVoyageNotes: (req: Request, res: Response): void => {
     const { id } = req.params
-    const { notes } = req.body
+    const { notes, dayAdresses } = req.body
 
     if (!Array.isArray(notes)) {
       res.status(400).json({ error: 'notes must be an array of strings' })
@@ -696,7 +698,11 @@ export const voyagesRoutes = {
       return
     }
 
-    db.prepare('UPDATE voyages SET notes = ? WHERE id = ?').run(JSON.stringify(notes), parseInt(id))
+    db.prepare('UPDATE voyages SET notes = ?, day_adresses = ? WHERE id = ?').run(
+      JSON.stringify(notes),
+      dayAdresses ? JSON.stringify(dayAdresses) : null,
+      parseInt(id)
+    )
     const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow
     res.json(rowToVoyage(updatedRow))
   },

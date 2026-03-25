@@ -110,7 +110,7 @@
 
         <!-- Vue "Notes de voyage" -->
         <template v-else-if="activeTab === 'notes' && voyageInfo">
-          <VoyageNotes :photos="photos" :voyage-info="voyageInfo" @open-photo="openPhoto" />
+          <VoyageNotes :photos="photos" :voyage-info="voyageInfo" :all-adresses="allAdresses" @open-photo="openPhotoFromNotes" />
         </template>
       </div>
     </v-container>
@@ -142,6 +142,8 @@ import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
 import ModalVoyageNotes from './components/ModalVoyageNotes.vue'
+import { loadAddresses } from '@/services/adressesService'
+import type { IAdresse } from '../adressesPage/interfaces/IAdresse'
 import { useConsultVoyage } from '@/composables/voyages/useConsultVoyage'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import ModalDeletePhoto from '../voyagesPage/components/ModalDeletePhoto.vue'
@@ -156,6 +158,7 @@ const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const photos = ref<IPhoto[]>([])
+const allAdresses = ref<IAdresse[]>([])
 const mainContainer = ref<HTMLDivElement | null>(null)
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
@@ -263,9 +266,9 @@ const openNotesModal = () => {
     component: ModalVoyageNotes,
     componentProps: {
       voyage: voyageInfo.value,
-      onSaved: (notes: string[]) => {
+      onSaved: (notes: string[], dayAdresses: Record<number, number[]>) => {
         if (voyageInfo.value) {
-          voyageInfo.value = { ...voyageInfo.value, notes }
+          voyageInfo.value = { ...voyageInfo.value, notes, dayAdresses }
         }
       }
     }
@@ -296,8 +299,17 @@ const openPhoto = (photo: IPhoto) => {
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      title: photo.title,
-      singlePicture: activeTab.value === 'notes'
+      title: photo.title
+    }
+  })
+}
+
+const openPhotoFromNotes = (dayPhotos: IPhoto[], startIndex: number) => {
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: {
+      photos: dayPhotos,
+      startIndex
     }
   })
 }
@@ -319,6 +331,7 @@ const scrollToTop = () => {
 onMounted(async () => {
   await loadVoyageData(folder.value)
   scrollToTop()
+  allAdresses.value = await loadAddresses()
 })
 
 onActivated(() => {

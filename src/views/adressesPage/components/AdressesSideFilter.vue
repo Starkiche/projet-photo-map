@@ -9,7 +9,7 @@
       <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
     </div>
 
-    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiTag" color="black800" />
@@ -61,7 +61,7 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiFileDocumentOutline" color="black800" />
@@ -98,7 +98,7 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiMapMarkerRadius" color="black800" />
@@ -149,7 +149,7 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiStar" color="black800" />
@@ -423,3 +423,10 @@ watch(
   }
 )
 </script>
+
+<style scoped>
+.filter-panel {
+  border-width: 3px !important;
+  border-color: rgb(var(--v-theme-primary)) !important;
+}
+</style>

@@ -28,10 +28,10 @@
           </div>
           <div v-else class="photos-grid">
             <div
-              v-for="photo in group.photos"
+              v-for="(photo, index) in group.photos"
               :key="photo.id"
               class="photo-thumb cursor-pointer"
-              @click="$emit('open-photo', photo)"
+              @click="$emit('open-photo', group.photos, index)"
             >
               <v-img :src="photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
             </div>
@@ -40,15 +40,31 @@
 
         <!-- Colonne note -->
         <div class="note-column">
-          <div v-if="group.note" class="note-text pa-3 rounded bg-blue50">
+          <div v-if="group.note" class="note-text pa-3 rounded bg-blue50 mb-2">
             <BaseTypography :text="group.note" :variant="ITypographyVariant.body2" class="text-black800" />
           </div>
-          <div v-else class="note-empty pa-3">
+          <div v-else class="note-empty pa-3 mb-2">
             <BaseTypography
               text="Pas de note pour ce jour."
               :variant="ITypographyVariant.body2"
               class="text-grey400 font-italic"
             />
+          </div>
+
+          <!-- Adresses liées -->
+          <div v-if="group.linkedAdresses.length" class="d-flex flex-wrap gap-2 mt-2">
+            <v-chip
+              v-for="adresse in group.linkedAdresses"
+              :key="adresse.id"
+              size="small"
+              color="primary"
+              variant="tonal"
+              class="cursor-pointer font-weight-semiBold mr-1"
+              :prepend-icon="mdiMapMarkerOutline"
+              @click="selectedAdresse = adresse"
+            >
+              {{ adresse.title }}
+            </v-chip>
           </div>
         </div>
       </div>
@@ -69,23 +85,29 @@
       <BaseDivider class="mb-4" />
       <div class="photos-grid">
         <div
-          v-for="photo in undatedPhotos"
+          v-for="(photo, index) in undatedPhotos"
           :key="photo.id"
           class="photo-thumb cursor-pointer"
-          @click="$emit('open-photo', photo)"
+          @click="$emit('open-photo', undatedPhotos, index)"
         >
           <v-img :src="photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
         </div>
       </div>
     </div>
   </div>
+
+  <!-- Sidebar adresse -->
+  <AdresseCardSidebar :adresse="selectedAdresse" @close="selectedAdresse = null" />
 </template>
 
 <script setup lang="ts">
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
+import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { computed } from 'vue'
+import { mdiMapMarkerOutline } from '@mdi/js'
+import { computed, ref } from 'vue'
 
 interface DayGroup {
   dayNum: number
@@ -93,16 +115,20 @@ interface DayGroup {
   dateKey: string
   photos: IPhoto[]
   note: string | null
+  linkedAdresses: IAdresse[]
 }
 
 const props = defineProps<{
   photos: IPhoto[]
   voyageInfo: IVoyage
+  allAdresses?: IAdresse[]
 }>()
 
 defineEmits<{
-  'open-photo': [photo: IPhoto]
+  'open-photo': [photos: IPhoto[], startIndex: number]
 }>()
+
+const selectedAdresse = ref<IAdresse | null>(null)
 
 function parseDMYDash(s: string): Date {
   const [dd, mm, yyyy] = s.split('-')
@@ -120,13 +146,11 @@ function toComparableKey(d: Date): string {
 }
 
 function toPhotoDateKey(photoDate: string): string {
-  // photo.date est au format "DD/MM/YYYY"
   const parts = photoDate.split('/')
   if (parts.length === 3) {
     const [dd, mm, yyyy] = parts
     return `${yyyy}-${(mm ?? '').padStart(2, '0')}-${(dd ?? '').padStart(2, '0')}`
   }
-  // Fallback ISO
   const d = new Date(photoDate)
   if (!isNaN(d.getTime())) {
     return toComparableKey(d)
@@ -136,18 +160,8 @@ function toPhotoDateKey(photoDate: string): string {
 
 const DAYS_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MONTHS_FR = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre'
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
+  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
 ]
 
 function formatDate(date: Date): string {
@@ -170,7 +184,6 @@ const dayGroups = computed<DayGroup[]>(() => {
   const start = parseDMYDash(props.voyageInfo.startDate)
   const numDays = voyageDayKeys.value.length
 
-  // Map dayNum -> note text
   const notesMap = new Map<number, string>()
   for (const note of props.voyageInfo.notes ?? []) {
     const match = note.match(/^Jour\s*(\d+)\s*:\s*([\s\S]*)$/)
@@ -179,7 +192,6 @@ const dayGroups = computed<DayGroup[]>(() => {
     }
   }
 
-  // Map dateKey -> photos[]
   const photosMap = new Map<string, IPhoto[]>()
   for (const photo of props.photos) {
     const key = toPhotoDateKey(photo.date)
@@ -193,12 +205,19 @@ const dayGroups = computed<DayGroup[]>(() => {
   for (let i = 0; i < numDays; i++) {
     const date = addDays(start, i)
     const key = voyageDayKeys.value[i]!
+    const dayNum = i + 1
+    const linkedIds = props.voyageInfo.dayAdresses?.[dayNum] ?? []
+    const linkedAdresses = linkedIds
+      .map((id) => props.allAdresses?.find((a) => a.id === id))
+      .filter((a): a is IAdresse => !!a)
+
     groups.push({
-      dayNum: i + 1,
+      dayNum,
       dateFormatted: formatDate(date),
       dateKey: key,
       photos: photosMap.get(key) ?? [],
-      note: notesMap.get(i + 1) ?? null
+      note: notesMap.get(dayNum) ?? null,
+      linkedAdresses
     })
   }
   return groups

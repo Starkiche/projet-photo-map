@@ -23,7 +23,7 @@
         <template v-if="isMap">
           <div class="adresses-map-container ml-3">
             <div :key="`map-${isMap}`" id="map" class="adresses-map"></div>
-            <AdresseMapSidebar :adresse="selectedAdresse" @close="selectedAdresse = null" />
+            <AdresseCardSidebar :adresse="selectedAdresse" @close="selectedAdresse = null" />
             <v-btn
               v-if="mapInstance"
               :icon="mdiCrosshairsGps"
@@ -69,7 +69,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AdressesActionBar from './components/AdressesActionBar.vue'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
-import AdresseMapSidebar from './components/AdresseMapSidebar.vue'
+import AdresseCardSidebar from './components/AdresseCardSidebar.vue'
 import AdressesGrid from './components/AdressesGrid.vue'
 import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
@@ -83,7 +83,6 @@ const loaderStore = useLoaderStore()
 const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
 const router = useRouter()
-
 
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
