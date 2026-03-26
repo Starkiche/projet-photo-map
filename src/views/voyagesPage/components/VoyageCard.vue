@@ -1,126 +1,144 @@
 <template>
   <v-card
-    :class="['mx-auto d-flex flex-column', { border: !isVoyageConsultPage }]"
-    :max-width="props.maxWidth ?? 400"
-    style="overflow: visible; position: relative"
+    class="voyage-card mx-auto d-flex flex-column"
+    :style="{ maxWidth: (props.maxWidth ?? 400) + 'px' }"
+    :class="{ border: !isVoyageConsultPage }"
+    style="overflow: visible; position: relative; border-radius: 12px"
   >
-    <!-- Bouton supprimer en haut à droite -->
+    <!-- Bouton supprimer -->
     <div
       v-if="!isVoyageConsultPage && isAuthenticated"
-      class="d-flex align-center justify-center bg-white rounded-circle elevation-2"
-      style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
+      class="voyage-card__delete d-flex align-center justify-center bg-white rounded-circle elevation-2"
       :style="{ opacity: isLoading ? 0.6 : 1, pointerEvents: isLoading ? 'none' : 'auto' }"
       @click="deleteVoyage(props.cardInfos.id, props.cardInfos.title)"
     >
-      <v-progress-circular v-if="isLoading" size="24" indeterminate color="primary"></v-progress-circular>
-      <v-icon v-else :icon="mdiClose" color="primary" size="24"></v-icon>
+      <v-progress-circular v-if="isLoading" size="20" indeterminate color="primary" />
+      <v-icon v-else :icon="mdiClose" color="primary" size="20" />
     </div>
 
-    <div class="d-flex flex-column h-100">
+    <!-- Hero image avec overlay -->
+    <div v-if="!props.hidePicture" class="voyage-card__hero" :style="{ height: (props.imageHeight ?? 220) + 'px' }">
       <v-img
-        v-if="!props.hidePicture"
-        :height="props.imageHeight ?? 200"
         :src="imageSrc"
         cover
+        height="100%"
+        class="voyage-card__img"
         eager
-        class="align-end"
-        style="position: relative; overflow: visible"
         @load="emit('image-settled')"
         @error="handleImageError"
-      >
-        <div
-          class="bg-white rounded pa-2"
-          style="
-            display: inline-block;
-            position: absolute;
-            bottom: -20px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 1;
-            text-align: center;
-          "
-        >
+      />
+      <div class="voyage-card__overlay">
+        <!-- Pays en haut à gauche -->
+        <v-chip size="x-small" color="white" variant="elevated" class="voyage-card__country font-weight-semiBold">
+          {{ props.cardInfos.country }}
+        </v-chip>
+        <!-- Titre + dates en bas -->
+        <div class="voyage-card__overlay-bottom">
           <BaseTypography
-            class="text-black"
-            style="font-weight: bold"
-            text-color="primary"
             :text="props.cardInfos.title"
-            :variant="ITypographyVariant.body1"
+            :variant="ITypographyVariant.h3"
+            text-color="white"
+            class="font-weight-bold voyage-card__title"
+          />
+          <BaseTypography
+            :text="getDatesRange()"
+            :variant="ITypographyVariant.body2"
+            text-color="white"
+            class="voyage-card__dates"
           />
         </div>
-      </v-img>
+      </div>
+    </div>
 
-      <v-card-subtitle>
+    <!-- Corps -->
+    <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
+      <!-- Lieux -->
+      <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap gap-1">
+        <v-chip
+          v-for="loc in props.cardInfos.locations"
+          :key="loc"
+          size="small"
+          color="primary"
+          variant="tonal"
+          class="font-weight-semiBold mr-1"
+        >
+          {{ loc }}
+        </v-chip>
+      </div>
+
+      <!-- Participants -->
+      <div v-if="isAuthenticated && props.cardInfos.participants?.length" class="d-flex align-center flex-wrap gap-1">
         <BaseTypography
-          class="text-black800 font-weight-bold"
-          :text="props.cardInfos.country"
-          :variant="ITypographyVariant.body1"
+          text="Avec :"
+          :variant="ITypographyVariant.body2"
+          class="text-grey-darken-1 font-weight-semiBold mr-1"
         />
-        <BaseTypography class="text-black300" :text="getDatesRange()" :variant="ITypographyVariant.body1" />
-      </v-card-subtitle>
-
-      <v-card-text>
-        <div class="d-flex flex-row">
-          <BaseTypography
-            class="text-black300 mr-2"
-            :text="props.cardInfos.locations.length === 1 ? 'Lieu: ' : 'Lieux: '"
-            :variant="ITypographyVariant.body1"
-          />
-          <BaseTypography
-            class="text-black800 font-weight-bold"
-            :text="arrayToString(props.cardInfos.locations)"
-            :variant="ITypographyVariant.body1"
-          />
-        </div>
-
-        <div v-if="isAuthenticated" class="d-flex flex-row align-start ga-2">
-          <BaseTypography class="text-black300 mr-2" text="Avec: " :variant="ITypographyVariant.body1" />
-          <BaseTypography
-            class="text-black800 font-weight-bold"
-            :text="displayedParticipants"
-            :variant="ITypographyVariant.body1"
-          />
-          <v-icon
-            v-if="hasMoreParticipants"
-            :icon="mdiPlus"
-            @click="showAllParticipants = true"
-            class="pa-0 ma-0 ml-1"
-          />
-          <v-icon v-if="showMinusButton" :icon="mdiMinus" @click="showAllParticipants = false" class="pa-0 ma-0 ml-1" />
-        </div>
-      </v-card-text>
-
-      <v-card-actions>
-        <v-btn v-if="!isVoyageConsultPage" color="primary" text="Voir les photos" @click="goToVoyagePage"></v-btn>
-        <v-btn
-          v-if="cardInfos.resume && !isVoyageConsultPage"
-          :icon="show ? mdiChevronUp : mdiChevronDown"
-          class="ml-auto"
-          @click="show = !show"
-        ></v-btn>
-
-        <BaseBtnPrimary
-          v-if="isVoyageConsultPage"
-          class="mx-5 justify-center"
-          :prepend-icon="mdiKeyboardReturn"
-          text="Retourner à la liste des voyages"
-          @click="goToVoyagesList()"
+        <BaseTypography :text="displayedParticipants" :variant="ITypographyVariant.body2" class="font-weight-bold" />
+        <v-icon
+          v-if="hasMoreParticipants"
+          :icon="mdiPlus"
+          size="16"
+          class="cursor-pointer"
+          @click="showAllParticipants = true"
         />
-      </v-card-actions>
+        <v-icon
+          v-if="showMinusButton"
+          :icon="mdiMinus"
+          size="16"
+          class="cursor-pointer"
+          @click="showAllParticipants = false"
+        />
+      </div>
 
-      <v-expand-transition v-if="cardInfos.resume">
-        <div v-show="show">
-          <v-divider></v-divider>
-
-          <v-card-text>
+      <!-- Resume toggle -->
+      <div v-if="props.cardInfos.resume && !isVoyageConsultPage" class="mt-auto">
+        <v-expand-transition>
+          <div v-show="show">
+            <v-divider class="mb-2" />
             <BaseTypography
-              class="text-black300 font-weight-bold"
               :text="props.cardInfos.resume"
-              :variant="ITypographyVariant.body1"
+              :variant="ITypographyVariant.body2"
+              class="text-grey-darken-2"
             />
-          </v-card-text>
-        </div>
-      </v-expand-transition>
+          </div>
+        </v-expand-transition>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="pa-3 pt-0 d-flex flex-column ga-2">
+      <v-btn
+        v-if="props.cardInfos.resume && !isVoyageConsultPage"
+        :append-icon="show ? mdiChevronUp : mdiChevronDown"
+        variant="text"
+        color="grey-darken-1"
+        density="compact"
+        block
+        @click="show = !show"
+      >
+        <BaseTypography
+          :text="show ? 'Masquer le résumé' : 'Voir le résumé'"
+          :variant="ITypographyVariant.body2"
+          class="text-grey-darken-1"
+        />
+      </v-btn>
+
+      <v-btn v-if="!isVoyageConsultPage" color="primary" variant="flat" block rounded="lg" @click="goToVoyagePage">
+        <BaseTypography
+          text="Voir les photos"
+          :variant="ITypographyVariant.body2"
+          text-color="white"
+          class="font-weight-semiBold"
+        />
+      </v-btn>
+
+      <BaseBtnPrimary
+        v-if="isVoyageConsultPage"
+        class="justify-center"
+        :prepend-icon="mdiKeyboardReturn"
+        text="Retourner à la liste des voyages"
+        @click="goToVoyagesList()"
+      />
     </div>
   </v-card>
 </template>
@@ -202,7 +220,7 @@ const showMinusButton = computed(() => {
 const getDatesRange = () => {
   const startDate = formatPhotoDate(props.cardInfos.startDate)
   const endDate = formatPhotoDate(props.cardInfos.endDate)
-  return startDate === endDate ? startDate : startDate + ' au ' + endDate
+  return startDate === endDate ? startDate : startDate + ' — ' + endDate
 }
 
 const arrayToString = (array: string[]): string => {
@@ -234,3 +252,72 @@ const handleImageError = () => {
   emit('image-settled')
 }
 </script>
+
+<style scoped>
+.voyage-card {
+  border-radius: 12px;
+  overflow: hidden;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.voyage-card:hover {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15) !important;
+  transform: translateY(-2px);
+}
+
+.voyage-card__delete {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+}
+
+.voyage-card__hero {
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 12px 12px 0 0;
+}
+
+.voyage-card__img {
+  border-radius: 0;
+}
+
+.voyage-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.65) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 12px;
+}
+
+.voyage-card__country {
+  align-self: flex-start;
+  font-size: 0.65rem !important;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.voyage-card__overlay-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.voyage-card__title {
+  line-height: 1.2 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.voyage-card__dates {
+  opacity: 0.9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+</style>
