@@ -16,7 +16,7 @@
   <!-- Layout desktop -->
   <AppLayoutActionBar v-else>
     <template #left-side>
-      <div class="d-flex flex-column">
+      <div class="d-flex flex-column" style="max-width: 300px">
         <VoyageCard :card-infos="voyageInfo" />
         <BaseBtnPrimary
           v-if="isAuthenticated"
@@ -40,7 +40,7 @@
     <template #right-side>
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
-      <div v-if="props.photos && !lgAndDown" class="d-flex flex-column align-center justify-center" style="width: 600px">
+      <div v-if="props.photos && !lgAndDown" class="d-flex flex-column align-center justify-center" style="width: 500px; max-width: 500px">
         <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :is-evenement="voyageInfo?.type === 'evenement'" />
       </div>
       <BaseDivider v-if="props.photos && !lgAndDown" vertical class="mx-4" style="align-self: stretch" />

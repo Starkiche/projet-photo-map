@@ -10,7 +10,13 @@
 
         <div class="mx-4">
           <BaseMenuLink :prepend-icon="mdiHomeOutline" buttonText="Accueil" class="mx-3" @click="goToHomePage()" />
-          <BaseMenuLink :items="photoItems" :append-icon="mdiChevronDown" buttonText="Photos" class="mx-3" />
+          <BaseMenuLink
+            :items="photoItems"
+            :append-icon="mdiChevronDown"
+            :prepend-icon="mdiCamera"
+            buttonText="Photos"
+            class="mx-3"
+          />
           <BaseMenuLink
             :prepend-icon="mdiSilverwareForkKnife"
             buttonText="Adresses"
@@ -24,14 +30,13 @@
             @click="goToDestinationsPage()"
           />
         </div>
-        <div v-if="lgAndUp" class="px-5">
-          <DarkModeToggle />
-        </div>
-        {{ name }}
       </template>
 
       <template v-slot:append>
         <template v-if="lgAndUp">
+          <div class="px-5">
+            <DarkModeToggle />
+          </div>
           <BaseMenuLink
             class="mx-3"
             :items="isAuthenticated ? accountLogged : accountUnLogged"
@@ -120,7 +125,6 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const modalStore = useModalStore()
 const { lgAndUp } = useDisplay()
 const infoSheet = ref(false)
-const { name } = useDisplay()
 
 const openAuthModal = () => {
   infoSheet.value = false

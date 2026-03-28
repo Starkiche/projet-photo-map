@@ -23,7 +23,7 @@
         <template v-if="isMap">
           <div class="adresses-map-container ml-3">
             <div :key="`map-${isMap}`" id="map" class="adresses-map"></div>
-            <AdresseCardSidebar :adresse="selectedAdresse" @close="selectedAdresse = null" />
+            <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
             <v-btn
               v-if="mapInstance"
               :icon="mdiCrosshairsGps"

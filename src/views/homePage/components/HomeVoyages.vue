@@ -1,18 +1,18 @@
 <template>
   <div
-    style="
-      border-left: 8px solid rgb(var(--v-theme-primary));
-      border-right: 8px solid rgb(var(--v-theme-primary));
-      width: fit-content;
-      margin-left: auto;
-      margin-right: auto;
-      margin-top: -4px;
-      padding-top: 4px;
-      padding-left: 64px;
-      padding-right: 64px;
-      position: relative;
-      z-index: 1;
-    "
+    :style="{
+      borderLeft: mobile ? 'none' : '8px solid rgb(var(--v-theme-primary))',
+      borderRight: mobile ? 'none' : '8px solid rgb(var(--v-theme-primary))',
+      width: 'fit-content',
+      marginLeft: 'auto',
+      marginRight: 'auto',
+      marginTop: '-4px',
+      paddingTop: '4px',
+      paddingLeft: '64px',
+      paddingRight: '64px',
+      position: 'relative',
+      zIndex: 1,
+    }"
   >
     <div style="margin-top: 24px">
       <BaseTypography

@@ -144,13 +144,10 @@
         </div>
 
         <!-- Map -->
-        <template v-if="adresse.latitude && adresse.longitude">
+        <template v-if="!hideMap && adresse.latitude && adresse.longitude">
           <v-divider class="my-2" />
           <div class="sidebar-section">
-            <div
-              :id="`sidebar-map-${adresse.id}`"
-              class="rounded-lg overflow-hidden sidebar-map"
-            />
+            <div :id="`sidebar-map-${adresse.id}`" class="rounded-lg overflow-hidden sidebar-map" />
           </div>
         </template>
       </div>
@@ -205,6 +202,8 @@
 <script setup lang="ts">
 import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarkerOutline, mdiPencil, mdiWeb } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
@@ -213,12 +212,9 @@ import type { IAdresse } from '../interfaces/IAdresse'
 import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
 import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
 import ModalEditAdresse from './ModalEditAdresse.vue'
-import L from 'leaflet'
-import 'leaflet/dist/leaflet.css'
-
 const { mobile } = useDisplay()
 
-const props = defineProps<{ adresse: IAdresse | null }>()
+const props = defineProps<{ adresse: IAdresse | null; hideMap?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const authStore = useAuthStore()
@@ -235,42 +231,27 @@ const destroyMap = () => {
 }
 
 const initMap = async (adresse: IAdresse) => {
-  if (!adresse.latitude || !adresse.longitude) {
-    return
-  }
+  if (props.hideMap || !adresse.latitude || !adresse.longitude) return
   destroyMap()
   await nextTick()
-  const mapId = `sidebar-map-${adresse.id}`
-  const container = document.getElementById(mapId)
-  if (!container) {
-    return
-  }
-  mapInstance.value = L.map(mapId).setView([adresse.latitude, adresse.longitude], 14)
+  const container = document.getElementById(`sidebar-map-${adresse.id}`)
+  if (!container) return
+  mapInstance.value = L.map(`sidebar-map-${adresse.id}`).setView([adresse.latitude, adresse.longitude], 14)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors',
     maxZoom: 19
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }).addTo(mapInstance.value as any)
-  L.marker([adresse.latitude, adresse.longitude])
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    .addTo(mapInstance.value as any)
-    .bindPopup(adresse.title)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  L.marker([adresse.latitude, adresse.longitude]).addTo(mapInstance.value as any).bindPopup(adresse.title)
 }
 
 watch(
   () => props.adresse,
-  (newAdresse) => {
-    if (newAdresse) {
-      initMap(newAdresse)
-    } else {
-      destroyMap()
-    }
-  }
+  (newAdresse) => { newAdresse ? initMap(newAdresse) : destroyMap() }
 )
 
-onBeforeUnmount(() => {
-  destroyMap()
-})
+onBeforeUnmount(() => { destroyMap() })
 
 const editAdresse = (adresse: IAdresse) => {
   open({ component: ModalEditAdresse, componentProps: { adresse } })
