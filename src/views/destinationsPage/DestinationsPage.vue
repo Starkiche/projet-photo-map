@@ -6,7 +6,17 @@
       <small>{{ error }}</small>
     </v-alert>
 
-    <div v-else class="destinations-map-container d-none d-sm-block">
+    <DestinationsExplorer
+      v-if="!error && lieux.length"
+      :lieux="lieux"
+      @updated="reloadLieux"
+      @pays-reset="resetView"
+      @selection-changed="hasSelection = $event"
+    />
+    <div v-if="!error && isAuthenticated" class="d-flex justify-center mt-4">
+      <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
+    </div>
+    <div v-show="!error && !hasSelection" class="destinations-map-container d-none d-sm-block">
       <div id="destinations-map" class="destinations-map"></div>
       <v-btn
         v-if="mapInstance"
@@ -18,16 +28,6 @@
         title="Recentrer la carte"
       />
     </div>
-    <div v-if="!error && isAuthenticated" class="d-flex justify-center mt-4">
-      <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
-    </div>
-    <DestinationsExplorer
-      v-if="!error && lieux.length"
-      :lieux="lieux"
-      @updated="reloadLieux"
-      @pays-located="(lat, lng, zoom) => focusOnPays(lat, lng, zoom)"
-      @pays-reset="resetView"
-    />
     <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
   </v-container>
 </template>
@@ -51,6 +51,7 @@ const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const lieux = ref<ILieu[]>([])
+const hasSelection = ref(false)
 const mapInstance = ref<L.Map | null>(null)
 const markers = ref<L.Marker[]>([])
 const error = ref<string | null>(null)
@@ -152,14 +153,6 @@ const initializeMap = () => {
       addMarkersToMap()
     })
   }, 100)
-}
-
-const focusOnPays = (lat: number, lng: number, zoom = 5) => {
-  if (!mapInstance.value) {
-    return
-  }
-  mapInstance.value.setView([lat, lng], zoom, { animate: true })
-  scrollToTop()
 }
 
 const scrollToTop = () => {

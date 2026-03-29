@@ -76,7 +76,9 @@ onBeforeUnmount(() => {
 .bio-text {
   opacity: 0;
   transform: translateX(-32px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
 }
 
 .bio-text--visible {

@@ -2,17 +2,17 @@
   <div class="d-flex flex-column justify-center">
     <div v-if="!loading" :id="mapId" class="adresses-ville-map" />
   </div>
+  <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
 </template>
 
 <script setup lang="ts">
 import type { ILieu } from '@/interfaces/ILieu'
 import { loadAddresses } from '@/services/adressesService'
-import useModalStore from '@/stores/modalStore'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
+import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
 import L from 'leaflet'
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
-import ModalViewAdresseCard from '../../adressesPage/components/ModalViewAdresseCard.vue'
 
 interface IProps {
   lieu: ILieu
@@ -23,9 +23,8 @@ const props = defineProps<IProps>()
 const mapId = `adresses-ville-map-${props.lieu.nom.replace(/\s+/g, '-')}`
 const adresses = ref<IAdresse[]>([])
 const loading = ref(true)
+const selectedAdresse = ref<IAdresse | null>(null)
 let map: L.Map | null = null
-
-const { open } = useModalStore()
 
 const buildMarkerIcon = (adresse: IAdresse) => {
   const typeConfig = getAdresseTypeConfig(adresse.typeOfAdress?.[0])
@@ -84,7 +83,7 @@ onMounted(async () => {
     `)
     marker.on('mouseover', () => marker.openPopup())
     marker.on('mouseout', () => marker.closePopup())
-    marker.on('click', () => open({ component: ModalViewAdresseCard, componentProps: { adresse } }))
+    marker.on('click', () => { selectedAdresse.value = adresse })
   })
 })
 

@@ -1,23 +1,19 @@
 <template>
   <BaseTypography
     class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
-    text="Quelques photos à la une"
+    text="Mes meilleures photos :"
     :variant="ITypographyVariant.h3"
   />
   <div class="d-flex align-center justify-center ga-2">
     <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
     <div class="carousel-overflow" :style="mobile ? { width: '100%' } : {}">
       <Transition :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'">
-        <div
-          :key="carouselStart"
-          class="carousel-track"
-          :style="mobile ? { gridTemplateColumns: '1fr' } : {}"
-        >
+        <div :key="carouselStart" class="carousel-track" :style="mobile ? { gridTemplateColumns: '1fr' } : {}">
           <v-img
             v-for="photo in visibleCarouselPhotos"
             :key="photo.id"
             :src="photo.full"
-            :height="mobile ? undefined : 500"
+            :height="mobile ? undefined : 400"
             :aspect-ratio="mobile ? 2 / 3 : undefined"
             cover
             class="cursor-pointer rounded"
@@ -30,15 +26,10 @@
   </div>
 
   <div class="d-flex justify-center ga-2 my-4">
-    <span
-      v-for="i in 4"
-      :key="i"
-      class="carousel-dot"
-      :class="{ 'carousel-dot--active': currentPage === i - 1 }"
-    />
+    <span v-for="i in 4" :key="i" class="carousel-dot" :class="{ 'carousel-dot--active': currentPage === i - 1 }" />
   </div>
 
-  <div class="d-flex justify-center mb-4">
+  <div class="d-flex justify-center mb-8">
     <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
   </div>
 </template>
@@ -60,7 +51,7 @@ const modalStore = useModalStore()
 const { getHomePagePhotos } = useGetHomePagePhotos()
 
 const CAROUSEL_COUNT = 20
-const PAGE_SIZE = 5
+const PAGE_SIZE = 4
 
 const carouselPhotos = ref<IPhoto[]>([])
 const carouselStart = ref(0)
@@ -114,14 +105,14 @@ onMounted(async () => {
 <style>
 .carousel-overflow {
   width: min(1100px, 90vw);
-  height: 500px;
+  height: 410px;
   overflow: hidden;
   position: relative;
 }
 
 .carousel-track {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 12px;
   top: 0;
   left: 0;
@@ -148,12 +139,13 @@ onMounted(async () => {
   background-color: rgba(255, 255, 255, 0.85);
 }
 
-
 .slide-left-enter-active,
 .slide-left-leave-active,
 .slide-right-enter-active,
 .slide-right-leave-active {
-  transition: transform 0.35s ease, opacity 0.35s ease;
+  transition:
+    transform 0.35s ease,
+    opacity 0.35s ease;
   position: absolute;
   width: 100%;
 }
