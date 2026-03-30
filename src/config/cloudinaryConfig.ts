@@ -25,22 +25,27 @@ export const cloudinaryConfig = {
       height: 200,
       crop: 'fill',
       gravity: 'auto',
-      quality: 'auto'
+      quality: 'auto',
+      format: 'auto'
     },
     medium: {
       width: 600,
       height: 600,
       crop: 'limit',
-      quality: 'auto'
+      quality: 'auto',
+      format: 'auto'
     },
     large: {
       width: 1200,
       crop: 'limit',
-      quality: 'auto'
+      quality: 'auto',
+      format: 'auto'
     },
     fullSize: {
+      width: 1920,
       crop: 'limit',
-      quality: 'auto'
+      quality: 'auto',
+      format: 'auto'
     }
   }
 }

@@ -1,7 +1,7 @@
 <template>
   <BaseTypography
     class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
-    text="Mes meilleures photos :"
+    text="Mes photos préferées :"
     :variant="ITypographyVariant.h3"
   />
   <div class="d-flex align-center justify-center ga-2">
