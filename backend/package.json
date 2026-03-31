@@ -9,7 +9,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "type-check": "tsc --noEmit",
-    "migrate": "node --import tsx src/migrate.ts"
+    "migrate": "node --import tsx src/migrate.ts",
+    "migrate:photos-github": "node --import tsx src/migrateAddressPhotosToGitHub.ts"
   },
   "keywords": [],
   "author": "",

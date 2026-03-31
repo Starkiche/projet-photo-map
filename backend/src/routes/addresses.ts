@@ -1,5 +1,5 @@
-import { v2 as cloudinary } from 'cloudinary'
 import type { Request, Response } from 'express'
+import sharp from 'sharp'
 import db from '../db.js'
 
 interface Address {
@@ -40,11 +40,6 @@ interface AddressRow {
   noteLieu: number | null
 }
 
-interface CloudinaryUploadResult {
-  public_id: string
-  [key: string]: unknown
-}
-
 function rowToAddress(row: AddressRow): Address {
   return {
     id: row.id,
@@ -66,30 +61,71 @@ function rowToAddress(row: AddressRow): Address {
   }
 }
 
-async function uploadFileToCloudinary(
+async function uploadFileToGitHub(
   buffer: Buffer,
-  cloudinaryFolder: string,
+  folder: string,
   _filename: string
 ): Promise<string> {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || ''
-  const result = await new Promise<CloudinaryUploadResult>((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      { folder: cloudinaryFolder, resource_type: 'auto' },
-      (error, result) => {
-        if (error) reject(error)
-        else resolve(result as CloudinaryUploadResult)
-      }
-    )
-    uploadStream.end(buffer)
+  const owner = process.env.GITHUB_OWNER || ''
+  const repo = process.env.GITHUB_ASSETS_REPO || ''
+  const token = process.env.GITHUB_TOKEN || ''
+
+  const compressed = await sharp(buffer).jpeg({ quality: 80 }).toBuffer()
+
+  const uniqueName = `${Date.now()}.jpg`
+  const filePath = `${folder}/${uniqueName}`
+
+  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+    method: 'PUT',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: `Add address photo ${filePath}`, content: compressed.toString('base64') })
   })
-  const publicId = result.public_id || ''
-  return `https://res.cloudinary.com/${cloudName}/image/upload/q_auto,f_auto/${publicId}`
+
+  if (!response.ok) throw new Error(`GitHub upload failed: ${response.statusText}`)
+
+  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/${filePath}`
 }
 
-function extractPublicId(url: string): string {
-  const parts = url.split('/upload/')
-  if (parts.length < 2) return ''
-  return parts[1].split('/').slice(1).join('/')
+async function deleteFileFromGitHub(url: string): Promise<void> {
+  const owner = process.env.GITHUB_OWNER || ''
+  const repo = process.env.GITHUB_ASSETS_REPO || ''
+  const token = process.env.GITHUB_TOKEN || ''
+
+  const match = url.match(/cdn\.jsdelivr\.net\/gh\/[^/]+\/[^@]+@main\/(.+)/)
+  if (!match) return
+  const filePath = match[1]
+
+  const getResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!getResponse.ok) return
+  const { sha } = await getResponse.json() as { sha: string }
+
+  await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+    method: 'DELETE',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: `Delete address photo ${filePath}`, sha })
+  })
+}
+
+async function deleteAddressFolderFromGitHub(folder: string): Promise<void> {
+  const owner = process.env.GITHUB_OWNER || ''
+  const repo = process.env.GITHUB_ASSETS_REPO || ''
+  const token = process.env.GITHUB_TOKEN || ''
+
+  const listResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${folder}`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!listResponse.ok) return
+  const files = await listResponse.json() as { path: string; sha: string }[]
+
+  for (const file of files) {
+    await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${file.path}`, {
+      method: 'DELETE',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: `Delete address photo ${file.path}`, sha: file.sha })
+    })
+  }
 }
 
 export const addressesRoutes = {
@@ -176,14 +212,14 @@ export const addressesRoutes = {
       })
       console.log(`[Addresses] ✅ Created address: ${newId}`)
 
-      // Upload des photos sur Cloudinary
+      // Upload des photos sur GitHub
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {
-        const cloudinaryFolder = `photos/adresses/${newId}`
+        const githubFolder = `adresses/${newId}`
 
         if (files.mainPic?.[0]) {
           try {
-            newAddress.mainPicSrc = await uploadFileToCloudinary(files.mainPic[0].buffer, cloudinaryFolder, files.mainPic[0].originalname)
+            newAddress.mainPicSrc = await uploadFileToGitHub(files.mainPic[0].buffer, githubFolder, files.mainPic[0].originalname)
             console.log(`[Addresses] ✅ Uploaded mainPic for address ${newId}`)
           } catch (err) {
             console.error(`[Addresses] ⚠️ Error uploading mainPic:`, err)
@@ -192,7 +228,7 @@ export const addressesRoutes = {
 
         for (const file of files.additionalPics ?? []) {
           try {
-            const url = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
+            const url = await uploadFileToGitHub(file.buffer, githubFolder, file.originalname)
             newAddress.additionalPicsSrc.push(url)
           } catch (err) {
             console.error(`[Addresses] ⚠️ Error uploading additionalPic:`, err)
@@ -239,24 +275,22 @@ export const addressesRoutes = {
       const keepMainPicSrc: string = adresseData.keepMainPicSrc ?? existingAddress.mainPicSrc
       const keepAdditionalPicsSrc: string[] = adresseData.keepAdditionalPicsSrc ?? existingAddress.additionalPicsSrc
 
-      // Supprimer l'ancienne mainPic de Cloudinary si elle a changé
+      // Supprimer l'ancienne mainPic de GitHub si elle a changé
       if (existingAddress.mainPicSrc && existingAddress.mainPicSrc !== keepMainPicSrc) {
         try {
-          const publicId = extractPublicId(existingAddress.mainPicSrc)
-          if (publicId) await cloudinary.uploader.destroy(publicId)
-          console.log(`[Addresses] ✅ Deleted old mainPic from Cloudinary`)
+          await deleteFileFromGitHub(existingAddress.mainPicSrc)
+          console.log(`[Addresses] ✅ Deleted old mainPic from GitHub`)
         } catch (err) {
           console.warn(`[Addresses] ⚠️ Could not delete old mainPic:`, err)
         }
       }
 
-      // Supprimer les additional pics retirées de Cloudinary
+      // Supprimer les additional pics retirées de GitHub
       for (const url of existingAddress.additionalPicsSrc) {
         if (!keepAdditionalPicsSrc.includes(url)) {
           try {
-            const publicId = extractPublicId(url)
-            if (publicId) await cloudinary.uploader.destroy(publicId)
-            console.log(`[Addresses] ✅ Deleted additional pic from Cloudinary: ${publicId}`)
+            await deleteFileFromGitHub(url)
+            console.log(`[Addresses] ✅ Deleted additional pic from GitHub: ${url}`)
           } catch (err) {
             console.warn(`[Addresses] ⚠️ Could not delete additional pic:`, err)
           }
@@ -265,12 +299,12 @@ export const addressesRoutes = {
 
       // Upload des nouvelles photos
       const files = req.files as { newMainPic?: Express.Multer.File[]; newAdditionalPics?: Express.Multer.File[] } | undefined
-      const cloudinaryFolder = `photos/adresses/${id}`
+      const githubFolder = `adresses/${id}`
 
       let finalMainPicSrc = keepMainPicSrc
       if (files?.newMainPic?.[0]) {
         try {
-          finalMainPicSrc = await uploadFileToCloudinary(files.newMainPic[0].buffer, cloudinaryFolder, files.newMainPic[0].originalname)
+          finalMainPicSrc = await uploadFileToGitHub(files.newMainPic[0].buffer, githubFolder, files.newMainPic[0].originalname)
           console.log(`[Addresses] ✅ Uploaded new mainPic for address ${id}`)
         } catch (err) {
           console.error(`[Addresses] ⚠️ Error uploading new mainPic:`, err)
@@ -280,7 +314,7 @@ export const addressesRoutes = {
       const finalAdditionalPicsSrc = [...keepAdditionalPicsSrc]
       for (const file of files?.newAdditionalPics ?? []) {
         try {
-          const url = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
+          const url = await uploadFileToGitHub(file.buffer, githubFolder, file.originalname)
           finalAdditionalPicsSrc.push(url)
         } catch (err) {
           console.error(`[Addresses] ⚠️ Error uploading additional pic:`, err)
@@ -344,15 +378,12 @@ export const addressesRoutes = {
       return
     }
 
-    // Supprimer le dossier Cloudinary et son contenu
-    const cloudinaryFolder = `photos/adresses/${id}`
+    // Supprimer le dossier GitHub et son contenu
     try {
-      await cloudinary.api.delete_resources_by_prefix(cloudinaryFolder)
-      console.log(`[Addresses] ✅ Deleted Cloudinary resources in folder: ${cloudinaryFolder}`)
-      await cloudinary.api.delete_folder(cloudinaryFolder)
-      console.log(`[Addresses] ✅ Deleted Cloudinary folder: ${cloudinaryFolder}`)
+      await deleteAddressFolderFromGitHub(`adresses/${id}`)
+      console.log(`[Addresses] ✅ Deleted GitHub folder for address ${id}`)
     } catch (err) {
-      console.warn(`[Addresses] ⚠️ Could not delete Cloudinary folder ${cloudinaryFolder}:`, err)
+      console.warn(`[Addresses] ⚠️ Could not delete GitHub folder for address ${id}:`, err)
     }
 
     db.prepare('DELETE FROM addresses WHERE id = ?').run(parseInt(id))
