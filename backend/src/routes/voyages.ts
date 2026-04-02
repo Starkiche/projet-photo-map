@@ -201,6 +201,7 @@ async function compressIfNeeded(buffer: Buffer, filename: string): Promise<Buffe
   }
   console.log(`[Voyages] 🗜️ Compression de ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
   const compressed = await sharp(buffer)
+    .rotate()
     .jpeg({ quality: 80, mozjpeg: true })
     .toBuffer()
   console.log(`[Voyages] ✅ Compressé: ${(compressed.length / 1024 / 1024).toFixed(1)} MB`)

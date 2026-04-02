@@ -98,8 +98,8 @@ app.delete('/api/pays/:id', verifyToken, paysRoutes.delete)
 // ─── Lieux (lecture publique, écriture protégée) ─────────────────────────────
 app.get('/api/lieux', lieuxRoutes.getAll)
 app.get('/api/lieux/:nom', lieuxRoutes.getByNom)
-app.post('/api/lieux', verifyToken, lieuxRoutes.create)
-app.put('/api/lieux/:id', verifyToken, lieuxRoutes.update)
+app.post('/api/lieux', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), lieuxRoutes.create)
+app.put('/api/lieux/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), lieuxRoutes.update)
 app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
 
 // ─── Cloudinary ──────────────────────────────────────────────────────────────

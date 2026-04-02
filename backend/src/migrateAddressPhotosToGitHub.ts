@@ -19,7 +19,7 @@ async function downloadImage(url: string): Promise<Buffer> {
 }
 
 async function uploadToGitHub(buffer: Buffer, filePath: string): Promise<string> {
-  const compressed = await sharp(buffer).jpeg({ quality: 80 }).toBuffer()
+  const compressed = await sharp(buffer).rotate().jpeg({ quality: 80 }).toBuffer()
 
   const response = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${filePath}`, {
     method: 'PUT',

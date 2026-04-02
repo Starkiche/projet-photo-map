@@ -277,7 +277,6 @@
 <script setup lang="ts">
 import type { ILieu } from '@/interfaces/ILieu'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import CloudinaryService from '@/services/cloudinaryService'
 import useModalStore from '@/stores/modalStore'
 import { useModifyLieu } from '@/composables/lieux/useModifyLieu'
 import { mdiClose, mdiCloudUploadOutline } from '@mdi/js'
@@ -390,22 +389,12 @@ const validate = (): boolean => {
 }
 
 const submit = async () => {
-  if (!validate()) {
-    return
-  }
+  if (!validate()) return
 
-  if (mainPic.value) {
-    const result = await CloudinaryService.uploadImage(mainPic.value, { folder: 'lieux' })
-    form.value.photo = result.secureUrl
-  }
+  form.value.photo = mainPic.value ? '' : (form.value.photo ?? '')
+  form.value.additionalPics = existingAdditionalPics.value
 
-  const newUploads = additionalPics.value.length
-    ? await Promise.all(additionalPics.value.map((f) => CloudinaryService.uploadImage(f, { folder: 'lieux' })))
-    : []
-
-  form.value.additionalPics = [...existingAdditionalPics.value, ...newUploads.map((r) => r.secureUrl)]
-
-  await updateLieu(props.lieu.id, form.value)
+  await updateLieu(props.lieu.id, form.value, mainPic.value, additionalPics.value)
   props.onUpdated?.()
   close()
 }

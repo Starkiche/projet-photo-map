@@ -7,10 +7,10 @@ export const useModifyLieu = () => {
   const toast = useToast()
   const isLoading = ref(false)
 
-  const updateLieu = async (id: number, data: Omit<ILieu, 'id' | 'nomNormalise'>): Promise<ILieu> => {
+  const updateLieu = async (id: number, data: Omit<ILieu, 'id' | 'nomNormalise'>, newMainPic?: File | null, newAdditionalPics?: File[]): Promise<ILieu> => {
     isLoading.value = true
     try {
-      const result = await modifyLieu(id, data)
+      const result = await modifyLieu(id, data, newMainPic, newAdditionalPics)
       toast.displaySuccess({ message: 'Informations du lieu modifiées avec succès !', hideCloseButton: true })
       return result
     } catch (err) {

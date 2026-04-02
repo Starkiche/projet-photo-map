@@ -70,7 +70,7 @@ async function uploadFileToGitHub(
   const repo = process.env.GITHUB_ASSETS_REPO || ''
   const token = process.env.GITHUB_TOKEN || ''
 
-  const compressed = await sharp(buffer).jpeg({ quality: 80 }).toBuffer()
+  const compressed = await sharp(buffer).rotate().jpeg({ quality: 80 }).toBuffer()
 
   const uniqueName = `${Date.now()}.jpg`
   const filePath = `${folder}/${uniqueName}`
