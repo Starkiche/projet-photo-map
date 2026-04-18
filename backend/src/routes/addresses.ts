@@ -131,7 +131,7 @@ async function deleteAddressFolderFromGitHub(folder: string): Promise<void> {
 export const addressesRoutes = {
   getAll: (_req: Request, res: Response): void => {
     const rows = db.prepare('SELECT * FROM addresses').all() as AddressRow[]
-    const linkedPhotos = db.prepare('SELECT linked_address_id, url FROM photos WHERE linked_address_id IS NOT NULL AND url != ""').all() as { linked_address_id: number; url: string }[]
+    const linkedPhotos = db.prepare(`SELECT linked_address_id, url FROM photos WHERE linked_address_id IS NOT NULL AND url != ''`).all() as { linked_address_id: number; url: string }[]
     const photosByAddress = linkedPhotos.reduce<Record<number, string[]>>((acc, p) => {
       acc[p.linked_address_id] = [...(acc[p.linked_address_id] ?? []), p.url]
       return acc
@@ -151,7 +151,7 @@ export const addressesRoutes = {
       return
     }
     const address = rowToAddress(row)
-    const linked = db.prepare('SELECT url FROM photos WHERE linked_address_id = ? AND url != ""').all(row.id) as { url: string }[]
+    const linked = db.prepare(`SELECT url FROM photos WHERE linked_address_id = ? AND url != ''`).all(row.id) as { url: string }[]
     address.additionalPicsSrc = [...address.additionalPicsSrc, ...linked.map(p => p.url)]
     res.json(address)
   },
