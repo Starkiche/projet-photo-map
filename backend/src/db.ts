@@ -115,4 +115,12 @@ if (!lieuxCols.includes('additionalPics')) {
   db.exec(`ALTER TABLE lieux ADD COLUMN additionalPics TEXT NOT NULL DEFAULT '[]'`)
 }
 
+// Migration : liaison photo → adresse/lieu
+if (!photosCols.includes('linked_address_id')) {
+  db.exec(`ALTER TABLE photos ADD COLUMN linked_address_id INTEGER REFERENCES addresses(id) ON DELETE SET NULL`)
+}
+if (!photosCols.includes('linked_lieu_id')) {
+  db.exec(`ALTER TABLE photos ADD COLUMN linked_lieu_id INTEGER REFERENCES lieux(id) ON DELETE SET NULL`)
+}
+
 export default db

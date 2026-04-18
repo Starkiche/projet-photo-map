@@ -124,6 +124,37 @@
               />
             </v-col>
           </v-row>
+          <v-divider class="my-4" />
+          <v-row>
+            <v-col cols="12">
+              <BaseTypography :variant="ITypographyVariant.body1" text="Associer à une adresse:" class="font-weight-bold mb-2" />
+              <v-autocomplete
+                v-model="linkedAddressId"
+                :items="addresses"
+                item-title="title"
+                item-value="id"
+                label="Adresse liée"
+                clearable
+                :loading="loadingLinks"
+                density="compact"
+                variant="outlined"
+              />
+            </v-col>
+            <v-col cols="12">
+              <BaseTypography :variant="ITypographyVariant.body1" text="Associer à un lieu:" class="font-weight-bold mb-2" />
+              <v-autocomplete
+                v-model="linkedLieuId"
+                :items="lieux"
+                item-title="nom"
+                item-value="id"
+                label="Lieu lié"
+                clearable
+                :loading="loadingLinks"
+                density="compact"
+                variant="outlined"
+              />
+            </v-col>
+          </v-row>
         </v-form>
       </div>
     </template>
@@ -141,12 +172,29 @@ import { useModifyPhoto } from '@/composables/photos/useModifyPhoto'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import { ref } from 'vue'
+import { loadAddresses } from '@/services/adressesService'
+import { getAllLieux } from '@/services/lieuxService'
+import { updatePhotoLinks } from '@/services/photosService'
+import { onMounted, ref } from 'vue'
 import { mdiSwapHorizontal } from '@mdi/js'
 
 const props = defineProps<{ photo: IPhoto; folder: string; onPhotoUpdated?: (photo: IPhoto) => void }>()
 const { close } = useModalStore()
 const { modifyPhoto } = useModifyPhoto()
+
+const addresses = ref<{ id: number; title: string }[]>([])
+const lieux = ref<{ id: number; nom: string }[]>([])
+const loadingLinks = ref(false)
+const linkedAddressId = ref<number | null>(props.photo.linked_address_id ?? null)
+const linkedLieuId = ref<number | null>(props.photo.linked_lieu_id ?? null)
+
+onMounted(async () => {
+  loadingLinks.value = true
+  const [ads, lx] = await Promise.all([loadAddresses(), getAllLieux()])
+  addresses.value = ads.map(a => ({ id: a.id, title: a.title }))
+  lieux.value = lx.map(l => ({ id: l.id, nom: l.nom }))
+  loadingLinks.value = false
+})
 
 const form = ref<IPhoto>({
   title: props.photo.title,
@@ -241,7 +289,8 @@ const confirm = async () => {
     return
   }
   await modifyPhoto(props.photo, props.folder, form.value)
-  props.onPhotoUpdated?.(form.value)
+  await updatePhotoLinks(props.photo.id, props.folder, linkedAddressId.value, linkedLieuId.value)
+  props.onPhotoUpdated?.({ ...form.value, linked_address_id: linkedAddressId.value ?? undefined, linked_lieu_id: linkedLieuId.value ?? undefined })
   close()
 }
 </script>

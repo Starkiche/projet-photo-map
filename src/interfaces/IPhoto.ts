@@ -18,4 +18,6 @@ export interface IPhoto {
   longueurPX: number
   duration?: number // en secondes pour les vidéos
   sizeLevel?: number // 1 à 5 — détermine la largeur d'affichage (400 à 600px)
+  linked_address_id?: number
+  linked_lieu_id?: number
 }

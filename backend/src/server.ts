@@ -49,7 +49,7 @@ app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
 app.get('/api/photos/:folder', (req, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: number; isMain: number; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null }
+    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: number; isMain: number; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null }
     const rows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folder) as PhotoRow[]
     if (rows.length === 0) {
       return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
@@ -60,7 +60,9 @@ app.get('/api/photos/:folder', (req, res) => {
       time: r.time ?? undefined, publicId: r.publicId ?? undefined,
       isDisplayedOnHomePage: r.isDisplayedOnHomePage === 1, isMain: r.isMain === 1,
       cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
-      sizeLevel: r.sizeLevel ?? undefined
+      sizeLevel: r.sizeLevel ?? undefined,
+      linked_address_id: r.linked_address_id ?? undefined,
+      linked_lieu_id: r.linked_lieu_id ?? undefined,
     })))
   } catch (error) {
     res.status(500).json({ error: 'Failed to load photos', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -68,6 +70,19 @@ app.get('/api/photos/:folder', (req, res) => {
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
+app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, (req, res) => {
+  const { folder, photoId } = req.params
+  const { linked_address_id, linked_lieu_id } = req.body
+  try {
+    const photo = db.prepare('SELECT id FROM photos WHERE voyage_folder = ? AND photo_id = ?').get(folder, Number(photoId))
+    if (!photo) return res.status(404).json({ error: 'Photo not found' })
+    db.prepare('UPDATE photos SET linked_address_id = ?, linked_lieu_id = ? WHERE voyage_folder = ? AND photo_id = ?')
+      .run(linked_address_id ?? null, linked_lieu_id ?? null, folder, Number(photoId))
+    res.json({ success: true })
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update links', details: error instanceof Error ? error.message : 'Unknown error' })
+  }
+})
 app.delete('/api/voyages/:folder/photos/:photoId', verifyToken, voyagesRoutes.deletePhotoFromVoyage)
 
 // ─── Pays (lecture publique, écriture protégée) ──────────────────────────────

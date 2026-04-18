@@ -46,6 +46,24 @@ export async function loadPhotosFromFolder(folder: string): Promise<IPhoto[]> {
   return response.json()
 }
 
+export const updatePhotoLinks = async (
+  photoId: number,
+  folder: string,
+  linked_address_id: number | null,
+  linked_lieu_id: number | null
+): Promise<{ success: boolean }> => {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/voyages/${folder}/photos/${photoId}/links`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ linked_address_id, linked_lieu_id })
+  })
+  return response.json()
+}
+
 export const deletePhotoEndpoint = async (
   photoId: number,
   folder: string
