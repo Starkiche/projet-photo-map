@@ -3,6 +3,7 @@ export interface IPhoto {
   title: string
   thumb: string
   full: string
+  url: string
   type: 'image' | 'video'
   latitude: number
   longitude: number

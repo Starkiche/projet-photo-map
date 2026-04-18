@@ -16,8 +16,7 @@
     "lint": "run-s lint:*",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/",
-    "upload:photos": "node scripts/uploadPhotosToCloudinary.cjs"
+    "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
     "@fontsource-variable/montserrat": "^5.2.8",
@@ -54,7 +53,6 @@
     "@vue/eslint-config-typescript": "^14.6.0",
     "@vue/test-utils": "^2.4.6",
     "@vue/tsconfig": "^0.8.1",
-    "cloudinary": "^2.9.0",
     "dotenv": "^16.4.5",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.1.8",

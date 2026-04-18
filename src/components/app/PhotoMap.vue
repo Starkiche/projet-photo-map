@@ -108,7 +108,7 @@ const createMap = async () => {
       marker.bindPopup(`
         <div style="text-align:center; min-width: 200px;">
           <strong>${photo.title}</strong><br/>
-          <img src="${photo.full}" width="180" style="margin-top: 8px; border-radius: 4px;" />
+          <img src="${photo.url || photo.full}" width="180" style="margin-top: 8px; border-radius: 4px;" />
           <p style="font-size: 12px; margin-top: 8px; color: #666;">
             ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}
           </p>

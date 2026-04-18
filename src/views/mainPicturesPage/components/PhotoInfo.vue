@@ -156,9 +156,7 @@ const getLocationLabel = computed(() => {
 })
 
 /**
- * Extrait le nom du dossier à partir d'un publicId Cloudinary de type 'photos/voyages/<folder>/<publicId>'
- * @param publicId - Le publicId Cloudinary
- * @returns Le nom du dossier (ex: '2025-12-turin') ou '' si non trouvé
+ * Extrait le nom du dossier à partir d'un publicId R2 de type 'photos/voyages/<folder>/<uuid>.webp'
  */
 const extractFolderFromPublicId = (publicId: string): string => {
   const match = publicId.match(/^photos\/voyages\/([^/]+)/)

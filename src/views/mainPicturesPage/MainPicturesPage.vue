@@ -24,7 +24,7 @@
             <v-img
               @click="openPhoto(photo)"
               class="cursor-pointer"
-              :src="photo.full"
+              :src="photo.url || photo.full"
               :alt="photo.title"
               cover
               eager

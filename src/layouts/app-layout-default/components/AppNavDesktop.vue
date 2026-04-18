@@ -169,7 +169,7 @@ const accountUnLogged = ref([
 const photoItems = ref([
   {
     id: 'nav_main',
-    title: 'A LA UNE',
+    title: 'MES PHOTOS',
     name: RouteName.MAIN_PICTURES,
     icon: mdiCamera
   },
@@ -181,7 +181,7 @@ const photoItems = ref([
   },
   {
     id: 'nav_envelope_request_list',
-    title: 'ALL PICS',
+    title: 'GLOBE',
     name: RouteName.ALL_PICTURES,
     icon: mdiEarth
   }

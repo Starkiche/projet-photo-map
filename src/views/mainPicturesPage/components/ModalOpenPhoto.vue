@@ -17,7 +17,7 @@
                 @touchend.passive="handleTouchEnd"
               >
                 <img
-                  :src="currentPhoto?.full"
+                  :src="currentPhoto?.url || currentPhoto?.full"
                   :class="[
                     'photo-img',
                     { 'photo-img-vertical': !mobile && isPictureVertical(currentPhoto), 'photo-img-mobile': mobile }

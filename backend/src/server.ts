@@ -2,7 +2,6 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import type { Application } from 'express'
-import { v2 as cloudinary } from 'cloudinary'
 import multer from 'multer'
 import { authRoutes } from './routes/auth'
 import db from './db'
@@ -10,24 +9,7 @@ import { addressesRoutes } from './routes/addresses'
 import { voyagesRoutes } from './routes/voyages'
 import { lieuxRoutes } from './routes/lieux'
 import { paysRoutes } from './routes/pays'
-import { cloudinaryRouter } from './routes/cloudinary'
 import { verifyToken } from './middleware/auth'
-
-interface CloudinaryResource {
-  public_id: string
-  format?: string
-  width?: number
-  height?: number
-  url?: string
-  type?: string
-  resource_type?: string
-}
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
-})
 
 const app: Application = express()
 const PORT = process.env.PORT || 3001
@@ -67,13 +49,13 @@ app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
 app.get('/api/photos/:folder', (req, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: number; isMain: number; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null }
+    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: number; isMain: number; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null }
     const rows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folder) as PhotoRow[]
     if (rows.length === 0) {
       return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
     }
     res.json(rows.map((r) => ({
-      id: r.photo_id, title: r.title, thumb: r.thumb, full: r.full, type: r.type,
+      id: r.photo_id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
       latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
       time: r.time ?? undefined, publicId: r.publicId ?? undefined,
       isDisplayedOnHomePage: r.isDisplayedOnHomePage === 1, isMain: r.isMain === 1,
@@ -101,36 +83,6 @@ app.get('/api/lieux/:nom', lieuxRoutes.getByNom)
 app.post('/api/lieux', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), lieuxRoutes.create)
 app.put('/api/lieux/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), lieuxRoutes.update)
 app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
-
-// ─── Cloudinary ──────────────────────────────────────────────────────────────
-app.use('/api/cloudinary', cloudinaryRouter)
-
-// ─── Debug (à supprimer avant déploiement) ───────────────────────────────────
-app.get('/api/debug/cloudinary-resources/:folder', verifyToken, async (req, res) => {
-  const { folder } = req.params
-  try {
-    const resources = await cloudinary.api.resources({ type: 'upload', prefix: `photos/voyages/${folder}`, max_results: 500 })
-    res.json({ folder, totalResources: resources.resources.length, resources: resources.resources.map((r: CloudinaryResource) => ({ public_id: r.public_id, format: r.format, width: r.width, height: r.height, url: r.url })) })
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch resources', details: error instanceof Error ? error.message : 'Unknown error' })
-  }
-})
-app.get('/api/debug/all-cloudinary-resources', verifyToken, async (req, res) => {
-  try {
-    const resources = await cloudinary.api.resources({ max_results: 500 })
-    res.json({ totalResources: resources.resources.length, resources: resources.resources.map((r: CloudinaryResource) => ({ public_id: r.public_id, type: r.type, resource_type: r.resource_type, format: r.format })) })
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch resources', details: error instanceof Error ? error.message : 'Unknown error' })
-  }
-})
-app.get('/api/debug/cloudinary-account', verifyToken, async (req, res) => {
-  try {
-    const account = await cloudinary.api.usage()
-    res.json({ cloudName: process.env.CLOUDINARY_CLOUD_NAME, hasApiKey: !!process.env.CLOUDINARY_API_KEY, hasApiSecret: !!process.env.CLOUDINARY_API_SECRET, usage: account })
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch account info', details: error instanceof Error ? error.message : 'Unknown error' })
-  }
-})
 
 // ─── Health check ────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => {

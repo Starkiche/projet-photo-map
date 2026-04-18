@@ -4,7 +4,7 @@
       <!-- Mobile : photo uniquement -->
       <div v-if="mobile" class="photo-viewer-mobile" @click.self="close()">
         <div style="position: relative; width: 100%; display: flex; justify-content: center; align-items: center">
-          <img :src="photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
+          <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
           <div
             class="d-flex align-center justify-center bg-white rounded-circle elevation-2"
             style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
@@ -25,7 +25,7 @@
       <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
       <div v-else class="photo-viewer-desktop">
         <div style="position: relative">
-          <img :src="photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
+          <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
           <div
             class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
             style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"

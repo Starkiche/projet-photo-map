@@ -1,7 +1,7 @@
 <template>
   <BaseTypography
     class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
-    text="Mes photos préferées :"
+    text="Mes photos :"
     :variant="ITypographyVariant.h3"
   />
   <div class="d-flex align-center justify-center ga-2">
@@ -12,7 +12,7 @@
           <v-img
             v-for="photo in visibleCarouselPhotos"
             :key="photo.id"
-            :src="photo.full"
+            :src="photo.url || photo.full"
             :height="mobile ? undefined : 400"
             :aspect-ratio="mobile ? 2 / 3 : undefined"
             cover

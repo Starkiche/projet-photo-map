@@ -1,4 +1,5 @@
-import { v2 as cloudinary } from 'cloudinary'
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { randomUUID } from 'crypto'
 import ExifParser from 'exif-parser'
 import type { Request, Response } from 'express'
 import fs from 'fs'
@@ -38,6 +39,7 @@ interface VoyageRow {
 interface PhotoData {
   id: number
   title: string
+  url: string
   thumb: string
   full: string
   type: 'image'
@@ -60,6 +62,7 @@ interface PhotoRow {
   voyage_folder: string
   photo_id: number
   title: string
+  url: string
   thumb: string
   full: string
   type: string
@@ -77,10 +80,14 @@ interface PhotoRow {
   sizeLevel: number | null
 }
 
-interface CloudinaryUploadResult {
-  public_id: string
-  [key: string]: unknown
-}
+const r2Client = new S3Client({
+  region: 'auto',
+  endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  credentials: {
+    accessKeyId: process.env.R2_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
+  },
+})
 
 function rowToVoyage(row: VoyageRow): Voyage {
   return {
@@ -104,6 +111,7 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
   return {
     id: row.photo_id,
     title: row.title,
+    url: row.url ?? '',
     thumb: row.thumb,
     full: row.full,
     type: 'image',
@@ -193,60 +201,47 @@ function extractExifData(buffer: Buffer): {
   return { latitude, longitude, width, height, model, date, time }
 }
 
-const MAX_CLOUDINARY_SIZE = 9 * 1024 * 1024
-
-async function compressIfNeeded(buffer: Buffer, filename: string): Promise<Buffer> {
-  if (buffer.length <= MAX_CLOUDINARY_SIZE) {
-    return buffer
-  }
-  console.log(`[Voyages] 🗜️ Compression de ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
-  const compressed = await sharp(buffer)
+async function resizeAndUploadToR2(
+  buffer: Buffer,
+  folder: string,
+  filename: string
+): Promise<{ key: string; url: string }> {
+  console.log(`[Voyages] 🗜️ Resize ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
+  const resized = await sharp(buffer)
     .rotate()
-    .jpeg({ quality: 80, mozjpeg: true })
+    .resize(1400, 1400, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82 })
     .toBuffer()
-  console.log(`[Voyages] ✅ Compressé: ${(compressed.length / 1024 / 1024).toFixed(1)} MB`)
-  return compressed
+  console.log(`[Voyages] ✅ Resized: ${(resized.length / 1024 / 1024).toFixed(1)} MB`)
+
+  const key = `photos/voyages/${folder}/${randomUUID()}.webp`
+  await r2Client.send(new PutObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME!,
+    Key: key,
+    Body: resized,
+    ContentType: 'image/webp',
+  }))
+
+  const url = `${process.env.R2_PUBLIC_URL}/${key}`
+  console.log(`[Voyages] ✅ Uploaded to R2: ${url}`)
+  return { key, url }
 }
 
-async function uploadFileToCloudinary(
-  buffer: Buffer,
-  cloudinaryFolder: string,
-  filename: string
-): Promise<{ publicId: string; thumbUrl: string; fullUrl: string }> {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || ''
-
-  try {
-    const bufferToUpload = await compressIfNeeded(buffer, filename)
-    const result = await new Promise<CloudinaryUploadResult>((resolve, reject) => {
-      const uploadStream = cloudinary.uploader.upload_stream(
-        { folder: cloudinaryFolder, resource_type: 'image' },
-        (error, result) => {
-          if (error) reject(error)
-          else resolve(result as CloudinaryUploadResult)
-        }
-      )
-      uploadStream.end(bufferToUpload)
-    })
-
-    const publicId = result.public_id || ''
-    const thumbUrl = `https://res.cloudinary.com/${cloudName}/image/upload/w_367,h_550,c_fit,q_auto,f_auto/${publicId}`
-    const fullUrl = `https://res.cloudinary.com/${cloudName}/image/upload/q_auto,f_auto/${publicId}`
-
-    return { publicId, thumbUrl, fullUrl }
-  } catch (error) {
-    console.error(`[Voyages] Error uploading ${filename}:`, error)
-    throw error
-  }
+async function deleteFromR2(key: string): Promise<void> {
+  await r2Client.send(new DeleteObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME!,
+    Key: key,
+  }))
 }
 
 function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): void {
   const insertPhoto = db.prepare(`
     INSERT OR REPLACE INTO photos
-      (voyage_folder, photo_id, title, thumb, full, type, latitude, longitude,
+      (voyage_folder, photo_id, title, url, thumb, full, type, latitude, longitude,
        size, date, time, publicId, isDisplayedOnHomePage, isMain,
        cameraModel, largeurPX, longueurPX, sizeLevel)
     VALUES
-      (@voyage_folder, @photo_id, @title, @thumb, @full, @type, @latitude, @longitude,
+      (@voyage_folder, @photo_id, @title, @url, @thumb, @full, @type, @latitude, @longitude,
        @size, @date, @time, @publicId, @isDisplayedOnHomePage, @isMain,
        @cameraModel, @largeurPX, @longueurPX, @sizeLevel)
   `)
@@ -256,6 +251,7 @@ function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): void {
         voyage_folder: voyageFolder,
         photo_id: p.id,
         title: p.title,
+        url: p.url ?? '',
         thumb: p.thumb,
         full: p.full,
         type: p.type,
@@ -294,7 +290,6 @@ export const voyagesRoutes = {
         return
       }
       const folderName = voyageRow.folder as string
-      const cloudinaryFolder = `photos/voyages/${folderName}`
 
       const maxIdRow = db.prepare('SELECT MAX(photo_id) as maxId FROM photos WHERE voyage_folder = ?').get(folderName) as { maxId: number | null }
       let maxId = maxIdRow.maxId ?? 0
@@ -304,14 +299,12 @@ export const voyagesRoutes = {
       for (const file of files) {
         const exifData = extractExifData(file.buffer)
 
-        let publicId = ''
-        let thumbUrl = ''
-        let fullUrl = ''
+        let photoKey = ''
+        let photoUrl = ''
         try {
-          const uploadResult = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
-          publicId = uploadResult.publicId
-          thumbUrl = uploadResult.thumbUrl
-          fullUrl = uploadResult.fullUrl
+          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
+          photoKey = uploadResult.key
+          photoUrl = uploadResult.url
         } catch (uploadError) {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
           continue
@@ -323,9 +316,10 @@ export const voyagesRoutes = {
         const photoData: PhotoData = {
           id: ++maxId,
           title: decodeFilename(file.originalname),
-          thumb: thumbUrl,
-          full: fullUrl,
-          publicId,
+          url: photoUrl,
+          thumb: '',
+          full: '',
+          publicId: photoKey,
           type: 'image',
           latitude: exifData.latitude,
           longitude: exifData.longitude,
@@ -346,7 +340,7 @@ export const voyagesRoutes = {
 
       // Mettre à jour la photo principale du voyage si aucune n'est définie
       if (!voyageRow.picture && newPhotos.length > 0) {
-        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(newPhotos[0].full, parseInt(voyageId))
+        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(newPhotos[0].url, parseInt(voyageId))
       }
 
       const allPhotosRows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folderName) as PhotoRow[]
@@ -389,7 +383,7 @@ export const voyagesRoutes = {
           db.prepare('UPDATE photos SET isMain = 0 WHERE voyage_folder = ?').run(folder)
           db.prepare(`
             UPDATE photos SET
-              title = @title, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
+              title = @title, url = @url, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
               size = @size, date = @date, time = @time, publicId = @publicId,
               isDisplayedOnHomePage = @isDisplayedOnHomePage, isMain = 1,
               cameraModel = @cameraModel, largeurPX = @largeurPX, longueurPX = @longueurPX, sizeLevel = @sizeLevel
@@ -406,11 +400,11 @@ export const voyagesRoutes = {
         })()
 
         // Mettre à jour la picture du voyage
-        db.prepare('UPDATE voyages SET picture = ? WHERE folder = ?').run(updatedPhoto.full, folder)
+        db.prepare('UPDATE voyages SET picture = ? WHERE folder = ?').run(updatedPhoto.url || updatedPhoto.full, folder)
       } else {
         db.prepare(`
           UPDATE photos SET
-            title = @title, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
+            title = @title, url = @url, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
             size = @size, date = @date, time = @time, publicId = @publicId,
             isDisplayedOnHomePage = @isDisplayedOnHomePage, isMain = @isMain,
             cameraModel = @cameraModel, largeurPX = @largeurPX, longueurPX = @longueurPX, sizeLevel = @sizeLevel
@@ -447,10 +441,10 @@ export const voyagesRoutes = {
 
       if (row.publicId) {
         try {
-          await cloudinary.uploader.destroy(row.publicId)
-          console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${row.publicId}`)
+          await deleteFromR2(row.publicId)
+          console.log(`[Voyages] ✅ Deleted photo from R2: ${row.publicId}`)
         } catch (error) {
-          console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${row.publicId}`, error)
+          console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${row.publicId}`, error)
         }
       }
 
@@ -542,23 +536,17 @@ export const voyagesRoutes = {
       }
       const folder = row.folder
 
-      // 1. Supprimer les photos de Cloudinary
+      // 1. Supprimer les photos de R2
       const photoRows = db.prepare('SELECT publicId FROM photos WHERE voyage_folder = ?').all(folder) as { publicId: string | null }[]
       for (const p of photoRows) {
         if (p.publicId) {
           try {
-            await cloudinary.uploader.destroy(p.publicId)
-            console.log(`[Voyages] ✅ Deleted photo from Cloudinary: ${p.publicId}`)
+            await deleteFromR2(p.publicId)
+            console.log(`[Voyages] ✅ Deleted photo from R2: ${p.publicId}`)
           } catch (error) {
-            console.error(`[Voyages] ⚠️ Error deleting photo from Cloudinary: ${p.publicId}`, error)
+            console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${p.publicId}`, error)
           }
         }
-      }
-      try {
-        await cloudinary.api.delete_folder(`photos/voyages/${folder}`)
-        console.log(`[Voyages] ✅ Deleted Cloudinary folder: photos/voyages/${folder}`)
-      } catch (error) {
-        console.warn(`[Voyages] ⚠️ Could not delete Cloudinary folder:`, error)
       }
 
       // 2. Supprimer de la DB
@@ -599,7 +587,6 @@ export const voyagesRoutes = {
       }
 
       const folderName = folder.split('/').pop() || folder
-      const cloudinaryFolder = `photos/voyages/${folderName}`
 
       const maxIdRow = db.prepare('SELECT MAX(photo_id) as maxId FROM photos WHERE voyage_folder = ?').get(folderName) as { maxId: number | null }
       let startIndex = (maxIdRow.maxId ?? 0)
@@ -616,14 +603,12 @@ export const voyagesRoutes = {
 
         const exifData = extractExifData(file.buffer)
 
-        let publicId = ''
-        let thumbUrl = ''
-        let fullUrl = ''
+        let photoKey = ''
+        let photoUrl = ''
         try {
-          const uploadResult = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
-          publicId = uploadResult.publicId
-          thumbUrl = uploadResult.thumbUrl
-          fullUrl = uploadResult.fullUrl
+          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
+          photoKey = uploadResult.key
+          photoUrl = uploadResult.url
         } catch (uploadError) {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
           continue
@@ -635,9 +620,10 @@ export const voyagesRoutes = {
         const photoData: PhotoData = {
           id: ++startIndex,
           title: decodeFilename(file.originalname),
-          thumb: thumbUrl,
-          full: fullUrl,
-          publicId,
+          url: photoUrl,
+          thumb: '',
+          full: '',
+          publicId: photoKey,
           type: 'image',
           latitude: exifData.latitude,
           longitude: exifData.longitude,
@@ -732,7 +718,6 @@ export const voyagesRoutes = {
       }
 
       const folderName = voyageData.folder.split('/').pop() || voyageData.folder
-      const cloudinaryFolder = `photos/voyages/${folderName}`
 
       // Vérifier les doublons dans la DB
       const existing = db.prepare('SELECT id FROM voyages WHERE folder = ?').get(folderName)
@@ -742,24 +727,6 @@ export const voyagesRoutes = {
           error: `Un voyage avec ce nom existe déjà (${folderName}). Veuillez choisir un autre nom.`
         })
         return
-      }
-
-      // Vérifier aussi sur Cloudinary
-      try {
-        const existingResources = await cloudinary.api.resources({
-          type: 'upload',
-          prefix: cloudinaryFolder,
-          max_results: 1
-        })
-        if (existingResources.resources && existingResources.resources.length > 0) {
-          console.error(`[Voyages] ❌ Cloudinary folder already exists: ${cloudinaryFolder}`)
-          res.status(409).json({
-            error: `Un voyage avec ce nom existe déjà sur Cloudinary (${cloudinaryFolder}). Veuillez choisir un autre nom.`
-          })
-          return
-        }
-      } catch (error) {
-        console.error(`[Voyages] Error checking Cloudinary folder:`, error)
       }
 
       // Créer le voyage en DB
@@ -811,16 +778,14 @@ export const voyagesRoutes = {
 
         const exifData = extractExifData(file.buffer)
 
-        let publicId = ''
-        let thumbUrl = ''
-        let fullUrl = ''
+        let photoKey = ''
+        let photoUrl = ''
         try {
-          console.log(`[Voyages] 🚀 Uploading to Cloudinary: ${cloudinaryFolder}/${file.originalname}`)
-          const uploadResult = await uploadFileToCloudinary(file.buffer, cloudinaryFolder, file.originalname)
-          publicId = uploadResult.publicId
-          thumbUrl = uploadResult.thumbUrl
-          fullUrl = uploadResult.fullUrl
-          console.log(`[Voyages] ✅ Uploaded: ${publicId}`)
+          console.log(`[Voyages] 🚀 Uploading to R2: ${folderName}/${file.originalname}`)
+          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
+          photoKey = uploadResult.key
+          photoUrl = uploadResult.url
+          console.log(`[Voyages] ✅ Uploaded: ${photoKey}`)
         } catch (uploadError) {
           console.error(`[Voyages] 🔴 Error uploading ${file.originalname}:`, uploadError)
           continue
@@ -832,9 +797,10 @@ export const voyagesRoutes = {
         const photoData: PhotoData = {
           id: index + 1,
           title: decodeFilename(file.originalname),
-          thumb: thumbUrl,
-          full: fullUrl,
-          publicId,
+          url: photoUrl,
+          thumb: '',
+          full: '',
+          publicId: photoKey,
           type: 'image',
           latitude: exifData.latitude,
           longitude: exifData.longitude,
@@ -858,7 +824,7 @@ export const voyagesRoutes = {
 
       // Mettre à jour la photo principale du voyage
       if (photos.length > 0) {
-        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(photos[0].full, newId)
+        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(photos[0].url, newId)
       }
 
       const newVoyageRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(newId) as VoyageRow

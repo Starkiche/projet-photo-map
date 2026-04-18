@@ -33,7 +33,7 @@
               class="photo-thumb cursor-pointer"
               @click="$emit('open-photo', group.photos, index)"
             >
-              <v-img :src="photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
+              <v-img :src="photo.url || photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
             </div>
           </div>
         </div>
@@ -90,7 +90,7 @@
           class="photo-thumb cursor-pointer"
           @click="$emit('open-photo', undatedPhotos, index)"
         >
-          <v-img :src="photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
+          <v-img :src="photo.url || photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
         </div>
       </div>
     </div>

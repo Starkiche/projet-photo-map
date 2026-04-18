@@ -79,7 +79,7 @@
                   <v-img
                     class="cursor-pointer"
                     @click="openPhoto(photo)"
-                    :src="photo.full"
+                    :src="photo.url || photo.full"
                     :alt="photo.title"
                     cover
                     eager

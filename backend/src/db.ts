@@ -94,6 +94,12 @@ db.exec(`
   );
 `)
 
+// Migration : ajout colonne url sur photos (R2)
+const photosCols = (db.prepare(`PRAGMA table_info(photos)`).all() as { name: string }[]).map(c => c.name)
+if (!photosCols.includes('url')) {
+  db.exec(`ALTER TABLE photos ADD COLUMN url TEXT NOT NULL DEFAULT ''`)
+}
+
 // Migration : ajout colonne day_adresses sur voyages
 const voyagesCols = (db.prepare(`PRAGMA table_info(voyages)`).all() as { name: string }[]).map(c => c.name)
 if (!voyagesCols.includes('day_adresses')) {

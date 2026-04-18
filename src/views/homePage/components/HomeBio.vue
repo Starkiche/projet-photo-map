@@ -18,7 +18,7 @@
       </v-row>
     </div>
     <img
-      src="https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/v2/photos/background/mainPage"
+      src="https://pub-046187f87d9e416a862204dbce93e356.r2.dev/photos/background/mainPage.webp"
       alt=""
       class="full-width-img"
     />

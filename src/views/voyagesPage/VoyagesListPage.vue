@@ -288,7 +288,7 @@ onUnmounted(() => {
 .hero-parallax {
   width: 100%;
   height: 70vh;
-  background-image: url('https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/background/voyagePage');
+  background-image: url('https://pub-046187f87d9e416a862204dbce93e356.r2.dev/photos/background/voyagePage.webp');
   background-attachment: fixed;
   background-size: cover;
   background-position: center;
