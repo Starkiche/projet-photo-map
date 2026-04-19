@@ -123,11 +123,10 @@ export const lieuxRoutes = {
       acc[p.linked_lieu_id] = [...(acc[p.linked_lieu_id] ?? []), p.url]
       return acc
     }, {})
-    res.json(rows.map(row => {
-      const lieu = rowToLieu(row)
-      lieu.additionalPics = [...lieu.additionalPics, ...(photosByLieu[row.id] ?? [])]
-      return lieu
-    }))
+    res.json(rows.map(row => ({
+      ...rowToLieu(row),
+      linkedVoyagePhotos: photosByLieu[row.id] ?? [],
+    })))
   },
 
   getByNom: (req: Request, res: Response): void => {
@@ -137,10 +136,8 @@ export const lieuxRoutes = {
       res.status(404).json({ error: 'Lieu not found' })
       return
     }
-    const lieu = rowToLieu(row)
     const linked = db.prepare(`SELECT url FROM photos WHERE linked_lieu_id = ? AND url != ''`).all(row.id) as { url: string }[]
-    lieu.additionalPics = [...lieu.additionalPics, ...linked.map(p => p.url)]
-    res.json(lieu)
+    res.json({ ...rowToLieu(row), linkedVoyagePhotos: linked.map(p => p.url) })
   },
 
   create: async (req: Request, res: Response): Promise<void> => {

@@ -18,4 +18,5 @@ export interface IAdresse {
   webSiteLink?: string
   noteConsomables?: number
   noteLieu?: number
+  linkedVoyagePhotos?: string[]
 }

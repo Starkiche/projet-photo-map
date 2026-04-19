@@ -139,7 +139,7 @@
             />
 
             <div
-              v-if="adresse.additionalPicsSrc && adresse.additionalPicsSrc.length > 0"
+              v-if="allAdditionalPics.length > 0"
               class="d-flex flex-wrap mt-auto"
             >
               <div v-if="adresse.pointsForts && adresse.pointsForts.length > 0" class="d-flex flex-column mr-3">
@@ -153,7 +153,7 @@
                 />
               </div>
               <v-img
-                v-for="(pic, index) in adresse.additionalPicsSrc"
+                v-for="(pic, index) in allAdditionalPics"
                 :key="`additional-${index}`"
                 :src="pic"
                 :lazy-src="pic"
@@ -168,7 +168,7 @@
 
             <AdressePhotoViewerDialog
               v-model="viewerOpen"
-              :pics="adresse.additionalPicsSrc"
+              :pics="allAdditionalPics"
               :start-index="selectedImageIndex"
             />
           </div>
@@ -237,6 +237,11 @@ const deleteAdresse = (adresse: IAdresse) => {
 const mainPicSrcOrDefault = computed(() => {
   return props.adresse.mainPicSrc || '/adresses/adressesPics/no-pic.png'
 })
+
+const allAdditionalPics = computed(() => [
+  ...(props.adresse.additionalPicsSrc ?? []),
+  ...(props.adresse.linkedVoyagePhotos ?? []),
+])
 
 const initializeMap = () => {
   const mapId = `map-${props.adresse.id}`

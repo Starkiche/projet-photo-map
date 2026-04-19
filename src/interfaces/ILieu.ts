@@ -24,6 +24,7 @@ export interface ILieu {
   titreAffiche?: string
   photo?: string
   additionalPics?: string[]
+  linkedVoyagePhotos?: string[]
   histoire?: string
   culture?: string
   interetsAVisiter?: string

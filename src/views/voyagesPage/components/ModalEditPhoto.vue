@@ -191,8 +191,8 @@ const linkedLieuId = ref<number | null>(props.photo.linked_lieu_id ?? null)
 onMounted(async () => {
   loadingLinks.value = true
   const [ads, lx] = await Promise.all([loadAddresses(), getAllLieux()])
-  addresses.value = ads.map(a => ({ id: a.id, title: a.title }))
-  lieux.value = lx.map(l => ({ id: l.id, nom: l.nom }))
+  addresses.value = ads.map(a => ({ id: a.id, title: a.title })).sort((a, b) => a.title.localeCompare(b.title, 'fr'))
+  lieux.value = lx.map(l => ({ id: l.id, nom: l.nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   loadingLinks.value = false
 })
 

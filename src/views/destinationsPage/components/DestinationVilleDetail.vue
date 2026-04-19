@@ -109,11 +109,11 @@
       </v-col>
     </v-row>
 
-    <v-divider v-if="lieu.additionalPics?.length" color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
+    <v-divider v-if="allAdditionalPics.length" color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
       <v-avatar class="border border-primary border-opacity-100" :icon="mdiImageMultiple" size="36" />
     </v-divider>
     <BaseTypography
-      v-if="lieu.additionalPics?.length"
+      v-if="allAdditionalPics.length"
       :variant="ITypographyVariant.h2"
       text="Quelques photos"
       text-color="primary"
@@ -121,9 +121,9 @@
     />
 
     <!-- Photos supplémentaires - desktop : ligne unique scrollable -->
-    <div v-if="lieu.additionalPics?.length" class="d-none d-sm-flex my-5" style="gap: 8px; overflow-x: auto">
+    <div v-if="allAdditionalPics.length" class="d-none d-sm-flex my-5" style="gap: 8px; overflow-x: auto">
       <div
-        v-for="(src, i) in lieu.additionalPics"
+        v-for="(src, i) in allAdditionalPics"
         :key="i"
         style="flex: 0 0 auto; width: 120px; cursor: pointer"
         @click="openPhoto(i)"
@@ -133,8 +133,8 @@
     </div>
 
     <!-- Photos supplémentaires - mobile : grille -->
-    <v-row v-if="lieu.additionalPics?.length" class="d-flex d-sm-none my-5">
-      <v-col v-for="(src, i) in lieu.additionalPics" :key="i" cols="4">
+    <v-row v-if="allAdditionalPics.length" class="d-flex d-sm-none my-5">
+      <v-col v-for="(src, i) in allAdditionalPics" :key="i" cols="4">
         <v-img :src="src" :aspect-ratio="1" class="rounded" style="cursor: pointer" cover @click="openPhoto(i)" />
       </v-col>
     </v-row>
@@ -181,6 +181,11 @@ const { open } = useModalStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
+const allAdditionalPics = computed(() => [
+  ...(props.lieu.additionalPics ?? []),
+  ...(props.lieu.linkedVoyagePhotos ?? []),
+])
+
 const openModify = () => {
   open({
     component: ModalModifyInfoLieu,
@@ -189,7 +194,7 @@ const openModify = () => {
 }
 
 const openPhoto = (startIndex: number) => {
-  const pics = props.lieu.additionalPics ?? []
+  const pics = allAdditionalPics.value
   const photos: IPhoto[] = pics.map((url, i) => ({
     id: i,
     title: String(i),
