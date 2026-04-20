@@ -73,6 +73,7 @@ onUnmounted(() => {
   bottom: 0;
   background: linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.7) 10%, white 80%);
   pointer-events: none;
+  z-index: 1;
 }
 
 .v-theme--darkTheme .preview-gradient {

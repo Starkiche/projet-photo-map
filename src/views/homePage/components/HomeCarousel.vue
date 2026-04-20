@@ -4,32 +4,49 @@
     text="Mes photos :"
     :variant="ITypographyVariant.h3"
   />
-  <div class="d-flex align-center justify-center ga-2">
-    <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
-    <div class="carousel-overflow" :style="mobile ? { width: '100%' } : {}">
-      <Transition :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'">
-        <div :key="carouselStart" class="carousel-track" :style="mobile ? { gridTemplateColumns: '1fr' } : {}">
-          <v-img
-            v-for="photo in visibleCarouselPhotos"
-            :key="photo.id"
-            :src="photo.url || photo.full"
-            :height="mobile ? undefined : 400"
-            :aspect-ratio="mobile ? 2 / 3 : undefined"
-            cover
-            class="cursor-pointer rounded"
-            @click="openCarouselPhoto(photo)"
-          />
-        </div>
-      </Transition>
+
+  <!-- Mobile : 4 photos random en grille statique -->
+  <template v-if="mobile">
+    <div class="mobile-photo-grid px-3">
+      <v-img
+        v-for="photo in mobilePhotos"
+        :key="photo.id"
+        :src="photo.url || photo.full"
+        aspect-ratio="2/3"
+        cover
+        class="cursor-pointer rounded"
+        @click="openCarouselPhoto(photo)"
+      />
     </div>
-    <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
-  </div>
+  </template>
 
-  <div class="d-flex justify-center ga-2 my-4">
-    <span v-for="i in 4" :key="i" class="carousel-dot" :class="{ 'carousel-dot--active': currentPage === i - 1 }" />
-  </div>
+  <!-- Desktop : carrousel -->
+  <template v-else>
+    <div class="d-flex align-center justify-center ga-2">
+      <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
+      <div class="carousel-overflow">
+        <Transition :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'">
+          <div :key="carouselStart" class="carousel-track">
+            <v-img
+              v-for="photo in visibleCarouselPhotos"
+              :key="photo.id"
+              :src="photo.url || photo.full"
+              :height="400"
+              cover
+              class="cursor-pointer rounded"
+              @click="openCarouselPhoto(photo)"
+            />
+          </div>
+        </Transition>
+      </div>
+      <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
+    </div>
+    <div class="d-flex justify-center ga-2 my-4">
+      <span v-for="i in 4" :key="i" class="carousel-dot" :class="{ 'carousel-dot--active': currentPage === i - 1 }" />
+    </div>
+  </template>
 
-  <div class="d-flex justify-center mb-8">
+  <div class="d-flex justify-center mb-8 mt-4">
     <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
   </div>
 </template>
@@ -58,6 +75,7 @@ const carouselStart = ref(0)
 const carouselDirection = ref<'next' | 'prev'>('next')
 
 const currentPage = computed(() => Math.round(carouselStart.value / PAGE_SIZE) % 4)
+const mobilePhotos = computed(() => carouselPhotos.value.slice(0, 4))
 
 const visibleCarouselPhotos = computed(() => {
   const count = mobile.value ? 1 : PAGE_SIZE
@@ -103,6 +121,12 @@ onMounted(async () => {
 </script>
 
 <style>
+.mobile-photo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .carousel-overflow {
   width: min(1100px, 90vw);
   height: 410px;

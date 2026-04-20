@@ -185,7 +185,13 @@ const initializeCesium = async () => {
     timeline: false,
     navigationHelpButton: false,
     navigationInstructionsInitiallyVisible: false,
-    creditContainer: undefined
+    creditContainer: undefined,
+    contextOptions: {
+      webgl: {
+        failIfMajorPerformanceCaveat: false,
+        alpha: false
+      }
+    }
   })
 
   // Désactiver le rendu en mode request (mode continu)

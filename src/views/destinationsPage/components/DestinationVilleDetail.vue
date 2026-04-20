@@ -20,7 +20,7 @@
       class="font-weight-semiBold my-2 text-center"
     />
 
-    <v-row class="mt-5">
+    <v-row class="mt-5 mx-2">
       <!-- Statistiques -->
       <v-col cols="12" md="4">
         <BaseTypography
@@ -183,7 +183,7 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const allAdditionalPics = computed(() => [
   ...(props.lieu.additionalPics ?? []),
-  ...(props.lieu.linkedVoyagePhotos ?? []),
+  ...(props.lieu.linkedVoyagePhotos ?? [])
 ])
 
 const openModify = () => {
@@ -198,6 +198,7 @@ const openPhoto = (startIndex: number) => {
   const photos: IPhoto[] = pics.map((url, i) => ({
     id: i,
     title: String(i),
+    url,
     thumb: url,
     full: url,
     type: 'image',

@@ -225,7 +225,10 @@ const deletePhoto = async (photo: IPhoto) => {
     component: ModalDeletePhoto,
     componentProps: {
       photo: photo,
-      folder: folder
+      folder: folder.value,
+      onDeleted: (deleted: IPhoto) => {
+        photos.value = photos.value.filter(p => p.id !== deleted.id)
+      }
     }
   })
 }
@@ -252,7 +255,11 @@ const addPhotos = () => {
   modalStore.open({
     component: ModalAddPhotos,
     componentProps: {
-      voyageId: voyageInfo.value?.id
+      voyageId: voyageInfo.value?.id,
+      onAdded: async () => {
+        photos.value = await getVoyagePhotos(folder.value)
+        startLoader(photos.value.length)
+      }
     }
   })
 }

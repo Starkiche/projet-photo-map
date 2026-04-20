@@ -209,6 +209,7 @@ const form = ref<IPhoto>({
   isDisplayedOnHomePage: props.photo.isDisplayedOnHomePage,
   isMain: props.photo.isMain,
   full: props.photo.full,
+  url: props.photo.url,
   thumb: props.photo.thumb,
   id: props.photo.id,
   type: props.photo.type,

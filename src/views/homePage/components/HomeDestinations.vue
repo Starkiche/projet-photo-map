@@ -109,8 +109,8 @@ const uniqueCountryLieux = computed(() => {
   return result
 })
 
-const mainLieux = computed(() => uniqueCountryLieux.value.slice(0, mobile.value ? 1 : sm.value ? 2 : 3))
-const previewLieux = computed(() => uniqueCountryLieux.value.slice(mobile.value ? 1 : sm.value ? 2 : 3))
+const mainLieux = computed(() => uniqueCountryLieux.value.slice(0, mobile.value ? 2 : sm.value ? 2 : 3))
+const previewLieux = computed(() => mobile.value ? uniqueCountryLieux.value.slice(2, 3) : uniqueCountryLieux.value.slice(sm.value ? 2 : 3))
 
 const goToDestinations = () => {
   router.push({ name: RouteName.DESTINATIONS })

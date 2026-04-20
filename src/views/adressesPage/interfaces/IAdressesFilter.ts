@@ -5,7 +5,6 @@ export interface IAdressesFilter {
   typeOfAdress: IAdresseType[]
   pointsForts: IPointsForts[]
   title: string
-  locationName: string
-  country: string
-  city: string
+  minNoteLieu?: number
+  minNoteConsomables?: number
 }

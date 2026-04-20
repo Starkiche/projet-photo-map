@@ -11,7 +11,7 @@
       paddingLeft: '64px',
       paddingRight: '64px',
       position: 'relative',
-      zIndex: 1,
+      zIndex: 1
     }"
   >
     <div style="margin-top: 24px">
@@ -23,14 +23,20 @@
       <div style="position: relative">
         <div class="d-flex flex-wrap justify-center" style="gap: 16px">
           <div v-for="voyage in lastVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
-            <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" @image-settled="onImageSettled" />
+            <VoyageCard
+              :card-infos="voyage"
+              :image-height="130"
+              :max-width="280"
+              :min-height="320"
+              @image-settled="onImageSettled"
+            />
           </div>
         </div>
 
-        <div v-if="previewVoyages.length" class="mt-4" style="position: relative">
+        <div v-if="previewVoyages.length" class="mt-4" style="position: relative; isolation: isolate; overflow: hidden">
           <div class="d-flex flex-wrap justify-center" style="gap: 16px; pointer-events: none">
             <div v-for="voyage in previewVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
-              <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" />
+              <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" :min-height="320" />
             </div>
           </div>
           <div class="preview-gradient" />

@@ -195,9 +195,8 @@ const updateFilters = () => {
   const filterTypeOfAdress: IAdresseType[] = adressesFilter.value?.typeOfAdress ?? []
   const filterPointsForts: IPointsForts[] = adressesFilter.value?.pointsForts ?? []
   const filterNameOfAdress = (adressesFilter.value?.title ?? '').toUpperCase()
-  const filterLocationName = (adressesFilter.value?.locationName ?? '').toUpperCase()
-  const filterCountry = (adressesFilter.value?.country ?? '').toUpperCase()
-  const filterCity = (adressesFilter.value?.city ?? '').toUpperCase()
+  const filterMinNote = adressesFilter.value?.minNoteLieu
+  const filterMinNoteConsomables = adressesFilter.value?.minNoteConsomables
 
   displayedAdresses.value = allAdresses.value.filter((adress: IAdresse) => {
     let match = true
@@ -210,16 +209,11 @@ const updateFilters = () => {
     if (filterNameOfAdress && adress.title) {
       match = match && adress.title.toUpperCase() === filterNameOfAdress
     }
-    if (filterLocationName && Array.isArray(adress.locationName)) {
-      match = match && adress.locationName.toUpperCase() === filterLocationName
+    if (filterMinNote !== undefined) {
+      match = match && adress.noteLieu !== undefined && adress.noteLieu >= filterMinNote
     }
-    if (filterCountry && adress.country) {
-      match = match && adress.country.toUpperCase() === filterCountry
-    }
-    if (filterCity) {
-      const cityMatch = adress.city && adress.city.trim().toUpperCase() === filterCity
-      const locationMatch = adress.locationName && adress.locationName.trim().toUpperCase() === filterCity
-      match = match && !!(cityMatch || locationMatch)
+    if (filterMinNoteConsomables !== undefined) {
+      match = match && adress.noteConsomables !== undefined && adress.noteConsomables >= filterMinNoteConsomables
     }
     return match
   })

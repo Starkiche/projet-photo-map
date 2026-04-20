@@ -77,12 +77,12 @@
           <div v-if="!selectedPays" class="d-flex flex-wrap justify-center ga-2 mt-6">
             <v-chip
               v-for="pays in paysOptions.filter(p => p.value)"
-              :key="pays.value"
+              :key="pays.value ?? ''"
               class="pays-chip"
               variant="outlined"
               @click="onPaysChanged(pays.value); selectedPays = pays.value"
             >
-              <img v-if="pays.asset" :src="pays.asset" :alt="pays.title" class="pays-chip-flag mr-1" />
+              <img v-if="'asset' in pays && pays.asset" :src="pays.asset" :alt="pays.title" class="pays-chip-flag mr-1" />
               {{ pays.title }}
             </v-chip>
           </div>

@@ -26,6 +26,7 @@ import useModalStore from '@/stores/modalStore'
 interface IProps {
   photo: IPhoto
   folder: string
+  onDeleted?: (photo: IPhoto) => void
 }
 const props = withDefaults(defineProps<IProps>(), {})
 
@@ -35,6 +36,7 @@ const { deletePhoto } = useDeletePhoto()
 
 const confirm = async () => {
   await deletePhoto(props.photo, props.folder)
+  props.onDeleted?.(props.photo)
   close()
 }
 </script>

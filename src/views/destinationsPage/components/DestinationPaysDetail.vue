@@ -14,7 +14,7 @@
       class="font-weight-semiBold my-2 text-center"
     />
 
-    <v-row class="mt-2 mb-5">
+    <v-row class="mt-2 mb-5 mx-2">
       <!-- Statistiques -->
       <v-col cols="12" md="4">
         <BaseTypography

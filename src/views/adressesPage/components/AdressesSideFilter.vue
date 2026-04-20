@@ -9,7 +9,14 @@
       <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
     </div>
 
-    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels
+      class="filter-panel"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiTag" color="black800" />
@@ -61,7 +68,96 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels
+      class="filter-panel"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
+      <template #expansion-panel-title>
+        <div class="d-flex align-center w-100">
+          <v-icon :icon="mdiStarHalfFull" color="black800" />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Notes minimales"
+            class="ml-2 font-weight-semiBold text-black800"
+          />
+        </div>
+      </template>
+      <template #expansion-panel-text>
+        <div class="d-flex flex-column ga-3">
+          <div class="d-flex flex-column ga-1">
+            <BaseTypography
+              :variant="ITypographyVariant.body2"
+              text="Note du lieu"
+              class="font-weight-bold text-black800"
+            />
+            <div class="d-flex flex-row ga-1">
+              <div
+                v-for="n in 10"
+                :key="n"
+                class="note-cell"
+                :class="{
+                  'note-cell--active':
+                    tempAdressesFilter.minNoteLieu !== undefined && n <= tempAdressesFilter.minNoteLieu
+                }"
+                @click="setMinNoteLieu(n)"
+              >
+                {{ n }}
+              </div>
+            </div>
+          </div>
+          <BaseDivider />
+          <div class="d-flex flex-column ga-1">
+            <BaseTypography
+              :variant="ITypographyVariant.body2"
+              text="Note de la nourriture / des boissons"
+              class="font-weight-bold text-black800"
+            />
+            <div class="d-flex flex-row ga-1">
+              <div
+                v-for="n in 10"
+                :key="n"
+                class="note-cell"
+                :class="{
+                  'note-cell--active':
+                    tempAdressesFilter.minNoteConsomables !== undefined && n <= tempAdressesFilter.minNoteConsomables
+                }"
+                @click="setMinNoteConsomables(n)"
+              >
+                {{ n }}
+              </div>
+            </div>
+          </div>
+          <div
+            v-if="tempAdressesFilter.minNoteLieu !== undefined || tempAdressesFilter.minNoteConsomables !== undefined"
+            class="d-flex flex-column justify-center w-100"
+          >
+            <BaseDivider class="mb-2" />
+            <BaseBtnSecondary
+              :prepend-icon="mdiClose"
+              text="Supprimer ce filtre"
+              density="compact"
+              color="transparent"
+              class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
+              style="background: transparent; border: none; box-shadow: none; min-width: unset"
+              @click="clearNoteFilters()"
+            />
+          </div>
+        </div>
+      </template>
+    </BaseExpansionPanels>
+
+    <BaseExpansionPanels
+      class="filter-panel"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiFileDocumentOutline" color="black800" />
@@ -98,58 +194,14 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
-      <template #expansion-panel-title>
-        <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiMapMarkerRadius" color="black800" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Localisation"
-            class="ml-2 font-weight-semiBold text-black800"
-          />
-        </div>
-      </template>
-
-      <template #expansion-panel-text>
-        <div class="d-flex flex-column mb-2 ga-3">
-          <BaseInputAutocomplete
-            v-model="tempAdressesFilter.country"
-            :items="optionsCountry"
-            label="Sélectionner un pays"
-            :density="DENSITY.COMFORTABLE"
-            hide-details="auto"
-            no-data-text="Aucune donnée disponible"
-          />
-          <BaseInputAutocomplete
-            v-model="tempAdressesFilter.city"
-            :items="optionsCity"
-            label="Sélectionner une ville"
-            :density="DENSITY.COMFORTABLE"
-            hide-details="auto"
-            no-data-text="Aucune donnée disponible"
-          />
-        </div>
-        <div
-          v-if="
-            tempAdressesFilter.country?.length ||
-            tempAdressesFilter.city?.length
-          "
-          class="d-flex justify-center w-100 mt-2"
-        >
-          <BaseBtnSecondary
-            :prepend-icon="mdiClose"
-            text="Supprimer ce filtre"
-            density="compact"
-            color="transparent"
-            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-            style="background: transparent; border: none; box-shadow: none; min-width: unset"
-            @click="clearAllLocationFilters()"
-          />
-        </div>
-      </template>
-    </BaseExpansionPanels>
-
-    <BaseExpansionPanels class="filter-panel" :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels
+      class="filter-panel"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiStar" color="black800" />
@@ -204,19 +256,19 @@ import {
   mdiCoffee,
   mdiFileDocumentOutline,
   mdiGlassMugVariant,
-  mdiMapMarkerRadius,
   mdiShopping,
   mdiSilverwareForkKnife,
   mdiSpa,
   mdiStar,
+  mdiStarHalfFull,
   mdiTag
 } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
+import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import type { IAdresse } from '../interfaces/IAdresse'
 import type { IAdressesFilter } from '../interfaces/IAdressesFilter'
 import { ADRESSE_TYPE } from '../interfaces/IAdresseType'
-import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import { POINT_FORT } from '../interfaces/IPointsForts'
 
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
@@ -228,12 +280,16 @@ const defaultAdressesFilter: IAdressesFilter = {
   typeOfAdress: [],
   pointsForts: [],
   title: '',
-  locationName: '',
-  country: '',
-  city: ''
+  minNoteLieu: undefined,
+  minNoteConsomables: undefined
 }
 
 const tempAdressesFilter = ref<IAdressesFilter>({ ...defaultAdressesFilter })
+
+const clearNoteFilters = () => {
+  tempAdressesFilter.value.minNoteLieu = undefined
+  tempAdressesFilter.value.minNoteConsomables = undefined
+}
 
 interface IProps {
   allAdresses?: IAdresse[]
@@ -296,40 +352,6 @@ const buildTitleOptions = () => {
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
 
-const buildCountryOptions = () => {
-  const countries = new Set<string>()
-  props.allAdresses.forEach((adresse: IAdresse) => {
-    if (adresse.country) {
-      countries.add(adresse.country)
-    }
-  })
-  return Array.from(countries)
-    .map((country) => ({
-      label: country,
-      value: country
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-}
-
-const buildCityOptions = () => {
-  const cities: { label: string; value: string; country: string }[] = []
-  const seen = new Set<string>()
-
-  props.allAdresses.forEach((adresse: IAdresse) => {
-    const cityName = (adresse.city || adresse.locationName)?.trim()
-    const country = adresse.country
-    if (cityName && country) {
-      const cityKey = `${cityName}-${country}`
-      if (!seen.has(cityKey)) {
-        seen.add(cityKey)
-        cities.push({ label: cityName, value: cityName, country })
-      }
-    }
-  })
-
-  return cities.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-}
-
 const buildPointsFortsOptions = () => {
   return Object.values(POINT_FORT)
     .map((point) => ({
@@ -350,15 +372,7 @@ const typeGroups = computed(() =>
   }))
 )
 const optionsTitle = computed(() => buildTitleOptions())
-const optionsCountry = computed(() => buildCountryOptions())
 const optionsPointsForts = computed(() => buildPointsFortsOptions())
-
-const optionsCity = computed(() => {
-  const cities = buildCityOptions()
-  return tempAdressesFilter.value.country
-    ? cities.filter((city) => city.country === tempAdressesFilter.value.country)
-    : cities
-})
 
 const clearTypeFilter = () => {
   tempAdressesFilter.value.typeOfAdress = []
@@ -372,50 +386,25 @@ const clearTitleFilter = () => {
   tempAdressesFilter.value.title = ''
 }
 
-const clearLocationFilter = () => {
-  tempAdressesFilter.value.locationName = ''
+const setMinNoteLieu = (n: number) => {
+  tempAdressesFilter.value.minNoteLieu = tempAdressesFilter.value.minNoteLieu === n ? undefined : n
 }
 
-const clearCountryFilter = () => {
-  tempAdressesFilter.value.country = ''
-  tempAdressesFilter.value.city = '' // Reset city when country is cleared
-}
-
-const clearCityFilter = () => {
-  tempAdressesFilter.value.city = ''
-}
-
-const clearAllLocationFilters = () => {
-  clearLocationFilter()
-  clearCountryFilter()
-  clearCityFilter()
+const setMinNoteConsomables = (n: number) => {
+  tempAdressesFilter.value.minNoteConsomables = tempAdressesFilter.value.minNoteConsomables === n ? undefined : n
 }
 
 onMounted(() => {
   tempAdressesFilter.value = { ...(adressesFilter.value ?? defaultAdressesFilter) }
 })
 
-// Valider la ville si elle ne correspond plus au pays sélectionné
-watch(
-  () => tempAdressesFilter.value.country,
-  () => {
-    if (tempAdressesFilter.value.country && tempAdressesFilter.value.city) {
-      const cityExists = optionsCity.value.some((city) => city.value === tempAdressesFilter.value.city)
-      if (!cityExists) {
-        tempAdressesFilter.value.city = ''
-      }
-    }
-  }
-)
-
 watch(
   () => [
     tempAdressesFilter.value.typeOfAdress,
     tempAdressesFilter.value.pointsForts,
     tempAdressesFilter.value.title,
-    tempAdressesFilter.value.locationName,
-    tempAdressesFilter.value.country,
-    tempAdressesFilter.value.city
+    tempAdressesFilter.value.minNoteLieu,
+    tempAdressesFilter.value.minNoteConsomables
   ],
   () => {
     setAdressesFilter(tempAdressesFilter.value)
@@ -428,5 +417,32 @@ watch(
 .filter-panel {
   border-width: 3px !important;
   border-color: rgb(var(--v-theme-primary)) !important;
+}
+
+.note-cell {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1.5px solid rgb(var(--v-theme-primary));
+  border-radius: 4px;
+  cursor: pointer;
+  color: rgb(var(--v-theme-primary));
+  transition:
+    background 0.15s,
+    color 0.15s;
+  user-select: none;
+}
+
+.note-cell--active {
+  background: rgb(var(--v-theme-primary));
+  color: white;
+}
+
+.note-cell:hover {
+  opacity: 0.75;
 }
 </style>
