@@ -313,6 +313,8 @@ const openAddInfoPays = () => {
 .hero-title {
   font-size: 2.2rem !important;
   line-height: 1.2 !important;
+  font-weight: bold !important;
+  color: white !important;
   text-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }
 
@@ -323,7 +325,7 @@ const openAddInfoPays = () => {
 
 .search-bar {
   width: 100%;
-  background: white;
+  background: rgb(var(--v-theme-white));
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -340,7 +342,7 @@ const openAddInfoPays = () => {
 .search-bar-divider {
   width: 1px;
   height: 32px;
-  background: rgba(0,0,0,0.15);
+  background: rgba(var(--v-theme-on-surface), 0.15);
   flex-shrink: 0;
 }
 
@@ -387,7 +389,7 @@ const openAddInfoPays = () => {
 
 .sticky-bar-search {
   flex: 1;
-  background: white;
+  background: rgb(var(--v-theme-white));
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -405,7 +407,7 @@ const openAddInfoPays = () => {
 .sticky-bar-divider {
   width: 1px;
   height: 24px;
-  background: rgba(0,0,0,0.12);
+  background: rgba(var(--v-theme-on-surface), 0.12);
   flex-shrink: 0;
 }
 

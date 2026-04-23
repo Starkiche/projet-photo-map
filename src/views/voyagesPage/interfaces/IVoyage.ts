@@ -12,4 +12,6 @@ export interface IVoyage {
   participants: string[]
   notes?: string[]
   dayAdresses?: Record<number, number[]>
+  spineColor?: string
+  spinePattern?: string
 }

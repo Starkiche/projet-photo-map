@@ -1,8 +1,16 @@
 <template>
   <!-- Wrapper livre -->
-  <div class="book-wrapper mx-auto" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px' }">
+  <div class="book-wrapper mx-auto" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
     <!-- Spine -->
-    <div class="book-spine" />
+    <div class="book-spine">
+      <div
+        v-if="isAuthenticated && !isVoyageConsultPage"
+        class="spine-edit-btn"
+        @click.stop="openSpineModal"
+      >
+        <v-icon :icon="mdiPalette" size="14" color="white" />
+      </div>
+    </div>
 
     <!-- Corps du livre -->
     <div class="book-body">
@@ -127,7 +135,7 @@
             />
           </v-btn>
 
-          <v-btn v-if="!isVoyageConsultPage" color="primary" variant="flat" block rounded="lg" @click="goToVoyagePage">
+          <v-btn v-if="!isVoyageConsultPage" :color="localSpineColor || 'primary'" variant="flat" block rounded="lg" @click="goToVoyagePage">
             <BaseTypography
               text="Ouvrir l'album"
               :variant="ITypographyVariant.body2"
@@ -161,13 +169,16 @@
 <script setup lang="ts">
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
+import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
+import { SPINE_PATTERNS } from '../constants/spinePatterns'
 import { useDeleteVoyage } from '@/composables/voyages/useDeleteVoyage'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
-import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, mdiPlus } from '@mdi/js'
+import useModalStore from '@/stores/modalStore'
+import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, mdiPalette, mdiPlus } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -182,7 +193,7 @@ interface IProps {
   minHeight?: number
 }
 
-const emit = defineEmits<{ 'image-settled': [] }>()
+const emit = defineEmits<{ 'image-settled': []; 'voyage-updated': [voyage: IVoyage] }>()
 
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
@@ -202,12 +213,39 @@ const props = withDefaults(defineProps<IProps>(), {
 
 const { mobile } = useDisplay()
 const { setSelectedVoyage } = useFilterVoyagesStore()
+const { open } = useModalStore()
 const route = useRoute()
 const { deleteVoyage, isLoading } = useDeleteVoyage()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
+
+const localSpineColor = ref<string | undefined>(props.cardInfos.spineColor)
+const localSpinePattern = ref<string | undefined>(props.cardInfos.spinePattern)
+
+const spineVars = computed(() => {
+  const pattern = SPINE_PATTERNS.find(p => p.key === localSpinePattern.value)
+  return {
+    '--spine-color': localSpineColor.value || 'rgb(var(--v-theme-primary))',
+    '--spine-pattern': pattern?.backgroundImage || 'none',
+    '--spine-bg-size': pattern?.backgroundSize || 'auto'
+  }
+})
+
+const openSpineModal = () => {
+  open({
+    component: ModalSpineCustomizer,
+    componentProps: {
+      voyage: { ...props.cardInfos, spineColor: localSpineColor.value, spinePattern: localSpinePattern.value },
+      onUpdated: (updatedVoyage: IVoyage) => {
+        localSpineColor.value = updatedVoyage.spineColor
+        localSpinePattern.value = updatedVoyage.spinePattern
+        emit('voyage-updated', updatedVoyage)
+      }
+    }
+  })
+}
 
 const show = ref<boolean>(false)
 const showAllParticipants = ref<boolean>(false)
@@ -300,8 +338,10 @@ const handleImageError = () => {
   width: 22px;
   flex-shrink: 0;
   border-radius: 6px 0 0 0;
-  background-color: rgb(var(--v-theme-primary));
-  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08));
+  background-color: var(--spine-color, rgb(var(--v-theme-primary)));
+  background-image: var(--spine-pattern, none), linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08));
+  background-size: var(--spine-bg-size, auto), auto;
+  background-repeat: repeat, no-repeat;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
   position: relative;
   z-index: 2;
@@ -315,9 +355,30 @@ const handleImageError = () => {
   right: 0;
   height: 18px;
   border-radius: 0 0 0 6px;
-  background-color: rgb(var(--v-theme-primary));
+  background-color: var(--spine-color, rgb(var(--v-theme-primary)));
   background-image: linear-gradient(to right, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.4));
   z-index: 2;
+}
+
+.spine-edit-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.2s;
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book-wrapper:hover .spine-edit-btn {
+  opacity: 1;
 }
 
 /* ── Corps ─────────────────────────────────────── */
@@ -337,9 +398,9 @@ const handleImageError = () => {
   bottom: -18px;
   background: #bfb89e;
   border-radius: 0 6px 6px 0;
-  border-left: 1.5px solid rgb(var(--v-theme-primary));
-  border-right: 1.5px solid rgb(var(--v-theme-primary));
-  border-bottom: 1.5px solid rgb(var(--v-theme-primary));
+  border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
+  border-right: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
+  border-bottom: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   z-index: 0;
 }
 
@@ -353,7 +414,7 @@ const handleImageError = () => {
   bottom: -11px;
   background: #d4ccb0;
   border-radius: 0 6px 6px 0;
-  border-left: 1.5px solid rgb(var(--v-theme-primary));
+  border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   z-index: 1;
 }
 
@@ -366,7 +427,7 @@ const handleImageError = () => {
   bottom: -5px;
   background: #e6e0ca;
   border-radius: 0 6px 6px 0;
-  border-left: 1.5px solid rgb(var(--v-theme-primary));
+  border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   z-index: 1;
 }
 
@@ -376,7 +437,7 @@ const handleImageError = () => {
   z-index: 2;
   border-radius: 0 10px 10px 0 !important;
   overflow: hidden;
-  border: 1.5px solid rgb(var(--v-theme-primary)) !important;
+  border: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary))) !important;
 }
 
 .voyage-card__delete {

@@ -9,10 +9,10 @@
           aspect-ratio="1/1"
           cover
           class="rounded-lg flex-shrink-0"
-          width="56"
-          height="56"
-          max-width="56"
-          max-height="56"
+          width="72"
+          height="72"
+          max-width="72"
+          max-height="72"
         />
         <div class="d-flex flex-column flex-grow-1 min-width-0">
           <BaseTypography
@@ -48,11 +48,19 @@
       <!-- Notes -->
       <div class="d-flex flex-wrap ga-2 mb-2">
         <div v-if="adresse.noteConsomables !== undefined" class="d-flex align-center ga-1">
-          <BaseTypography text="Nourriture:" :variant="ITypographyVariant.body2" class="text-grey-darken-1 font-weight-semibold" />
+          <BaseTypography
+            text="Nourriture:"
+            :variant="ITypographyVariant.body2"
+            class="text-grey-darken-1 font-weight-semibold"
+          />
           <BaseTypography :text="`${adresse.noteConsomables}/10`" :variant="ITypographyVariant.body2" />
         </div>
         <div v-if="adresse.noteLieu !== undefined" class="d-flex align-center ga-1">
-          <BaseTypography text="Lieu:" :variant="ITypographyVariant.body2" class="text-grey-darken-1 font-weight-semibold" />
+          <BaseTypography
+            text="Lieu:"
+            :variant="ITypographyVariant.body2"
+            class="text-grey-darken-1 font-weight-semibold"
+          />
           <BaseTypography :text="`${adresse.noteLieu}/10`" :variant="ITypographyVariant.body2" />
         </div>
       </div>
@@ -67,10 +75,7 @@
       />
 
       <!-- Photos supplémentaires -->
-      <div
-        v-if="adresse.additionalPicsSrc && adresse.additionalPicsSrc.length > 0"
-        class="d-flex ga-1 flex-wrap mt-1"
-      >
+      <div v-if="adresse.additionalPicsSrc && adresse.additionalPicsSrc.length > 0" class="d-flex ga-1 flex-wrap mt-1">
         <v-img
           v-for="(pic, index) in adresse.additionalPicsSrc"
           :key="`additional-${index}`"

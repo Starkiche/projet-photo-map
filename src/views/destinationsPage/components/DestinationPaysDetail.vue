@@ -152,7 +152,7 @@
     </v-divider>
     <BaseTypography
       :variant="ITypographyVariant.h2"
-      text="Quelques villes/villages à visiter"
+      text="Quelques lieux à visiter..."
       text-color="primary"
       class="font-weight-semiBold my-2 text-center"
     />

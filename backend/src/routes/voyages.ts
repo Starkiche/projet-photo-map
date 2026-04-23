@@ -34,6 +34,8 @@ interface VoyageRow {
   picture: string
   notes: string | null
   day_adresses: string | null
+  spine_color: string | null
+  spine_pattern: string | null
 }
 
 interface PhotoData {
@@ -103,7 +105,9 @@ function rowToVoyage(row: VoyageRow): Voyage {
     participants: JSON.parse(row.participants),
     picture: row.picture,
     ...(row.notes !== null && { notes: JSON.parse(row.notes) }),
-    ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) })
+    ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) }),
+    ...(row.spine_color !== null && { spineColor: row.spine_color }),
+    ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern })
   }
 }
 
@@ -503,7 +507,8 @@ export const voyagesRoutes = {
       UPDATE voyages SET
         folder = @folder, type = @type, title = @title, resume = @resume, country = @country,
         locations = @locations, startDate = @startDate, endDate = @endDate,
-        participants = @participants, picture = @picture, notes = @notes
+        participants = @participants, picture = @picture, notes = @notes,
+        spine_color = @spine_color, spine_pattern = @spine_pattern
       WHERE id = @id
     `).run({
       id: updated.id,
@@ -517,7 +522,9 @@ export const voyagesRoutes = {
       endDate: (updated.endDate as string | undefined) ?? null,
       participants: JSON.stringify(updated.participants ?? []),
       picture: updated.picture ?? '',
-      notes: updated.notes ? JSON.stringify(updated.notes) : null
+      notes: updated.notes ? JSON.stringify(updated.notes) : null,
+      spine_color: (updated.spineColor as string | undefined) ?? null,
+      spine_pattern: (updated.spinePattern as string | undefined) ?? null
     })
 
     const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow

@@ -13,6 +13,18 @@
       @pays-reset="resetView"
       @selection-changed="hasSelection = $event"
     />
+    <v-alert v-if="!error" type="info" class="mx-auto mt-4 text-center" max-width="700" density="compact">
+      <template #prepend></template>
+      <div class="d-flex flex-column align-center ga-2">
+        <v-icon icon="$info" color="info" />
+        <span>
+          Ces propositions sont basées sur les lieux que j'ai visité et apprécié, elles sont évidemment subjectives et
+          ne correspondent pas à chaque personne.
+          <br />
+          Il y a des milliers d'autres endroits où voyager, ce ne sont que quelques idées.
+        </span>
+      </div>
+    </v-alert>
     <div v-if="!error && isAuthenticated" class="d-flex justify-center mt-4">
       <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
     </div>

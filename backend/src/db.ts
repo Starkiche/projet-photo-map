@@ -105,6 +105,12 @@ const voyagesCols = (db.prepare(`PRAGMA table_info(voyages)`).all() as { name: s
 if (!voyagesCols.includes('day_adresses')) {
   db.exec(`ALTER TABLE voyages ADD COLUMN day_adresses TEXT`)
 }
+if (!voyagesCols.includes('spine_color')) {
+  db.exec(`ALTER TABLE voyages ADD COLUMN spine_color TEXT`)
+}
+if (!voyagesCols.includes('spine_pattern')) {
+  db.exec(`ALTER TABLE voyages ADD COLUMN spine_pattern TEXT`)
+}
 
 // Migration : ajout des colonnes photo/additionalPics si elles n'existent pas (DB existante)
 const lieuxCols = (db.prepare(`PRAGMA table_info(lieux)`).all() as { name: string }[]).map(c => c.name)

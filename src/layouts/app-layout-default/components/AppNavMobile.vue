@@ -31,7 +31,7 @@
       <v-list>
         <v-list-item
           :prepend-icon="mdiCamera"
-          title="Photos à la une"
+          title="Mes photos"
           :to="{ name: RouteName.MAIN_PICTURES }"
           @click="photosSheet = false"
         />
@@ -43,7 +43,7 @@
         />
         <v-list-item
           :prepend-icon="mdiEarth"
-          title="Toutes les photos"
+          title="Globe"
           :to="{ name: RouteName.ALL_PICTURES }"
           @click="photosSheet = false"
         />
