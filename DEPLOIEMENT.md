@@ -23,7 +23,7 @@ Navigateur
 ## Les services
 
 ### Cloudflare Pages — le site web
-**URL :** `https://projet-photo-map.pages.dev` (ou ton domaine personnalisé)
+**URL :** `https://projet-photo-map.pages.dev`
 **Dashboard :** [dash.cloudflare.com](https://dash.cloudflare.com) → Workers & Pages
 
 C'est ce que l'utilisateur voit : les pages Vue.js compilées en fichiers statiques (HTML, CSS, JS). Cloudflare les distribue depuis des serveurs partout dans le monde pour un chargement rapide.
@@ -66,6 +66,19 @@ Stocke les fichiers image WebP des voyages. C'est l'équivalent d'Amazon S3, mai
 
 ---
 
+### Cloudflare Web Analytics — les stats de visites
+**Dashboard :** [dash.cloudflare.com](https://dash.cloudflare.com) → Web Analytics
+
+Trackе les visites de l'application : nombre de pages vues, pays des visiteurs, appareils (mobile/desktop), pages les plus visitées. Fonctionne pour tous les visiteurs, connectés ou non.
+
+Le beacon JS est déjà intégré dans `index.html`. Les données sont visibles dans la page Profil de l'app (section Statistiques → Visites Cloudflare).
+
+**Note :** les données n'apparaissent qu'après quelques heures de collecte. Si la carte affiche un message d'erreur, vérifier que `CF_WEB_ANALYTICS_TAG` est bien renseigné sur Render.
+
+**Plan gratuit :** jusqu'à 500 000 visites/mois.
+
+---
+
 ### GitHub — le code source
 **Repo :** `github.com/Starkiche/projet-photo-map`
 
@@ -95,6 +108,7 @@ Ces variables sont à configurer dans Dashboard → ton service → Environment 
 | `GITHUB_ASSETS_REPO` | Nom du repo GitHub pour les assets |
 | `GITHUB_TOKEN` | Token GitHub avec accès en écriture |
 | `CF_API_TOKEN` | Token API Cloudflare (pour les stats R2) |
+| `CF_WEB_ANALYTICS_TAG` | Token du site Cloudflare Web Analytics (pour les stats de visites) |
 
 ### Sur Cloudflare Pages (frontend)
 À configurer dans le dashboard Pages → Settings → Environment variables :

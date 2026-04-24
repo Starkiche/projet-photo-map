@@ -21,7 +21,11 @@
 
     <template v-else-if="stats">
       <!-- Contenu -->
-      <BaseTypography :variant="ITypographyVariant.overline" text="Contenu" class="text-medium-emphasis d-block mb-3" />
+      <BaseTypography
+        :variant="ITypographyVariant.h2"
+        text="Contenu"
+        class="font-weight-bold d-block my-4 text-center"
+      />
       <v-row class="mb-8" dense>
         <v-col v-for="stat in contentStats" :key="stat.label" cols="6" sm="3">
           <v-card
@@ -42,28 +46,12 @@
         </v-col>
       </v-row>
 
-      <!-- Destinations -->
-      <template v-if="stats.content.pays.length">
-        <BaseTypography
-          :variant="ITypographyVariant.overline"
-          text="Destinations visitées"
-          class="text-medium-emphasis d-block mb-3"
-        />
-        <div class="d-flex flex-wrap ga-2 mb-10">
-          <v-chip
-            v-for="pays in stats.content.pays"
-            :key="pays"
-            size="small"
-            rounded="lg"
-            variant="tonal"
-            color="primary"
-          >
-            {{ pays }}
-          </v-chip>
-        </div>
-      </template>
-
       <!-- R2 + Postgres + Analytics -->
+      <BaseTypography
+        :variant="ITypographyVariant.h2"
+        text="Statistiques"
+        class="font-weight-bold d-block my-4 text-center"
+      />
       <v-row>
         <!-- R2 -->
         <v-col cols="12" md="4">
@@ -77,8 +65,16 @@
               <!-- Stockage -->
               <div class="mb-4">
                 <div class="d-flex justify-space-between align-baseline mb-1">
-                  <BaseTypography :variant="ITypographyVariant.h4" :text="formatBytes(stats.r2.payloadSizeBytes)" class="font-weight-bold" />
-                  <BaseTypography :variant="ITypographyVariant.caption" text="/ 10 GB gratuits" class="text-medium-emphasis" />
+                  <BaseTypography
+                    :variant="ITypographyVariant.h4"
+                    :text="formatBytes(stats.r2.payloadSizeBytes)"
+                    class="font-weight-bold"
+                  />
+                  <BaseTypography
+                    :variant="ITypographyVariant.caption"
+                    text="/ 10 GB gratuits"
+                    class="text-medium-emphasis"
+                  />
                 </div>
                 <v-progress-linear
                   :model-value="storagePercent"
@@ -91,16 +87,28 @@
               </div>
 
               <v-divider class="mb-4" />
-              <BaseTypography :variant="ITypographyVariant.caption" text="OPÉRATIONS CE MOIS" class="text-medium-emphasis d-block mb-3" />
+              <BaseTypography
+                :variant="ITypographyVariant.caption"
+                text="OPÉRATIONS CE MOIS"
+                class="text-medium-emphasis d-block mb-3"
+              />
 
               <!-- Class A -->
               <div class="mb-3">
                 <div class="d-flex justify-space-between align-baseline mb-1">
                   <div class="d-flex align-center ga-1">
                     <v-icon :icon="mdiUpload" size="14" color="warning" />
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="formatNumber(stats.r2.classARequests)" class="font-weight-semiBold" />
+                    <BaseTypography
+                      :variant="ITypographyVariant.body2"
+                      :text="formatNumber(stats.r2.classARequests)"
+                      class="font-weight-semiBold"
+                    />
                   </div>
-                  <BaseTypography :variant="ITypographyVariant.caption" text="/ 1 M gratuits" class="text-medium-emphasis" />
+                  <BaseTypography
+                    :variant="ITypographyVariant.caption"
+                    text="/ 1 M gratuits"
+                    class="text-medium-emphasis"
+                  />
                 </div>
                 <v-progress-linear
                   :model-value="classAPercent"
@@ -109,7 +117,11 @@
                   rounded
                   height="5"
                 />
-                <BaseTypography :variant="ITypographyVariant.caption" text="Class A (writes)" class="text-medium-emphasis" />
+                <BaseTypography
+                  :variant="ITypographyVariant.caption"
+                  text="Class A (writes)"
+                  class="text-medium-emphasis"
+                />
               </div>
 
               <!-- Class B -->
@@ -117,9 +129,17 @@
                 <div class="d-flex justify-space-between align-baseline mb-1">
                   <div class="d-flex align-center ga-1">
                     <v-icon :icon="mdiDownload" size="14" color="info" />
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="formatNumber(stats.r2.classBRequests)" class="font-weight-semiBold" />
+                    <BaseTypography
+                      :variant="ITypographyVariant.body2"
+                      :text="formatNumber(stats.r2.classBRequests)"
+                      class="font-weight-semiBold"
+                    />
                   </div>
-                  <BaseTypography :variant="ITypographyVariant.caption" text="/ 10 M gratuits" class="text-medium-emphasis" />
+                  <BaseTypography
+                    :variant="ITypographyVariant.caption"
+                    text="/ 10 M gratuits"
+                    class="text-medium-emphasis"
+                  />
                 </div>
                 <v-progress-linear
                   :model-value="classBPercent"
@@ -128,7 +148,11 @@
                   rounded
                   height="5"
                 />
-                <BaseTypography :variant="ITypographyVariant.caption" text="Class B (reads)" class="text-medium-emphasis" />
+                <BaseTypography
+                  :variant="ITypographyVariant.caption"
+                  text="Class B (reads)"
+                  class="text-medium-emphasis"
+                />
               </div>
             </template>
             <template v-else>
@@ -158,8 +182,16 @@
             <template v-if="stats.postgres">
               <div class="mb-4">
                 <div class="d-flex justify-space-between align-baseline mb-1">
-                  <BaseTypography :variant="ITypographyVariant.h4" :text="formatBytes(stats.postgres.dbSizeBytes)" class="font-weight-bold" />
-                  <BaseTypography :variant="ITypographyVariant.caption" text="/ 512 MB gratuits" class="text-medium-emphasis" />
+                  <BaseTypography
+                    :variant="ITypographyVariant.h4"
+                    :text="formatBytes(stats.postgres.dbSizeBytes)"
+                    class="font-weight-bold"
+                  />
+                  <BaseTypography
+                    :variant="ITypographyVariant.caption"
+                    text="/ 512 MB gratuits"
+                    class="text-medium-emphasis"
+                  />
                 </div>
                 <v-progress-linear
                   :model-value="pgStoragePercent"
@@ -168,83 +200,117 @@
                   rounded
                   height="6"
                 />
-                <BaseTypography :variant="ITypographyVariant.caption" text="Stockage utilisé" class="text-medium-emphasis" />
+                <BaseTypography
+                  :variant="ITypographyVariant.caption"
+                  text="Stockage utilisé"
+                  class="text-medium-emphasis"
+                />
               </div>
               <v-divider class="mb-4" />
               <div class="d-flex flex-column ga-3">
                 <div class="d-flex justify-space-between align-center">
                   <div class="d-flex align-center ga-1">
                     <v-icon :icon="mdiBagSuitcaseOutline" size="14" color="primary" />
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="formatNumber(stats.content.voyageCount)" class="font-weight-semiBold" />
+                    <BaseTypography
+                      :variant="ITypographyVariant.body2"
+                      :text="formatNumber(stats.content.voyageCount)"
+                      class="font-weight-semiBold"
+                    />
                   </div>
                   <BaseTypography :variant="ITypographyVariant.caption" text="voyages" class="text-medium-emphasis" />
                 </div>
                 <div class="d-flex justify-space-between align-center">
                   <div class="d-flex align-center ga-1">
                     <v-icon :icon="mdiCamera" size="14" color="primary" />
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="formatNumber(stats.content.photoCount)" class="font-weight-semiBold" />
+                    <BaseTypography
+                      :variant="ITypographyVariant.body2"
+                      :text="formatNumber(stats.content.photoCount)"
+                      class="font-weight-semiBold"
+                    />
                   </div>
                   <BaseTypography :variant="ITypographyVariant.caption" text="photos" class="text-medium-emphasis" />
                 </div>
                 <div class="d-flex justify-space-between align-center">
                   <div class="d-flex align-center ga-1">
                     <v-icon :icon="mdiMapMarker" size="14" color="primary" />
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="formatNumber(stats.content.addressCount)" class="font-weight-semiBold" />
+                    <BaseTypography
+                      :variant="ITypographyVariant.body2"
+                      :text="formatNumber(stats.content.addressCount)"
+                      class="font-weight-semiBold"
+                    />
                   </div>
                   <BaseTypography :variant="ITypographyVariant.caption" text="adresses" class="text-medium-emphasis" />
                 </div>
               </div>
             </template>
             <template v-else>
-              <v-alert type="warning" variant="tonal" density="compact" rounded="lg" text="Stats PostgreSQL indisponibles" />
+              <v-alert
+                type="warning"
+                variant="tonal"
+                density="compact"
+                rounded="lg"
+                text="Stats PostgreSQL indisponibles"
+              />
             </template>
           </v-card>
         </v-col>
 
-        <!-- Analytics -->
+        <!-- Analytics Cloudflare -->
         <v-col cols="12" md="4">
           <BaseTypography
             :variant="ITypographyVariant.overline"
-            text="Visites (ce mois)"
+            text="Visites Cloudflare (ce mois)"
             class="text-medium-emphasis d-block mb-3"
           />
           <v-card rounded="lg" flat border class="pa-6">
-            <template v-if="stats.analytics">
-              <v-row dense class="mb-4">
-                <v-col cols="6">
-                  <BaseTypography
-                    :variant="ITypographyVariant.h4"
-                    :text="formatNumber(stats.analytics.totalVisits)"
-                    class="font-weight-bold"
-                  />
-                  <BaseTypography
-                    :variant="ITypographyVariant.caption"
-                    text="Pages vues ce mois"
-                    class="text-medium-emphasis"
-                  />
-                </v-col>
-                <v-col cols="6">
-                  <BaseTypography
-                    :variant="ITypographyVariant.h4"
-                    :text="formatNumber(stats.analytics.totalPageViews)"
-                    class="font-weight-bold"
-                  />
-                  <BaseTypography
-                    :variant="ITypographyVariant.caption"
-                    text="Total toutes périodes"
-                    class="text-medium-emphasis"
-                  />
-                </v-col>
-              </v-row>
+            <template v-if="stats.cfAnalytics">
+              <!-- Total -->
+              <div class="mb-4">
+                <BaseTypography
+                  :variant="ITypographyVariant.h4"
+                  :text="formatNumber(stats.cfAnalytics.totalVisits)"
+                  class="font-weight-bold"
+                />
+                <BaseTypography :variant="ITypographyVariant.caption" text="Pages vues ce mois" class="text-medium-emphasis" />
+              </div>
+
               <v-divider class="mb-4" />
-              <BaseTypography
-                :variant="ITypographyVariant.caption"
-                text="PAGES LES PLUS VISITÉES"
-                class="text-medium-emphasis d-block mb-3"
-              />
-              <div class="d-flex flex-column ga-2">
+
+              <!-- Appareils -->
+              <BaseTypography :variant="ITypographyVariant.caption" text="APPAREILS" class="text-medium-emphasis d-block mb-2" />
+              <div class="d-flex flex-column ga-1 mb-4">
                 <div
-                  v-for="page in stats.analytics.topPages"
+                  v-for="d in stats.cfAnalytics.devices"
+                  :key="d.type"
+                  class="d-flex justify-space-between align-center"
+                >
+                  <BaseTypography :variant="ITypographyVariant.body2" :text="d.type" class="text-capitalize" />
+                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(d.visits) }}</v-chip>
+                </div>
+              </div>
+
+              <v-divider class="mb-4" />
+
+              <!-- Pays -->
+              <BaseTypography :variant="ITypographyVariant.caption" text="PAYS" class="text-medium-emphasis d-block mb-2" />
+              <div class="d-flex flex-column ga-1 mb-4">
+                <div
+                  v-for="c in stats.cfAnalytics.topCountries"
+                  :key="c.name"
+                  class="d-flex justify-space-between align-center"
+                >
+                  <BaseTypography :variant="ITypographyVariant.body2" :text="c.name" />
+                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
+                </div>
+              </div>
+
+              <v-divider class="mb-4" />
+
+              <!-- Pages -->
+              <BaseTypography :variant="ITypographyVariant.caption" text="PAGES" class="text-medium-emphasis d-block mb-2" />
+              <div class="d-flex flex-column ga-1">
+                <div
+                  v-for="page in stats.cfAnalytics.topPages"
                   :key="page.path"
                   class="d-flex justify-space-between align-center"
                 >
@@ -252,22 +318,25 @@
                     :variant="ITypographyVariant.body2"
                     :text="page.path"
                     class="text-truncate mr-4"
-                    style="max-width: 200px"
+                    style="max-width: 160px"
                   />
-                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(page.views) }}</v-chip>
+                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(page.visits) }}</v-chip>
                 </div>
               </div>
+
               <BaseTypography
                 :variant="ITypographyVariant.caption"
-                :text="stats.analytics.period"
+                :text="stats.cfAnalytics.period"
                 class="text-medium-emphasis d-block mt-4"
               />
             </template>
             <template v-else>
-              <BaseTypography
-                :variant="ITypographyVariant.body2"
-                text="Aucune visite enregistrée"
-                class="text-medium-emphasis"
+              <v-alert
+                type="info"
+                variant="tonal"
+                density="compact"
+                rounded="lg"
+                text="Ajoutez CF_WEB_ANALYTICS_TAG dans les variables Render pour activer"
               />
             </template>
           </v-card>
@@ -279,9 +348,16 @@
         <div class="d-flex align-center justify-space-between mb-3">
           <BaseTypography :variant="ITypographyVariant.overline" text="Notes & Todo" class="text-medium-emphasis" />
           <div class="d-flex align-center ga-2">
-            <BaseTypography v-if="notesModified" :variant="ITypographyVariant.caption" text="Non sauvegardé" class="text-warning" />
+            <BaseTypography
+              v-if="notesModified"
+              :variant="ITypographyVariant.caption"
+              text="Non sauvegardé"
+              class="text-warning"
+            />
             <v-btn v-if="notesModified" size="small" variant="text" @click="cancelNotes">Annuler</v-btn>
-            <v-btn v-if="notesModified" size="small" color="primary" :loading="notesSaving" @click="saveNotes">Sauvegarder</v-btn>
+            <v-btn v-if="notesModified" size="small" color="primary" :loading="notesSaving" @click="saveNotes"
+              >Sauvegarder</v-btn
+            >
           </div>
         </div>
         <v-card rounded="lg" flat border>
@@ -294,6 +370,32 @@
             rows="5"
             placeholder="Vos notes, todos, idées..."
           />
+        </v-card>
+      </div>
+
+      <!-- Documentation -->
+      <div class="mt-10 mb-6">
+        <BaseTypography
+          :variant="ITypographyVariant.h2"
+          text="Documentation"
+          class="font-weight-bold d-block mb-4 text-center"
+        />
+        <div class="d-flex justify-center mb-4">
+          <v-btn-toggle v-model="selectedDoc" mandatory class="doc-toggle" rounded="lg" density="comfortable">
+            <v-btn
+              v-for="doc in docs"
+              :key="doc.title"
+              :value="doc.title"
+              variant="outlined"
+              size="small"
+              :class="{ 'doc-btn-active': selectedDoc === doc.title }"
+            >
+              {{ doc.title }}
+            </v-btn>
+          </v-btn-toggle>
+        </div>
+        <v-card v-if="currentDoc" rounded="lg" flat border class="pa-6 doc-card">
+          <div class="markdown-content" v-html="currentDoc.html" />
         </v-card>
       </div>
     </template>
@@ -310,6 +412,19 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAccount, mdiCamera, mdiDownload, mdiEarth, mdiMapMarker, mdiBagSuitcaseOutline, mdiUpload } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useGetStats } from '@/composables/stats/useGetStats'
+import { marked } from 'marked'
+import deploiementRaw from '@/../DEPLOIEMENT.md?raw'
+import setupRaw from '@/../SETUP_GUIDE.md?raw'
+import documentationRaw from '@/../DOCUMENTATION.md?raw'
+
+const docs = [
+  { title: 'Déploiement', html: marked(deploiementRaw) as string },
+  { title: 'Guide de setup', html: marked(setupRaw) as string },
+  { title: 'Documentation', html: marked(documentationRaw) as string }
+]
+
+const selectedDoc = ref<string>(docs[0]!.title)
+const currentDoc = computed(() => docs.find((d) => d.title === selectedDoc.value))
 
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
@@ -321,7 +436,7 @@ const contentStats = computed(() => [
   { label: 'Voyages', value: stats.value?.content.voyageCount ?? 0, icon: mdiBagSuitcaseOutline },
   { label: 'Photos', value: stats.value?.content.photoCount ?? 0, icon: mdiCamera },
   { label: 'Adresses', value: stats.value?.content.addressCount ?? 0, icon: mdiMapMarker },
-  { label: 'Destinations', value: stats.value?.content.paysCount ?? 0, icon: mdiEarth }
+  { label: 'Lieux', value: stats.value?.content.lieuCount ?? 0, icon: mdiEarth }
 ])
 
 const R2_FREE_STORAGE = 10 * 1024 * 1024 * 1024 // 10 GB
@@ -412,5 +527,100 @@ onMounted(async () => {
 
 .lh-1 {
   line-height: 1;
+}
+
+.doc-card {
+  max-height: 500px;
+  overflow-y: auto;
+}
+
+.doc-btn-active {
+  background-color: rgba(var(--v-theme-primary), 0.18) !important;
+}
+
+.markdown-content :deep(h1),
+.markdown-content :deep(h2),
+.markdown-content :deep(h3) {
+  font-weight: 700;
+  margin-top: 1.4em;
+  margin-bottom: 0.4em;
+  line-height: 1.3;
+}
+
+.markdown-content :deep(h1) {
+  font-size: 1.4rem;
+}
+.markdown-content :deep(h2) {
+  font-size: 1.15rem;
+}
+.markdown-content :deep(h3) {
+  font-size: 1rem;
+}
+
+.markdown-content :deep(p) {
+  margin-bottom: 0.75em;
+  line-height: 1.6;
+}
+
+.markdown-content :deep(ul),
+.markdown-content :deep(ol) {
+  padding-left: 1.5em;
+  margin-bottom: 0.75em;
+}
+
+.markdown-content :deep(li) {
+  margin-bottom: 0.25em;
+  line-height: 1.5;
+}
+
+.markdown-content :deep(code) {
+  font-family: monospace;
+  font-size: 0.85em;
+  background: rgba(var(--v-theme-surface-variant), 0.6);
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+}
+
+.markdown-content :deep(pre) {
+  background: rgba(var(--v-theme-surface-variant), 0.6);
+  border-radius: 8px;
+  padding: 1em;
+  overflow-x: auto;
+  margin-bottom: 1em;
+}
+
+.markdown-content :deep(pre code) {
+  background: none;
+  padding: 0;
+  font-size: 0.82rem;
+}
+
+.markdown-content :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1em;
+  font-size: 0.9rem;
+}
+
+.markdown-content :deep(th),
+.markdown-content :deep(td) {
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  padding: 0.5em 0.75em;
+  text-align: left;
+}
+
+.markdown-content :deep(th) {
+  background: rgba(var(--v-theme-surface-variant), 0.5);
+  font-weight: 600;
+}
+
+.markdown-content :deep(hr) {
+  border: none;
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  margin: 1.5em 0;
+}
+
+.markdown-content :deep(a) {
+  color: rgb(var(--v-theme-primary));
 }
 </style>

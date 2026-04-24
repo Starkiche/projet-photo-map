@@ -5,6 +5,7 @@ export interface IStats {
     voyageCount: number
     photoCount: number
     addressCount: number
+    lieuCount: number
     paysCount: number
     pays: string[]
   }
@@ -18,6 +19,13 @@ export interface IStats {
     totalVisits: number
     totalPageViews: number
     topPages: { path: string; views: number }[]
+    period: string
+  } | null
+  cfAnalytics: {
+    totalVisits: number
+    topCountries: { name: string; visits: number }[]
+    topPages: { path: string; visits: number }[]
+    devices: { type: string; visits: number }[]
     period: string
   } | null
   cfConfigured: boolean

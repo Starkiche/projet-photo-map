@@ -34,10 +34,11 @@ function firstOfMonth(): string {
 export const statsRoutes = {
   getStats: async (_req: Request, res: Response) => {
     try {
-      const [voyageRes, photoRes, addressRes, paysRes, dbSizeRes] = await Promise.all([
+      const [voyageRes, photoRes, addressRes, lieuxRes, paysRes, dbSizeRes] = await Promise.all([
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM voyages'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM photos'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM addresses'),
+        pool.query<{ c: string }>('SELECT COUNT(*) as c FROM lieux'),
         pool.query<{ nom: string }>('SELECT nom FROM pays ORDER BY nom'),
         pool.query<{ size: string }>('SELECT pg_database_size(current_database()) as size'),
       ])
@@ -45,6 +46,7 @@ export const statsRoutes = {
       const voyageCount = parseInt(voyageRes.rows[0].c)
       const photoCount = parseInt(photoRes.rows[0].c)
       const addressCount = parseInt(addressRes.rows[0].c)
+      const lieuCount = parseInt(lieuxRes.rows[0].c)
       const paysRows = paysRes.rows
       const dbSizeBytes = parseInt(dbSizeRes.rows[0].size)
 
@@ -69,8 +71,66 @@ export const statsRoutes = {
       const viewsTotal = parseInt(viewsTotalRes.rows[0].c)
       const topPages = topPagesRes.rows.map(r => ({ path: r.path, views: parseInt(r.views) }))
 
+      // Cloudflare Web Analytics
+      const cfSiteTag = process.env.CF_WEB_ANALYTICS_TAG
+      let cfAnalytics: {
+        totalVisits: number
+        topCountries: { name: string; visits: number }[]
+        topPages: { path: string; visits: number }[]
+        devices: { type: string; visits: number }[]
+        period: string
+      } | null = null
+
+      if (cfSiteTag && process.env.CF_API_TOKEN) {
+        const filter = `{ AND: [{ siteTag: "${cfSiteTag}" }, { date_geq: "${start}" }, { date_leq: "${end}" }] }`
+
+        const cfAnalyticsQuery = `{
+          viewer {
+            accounts(filter: { accountTag: "${accountId}" }) {
+              total: rumPageloadEventsAdaptiveGroups(limit: 1 filter: ${filter}) { count }
+              byCountry: rumPageloadEventsAdaptiveGroups(limit: 10 filter: ${filter} orderBy: [count_DESC]) {
+                count dimensions { countryName }
+              }
+              byPage: rumPageloadEventsAdaptiveGroups(limit: 8 filter: ${filter} orderBy: [count_DESC]) {
+                count dimensions { requestPath }
+              }
+              byDevice: rumPageloadEventsAdaptiveGroups(limit: 5 filter: ${filter} orderBy: [count_DESC]) {
+                count dimensions { deviceType }
+              }
+            }
+          }
+        }`
+
+        const cfResp = await cfQuery(cfAnalyticsQuery)
+
+        type CfAnalyticsResp = {
+          data?: {
+            viewer?: {
+              accounts?: {
+                total?: { count: number }[]
+                byCountry?: { count: number; dimensions: { countryName: string } }[]
+                byPage?: { count: number; dimensions: { requestPath: string } }[]
+                byDevice?: { count: number; dimensions: { deviceType: string } }[]
+              }[]
+            }
+          }
+        }
+
+        const d = (cfResp as CfAnalyticsResp)?.data?.viewer?.accounts?.[0]
+        if (d) {
+          cfAnalytics = {
+            totalVisits: d.total?.[0]?.count ?? 0,
+            topCountries: (d.byCountry ?? []).map(r => ({ name: r.dimensions.countryName ?? '—', visits: r.count })),
+            topPages: (d.byPage ?? []).map(r => ({ path: r.dimensions.requestPath ?? '/', visits: r.count })),
+            devices: (d.byDevice ?? []).map(r => ({ type: r.dimensions.deviceType ?? '?', visits: r.count })),
+            period: `${start} → ${end}`,
+          }
+        }
+      }
+
       let r2: { objectCount: number | null; payloadSizeBytes: number | null; classARequests: number; classBRequests: number } | null = null
       let analytics: { totalVisits: number; totalPageViews: number; topPages: { path: string; views: number }[]; period: string } | null = null
+
 
       if (cfConfigured && accountId && bucketName) {
         const storageQuery = `{
@@ -132,9 +192,10 @@ export const statsRoutes = {
       }
 
       res.json({
-        content: { voyageCount, photoCount, addressCount, paysCount: paysRows.length, pays: paysRows.map(p => p.nom) },
+        content: { voyageCount, photoCount, addressCount, lieuCount, paysCount: paysRows.length, pays: paysRows.map(p => p.nom) },
         r2,
         analytics,
+        cfAnalytics,
         cfConfigured,
         postgres: { dbSizeBytes }
       })
