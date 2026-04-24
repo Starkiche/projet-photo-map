@@ -35,7 +35,7 @@
               density="compact"
               hide-details="auto"
               no-data-text="Aucune adresse trouvée"
-              @update:model-value="(val) => addAdresse(index + 1, val)"
+              @update:model-value="(val: number | null) => addAdresse(index + 1, val)"
             />
             <div v-if="dayAdressesMap[index + 1]?.length" class="d-flex flex-wrap gap-2 mt-2">
               <v-chip
