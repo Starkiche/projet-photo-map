@@ -7,8 +7,8 @@ export const useFilterAdressesStore = defineStore('filterAdressesStore', () => {
 
   const defaultAdressesFilter = ref<IAdressesFilter>({
     typeOfAdress: [],
-    title: '',
-    locationName: ''
+    pointsForts: [],
+    title: ''
   })
 
   const setAdressesFilter = (_payload: IAdressesFilter | undefined) => {

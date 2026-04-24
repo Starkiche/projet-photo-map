@@ -3,11 +3,7 @@
     <component
       :is="state.component"
       v-bind="{ ...state.componentProps, modelValue: state.isOpen }"
-      @update:modelValue="
-        (val) => {
-          if (!val) close()
-        }
-      "
+      @update:modelValue="handleModelUpdate"
       @close="close"
     />
   </div>
@@ -19,4 +15,8 @@ import { storeToRefs } from 'pinia'
 
 const { close } = useModalStore()
 const { state } = storeToRefs(useModalStore())
+
+const handleModelUpdate = (val: unknown) => {
+  if (!val) close()
+}
 </script>
