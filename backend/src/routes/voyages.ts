@@ -7,7 +7,7 @@ import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
-import { ITags } from '../interfaces/ITags'
+import { ITags } from '../interfaces/ITags.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())

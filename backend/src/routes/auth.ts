@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import { generateToken } from '../middleware/auth'
+import { generateToken } from '../middleware/auth.js'
 
 export const authRoutes = {
   login: (req: Request, res: Response): void => {
