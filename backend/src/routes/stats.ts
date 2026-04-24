@@ -12,9 +12,9 @@ async function cfQuery(query: string): Promise<unknown> {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ query })
     })
-    const json = await res.json()
-    if (json?.errors) console.error('[CF GraphQL errors]', JSON.stringify(json.errors, null, 2))
-    else console.log('[CF GraphQL ok]', JSON.stringify(json?.data?.viewer?.accounts?.[0], null, 2))
+    const json = await res.json() as Record<string, unknown>
+    if (json?.['errors']) console.error('[CF GraphQL errors]', JSON.stringify(json['errors'], null, 2))
+    else console.log('[CF GraphQL ok]', JSON.stringify((json?.['data'] as Record<string, unknown> | undefined)?.['viewer'], null, 2))
     return json
   } catch (e) {
     console.error('[CF GraphQL fetch error]', e)
