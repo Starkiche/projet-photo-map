@@ -3,13 +3,14 @@
     :style="{
       borderLeft: mobile ? 'none' : '8px solid rgb(var(--v-theme-primary))',
       borderRight: mobile ? 'none' : '8px solid rgb(var(--v-theme-primary))',
-      width: 'fit-content',
+      width: mobile ? '100%' : 'fit-content',
+      maxWidth: '100%',
       marginLeft: 'auto',
       marginRight: 'auto',
       marginTop: '-4px',
       paddingTop: '4px',
-      paddingLeft: '64px',
-      paddingRight: '64px',
+      paddingLeft: mobile ? '0' : '64px',
+      paddingRight: mobile ? '0' : '64px',
       position: 'relative',
       zIndex: 1
     }"
