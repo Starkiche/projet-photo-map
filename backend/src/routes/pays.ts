@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express'
-import db from '../db.js'
+import pool from '../db.js'
 
 interface IPaysStats {
   capitale?: string
@@ -53,90 +53,73 @@ function rowToPays(row: PaysRow): IPays {
 }
 
 export const paysRoutes = {
-  getAll: (_req: Request, res: Response): void => {
-    const rows = db.prepare('SELECT * FROM pays').all() as PaysRow[]
+  getAll: async (_req: Request, res: Response): Promise<void> => {
+    const { rows } = await pool.query<PaysRow>('SELECT * FROM pays')
     res.json(rows.map(rowToPays))
   },
 
-  getByNom: (req: Request, res: Response): void => {
+  getByNom: async (req: Request, res: Response): Promise<void> => {
     const { nom } = req.params
-    const row = db.prepare('SELECT * FROM pays WHERE nom = ?').get(nom) as PaysRow | undefined
-    if (!row) {
+    const { rows } = await pool.query<PaysRow>('SELECT * FROM pays WHERE nom = $1', [nom])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Pays not found' })
       return
     }
-    res.json(rowToPays(row))
+    res.json(rowToPays(rows[0]))
   },
 
-  create: (req: Request, res: Response): void => {
+  create: async (req: Request, res: Response): Promise<void> => {
     const body = req.body as Omit<IPays, 'id'>
 
-    const existing = db.prepare('SELECT id FROM pays WHERE nom = ?').get(body.nom)
-    if (existing) {
+    const { rows: existing } = await pool.query('SELECT id FROM pays WHERE nom = $1', [body.nom])
+    if (existing[0]) {
       res.status(409).json({ error: `Un pays "${body.nom}" existe déjà` })
       return
     }
 
-    const maxIdRow = db.prepare('SELECT MAX(id) as maxId FROM pays').get() as { maxId: number | null }
-    const newId = (maxIdRow.maxId ?? 0) + 1
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO pays (nom, latitude, longitude, stats, histoire, culture, "interetsAVisiter")
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+      [body.nom, body.latitude, body.longitude, JSON.stringify(body.stats ?? {}),
+       body.histoire ?? null, body.culture ?? null, body.interetsAVisiter ?? null]
+    )
 
-    db.prepare(`
-      INSERT INTO pays (id, nom, latitude, longitude, stats, histoire, culture, interetsAVisiter)
-      VALUES (@id, @nom, @latitude, @longitude, @stats, @histoire, @culture, @interetsAVisiter)
-    `).run({
-      id: newId,
-      nom: body.nom,
-      latitude: body.latitude,
-      longitude: body.longitude,
-      stats: JSON.stringify(body.stats ?? {}),
-      histoire: body.histoire ?? null,
-      culture: body.culture ?? null,
-      interetsAVisiter: body.interetsAVisiter ?? null
-    })
-
-    console.log(`[Pays] Created pays: ${body.nom} (id: ${newId})`)
-    res.status(201).json({ id: newId, ...body })
+    console.log(`[Pays] Created pays: ${body.nom} (id: ${rows[0].id})`)
+    res.status(201).json({ id: rows[0].id, ...body })
   },
 
-  update: (req: Request, res: Response): void => {
+  update: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
-    const row = db.prepare('SELECT * FROM pays WHERE id = ?').get(parseInt(id)) as PaysRow | undefined
-    if (!row) {
+    const { rows } = await pool.query<PaysRow>('SELECT * FROM pays WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Pays not found' })
       return
     }
-
+    const row = rows[0]
     const body = req.body as Partial<IPays>
 
-    db.prepare(`
-      UPDATE pays SET
-        nom = @nom, latitude = @latitude, longitude = @longitude,
-        stats = @stats, histoire = @histoire, culture = @culture, interetsAVisiter = @interetsAVisiter
-      WHERE id = @id
-    `).run({
-      id: parseInt(id),
-      nom: body.nom ?? row.nom,
-      latitude: body.latitude ?? row.latitude,
-      longitude: body.longitude ?? row.longitude,
-      stats: JSON.stringify(body.stats ?? JSON.parse(row.stats)),
-      histoire: body.histoire ?? row.histoire,
-      culture: body.culture ?? row.culture,
-      interetsAVisiter: body.interetsAVisiter ?? row.interetsAVisiter
-    })
+    await pool.query(
+      `UPDATE pays SET nom = $1, latitude = $2, longitude = $3, stats = $4,
+       histoire = $5, culture = $6, "interetsAVisiter" = $7 WHERE id = $8`,
+      [body.nom ?? row.nom, body.latitude ?? row.latitude, body.longitude ?? row.longitude,
+       JSON.stringify(body.stats ?? JSON.parse(row.stats)),
+       body.histoire ?? row.histoire, body.culture ?? row.culture,
+       body.interetsAVisiter ?? row.interetsAVisiter, parseInt(id)]
+    )
 
     console.log(`[Pays] Updated pays id: ${id}`)
-    const updated = db.prepare('SELECT * FROM pays WHERE id = ?').get(parseInt(id)) as PaysRow
-    res.json(rowToPays(updated))
+    const { rows: updated } = await pool.query<PaysRow>('SELECT * FROM pays WHERE id = $1', [parseInt(id)])
+    res.json(rowToPays(updated[0]))
   },
 
-  delete: (req: Request, res: Response): void => {
+  delete: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
-    const row = db.prepare('SELECT id FROM pays WHERE id = ?').get(parseInt(id))
-    if (!row) {
+    const { rows } = await pool.query('SELECT id FROM pays WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Pays not found' })
       return
     }
-    db.prepare('DELETE FROM pays WHERE id = ?').run(parseInt(id))
+    await pool.query('DELETE FROM pays WHERE id = $1', [parseInt(id)])
     console.log(`[Pays] Deleted pays id: ${id}`)
     res.json({ success: true })
   }

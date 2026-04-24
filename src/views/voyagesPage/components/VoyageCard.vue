@@ -150,12 +150,14 @@
             :title="props.cardInfos.title"
             :country="props.cardInfos.country"
             :dates="getDatesRange()"
+            :spine-color="localSpineColor"
             @done="onBookAnimationDone"
           />
 
           <BaseBtnPrimary
             v-if="isVoyageConsultPage"
             class="justify-center"
+            :color="localSpineColor || 'primary'"
             :prepend-icon="mdiKeyboardReturn"
             text="Retourner à la liste des voyages"
             @click="goToVoyagesList()"
@@ -179,7 +181,7 @@ import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, mdiPalette, mdiPlus } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -223,6 +225,9 @@ const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSU
 
 const localSpineColor = ref<string | undefined>(props.cardInfos.spineColor)
 const localSpinePattern = ref<string | undefined>(props.cardInfos.spinePattern)
+
+watch(() => props.cardInfos.spineColor, (v) => { localSpineColor.value = v })
+watch(() => props.cardInfos.spinePattern, (v) => { localSpinePattern.value = v })
 
 const spineVars = computed(() => {
   const pattern = SPINE_PATTERNS.find(p => p.key === localSpinePattern.value)
@@ -438,6 +443,7 @@ const handleImageError = () => {
   border-radius: 0 10px 10px 0 !important;
   overflow: hidden;
   border: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary))) !important;
+  background-color: #ffffff !important;
 }
 
 .voyage-card__delete {

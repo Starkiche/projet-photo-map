@@ -6,7 +6,7 @@ import fs from 'fs'
 import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
-import db from '../db.js'
+import pool from '../db.js'
 import { ITags } from '../interfaces/ITags'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -74,8 +74,8 @@ interface PhotoRow {
   date: string
   time: string | null
   publicId: string | null
-  isDisplayedOnHomePage: number
-  isMain: number
+  isDisplayedOnHomePage: boolean
+  isMain: boolean
   cameraModel: string
   largeurPX: number
   longueurPX: number
@@ -125,8 +125,8 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     date: row.date,
     time: row.time ?? undefined,
     publicId: row.publicId ?? undefined,
-    isDisplayedOnHomePage: row.isDisplayedOnHomePage === 1,
-    isMain: row.isMain === 1,
+    isDisplayedOnHomePage: row.isDisplayedOnHomePage,
+    isMain: row.isMain,
     cameraModel: row.cameraModel,
     largeurPX: row.largeurPX,
     longueurPX: row.longueurPX,
@@ -140,52 +140,25 @@ function decodeFilename(filename: string): string {
 
 function extractDateTimeFromFilename(filename: string): { date: string; time: string } | null {
   const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
-  if (!match) {
-    return null
-  }
+  if (!match) return null
   const [, year, month, day, hour, minute, second] = match
-  return {
-    date: `${day}/${month}/${year}`,
-    time: `${hour}:${minute}:${second}`
-  }
+  return { date: `${day}/${month}/${year}`, time: `${hour}:${minute}:${second}` }
 }
 
-function extractExifData(buffer: Buffer): {
-  latitude: number
-  longitude: number
-  width: number
-  height: number
-  model: string
-  date: string
-  time: string
-} {
-  let latitude = 0
-  let longitude = 0
-  let width = 0
-  let height = 0
-  let model = ''
-  let date = ''
-  let time = ''
-
+function extractExifData(buffer: Buffer): { latitude: number; longitude: number; width: number; height: number; model: string; date: string; time: string } {
+  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = '', time = ''
   try {
     const parser = ExifParser.create(buffer)
     const result = parser.parse()
     const tags: ITags = result.tags
-
     const isPortrait = tags.Orientation === 6 || tags.Orientation === 8
-    console.log('🚀 ~ extractExifData ~ tags.Orientation:', tags.Orientation)
     width = (isPortrait ? tags.ExifImageHeight : tags.ExifImageWidth) || 0
-    console.log('🚀 ~ extractExifData ~  tags.ExifImageHeight:', tags.ExifImageHeight)
     height = (isPortrait ? tags.ExifImageWidth : tags.ExifImageHeight) || 0
-    console.log('🚀 ~ extractExifData ~ tags.ExifImageWidth:', tags.ExifImageWidth)
-
     model = tags.Model || 'Unknown'
-
     if (tags.GPSLatitude !== undefined && tags.GPSLongitude !== undefined) {
       latitude = tags.GPSLatitude
       longitude = tags.GPSLongitude
     }
-
     const exifTimestamp = tags.DateTimeOriginal || tags.CreateDate
     if (exifTimestamp) {
       const d = new Date(exifTimestamp * 1000)
@@ -201,15 +174,10 @@ function extractExifData(buffer: Buffer): {
   } catch (error) {
     console.warn('[Voyages] Could not extract EXIF data:', error)
   }
-
   return { latitude, longitude, width, height, model, date, time }
 }
 
-async function resizeAndUploadToR2(
-  buffer: Buffer,
-  folder: string,
-  filename: string
-): Promise<{ key: string; url: string }> {
+async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string): Promise<{ key: string; url: string }> {
   console.log(`[Voyages] 🗜️ Resize ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
   const resized = await sharp(buffer)
     .rotate()
@@ -232,48 +200,41 @@ async function resizeAndUploadToR2(
 }
 
 async function deleteFromR2(key: string): Promise<void> {
-  await r2Client.send(new DeleteObjectCommand({
-    Bucket: process.env.R2_BUCKET_NAME!,
-    Key: key,
-  }))
+  await r2Client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
 }
 
-function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): void {
-  const insertPhoto = db.prepare(`
-    INSERT OR REPLACE INTO photos
-      (voyage_folder, photo_id, title, url, thumb, full, type, latitude, longitude,
-       size, date, time, publicId, isDisplayedOnHomePage, isMain,
-       cameraModel, largeurPX, longueurPX, sizeLevel)
-    VALUES
-      (@voyage_folder, @photo_id, @title, @url, @thumb, @full, @type, @latitude, @longitude,
-       @size, @date, @time, @publicId, @isDisplayedOnHomePage, @isMain,
-       @cameraModel, @largeurPX, @longueurPX, @sizeLevel)
-  `)
-  db.transaction(() => {
+async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Promise<void> {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
     for (const p of photos) {
-      insertPhoto.run({
-        voyage_folder: voyageFolder,
-        photo_id: p.id,
-        title: p.title,
-        url: p.url ?? '',
-        thumb: p.thumb,
-        full: p.full,
-        type: p.type,
-        latitude: p.latitude,
-        longitude: p.longitude,
-        size: p.size,
-        date: p.date,
-        time: p.time ?? null,
-        publicId: p.publicId ?? null,
-        isDisplayedOnHomePage: p.isDisplayedOnHomePage ? 1 : 0,
-        isMain: p.isMain ? 1 : 0,
-        cameraModel: p.cameraModel,
-        largeurPX: p.largeurPX,
-        longueurPX: p.longueurPX,
-        sizeLevel: p.sizeLevel ?? 1
-      })
+      await client.query(
+        `INSERT INTO photos
+          (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude,
+           size, date, time, "publicId", "isDisplayedOnHomePage", "isMain",
+           "cameraModel", "largeurPX", "longueurPX", "sizeLevel")
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+         ON CONFLICT (voyage_folder, photo_id) DO UPDATE SET
+           title = EXCLUDED.title, url = EXCLUDED.url, thumb = EXCLUDED.thumb,
+           "full" = EXCLUDED."full", latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
+           size = EXCLUDED.size, date = EXCLUDED.date, time = EXCLUDED.time,
+           "publicId" = EXCLUDED."publicId", "isDisplayedOnHomePage" = EXCLUDED."isDisplayedOnHomePage",
+           "isMain" = EXCLUDED."isMain", "cameraModel" = EXCLUDED."cameraModel",
+           "largeurPX" = EXCLUDED."largeurPX", "longueurPX" = EXCLUDED."longueurPX",
+           "sizeLevel" = EXCLUDED."sizeLevel"`,
+        [voyageFolder, p.id, p.title, p.url ?? '', p.thumb, p.full, p.type,
+         p.latitude, p.longitude, p.size, p.date, p.time ?? null, p.publicId ?? null,
+         p.isDisplayedOnHomePage, p.isMain,
+         p.cameraModel, p.largeurPX, p.longueurPX, p.sizeLevel ?? 1]
+      )
     }
-  })()
+    await client.query('COMMIT')
+  } catch (e) {
+    await client.query('ROLLBACK')
+    throw e
+  } finally {
+    client.release()
+  }
 }
 
 export const voyagesRoutes = {
@@ -282,29 +243,26 @@ export const voyagesRoutes = {
       const { voyageId } = req.params
       const files = req.files as Express.Multer.File[] | undefined
       if (!voyageId || !files || files.length === 0) {
-        console.log('[addPhotosToVoyage] Missing voyageId or files')
         res.status(400).json({ error: 'Missing voyageId or files' })
         return
       }
 
-      const voyageRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(voyageId)) as VoyageRow | undefined
-      if (!voyageRow) {
-        console.log(`[addPhotosToVoyage] Voyage not found for id: ${voyageId}`)
+      const { rows: voyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(voyageId)])
+      if (!voyageRows[0]) {
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
-      const folderName = voyageRow.folder as string
+      const folderName = voyageRows[0].folder
 
-      const maxIdRow = db.prepare('SELECT MAX(photo_id) as maxId FROM photos WHERE voyage_folder = ?').get(folderName) as { maxId: number | null }
-      let maxId = maxIdRow.maxId ?? 0
+      const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>(
+        'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
+      )
+      let maxId = maxIdRows[0].maxid ?? 0
 
       const newPhotos: PhotoData[] = []
-
       for (const file of files) {
         const exifData = extractExifData(file.buffer)
-
-        let photoKey = ''
-        let photoUrl = ''
+        let photoKey = '', photoUrl = ''
         try {
           const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
           photoKey = uploadResult.key
@@ -313,48 +271,31 @@ export const voyagesRoutes = {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
           continue
         }
-
         const filenameDateTime = extractDateTimeFromFilename(file.originalname)
-        const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
-        const photoTime = filenameDateTime?.time || exifData.time || ''
-        const photoData: PhotoData = {
+        newPhotos.push({
           id: ++maxId,
           title: decodeFilename(file.originalname),
-          url: photoUrl,
-          thumb: '',
-          full: '',
-          publicId: photoKey,
-          type: 'image',
-          latitude: exifData.latitude,
-          longitude: exifData.longitude,
+          url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
+          latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: photoDate,
-          time: photoTime,
+          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
+          time: filenameDateTime?.time || exifData.time || '',
           isDisplayedOnHomePage: false,
-          cameraModel: exifData.model,
-          largeurPX: exifData.width,
-          longueurPX: exifData.height,
-          isMain: false,
-          sizeLevel: 3
-        }
-        newPhotos.push(photoData)
+          cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          isMain: false, sizeLevel: 3
+        })
       }
 
-      insertPhotosToDb(newPhotos, folderName)
+      await insertPhotosToDb(newPhotos, folderName)
 
-      // Mettre à jour la photo principale du voyage si aucune n'est définie
-      if (!voyageRow.picture && newPhotos.length > 0) {
-        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(newPhotos[0].url, parseInt(voyageId))
+      if (!voyageRows[0].picture && newPhotos.length > 0) {
+        await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, parseInt(voyageId)])
       }
 
-      const allPhotosRows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folderName) as PhotoRow[]
-
+      const { rows: allPhotosRows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folderName])
       res.status(201).json({
-        message: 'Photos added to voyage',
-        voyageId,
-        photosCount: files.length,
-        totalPhotos: allPhotosRows.length,
-        photos: newPhotos
+        message: 'Photos added to voyage', voyageId,
+        photosCount: files.length, totalPhotos: allPhotosRows.length, photos: newPhotos
       })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -366,62 +307,65 @@ export const voyagesRoutes = {
   modifyPhotoMeta: async (req: Request, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
     try {
-      const row = db.prepare('SELECT * FROM photos WHERE voyage_folder = ? AND photo_id = ?').get(folder, parseInt(photoId)) as PhotoRow | undefined
-      if (!row) {
-        console.error(`Photo not found in DB: folder=${folder}, photoId=${photoId}`)
+      const { rows } = await pool.query<PhotoRow>(
+        'SELECT * FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)]
+      )
+      if (!rows[0]) {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
 
       const updatedFields = req.body
       const updatedPhoto: PhotoData = {
-        ...rowToPhotoData(row),
+        ...rowToPhotoData(rows[0]),
         ...updatedFields,
         latitude: Number(updatedFields.latitude),
         longitude: Number(updatedFields.longitude)
       }
 
       if (updatedFields.isMain === true) {
-        // Remettre toutes les photos du voyage à isMain = false, puis mettre celle-ci à true
-        db.transaction(() => {
-          db.prepare('UPDATE photos SET isMain = 0 WHERE voyage_folder = ?').run(folder)
-          db.prepare(`
-            UPDATE photos SET
-              title = @title, url = @url, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
-              size = @size, date = @date, time = @time, publicId = @publicId,
-              isDisplayedOnHomePage = @isDisplayedOnHomePage, isMain = 1,
-              cameraModel = @cameraModel, largeurPX = @largeurPX, longueurPX = @longueurPX, sizeLevel = @sizeLevel
-            WHERE voyage_folder = @voyage_folder AND photo_id = @photo_id
-          `).run({
-            ...updatedPhoto,
-            voyage_folder: folder,
-            photo_id: row.photo_id,
-            time: updatedPhoto.time ?? null,
-            publicId: updatedPhoto.publicId ?? null,
-            isDisplayedOnHomePage: updatedPhoto.isDisplayedOnHomePage ? 1 : 0,
-            isMain: 1
-          })
-        })()
-
-        // Mettre à jour la picture du voyage
-        db.prepare('UPDATE voyages SET picture = ? WHERE folder = ?').run(updatedPhoto.url || updatedPhoto.full, folder)
+        const client = await pool.connect()
+        try {
+          await client.query('BEGIN')
+          await client.query('UPDATE photos SET "isMain" = FALSE WHERE voyage_folder = $1', [folder])
+          await client.query(
+            `UPDATE photos SET
+               title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
+               size=$7, date=$8, time=$9, "publicId"=$10,
+               "isDisplayedOnHomePage"=$11, "isMain"=TRUE,
+               "cameraModel"=$12, "largeurPX"=$13, "longueurPX"=$14, "sizeLevel"=$15
+             WHERE voyage_folder=$16 AND photo_id=$17`,
+            [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
+             updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
+             updatedPhoto.time ?? null, updatedPhoto.publicId ?? null,
+             updatedPhoto.isDisplayedOnHomePage, updatedPhoto.cameraModel,
+             updatedPhoto.largeurPX, updatedPhoto.longueurPX, updatedPhoto.sizeLevel ?? null,
+             folder, rows[0].photo_id]
+          )
+          await client.query('COMMIT')
+        } catch (e) {
+          await client.query('ROLLBACK')
+          throw e
+        } finally {
+          client.release()
+        }
+        await pool.query('UPDATE voyages SET picture = $1 WHERE folder = $2',
+          [updatedPhoto.url || updatedPhoto.full, folder])
       } else {
-        db.prepare(`
-          UPDATE photos SET
-            title = @title, url = @url, thumb = @thumb, full = @full, latitude = @latitude, longitude = @longitude,
-            size = @size, date = @date, time = @time, publicId = @publicId,
-            isDisplayedOnHomePage = @isDisplayedOnHomePage, isMain = @isMain,
-            cameraModel = @cameraModel, largeurPX = @largeurPX, longueurPX = @longueurPX, sizeLevel = @sizeLevel
-          WHERE voyage_folder = @voyage_folder AND photo_id = @photo_id
-        `).run({
-          ...updatedPhoto,
-          voyage_folder: folder,
-          photo_id: row.photo_id,
-          time: updatedPhoto.time ?? null,
-          publicId: updatedPhoto.publicId ?? null,
-          isDisplayedOnHomePage: updatedPhoto.isDisplayedOnHomePage ? 1 : 0,
-          isMain: updatedPhoto.isMain ? 1 : 0
-        })
+        await pool.query(
+          `UPDATE photos SET
+             title=$1, url=$2, thumb=$3, full=$4, latitude=$5, longitude=$6,
+             size=$7, date=$8, time=$9, "publicId"=$10,
+             "isDisplayedOnHomePage"=$11, "isMain"=$12,
+             "cameraModel"=$13, "largeurPX"=$14, "longueurPX"=$15, "sizeLevel"=$16
+           WHERE voyage_folder=$17 AND photo_id=$18`,
+          [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
+           updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
+           updatedPhoto.time ?? null, updatedPhoto.publicId ?? null,
+           updatedPhoto.isDisplayedOnHomePage, updatedPhoto.isMain,
+           updatedPhoto.cameraModel, updatedPhoto.largeurPX, updatedPhoto.longueurPX,
+           updatedPhoto.sizeLevel ?? null, folder, rows[0].photo_id]
+        )
       }
 
       console.log(`[Voyages] ✅ Modified photo ${photoId} (${folder})`)
@@ -436,23 +380,22 @@ export const voyagesRoutes = {
   deletePhotoFromVoyage: async (req: Request, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
     try {
-      const row = db.prepare('SELECT * FROM photos WHERE voyage_folder = ? AND photo_id = ?').get(folder, parseInt(photoId)) as PhotoRow | undefined
-      if (!row) {
-        console.error(`Photo not found in DB: folder=${folder}, photoId=${photoId}`)
+      const { rows } = await pool.query<PhotoRow>(
+        'SELECT * FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)]
+      )
+      if (!rows[0]) {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
-
-      if (row.publicId) {
+      if (rows[0].publicId) {
         try {
-          await deleteFromR2(row.publicId)
-          console.log(`[Voyages] ✅ Deleted photo from R2: ${row.publicId}`)
+          await deleteFromR2(rows[0].publicId)
+          console.log(`[Voyages] ✅ Deleted photo from R2: ${rows[0].publicId}`)
         } catch (error) {
-          console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${row.publicId}`, error)
+          console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${rows[0].publicId}`, error)
         }
       }
-
-      db.prepare('DELETE FROM photos WHERE voyage_folder = ? AND photo_id = ?').run(folder, parseInt(photoId))
+      await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)])
       console.log(`[Voyages] ✅ Deleted photo ${photoId} from DB (${folder})`)
       res.json({ success: true, message: 'Photo deleted successfully', photoId })
     } catch (error) {
@@ -462,73 +405,70 @@ export const voyagesRoutes = {
     }
   },
 
-  getAllVoyagesFromDataVoyages: (_req: Request, res: Response): void => {
-    const rows = db.prepare('SELECT * FROM voyages').all() as VoyageRow[]
+  getAllVoyagesFromDataVoyages: async (_req: Request, res: Response): Promise<void> => {
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages')
     res.json(rows.map(rowToVoyage))
   },
 
-  loadPhotosFromAllFolders: (_req: Request, res: Response): void => {
-    const rows = db.prepare('SELECT * FROM photos').all() as PhotoRow[]
+  loadPhotosFromAllFolders: async (_req: Request, res: Response): Promise<void> => {
+    const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos')
     res.json(rows.map(rowToPhotoData))
   },
 
-  getVoyageByIdFromDataVoyages: (req: Request, res: Response): void => {
+  getVoyageByIdFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
-    const row = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow | undefined
-    if (!row) {
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
-    res.json(rowToVoyage(row))
+    res.json(rowToVoyage(rows[0]))
   },
 
-  getVoyageByFolderFromDataVoyages: (req: Request, res: Response): void => {
+  getVoyageByFolderFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
     const { folder } = req.params
-    const row = db.prepare('SELECT * FROM voyages WHERE folder = ?').get(folder) as VoyageRow | undefined
-    if (!row) {
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folder])
+    if (!rows[0]) {
       res.status(404).json({ error: `Voyage not found for folder: ${folder}` })
       return
     }
-    console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${row.id})`)
-    res.json(rowToVoyage(row))
+    console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${rows[0].id})`)
+    res.json(rowToVoyage(rows[0]))
   },
 
-  modifyVoyageInDataVoyages: (req: Request, res: Response): void => {
+  modifyVoyageInDataVoyages: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
-    const row = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow | undefined
-    if (!row) {
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
 
-    const updated = { ...rowToVoyage(row), ...req.body, id: row.id }
+    const updated = { ...rowToVoyage(rows[0]), ...req.body, id: rows[0].id }
 
-    db.prepare(`
-      UPDATE voyages SET
-        folder = @folder, type = @type, title = @title, resume = @resume, country = @country,
-        locations = @locations, startDate = @startDate, endDate = @endDate,
-        participants = @participants, picture = @picture, notes = @notes,
-        spine_color = @spine_color, spine_pattern = @spine_pattern
-      WHERE id = @id
-    `).run({
-      id: updated.id,
-      folder: updated.folder,
-      type: updated.type,
-      title: updated.title,
-      resume: (updated.resume as string | undefined) ?? null,
-      country: (updated.country as string | undefined) ?? null,
-      locations: JSON.stringify(updated.locations ?? []),
-      startDate: (updated.startDate as string | undefined) ?? null,
-      endDate: (updated.endDate as string | undefined) ?? null,
-      participants: JSON.stringify(updated.participants ?? []),
-      picture: updated.picture ?? '',
-      notes: updated.notes ? JSON.stringify(updated.notes) : null,
-      spine_color: (updated.spineColor as string | undefined) ?? null,
-      spine_pattern: (updated.spinePattern as string | undefined) ?? null
-    })
+    await pool.query(
+      `UPDATE voyages SET
+         folder=$1, type=$2, title=$3, resume=$4, country=$5,
+         locations=$6, "startDate"=$7, "endDate"=$8,
+         participants=$9, picture=$10, notes=$11,
+         spine_color=$12, spine_pattern=$13
+       WHERE id=$14`,
+      [updated.folder, updated.type, updated.title,
+       (updated.resume as string | undefined) ?? null,
+       (updated.country as string | undefined) ?? null,
+       JSON.stringify(updated.locations ?? []),
+       (updated.startDate as string | undefined) ?? null,
+       (updated.endDate as string | undefined) ?? null,
+       JSON.stringify(updated.participants ?? []),
+       updated.picture ?? '',
+       updated.notes ? JSON.stringify(updated.notes) : null,
+       (updated.spineColor as string | undefined) ?? null,
+       (updated.spinePattern as string | undefined) ?? null,
+       updated.id]
+    )
 
-    const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow
-    res.json(rowToVoyage(updatedRow))
+    const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    res.json(rowToVoyage(updatedRows[0]))
   },
 
   deleteVoyage: async (req: Request, res: Response): Promise<void> => {
@@ -536,15 +476,16 @@ export const voyagesRoutes = {
       const { id } = req.params
       const voyageId = parseInt(id)
 
-      const row = db.prepare('SELECT * FROM voyages WHERE id = ?').get(voyageId) as VoyageRow | undefined
-      if (!row) {
+      const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [voyageId])
+      if (!rows[0]) {
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
-      const folder = row.folder
+      const folder = rows[0].folder
 
-      // 1. Supprimer les photos de R2
-      const photoRows = db.prepare('SELECT publicId FROM photos WHERE voyage_folder = ?').all(folder) as { publicId: string | null }[]
+      const { rows: photoRows } = await pool.query<{ publicId: string | null }>(
+        'SELECT "publicId" FROM photos WHERE voyage_folder = $1', [folder]
+      )
       for (const p of photoRows) {
         if (p.publicId) {
           try {
@@ -556,13 +497,19 @@ export const voyagesRoutes = {
         }
       }
 
-      // 2. Supprimer de la DB
-      db.transaction(() => {
-        db.prepare('DELETE FROM photos WHERE voyage_folder = ?').run(folder)
-        db.prepare('DELETE FROM voyages WHERE id = ?').run(voyageId)
-      })()
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query('DELETE FROM photos WHERE voyage_folder = $1', [folder])
+        await client.query('DELETE FROM voyages WHERE id = $1', [voyageId])
+        await client.query('COMMIT')
+      } catch (e) {
+        await client.query('ROLLBACK')
+        throw e
+      } finally {
+        client.release()
+      }
 
-      // 3. Supprimer le dossier local si existant (données legacy)
       const voyageFolderPath = path.join(dataRoot, `data/voyages/${folder}`)
       if (fs.existsSync(voyageFolderPath)) {
         fs.rmSync(voyageFolderPath, { recursive: true, force: true })
@@ -572,11 +519,7 @@ export const voyagesRoutes = {
       res.json({ success: true, message: 'Voyage deleted successfully' })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
-      if (errorMessage === 'Voyage not found') {
-        res.status(404).json({ error: 'Voyage not found' })
-      } else {
-        res.status(500).json({ error: errorMessage })
-      }
+      res.status(500).json({ error: errorMessage })
     }
   },
 
@@ -588,30 +531,25 @@ export const voyagesRoutes = {
       console.log(`[Voyages] savePhotos called with folder: ${folder}, files count: ${files?.length || 0}`)
 
       if (!folder || !files || files.length === 0) {
-        console.error('[Voyages] Missing folder or files data')
         res.status(400).json({ error: 'Missing folder or files data' })
         return
       }
 
       const folderName = folder.split('/').pop() || folder
-
-      const maxIdRow = db.prepare('SELECT MAX(photo_id) as maxId FROM photos WHERE voyage_folder = ?').get(folderName) as { maxId: number | null }
-      let startIndex = (maxIdRow.maxId ?? 0)
+      const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>(
+        'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
+      )
+      let startIndex = maxIdRows[0].maxid ?? 0
 
       const photos: PhotoData[] = []
-
       for (let index = 0; index < files.length; index++) {
         const file = files[index]
-        if (!file) {
-          continue
-        }
+        if (!file) continue
 
         console.log(`[Voyages] Processing file ${index + 1}/${files.length}: ${file.originalname}`)
-
         const exifData = extractExifData(file.buffer)
 
-        let photoKey = ''
-        let photoUrl = ''
+        let photoKey = '', photoUrl = ''
         try {
           const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
           photoKey = uploadResult.key
@@ -622,42 +560,23 @@ export const voyagesRoutes = {
         }
 
         const filenameDateTime = extractDateTimeFromFilename(file.originalname)
-        const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
-        const photoTime = filenameDateTime?.time || exifData.time || ''
-        const photoData: PhotoData = {
+        photos.push({
           id: ++startIndex,
           title: decodeFilename(file.originalname),
-          url: photoUrl,
-          thumb: '',
-          full: '',
-          publicId: photoKey,
-          type: 'image',
-          latitude: exifData.latitude,
-          longitude: exifData.longitude,
+          url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
+          latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: photoDate,
-          time: photoTime,
+          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
+          time: filenameDateTime?.time || exifData.time || '',
           isDisplayedOnHomePage: false,
-          cameraModel: exifData.model,
-          largeurPX: exifData.width,
-          longueurPX: exifData.height,
-          isMain: index === 0,
-          sizeLevel: 1
-        }
-
-        photos.push(photoData)
-        console.log(`[Voyages] ✅ Processed: ${file.originalname} (lat: ${exifData.latitude}, lon: ${exifData.longitude})`)
+          cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          isMain: index === 0, sizeLevel: 1
+        })
       }
 
-      insertPhotosToDb(photos, folderName)
+      await insertPhotosToDb(photos, folderName)
       console.log(`[Voyages] ✅ Saved ${photos.length} photos to DB (folder: ${folderName})`)
-
-      res.status(201).json({
-        message: 'Photos processed and saved successfully',
-        folder: folderName,
-        photosCount: photos.length,
-        photos
-      })
+      res.status(201).json({ message: 'Photos processed and saved successfully', folder: folderName, photosCount: photos.length, photos })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error processing photos: ${errorMessage}`)
@@ -665,19 +584,19 @@ export const voyagesRoutes = {
     }
   },
 
-  deleteVoyageNotes: (_req: Request & { params: { id: string } }, res: Response): void => {
-    const { id } = _req.params
-    const row = db.prepare('SELECT id FROM voyages WHERE id = ?').get(parseInt(id))
-    if (!row) {
+  deleteVoyageNotes: async (req: Request & { params: { id: string } }, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { rows } = await pool.query('SELECT id FROM voyages WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
-    db.prepare('UPDATE voyages SET notes = NULL WHERE id = ?').run(parseInt(id))
-    const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow
-    res.json(rowToVoyage(updatedRow))
+    await pool.query('UPDATE voyages SET notes = NULL WHERE id = $1', [parseInt(id)])
+    const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    res.json(rowToVoyage(updatedRows[0]))
   },
 
-  updateVoyageNotes: (req: Request, res: Response): void => {
+  updateVoyageNotes: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
     const { notes, dayAdresses } = req.body
 
@@ -686,166 +605,101 @@ export const voyagesRoutes = {
       return
     }
 
-    const row = db.prepare('SELECT id FROM voyages WHERE id = ?').get(parseInt(id))
-    if (!row) {
+    const { rows } = await pool.query('SELECT id FROM voyages WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
 
-    db.prepare('UPDATE voyages SET notes = ?, day_adresses = ? WHERE id = ?').run(
-      JSON.stringify(notes),
-      dayAdresses ? JSON.stringify(dayAdresses) : null,
-      parseInt(id)
+    await pool.query(
+      'UPDATE voyages SET notes = $1, day_adresses = $2 WHERE id = $3',
+      [JSON.stringify(notes), dayAdresses ? JSON.stringify(dayAdresses) : null, parseInt(id)]
     )
-    const updatedRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(parseInt(id)) as VoyageRow
-    res.json(rowToVoyage(updatedRow))
+    const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    res.json(rowToVoyage(updatedRows[0]))
   },
 
   createVoyage: async (req: Request, res: Response): Promise<void> => {
     try {
       let voyageData = req.body.voyageData
-      if (typeof voyageData === 'string') {
-        voyageData = JSON.parse(voyageData)
-      }
-      if (typeof voyageData?.locations === 'string') {
-        voyageData.locations = JSON.parse(voyageData.locations)
-      }
-      if (typeof voyageData?.participants === 'string') {
-        voyageData.participants = JSON.parse(voyageData.participants)
-      }
+      if (typeof voyageData === 'string') voyageData = JSON.parse(voyageData)
+      if (typeof voyageData?.locations === 'string') voyageData.locations = JSON.parse(voyageData.locations)
+      if (typeof voyageData?.participants === 'string') voyageData.participants = JSON.parse(voyageData.participants)
 
       const files = req.files as Express.Multer.File[] | undefined
 
-      console.log(`[Voyages] createVoyage called with folder: ${voyageData?.folder}, files count: ${files?.length || 0}`)
-
       if (!voyageData || !voyageData.folder) {
-        console.error('[Voyages] Missing voyage data')
         res.status(400).json({ error: 'Missing voyage data' })
         return
       }
 
       const folderName = voyageData.folder.split('/').pop() || voyageData.folder
 
-      // Vérifier les doublons dans la DB
-      const existing = db.prepare('SELECT id FROM voyages WHERE folder = ?').get(folderName)
-      if (existing) {
-        console.error(`[Voyages] ❌ Voyage already exists in DB: ${folderName}`)
-        res.status(409).json({
-          error: `Un voyage avec ce nom existe déjà (${folderName}). Veuillez choisir un autre nom.`
-        })
+      const { rows: existing } = await pool.query('SELECT id FROM voyages WHERE folder = $1', [folderName])
+      if (existing[0]) {
+        res.status(409).json({ error: `Un voyage avec ce nom existe déjà (${folderName}). Veuillez choisir un autre nom.` })
         return
       }
 
-      // Créer le voyage en DB
-      const maxIdRow = db.prepare('SELECT MAX(id) as maxId FROM voyages').get() as { maxId: number | null }
-      const newId = (maxIdRow.maxId ?? 0) + 1
+      const { rows: newRows } = await pool.query<{ id: number }>(
+        `INSERT INTO voyages (folder, type, title, resume, country, locations, "startDate", "endDate", participants, picture, notes)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
+        [folderName, voyageData.type ?? 'voyage', voyageData.title,
+         voyageData.resume ?? null, voyageData.country ?? null,
+         JSON.stringify(voyageData.locations ?? []),
+         voyageData.startDate ?? null, voyageData.endDate ?? null,
+         JSON.stringify(voyageData.participants ?? []),
+         '', null]
+      )
 
-      db.prepare(`
-        INSERT INTO voyages (id, folder, type, title, resume, country, locations, startDate, endDate, participants, picture, notes)
-        VALUES (@id, @folder, @type, @title, @resume, @country, @locations, @startDate, @endDate, @participants, @picture, @notes)
-      `).run({
-        id: newId,
-        folder: folderName,
-        type: voyageData.type ?? 'voyage',
-        title: voyageData.title,
-        resume: voyageData.resume ?? null,
-        country: voyageData.country ?? null,
-        locations: JSON.stringify(voyageData.locations ?? []),
-        startDate: voyageData.startDate ?? null,
-        endDate: voyageData.endDate ?? null,
-        participants: JSON.stringify(voyageData.participants ?? []),
-        picture: '',
-        notes: null
-      })
+      const newId = newRows[0].id
       console.log(`[Voyages] ✅ Created voyage: ${newId}`)
 
       if (!files || files.length === 0) {
-        console.log(`[Voyages] ⚠️ No files provided for voyage ${newId}`)
-        const newVoyageRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(newId) as VoyageRow
-        res.status(201).json({
-          message: 'Voyage created successfully without pictures',
-          voyage: rowToVoyage(newVoyageRow),
-          photos: []
-        })
+        const { rows: newVoyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [newId])
+        res.status(201).json({ message: 'Voyage created successfully without pictures', voyage: rowToVoyage(newVoyageRows[0]), photos: [] })
         return
       }
 
-      console.log(`[Voyages] 📸 Processing ${files.length} files for voyage ${newId}`)
-
       const photos: PhotoData[] = []
-
       for (let index = 0; index < files.length; index++) {
         const file = files[index]
-        if (!file) {
-          console.log(`[Voyages] ⚠️ File ${index + 1} is undefined, skipping`)
-          continue
-        }
-
-        console.log(`[Voyages] 📄 File ${index + 1}/${files.length}: ${file.originalname} (size: ${file.size} bytes)`)
+        if (!file) continue
 
         const exifData = extractExifData(file.buffer)
-
-        let photoKey = ''
-        let photoUrl = ''
+        let photoKey = '', photoUrl = ''
         try {
-          console.log(`[Voyages] 🚀 Uploading to R2: ${folderName}/${file.originalname}`)
           const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
-          console.log(`[Voyages] ✅ Uploaded: ${photoKey}`)
         } catch (uploadError) {
           console.error(`[Voyages] 🔴 Error uploading ${file.originalname}:`, uploadError)
           continue
         }
 
         const filenameDateTime = extractDateTimeFromFilename(file.originalname)
-        const photoDate = filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR')
-        const photoTime = filenameDateTime?.time || exifData.time || ''
-        const photoData: PhotoData = {
+        photos.push({
           id: index + 1,
           title: decodeFilename(file.originalname),
-          url: photoUrl,
-          thumb: '',
-          full: '',
-          publicId: photoKey,
-          type: 'image',
-          latitude: exifData.latitude,
-          longitude: exifData.longitude,
+          url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
+          latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: photoDate,
-          time: photoTime,
+          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
+          time: filenameDateTime?.time || exifData.time || '',
           isDisplayedOnHomePage: false,
-          cameraModel: exifData.model,
-          largeurPX: exifData.width,
-          longueurPX: exifData.height,
-          isMain: index === 0,
-          sizeLevel: 3
-        }
-
-        photos.push(photoData)
-        console.log(`[Voyages] ✅ Processed: ${file.originalname} (lat: ${exifData.latitude}, lon: ${exifData.longitude})`)
+          cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          isMain: index === 0, sizeLevel: 3
+        })
       }
 
-      insertPhotosToDb(photos, folderName)
-      console.log(`[Voyages] ✅ Saved ${photos.length} photos to DB`)
+      await insertPhotosToDb(photos, folderName)
 
-      // Mettre à jour la photo principale du voyage
       if (photos.length > 0) {
-        db.prepare('UPDATE voyages SET picture = ? WHERE id = ?').run(photos[0].url, newId)
+        await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [photos[0].url, newId])
       }
 
-      const newVoyageRow = db.prepare('SELECT * FROM voyages WHERE id = ?').get(newId) as VoyageRow
-
-      console.log(`[Voyages] 🎉 Voyage created successfully:`)
-      console.log(`   - ID: ${newId}`)
-      console.log(`   - Title: ${voyageData.title}`)
-      console.log(`   - Photos: ${photos.length}`)
-
-      res.status(201).json({
-        message: 'Voyage created successfully with photos',
-        voyage: rowToVoyage(newVoyageRow),
-        photos
-      })
+      const { rows: newVoyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [newId])
+      res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error creating voyage: ${errorMessage}`)

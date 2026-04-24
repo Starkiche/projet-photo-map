@@ -1,6 +1,6 @@
 <template>
   <Teleport to="body">
-    <div class="book-overlay" :class="{ 'book-overlay--visible': visible }">
+    <div class="book-overlay" :class="{ 'book-overlay--visible': visible }" :style="colorVars">
       <div class="book-scene" :class="{ 'book-scene--entered': entered }">
         <!-- Spine fixe -->
         <div class="book-scene__spine" />
@@ -41,14 +41,19 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
   picture: string
   title: string
   country: string
   dates?: string
+  spineColor?: string
 }>()
+
+const colorVars = computed(() => ({
+  '--book-spine-color': props.spineColor || 'var(--book-spine-color)'
+}))
 
 const emit = defineEmits<{ done: [] }>()
 
@@ -110,7 +115,7 @@ onMounted(() => {
   width: 40px;
   flex-shrink: 0;
   border-radius: 8px 0 0 8px;
-  background-color: rgb(var(--v-theme-primary));
+  background-color: var(--book-spine-color);
   background-image: linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.08));
   z-index: 2;
 }
@@ -129,7 +134,7 @@ onMounted(() => {
   inset: 0;
   background: #faf7f0;
   border-radius: 0 10px 10px 0;
-  border: 2px solid rgb(var(--v-theme-primary));
+  border: 2px solid var(--book-spine-color);
   border-left: none;
   display: flex;
   align-items: center;
@@ -148,7 +153,7 @@ onMounted(() => {
 .book-inner__title {
   font-size: 2rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: var(--book-spine-color);
   line-height: 1.2;
 }
 
@@ -182,7 +187,7 @@ onMounted(() => {
   backface-visibility: hidden;
   border-radius: 0 10px 10px 0;
   overflow: hidden;
-  border: 2px solid rgb(var(--v-theme-primary));
+  border: 2px solid var(--book-spine-color);
   border-left: none;
 }
 
@@ -254,7 +259,7 @@ onMounted(() => {
   border-radius: 0 10px 10px 0;
   backface-visibility: hidden;
   transform: rotateY(180deg);
-  border: 2px solid rgb(var(--v-theme-primary));
+  border: 2px solid var(--book-spine-color);
   border-right: none;
 }
 </style>

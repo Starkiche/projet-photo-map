@@ -68,6 +68,7 @@
 
         <v-divider />
 
+        <v-list-item v-if="isAuthenticated" @click="goToProfilePage()" :prepend-icon="mdiChartBar" title="Mon profil" />
         <v-list-item
           v-if="isAuthenticated"
           @click="onLogout()"
@@ -114,7 +115,8 @@ import {
   mdiMapSearch,
   mdiPanoramaVariantOutline,
   mdiPoundBoxOutline,
-  mdiSilverwareForkKnife
+  mdiSilverwareForkKnife,
+  mdiChartBar
 } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -148,7 +150,17 @@ const goToDestinationsPage = async () => {
   router.push({ name: RouteName.DESTINATIONS })
 }
 
+const goToProfilePage = async () => {
+  router.push({ name: RouteName.PROFIL })
+}
+
 const accountLogged = ref([
+  {
+    id: 'profil_btn',
+    title: 'Mon profil',
+    icon: mdiChartBar,
+    name: RouteName.PROFIL
+  },
   {
     id: 'disconnect_btn',
     title: 'Se déconnecter',

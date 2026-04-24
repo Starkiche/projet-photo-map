@@ -4,11 +4,14 @@ import cors from 'cors'
 import type { Application } from 'express'
 import multer from 'multer'
 import { authRoutes } from './routes/auth'
-import db from './db'
+import { settingsRoutes } from './routes/settings'
+import pool from './db'
 import { addressesRoutes } from './routes/addresses'
 import { voyagesRoutes } from './routes/voyages'
 import { lieuxRoutes } from './routes/lieux'
 import { paysRoutes } from './routes/pays'
+import { statsRoutes } from './routes/stats'
+import { analyticsRoutes } from './routes/analytics'
 import { verifyToken } from './middleware/auth'
 
 const app: Application = express()
@@ -46,11 +49,11 @@ app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
 app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
-app.get('/api/photos/:folder', (req, res) => {
+app.get('/api/photos/:folder', async (req, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: number; isMain: number; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null }
-    const rows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folder) as PhotoRow[]
+    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null }
+    const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folder])
     if (rows.length === 0) {
       return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
     }
@@ -58,7 +61,7 @@ app.get('/api/photos/:folder', (req, res) => {
       id: r.photo_id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
       latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
       time: r.time ?? undefined, publicId: r.publicId ?? undefined,
-      isDisplayedOnHomePage: r.isDisplayedOnHomePage === 1, isMain: r.isMain === 1,
+      isDisplayedOnHomePage: r.isDisplayedOnHomePage, isMain: r.isMain,
       cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
       sizeLevel: r.sizeLevel ?? undefined,
       linked_address_id: r.linked_address_id ?? undefined,
@@ -70,14 +73,16 @@ app.get('/api/photos/:folder', (req, res) => {
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
-app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, (req, res) => {
+app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req, res) => {
   const { folder, photoId } = req.params
   const { linked_address_id, linked_lieu_id } = req.body
   try {
-    const photo = db.prepare('SELECT id FROM photos WHERE voyage_folder = ? AND photo_id = ?').get(folder, Number(photoId))
-    if (!photo) return res.status(404).json({ error: 'Photo not found' })
-    db.prepare('UPDATE photos SET linked_address_id = ?, linked_lieu_id = ? WHERE voyage_folder = ? AND photo_id = ?')
-      .run(linked_address_id ?? null, linked_lieu_id ?? null, folder, Number(photoId))
+    const { rows } = await pool.query('SELECT id FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, Number(photoId)])
+    if (!rows[0]) return res.status(404).json({ error: 'Photo not found' })
+    await pool.query(
+      'UPDATE photos SET linked_address_id = $1, linked_lieu_id = $2 WHERE voyage_folder = $3 AND photo_id = $4',
+      [linked_address_id ?? null, linked_lieu_id ?? null, folder, Number(photoId)]
+    )
     res.json({ success: true })
   } catch (error) {
     res.status(500).json({ error: 'Failed to update links', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -99,11 +104,28 @@ app.post('/api/lieux', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 
 app.put('/api/lieux/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), lieuxRoutes.update)
 app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
 
+// ─── Stats (protégées) + Analytics (public) ──────────────────────────────────
+app.get('/api/stats', verifyToken, statsRoutes.getStats)
+app.post('/api/analytics/visit', analyticsRoutes.trackVisit)
+
 // ─── Health check ────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' })
 })
 
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`)
+// ─── Admin notes ─────────────────────────────────────────────────────────────
+app.get('/api/admin/notes', verifyToken, settingsRoutes.getNotes)
+app.put('/api/admin/notes', verifyToken, settingsRoutes.putNotes)
+
+async function initDb() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
+  )`)
+}
+
+initDb().then(() => {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`)
+  })
 })

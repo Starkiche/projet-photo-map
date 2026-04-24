@@ -6,7 +6,6 @@
 
     <template #dialog-text>
       <div class="d-flex flex-column ga-5">
-
         <!-- Aperçu -->
         <div class="d-flex align-center ga-4">
           <div class="spine-preview" :style="previewStyle" />
@@ -29,9 +28,19 @@
               :style="{ backgroundColor: color }"
               @click="selectedColor = color"
             />
-            <div class="color-swatch color-swatch--custom" :style="{ backgroundColor: customColor }" @click="colorInputRef?.click()">
+            <div
+              class="color-swatch color-swatch--custom"
+              :style="{ backgroundColor: customColor }"
+              @click="colorInputRef?.click()"
+            >
               <v-icon :icon="mdiPencil" size="13" color="white" />
-              <input ref="colorInputRef" type="color" v-model="customColor" class="hidden-input" @input="selectedColor = customColor" />
+              <input
+                ref="colorInputRef"
+                type="color"
+                v-model="customColor"
+                class="hidden-input"
+                @input="selectedColor = customColor"
+              />
             </div>
           </div>
         </div>
@@ -57,7 +66,6 @@
             </div>
           </div>
         </div>
-
       </div>
     </template>
 
@@ -88,20 +96,21 @@ const props = defineProps<IProps>()
 const { close } = useModalStore()
 const { modifyVoyage, isLoading } = useModifyVoyage()
 
-const selectedColor = ref<string>(props.voyage.spineColor || SPINE_COLORS[0])
+const selectedColor = ref<string>(props.voyage.spineColor || SPINE_COLORS[0] || '#44593a')
 const selectedPattern = ref<SpinePatternKey>((props.voyage.spinePattern as SpinePatternKey) || 'plain')
-const customColor = ref<string>(props.voyage.spineColor || SPINE_COLORS[0])
+const customColor = ref<string>(props.voyage.spineColor || SPINE_COLORS[0] || '#44593a')
 const colorInputRef = ref<HTMLInputElement | null>(null)
 
 const voyageName = computed(() => props.voyage.title)
 
 const previewStyle = computed(() => {
-  const pattern = SPINE_PATTERNS.find(p => p.key === selectedPattern.value)
+  const pattern = SPINE_PATTERNS.find((p) => p.key === selectedPattern.value)
   return {
     backgroundColor: selectedColor.value,
-    backgroundImage: pattern?.backgroundImage !== 'none'
-      ? `${pattern?.backgroundImage}, linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.08))`
-      : 'linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.08))',
+    backgroundImage:
+      pattern?.backgroundImage !== 'none'
+        ? `${pattern?.backgroundImage}, linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.08))`
+        : 'linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.08))',
     backgroundSize: pattern?.backgroundSize ? `${pattern.backgroundSize}, auto` : 'auto'
   }
 })
@@ -132,7 +141,9 @@ const save = async () => {
   border-radius: 50%;
   cursor: pointer;
   border: 2px solid transparent;
-  transition: transform 0.15s, border-color 0.15s;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
 }
 
 .color-swatch:hover {
@@ -170,7 +181,9 @@ const save = async () => {
   align-items: flex-end;
   justify-content: center;
   padding-bottom: 3px;
-  transition: transform 0.15s, border-color 0.15s;
+  transition:
+    transform 0.15s,
+    border-color 0.15s;
   position: relative;
 }
 

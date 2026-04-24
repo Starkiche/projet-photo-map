@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express'
 import sharp from 'sharp'
-import db from '../db.js'
+import pool from '../db.js'
 
 interface Address {
   id: number
@@ -61,17 +61,12 @@ function rowToAddress(row: AddressRow): Address {
   }
 }
 
-async function uploadFileToGitHub(
-  buffer: Buffer,
-  folder: string,
-  _filename: string
-): Promise<string> {
+async function uploadFileToGitHub(buffer: Buffer, folder: string, _filename: string): Promise<string> {
   const owner = process.env.GITHUB_OWNER || ''
   const repo = process.env.GITHUB_ASSETS_REPO || ''
   const token = process.env.GITHUB_TOKEN || ''
 
   const compressed = await sharp(buffer).rotate().jpeg({ quality: 80 }).toBuffer()
-
   const uniqueName = `${Date.now()}.jpg`
   const filePath = `${folder}/${uniqueName}`
 
@@ -82,7 +77,6 @@ async function uploadFileToGitHub(
   })
 
   if (!response.ok) throw new Error(`GitHub upload failed: ${response.statusText}`)
-
   return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/${filePath}`
 }
 
@@ -129,9 +123,11 @@ async function deleteAddressFolderFromGitHub(folder: string): Promise<void> {
 }
 
 export const addressesRoutes = {
-  getAll: (_req: Request, res: Response): void => {
-    const rows = db.prepare('SELECT * FROM addresses').all() as AddressRow[]
-    const linkedPhotos = db.prepare(`SELECT linked_address_id, url FROM photos WHERE linked_address_id IS NOT NULL AND url != ''`).all() as { linked_address_id: number; url: string }[]
+  getAll: async (_req: Request, res: Response): Promise<void> => {
+    const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses')
+    const { rows: linkedPhotos } = await pool.query<{ linked_address_id: number; url: string }>(
+      `SELECT linked_address_id, url FROM photos WHERE linked_address_id IS NOT NULL AND url != ''`
+    )
     const photosByAddress = linkedPhotos.reduce<Record<number, string[]>>((acc, p) => {
       acc[p.linked_address_id] = [...(acc[p.linked_address_id] ?? []), p.url]
       return acc
@@ -142,115 +138,89 @@ export const addressesRoutes = {
     })))
   },
 
-  getById: (req: Request, res: Response): void => {
+  getById: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
-    const row = db.prepare('SELECT * FROM addresses WHERE id = ?').get(parseInt(id)) as AddressRow | undefined
-    if (!row) {
+    const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Address not found' })
       return
     }
-    const linked = db.prepare(`SELECT url FROM photos WHERE linked_address_id = ? AND url != ''`).all(row.id) as { url: string }[]
-    res.json({ ...rowToAddress(row), linkedVoyagePhotos: linked.map(p => p.url) })
+    const { rows: linked } = await pool.query<{ url: string }>(
+      `SELECT url FROM photos WHERE linked_address_id = $1 AND url != ''`, [rows[0].id]
+    )
+    res.json({ ...rowToAddress(rows[0]), linkedVoyagePhotos: linked.map(p => p.url) })
   },
 
   create: async (req: Request, res: Response): Promise<void> => {
     try {
       let adresseData = req.body.adresseData
-      if (typeof adresseData === 'string') {
-        adresseData = JSON.parse(adresseData)
-      }
-      if (typeof adresseData?.typeOfAdress === 'string') {
-        adresseData.typeOfAdress = JSON.parse(adresseData.typeOfAdress)
-      }
-      if (typeof adresseData?.pointsForts === 'string') {
-        adresseData.pointsForts = JSON.parse(adresseData.pointsForts)
-      }
+      if (typeof adresseData === 'string') adresseData = JSON.parse(adresseData)
+      if (typeof adresseData?.typeOfAdress === 'string') adresseData.typeOfAdress = JSON.parse(adresseData.typeOfAdress)
+      if (typeof adresseData?.pointsForts === 'string') adresseData.pointsForts = JSON.parse(adresseData.pointsForts)
 
       const { title, locationName, country, city, latitude, longitude, description,
         typeOfAdress, pointsForts, noteConsomables, noteLieu, webSiteLink, googleMapsLink } = adresseData
 
-      // Vérifier les doublons
-      const duplicate = db.prepare(
-        'SELECT id FROM addresses WHERE lower(title) = lower(?) AND lower(locationName) = lower(?)'
-      ).get(title ?? '', locationName ?? '')
-      if (duplicate) {
+      const { rows: dup } = await pool.query(
+        'SELECT id FROM addresses WHERE lower(title) = lower($1) AND lower("locationName") = lower($2)',
+        [title ?? '', locationName ?? '']
+      )
+      if (dup[0]) {
         res.status(409).json({ error: `Une adresse "${title}" à "${locationName}" existe déjà.` })
         return
       }
 
-      const maxIdRow = db.prepare('SELECT MAX(id) as maxId FROM addresses').get() as { maxId: number | null }
-      const newId = (maxIdRow.maxId ?? 0) + 1
+      const { rows } = await pool.query<{ id: number }>(
+        `INSERT INTO addresses
+          ("typeOfAdress", title, "pointsForts", "locationName", country, city,
+           latitude, longitude, "mainPicSrc", "additionalPicsSrc", description,
+           "googleMapsLink", "webSiteLink", "noteConsomables", "noteLieu")
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+        [JSON.stringify(typeOfAdress ?? []), title, JSON.stringify(pointsForts ?? []),
+         locationName, country, city ?? null,
+         typeof latitude === 'string' ? parseFloat(latitude) : latitude,
+         typeof longitude === 'string' ? parseFloat(longitude) : longitude,
+         '', '[]', description, googleMapsLink || '',
+         webSiteLink || null,
+         noteConsomables !== undefined ? parseFloat(noteConsomables) : null,
+         noteLieu !== undefined ? parseFloat(noteLieu) : null]
+      )
 
+      const newId = rows[0].id
       const newAddress: Address = {
-        id: newId,
-        title,
-        locationName,
-        country,
-        city,
+        id: newId, title, locationName, country, city,
         latitude: typeof latitude === 'string' ? parseFloat(latitude) : latitude,
         longitude: typeof longitude === 'string' ? parseFloat(longitude) : longitude,
-        description,
-        typeOfAdress: typeOfAdress ?? [],
-        pointsForts: pointsForts ?? [],
+        description, typeOfAdress: typeOfAdress ?? [], pointsForts: pointsForts ?? [],
         noteConsomables: noteConsomables !== undefined ? parseFloat(noteConsomables) : undefined,
         noteLieu: noteLieu !== undefined ? parseFloat(noteLieu) : undefined,
-        webSiteLink: webSiteLink || undefined,
-        googleMapsLink: googleMapsLink || '',
-        mainPicSrc: '',
-        additionalPicsSrc: []
+        webSiteLink: webSiteLink || undefined, googleMapsLink: googleMapsLink || '',
+        mainPicSrc: '', additionalPicsSrc: []
       }
 
-      db.prepare(`
-        INSERT INTO addresses
-          (id, typeOfAdress, title, pointsForts, locationName, country, city,
-           latitude, longitude, mainPicSrc, additionalPicsSrc, description,
-           googleMapsLink, webSiteLink, noteConsomables, noteLieu)
-        VALUES
-          (@id, @typeOfAdress, @title, @pointsForts, @locationName, @country, @city,
-           @latitude, @longitude, @mainPicSrc, @additionalPicsSrc, @description,
-           @googleMapsLink, @webSiteLink, @noteConsomables, @noteLieu)
-      `).run({
-        ...newAddress,
-        city: newAddress.city ?? null,
-        typeOfAdress: JSON.stringify(newAddress.typeOfAdress),
-        pointsForts: JSON.stringify(newAddress.pointsForts),
-        additionalPicsSrc: JSON.stringify(newAddress.additionalPicsSrc),
-        webSiteLink: newAddress.webSiteLink ?? null,
-        noteConsomables: newAddress.noteConsomables ?? null,
-        noteLieu: newAddress.noteLieu ?? null
-      })
       console.log(`[Addresses] ✅ Created address: ${newId}`)
 
-      // Upload des photos sur GitHub
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {
         const githubFolder = `adresses/${newId}`
-
         if (files.mainPic?.[0]) {
           try {
             newAddress.mainPicSrc = await uploadFileToGitHub(files.mainPic[0].buffer, githubFolder, files.mainPic[0].originalname)
-            console.log(`[Addresses] ✅ Uploaded mainPic for address ${newId}`)
           } catch (err) {
             console.error(`[Addresses] ⚠️ Error uploading mainPic:`, err)
           }
         }
-
         for (const file of files.additionalPics ?? []) {
           try {
-            const url = await uploadFileToGitHub(file.buffer, githubFolder, file.originalname)
-            newAddress.additionalPicsSrc.push(url)
+            newAddress.additionalPicsSrc.push(await uploadFileToGitHub(file.buffer, githubFolder, file.originalname))
           } catch (err) {
             console.error(`[Addresses] ⚠️ Error uploading additionalPic:`, err)
           }
         }
-
-        db.prepare(
-          'UPDATE addresses SET mainPicSrc = @mainPicSrc, additionalPicsSrc = @additionalPicsSrc WHERE id = @id'
-        ).run({
-          id: newId,
-          mainPicSrc: newAddress.mainPicSrc,
-          additionalPicsSrc: JSON.stringify(newAddress.additionalPicsSrc)
-        })
+        await pool.query(
+          'UPDATE addresses SET "mainPicSrc" = $1, "additionalPicsSrc" = $2 WHERE id = $3',
+          [newAddress.mainPicSrc, JSON.stringify(newAddress.additionalPicsSrc), newId]
+        )
       }
 
       res.status(201).json(newAddress)
@@ -266,47 +236,31 @@ export const addressesRoutes = {
       const { id } = req.params
 
       let adresseData = req.body.adresseData
-      if (typeof adresseData === 'string') {
-        adresseData = JSON.parse(adresseData)
-      }
+      if (typeof adresseData === 'string') adresseData = JSON.parse(adresseData)
       if (!adresseData) adresseData = req.body
       if (typeof adresseData?.typeOfAdress === 'string') adresseData.typeOfAdress = JSON.parse(adresseData.typeOfAdress)
       if (typeof adresseData?.pointsForts === 'string') adresseData.pointsForts = JSON.parse(adresseData.pointsForts)
       if (typeof adresseData?.keepAdditionalPicsSrc === 'string') adresseData.keepAdditionalPicsSrc = JSON.parse(adresseData.keepAdditionalPicsSrc)
 
-      const existingRow = db.prepare('SELECT * FROM addresses WHERE id = ?').get(parseInt(id)) as AddressRow | undefined
-      if (!existingRow) {
+      const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [parseInt(id)])
+      if (!rows[0]) {
         res.status(404).json({ error: 'Address not found' })
         return
       }
-      const existingAddress = rowToAddress(existingRow)
+      const existingAddress = rowToAddress(rows[0])
 
       const keepMainPicSrc: string = adresseData.keepMainPicSrc ?? existingAddress.mainPicSrc
       const keepAdditionalPicsSrc: string[] = adresseData.keepAdditionalPicsSrc ?? existingAddress.additionalPicsSrc
 
-      // Supprimer l'ancienne mainPic de GitHub si elle a changé
       if (existingAddress.mainPicSrc && existingAddress.mainPicSrc !== keepMainPicSrc) {
-        try {
-          await deleteFileFromGitHub(existingAddress.mainPicSrc)
-          console.log(`[Addresses] ✅ Deleted old mainPic from GitHub`)
-        } catch (err) {
-          console.warn(`[Addresses] ⚠️ Could not delete old mainPic:`, err)
-        }
+        await deleteFileFromGitHub(existingAddress.mainPicSrc).catch(err => console.warn('[Addresses] ⚠️ Could not delete old mainPic:', err))
       }
-
-      // Supprimer les additional pics retirées de GitHub
       for (const url of existingAddress.additionalPicsSrc) {
         if (!keepAdditionalPicsSrc.includes(url)) {
-          try {
-            await deleteFileFromGitHub(url)
-            console.log(`[Addresses] ✅ Deleted additional pic from GitHub: ${url}`)
-          } catch (err) {
-            console.warn(`[Addresses] ⚠️ Could not delete additional pic:`, err)
-          }
+          await deleteFileFromGitHub(url).catch(err => console.warn('[Addresses] ⚠️ Could not delete additional pic:', err))
         }
       }
 
-      // Upload des nouvelles photos
       const files = req.files as { newMainPic?: Express.Multer.File[]; newAdditionalPics?: Express.Multer.File[] } | undefined
       const githubFolder = `adresses/${id}`
 
@@ -314,7 +268,6 @@ export const addressesRoutes = {
       if (files?.newMainPic?.[0]) {
         try {
           finalMainPicSrc = await uploadFileToGitHub(files.newMainPic[0].buffer, githubFolder, files.newMainPic[0].originalname)
-          console.log(`[Addresses] ✅ Uploaded new mainPic for address ${id}`)
         } catch (err) {
           console.error(`[Addresses] ⚠️ Error uploading new mainPic:`, err)
         }
@@ -323,8 +276,7 @@ export const addressesRoutes = {
       const finalAdditionalPicsSrc = [...keepAdditionalPicsSrc]
       for (const file of files?.newAdditionalPics ?? []) {
         try {
-          const url = await uploadFileToGitHub(file.buffer, githubFolder, file.originalname)
-          finalAdditionalPicsSrc.push(url)
+          finalAdditionalPicsSrc.push(await uploadFileToGitHub(file.buffer, githubFolder, file.originalname))
         } catch (err) {
           console.error(`[Addresses] ⚠️ Error uploading additional pic:`, err)
         }
@@ -349,27 +301,24 @@ export const addressesRoutes = {
         additionalPicsSrc: finalAdditionalPicsSrc
       }
 
-      db.prepare(`
-        UPDATE addresses SET
-          typeOfAdress = @typeOfAdress, title = @title, pointsForts = @pointsForts,
-          locationName = @locationName, country = @country, city = @city,
-          latitude = @latitude, longitude = @longitude, mainPicSrc = @mainPicSrc,
-          additionalPicsSrc = @additionalPicsSrc, description = @description,
-          googleMapsLink = @googleMapsLink, webSiteLink = @webSiteLink,
-          noteConsomables = @noteConsomables, noteLieu = @noteLieu
-        WHERE id = @id
-      `).run({
-        ...updatedAddress,
-        city: updatedAddress.city ?? null,
-        typeOfAdress: JSON.stringify(updatedAddress.typeOfAdress),
-        pointsForts: JSON.stringify(updatedAddress.pointsForts),
-        additionalPicsSrc: JSON.stringify(updatedAddress.additionalPicsSrc),
-        webSiteLink: updatedAddress.webSiteLink ?? null,
-        noteConsomables: updatedAddress.noteConsomables ?? null,
-        noteLieu: updatedAddress.noteLieu ?? null
-      })
+      await pool.query(
+        `UPDATE addresses SET
+          "typeOfAdress" = $1, title = $2, "pointsForts" = $3, "locationName" = $4,
+          country = $5, city = $6, latitude = $7, longitude = $8,
+          "mainPicSrc" = $9, "additionalPicsSrc" = $10, description = $11,
+          "googleMapsLink" = $12, "webSiteLink" = $13, "noteConsomables" = $14, "noteLieu" = $15
+         WHERE id = $16`,
+        [JSON.stringify(updatedAddress.typeOfAdress), updatedAddress.title,
+         JSON.stringify(updatedAddress.pointsForts), updatedAddress.locationName,
+         updatedAddress.country, updatedAddress.city ?? null,
+         updatedAddress.latitude, updatedAddress.longitude,
+         updatedAddress.mainPicSrc, JSON.stringify(updatedAddress.additionalPicsSrc),
+         updatedAddress.description, updatedAddress.googleMapsLink,
+         updatedAddress.webSiteLink ?? null,
+         updatedAddress.noteConsomables ?? null, updatedAddress.noteLieu ?? null,
+         parseInt(id)]
+      )
       console.log(`[Addresses] ✅ Updated address: ${id}`)
-
       res.json(updatedAddress)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -380,23 +329,18 @@ export const addressesRoutes = {
 
   delete: async (req: Request, res: Response): Promise<void> => {
     const { id } = req.params
-
-    const row = db.prepare('SELECT id FROM addresses WHERE id = ?').get(parseInt(id))
-    if (!row) {
+    const { rows } = await pool.query('SELECT id FROM addresses WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Address not found' })
       return
     }
-
-    // Supprimer le dossier GitHub et son contenu
     try {
       await deleteAddressFolderFromGitHub(`adresses/${id}`)
       console.log(`[Addresses] ✅ Deleted GitHub folder for address ${id}`)
     } catch (err) {
       console.warn(`[Addresses] ⚠️ Could not delete GitHub folder for address ${id}:`, err)
     }
-
-    db.prepare('DELETE FROM addresses WHERE id = ?').run(parseInt(id))
-
+    await pool.query('DELETE FROM addresses WHERE id = $1', [parseInt(id)])
     res.json({ message: 'Address deleted' })
   }
 }

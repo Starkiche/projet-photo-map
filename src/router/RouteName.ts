@@ -9,7 +9,8 @@ const RouteName = {
   VOYAGES: 'voyages',
   ADRESSES: 'adresses',
   ALL_PICTURES: 'all_pictures',
-  DESTINATIONS: 'destinations'
+  DESTINATIONS: 'destinations',
+  PROFIL: 'profil'
 }
 
 export default RouteName
