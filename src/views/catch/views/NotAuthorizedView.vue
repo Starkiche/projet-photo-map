@@ -1,9 +1,5 @@
 <template>
   <v-container class="h-screen w-100 pa-0 ma-0">
-    <v-row class="justify-center my-10">
-      <div ref="applottie"></div>
-    </v-row>
-
     <v-row class="my-5 justify-center">
       <BaseTypography
         class="text-red500"
@@ -28,29 +24,13 @@
 </template>
 
 <script lang="ts" setup>
-import * as NotFoundViewAnimationData from '@/assets/lottie/Travel.json'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
-import lottie from 'lottie-web'
-import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
 
-const applottie = ref()
-
 const goHome = () => {
   router.push({ name: RouteName.HOME })
 }
-
-onMounted(() => {
-  lottie.loadAnimation({
-    container: applottie.value,
-    renderer: 'svg',
-    loop: true,
-    autoplay: true,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    animationData: (NotFoundViewAnimationData as any).default
-  })
-})
 </script>
