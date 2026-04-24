@@ -1,4 +1,4 @@
-# Photo Map — Documentation
+# Photo Map — Documentation technique
 
 Application de cartographie de voyages et de photos, avec gestion de lieux, adresses, pays et galeries.
 
@@ -13,7 +13,7 @@ Application de cartographie de voyages et de photos, avec gestion de lieux, adre
 | Vite | Build tool + dev server |
 | Vuetify 4 | Composants UI (Material Design) |
 | Pinia | State management |
-| Vue Router | Navigation (7 routes) |
+| Vue Router | Navigation |
 | Vue I18n | Internationalisation |
 | Leaflet | Cartes interactives avec markers GPS |
 | Three.js / Cesium.js | Visualisation 3D |
@@ -23,18 +23,21 @@ Application de cartographie de voyages et de photos, avec gestion de lieux, adre
 | Techno | Usage |
 |--------|-------|
 | Node.js + Express | Serveur API REST |
-| TypeScript (tsx) | Compilation à la volée en dev |
-| better-sqlite3 | Base de données SQLite locale |
+| TypeScript | Compilé avec `tsc` en prod, `tsx` en dev |
+| pg (node-postgres) | Connexion PostgreSQL |
 | sharp | Redimensionnement et conversion WebP |
-| multer | Upload de fichiers multipart |
+| multer | Upload de fichiers multipart (jusqu'à 100 MB) |
 | jsonwebtoken | Authentification JWT |
 | exif-parser | Extraction métadonnées EXIF des photos |
 
 ### Services externes
 | Service | Usage |
 |---------|-------|
+| Neon | Base de données PostgreSQL hébergée |
 | Cloudflare R2 | Stockage de toutes les photos de voyages |
 | GitHub + jsDelivr | CDN pour les photos d'adresses et de lieux |
+| Render | Hébergement du backend Node.js |
+| Cloudflare Pages | Hébergement du frontend (fichiers statiques) |
 
 ---
 
@@ -47,57 +50,60 @@ projet-photo-map/
 │   │   ├── homePage/
 │   │   ├── voyagesPage/        # Liste des voyages
 │   │   ├── voyagePage/         # Détail voyage + galerie
-│   │   ├── allPicturesPage/    # Galerie complète
 │   │   ├── mainPicturesPage/   # Photos vedettes
 │   │   ├── adressesPage/       # Adresses + carte
-│   │   └── destinationsPage/   # Pays et lieux
+│   │   ├── destinationsPage/   # Pays et lieux
+│   │   ├── profilPage/         # Profil admin + stats
+│   │   └── catch/              # Pages 404 / 403
 │   ├── components/
 │   │   ├── app/                # Composants métier (PhotoMap, AuthModal...)
 │   │   └── ui-kit/             # Design system (BaseButton, BaseModal...)
 │   ├── stores/                 # Pinia stores
 │   ├── services/               # Appels API
 │   ├── composables/            # Logique réutilisable Vue
-│   ├── helpers/                # Utilitaires (format dates, coords...)
 │   └── router/index.ts
 │
 ├── backend/
 │   ├── src/
-│   │   ├── server.ts           # Point d'entrée Express
-│   │   ├── db.ts               # Connexion SQLite + migrations schema
+│   │   ├── server.ts           # Point d'entrée Express + init table settings
+│   │   ├── db.ts               # Pool de connexions PostgreSQL (Neon)
+│   │   ├── schema.sql          # Définition des tables PostgreSQL
 │   │   ├── routes/
 │   │   │   ├── auth.ts         # POST /api/auth/login
 │   │   │   ├── voyages.ts      # CRUD voyages + photos
 │   │   │   ├── addresses.ts    # CRUD adresses + photos GitHub
 │   │   │   ├── pays.ts         # CRUD pays
-│   │   │   └── lieux.ts        # CRUD lieux + photos GitHub
-│   │   ├── middleware/
-│   │   │   └── auth.ts         # Vérification JWT (verifyToken)
-│   │   └── migrate.ts          # Migration initiale JSON → SQLite (one-shot)
-│   └── data/
-│       └── photo-map.db        # Base SQLite
+│   │   │   ├── lieux.ts        # CRUD lieux + photos GitHub
+│   │   │   ├── stats.ts        # GET /api/stats
+│   │   │   ├── analytics.ts    # POST /api/analytics/visit
+│   │   │   └── settings.ts     # GET/PUT /api/admin/notes
+│   │   └── middleware/
+│   │       └── auth.ts         # Vérification JWT (verifyToken)
+│   └── package.json
 ```
 
 ---
 
-## Base de données (SQLite)
+## Base de données (PostgreSQL — Neon)
 
 ### Table `photos`
-La table centrale. Chaque photo appartient à un voyage (`voyage_folder`).
-
 | Colonne | Type | Description |
 |---------|------|-------------|
-| `id` | INTEGER PK | Auto-increment |
+| `id` | SERIAL PK | Auto-increment |
 | `voyage_folder` | TEXT | Identifiant du voyage (ex: `2024-06-portugal`) |
 | `photo_id` | INTEGER | Numéro dans le voyage |
 | `title` | TEXT | Titre |
-| `thumb` | TEXT | URL miniature |
-| `url` | TEXT | URL R2 Cloudflare |
-| `publicId` | TEXT | Clé R2 (ex: `photos/voyages/folder/uuid.webp`) |
-| `latitude` / `longitude` | REAL | GPS EXIF |
+| `thumb` | TEXT | URL miniature R2 |
+| `url` | TEXT | URL R2 |
+| `full` | TEXT | URL pleine résolution R2 |
+| `publicId` | TEXT | Clé R2 |
+| `latitude` / `longitude` | DOUBLE PRECISION | GPS EXIF |
 | `date` / `time` | TEXT | Date de prise de vue |
 | `cameraModel` | TEXT | Modèle d'appareil photo |
-| `isMain` | INTEGER | Photo principale du voyage |
-| `isDisplayedOnHomePage` | INTEGER | Affichée sur l'accueil |
+| `isMain` | BOOLEAN | Photo principale du voyage |
+| `isDisplayedOnHomePage` | BOOLEAN | Affichée sur l'accueil |
+| `linked_address_id` | FK → addresses | Adresse liée |
+| `linked_lieu_id` | FK → lieux | Lieu lié |
 
 ### Table `voyages`
 | Colonne | Description |
@@ -108,27 +114,28 @@ La table centrale. Chaque photo appartient à un voyage (`voyage_folder`).
 | `participants` | JSON array |
 | `day_adresses` | JSON des adresses par jour |
 | `picture` | Photo de couverture |
+| `spine_color` / `spine_pattern` | Apparence de la carte voyage |
 
 ### Tables `addresses`, `pays`, `lieux`
-Entités géographiques avec coordonnées GPS, photos stockées sur GitHub/jsDelivr.
+Entités géographiques avec coordonnées GPS. Les photos sont stockées sur GitHub/jsDelivr.
+
+### Table `page_views`
+Chaque visite enregistrée par le router frontend : `path` + `created_at`.
+
+### Table `settings`
+Stockage clé/valeur pour les préférences admin. Actuellement : `admin_notes`.
 
 ---
 
 ## Stockage des photos
 
 ### Voyages → Cloudflare R2
-Les photos de voyages sont stockées sur R2 au format WebP.
-
 - **Bucket** : `photomap-photos`
 - **Chemin** : `photos/voyages/{voyage_folder}/{uuid}.webp`
-- **URL publique** : `https://pub-046187f87d9e416a862204dbce93e356.r2.dev/photos/voyages/...`
-- **Traitement** : Redimensionnement max 1400×1400px, qualité WebP 82%, rotation EXIF automatique
-
-Les images décoratives (fonds de page) suivent le même schéma : `photos/background/*.webp`.
+- **Traitement** : max 1400×1400px, qualité WebP 82%, rotation EXIF automatique
 
 ### Adresses et Lieux → GitHub + jsDelivr
-Les photos d'adresses et de lieux sont poussées via l'API GitHub dans le repo `photo-map-assets` et servies via jsDelivr (CDN gratuit).
-
+Poussées via l'API GitHub dans le repo `photo-map-assets`, servies via jsDelivr.
 - **URL** : `https://cdn.jsdelivr.net/gh/Starkiche/photo-map-assets@main/{path}`
 
 ---
@@ -142,21 +149,31 @@ POST /api/auth/login       { username, password } → { token }
 
 ### Voyages
 ```
-GET    /api/voyages                    Liste tous les voyages
-GET    /api/voyages/:folder            Détail d'un voyage + photos
-POST   /api/voyages/create             Crée un voyage
-PUT    /api/voyages/:folder            Met à jour un voyage
-DELETE /api/voyages/:folder            Supprime un voyage
-POST   /api/voyages/:folder/photos     Upload photos (multer + R2)
-DELETE /api/voyages/:folder/photos/:id Supprime une photo
+GET    /api/voyages                         Liste tous les voyages
+GET    /api/voyages/by-folder/:folder       Détail voyage par folder
+GET    /api/voyages/:id                     Détail voyage par id
+POST   /api/voyages/create                  Crée un voyage + upload photos
+PUT    /api/voyages/:id                     Met à jour un voyage
+DELETE /api/voyages/:id                     Supprime un voyage
+PUT    /api/voyages/:id/photos/add          Ajoute des photos à un voyage
+PATCH  /api/voyages/:folder/photos/:id/meta Modifie les métadonnées d'une photo
+PATCH  /api/voyages/:folder/photos/:id/links Lie une photo à une adresse/lieu
+DELETE /api/voyages/:folder/photos/:id      Supprime une photo
+```
+
+### Photos
+```
+GET /api/photos/all         Toutes les photos (tous voyages)
+GET /api/photos/:folder     Photos d'un voyage
 ```
 
 ### Adresses
 ```
-GET    /api/addresses         Liste
-POST   /api/addresses         Création + upload photos GitHub
-PUT    /api/addresses/:id     Mise à jour
-DELETE /api/addresses/:id     Suppression
+GET    /api/addresses         Liste (public)
+GET    /api/addresses/:id     Détail (public)
+POST   /api/addresses         Création + upload photos GitHub (protégé)
+PUT    /api/addresses/:id     Mise à jour (protégé)
+DELETE /api/addresses/:id     Suppression (protégé)
 ```
 
 ### Pays & Lieux
@@ -165,7 +182,19 @@ GET/POST/PUT/DELETE /api/pays
 GET/POST/PUT/DELETE /api/lieux
 ```
 
-> Toutes les routes de modification nécessitent un header `Authorization: Bearer <token>`.
+### Stats & Analytics
+```
+GET  /api/stats              Statistiques complètes (protégé)
+POST /api/analytics/visit    Enregistre une visite (public)
+```
+
+### Admin
+```
+GET /api/admin/notes    Récupère les notes admin (protégé)
+PUT /api/admin/notes    Sauvegarde les notes admin (protégé)
+```
+
+> Toutes les routes de modification nécessitent `Authorization: Bearer <token>`.
 
 ---
 
@@ -176,23 +205,25 @@ GET/POST/PUT/DELETE /api/lieux
 PORT=3001
 NODE_ENV=development
 
-# Auth
 ADMIN_USERNAME=...
 ADMIN_PASSWORD=...
 JWT_SECRET=...
 JWT_EXPIRATION=7d
 
-# Cloudflare R2
+DATABASE_URL=postgresql://...@...neon.tech/neondb?sslmode=require
+
 R2_ACCOUNT_ID=...
 R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
 R2_BUCKET_NAME=photomap-photos
 R2_PUBLIC_URL=https://pub-xxx.r2.dev
 
-# GitHub CDN
 GITHUB_OWNER=...
 GITHUB_ASSETS_REPO=photo-map-assets
 GITHUB_TOKEN=...
+
+CF_API_TOKEN=...        # Optionnel — stats R2 dans la page profil
+CF_ANALYTICS_SITE_TAG=... # Optionnel
 ```
 
 ### Frontend (`.env`)
@@ -202,29 +233,16 @@ VITE_API_URL=http://localhost:3001/api
 
 ---
 
-## Lancer le projet
+## Lancer le projet en développement
 
-### Installation
 ```bash
-npm install                  # Frontend
-cd backend && npm install    # Backend
+npm install                  # Dépendances frontend
+cd backend && npm install    # Dépendances backend
+
+npm run dev:full             # Frontend (port 5173) + Backend (port 3001) simultanément
 ```
 
-### Développement
-```bash
-npm run dev:full             # Frontend (port 2000) + Backend (port 3001) simultanément
-npm run dev                  # Frontend seulement
-npm run backend:dev          # Backend seulement
-```
-
-Le frontend proxifie `/api` vers le backend en dev. Il expose aussi `/photos/` et `/adressesPhotos/` depuis le disque local via un plugin Vite custom.
-
-### Production
-```bash
-npm run build                # Build frontend
-cd backend && npm run build  # Build backend (tsc)
-cd backend && npm start      # Lance le serveur
-```
+Le frontend proxifie `/api` vers le backend en dev.
 
 ---
 
@@ -232,9 +250,9 @@ cd backend && npm start      # Lance le serveur
 
 1. L'admin se connecte → JWT stocké dans le store Pinia
 2. Formulaire de création voyage → `voyageService.createVoyage()`
-3. `POST /api/voyages/create` : multer capture les fichiers
+3. `POST /api/voyages/create` : multer capture les fichiers en mémoire
 4. Backend : extraction EXIF (GPS, date, appareil) → compression Sharp → upload R2
-5. Insertion en DB : une ligne par photo dans `photos`, une dans `voyages`
+5. Insertion en DB PostgreSQL : une ligne par photo dans `photos`, une dans `voyages`
 6. Frontend recharge → Leaflet affiche les markers GPS, galerie affiche les WebP R2
 
 ---
@@ -242,5 +260,5 @@ cd backend && npm start      # Lance le serveur
 ## Notes importantes
 
 - **Un seul compte admin** : credentials en variables d'env, pas de gestion multi-utilisateurs
-- **SQLite** : pas de serveur DB, fichier local `backend/data/photo-map.db`
-- **Composants globaux** : tous les `BaseXxx` (BaseButton, BaseModal...) sont auto-enregistrés dans `main.ts`
+- **Composants globaux** : tous les `BaseXxx` sont auto-enregistrés dans `main.ts`
+- **Déploiement** : voir `DEPLOIEMENT.md` pour l'architecture cloud complète
