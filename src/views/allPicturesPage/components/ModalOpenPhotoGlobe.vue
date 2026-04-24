@@ -4,10 +4,7 @@
       <!-- Mobile : photo uniquement -->
       <div v-if="mobile" class="photo-viewer-mobile" @click.self="close()">
         <div style="position: relative; width: 100%; display: flex; justify-content: center; align-items: center">
-          <img
-            :src="photo?.full"
-            :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
-          />
+          <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
           <div
             class="d-flex align-center justify-center bg-white rounded-circle elevation-2"
             style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
@@ -18,7 +15,7 @@
         </div>
         <div class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
-            text="Accéder au voyage"
+            text="Accéder au voyage correspondant"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
           />
@@ -27,11 +24,15 @@
 
       <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
       <div v-else class="photo-viewer-desktop">
-        <div class="photo-frame">
-          <img
-            :src="photo?.full"
-            :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]"
-          />
+        <div style="position: relative">
+          <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
+          <div
+            class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
+            style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
+            @click="close()"
+          >
+            <v-icon :icon="mdiClose" color="white" size="24" />
+          </div>
         </div>
         <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
       </div>
@@ -126,6 +127,18 @@ const extractFolderFromPublicId = (publicId: string): string => {
 @media (max-width: 1400px) {
   .photo-img {
     max-width: 55vw;
+  }
+}
+
+@media (max-width: 959px) {
+  .photo-img {
+    max-width: 95vw;
+    max-height: 75vh;
+  }
+
+  .photo-img-vertical {
+    max-width: 85vw !important;
+    max-height: 80vh !important;
   }
 }
 

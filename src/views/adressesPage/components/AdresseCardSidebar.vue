@@ -1,0 +1,444 @@
+<template>
+  <Transition name="backdrop">
+    <div v-if="adresse" class="sidebar-backdrop" @click="emit('close')" />
+  </Transition>
+
+  <Transition :name="mobile ? 'slide-up' : 'slide'">
+    <div v-if="adresse" class="adresse-map-sidebar" :class="{ 'adresse-map-sidebar--mobile': mobile }">
+      <!-- Hero image -->
+      <div
+        class="sidebar-hero"
+        :style="adresse.mainPicSrc ? { backgroundImage: `url(${adresse.mainPicSrc})` } : {}"
+        :class="{ 'sidebar-hero--no-pic': !adresse.mainPicSrc }"
+      >
+        <div class="sidebar-hero-overlay">
+          <v-btn
+            :icon="mdiClose"
+            size="small"
+            variant="text"
+            color="white"
+            class="sidebar-close-btn"
+            @click="emit('close')"
+          />
+          <div class="sidebar-hero-content">
+            <BaseTypography
+              :text="adresse.title"
+              :variant="ITypographyVariant.h2"
+              text-color="white"
+              component="h2"
+              class="font-weight-bold sidebar-title"
+            />
+            <div class="d-flex flex-wrap gap-1 mt-1">
+              <v-chip
+                v-for="type in adresse.typeOfAdress"
+                :key="type"
+                size="small"
+                variant="outlined"
+                class="text-white font-weight-semiBold text-uppercase border-white"
+              >
+                {{ type }}
+              </v-chip>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenu scrollable -->
+      <div class="sidebar-body">
+        <!-- Notes -->
+        <div v-if="adresse.noteLieu !== undefined || adresse.noteConsomables !== undefined" class="sidebar-section">
+          <div v-if="adresse.noteLieu !== undefined" class="mb-3">
+            <div class="d-flex justify-space-between align-center mb-1">
+              <BaseTypography text="Lieu" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
+              <BaseTypography
+                :text="`${adresse.noteLieu}/10`"
+                :variant="ITypographyVariant.body2"
+                class="font-weight-bold"
+                :text-color="getNoteColor(adresse.noteLieu)"
+              />
+            </div>
+            <v-progress-linear
+              :model-value="adresse.noteLieu * 10"
+              :color="getNoteColor(adresse.noteLieu)"
+              bg-color="grey-lighten-3"
+              rounded
+              height="8"
+              class="note-bar"
+            />
+          </div>
+          <div v-if="adresse.noteConsomables !== undefined">
+            <div class="d-flex justify-space-between align-center mb-1">
+              <BaseTypography
+                text="Nourriture / Boissons"
+                :variant="ITypographyVariant.body2"
+                class="font-weight-semiBold"
+              />
+              <BaseTypography
+                :text="`${adresse.noteConsomables}/10`"
+                :variant="ITypographyVariant.body2"
+                class="font-weight-bold"
+                :text-color="getNoteColor(adresse.noteConsomables)"
+              />
+            </div>
+            <v-progress-linear
+              :model-value="adresse.noteConsomables * 10"
+              :color="getNoteColor(adresse.noteConsomables)"
+              bg-color="grey-lighten-3"
+              rounded
+              height="8"
+              class="note-bar"
+            />
+          </div>
+        </div>
+
+        <v-divider v-if="adresse.noteLieu !== undefined || adresse.noteConsomables !== undefined" class="my-2" />
+
+        <!-- Points forts -->
+        <div v-if="adresse.pointsForts?.length" class="sidebar-section">
+          <BaseTypography text="Points forts" :variant="ITypographyVariant.body2" class="font-weight-semiBold mb-2" />
+          <div class="d-flex flex-wrap gap-2">
+            <v-chip
+              v-for="point in adresse.pointsForts"
+              :key="point"
+              size="small"
+              color="primary"
+              variant="tonal"
+              class="font-weight-semiBold"
+            >
+              {{ point }}
+            </v-chip>
+          </div>
+        </div>
+
+        <v-divider v-if="adresse.pointsForts?.length" class="my-2" />
+
+        <!-- Description -->
+        <div v-if="adresse.description" class="sidebar-section">
+          <BaseTypography
+            :text="adresse.description"
+            :variant="ITypographyVariant.body2"
+            :is-html="true"
+            class="sidebar-description"
+          />
+        </div>
+
+        <v-divider v-if="adresse.description && adresse.additionalPicsSrc?.length" class="my-2" />
+
+        <!-- Photos supplémentaires -->
+        <div v-if="adresse.additionalPicsSrc?.length" class="sidebar-section">
+          <BaseTypography text="Photos" :variant="ITypographyVariant.body2" class="font-weight-semiBold mb-2" />
+          <div class="sidebar-photos">
+            <v-img
+              v-for="(pic, i) in adresse.additionalPicsSrc"
+              :key="i"
+              :src="pic"
+              cover
+              class="rounded-lg cursor-pointer sidebar-photo"
+              @click="openViewer(i)"
+            >
+              <template #placeholder>
+                <BaseSkeletonLoader type="image" class="w-100 h-100" />
+              </template>
+            </v-img>
+          </div>
+        </div>
+
+        <!-- Map -->
+        <template v-if="!hideMap && adresse.latitude && adresse.longitude">
+          <v-divider class="my-2" />
+          <div class="sidebar-section">
+            <div :id="`sidebar-map-${adresse.id}`" class="rounded-lg overflow-hidden sidebar-map" />
+          </div>
+        </template>
+      </div>
+
+      <!-- Footer sticky -->
+      <div class="sidebar-footer">
+        <div v-if="adresse.locationName" class="d-flex align-center gap-2 mb-2">
+          <v-icon :icon="mdiMapMarkerOutline" size="16" color="grey-darken-1" />
+          <BaseTypography
+            :text="[adresse.locationName, adresse.city, adresse.country].filter(Boolean).join(', ')"
+            :variant="ITypographyVariant.body2"
+            class="text-grey-darken-1 sidebar-address-text"
+          />
+        </div>
+        <div class="d-flex justify-space-between align-center gap-2">
+          <div class="d-flex gap-2">
+            <BaseBtnPrimary
+              v-if="adresse.webSiteLink"
+              class="mr-1"
+              text="Site web"
+              :href="adresse.webSiteLink"
+              target="_blank"
+              :prepend-icon="mdiWeb"
+              size="small"
+            />
+            <BaseBtnPrimary
+              v-if="adresse.googleMapsLink"
+              text="Google Maps"
+              :href="adresse.googleMapsLink"
+              target="_blank"
+              :prepend-icon="mdiGoogleMaps"
+              size="small"
+            />
+          </div>
+          <div v-if="isAuthenticated" class="d-flex gap-2">
+            <BaseBtnPrimary :icon="mdiPencil" size="small" class="mr-1" @click="editAdresse(adresse)" />
+            <BaseBtnPrimary :icon="mdiDelete" size="small" @click="deleteAdresse(adresse)" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </Transition>
+
+  <AdressePhotoViewerDialog
+    v-if="adresse"
+    v-model="viewerOpen"
+    :pics="adresse.additionalPicsSrc"
+    :start-index="selectedImageIndex"
+  />
+</template>
+
+<script setup lang="ts">
+import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarkerOutline, mdiPencil, mdiWeb } from '@mdi/js'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
+import { useDisplay } from 'vuetify'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import type { IAdresse } from '../interfaces/IAdresse'
+import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
+import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
+import ModalEditAdresse from './ModalEditAdresse.vue'
+const { mobile } = useDisplay()
+
+const props = defineProps<{ adresse: IAdresse | null; hideMap?: boolean }>()
+const emit = defineEmits<{ close: [] }>()
+
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+const { open } = useModalStore()
+
+const mapInstance = ref<L.Map | null>(null)
+
+const destroyMap = () => {
+  if (mapInstance.value) {
+    mapInstance.value.remove()
+    mapInstance.value = null
+  }
+}
+
+const initMap = async (adresse: IAdresse) => {
+  if (props.hideMap || !adresse.latitude || !adresse.longitude) return
+  destroyMap()
+  await nextTick()
+  const container = document.getElementById(`sidebar-map-${adresse.id}`)
+  if (!container) return
+  mapInstance.value = L.map(`sidebar-map-${adresse.id}`).setView([adresse.latitude, adresse.longitude], 14)
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors',
+    maxZoom: 19
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  }).addTo(mapInstance.value as any)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  L.marker([adresse.latitude, adresse.longitude]).addTo(mapInstance.value as any).bindPopup(adresse.title)
+}
+
+watch(
+  () => props.adresse,
+  (newAdresse) => { newAdresse ? initMap(newAdresse) : destroyMap() }
+)
+
+onBeforeUnmount(() => { destroyMap() })
+
+const editAdresse = (adresse: IAdresse) => {
+  open({ component: ModalEditAdresse, componentProps: { adresse } })
+}
+
+const deleteAdresse = (adresse: IAdresse) => {
+  open({ component: ModalDeleteAdresse, componentProps: { adresse } })
+}
+
+const viewerOpen = ref(false)
+const selectedImageIndex = ref(0)
+
+const openViewer = (index: number) => {
+  selectedImageIndex.value = index
+  viewerOpen.value = true
+}
+
+const getNoteColor = (note: number): string => {
+  if (note >= 8) {
+    return 'success'
+  }
+  if (note >= 5) {
+    return 'warning'
+  }
+  return 'error'
+}
+</script>
+
+<style scoped lang="scss">
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  z-index: 1001;
+}
+
+.adresse-map-sidebar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 380px;
+  height: 100vh;
+  background: white;
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+
+.sidebar-hero {
+  flex-shrink: 0;
+  height: 220px;
+  background-color: rgb(var(--v-theme-primary));
+  background-size: cover;
+  background-position: center;
+  position: relative;
+}
+
+.sidebar-hero--no-pic {
+  background-image: none;
+}
+
+.sidebar-hero-overlay {
+  inset: 0;
+  position: absolute;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.6) 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 12px 14px;
+}
+
+.sidebar-close-btn {
+  align-self: flex-end;
+}
+
+.sidebar-hero-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-title {
+  line-height: 1.2 !important;
+  font-size: 1.4rem !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.sidebar-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.15);
+    border-radius: 2px;
+  }
+}
+
+.sidebar-section {
+  padding: 14px 16px;
+}
+
+.sidebar-description {
+  line-height: 1.6 !important;
+}
+
+.sidebar-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sidebar-photo {
+  aspect-ratio: 1;
+  height: 90px;
+}
+
+.sidebar-footer {
+  flex-shrink: 0;
+  padding: 12px 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+  background: white;
+}
+
+.sidebar-address-text {
+  font-size: 0.8rem !important;
+  line-height: 1.3 !important;
+}
+
+.note-bar {
+  border: 1px solid rgba(0, 0, 0, 0.8) !important;
+  border-radius: 4px;
+}
+
+.sidebar-map {
+  height: 200px;
+  width: 100%;
+  border: 1px solid #ddd;
+}
+
+.adresse-map-sidebar--mobile {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 75vh;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
+
+  .sidebar-hero {
+    height: 140px;
+    border-radius: 16px 16px 0 0;
+  }
+}
+
+// Transitions desktop
+.slide-enter-active,
+.slide-leave-active {
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.slide-enter-from,
+.slide-leave-to {
+  transform: translateX(100%);
+}
+
+// Transitions mobile (bottom sheet)
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.slide-up-enter-from,
+.slide-up-leave-to {
+  transform: translateY(100%);
+}
+
+.backdrop-enter-active,
+.backdrop-leave-active {
+  transition: opacity 0.25s ease;
+}
+.backdrop-enter-from,
+.backdrop-leave-to {
+  opacity: 0;
+}
+</style>

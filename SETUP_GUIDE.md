@@ -70,7 +70,9 @@ photo-map/
 │   │   ├── routes/
 │   │   │   ├── auth.ts           # Routes d'authentification
 │   │   │   ├── addresses.ts      # Routes pour les adresses
-│   │   │   └── voyages.ts        # Routes pour les voyages
+│   │   │   ├── voyages.ts        # Routes pour les voyages
+│   │   │   ├── stats.ts          # GET /api/stats (SQLite + R2 via CF GraphQL)
+│   │   │   └── analytics.ts      # POST /api/analytics/visit (compteur visites)
 │   │   ├── middleware/
 │   │   │   └── auth.ts           # Middleware JWT
 │   │   └── server.ts             # Point d'entrée
@@ -78,6 +80,46 @@ photo-map/
 │   └── .env
 └── .env                          # Variables d'environnement (frontend)
 ```
+
+## 📊 Page Profil & Statistiques
+
+La page `/profil` est accessible uniquement quand on est connecté (icône compte → "Mon profil").
+
+Elle affiche :
+- **Contenu** : nombre de voyages, photos, adresses, destinations
+- **Destinations visitées** : liste de tous les pays en base
+- **Stockage R2** : espace utilisé, nombre d'objets, requêtes Class A/B du mois
+- **Visites** : pages vues ce mois, total cumulé, top pages
+
+### Fonctionnement des analytics (visites)
+
+Le tracking des visites fonctionne entièrement en local via SQLite — aucun service tiers requis.
+
+**Flux** :
+1. L'utilisateur navigue → le router Vue (`afterEach`) envoie un `POST /api/analytics/visit` avec le path courant
+2. Le backend insère une ligne dans la table `page_views` (path + timestamp)
+3. La page profil agrège ces données : vues ce mois, total, top pages
+
+**Table SQLite** :
+```sql
+page_views (id, path TEXT, created_at TEXT)
+```
+
+### Fonctionnement des stats R2 (optionnel)
+
+La section stockage R2 nécessite un Cloudflare API Token avec la permission **Account Analytics: Read**.
+
+1. Créer le token sur [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens)
+2. L'ajouter dans `backend/.env` :
+   ```
+   CF_API_TOKEN=ton_token_ici
+   ```
+3. Le backend interroge l'API GraphQL Cloudflare pour récupérer :
+   - Taille totale du bucket (`payloadSize`)
+   - Nombre d'objets (`objectCount`)
+   - Requêtes Class A (writes : PUT, LIST…) et Class B (reads : GET…)
+
+Sans `CF_API_TOKEN`, la section R2 affiche un message d'info mais le reste de la page fonctionne normalement.
 
 ## 🔌 Configuration des URLs
 

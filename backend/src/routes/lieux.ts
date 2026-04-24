@@ -1,5 +1,46 @@
 import type { Request, Response } from 'express'
-import db from '../db.js'
+import sharp from 'sharp'
+import pool from '../db.js'
+
+async function uploadFileToGitHub(buffer: Buffer, folder: string): Promise<string> {
+  const owner = process.env.GITHUB_OWNER || ''
+  const repo = process.env.GITHUB_ASSETS_REPO || ''
+  const token = process.env.GITHUB_TOKEN || ''
+
+  const compressed = await sharp(buffer).rotate().jpeg({ quality: 80 }).toBuffer()
+  const filePath = `${folder}/${Date.now()}.jpg`
+
+  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+    method: 'PUT',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: `Add lieu photo ${filePath}`, content: compressed.toString('base64') })
+  })
+
+  if (!response.ok) throw new Error(`GitHub upload failed: ${response.statusText}`)
+  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/${filePath}`
+}
+
+async function deleteFileFromGitHub(url: string): Promise<void> {
+  const owner = process.env.GITHUB_OWNER || ''
+  const repo = process.env.GITHUB_ASSETS_REPO || ''
+  const token = process.env.GITHUB_TOKEN || ''
+
+  const match = url.match(/cdn\.jsdelivr\.net\/gh\/[^/]+\/[^@]+@main\/(.+)/)
+  if (!match) return
+  const filePath = match[1]
+
+  const getResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+    headers: { 'Authorization': `Bearer ${token}` }
+  })
+  if (!getResponse.ok) return
+  const { sha } = await getResponse.json() as { sha: string }
+
+  await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
+    method: 'DELETE',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: `Delete lieu photo ${filePath}`, sha })
+  })
+}
 
 interface ILieuStats {
   population?: string
@@ -25,6 +66,8 @@ interface ILieu {
   pays?: string
   stats: ILieuStats
   titreAffiche?: string
+  photo?: string
+  additionalPics?: string[]
   histoire?: string
   culture?: string
   interetsAVisiter?: string
@@ -39,6 +82,8 @@ interface LieuRow {
   pays: string | null
   stats: string
   titreAffiche: string | null
+  photo: string | null
+  additionalPics: string
   histoire: string | null
   culture: string | null
   interetsAVisiter: string | null
@@ -54,121 +99,168 @@ function rowToLieu(row: LieuRow): ILieu {
     pays: row.pays ?? undefined,
     stats: JSON.parse(row.stats),
     titreAffiche: row.titreAffiche ?? undefined,
+    photo: row.photo ?? undefined,
+    additionalPics: JSON.parse(row.additionalPics ?? '[]'),
     histoire: row.histoire ?? undefined,
     culture: row.culture ?? undefined,
     interetsAVisiter: row.interetsAVisiter ?? undefined
   }
 }
 
-const normalizeNom = (nom: string): string => {
-  return nom
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-}
+const normalizeNom = (nom: string): string =>
+  nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 export const lieuxRoutes = {
-  getAll: (_req: Request, res: Response): void => {
-    const rows = db.prepare('SELECT * FROM lieux').all() as LieuRow[]
-    res.json(rows.map(rowToLieu))
-  },
-
-  getByNom: (req: Request, res: Response): void => {
-    const { nom } = req.params
-    const row = db.prepare('SELECT * FROM lieux WHERE nomNormalise = ?').get(normalizeNom(nom)) as LieuRow | undefined
-    if (!row) {
-      res.status(404).json({ error: 'Lieu not found' })
-      return
-    }
-    res.json(rowToLieu(row))
-  },
-
-  create: (req: Request, res: Response): void => {
-    const body = req.body as Omit<ILieu, 'id' | 'nomNormalise'>
-    const nomNormalise = normalizeNom(body.nom)
-
-    const existing = db.prepare('SELECT id FROM lieux WHERE nomNormalise = ?').get(nomNormalise)
-    if (existing) {
-      res.status(409).json({ error: `Un lieu "${body.nom}" existe déjà` })
-      return
-    }
-
-    const maxIdRow = db.prepare('SELECT MAX(id) as maxId FROM lieux').get() as { maxId: number | null }
-    const newId = (maxIdRow.maxId ?? 0) + 1
-
-    const newLieu: ILieu = { id: newId, ...body, nomNormalise }
-
-    db.prepare(`
-      INSERT INTO lieux
-        (id, nom, nomNormalise, latitude, longitude, pays, stats,
-         titreAffiche, histoire, culture, interetsAVisiter)
-      VALUES
-        (@id, @nom, @nomNormalise, @latitude, @longitude, @pays, @stats,
-         @titreAffiche, @histoire, @culture, @interetsAVisiter)
-    `).run({
-      id: newLieu.id,
-      nom: newLieu.nom,
-      nomNormalise: newLieu.nomNormalise,
-      latitude: newLieu.latitude,
-      longitude: newLieu.longitude,
-      pays: newLieu.pays ?? null,
-      stats: JSON.stringify(newLieu.stats ?? {}),
-      titreAffiche: newLieu.titreAffiche ?? null,
-      histoire: newLieu.histoire ?? null,
-      culture: newLieu.culture ?? null,
-      interetsAVisiter: newLieu.interetsAVisiter ?? null
-    })
-    console.log(`[Lieux] Created lieu: ${newLieu.nom} (id: ${newLieu.id})`)
-    res.status(201).json(newLieu)
-  },
-
-  update: (req: Request, res: Response): void => {
-    const { id } = req.params
-    const row = db.prepare('SELECT * FROM lieux WHERE id = ?').get(parseInt(id)) as LieuRow | undefined
-    if (!row) {
-      res.status(404).json({ error: 'Lieu not found' })
-      return
-    }
-
-    const updated: ILieu = {
+  getAll: async (_req: Request, res: Response): Promise<void> => {
+    const { rows } = await pool.query<LieuRow>('SELECT * FROM lieux')
+    const { rows: linkedPhotos } = await pool.query<{ linked_lieu_id: number; url: string }>(
+      `SELECT linked_lieu_id, url FROM photos WHERE linked_lieu_id IS NOT NULL AND url != ''`
+    )
+    const photosByLieu = linkedPhotos.reduce<Record<number, string[]>>((acc, p) => {
+      acc[p.linked_lieu_id] = [...(acc[p.linked_lieu_id] ?? []), p.url]
+      return acc
+    }, {})
+    res.json(rows.map(row => ({
       ...rowToLieu(row),
-      ...req.body,
-      id: row.id,
-      nomNormalise: normalizeNom(req.body.nom || row.nom)
-    }
-
-    db.prepare(`
-      UPDATE lieux SET
-        nom = @nom, nomNormalise = @nomNormalise, latitude = @latitude, longitude = @longitude,
-        pays = @pays, stats = @stats, titreAffiche = @titreAffiche,
-        histoire = @histoire, culture = @culture, interetsAVisiter = @interetsAVisiter
-      WHERE id = @id
-    `).run({
-      id: updated.id,
-      nom: updated.nom,
-      nomNormalise: updated.nomNormalise,
-      latitude: updated.latitude,
-      longitude: updated.longitude,
-      pays: updated.pays ?? null,
-      stats: JSON.stringify(updated.stats ?? {}),
-      titreAffiche: updated.titreAffiche ?? null,
-      histoire: updated.histoire ?? null,
-      culture: updated.culture ?? null,
-      interetsAVisiter: updated.interetsAVisiter ?? null
-    })
-    console.log(`[Lieux] Updated lieu id: ${id}`)
-    res.json(updated)
+      linkedVoyagePhotos: photosByLieu[row.id] ?? [],
+    })))
   },
 
-  delete: (req: Request, res: Response): void => {
-    const { id } = req.params
-    const row = db.prepare('SELECT id FROM lieux WHERE id = ?').get(parseInt(id))
-    if (!row) {
+  getByNom: async (req: Request, res: Response): Promise<void> => {
+    const { nom } = req.params
+    const { rows } = await pool.query<LieuRow>('SELECT * FROM lieux WHERE "nomNormalise" = $1', [normalizeNom(nom)])
+    if (!rows[0]) {
       res.status(404).json({ error: 'Lieu not found' })
       return
     }
-    db.prepare('DELETE FROM lieux WHERE id = ?').run(parseInt(id))
+    const { rows: linked } = await pool.query<{ url: string }>(
+      `SELECT url FROM photos WHERE linked_lieu_id = $1 AND url != ''`, [rows[0].id]
+    )
+    res.json({ ...rowToLieu(rows[0]), linkedVoyagePhotos: linked.map(p => p.url) })
+  },
+
+  create: async (req: Request, res: Response): Promise<void> => {
+    try {
+      let body = req.body
+      if (typeof body.stats === 'string') body.stats = JSON.parse(body.stats)
+      if (typeof body.additionalPics === 'string') body.additionalPics = JSON.parse(body.additionalPics)
+
+      const nomNormalise = normalizeNom(body.nom)
+      const { rows: existing } = await pool.query('SELECT id FROM lieux WHERE "nomNormalise" = $1', [nomNormalise])
+      if (existing[0]) {
+        res.status(409).json({ error: `Un lieu "${body.nom}" existe déjà` })
+        return
+      }
+
+      const { rows } = await pool.query<{ id: number }>(
+        `INSERT INTO lieux (nom, "nomNormalise", latitude, longitude, pays, stats, "titreAffiche", photo, "additionalPics", histoire, culture, "interetsAVisiter")
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        [body.nom, nomNormalise, body.latitude, body.longitude, body.pays ?? null,
+         JSON.stringify(body.stats ?? {}), body.titreAffiche ?? null,
+         null, '[]', body.histoire ?? null, body.culture ?? null, body.interetsAVisiter ?? null]
+      )
+
+      const newId = rows[0].id
+      const newLieu: ILieu = { id: newId, ...body, nomNormalise, photo: '', additionalPics: [] }
+
+      const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
+      const githubFolder = `lieux/${newId}`
+
+      if (files?.mainPic?.[0]) {
+        newLieu.photo = await uploadFileToGitHub(files.mainPic[0].buffer, githubFolder)
+      }
+      for (const file of files?.additionalPics ?? []) {
+        newLieu.additionalPics!.push(await uploadFileToGitHub(file.buffer, githubFolder))
+      }
+
+      await pool.query('UPDATE lieux SET photo = $1, "additionalPics" = $2 WHERE id = $3',
+        [newLieu.photo ?? null, JSON.stringify(newLieu.additionalPics), newId])
+
+      console.log(`[Lieux] Created lieu: ${newLieu.nom} (id: ${newId})`)
+      res.status(201).json(newLieu)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error(`[Lieux] ❌ Error creating lieu: ${msg}`)
+      res.status(500).json({ error: `Failed to create lieu: ${msg}` })
+    }
+  },
+
+  update: async (req: Request, res: Response): Promise<void> => {
+    try {
+      const { id } = req.params
+      const { rows } = await pool.query<LieuRow>('SELECT * FROM lieux WHERE id = $1', [parseInt(id)])
+      if (!rows[0]) {
+        res.status(404).json({ error: 'Lieu not found' })
+        return
+      }
+
+      let body = req.body
+      if (typeof body.stats === 'string') body.stats = JSON.parse(body.stats)
+      if (typeof body.keepAdditionalPics === 'string') body.keepAdditionalPics = JSON.parse(body.keepAdditionalPics)
+
+      const existing = rowToLieu(rows[0])
+      const keepPhoto: string = body.keepPhoto ?? existing.photo ?? ''
+      const keepAdditionalPics: string[] = body.keepAdditionalPics ?? existing.additionalPics ?? []
+
+      if (existing.photo && existing.photo !== keepPhoto) {
+        await deleteFileFromGitHub(existing.photo).catch(() => {})
+      }
+      for (const url of existing.additionalPics ?? []) {
+        if (!keepAdditionalPics.includes(url)) {
+          await deleteFileFromGitHub(url).catch(() => {})
+        }
+      }
+
+      const files = req.files as { newMainPic?: Express.Multer.File[]; newAdditionalPics?: Express.Multer.File[] } | undefined
+      const githubFolder = `lieux/${id}`
+
+      let finalPhoto = keepPhoto
+      if (files?.newMainPic?.[0]) {
+        finalPhoto = await uploadFileToGitHub(files.newMainPic[0].buffer, githubFolder)
+      }
+
+      const finalAdditionalPics = [...keepAdditionalPics]
+      for (const file of files?.newAdditionalPics ?? []) {
+        finalAdditionalPics.push(await uploadFileToGitHub(file.buffer, githubFolder))
+      }
+
+      const updated: ILieu = {
+        ...existing,
+        ...body,
+        id: rows[0].id,
+        nomNormalise: normalizeNom(body.nom || rows[0].nom),
+        photo: finalPhoto,
+        additionalPics: finalAdditionalPics
+      }
+
+      await pool.query(
+        `UPDATE lieux SET nom = $1, "nomNormalise" = $2, latitude = $3, longitude = $4,
+         pays = $5, stats = $6, "titreAffiche" = $7, photo = $8, "additionalPics" = $9,
+         histoire = $10, culture = $11, "interetsAVisiter" = $12 WHERE id = $13`,
+        [updated.nom, updated.nomNormalise, updated.latitude, updated.longitude,
+         updated.pays ?? null, JSON.stringify(updated.stats ?? {}), updated.titreAffiche ?? null,
+         updated.photo ?? null, JSON.stringify(updated.additionalPics ?? []),
+         updated.histoire ?? null, updated.culture ?? null, updated.interetsAVisiter ?? null,
+         updated.id]
+      )
+
+      console.log(`[Lieux] Updated lieu id: ${id}`)
+      res.json(updated)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      console.error(`[Lieux] ❌ Error updating lieu: ${msg}`)
+      res.status(500).json({ error: `Failed to update lieu: ${msg}` })
+    }
+  },
+
+  delete: async (req: Request, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { rows } = await pool.query('SELECT id FROM lieux WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
+      res.status(404).json({ error: 'Lieu not found' })
+      return
+    }
+    await pool.query('DELETE FROM lieux WHERE id = $1', [parseInt(id)])
     console.log(`[Lieux] Deleted lieu id: ${id}`)
     res.json({ success: true })
   }

@@ -29,7 +29,7 @@
           <InfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" /> -->
           <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
           <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
-            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" />
+            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
         </div>
         <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">
@@ -156,9 +156,7 @@ const getLocationLabel = computed(() => {
 })
 
 /**
- * Extrait le nom du dossier à partir d'un publicId Cloudinary de type 'photos/voyages/<folder>/<publicId>'
- * @param publicId - Le publicId Cloudinary
- * @returns Le nom du dossier (ex: '2025-12-turin') ou '' si non trouvé
+ * Extrait le nom du dossier à partir d'un publicId R2 de type 'photos/voyages/<folder>/<uuid>.webp'
  */
 const extractFolderFromPublicId = (publicId: string): string => {
   const match = publicId.match(/^photos\/voyages\/([^/]+)/)

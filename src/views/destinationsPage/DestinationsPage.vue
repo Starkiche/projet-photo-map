@@ -6,7 +6,29 @@
       <small>{{ error }}</small>
     </v-alert>
 
-    <div v-else class="destinations-map-container">
+    <DestinationsExplorer
+      v-if="!error && lieux.length"
+      :lieux="lieux"
+      @updated="reloadLieux"
+      @pays-reset="resetView"
+      @selection-changed="hasSelection = $event"
+    />
+    <v-alert v-if="!error" type="info" class="mx-auto mt-4 text-center" max-width="700" density="compact">
+      <template #prepend></template>
+      <div class="d-flex flex-column align-center ga-2">
+        <v-icon icon="$info" color="info" />
+        <span>
+          Ces propositions sont basées sur les lieux que j'ai visité et apprécié, elles sont évidemment subjectives et
+          ne correspondent pas à chaque personne.
+          <br />
+          Il y a des milliers d'autres endroits où voyager, ce ne sont que quelques idées.
+        </span>
+      </div>
+    </v-alert>
+    <div v-if="!error && isAuthenticated" class="d-flex justify-center mt-4">
+      <BaseBtnPrimary @click="openAddLieu" text="Ajouter un lieu" />
+    </div>
+    <div v-show="!error && !hasSelection" class="destinations-map-container d-none d-sm-block">
       <div id="destinations-map" class="destinations-map"></div>
       <v-btn
         v-if="mapInstance"
@@ -18,29 +40,50 @@
         title="Recentrer la carte"
       />
     </div>
+    <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
   </v-container>
 </template>
 
 <script setup lang="ts">
 import type { ILieu } from '@/interfaces/ILieu'
 import { getAllLieux } from '@/services/lieuxService'
+import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
+import { mdiChevronUp, mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { onMounted, ref } from 'vue'
-import ModalConsultLieux from '../voyagePage/components/ModalConsultLieux.vue'
+import { computed, onMounted, ref } from 'vue'
+import ModalAddInfoLieu from '../voyagePage/components/ModalAddInfoLieu.vue'
+import DestinationsExplorer from './components/DestinationsExplorer.vue'
+import { useAuthStore } from '@/stores/authStore'
 
 const { open } = useModalStore()
+const { hide } = useLoaderStore()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const lieux = ref<ILieu[]>([])
+const hasSelection = ref(false)
 const mapInstance = ref<L.Map | null>(null)
 const markers = ref<L.Marker[]>([])
 const error = ref<string | null>(null)
 
-const DEFAULT_LAT = 20
-const DEFAULT_LNG = 10
+const DEFAULT_LAT = 46.5
+const DEFAULT_LNG = 2.5
 const DEFAULT_ZOOM = 3
+
+const openAddLieu = () => {
+  open({
+    component: ModalAddInfoLieu,
+    componentProps: {
+      nomLieu: '',
+      onAdded: () => {
+        lieux.value = []
+        initializeMap()
+      }
+    }
+  })
+}
 
 const resetView = () => {
   mapInstance.value?.setView([DEFAULT_LAT, DEFAULT_LNG], DEFAULT_ZOOM)
@@ -83,10 +126,11 @@ const addMarkersToMap = () => {
         </div>
       `)
 
-      marker.on('mouseover', () => { marker.openPopup() })
-      marker.on('mouseout', () => { marker.closePopup() })
-      marker.on('click', () => {
-        open({ component: ModalConsultLieux, componentProps: { lieu } })
+      marker.on('mouseover', () => {
+        marker.openPopup()
+      })
+      marker.on('mouseout', () => {
+        marker.closePopup()
       })
     }
   })
@@ -114,9 +158,24 @@ const initializeMap = () => {
 
     addMarkersToMap()
 
-    mapInstance.value.on('zoomstart', () => { clearMarkers() })
-    mapInstance.value.on('zoomend', () => { addMarkersToMap() })
+    mapInstance.value.on('zoomstart', () => {
+      clearMarkers()
+    })
+    mapInstance.value.on('zoomend', () => {
+      addMarkersToMap()
+    })
   }, 100)
+}
+
+const scrollToTop = () => {
+  const main = document.getElementById('main')
+  if (main) {
+    main.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+const reloadLieux = async () => {
+  lieux.value = await getAllLieux()
 }
 
 onMounted(async () => {
@@ -124,7 +183,9 @@ onMounted(async () => {
     lieux.value = await getAllLieux()
     initializeMap()
   } catch (err) {
-    error.value = err instanceof Error ? err.message : "Impossible de charger les destinations"
+    error.value = err instanceof Error ? err.message : 'Impossible de charger les destinations'
+  } finally {
+    hide()
   }
 })
 </script>
@@ -148,5 +209,12 @@ onMounted(async () => {
   top: 8px;
   right: 8px;
   z-index: 1000;
+}
+
+.scroll-to-top {
+  position: fixed !important;
+  bottom: 30px !important;
+  right: 30px !important;
+  z-index: 1000 !important;
 }
 </style>

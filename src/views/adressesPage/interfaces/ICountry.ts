@@ -10,7 +10,9 @@ export enum COUNTRY {
   ALLEMAGNE = 'Allemagne',
   IRLANDE = 'Irlande',
   ANGLETERRE = 'Angleterre',
-  ECOSSE = 'Écosse'
+  ECOSSE = 'Écosse',
+  CANADA = 'Canada',
+  ETATS_UNIS = 'États-Unis'
 }
 
 export type ICountry =
@@ -26,3 +28,5 @@ export type ICountry =
   | COUNTRY.IRLANDE
   | COUNTRY.ANGLETERRE
   | COUNTRY.ECOSSE
+  | COUNTRY.CANADA
+  | COUNTRY.ETATS_UNIS

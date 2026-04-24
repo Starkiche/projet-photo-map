@@ -1,23 +1,23 @@
 <template>
   <v-row class="py-3">
-    <v-col v-for="adresse in pagedAdresses" :key="adresse.id" cols="12">
-      <AdresseCardMobile v-if="smAndDown" :adresse="adresse" />
+    <v-col v-for="adresse in pagedAdresses" :key="adresse.id" cols="12" :class="mobile ? 'd-flex justify-center' : ''">
+      <AdresseCardMobile v-if="mobile" :adresse="adresse" class="mx-3 w-100" />
       <AdresseCard v-else :adresse="adresse" class="ml-5" />
     </v-col>
   </v-row>
   <v-row v-if="totalPages > 1" class="mt-8 mb-4">
-    <v-col class="d-flex justify-center align-center ga-4">
-      <BaseTypography
-        :text="`${adresses.length} résultat${adresses.length > 1 ? 's' : ''}`"
-        :variant="ITypographyVariant.body1"
-        class="text-black300"
-      />
+    <v-col class="d-flex flex-column justify-center align-center ga-2">
       <v-pagination
         v-model="currentPage"
         :length="totalPages"
         :total-visible="mdAndDown ? 5 : 6"
         :size="mdAndDown ? 'small' : 'large'"
         variant="outlined"
+      />
+      <BaseTypography
+        :text="`${adresses.length} résultat${adresses.length > 1 ? 's' : ''}`"
+        :variant="ITypographyVariant.body1"
+        class="text-black300"
       />
     </v-col>
   </v-row>
@@ -39,7 +39,7 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const { mdAndDown, smAndDown } = useDisplay()
+const { mdAndDown, mobile } = useDisplay()
 
 const currentPage = ref(1)
 

@@ -7,10 +7,10 @@ export const useAddLieu = () => {
   const toast = useToast()
   const isLoading = ref(false)
 
-  const addLieu = async (data: Omit<ILieu, 'id' | 'nomNormalise'>): Promise<ILieu> => {
+  const addLieu = async (data: Omit<ILieu, 'id' | 'nomNormalise'>, mainPic?: File | null, additionalPics?: File[]): Promise<ILieu> => {
     isLoading.value = true
     try {
-      const result = await createLieu(data)
+      const result = await createLieu(data, mainPic, additionalPics)
       toast.displaySuccess({ message: 'Informations du lieu ajoutées avec succès !', hideCloseButton: true })
       return result
     } catch (err) {

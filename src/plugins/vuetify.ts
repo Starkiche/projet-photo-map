@@ -209,7 +209,7 @@ export const vuetify = createVuetify({
     }
   },
   display: {
-    mobileBreakpoint: 'lg',
+    mobileBreakpoint: 'sm',
     thresholds: {
       xs: 0,
       sm: 560,

@@ -25,6 +25,32 @@
             :rows="3"
             auto-grow
           />
+          <!-- Adresses liées -->
+          <div class="mt-2">
+            <BaseInputAutocomplete
+              :id="`adresse-autocomplete-day-${index + 1}`"
+              :model-value="autocompleteValues[index + 1] ?? null"
+              :items="adresseOptions"
+              label="Lier une adresse..."
+              density="compact"
+              hide-details="auto"
+              no-data-text="Aucune adresse trouvée"
+              @update:model-value="(val) => addAdresse(index + 1, val)"
+            />
+            <div v-if="dayAdressesMap[index + 1]?.length" class="d-flex flex-wrap gap-2 mt-2">
+              <v-chip
+                v-for="adresseId in dayAdressesMap[index + 1]"
+                :key="adresseId"
+                closable
+                size="small"
+                color="primary"
+                variant="tonal"
+                @click:close="removeAdresse(index + 1, adresseId)"
+              >
+                {{ getAdresseName(adresseId) }}
+              </v-chip>
+            </div>
+          </div>
         </div>
       </div>
     </template>
@@ -41,19 +67,30 @@ import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
+import { loadAddresses } from '@/services/adressesService'
 import useModalStore from '@/stores/modalStore'
+import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
   voyage: IVoyage
-  onSaved: (notes: string[]) => void
+  onSaved: (notes: string[], dayAdresses: Record<number, number[]>) => void
 }>()
 
 const { close } = useModalStore()
 const { updateVoyageNotes, isLoading: isSaving } = useUpdateVoyageNotes()
 
 const hasExistingNotes = computed(() => Array.isArray(props.voyage.notes) && props.voyage.notes.length > 0)
+
+const allAdresses = ref<IAdresse[]>([])
+
+const adresseOptions = computed(() =>
+  allAdresses.value.map((a) => ({ label: a.title, value: a.id }))
+)
+
+const getAdresseName = (id: number): string =>
+  allAdresses.value.find((a) => a.id === id)?.title ?? String(id)
 
 function parseDMYDash(s: string): Date {
   const [dd, mm, yyyy] = s.split('-')
@@ -88,7 +125,6 @@ const numberOfDays = computed(() => {
   return Math.max(1, diffDays + 1)
 })
 
-// Initialisation des textes (pré-remplissage si notes existantes)
 const dayTexts = ref<string[]>((() => {
   const texts = Array.from({ length: numberOfDays.value }, () => '')
   for (const note of props.voyage.notes ?? []) {
@@ -104,6 +140,35 @@ const dayTexts = ref<string[]>((() => {
   return texts
 })())
 
+const dayAdressesMap = ref<Record<number, number[]>>(
+  JSON.parse(JSON.stringify(props.voyage.dayAdresses ?? {}))
+)
+
+const autocompleteValues = ref<Record<number, number | null>>({})
+
+const addAdresse = (dayNum: number, adresseId: number | null) => {
+  if (!adresseId) {
+    return
+  }
+  if (!dayAdressesMap.value[dayNum]) {
+    dayAdressesMap.value[dayNum] = []
+  }
+  if (!dayAdressesMap.value[dayNum]!.includes(adresseId)) {
+    dayAdressesMap.value[dayNum] = [...dayAdressesMap.value[dayNum]!, adresseId]
+  }
+  autocompleteValues.value[dayNum] = null
+}
+
+const removeAdresse = (dayNum: number, adresseId: number) => {
+  if (!dayAdressesMap.value[dayNum]) {
+    return
+  }
+  dayAdressesMap.value[dayNum] = dayAdressesMap.value[dayNum]!.filter((id) => id !== adresseId)
+  if (dayAdressesMap.value[dayNum]!.length === 0) {
+    delete dayAdressesMap.value[dayNum]
+  }
+}
+
 const save = async () => {
   try {
     const notes = dayTexts.value
@@ -111,13 +176,17 @@ const save = async () => {
       .filter(({ text }) => text.length > 0)
       .map(({ text, dayNum }) => `Jour ${dayNum}: ${text}`)
 
-    await updateVoyageNotes(props.voyage.id, notes)
-    props.onSaved(notes)
+    await updateVoyageNotes(props.voyage.id, notes, dayAdressesMap.value)
+    props.onSaved(notes, dayAdressesMap.value)
     close()
   } catch {
     // Erreur déjà gérée par le composable
   }
 }
+
+onMounted(async () => {
+  allAdresses.value = await loadAddresses()
+})
 </script>
 
 <style scoped>

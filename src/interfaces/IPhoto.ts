@@ -3,6 +3,7 @@ export interface IPhoto {
   title: string
   thumb: string
   full: string
+  url: string
   type: 'image' | 'video'
   latitude: number
   longitude: number
@@ -17,4 +18,6 @@ export interface IPhoto {
   longueurPX: number
   duration?: number // en secondes pour les vidéos
   sizeLevel?: number // 1 à 5 — détermine la largeur d'affichage (400 à 600px)
+  linked_address_id?: number
+  linked_lieu_id?: number
 }

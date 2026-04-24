@@ -9,30 +9,35 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "type-check": "tsc --noEmit",
-    "migrate": "node --import tsx src/migrate.ts"
+    "migrate": "node --import tsx src/migrate.ts",
+    "migrate:photos-github": "node --import tsx src/migrateAddressPhotosToGitHub.ts",
+    "migrate:photos-r2": "node --import tsx src/migratePhotosToR2.ts",
+    "migrate:postgres": "node --import tsx src/migrateToPostgres.ts"
   },
   "keywords": [],
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1031.0",
     "@types/multer": "^2.0.0",
-    "better-sqlite3": "^9.6.0",
-    "cloudinary": "^2.9.0",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "exif-parser": "^0.1.12",
     "express": "^4.18.2",
     "jsonwebtoken": "^9.0.0",
     "multer": "^2.0.2",
+    "pg": "^8.20.0",
     "sharp": "^0.34.5"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "^7.6.12",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/cors": "^2.8.19",
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^20.10.6",
+    "@types/pg": "^8.20.0",
     "@types/sharp": "^0.31.1",
+    "better-sqlite3": "^12.9.0",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"
   }

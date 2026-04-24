@@ -10,6 +10,7 @@ import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRou
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
 import { destinationsRoutes } from '@/views/destinationsPage/router/destinationsRoutes'
 import { mainPicturesRoutes } from '@/views/mainPicturesPage/router/mainPicturesRoutes'
+import { profilRoutes } from '@/views/profilPage/router/profilRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import { storeToRefs } from 'pinia'
@@ -44,6 +45,7 @@ const routes: RouteRecordRaw[] = [
   ...adressesPageRoutes,
   ...mainPicturesRoutes,
   ...destinationsRoutes,
+  ...profilRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
@@ -108,6 +110,15 @@ router.afterEach(async (to, from) => {
   const { toast } = storeToRefs(toastStore())
   if (to.name !== from.name && !toast.value.keepWhenPageChange) {
     hideToast()
+  }
+
+  if (to.path && to.name !== from.name) {
+    const apiBase = import.meta.env.VITE_API_URL || '/api'
+    fetch(`${apiBase}/analytics/visit`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: to.path })
+    }).catch(() => {})
   }
 })
 

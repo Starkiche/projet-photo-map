@@ -75,7 +75,11 @@ export const deleteVoyageNotesEndpoint = async (id: number): Promise<void> => {
   })
 }
 
-export const updateVoyageNotesEndpoint = async (id: number, notes: string[]): Promise<void> => {
+export const updateVoyageNotesEndpoint = async (
+  id: number,
+  notes: string[],
+  dayAdresses?: Record<number, number[]>
+): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${id}/notes`
   const token = localStorage.getItem('authToken')
 
@@ -85,7 +89,7 @@ export const updateVoyageNotesEndpoint = async (id: number, notes: string[]): Pr
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {})
     },
-    body: JSON.stringify({ notes })
+    body: JSON.stringify({ notes, dayAdresses })
   })
 }
 

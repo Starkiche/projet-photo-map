@@ -11,7 +11,7 @@
 </template>
 
 <script lang="ts" setup>
-import logoImage from '@/assets/images/logophotomapcolored.png';
+import logoImage from '@/assets/images/logophotomapcolored.png'
 </script>
 
 <style scoped>

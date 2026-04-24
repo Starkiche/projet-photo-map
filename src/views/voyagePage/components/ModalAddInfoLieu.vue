@@ -10,7 +10,7 @@
 
     <template #dialog-text>
       <div style="max-height: 75vh; overflow-y: auto" class="pa-2">
-        <v-form>
+        <v-form :disabled="isLoading">
           <!-- Informations générales -->
           <BaseTypography
             :variant="ITypographyVariant.body1"
@@ -52,6 +52,106 @@
                 label="Titre affiché dans le modal (optionnel — si différent du nom)"
               />
             </v-col>
+
+            <!-- Photo principale -->
+            <v-col cols="12" sm="6">
+              <v-label class="text-body-2 mb-2">Photo principale</v-label>
+              <div
+                class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
+                :tabindex="isLoading ? -1 : 0"
+                :style="
+                  isLoading
+                    ? 'cursor:not-allowed;border-color:rgba(0,0,0,0.1);opacity:0.5'
+                    : mainPicDragging
+                      ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
+                      : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
+                "
+                @click="!isLoading && mainPicInputRef?.click()"
+                @dragover.prevent="!isLoading && (mainPicDragging = true)"
+                @dragleave.prevent="mainPicDragging = false"
+                @drop.prevent="!isLoading && handleMainPicDrop($event as DragEvent)"
+                @paste.prevent="!isLoading && handleMainPicPaste($event as ClipboardEvent)"
+              >
+                <input
+                  ref="mainPicInputRef"
+                  type="file"
+                  accept="image/*"
+                  style="display: none"
+                  @change="handleMainPicSelect"
+                />
+                <div class="text-center" style="pointer-events: none">
+                  <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
+                  <BaseTypography
+                    :text="mainPic ? mainPic.name : 'Cliquez, glissez ou collez la photo principale'"
+                    :variant="ITypographyVariant.body2"
+                  />
+                </div>
+              </div>
+              <div v-if="mainPic" class="mt-2 d-flex align-center justify-between pa-2 bg-blue50 rounded">
+                <BaseTypography :text="mainPic.name" :variant="ITypographyVariant.caption" />
+                <v-icon
+                  :icon="mdiClose"
+                  size="small"
+                  :style="isLoading ? 'pointer-events:none;opacity:0.4' : 'cursor:pointer'"
+                  @click="!isLoading && (mainPic = null)"
+                />
+              </div>
+            </v-col>
+
+            <!-- Photos supplémentaires -->
+            <v-col cols="12" sm="6">
+              <v-label class="text-body-2 mb-2">Photos supplémentaires</v-label>
+              <div
+                class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
+                :tabindex="isLoading ? -1 : 0"
+                :style="
+                  isLoading
+                    ? 'cursor:not-allowed;border-color:rgba(0,0,0,0.1);opacity:0.5'
+                    : additionalPicsDragging
+                      ? 'cursor:pointer;border-color:rgb(var(--v-theme-primary));background:rgba(var(--v-theme-primary),0.05)'
+                      : 'cursor:pointer;border-color:rgba(0,0,0,0.1)'
+                "
+                @click="!isLoading && additionalPicsInputRef?.click()"
+                @dragover.prevent="!isLoading && (additionalPicsDragging = true)"
+                @dragleave.prevent="additionalPicsDragging = false"
+                @drop.prevent="!isLoading && handleAdditionalPicsDrop($event as DragEvent)"
+                @paste.prevent="!isLoading && handleAdditionalPicsPaste($event as ClipboardEvent)"
+              >
+                <input
+                  ref="additionalPicsInputRef"
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  style="display: none"
+                  @change="handleAdditionalPicsSelect"
+                />
+                <div class="text-center" style="pointer-events: none">
+                  <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
+                  <BaseTypography text="Cliquez, glissez ou collez des photos" :variant="ITypographyVariant.body2" />
+                  <BaseTypography
+                    :text="`${additionalPics.length} fichier(s) sélectionné(s)`"
+                    :variant="ITypographyVariant.caption"
+                    textColor="grey700"
+                    class="mt-1"
+                  />
+                </div>
+              </div>
+              <div v-if="additionalPics.length" class="mt-3">
+                <div
+                  v-for="(file, index) in additionalPics"
+                  :key="index"
+                  class="d-flex align-center justify-between mb-2 pa-2 bg-blue50 rounded"
+                >
+                  <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" />
+                  <v-icon
+                    :icon="mdiClose"
+                    size="small"
+                    :style="isLoading ? 'pointer-events:none;opacity:0.4' : 'cursor:pointer'"
+                    @click="!isLoading && additionalPics.splice(index, 1)"
+                  />
+                </div>
+              </div>
+            </v-col>
           </v-row>
 
           <BaseDivider class="my-4" />
@@ -87,7 +187,7 @@
                 <BaseInputTextFields v-model="religion.nom" label="Religion" style="flex: 2" />
                 <BaseInputTextFields v-model="religion.pourcentage" label="%" style="flex: 1" />
                 <v-btn icon size="small" variant="text" @click="removeReligion(i)">
-                  <v-icon>mdi-close</v-icon>
+                  <v-icon :icon="mdiClose" />
                 </v-btn>
               </div>
               <BaseBtnPrimary size="small" variant="outlined" text="+ Ajouter une religion" @click="addReligion()" />
@@ -148,6 +248,7 @@ import type { ILieu, ILieuStats } from '@/interfaces/ILieu'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { useAddLieu } from '@/composables/lieux/useAddLieu'
+import { mdiClose, mdiCloudUploadOutline } from '@mdi/js'
 import { ref } from 'vue'
 
 interface IProps {
@@ -159,6 +260,58 @@ const props = defineProps<IProps>()
 
 const { close } = useModalStore()
 const { addLieu, isLoading } = useAddLieu()
+
+const mainPicInputRef = ref<HTMLInputElement>()
+const additionalPicsInputRef = ref<HTMLInputElement>()
+const mainPicDragging = ref(false)
+const additionalPicsDragging = ref(false)
+const mainPic = ref<File | null>(null)
+const additionalPics = ref<File[]>([])
+
+const handleMainPicSelect = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (target.files?.[0]) {
+    mainPic.value = target.files[0]
+  }
+}
+
+const handleAdditionalPicsSelect = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (target.files) {
+    additionalPics.value = [...additionalPics.value, ...Array.from(target.files)]
+    target.value = ''
+  }
+}
+
+const handleMainPicDrop = (event: DragEvent) => {
+  mainPicDragging.value = false
+  const file = event.dataTransfer?.files?.[0]
+  if (file) {
+    mainPic.value = file
+  }
+}
+
+const handleMainPicPaste = (event: ClipboardEvent) => {
+  const file = event.clipboardData?.files?.[0]
+  if (file) {
+    mainPic.value = file
+  }
+}
+
+const handleAdditionalPicsDrop = (event: DragEvent) => {
+  additionalPicsDragging.value = false
+  const files = event.dataTransfer?.files
+  if (files?.length) {
+    additionalPics.value = [...additionalPics.value, ...Array.from(files)]
+  }
+}
+
+const handleAdditionalPicsPaste = (event: ClipboardEvent) => {
+  const files = event.clipboardData?.files
+  if (files?.length) {
+    additionalPics.value = [...additionalPics.value, ...Array.from(files)]
+  }
+}
 
 const emptyStats = (): ILieuStats => ({
   population: '',
@@ -181,6 +334,8 @@ const form = ref<Omit<ILieu, 'id' | 'nomNormalise'>>({
   longitude: 0,
   pays: '',
   titreAffiche: '',
+  photo: '',
+  additionalPics: [],
   stats: emptyStats(),
   histoire: '',
   culture: '',
@@ -217,10 +372,9 @@ const validate = (): boolean => {
 }
 
 const submit = async () => {
-  if (!validate()) {
-    return
-  }
-  await addLieu(form.value)
+  if (!validate()) return
+  form.value.nom = form.value.nom.trim()
+  await addLieu(form.value, mainPic.value, additionalPics.value)
   props.onAdded?.()
   close()
 }

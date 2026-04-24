@@ -13,7 +13,15 @@
       <BaseBtnSecondary text="Réinitialiser les filtres" @click="resetAllFilters()" />
     </div>
 
-    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels
+      v-if="isAuthenticated"
+      class="filter-panel"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiTag" color="black500" />
@@ -54,7 +62,14 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels
+      class="filter-panel"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiMapMarkerRadius" color="black500" />
@@ -102,7 +117,14 @@
       </template>
     </BaseExpansionPanels>
 
-    <BaseExpansionPanels :open="true" disabled color="primary" border-color="primary" :hide-actions="true">
+    <BaseExpansionPanels
+      class="filter-panel"
+      :open="true"
+      disabled
+      color="primary"
+      border-color="primary"
+      :hide-actions="true"
+    >
       <template #expansion-panel-title>
         <div class="d-flex align-center w-100">
           <v-icon :icon="mdiCalendarClock" color="black500" />
@@ -163,6 +185,7 @@
 
     <BaseExpansionPanels
       v-if="isAuthenticated"
+      class="filter-panel"
       :open="true"
       disabled
       color="primary"
@@ -225,6 +248,10 @@
         </div>
       </template>
     </BaseExpansionPanels>
+
+    <div v-if="mobile" class="d-flex justify-center mt-4">
+      <BaseBtnPrimary text="Fermer" @click="toggle_sidebar = false" />
+    </div>
   </v-row>
 </template>
 
@@ -235,6 +262,8 @@ import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
+import { useGlobalStore } from '@/stores/globalStore'
+import { useDisplay } from 'vuetify'
 import { mdiAccountGroup, mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTag } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -255,6 +284,8 @@ interface VoyageData {
 }
 
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
+const { toggle_sidebar } = storeToRefs(useGlobalStore())
+const { mobile } = useDisplay()
 const { setVoyageListFilter } = useFilterVoyagesStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
@@ -558,3 +589,10 @@ watch(
   }
 )
 </script>
+
+<style scoped>
+.filter-panel {
+  border-width: 3px !important;
+  border-color: rgb(var(--v-theme-primary)) !important;
+}
+</style>

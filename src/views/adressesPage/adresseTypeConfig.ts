@@ -44,6 +44,7 @@ export const ADRESSE_TYPE_CONFIG: Record<ADRESSE_TYPE, IAdresseTypeConfig> = {
   [ADRESSE_TYPE.SPA]:  { icon: mdiSpa,   vuetifyColor: 'light-blue', hexColor: '#29B6F6' },
   [ADRESSE_TYPE.CLUB]: { icon: mdiMusic, vuetifyColor: 'deep-purple', hexColor: '#7B1FA2' },
   [ADRESSE_TYPE.PARC]: { icon: mdiTree,  vuetifyColor: 'green',       hexColor: '#43A047' },
+  [ADRESSE_TYPE.VILLE]: { icon: mdiStar, vuetifyColor: 'black', hexColor: '#000000' },
 }
 
 const DEFAULT_CONFIG: IAdresseTypeConfig = { icon: mdiStar, vuetifyColor: 'grey', hexColor: '#757575' }

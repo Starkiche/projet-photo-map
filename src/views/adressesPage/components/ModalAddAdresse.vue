@@ -314,12 +314,12 @@ import {
   mdiFoodCroissant,
   mdiGlassMugVariant,
   mdiHamburger,
-  mdiMusic,
-  mdiSpa,
   mdiIceCream,
+  mdiMusic,
   mdiPizza,
   mdiShopping,
   mdiSilverwareForkKnife,
+  mdiSpa,
   mdiStar,
   mdiTree
 } from '@mdi/js'
@@ -504,7 +504,7 @@ const add = async () => {
     title: form.value.title,
     locationName: form.value.locationName,
     country: form.value.country,
-    city: form.value.city || undefined,
+    city: form.value.city.trim() || undefined,
     latitude: Number(form.value.latitude),
     longitude: Number(form.value.longitude),
     description: form.value.description,
@@ -535,6 +535,7 @@ const add = async () => {
     mainPic: null,
     additionalPics: []
   }
+
   errors.value = { title: '', locationName: '', country: '', city: '', latitude: '', longitude: '' }
   close()
 }

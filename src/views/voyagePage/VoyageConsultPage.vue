@@ -73,34 +73,36 @@
         <!-- Vue "Toutes les photos" -->
         <template v-if="activeTab === 'photos'">
           <div class="masonry-container">
-            <div v-for="photo in photos" :key="photo.id" class="masonry-item position-relative">
-              <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '20px auto' }">
-                <v-img
-                  class="cursor-pointer"
-                  @click="openPhoto(photo)"
-                  :src="photo.full"
-                  :alt="photo.title"
-                  cover
-                  eager
-                  @load="onImageSettled"
-                  @error="onImageSettled"
-                />
-              </div>
-              <div v-if="isAuthenticated">
-                <v-icon
-                  class="delete-photo-btn border"
-                  color="primary"
-                  @click.stop="deletePhoto(photo)"
-                  style="position: absolute; top: 10px; right: 10px; z-index: 10"
-                  :icon="mdiDelete"
-                />
-                <v-icon
-                  class="edit-photo-btn mt-2 border"
-                  color="primary"
-                  @click.stop="editPhoto(photo)"
-                  :icon="mdiPencil"
-                  style="position: absolute; top: 50px; right: 10px; z-index: 10"
-                />
+            <div v-for="(col, colIndex) in masonryColumns" :key="colIndex" class="masonry-col">
+              <div v-for="photo in col" :key="photo.id" class="masonry-item position-relative">
+                <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '20px auto' }">
+                  <v-img
+                    class="cursor-pointer"
+                    @click="openPhoto(photo)"
+                    :src="photo.url || photo.full"
+                    :alt="photo.title"
+                    cover
+                    eager
+                    @load="onImageSettled"
+                    @error="onImageSettled"
+                  />
+                </div>
+                <div v-if="isAuthenticated">
+                  <v-icon
+                    class="delete-photo-btn border"
+                    color="primary"
+                    @click.stop="deletePhoto(photo)"
+                    style="position: absolute; top: 10px; right: 10px; z-index: 10"
+                    :icon="mdiDelete"
+                  />
+                  <v-icon
+                    class="edit-photo-btn mt-2 border"
+                    color="primary"
+                    @click.stop="editPhoto(photo)"
+                    :icon="mdiPencil"
+                    style="position: absolute; top: 50px; right: 10px; z-index: 10"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -108,7 +110,7 @@
 
         <!-- Vue "Notes de voyage" -->
         <template v-else-if="activeTab === 'notes' && voyageInfo">
-          <VoyageNotes :photos="photos" :voyage-info="voyageInfo" @open-photo="openPhoto" />
+          <VoyageNotes :photos="photos" :voyage-info="voyageInfo" :all-adresses="allAdresses" @open-photo="openPhotoFromNotes" />
         </template>
       </div>
     </v-container>
@@ -135,10 +137,13 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useDisplay } from 'vuetify'
 import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
 import ModalVoyageNotes from './components/ModalVoyageNotes.vue'
+import { loadAddresses } from '@/services/adressesService'
+import type { IAdresse } from '../adressesPage/interfaces/IAdresse'
 import { useConsultVoyage } from '@/composables/voyages/useConsultVoyage'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import ModalDeletePhoto from '../voyagesPage/components/ModalDeletePhoto.vue'
@@ -148,10 +153,12 @@ import { useAuthStore } from '@/stores/authStore'
 import { useDeleteVoyageNotes } from '@/composables/voyages/useDeleteVoyageNotes'
 
 const route = useRoute()
+const { smAndDown, mdAndDown } = useDisplay()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const photos = ref<IPhoto[]>([])
+const allAdresses = ref<IAdresse[]>([])
 const mainContainer = ref<HTMLDivElement | null>(null)
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
@@ -160,6 +167,20 @@ const voyageInfo = ref<IVoyage>()
 const activeTab = ref<'photos' | 'notes'>('photos')
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
+
+const columnCount = computed(() => {
+  if (smAndDown.value) { return 1 }
+  if (mdAndDown.value) { return 2 }
+  return 3
+})
+
+const masonryColumns = computed(() => {
+  const cols: IPhoto[][] = Array.from({ length: columnCount.value }, () => [])
+  photos.value.forEach((photo, i) => {
+    cols[i % columnCount.value]!.push(photo)
+  })
+  return cols
+})
 
 const { deleteVoyageNotes, isLoading: isDeletingNotes } = useDeleteVoyageNotes()
 const { getVoyagePhotos, getVoyageBannerInfos } = useConsultVoyage()
@@ -204,7 +225,10 @@ const deletePhoto = async (photo: IPhoto) => {
     component: ModalDeletePhoto,
     componentProps: {
       photo: photo,
-      folder: folder
+      folder: folder.value,
+      onDeleted: (deleted: IPhoto) => {
+        photos.value = photos.value.filter(p => p.id !== deleted.id)
+      }
     }
   })
 }
@@ -231,7 +255,11 @@ const addPhotos = () => {
   modalStore.open({
     component: ModalAddPhotos,
     componentProps: {
-      voyageId: voyageInfo.value?.id
+      voyageId: voyageInfo.value?.id,
+      onAdded: async () => {
+        photos.value = await getVoyagePhotos(folder.value)
+        startLoader(photos.value.length)
+      }
     }
   })
 }
@@ -245,9 +273,9 @@ const openNotesModal = () => {
     component: ModalVoyageNotes,
     componentProps: {
       voyage: voyageInfo.value,
-      onSaved: (notes: string[]) => {
+      onSaved: (notes: string[], dayAdresses: Record<number, number[]>) => {
         if (voyageInfo.value) {
-          voyageInfo.value = { ...voyageInfo.value, notes }
+          voyageInfo.value = { ...voyageInfo.value, notes, dayAdresses }
         }
       }
     }
@@ -278,8 +306,17 @@ const openPhoto = (photo: IPhoto) => {
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      title: photo.title,
-      singlePicture: activeTab.value === 'notes'
+      title: photo.title
+    }
+  })
+}
+
+const openPhotoFromNotes = (dayPhotos: IPhoto[], startIndex: number) => {
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: {
+      photos: dayPhotos,
+      startIndex
     }
   })
 }
@@ -301,6 +338,7 @@ const scrollToTop = () => {
 onMounted(async () => {
   await loadVoyageData(folder.value)
   scrollToTop()
+  allAdresses.value = await loadAddresses()
 })
 
 onActivated(() => {
@@ -327,13 +365,19 @@ watch(folder, async (newFolder) => {
 }
 
 .masonry-container {
-  column-count: 3;
-  column-gap: 20px;
+  display: flex;
+  gap: 20px;
   padding: 0 20px;
+  align-items: flex-start;
+}
+
+.masonry-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 
 .masonry-item {
-  break-inside: avoid;
   margin-bottom: 20px;
 }
 
@@ -359,15 +403,4 @@ watch(folder, async (newFolder) => {
   }
 }
 
-@media (max-width: 1200px) {
-  .masonry-container {
-    column-count: 2;
-  }
-}
-
-@media (max-width: 600px) {
-  .masonry-container {
-    column-count: 1;
-  }
-}
 </style>

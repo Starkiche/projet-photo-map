@@ -36,6 +36,19 @@ Le serveur tourne sur `http://localhost:3001`
 - `PUT /api/voyages/:id` - Mettre à jour un voyage (nécessite token)
 - `DELETE /api/voyages/:id` - Supprimer un voyage (nécessite token)
 
+### Stats (protégé)
+
+- `GET /api/stats` - Statistiques complètes (nécessite token)
+  - Comptages SQLite : voyages, photos, adresses, pays + liste des pays
+  - Stockage R2 : taille totale, nombre d'objets, requêtes Class A/B du mois (nécessite `CF_API_TOKEN`)
+
+### Analytics (public)
+
+- `POST /api/analytics/visit` - Enregistrer une visite
+  - Body : `{ "path": "/accueil" }`
+  - Appelé automatiquement par le router frontend à chaque navigation
+  - Stocké dans la table SQLite `page_views`
+
 ## Données de test
 
 Utilisateurs de test (en mémoire pour l'instant) :

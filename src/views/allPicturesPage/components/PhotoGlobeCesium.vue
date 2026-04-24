@@ -108,8 +108,10 @@ const enforceZoomLimits = () => {
 let pinchStartDistance = 0
 
 const getPinchDistance = (touches: TouchList): number => {
-  const dx = touches[0].clientX - touches[1].clientX
-  const dy = touches[0].clientY - touches[1].clientY
+  const t0 = touches[0]!
+  const t1 = touches[1]!
+  const dx = t0.clientX - t1.clientX
+  const dy = t0.clientY - t1.clientY
   return Math.sqrt(dx * dx + dy * dy)
 }
 
@@ -183,7 +185,13 @@ const initializeCesium = async () => {
     timeline: false,
     navigationHelpButton: false,
     navigationInstructionsInitiallyVisible: false,
-    creditContainer: undefined
+    creditContainer: undefined,
+    contextOptions: {
+      webgl: {
+        failIfMajorPerformanceCaveat: false,
+        alpha: false
+      }
+    }
   })
 
   // Désactiver le rendu en mode request (mode continu)

@@ -20,15 +20,31 @@ export const getLieuByNom = async (nom: string): Promise<ILieu> => {
   return response.json()
 }
 
-export const createLieu = async (data: Omit<ILieu, 'id' | 'nomNormalise'>): Promise<ILieu> => {
+export const createLieu = async (
+  data: Omit<ILieu, 'id' | 'nomNormalise'>,
+  mainPic?: File | null,
+  additionalPics?: File[]
+): Promise<ILieu> => {
   const token = localStorage.getItem('authToken')
+
+  const formData = new FormData()
+  formData.append('nom', data.nom)
+  formData.append('latitude', String(data.latitude))
+  formData.append('longitude', String(data.longitude))
+  formData.append('pays', data.pays ?? '')
+  formData.append('titreAffiche', data.titreAffiche ?? '')
+  formData.append('stats', JSON.stringify(data.stats ?? {}))
+  formData.append('histoire', data.histoire ?? '')
+  formData.append('culture', data.culture ?? '')
+  formData.append('interetsAVisiter', data.interetsAVisiter ?? '')
+
+  if (mainPic) formData.append('mainPic', mainPic)
+  for (const file of additionalPics ?? []) formData.append('additionalPics', file)
+
   const response = await fetch(`${API_BASE_URL}/lieux`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    body: JSON.stringify(data)
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData
   })
   if (!response.ok) {
     const err = await response.json()
@@ -37,15 +53,34 @@ export const createLieu = async (data: Omit<ILieu, 'id' | 'nomNormalise'>): Prom
   return response.json()
 }
 
-export const modifyLieu = async (id: number, data: Omit<ILieu, 'id' | 'nomNormalise'>): Promise<ILieu> => {
+export const modifyLieu = async (
+  id: number,
+  data: Omit<ILieu, 'id' | 'nomNormalise'>,
+  newMainPic?: File | null,
+  newAdditionalPics?: File[]
+): Promise<ILieu> => {
   const token = localStorage.getItem('authToken')
+
+  const formData = new FormData()
+  formData.append('nom', data.nom)
+  formData.append('latitude', String(data.latitude))
+  formData.append('longitude', String(data.longitude))
+  formData.append('pays', data.pays ?? '')
+  formData.append('titreAffiche', data.titreAffiche ?? '')
+  formData.append('stats', JSON.stringify(data.stats ?? {}))
+  formData.append('histoire', data.histoire ?? '')
+  formData.append('culture', data.culture ?? '')
+  formData.append('interetsAVisiter', data.interetsAVisiter ?? '')
+  formData.append('keepPhoto', data.photo ?? '')
+  formData.append('keepAdditionalPics', JSON.stringify(data.additionalPics ?? []))
+
+  if (newMainPic) formData.append('newMainPic', newMainPic)
+  for (const file of newAdditionalPics ?? []) formData.append('newAdditionalPics', file)
+
   const response = await fetch(`${API_BASE_URL}/lieux/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {})
-    },
-    body: JSON.stringify(data)
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: formData
   })
   if (!response.ok) {
     const err = await response.json()

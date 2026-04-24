@@ -1,9 +1,9 @@
 <template>
-  <v-tooltip :location="location">
+  <v-tooltip :location="location" :color="color" :content-class="color === 'white' ? 'tooltip-white' : undefined">
     <template #activator="{ props }">
       <v-icon v-bind="props" :icon="icon" />
     </template>
-    <BaseTypography :variant="variant" :text="label" />
+    <BaseTypography :variant="variant" :text="label" :style="preWrap ? 'white-space: pre-line' : undefined" />
   </v-tooltip>
 </template>
 
@@ -16,12 +16,25 @@ interface IProps {
   icon?: string
   location?: 'start' | 'end'
   variant?: ITypographyVariant
+  preWrap?: boolean
+  color?: string
 }
 
 withDefaults(defineProps<IProps>(), {
   label: '',
   icon: mdiInformationOutline,
   location: 'end',
-  variant: ITypographyVariant.body3
+  variant: ITypographyVariant.body3,
+  preWrap: false,
+  color: undefined
 })
 </script>
+
+<style>
+.tooltip-white {
+  background: white !important;
+  color: rgba(0, 0, 0, 0.87) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+  border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+</style>

@@ -48,7 +48,7 @@
                 xl="4"
                 class="px-4"
               >
-                <VoyageCard :card-infos="voyage" @image-settled="onImageSettled" />
+                <VoyageCard :card-infos="voyage" :max-width="360" :min-height="420" @image-settled="onImageSettled" />
               </v-col>
             </v-row>
           </div>
@@ -119,7 +119,7 @@ const buildTypewriterText = (voyages: IVoyage[]): string => {
   const voyageCount = voyages.filter((v) => v.type === 'voyage').length
   const countryCount = new Set(voyages.map((v) => v.country).filter(Boolean)).size
   const locationCount = new Set(voyages.flatMap((v) => v.locations ?? [])).size
-  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux et encore plus à venir...`
+  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux...`
 }
 
 const startTypewriter = (text: string) => {
@@ -288,7 +288,7 @@ onUnmounted(() => {
 .hero-parallax {
   width: 100%;
   height: 70vh;
-  background-image: url('https://res.cloudinary.com/dpikr7x83/image/upload/q_auto,f_auto/photos/background/voyagePage');
+  background-image: url('https://pub-046187f87d9e416a862204dbce93e356.r2.dev/photos/background/voyagePage.webp');
   background-attachment: fixed;
   background-size: cover;
   background-position: center;
@@ -318,6 +318,9 @@ onUnmounted(() => {
   font-size: 1.5rem;
   font-weight: 400;
   font-family: 'Courier New', monospace;
+  text-align: center;
+  width: 100%;
+  display: block;
 }
 
 .typewriter-cursor {

@@ -24,7 +24,7 @@
             <v-img
               @click="openPhoto(photo)"
               class="cursor-pointer"
-              :src="photo.full"
+              :src="photo.url || photo.full"
               :alt="photo.title"
               cover
               eager
@@ -159,5 +159,11 @@ onUnmounted(() => {
   bottom: 30px !important;
   right: 30px !important;
   z-index: 1000 !important;
+}
+
+@media (max-width: 959px) {
+  .scroll-to-top {
+    bottom: 76px !important;
+  }
 }
 </style>

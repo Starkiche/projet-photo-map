@@ -2,31 +2,17 @@ import 'dotenv/config'
 import express from 'express'
 import cors from 'cors'
 import type { Application } from 'express'
-import { v2 as cloudinary } from 'cloudinary'
 import multer from 'multer'
 import { authRoutes } from './routes/auth'
-import db from './db'
+import { settingsRoutes } from './routes/settings'
+import pool from './db'
 import { addressesRoutes } from './routes/addresses'
 import { voyagesRoutes } from './routes/voyages'
 import { lieuxRoutes } from './routes/lieux'
-import { cloudinaryRouter } from './routes/cloudinary'
+import { paysRoutes } from './routes/pays'
+import { statsRoutes } from './routes/stats'
+import { analyticsRoutes } from './routes/analytics'
 import { verifyToken } from './middleware/auth'
-
-interface CloudinaryResource {
-  public_id: string
-  format?: string
-  width?: number
-  height?: number
-  url?: string
-  type?: string
-  resource_type?: string
-}
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET
-})
 
 const app: Application = express()
 const PORT = process.env.PORT || 3001
@@ -63,21 +49,23 @@ app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
 app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
-app.get('/api/photos/:folder', (req, res) => {
+app.get('/api/photos/:folder', async (req, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: number; isMain: number; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null }
-    const rows = db.prepare('SELECT * FROM photos WHERE voyage_folder = ?').all(folder) as PhotoRow[]
+    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null }
+    const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folder])
     if (rows.length === 0) {
       return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
     }
     res.json(rows.map((r) => ({
-      id: r.photo_id, title: r.title, thumb: r.thumb, full: r.full, type: r.type,
+      id: r.photo_id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
       latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
       time: r.time ?? undefined, publicId: r.publicId ?? undefined,
-      isDisplayedOnHomePage: r.isDisplayedOnHomePage === 1, isMain: r.isMain === 1,
+      isDisplayedOnHomePage: r.isDisplayedOnHomePage, isMain: r.isMain,
       cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
-      sizeLevel: r.sizeLevel ?? undefined
+      sizeLevel: r.sizeLevel ?? undefined,
+      linked_address_id: r.linked_address_id ?? undefined,
+      linked_lieu_id: r.linked_lieu_id ?? undefined,
     })))
   } catch (error) {
     res.status(500).json({ error: 'Failed to load photos', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -85,50 +73,59 @@ app.get('/api/photos/:folder', (req, res) => {
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
+app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req, res) => {
+  const { folder, photoId } = req.params
+  const { linked_address_id, linked_lieu_id } = req.body
+  try {
+    const { rows } = await pool.query('SELECT id FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, Number(photoId)])
+    if (!rows[0]) return res.status(404).json({ error: 'Photo not found' })
+    await pool.query(
+      'UPDATE photos SET linked_address_id = $1, linked_lieu_id = $2 WHERE voyage_folder = $3 AND photo_id = $4',
+      [linked_address_id ?? null, linked_lieu_id ?? null, folder, Number(photoId)]
+    )
+    res.json({ success: true })
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update links', details: error instanceof Error ? error.message : 'Unknown error' })
+  }
+})
 app.delete('/api/voyages/:folder/photos/:photoId', verifyToken, voyagesRoutes.deletePhotoFromVoyage)
+
+// ─── Pays (lecture publique, écriture protégée) ──────────────────────────────
+app.get('/api/pays', paysRoutes.getAll)
+app.get('/api/pays/:nom', paysRoutes.getByNom)
+app.post('/api/pays', verifyToken, paysRoutes.create)
+app.put('/api/pays/:id', verifyToken, paysRoutes.update)
+app.delete('/api/pays/:id', verifyToken, paysRoutes.delete)
 
 // ─── Lieux (lecture publique, écriture protégée) ─────────────────────────────
 app.get('/api/lieux', lieuxRoutes.getAll)
 app.get('/api/lieux/:nom', lieuxRoutes.getByNom)
-app.post('/api/lieux', verifyToken, lieuxRoutes.create)
-app.put('/api/lieux/:id', verifyToken, lieuxRoutes.update)
+app.post('/api/lieux', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), lieuxRoutes.create)
+app.put('/api/lieux/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), lieuxRoutes.update)
 app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
 
-// ─── Cloudinary ──────────────────────────────────────────────────────────────
-app.use('/api/cloudinary', cloudinaryRouter)
-
-// ─── Debug (à supprimer avant déploiement) ───────────────────────────────────
-app.get('/api/debug/cloudinary-resources/:folder', verifyToken, async (req, res) => {
-  const { folder } = req.params
-  try {
-    const resources = await cloudinary.api.resources({ type: 'upload', prefix: `photos/voyages/${folder}`, max_results: 500 })
-    res.json({ folder, totalResources: resources.resources.length, resources: resources.resources.map((r: CloudinaryResource) => ({ public_id: r.public_id, format: r.format, width: r.width, height: r.height, url: r.url })) })
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch resources', details: error instanceof Error ? error.message : 'Unknown error' })
-  }
-})
-app.get('/api/debug/all-cloudinary-resources', verifyToken, async (req, res) => {
-  try {
-    const resources = await cloudinary.api.resources({ max_results: 500 })
-    res.json({ totalResources: resources.resources.length, resources: resources.resources.map((r: CloudinaryResource) => ({ public_id: r.public_id, type: r.type, resource_type: r.resource_type, format: r.format })) })
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch resources', details: error instanceof Error ? error.message : 'Unknown error' })
-  }
-})
-app.get('/api/debug/cloudinary-account', verifyToken, async (req, res) => {
-  try {
-    const account = await cloudinary.api.usage()
-    res.json({ cloudName: process.env.CLOUDINARY_CLOUD_NAME, hasApiKey: !!process.env.CLOUDINARY_API_KEY, hasApiSecret: !!process.env.CLOUDINARY_API_SECRET, usage: account })
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to fetch account info', details: error instanceof Error ? error.message : 'Unknown error' })
-  }
-})
+// ─── Stats (protégées) + Analytics (public) ──────────────────────────────────
+app.get('/api/stats', verifyToken, statsRoutes.getStats)
+app.post('/api/analytics/visit', analyticsRoutes.trackVisit)
 
 // ─── Health check ────────────────────────────────────────────────────────────
 app.get('/health', (req, res) => {
   res.json({ status: 'ok' })
 })
 
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`)
+// ─── Admin notes ─────────────────────────────────────────────────────────────
+app.get('/api/admin/notes', verifyToken, settingsRoutes.getNotes)
+app.put('/api/admin/notes', verifyToken, settingsRoutes.putNotes)
+
+async function initDb() {
+  await pool.query(`CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL DEFAULT ''
+  )`)
+}
+
+initDb().then(() => {
+  app.listen(PORT, () => {
+    console.log(`🚀 Server running on http://localhost:${PORT}`)
+  })
 })

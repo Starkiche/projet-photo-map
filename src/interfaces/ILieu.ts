@@ -22,6 +22,9 @@ export interface ILieu {
   pays?: string
   stats: ILieuStats
   titreAffiche?: string
+  photo?: string
+  additionalPics?: string[]
+  linkedVoyagePhotos?: string[]
   histoire?: string
   culture?: string
   interetsAVisiter?: string

@@ -61,7 +61,7 @@ import useModalStore from '@/stores/modalStore'
 import { mdiClose, mdiCloudUploadOutline } from '@mdi/js'
 import { ref } from 'vue'
 
-const props = defineProps<{ voyageId: number }>()
+const props = defineProps<{ voyageId: number; onAdded?: () => void }>()
 const { close } = useModalStore()
 
 const photos = ref<File[]>([])
@@ -87,6 +87,7 @@ const removeFile = (index: number) => {
 
 const add = async () => {
   await addPhotosToVoyage(props.voyageId, photos.value)
+  props.onAdded?.()
   close()
 }
 </script>
