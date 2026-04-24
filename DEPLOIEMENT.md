@@ -1,0 +1,137 @@
+# Déploiement — Photo Map
+
+## Vue d'ensemble
+
+L'application est découpée en trois parties indépendantes, chacune hébergée sur un service différent :
+
+```
+Navigateur
+    │
+    ├──► Cloudflare Pages      (le site web, les pages que tu vois)
+    │         │
+    │         └──► Render              (le serveur, la logique)
+    │                   │
+    │                   ├──► Neon              (la base de données)
+    │                   ├──► Cloudflare R2     (les photos de voyages)
+    │                   └──► GitHub CDN        (les photos d'adresses et lieux)
+    │
+    └──► GitHub                (le code source)
+```
+
+---
+
+## Les services
+
+### Cloudflare Pages — le site web
+**URL :** `https://projet-photo-map.pages.dev` (ou ton domaine personnalisé)
+**Dashboard :** [dash.cloudflare.com](https://dash.cloudflare.com) → Workers & Pages
+
+C'est ce que l'utilisateur voit : les pages Vue.js compilées en fichiers statiques (HTML, CSS, JS). Cloudflare les distribue depuis des serveurs partout dans le monde pour un chargement rapide.
+
+Quand tu pousses du code sur la branche `main` de GitHub, Cloudflare reconstruit et redéploie automatiquement le site.
+
+**Plan gratuit :** illimité pour un usage normal.
+
+---
+
+### Render — le serveur (backend)
+**URL :** `https://photo-map-api.onrender.com`
+**Dashboard :** [dashboard.render.com](https://dashboard.render.com)
+
+C'est le cerveau de l'application : il reçoit les requêtes du site, interroge la base de données, gère les uploads de photos, vérifie l'authentification, etc.
+
+Il tourne en permanence sur un serveur Linux. Sur le plan gratuit, il se met en veille après 15 minutes sans activité — la première requête après une période d'inactivité prend ~30 secondes (cold start).
+
+**Plan gratuit :** suffisant pour un usage personnel. Plan payant ($7/mois) si tu veux éviter les cold starts.
+
+---
+
+### Neon — la base de données PostgreSQL
+**Dashboard :** [console.neon.tech](https://console.neon.tech)
+
+Stocke toutes les données structurées : liste des voyages, métadonnées des photos, adresses, lieux, pays, visites analytics, notes admin.
+
+Les photos elles-mêmes ne sont PAS stockées ici (trop lourd) — seulement leurs URLs et métadonnées.
+
+**Plan gratuit :** 512 MB de stockage. Visible dans la page Profil de l'app.
+
+---
+
+### Cloudflare R2 — les photos de voyages
+**Dashboard :** [dash.cloudflare.com](https://dash.cloudflare.com) → R2 Object Storage
+
+Stocke les fichiers image WebP des voyages. C'est l'équivalent d'Amazon S3, mais sans frais de sortie de données.
+
+**Plan gratuit :** 10 GB de stockage, 1M opérations d'écriture/mois, 10M lectures/mois. Visible dans la page Profil.
+
+---
+
+### GitHub — le code source
+**Repo :** `github.com/Starkiche/projet-photo-map`
+
+Contient tout le code de l'application. C'est aussi le CDN pour les photos d'adresses et de lieux (via jsDelivr).
+
+---
+
+## Variables d'environnement
+
+### Sur Render (backend)
+Ces variables sont à configurer dans Dashboard → ton service → Environment :
+
+| Variable | Description |
+|----------|-------------|
+| `DATABASE_URL` | URL de connexion Neon (PostgreSQL) |
+| `JWT_SECRET` | Clé secrète pour signer les tokens de connexion |
+| `JWT_EXPIRATION` | Durée de validité du token (ex: `7d`) |
+| `NODE_ENV` | `production` |
+| `ADMIN_USERNAME` | Identifiant du compte admin |
+| `ADMIN_PASSWORD` | Mot de passe du compte admin |
+| `R2_ACCOUNT_ID` | ID de ton compte Cloudflare |
+| `R2_ACCESS_KEY_ID` | Clé d'accès R2 |
+| `R2_SECRET_ACCESS_KEY` | Clé secrète R2 |
+| `R2_BUCKET_NAME` | Nom du bucket R2 |
+| `R2_PUBLIC_URL` | URL publique du bucket R2 |
+| `GITHUB_OWNER` | Ton username GitHub |
+| `GITHUB_ASSETS_REPO` | Nom du repo GitHub pour les assets |
+| `GITHUB_TOKEN` | Token GitHub avec accès en écriture |
+| `CF_API_TOKEN` | Token API Cloudflare (pour les stats R2) |
+
+### Sur Cloudflare Pages (frontend)
+À configurer dans le dashboard Pages → Settings → Environment variables :
+
+| Variable | Valeur |
+|----------|--------|
+| `VITE_API_URL` | `https://photo-map-api.onrender.com/api` |
+
+---
+
+## En cas de problème
+
+### Le site ne charge pas
+→ Vérifier le dashboard Cloudflare Pages : le dernier déploiement a-t-il réussi ?
+
+### Le site charge mais les données n'arrivent pas (erreurs réseau)
+→ Vérifier que le backend Render est actif (dashboard Render → Logs)
+→ Possible cold start : attendre 30-60 secondes et réessayer
+
+### Les photos ne s'affichent pas
+→ Vérifier l'état du bucket R2 dans le dashboard Cloudflare
+
+### Déployer manuellement
+Render et Cloudflare Pages se redéploient automatiquement à chaque push sur `main`. Pour forcer un redéploiement :
+- **Render :** Dashboard → Manual Deploy → Deploy latest commit
+- **Cloudflare Pages :** Dashboard → ton projet → Deployments → Retry deployment
+
+### Modifier les identifiants admin
+Sur Render : Dashboard → Environment → modifier `ADMIN_USERNAME` et/ou `ADMIN_PASSWORD` → Save → redéploiement automatique.
+
+---
+
+## Workflow de développement
+
+```
+1. Développer en local (npm run dev:full)
+2. Committer sur la branche develop
+3. Merger develop → main
+4. Push sur main → déploiement automatique Cloudflare Pages + Render
+```
