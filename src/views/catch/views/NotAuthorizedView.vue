@@ -28,7 +28,7 @@
 </template>
 
 <script lang="ts" setup>
-import * as NotFoundViewAnimationData from '@/assets/lottie/403.json'
+import * as NotFoundViewAnimationData from '@/assets/lottie/Travel.json'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import lottie from 'lottie-web'
