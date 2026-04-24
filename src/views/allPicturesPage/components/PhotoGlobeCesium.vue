@@ -156,10 +156,6 @@ const initializeCesium = async () => {
   // Importer dynamiquement Cesium pour éviter les problèmes de bundling
   const Cesium = (await import('cesium')).default || (await import('cesium'))
 
-  // Configurer le base URL pour les assets Cesium
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ;(window as any).CESIUM_BASE_URL = '/node_modules/cesium/Build/Cesium/'
-
   // Configurer le token Cesium Ion
   Cesium.Ion.defaultAccessToken =
     'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI4YTExYmJiYS03NTczLTQ5NTctYTFjMS0wZjQ5ZjcyZDAyNTciLCJpZCI6Mzg5OTkwLCJpYXQiOjE3NzA5MDAzMzR9.s8D72OJ9GY7ofMMta3so8v9qpFM2jRKq1SE8_X-FcxU'
