@@ -8,7 +8,6 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
-import { viteStaticCopy } from 'vite-plugin-static-copy'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -25,19 +24,8 @@ export default defineConfig({
       }
     }
   },
-  define: {
-    CESIUM_BASE_URL: JSON.stringify('/')
-  },
   plugins: [
     vue(),
-    viteStaticCopy({
-      targets: [
-        { src: 'node_modules/cesium/Build/Cesium/Workers/*', dest: 'Workers' },
-        { src: 'node_modules/cesium/Build/Cesium/ThirdParty/*', dest: 'ThirdParty' },
-        { src: 'node_modules/cesium/Build/Cesium/Assets/**', dest: 'Assets' },
-        { src: 'node_modules/cesium/Build/Cesium/Widgets/**', dest: 'Widgets' },
-      ]
-    }),
     vueDevTools(),
     {
       name: 'serve-photos',
