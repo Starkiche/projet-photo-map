@@ -80,6 +80,18 @@ export default defineConfig({
       ]
     })
   ],
+  optimizeDeps: {
+    exclude: ['cesium']
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          cesium: ['cesium']
+        }
+      }
+    }
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))
