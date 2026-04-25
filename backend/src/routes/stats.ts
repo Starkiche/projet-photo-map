@@ -89,24 +89,16 @@ export const statsRoutes = {
           viewer {
             accounts(filter: { accountTag: "${accountId}" }) {
               byCountry: rumPageloadEventsAdaptiveGroups(
-                limit: 10
-                filter: ${rumFilter}
-                orderBy: [count_DESC]
+                limit: 10 filter: ${rumFilter} orderBy: [count_DESC]
               ) { count dimensions { countryName } }
               byCity: rumPageloadEventsAdaptiveGroups(
-                limit: 10
-                filter: ${rumFilter}
-                orderBy: [count_DESC]
+                limit: 10 filter: ${rumFilter} orderBy: [count_DESC]
               ) { count dimensions { city countryName } }
               byPage: rumPageloadEventsAdaptiveGroups(
-                limit: 8
-                filter: ${rumFilter}
-                orderBy: [count_DESC]
+                limit: 8 filter: ${rumFilter} orderBy: [count_DESC]
               ) { count dimensions { requestPath } }
               byDevice: rumPageloadEventsAdaptiveGroups(
-                limit: 5
-                filter: ${rumFilter}
-                orderBy: [count_DESC]
+                limit: 5 filter: ${rumFilter} orderBy: [count_DESC]
               ) { count dimensions { deviceType } }
             }
           }
