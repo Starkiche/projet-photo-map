@@ -183,7 +183,6 @@ import useModalStore from '@/stores/modalStore'
 import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, mdiPalette, mdiPlus } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useDisplay } from 'vuetify'
 import type { IVoyage } from '../interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -213,7 +212,6 @@ const props = withDefaults(defineProps<IProps>(), {
   })
 })
 
-const { mobile } = useDisplay()
 const { setSelectedVoyage } = useFilterVoyagesStore()
 const { open } = useModalStore()
 const route = useRoute()
@@ -293,13 +291,9 @@ const arrayToString = (array: string[]): string => {
   return array.join(', ')
 }
 
-const goToVoyagePage = async () => {
+const goToVoyagePage = () => {
   setSelectedVoyage(props.cardInfos)
-  if (!mobile.value) {
-    showBookOverlay.value = true
-  } else {
-    await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: props.cardInfos.folder } })
-  }
+  showBookOverlay.value = true
 }
 
 const onBookAnimationDone = async () => {

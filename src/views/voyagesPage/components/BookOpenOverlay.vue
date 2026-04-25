@@ -262,4 +262,23 @@ onMounted(() => {
   border: 2px solid var(--book-spine-color);
   border-right: none;
 }
+
+@media (max-width: 600px) {
+  .book-scene {
+    width: 90vw;
+    height: 400px;
+  }
+
+  .book-inner__title {
+    font-size: 1.2rem;
+  }
+
+  .book-cover__title {
+    font-size: 1.1rem;
+  }
+
+  .book-cover__dates {
+    font-size: 0.8rem;
+  }
+}
 </style>
