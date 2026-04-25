@@ -87,6 +87,12 @@ onUnmounted(() => {
   z-index: 1000 !important;
 }
 
+@media (max-width: 600px) {
+  .scroll-to-top {
+    bottom: 86px !important;
+  }
+}
+
 .v-card-title {
   width: 100%;
   text-align: center;
