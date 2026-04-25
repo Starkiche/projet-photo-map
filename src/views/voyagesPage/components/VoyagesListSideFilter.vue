@@ -493,7 +493,8 @@ const prepareFilterDates = () => {
 }
 
 onMounted(async () => {
-  const dataVoyagesResponse = await fetch('/api/voyages')
+  const apiBase = import.meta.env.VITE_API_URL || '/api'
+  const dataVoyagesResponse = await fetch(`${apiBase}/voyages`)
   formattedDataVoyages.value = await dataVoyagesResponse.json()
 
   tempVoyageListFilter.value = { ...(voyageListFilter.value ?? defaultVoyageListFilter) }
