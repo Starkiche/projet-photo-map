@@ -155,6 +155,10 @@ const initializeCesium = async () => {
   const photoEntityMap = new Map<any, IPhoto>() // eslint-disable-line @typescript-eslint/no-explicit-any
   const Cesium = (await import('cesium')).default || (await import('cesium'))
 
+  // Assets Cesium (Workers, terrain, imagery) servis depuis jsDelivr CDN
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ;(window as any).CESIUM_BASE_URL = 'https://cdn.jsdelivr.net/npm/cesium@1.138.0/Build/Cesium/'
+
   // Vérifier que le DOM est prêt
   const container = document.getElementById(globeContainerId)
   if (!container) {
@@ -185,7 +189,7 @@ const initializeCesium = async () => {
     }
   })
 
-  // Remplacer l'imagery Cesium Ion par OpenStreetMap (pas de token requis)
+  // Remplacer imagery Cesium Ion par OpenStreetMap + terrain plat (pas de token requis)
   viewer.imageryLayers.removeAll()
   viewer.imageryLayers.addImageryProvider(
     new Cesium.UrlTemplateImageryProvider({
@@ -193,6 +197,7 @@ const initializeCesium = async () => {
       credit: '© OpenStreetMap contributors'
     })
   )
+  viewer.scene.terrainProvider = new Cesium.EllipsoidTerrainProvider()
 
   // Désactiver le rendu en mode request (mode continu)
   viewer.scene.requestRenderMode = false
