@@ -1,7 +1,7 @@
 <template>
   <!-- Layout mobile -->
   <div v-if="mobile" class="d-flex flex-column pa-3 ga-3">
-    <VoyageCard :card-infos="voyageInfo" hide-picture />
+    <VoyageCard :card-infos="voyageInfo" />
     <div v-if="voyageInfo?.resume">
       <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
       <BaseTypography
