@@ -290,5 +290,9 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   .photos-column {
     width: 100%;
   }
+
+  .photos-grid {
+    justify-content: center;
+  }
 }
 </style>

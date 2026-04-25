@@ -403,4 +403,16 @@ watch(folder, async (newFolder) => {
   }
 }
 
+@media (max-width: 600px) {
+  .tabs-bar {
+    flex-direction: column !important;
+    height: auto !important;
+  }
+
+  .tabs-bar .v-btn {
+    width: 100% !important;
+    height: 44px !important;
+  }
+}
+
 </style>
