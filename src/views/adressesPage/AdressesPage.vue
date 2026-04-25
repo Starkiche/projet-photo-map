@@ -17,37 +17,31 @@
       <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10" class="pr-4">
         <v-row>
           <v-col class="pa-3">
-            <AdressesActionBar :total-adresses="allAdresses.length" @update-view="handleViewUpdate($event)" />
+            <AdressesActionBar :total-adresses="allAdresses.length" />
           </v-col>
         </v-row>
-        <template v-if="isMap">
-          <div class="adresses-map-container ml-3">
-            <div :key="`map-${isMap}`" id="map" class="adresses-map"></div>
-            <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
-            <v-btn
-              v-if="mapInstance"
-              :icon="mdiCrosshairsGps"
-              size="small"
-              variant="text"
-              @click="resetView"
-              class="reset-btn"
-              title="Recentrer la carte"
-            />
-            <v-btn
-              v-if="mapInstance"
-              :icon="mdiMapMarker"
-              size="small"
-              variant="text"
-              @click="locateUser"
-              class="locate-btn"
-              title="Centrer sur ma position"
-            />
-          </div>
-        </template>
-        <template v-else>
-          <AdressesGrid :adresses="displayedAdresses" />
-          <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop" />
-        </template>
+        <div class="adresses-map-container ml-3">
+          <div id="map" class="adresses-map"></div>
+          <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
+          <v-btn
+            v-if="mapInstance"
+            :icon="mdiCrosshairsGps"
+            size="small"
+            variant="text"
+            @click="resetView"
+            class="reset-btn"
+            title="Recentrer la carte"
+          />
+          <v-btn
+            v-if="mapInstance"
+            :icon="mdiMapMarker"
+            size="small"
+            variant="text"
+            @click="locateUser"
+            class="locate-btn"
+            title="Centrer sur ma position"
+          />
+        </div>
       </v-col>
     </v-row>
   </v-container>
@@ -60,7 +54,7 @@ import EventBusName from '@/bus/EventBusName'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiChevronUp, mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
+import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
@@ -70,7 +64,6 @@ import { useDisplay } from 'vuetify'
 import AdressesActionBar from './components/AdressesActionBar.vue'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
 import AdresseCardSidebar from './components/AdresseCardSidebar.vue'
-import AdressesGrid from './components/AdressesGrid.vue'
 import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
 import { getAdresseTypeConfig } from './adresseTypeConfig'
@@ -87,24 +80,12 @@ const router = useRouter()
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
 const selectedAdresse = ref<IAdresse | null>(null)
-const isMap = ref<boolean>(true)
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 const mapInstance = ref<L.Map | null>(null)
 const markers = ref<L.Marker[]>([])
 const userMarker = ref<L.Marker | null>(null)
 const userPosition = ref<{ lat: number; lng: number } | null>(null)
 const error = ref<string | null>(null)
-
-const handleViewUpdate = (viewValue: boolean) => {
-  isMap.value = viewValue
-}
-
-const scrollToTop = () => {
-  const main = document.getElementById('main')
-  if (main) {
-    main.scrollTo({ top: 0, behavior: 'smooth' })
-  }
-}
 
 const resetView = () => {
   if (mapInstance.value && initialView.value) {
@@ -339,9 +320,7 @@ onMounted(async () => {
 
   try {
     await reloadList()
-    if (isMap.value) {
-      initializeMap()
-    }
+    initializeMap()
   } catch (err) {
     const errorMsg = err instanceof Error ? err.message : "Une erreur inconnue s'est produite"
     error.value = `Impossible de charger les adresses: ${errorMsg}`
@@ -355,12 +334,6 @@ bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, () => {
   reloadList()
 })
 
-watch(isMap, (newVal) => {
-  if (newVal) {
-    initializeMap()
-  }
-})
-
 watch(
   adressesFilter,
   () => {
@@ -372,7 +345,7 @@ watch(
 watch(
   displayedAdresses,
   () => {
-    if (isMap.value && mapInstance.value) {
+    if (mapInstance.value) {
       clearMapMarkers()
       if (displayedAdresses.value.length) {
         // Délai pour laisser le temps à Leaflet de se rafraîchir

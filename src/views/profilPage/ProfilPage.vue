@@ -1,14 +1,19 @@
 <template>
   <div class="profil-page pa-6 pa-md-10">
     <!-- Header -->
-    <div class="d-flex align-center ga-4 mb-10">
-      <v-avatar color="primary" size="56">
-        <v-icon :icon="mdiAccount" size="32" color="white" />
-      </v-avatar>
-      <div>
-        <BaseTypography :variant="ITypographyVariant.h3" text="Mon profil" class="font-weight-bold" />
-        <BaseTypography :variant="ITypographyVariant.body2" :text="username" class="text-medium-emphasis" />
+    <div class="d-flex align-center justify-space-between mb-10">
+      <div class="d-flex align-center ga-4">
+        <v-avatar color="primary" size="56">
+          <v-icon :icon="mdiAccount" size="32" color="white" />
+        </v-avatar>
+        <div>
+          <BaseTypography :variant="ITypographyVariant.h3" text="Mon profil" class="font-weight-bold" />
+          <BaseTypography :variant="ITypographyVariant.body2" :text="username" class="text-medium-emphasis" />
+        </div>
       </div>
+      <v-btn :prepend-icon="mdiHome" variant="outlined" size="small" @click="router.push({ name: RouteName.HOME })">
+        Accueil
+      </v-btn>
     </div>
 
     <template v-if="isLoading">
@@ -409,7 +414,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAccount, mdiCamera, mdiDownload, mdiEarth, mdiMapMarker, mdiBagSuitcaseOutline, mdiUpload } from '@mdi/js'
+import { mdiAccount, mdiCamera, mdiDownload, mdiEarth, mdiHome, mdiMapMarker, mdiBagSuitcaseOutline, mdiUpload } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useGetStats } from '@/composables/stats/useGetStats'
 import { marked } from 'marked'
