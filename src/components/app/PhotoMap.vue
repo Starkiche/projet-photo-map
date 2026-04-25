@@ -15,7 +15,7 @@
 
 <script setup lang="ts">
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiCrosshairsGps } from '@mdi/js'
+import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import { nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
 
@@ -101,8 +101,20 @@ const createMap = async () => {
       return
     }
 
+    const icon = L.divIcon({
+      html: `<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+          style="width:24px;height:24px;fill:#1976D2;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.35));">
+          <path d="${mdiMapMarker}"></path>
+        </svg>
+      </div>`,
+      iconSize: [24, 24],
+      iconAnchor: [12, 24],
+      popupAnchor: [0, -24],
+      className: ''
+    })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const marker = L.marker([photo.latitude, photo.longitude]).addTo(map.value as any)
+    const marker = L.marker([photo.latitude, photo.longitude], { icon }).addTo(map.value as any)
 
     if (!props.disablePopup) {
       marker.bindPopup(`
