@@ -260,62 +260,47 @@
           </v-card>
         </v-col>
 
-        <!-- Analytics Cloudflare -->
+        <!-- Analytics visites -->
         <v-col cols="12" md="4">
           <BaseTypography
             :variant="ITypographyVariant.overline"
-            text="Visites Cloudflare (ce mois)"
+            text="Visites (ce mois)"
             class="text-medium-emphasis d-block mb-3"
           />
           <v-card rounded="lg" flat border class="pa-6">
-            <template v-if="stats.cfAnalytics">
-              <!-- Total -->
+            <template v-if="stats.analytics">
+              <!-- Totaux -->
+              <div class="mb-4">
+                <div class="d-flex justify-space-between align-baseline mb-1">
+                  <BaseTypography
+                    :variant="ITypographyVariant.h4"
+                    :text="formatNumber(stats.analytics.totalVisits)"
+                    class="font-weight-bold"
+                  />
+                  <BaseTypography
+                    :variant="ITypographyVariant.caption"
+                    text="ce mois"
+                    class="text-medium-emphasis"
+                  />
+                </div>
+                <BaseTypography :variant="ITypographyVariant.caption" text="Pages vues" class="text-medium-emphasis" />
+              </div>
               <div class="mb-4">
                 <BaseTypography
                   :variant="ITypographyVariant.h4"
-                  :text="formatNumber(stats.cfAnalytics.totalVisits)"
+                  :text="formatNumber(stats.analytics.totalPageViews)"
                   class="font-weight-bold"
                 />
-                <BaseTypography :variant="ITypographyVariant.caption" text="Pages vues ce mois" class="text-medium-emphasis" />
+                <BaseTypography :variant="ITypographyVariant.caption" text="Pages vues au total" class="text-medium-emphasis" />
               </div>
 
               <v-divider class="mb-4" />
 
-              <!-- Appareils -->
-              <BaseTypography :variant="ITypographyVariant.caption" text="APPAREILS" class="text-medium-emphasis d-block mb-2" />
-              <div class="d-flex flex-column ga-1 mb-4">
-                <div
-                  v-for="d in stats.cfAnalytics.devices"
-                  :key="d.type"
-                  class="d-flex justify-space-between align-center"
-                >
-                  <BaseTypography :variant="ITypographyVariant.body2" :text="d.type" class="text-capitalize" />
-                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(d.visits) }}</v-chip>
-                </div>
-              </div>
-
-              <v-divider class="mb-4" />
-
-              <!-- Pays -->
-              <BaseTypography :variant="ITypographyVariant.caption" text="PAYS" class="text-medium-emphasis d-block mb-2" />
-              <div class="d-flex flex-column ga-1 mb-4">
-                <div
-                  v-for="c in stats.cfAnalytics.topCountries"
-                  :key="c.name"
-                  class="d-flex justify-space-between align-center"
-                >
-                  <BaseTypography :variant="ITypographyVariant.body2" :text="c.name" />
-                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
-                </div>
-              </div>
-
-              <v-divider class="mb-4" />
-
-              <!-- Pages -->
-              <BaseTypography :variant="ITypographyVariant.caption" text="PAGES" class="text-medium-emphasis d-block mb-2" />
+              <!-- Top pages -->
+              <BaseTypography :variant="ITypographyVariant.caption" text="TOP PAGES CE MOIS" class="text-medium-emphasis d-block mb-2" />
               <div class="d-flex flex-column ga-1">
                 <div
-                  v-for="page in stats.cfAnalytics.topPages"
+                  v-for="page in stats.analytics.topPages"
                   :key="page.path"
                   class="d-flex justify-space-between align-center"
                 >
@@ -325,23 +310,61 @@
                     class="text-truncate mr-4"
                     style="max-width: 160px"
                   />
-                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(page.visits) }}</v-chip>
+                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(page.views) }}</v-chip>
                 </div>
               </div>
 
+              <!-- Données CF si dispo (pays + appareils) -->
+              <template v-if="stats.cfAnalytics">
+                <v-divider class="my-4" />
+                <BaseTypography :variant="ITypographyVariant.caption" text="APPAREILS (CF)" class="text-medium-emphasis d-block mb-2" />
+                <div class="d-flex flex-column ga-1 mb-4">
+                  <div
+                    v-for="d in stats.cfAnalytics.devices"
+                    :key="d.type"
+                    class="d-flex justify-space-between align-center"
+                  >
+                    <BaseTypography :variant="ITypographyVariant.body2" :text="d.type" class="text-capitalize" />
+                    <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(d.visits) }}</v-chip>
+                  </div>
+                </div>
+                <BaseTypography :variant="ITypographyVariant.caption" text="PAYS (CF)" class="text-medium-emphasis d-block mb-2" />
+                <div class="d-flex flex-column ga-1 mb-4">
+                  <div
+                    v-for="c in stats.cfAnalytics.topCountries"
+                    :key="c.name"
+                    class="d-flex justify-space-between align-center"
+                  >
+                    <BaseTypography :variant="ITypographyVariant.body2" :text="c.name" />
+                    <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
+                  </div>
+                </div>
+                <BaseTypography :variant="ITypographyVariant.caption" text="VILLES (CF)" class="text-medium-emphasis d-block mb-2" />
+                <div class="d-flex flex-column ga-1">
+                  <div
+                    v-for="c in stats.cfAnalytics.topCities"
+                    :key="`${c.city}-${c.country}`"
+                    class="d-flex justify-space-between align-center"
+                  >
+                    <BaseTypography :variant="ITypographyVariant.body2" :text="`${c.city}, ${c.country}`" class="text-truncate mr-2" style="max-width: 140px" />
+                    <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
+                  </div>
+                </div>
+              </template>
+
               <BaseTypography
                 :variant="ITypographyVariant.caption"
-                :text="stats.cfAnalytics.period"
+                :text="stats.analytics.period"
                 class="text-medium-emphasis d-block mt-4"
               />
             </template>
             <template v-else>
               <v-alert
-                type="info"
+                type="warning"
                 variant="tonal"
                 density="compact"
                 rounded="lg"
-                text="Ajoutez CF_WEB_ANALYTICS_TAG dans les variables Render pour activer"
+                text="Stats de visites indisponibles"
               />
             </template>
           </v-card>
