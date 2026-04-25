@@ -161,8 +161,8 @@ onUnmounted(() => {
 
 .reset-btn {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 74px;
+  left: 10px;
   z-index: 1000;
 }
 </style>
