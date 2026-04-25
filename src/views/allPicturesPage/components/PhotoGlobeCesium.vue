@@ -192,6 +192,11 @@ const initializeCesium = async () => {
   })
 
 
+  if (!viewer.scene) {
+    console.warn('Cesium viewer scene not ready, aborting')
+    return
+  }
+
   // Désactiver le rendu en mode request (mode continu)
   viewer.scene.requestRenderMode = false
 
