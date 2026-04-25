@@ -4,6 +4,7 @@
 
 <script setup lang="ts">
 import L from 'leaflet'
+import { mdiMapMarker } from '@mdi/js'
 import { nextTick, onMounted, onUnmounted } from 'vue'
 
 interface IProps {
@@ -28,8 +29,21 @@ onMounted(async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }).addTo(map as any)
 
+  const icon = L.divIcon({
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+        style="width:32px;height:32px;fill:#1976D2;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.35));">
+        <path d="${mdiMapMarker}"></path>
+      </svg>
+    </div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -32],
+    className: ''
+  })
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  L.marker([props.latitude, props.longitude]).addTo(map as any)
+  L.marker([props.latitude, props.longitude], { icon }).addTo(map as any)
 })
 
 onUnmounted(() => {
