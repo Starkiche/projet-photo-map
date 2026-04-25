@@ -153,12 +153,7 @@ const openPhotoModal = (photo: IPhoto) => {
 
 const initializeCesium = async () => {
   const photoEntityMap = new Map<any, IPhoto>() // eslint-disable-line @typescript-eslint/no-explicit-any
-  // Importer dynamiquement Cesium pour éviter les problèmes de bundling
   const Cesium = (await import('cesium')).default || (await import('cesium'))
-
-  // Configurer le token Cesium Ion
-  Cesium.Ion.defaultAccessToken =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOiI4YTExYmJiYS03NTczLTQ5NTctYTFjMS0wZjQ5ZjcyZDAyNTciLCJpZCI6Mzg5OTkwLCJpYXQiOjE3NzA5MDAzMzR9.s8D72OJ9GY7ofMMta3so8v9qpFM2jRKq1SE8_X-FcxU'
 
   // Vérifier que le DOM est prêt
   const container = document.getElementById(globeContainerId)
@@ -167,7 +162,7 @@ const initializeCesium = async () => {
     return
   }
 
-  // Initialiser le viewer Cesium - configuration minimale
+  // Initialiser le viewer avec OpenStreetMap (pas de token requis)
   const viewer = new Cesium.Viewer(globeContainerId, {
     animation: false,
     baseLayerPicker: false,
@@ -182,6 +177,9 @@ const initializeCesium = async () => {
     navigationHelpButton: false,
     navigationInstructionsInitiallyVisible: false,
     creditContainer: undefined,
+    imageryProvider: new Cesium.OpenStreetMapImageryProvider({
+      url: 'https://tile.openstreetmap.org/'
+    }),
     contextOptions: {
       webgl: {
         failIfMajorPerformanceCaveat: false,
