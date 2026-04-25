@@ -177,9 +177,6 @@ const initializeCesium = async () => {
     navigationHelpButton: false,
     navigationInstructionsInitiallyVisible: false,
     creditContainer: undefined,
-    imageryProvider: new Cesium.OpenStreetMapImageryProvider({
-      url: 'https://tile.openstreetmap.org/'
-    }),
     contextOptions: {
       webgl: {
         failIfMajorPerformanceCaveat: false,
@@ -187,6 +184,15 @@ const initializeCesium = async () => {
       }
     }
   })
+
+  // Remplacer l'imagery Cesium Ion par OpenStreetMap (pas de token requis)
+  viewer.imageryLayers.removeAll()
+  viewer.imageryLayers.addImageryProvider(
+    new Cesium.UrlTemplateImageryProvider({
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      credit: '© OpenStreetMap contributors'
+    })
+  )
 
   // Désactiver le rendu en mode request (mode continu)
   viewer.scene.requestRenderMode = false
