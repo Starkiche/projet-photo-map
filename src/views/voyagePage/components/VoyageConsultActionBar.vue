@@ -10,6 +10,9 @@
         :variant="ITypographyVariant.body2"
       />
     </div>
+    <div v-if="photosWithLoc.length" style="height: 220px; border-radius: 8px; overflow: hidden;">
+      <PhotoMap :key="`map-consult-mobile`" :photos="photosWithLoc" :is-evenement="voyageInfo?.type === 'evenement'" />
+    </div>
     <BaseBtnPrimary v-if="isAuthenticated" text="Modifier les informations du voyage" @click="editVoyage()" />
   </div>
 

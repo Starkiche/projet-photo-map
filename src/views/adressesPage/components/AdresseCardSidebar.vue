@@ -200,7 +200,7 @@
 </template>
 
 <script setup lang="ts">
-import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarkerOutline, mdiPencil, mdiWeb } from '@mdi/js'
+import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiWeb } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -242,8 +242,20 @@ const initMap = async (adresse: IAdresse) => {
     maxZoom: 19
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }).addTo(mapInstance.value as any)
+  const icon = L.divIcon({
+    html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+        style="width:32px;height:32px;fill:#1976D2;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.35));">
+        <path d="${mdiMapMarker}"></path>
+      </svg>
+    </div>`,
+    iconSize: [32, 32],
+    iconAnchor: [16, 32],
+    popupAnchor: [0, -32],
+    className: ''
+  })
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  L.marker([adresse.latitude, adresse.longitude]).addTo(mapInstance.value as any).bindPopup(adresse.title)
+  L.marker([adresse.latitude, adresse.longitude], { icon }).addTo(mapInstance.value as any).bindPopup(adresse.title)
 }
 
 watch(
