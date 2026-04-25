@@ -47,8 +47,8 @@
           <BaseBtnIcon :icon="mdiPoundBoxOutline" href="https://mapstr.com" target="_blank" class="mx-2" />
           <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
         </template>
-        <v-btn v-else :prepend-icon="mdiInformationOutline" variant="text" @click="infoSheet = true">
-          Informations
+        <v-btn v-else :prepend-icon="mdiCog" variant="text" @click="infoSheet = true">
+          Réglages
         </v-btn>
       </template>
     </v-app-bar>
@@ -56,7 +56,7 @@
 
   <v-bottom-sheet v-model="infoSheet" max-width="500">
     <v-card>
-      <v-card-title class="pa-4 pb-2">Informations</v-card-title>
+      <v-card-title class="pa-4 pb-2">Réglages</v-card-title>
 
       <v-list>
         <v-list-item>
@@ -104,19 +104,19 @@ import useModalStore from '@/stores/modalStore'
 import {
   mdiAccount,
   mdiCamera,
+  mdiChartBar,
   mdiChevronDown,
+  mdiCog,
   mdiEarth,
   mdiEmail,
   mdiHomeOutline,
-  mdiInformationOutline,
   mdiInstagram,
   mdiLogin,
   mdiLogout,
   mdiMapSearch,
   mdiPanoramaVariantOutline,
   mdiPoundBoxOutline,
-  mdiSilverwareForkKnife,
-  mdiChartBar
+  mdiSilverwareForkKnife
 } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'

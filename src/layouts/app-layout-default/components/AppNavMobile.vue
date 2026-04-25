@@ -21,8 +21,8 @@
     </v-btn>
 
     <v-btn @click="accountSheet = true">
-      <v-icon :icon="mdiInformationOutline" />
-      <BaseTypography text="Informations" :variant="ITypographyVariant.body2" />
+      <v-icon :icon="mdiCog" />
+      <BaseTypography text="Réglages" :variant="ITypographyVariant.body2" />
     </v-btn>
   </v-bottom-navigation>
 
@@ -53,7 +53,7 @@
 
   <v-bottom-sheet v-model="accountSheet" max-width="500">
     <v-card>
-      <v-card-title class="pa-4 pb-2">Informations</v-card-title>
+      <v-card-title class="pa-4 pb-2">Réglages</v-card-title>
 
       <v-list>
         <v-list-item>
@@ -91,15 +91,16 @@
 <script setup lang="ts">
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiCamera,
+  mdiCog,
   mdiEarth,
   mdiEmail,
   mdiHomeOutline,
-  mdiInformationOutline,
   mdiInstagram,
   mdiLogin,
   mdiLogout,
@@ -108,7 +109,6 @@ import {
   mdiPoundBoxOutline,
   mdiSilverwareForkKnife
 } from '@mdi/js'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

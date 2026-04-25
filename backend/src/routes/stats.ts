@@ -76,27 +76,38 @@ export const statsRoutes = {
       let cfAnalytics: {
         totalVisits: number
         topCountries: { name: string; visits: number }[]
+        topCities: { city: string; country: string; visits: number }[]
         topPages: { path: string; visits: number }[]
         devices: { type: string; visits: number }[]
         period: string
       } | null = null
 
       if (cfSiteTag && process.env.CF_API_TOKEN) {
-        const filter = `{ AND: [{ siteTag: "${cfSiteTag}" }, { date_geq: "${start}" }, { date_leq: "${end}" }] }`
+        const rumFilter = `{ siteTag: "${cfSiteTag}", date_geq: "${start}", date_leq: "${end}" }`
 
         const cfAnalyticsQuery = `{
           viewer {
             accounts(filter: { accountTag: "${accountId}" }) {
-              total: rumPageloadEventsAdaptiveGroups(limit: 1 filter: ${filter}) { count }
-              byCountry: rumPageloadEventsAdaptiveGroups(limit: 10 filter: ${filter} orderBy: [count_DESC]) {
-                count dimensions { countryName }
-              }
-              byPage: rumPageloadEventsAdaptiveGroups(limit: 8 filter: ${filter} orderBy: [count_DESC]) {
-                count dimensions { requestPath }
-              }
-              byDevice: rumPageloadEventsAdaptiveGroups(limit: 5 filter: ${filter} orderBy: [count_DESC]) {
-                count dimensions { deviceType }
-              }
+              byCountry: rumPageloadEventsAdaptiveGroups(
+                limit: 10
+                filter: ${rumFilter}
+                orderBy: [count_DESC]
+              ) { count dimensions { countryName } }
+              byCity: rumPageloadEventsAdaptiveGroups(
+                limit: 10
+                filter: ${rumFilter}
+                orderBy: [count_DESC]
+              ) { count dimensions { city countryName } }
+              byPage: rumPageloadEventsAdaptiveGroups(
+                limit: 8
+                filter: ${rumFilter}
+                orderBy: [count_DESC]
+              ) { count dimensions { requestPath } }
+              byDevice: rumPageloadEventsAdaptiveGroups(
+                limit: 5
+                filter: ${rumFilter}
+                orderBy: [count_DESC]
+              ) { count dimensions { deviceType } }
             }
           }
         }`
@@ -107,8 +118,8 @@ export const statsRoutes = {
           data?: {
             viewer?: {
               accounts?: {
-                total?: { count: number }[]
                 byCountry?: { count: number; dimensions: { countryName: string } }[]
+                byCity?: { count: number; dimensions: { city: string; countryName: string } }[]
                 byPage?: { count: number; dimensions: { requestPath: string } }[]
                 byDevice?: { count: number; dimensions: { deviceType: string } }[]
               }[]
@@ -118,9 +129,11 @@ export const statsRoutes = {
 
         const d = (cfResp as CfAnalyticsResp)?.data?.viewer?.accounts?.[0]
         if (d) {
+          const countries = d.byCountry ?? []
           cfAnalytics = {
-            totalVisits: d.total?.[0]?.count ?? 0,
-            topCountries: (d.byCountry ?? []).map(r => ({ name: r.dimensions.countryName ?? '—', visits: r.count })),
+            totalVisits: countries.reduce((sum, r) => sum + r.count, 0),
+            topCountries: countries.map(r => ({ name: r.dimensions.countryName ?? '—', visits: r.count })),
+            topCities: (d.byCity ?? []).map(r => ({ city: r.dimensions.city ?? '—', country: r.dimensions.countryName ?? '—', visits: r.count })),
             topPages: (d.byPage ?? []).map(r => ({ path: r.dimensions.requestPath ?? '/', visits: r.count })),
             devices: (d.byDevice ?? []).map(r => ({ type: r.dimensions.deviceType ?? '?', visits: r.count })),
             period: `${start} → ${end}`,

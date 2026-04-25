@@ -122,6 +122,11 @@ async function initDb() {
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''
   )`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS page_views (
+    id SERIAL PRIMARY KEY,
+    path TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
 }
 
 initDb().then(() => {
