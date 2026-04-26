@@ -1,6 +1,6 @@
 <template>
   <div class="photo-map-container">
-    <div :id="mapContainerId" style="height: 350px; width: 100%"></div>
+    <div :id="mapContainerId" :style="`height: ${props.height}px; width: 100%`"></div>
     <v-btn
       v-if="map"
       :icon="mdiCrosshairsGps"
@@ -23,11 +23,13 @@ interface IProps {
   photos?: IPhoto[]
   isEvenement?: boolean
   disablePopup?: boolean
+  height?: number
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   folder: '',
-  isEvenement: false
+  isEvenement: false,
+  height: 350
 })
 
 const photos = toRef(props, 'photos')
