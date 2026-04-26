@@ -1,5 +1,5 @@
 <template>
-  <v-bottom-navigation :model-value="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
+  <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
     <v-btn value="home" :to="{ name: RouteName.HOME }">
       <v-icon :icon="mdiHomeOutline" />
       <BaseTypography text="Accueil" :variant="ITypographyVariant.body2" />
@@ -120,13 +120,16 @@ const isAuthenticated = ref(authStore.isAuthenticated)
 const accountSheet = ref(false)
 const photosSheet = ref(false)
 
-const activeNavItem = computed(() => {
-  const name = route.name as string
-  if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name)) return 'photos'
-  if (name === RouteName.ADRESSES) return 'adresses'
-  if (name === RouteName.DESTINATIONS) return 'destinations'
-  if (name === RouteName.HOME) return 'home'
-  return undefined
+const activeNavItem = computed({
+  get() {
+    const name = route.name as string
+    if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name)) return 'photos'
+    if (name === RouteName.ADRESSES) return 'adresses'
+    if (name === RouteName.DESTINATIONS) return 'destinations'
+    if (name === RouteName.HOME) return 'home'
+    return undefined
+  },
+  set() {}
 })
 
 const openAuthModal = () => {

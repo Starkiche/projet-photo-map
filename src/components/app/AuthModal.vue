@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog min-width="500" persistent>
+  <BaseDialog card-style="width: min(480px, 90vw)" persistent>
     <template #dialog-title>
       <BaseTypography :variant="ITypographyVariant.h1" text="Connexion" class="font-weight-bold" text-color="primary" />
     </template>
