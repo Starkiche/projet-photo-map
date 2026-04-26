@@ -67,6 +67,13 @@
 
         <v-list-item
           v-if="isAuthenticated"
+          :to="{ name: RouteName.PROFIL }"
+          :prepend-icon="mdiAccount"
+          title="Profil"
+          @click="accountSheet = false"
+        />
+        <v-list-item
+          v-if="isAuthenticated"
           @click="onLogout()"
           :prepend-icon="mdiLogout"
           title="Se déconnecter"
@@ -96,6 +103,7 @@ import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import {
+  mdiAccount,
   mdiCamera,
   mdiCog,
   mdiEarth,
@@ -116,7 +124,7 @@ const route = useRoute()
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 
-const isAuthenticated = ref(authStore.isAuthenticated)
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 const accountSheet = ref(false)
 const photosSheet = ref(false)
 

@@ -18,6 +18,8 @@
           variant="outlined"
           class="mb-4"
           required
+          name="username"
+          autocomplete="username"
           @keydown.enter="handleSubmit"
         />
 
@@ -27,6 +29,8 @@
           variant="outlined"
           type="password"
           required
+          name="password"
+          autocomplete="current-password"
           @keydown.enter="handleSubmit"
         />
       </v-form>

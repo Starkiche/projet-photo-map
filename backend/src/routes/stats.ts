@@ -57,7 +57,7 @@ export const statsRoutes = {
       const end = today()
       const monthStart = firstOfMonth()
 
-      const [viewsMonthRes, viewsTotalRes, topPagesRes] = await Promise.all([
+      const [viewsMonthRes, viewsTotalRes, topPagesRes, topCountriesRes, topCitiesRes] = await Promise.all([
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM page_views WHERE created_at >= $1', [monthStart]),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM page_views'),
         pool.query<{ path: string; views: string }>(
@@ -65,11 +65,25 @@ export const statsRoutes = {
            WHERE created_at >= $1 GROUP BY path ORDER BY views DESC LIMIT 8`,
           [monthStart]
         ),
+        pool.query<{ country: string; visits: string }>(
+          `SELECT country, COUNT(*) as visits FROM page_views
+           WHERE created_at >= $1 AND country IS NOT NULL
+           GROUP BY country ORDER BY visits DESC LIMIT 10`,
+          [monthStart]
+        ),
+        pool.query<{ city: string; country: string; visits: string }>(
+          `SELECT city, country, COUNT(*) as visits FROM page_views
+           WHERE created_at >= $1 AND city IS NOT NULL
+           GROUP BY city, country ORDER BY visits DESC LIMIT 10`,
+          [monthStart]
+        ),
       ])
 
       const viewsThisMonth = parseInt(viewsMonthRes.rows[0].c)
       const viewsTotal = parseInt(viewsTotalRes.rows[0].c)
       const topPages = topPagesRes.rows.map(r => ({ path: r.path, views: parseInt(r.views) }))
+      const topCountries = topCountriesRes.rows.map(r => ({ country: r.country, visits: parseInt(r.visits) }))
+      const topCities = topCitiesRes.rows.map(r => ({ city: r.city, country: r.country, visits: parseInt(r.visits) }))
 
       // Cloudflare Web Analytics
       const cfSiteTag = process.env.CF_WEB_ANALYTICS_TAG
@@ -193,6 +207,8 @@ export const statsRoutes = {
         totalVisits: viewsThisMonth,
         totalPageViews: viewsTotal,
         topPages,
+        topCountries,
+        topCities,
         period: `${monthStart} → ${end}`
       }
 
