@@ -18,7 +18,7 @@
       <div class="d-flex flex-column align-center ga-2">
         <v-icon icon="$info" color="info" />
         <span>
-          Ces propositions sont basées sur les lieux que j'ai visité et apprécié, elles sont évidemment subjectives et
+          Ces propositions sont basées sur les lieux que j'ai visités et appréciés, elles sont évidemment subjectives et
           ne correspondent pas à chaque personne.
           <br />
           Il y a des milliers d'autres endroits où voyager, ce ne sont que quelques idées.

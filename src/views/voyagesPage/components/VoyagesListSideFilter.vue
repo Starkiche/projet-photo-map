@@ -267,7 +267,6 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
-import { useDisplay } from 'vuetify'
 import { mdiAccountGroup, mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTag } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -289,7 +288,6 @@ interface VoyageData {
 
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { toggle_sidebar } = storeToRefs(useGlobalStore())
-const { mobile } = useDisplay()
 const { setVoyageListFilter } = useFilterVoyagesStore()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
