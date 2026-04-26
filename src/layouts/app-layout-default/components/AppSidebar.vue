@@ -8,6 +8,7 @@
     disable-resize-watcher
     temporary
     floating
+    :touchless="!route.meta.sidebar?.component"
   >
     <div class="sidebar d-flex flex-column" style="height: 100%">
       <v-sheet class="d-flex justify-space-between align-center ps-5 pe-1 py-2 border-b-thin border-b flex-shrink-0">
