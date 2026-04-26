@@ -438,7 +438,7 @@ import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAccount, mdiCamera, mdiDownload, mdiEarth, mdiHome, mdiMapMarker, mdiBagSuitcaseOutline, mdiUpload } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useGetStats } from '@/composables/stats/useGetStats'
 import { marked } from 'marked'
 import deploiementRaw from '@/../DEPLOIEMENT.md?raw'
@@ -457,6 +457,10 @@ const currentDoc = computed(() => docs.find((d) => d.title === selectedDoc.value
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
 const { fetchStats, stats, isLoading } = useGetStats()
+
+watch(() => authStore.isAuthenticated, (authenticated) => {
+  if (!authenticated) router.push({ name: RouteName.HOME })
+})
 
 const username = computed(() => authStore.user?.username ?? 'Administrateur')
 

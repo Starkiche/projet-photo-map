@@ -1,26 +1,26 @@
 <template>
-  <v-bottom-navigation grow :elevation="8" class="app-nav-mobile" color="green800">
-    <v-btn :to="{ name: RouteName.HOME }" :active="isActive(RouteName.HOME)">
+  <v-bottom-navigation :model-value="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
+    <v-btn value="home" :to="{ name: RouteName.HOME }">
       <v-icon :icon="mdiHomeOutline" />
       <BaseTypography text="Accueil" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn @click="photosSheet = true" :active="isPhotosActive">
+    <v-btn value="photos" @click="photosSheet = true">
       <v-icon :icon="mdiCamera" />
       <BaseTypography text="Photos" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn :to="{ name: RouteName.ADRESSES }" :active="isActive(RouteName.ADRESSES)">
+    <v-btn value="adresses" :to="{ name: RouteName.ADRESSES }">
       <v-icon :icon="mdiSilverwareForkKnife" />
       <BaseTypography text="Adresses" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn :to="{ name: RouteName.DESTINATIONS }" :active="isActive(RouteName.DESTINATIONS)">
+    <v-btn value="destinations" :to="{ name: RouteName.DESTINATIONS }">
       <v-icon :icon="mdiMapMarker" />
       <BaseTypography text="Destinations" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn @click="accountSheet = true">
+    <v-btn value="reglages" @click="accountSheet = true">
       <v-icon :icon="mdiCog" />
       <BaseTypography text="Réglages" :variant="ITypographyVariant.body2" />
     </v-btn>
@@ -120,10 +120,14 @@ const isAuthenticated = ref(authStore.isAuthenticated)
 const accountSheet = ref(false)
 const photosSheet = ref(false)
 
-const isActive = (routeName: string) => route.name === routeName
-const isPhotosActive = computed(() =>
-  [RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(route.name as string)
-)
+const activeNavItem = computed(() => {
+  const name = route.name as string
+  if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name)) return 'photos'
+  if (name === RouteName.ADRESSES) return 'adresses'
+  if (name === RouteName.DESTINATIONS) return 'destinations'
+  if (name === RouteName.HOME) return 'home'
+  return undefined
+})
 
 const openAuthModal = () => {
   accountSheet.value = false

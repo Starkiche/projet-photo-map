@@ -11,6 +11,10 @@
     </div>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
+  <v-snackbar v-model="showColdStartMessage" :timeout="-1" location="bottom" color="info">
+    <v-progress-circular indeterminate size="16" class="mr-2" />
+    Démarrage du serveur en cours...
+  </v-snackbar>
 </template>
 
 <script setup lang="ts">
@@ -34,7 +38,9 @@ const { getVoyagesList } = useGetVoyagesList()
 
 const allVoyages = ref<IVoyage[]>([])
 const allLieux = ref<ILieu[]>([])
+const showColdStartMessage = ref(false)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
+let coldStartTimer: ReturnType<typeof setTimeout> | null = null
 
 const onVoyagesLoaded = () => {
   if (loaderTimeout) clearTimeout(loaderTimeout)
@@ -48,9 +54,36 @@ const scrollToTop = () => {
   }
 }
 
+const fetchData = async (): Promise<boolean> => {
+  try {
+    ;[allVoyages.value, allLieux.value] = await Promise.all([getVoyagesList(), getAllLieux()])
+    return true
+  } catch {
+    return false
+  }
+}
+
 onMounted(async () => {
   loaderStore.show()
-  ;[allVoyages.value, allLieux.value] = await Promise.all([getVoyagesList(), getAllLieux()])
+
+  // Show "cold start" message if backend takes more than 4s to respond
+  coldStartTimer = setTimeout(() => {
+    showColdStartMessage.value = true
+  }, 4000)
+
+  let success = await fetchData()
+
+  // Retry up to 3 times with 8s delay between attempts (Render cold start ~30-50s)
+  let attempts = 0
+  while (!success && attempts < 3) {
+    await new Promise((resolve) => setTimeout(resolve, 8000))
+    success = await fetchData()
+    attempts++
+  }
+
+  if (coldStartTimer) clearTimeout(coldStartTimer)
+  showColdStartMessage.value = false
+
   if (!allVoyages.value.length) {
     loaderStore.hide()
     return
@@ -61,6 +94,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (loaderTimeout) clearTimeout(loaderTimeout)
+  if (coldStartTimer) clearTimeout(coldStartTimer)
 })
 </script>
 
