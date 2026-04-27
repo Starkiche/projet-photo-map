@@ -8,7 +8,7 @@
       />
       <BaseTypography
         class="text-black300 font-weight-bold"
-        text="Photographe en voyage"
+        text="Photos de voyage"
         :variant="ITypographyVariant.body2"
       />
     </div>
