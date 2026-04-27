@@ -314,35 +314,28 @@
                 </div>
               </div>
 
-              <!-- Données CF si dispo (pays + appareils) -->
-              <template v-if="stats.cfAnalytics">
+              <!-- Pays -->
+              <template v-if="stats.analytics.topCountries?.length">
                 <v-divider class="my-4" />
-                <BaseTypography :variant="ITypographyVariant.caption" text="APPAREILS (CF)" class="text-medium-emphasis d-block mb-2" />
+                <BaseTypography :variant="ITypographyVariant.caption" text="PAYS CE MOIS" class="text-medium-emphasis d-block mb-2" />
                 <div class="d-flex flex-column ga-1 mb-4">
                   <div
-                    v-for="d in stats.cfAnalytics.devices"
-                    :key="d.type"
+                    v-for="c in stats.analytics.topCountries"
+                    :key="c.country"
                     class="d-flex justify-space-between align-center"
                   >
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="d.type" class="text-capitalize" />
-                    <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(d.visits) }}</v-chip>
-                  </div>
-                </div>
-                <BaseTypography :variant="ITypographyVariant.caption" text="PAYS (CF)" class="text-medium-emphasis d-block mb-2" />
-                <div class="d-flex flex-column ga-1 mb-4">
-                  <div
-                    v-for="c in stats.cfAnalytics.topCountries"
-                    :key="c.name"
-                    class="d-flex justify-space-between align-center"
-                  >
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="c.name" />
+                    <BaseTypography :variant="ITypographyVariant.body2" :text="c.country" />
                     <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
                   </div>
                 </div>
-                <BaseTypography :variant="ITypographyVariant.caption" text="VILLES (CF)" class="text-medium-emphasis d-block mb-2" />
+              </template>
+
+              <!-- Villes -->
+              <template v-if="stats.analytics.topCities?.length">
+                <BaseTypography :variant="ITypographyVariant.caption" text="VILLES CE MOIS" class="text-medium-emphasis d-block mb-2" />
                 <div class="d-flex flex-column ga-1">
                   <div
-                    v-for="c in stats.cfAnalytics.topCities"
+                    v-for="c in stats.analytics.topCities"
                     :key="`${c.city}-${c.country}`"
                     class="d-flex justify-space-between align-center"
                   >
@@ -438,7 +431,7 @@ import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAccount, mdiCamera, mdiDownload, mdiEarth, mdiHome, mdiMapMarker, mdiBagSuitcaseOutline, mdiUpload } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useGetStats } from '@/composables/stats/useGetStats'
 import { marked } from 'marked'
 import deploiementRaw from '@/../DEPLOIEMENT.md?raw'
@@ -457,6 +450,10 @@ const currentDoc = computed(() => docs.find((d) => d.title === selectedDoc.value
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
 const { fetchStats, stats, isLoading } = useGetStats()
+
+watch(() => authStore.isAuthenticated, (authenticated) => {
+  if (!authenticated) router.push({ name: RouteName.HOME })
+})
 
 const username = computed(() => authStore.user?.username ?? 'Administrateur')
 

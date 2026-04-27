@@ -10,8 +10,13 @@
         :variant="ITypographyVariant.body2"
       />
     </div>
-    <div v-if="photosWithLoc.length" style="height: 220px; border-radius: 8px; overflow: hidden;">
-      <PhotoMap :key="`map-consult-mobile`" :photos="photosWithLoc" :is-evenement="voyageInfo?.type === 'evenement'" />
+    <div v-if="photosWithLoc.length" style="height: 450px; overflow: hidden; margin: 0 -12px">
+      <PhotoMap
+        :key="`map-consult-mobile`"
+        :photos="photosWithLoc"
+        :is-evenement="voyageInfo?.type === 'evenement'"
+        :height="450"
+      />
     </div>
     <BaseBtnPrimary v-if="isAuthenticated" text="Modifier les informations du voyage" @click="editVoyage()" />
   </div>
@@ -43,7 +48,11 @@
     <template #right-side>
       <BaseDivider vertical class="mx-4" style="align-self: stretch" />
 
-      <div v-if="props.photos && !lgAndDown" class="d-flex flex-column align-center justify-center" style="width: 500px; max-width: 500px">
+      <div
+        v-if="props.photos && !lgAndDown"
+        class="d-flex flex-column align-center justify-center"
+        style="width: 500px; max-width: 500px"
+      >
         <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :is-evenement="voyageInfo?.type === 'evenement'" />
       </div>
       <BaseDivider v-if="props.photos && !lgAndDown" vertical class="mx-4" style="align-self: stretch" />

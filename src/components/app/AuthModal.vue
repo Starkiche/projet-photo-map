@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog min-width="500" persistent>
+  <BaseDialog card-style="width: min(480px, 90vw)" persistent>
     <template #dialog-title>
       <BaseTypography :variant="ITypographyVariant.h1" text="Connexion" class="font-weight-bold" text-color="primary" />
     </template>
@@ -18,6 +18,8 @@
           variant="outlined"
           class="mb-4"
           required
+          name="username"
+          autocomplete="username"
           @keydown.enter="handleSubmit"
         />
 
@@ -27,6 +29,8 @@
           variant="outlined"
           type="password"
           required
+          name="password"
+          autocomplete="current-password"
           @keydown.enter="handleSubmit"
         />
       </v-form>

@@ -8,7 +8,7 @@
       </template>
 
       <template #expansion-panel-text>
-        <div v-if="!mobile">
+        <div>
           <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
           <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
           <InfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
@@ -18,15 +18,6 @@
             label="Modèle d'appareil photo:"
             :value="photo?.cameraModel"
           />
-          <!-- <InfoContainer divider label="Taille en MO:" :value="String(photo?.size)" />
-          <InfoContainer
-            v-if="photo?.longueurPX"
-            divider
-            label="Longueur en pixel:"
-            :value="String(photo?.longueurPX)"
-          />
-          <InfoContainer v-if="photo?.largeurPX" divider label="Largeur en pixel:" :value="String(photo?.largeurPX)" />
-          <InfoContainer :divider="showMap(photo)" label="Ratio:" :value="getClosestRatio(photo)" /> -->
           <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
           <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
@@ -63,15 +54,12 @@ import { useModalStore } from '@/stores/modalStore'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
-import { useDisplay } from 'vuetify'
-
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
   isGlobe?: boolean
 }
 
-const { mobile } = useDisplay()
 const route = useRoute()
 const modalStore = useModalStore()
 const props = defineProps<IProps>()

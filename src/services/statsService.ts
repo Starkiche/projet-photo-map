@@ -19,6 +19,8 @@ export interface IStats {
     totalVisits: number
     totalPageViews: number
     topPages: { path: string; views: number }[]
+    topCountries: { country: string; visits: number }[]
+    topCities: { city: string; country: string; visits: number }[]
     period: string
   } | null
   cfAnalytics: {

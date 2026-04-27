@@ -127,6 +127,8 @@ async function initDb() {
     path TEXT NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
+  await pool.query(`ALTER TABLE page_views ADD COLUMN IF NOT EXISTS country VARCHAR(100)`)
+  await pool.query(`ALTER TABLE page_views ADD COLUMN IF NOT EXISTS city VARCHAR(100)`)
 }
 
 initDb().then(() => {

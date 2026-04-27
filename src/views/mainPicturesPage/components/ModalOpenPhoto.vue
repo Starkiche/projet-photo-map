@@ -3,7 +3,7 @@
     <template #dialog-text>
       <!-- Layout mobile -->
       <div v-if="mobile" class="photo-viewer" @click.self="close()">
-        <v-btn v-show="hasPrevious && !photoInfoOpen" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
+        <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentIndex" class="mobile-photo-col">
             <div
@@ -24,7 +24,7 @@
             </div>
           </div>
         </Transition>
-        <v-btn v-show="hasNext && !photoInfoOpen" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
+        <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
         <div class="mobile-close-btn" @click="close()">
           <v-icon :icon="mdiClose" color="primary" size="24" />
         </div>
@@ -35,11 +35,6 @@
           >
             <div class="sheet-handle-area" @click="photoInfoOpen = false">
               <div class="sheet-handle" />
-            </div>
-            <div class="sheet-swipe-hint" @click="photoInfoOpen = false">
-              <v-icon :icon="mdiChevronDown" color="primary" size="20" />
-              <span>Swipe vers le bas pour cacher les détails</span>
-              <v-icon :icon="mdiChevronDown" color="primary" size="20" />
             </div>
             <div class="sheet-body">
               <PhotoInfo :photo="currentPhoto" />
@@ -91,7 +86,7 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
-import { mdiChevronDown, mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiClose } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiClose } from '@mdi/js'
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -199,24 +194,13 @@ const handleMouseLeave = () => {
 const touchStartX = ref<number>(0)
 const touchStartY = ref<number>(0)
 const sheetTouchStartY = ref<number>(0)
-const isMultiTouch = ref<boolean>(false)
 
 const handleTouchStart = (e: TouchEvent) => {
-  if (e.touches.length > 1) {
-    isMultiTouch.value = true
-    return
-  }
-  isMultiTouch.value = false
   touchStartX.value = e.touches[0]?.clientX ?? 0
   touchStartY.value = e.touches[0]?.clientY ?? 0
 }
 
 const handleTouchEnd = (e: TouchEvent) => {
-  if (photoInfoOpen.value) return
-  if (isMultiTouch.value) {
-    isMultiTouch.value = false
-    return
-  }
   if (zoom.value > 1) return
   const touch = e.changedTouches[0]
   if (!touch) return
@@ -303,22 +287,6 @@ onBeforeUnmount(() => {
     font-size: 0.75rem;
     font-weight: 700;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-    white-space: nowrap;
-  }
-}
-
-.sheet-swipe-hint {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 0 8px;
-  cursor: pointer;
-  span {
-    color: rgba(0, 0, 0, 0.45);
-    font-size: 0.75rem;
-    font-weight: 700;
     white-space: nowrap;
   }
 }

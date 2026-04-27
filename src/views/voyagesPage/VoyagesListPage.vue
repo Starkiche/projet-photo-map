@@ -19,7 +19,7 @@
       <!-- Colonne contenu principal -->
       <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10">
         <!-- Boutons : filtres (mobile seulement) + ajouter voyage -->
-        <v-col class="d-flex align-center justify-center ga-3 mt-2">
+        <v-col class="d-flex align-center justify-center ga-3 my-2">
           <BaseBtnSecondary v-if="mobile" :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
           <BaseBtnPrimary
             v-if="isAuthenticated"
@@ -28,6 +28,23 @@
             :append-icon="mdiPlus"
           />
         </v-col>
+
+        <!-- Filtres actifs -->
+        <div v-if="activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
+          <v-chip
+            v-for="chip in activeFilterChips"
+            :key="chip.key"
+            closable
+            size="small"
+            color="#4a90d9"
+            variant="flat"
+            style="color: black"
+            @click="removeFilter(chip.key)"
+            @click:close="removeFilter(chip.key)"
+          >
+            {{ chip.label }}
+          </v-chip>
+        </div>
 
         <template v-if="displayedVoyages.length">
           <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
@@ -95,7 +112,35 @@ import { useAuthStore } from '@/stores/authStore'
 
 const { mobile } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
+const { setVoyageListFilter } = useFilterVoyagesStore()
 const { toggle_sidebar } = storeToRefs(useGlobalStore())
+
+const activeFilterChips = computed(() => {
+  const f = voyageListFilter.value
+  if (!f) return []
+  const chips: { key: string; label: string }[] = []
+  f.type.forEach((t) => chips.push({ key: `type:${t}`, label: t.charAt(0) + t.slice(1).toLowerCase() }))
+  if (f.country) chips.push({ key: 'country', label: f.country })
+  if (f.location) chips.push({ key: 'location', label: f.location })
+  if (f.startDate && f.endDate) chips.push({ key: 'dates', label: `${f.startDate} → ${f.endDate}` })
+  else if (f.startDate) chips.push({ key: 'dates', label: `À partir du ${f.startDate}` })
+  f.participants.forEach((p) => chips.push({ key: `participant:${p}`, label: p }))
+  return chips
+})
+
+const removeFilter = (key: string) => {
+  const f = { ...voyageListFilter.value! }
+  if (key.startsWith('type:')) f.type = f.type.filter((t) => `type:${t}` !== key)
+  else if (key === 'country') {
+    f.country = ''
+    f.location = ''
+  } else if (key === 'location') f.location = ''
+  else if (key === 'dates') {
+    f.startDate = ''
+    f.endDate = ''
+  } else if (key.startsWith('participant:')) f.participants = f.participants.filter((p) => `participant:${p}` !== key)
+  setVoyageListFilter(f)
+}
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
@@ -349,11 +394,7 @@ onUnmounted(() => {
   position: sticky;
   top: 0;
   height: calc(100vh - 4rem);
-  overflow-y: auto;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
+  display: flex;
+  flex-direction: column;
 }
 </style>

@@ -30,7 +30,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const BIO_TEXT =
-  "J'ai créé ce site pour y exposer mes photos, mes voyages et mes bonnes adresses. Si vous avez envie de voyager, je propose quelques recommandations de lieux où voyager, et des photos pour vous convaincre. Si vous êtes en voyage et voulez profter d'une bonne adresse, j'y expose aussi mes adresses préférées."
+  "J'ai créé ce site pour y exposer mes photos, mes voyages et mes bonnes adresses. Si vous avez envie de voyager, je propose quelques recommandations de lieux où voyager, et des photos pour vous convaincre. Si vous êtes en voyage et voulez profiter d'une bonne adresse, j'y expose aussi mes adresses préférées."
 
 const bioTextRef = ref<{ $el: HTMLElement } | null>(null)
 const isVisible = ref(false)

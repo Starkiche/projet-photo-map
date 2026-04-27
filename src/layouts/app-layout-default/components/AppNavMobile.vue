@@ -1,28 +1,28 @@
 <template>
-  <v-bottom-navigation grow :elevation="8" class="app-nav-mobile" color="green800">
-    <v-btn :to="{ name: RouteName.HOME }" :active="isActive(RouteName.HOME)">
+  <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
+    <v-btn value="home" :to="{ name: RouteName.HOME }">
       <v-icon :icon="mdiHomeOutline" />
       <BaseTypography text="Accueil" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn @click="photosSheet = true" :active="isPhotosActive">
+    <v-btn value="photos" @click="photosSheet = true">
       <v-icon :icon="mdiCamera" />
       <BaseTypography text="Photos" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn :to="{ name: RouteName.ADRESSES }" :active="isActive(RouteName.ADRESSES)">
+    <v-btn value="adresses" :to="{ name: RouteName.ADRESSES }">
       <v-icon :icon="mdiSilverwareForkKnife" />
       <BaseTypography text="Adresses" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn :to="{ name: RouteName.DESTINATIONS }" :active="isActive(RouteName.DESTINATIONS)">
+    <v-btn value="destinations" :to="{ name: RouteName.DESTINATIONS }">
       <v-icon :icon="mdiMapMarker" />
       <BaseTypography text="Destinations" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn @click="accountSheet = true">
-      <v-icon :icon="mdiInformationOutline" />
-      <BaseTypography text="Informations" :variant="ITypographyVariant.body2" />
+    <v-btn value="reglages" @click="accountSheet = true">
+      <v-icon :icon="mdiCog" />
+      <BaseTypography text="Réglages" :variant="ITypographyVariant.body2" />
     </v-btn>
   </v-bottom-navigation>
 
@@ -53,7 +53,7 @@
 
   <v-bottom-sheet v-model="accountSheet" max-width="500">
     <v-card>
-      <v-card-title class="pa-4 pb-2">Informations</v-card-title>
+      <v-card-title class="pa-4 pb-2">Réglages</v-card-title>
 
       <v-list>
         <v-list-item>
@@ -65,6 +65,13 @@
 
         <v-divider />
 
+        <v-list-item
+          v-if="isAuthenticated"
+          :to="{ name: RouteName.PROFIL }"
+          :prepend-icon="mdiAccount"
+          title="Profil"
+          @click="accountSheet = false"
+        />
         <v-list-item
           v-if="isAuthenticated"
           @click="onLogout()"
@@ -91,15 +98,17 @@
 <script setup lang="ts">
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import {
+  mdiAccount,
   mdiCamera,
+  mdiCog,
   mdiEarth,
   mdiEmail,
   mdiHomeOutline,
-  mdiInformationOutline,
   mdiInstagram,
   mdiLogin,
   mdiLogout,
@@ -108,7 +117,6 @@ import {
   mdiPoundBoxOutline,
   mdiSilverwareForkKnife
 } from '@mdi/js'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -116,14 +124,21 @@ const route = useRoute()
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 
-const isAuthenticated = ref(authStore.isAuthenticated)
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 const accountSheet = ref(false)
 const photosSheet = ref(false)
 
-const isActive = (routeName: string) => route.name === routeName
-const isPhotosActive = computed(() =>
-  [RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(route.name as string)
-)
+const activeNavItem = computed({
+  get() {
+    const name = route.name as string
+    if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name)) return 'photos'
+    if (name === RouteName.ADRESSES) return 'adresses'
+    if (name === RouteName.DESTINATIONS) return 'destinations'
+    if (name === RouteName.HOME) return 'home'
+    return undefined
+  },
+  set() {}
+})
 
 const openAuthModal = () => {
   accountSheet.value = false

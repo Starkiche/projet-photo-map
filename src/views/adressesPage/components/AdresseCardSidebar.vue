@@ -122,14 +122,14 @@
           />
         </div>
 
-        <v-divider v-if="adresse.description && adresse.additionalPicsSrc?.length" class="my-2" />
+        <v-divider v-if="adresse.description && allPics.length" class="my-2" />
 
         <!-- Photos supplémentaires -->
-        <div v-if="adresse.additionalPicsSrc?.length" class="sidebar-section">
+        <div v-if="allPics.length" class="sidebar-section">
           <BaseTypography text="Photos" :variant="ITypographyVariant.body2" class="font-weight-semiBold mb-2" />
           <div class="sidebar-photos">
             <v-img
-              v-for="(pic, i) in adresse.additionalPicsSrc"
+              v-for="(pic, i) in allPics"
               :key="i"
               :src="pic"
               cover
@@ -194,7 +194,7 @@
   <AdressePhotoViewerDialog
     v-if="adresse"
     v-model="viewerOpen"
-    :pics="adresse.additionalPicsSrc"
+    :pics="allPics"
     :start-index="selectedImageIndex"
   />
 </template>
@@ -272,6 +272,11 @@ const editAdresse = (adresse: IAdresse) => {
 const deleteAdresse = (adresse: IAdresse) => {
   open({ component: ModalDeleteAdresse, componentProps: { adresse } })
 }
+
+const allPics = computed(() => [
+  ...(props.adresse?.additionalPicsSrc ?? []),
+  ...(props.adresse?.linkedVoyagePhotos ?? [])
+])
 
 const viewerOpen = ref(false)
 const selectedImageIndex = ref(0)
@@ -411,11 +416,11 @@ const getNoteColor = (note: number): string => {
 
 .adresse-map-sidebar--mobile {
   top: auto;
-  bottom: 0;
+  bottom: 56px;
   left: 0;
   right: 0;
   width: 100%;
-  height: 75vh;
+  height: calc(75vh - 56px);
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
 
