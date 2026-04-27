@@ -1,11 +1,59 @@
 <template>
   <BaseDialog fullscreen transparent>
     <template #dialog-text>
-      <div class="photo-viewer" @click.self="closeOnMobile">
+      <!-- Layout mobile -->
+      <div v-if="mobile" class="photo-viewer" @click.self="close()">
+        <v-btn v-show="hasPrevious && !photoInfoOpen" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
+        <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
+          <div :key="currentIndex" class="mobile-photo-col">
+            <div
+              class="photo-wrapper"
+              @touchstart.passive="handleTouchStart"
+              @touchend.passive="handleTouchEnd"
+            >
+              <img
+                :src="currentPhoto?.url || currentPhoto?.full"
+                class="photo-img-mobile"
+                :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
+              />
+            </div>
+            <div v-if="!props.hidePhotoInfo && !photoInfoOpen" class="mobile-swipe-hint" @click.stop="photoInfoOpen = true">
+              <v-icon :icon="mdiChevronUp" color="white" size="20" />
+              <span>Swipe vers le haut pour afficher les détails</span>
+              <v-icon :icon="mdiChevronUp" color="white" size="20" />
+            </div>
+          </div>
+        </Transition>
+        <v-btn v-show="hasNext && !photoInfoOpen" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
+        <div class="mobile-close-btn" @click="close()">
+          <v-icon :icon="mdiClose" color="primary" size="24" />
+        </div>
+        <Transition name="slide-up-sheet">
+          <div v-if="photoInfoOpen" class="mobile-info-sheet"
+            @touchstart.passive="handleSheetTouchStart"
+            @touchend.passive="handleSheetTouchEnd"
+          >
+            <div class="sheet-handle-area" @click="photoInfoOpen = false">
+              <div class="sheet-handle" />
+            </div>
+            <div class="sheet-swipe-hint" @click="photoInfoOpen = false">
+              <v-icon :icon="mdiChevronDown" color="primary" size="20" />
+              <span>Swipe vers le bas pour cacher les détails</span>
+              <v-icon :icon="mdiChevronDown" color="primary" size="20" />
+            </div>
+            <div class="sheet-body">
+              <PhotoInfo :photo="currentPhoto" />
+            </div>
+          </div>
+        </Transition>
+      </div>
+
+      <!-- Layout desktop -->
+      <div v-else class="photo-viewer" @click.self="closeOnMobile">
         <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentIndex" class="photo-content">
-            <div :class="['photo-frame', { 'photo-frame--fullscreen': mobile }]" style="position: relative">
+            <div class="photo-frame" style="position: relative">
               <div
                 class="photo-wrapper"
                 @wheel.prevent="handleZoom"
@@ -13,20 +61,14 @@
                 @mousemove="handleMouseMove"
                 @mouseup="handleMouseUp"
                 @mouseleave="handleMouseLeave"
-                @touchstart.passive="handleTouchStart"
-                @touchend.passive="handleTouchEnd"
               >
                 <img
                   :src="currentPhoto?.url || currentPhoto?.full"
-                  :class="[
-                    'photo-img',
-                    { 'photo-img-vertical': !mobile && isPictureVertical(currentPhoto), 'photo-img-mobile': mobile }
-                  ]"
+                  :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
                   :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
                 />
               </div>
               <div
-                v-if="!mobile"
                 class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
                 style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
                 @click="close()"
@@ -34,19 +76,12 @@
                 <v-icon :icon="mdiClose" color="white" size="24" />
               </div>
             </div>
-            <div v-if="!mobile && !props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
+            <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
               <PhotoInfo :photo="currentPhoto" class="photo-info" />
             </div>
           </div>
         </Transition>
         <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
-        <div
-          v-if="mobile"
-          class="d-flex align-center justify-center bg-white rounded-circle elevation-2 close-btn"
-          @click="close()"
-        >
-          <v-icon :icon="mdiClose" color="primary" size="24" />
-        </div>
       </div>
     </template>
   </BaseDialog>
@@ -56,7 +91,7 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
-import { mdiChevronLeft, mdiChevronRight, mdiClose } from '@mdi/js'
+import { mdiChevronDown, mdiChevronLeft, mdiChevronRight, mdiChevronUp, mdiClose } from '@mdi/js'
 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -80,6 +115,7 @@ interface IProps {
   startIndex?: number
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
+const photoInfoOpen = ref(false)
 const zoom = ref<number>(1)
 const offsetX = ref<number>(0)
 const offsetY = ref<number>(0)
@@ -161,21 +197,51 @@ const handleMouseLeave = () => {
 
 /* 👆 navigation tactile */
 const touchStartX = ref<number>(0)
+const touchStartY = ref<number>(0)
+const sheetTouchStartY = ref<number>(0)
+const isMultiTouch = ref<boolean>(false)
 
 const handleTouchStart = (e: TouchEvent) => {
-  touchStartX.value = e.touches[0] ? e.touches[0].clientX : 0
+  if (e.touches.length > 1) {
+    isMultiTouch.value = true
+    return
+  }
+  isMultiTouch.value = false
+  touchStartX.value = e.touches[0]?.clientX ?? 0
+  touchStartY.value = e.touches[0]?.clientY ?? 0
 }
 
 const handleTouchEnd = (e: TouchEvent) => {
-  if (zoom.value > 1) {
+  if (photoInfoOpen.value) return
+  if (isMultiTouch.value) {
+    isMultiTouch.value = false
     return
   }
-  const deltaX = e.changedTouches[0] ? e.changedTouches[0].clientX - touchStartX.value : touchStartX.value
-  if (!props.singlePicture && deltaX < -50 && hasNext.value) {
-    next()
-  } else if (!props.singlePicture && deltaX > 50 && hasPrevious.value) {
-    previous()
+  if (zoom.value > 1) return
+  const touch = e.changedTouches[0]
+  if (!touch) return
+  const deltaX = touch.clientX - touchStartX.value
+  const deltaY = touch.clientY - touchStartY.value
+  const absX = Math.abs(deltaX)
+  const absY = Math.abs(deltaY)
+
+  if (absY > absX && absY > 50) {
+    if (deltaY < -50 && !photoInfoOpen.value && !props.hidePhotoInfo) {
+      photoInfoOpen.value = true
+    }
+  } else {
+    if (!props.singlePicture && deltaX < -50 && hasNext.value) next()
+    else if (!props.singlePicture && deltaX > 50 && hasPrevious.value) previous()
   }
+}
+
+const handleSheetTouchStart = (e: TouchEvent) => {
+  sheetTouchStartY.value = e.touches[0]?.clientY ?? 0
+}
+
+const handleSheetTouchEnd = (e: TouchEvent) => {
+  const deltaY = (e.changedTouches[0]?.clientY ?? 0) - sheetTouchStartY.value
+  if (deltaY > 60) photoInfoOpen.value = false
 }
 
 watch(
@@ -186,6 +252,7 @@ watch(
     offsetY.value = 0
     isDragging.value = false
     currentPhoto.value = props.photos[currentIndex.value]
+    photoInfoOpen.value = false
   }
 )
 
@@ -202,7 +269,107 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.mobile-close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.mobile-photo-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.mobile-swipe-hint {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding-top: 12px;
+  cursor: pointer;
+  span {
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    white-space: nowrap;
+  }
+}
+
+.sheet-swipe-hint {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 0 8px;
+  cursor: pointer;
+  span {
+    color: rgba(0, 0, 0, 0.45);
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+
+.mobile-info-sheet {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  background: white;
+  border-radius: 16px 16px 0 0;
+  max-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.2);
+}
+
+.sheet-handle-area {
+  flex-shrink: 0;
+  padding: 10px 0 6px;
+  display: flex;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-bottom: 24px;
+}
+
+.slide-up-sheet-enter-active,
+.slide-up-sheet-leave-active {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.slide-up-sheet-enter-from,
+.slide-up-sheet-leave-to {
+  transform: translateY(100%);
+}
+
 .photo-viewer {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;

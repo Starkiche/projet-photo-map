@@ -22,7 +22,7 @@ const routes: RouteRecordRaw[] = [
     path: '/',
     name: RouteName.ROOT,
     redirect: {
-      name: RouteName.HOME
+      name: RouteName.MAIN_PICTURES
     },
     meta: {
       layout: AppLayoutDefault

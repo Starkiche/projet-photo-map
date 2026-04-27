@@ -107,6 +107,7 @@ const emit = defineEmits<{ villeSelected: [nom: string] }>()
   font-size: 1.2rem !important;
   line-height: 1.3 !important;
   text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  color: white !important;
 }
 
 .ville-card-arrow {

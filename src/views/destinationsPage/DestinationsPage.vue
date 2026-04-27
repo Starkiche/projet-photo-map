@@ -217,4 +217,10 @@ onMounted(async () => {
   right: 30px !important;
   z-index: 1000 !important;
 }
+
+@media (max-width: 1023px) {
+  .scroll-to-top {
+    bottom: 86px !important;
+  }
+}
 </style>
