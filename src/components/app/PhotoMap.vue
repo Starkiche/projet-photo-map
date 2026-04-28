@@ -18,6 +18,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import { nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 
 interface IProps {
   photos?: IPhoto[]
@@ -32,11 +33,15 @@ const props = withDefaults(defineProps<IProps>(), {
   height: 350
 })
 
+const { mobile } = useDisplay()
 const photos = toRef(props, 'photos')
 const map = ref<L.Map | null>(null)
 const photosOnMap = ref<IPhoto[]>([])
 const mapContainerId = ref<string>(String(props.photos ? props.photos[0]?.id : 'photoId'))
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
+
+let touchStartHandler: ((e: TouchEvent) => void) | null = null
+let touchEndHandler: ((e: TouchEvent) => void) | null = null
 
 const resetView = () => {
   if (map.value && initialView.value) {
@@ -88,6 +93,21 @@ const createMap = async () => {
   }
 
   map.value.invalidateSize()
+
+  if (mobile.value) {
+    map.value.dragging.disable()
+    const container = map.value.getContainer()
+
+    touchStartHandler = (e: TouchEvent) => {
+      if (e.touches.length >= 2) map.value?.dragging.enable()
+    }
+    touchEndHandler = (e: TouchEvent) => {
+      if (e.touches.length < 2) map.value?.dragging.disable()
+    }
+
+    container.addEventListener('touchstart', touchStartHandler, { passive: true })
+    container.addEventListener('touchend', touchEndHandler, { passive: true })
+  }
 
   // Fond OpenStreetMap
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -147,6 +167,9 @@ watch(
 
 onUnmounted(() => {
   if (map.value) {
+    const container = map.value.getContainer()
+    if (touchStartHandler) container.removeEventListener('touchstart', touchStartHandler)
+    if (touchEndHandler) container.removeEventListener('touchend', touchEndHandler)
     map.value.remove()
     map.value = null
   }
