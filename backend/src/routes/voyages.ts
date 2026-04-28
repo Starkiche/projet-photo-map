@@ -354,7 +354,7 @@ export const voyagesRoutes = {
       } else {
         await pool.query(
           `UPDATE photos SET
-             title=$1, url=$2, thumb=$3, full=$4, latitude=$5, longitude=$6,
+             title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
              size=$7, date=$8, time=$9, "publicId"=$10,
              "isDisplayedOnHomePage"=$11, "isMain"=$12,
              "cameraModel"=$13, "largeurPX"=$14, "longueurPX"=$15, "sizeLevel"=$16

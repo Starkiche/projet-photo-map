@@ -26,14 +26,25 @@
           <div v-if="group.photos.length === 0" class="no-photos-placeholder">
             <BaseTypography text="Aucune photo ce jour" :variant="ITypographyVariant.caption" class="text-grey500" />
           </div>
-          <div v-else class="photos-grid">
+          <div
+            v-else
+            class="photos-grid"
+            :style="smAndDown ? { gridTemplateColumns: 'repeat(3, 1fr)', gap: '2px' } : {}"
+          >
             <div
               v-for="(photo, index) in group.photos"
               :key="photo.id"
               class="photo-thumb cursor-pointer"
               @click="$emit('open-photo', group.photos, index)"
             >
-              <v-img :src="photo.url || photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
+              <v-img
+                :src="photo.url || photo.thumb || photo.full"
+                cover
+                class="rounded"
+                :height="smAndDown ? undefined : 120"
+                :width="smAndDown ? undefined : 120"
+                :aspect-ratio="smAndDown ? 1 : undefined"
+              />
             </div>
           </div>
         </div>
@@ -52,7 +63,7 @@
           </div>
 
           <!-- Adresses liées -->
-          <div v-if="group.linkedAdresses.length" class="d-flex flex-wrap gap-2 mt-2">
+          <div v-if="group.linkedAdresses.length" class="address-chips d-flex flex-wrap gap-2 mt-2">
             <v-chip
               v-for="adresse in group.linkedAdresses"
               :key="adresse.id"
@@ -83,14 +94,24 @@
         />
       </div>
       <BaseDivider class="mb-4" />
-      <div class="photos-grid">
+      <div
+        class="photos-grid"
+        :style="smAndDown ? { gridTemplateColumns: 'repeat(3, 1fr)', gap: '2px' } : {}"
+      >
         <div
           v-for="(photo, index) in undatedPhotos"
           :key="photo.id"
           class="photo-thumb cursor-pointer"
           @click="$emit('open-photo', undatedPhotos, index)"
         >
-          <v-img :src="photo.url || photo.thumb || photo.full" cover class="rounded" height="120" width="120" />
+          <v-img
+            :src="photo.url || photo.thumb || photo.full"
+            cover
+            class="rounded"
+            :height="smAndDown ? undefined : 120"
+            :width="smAndDown ? undefined : 120"
+            :aspect-ratio="smAndDown ? 1 : undefined"
+          />
         </div>
       </div>
     </div>
@@ -108,6 +129,7 @@ import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSideb
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import { mdiMapMarkerOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 
 interface DayGroup {
   dayNum: number
@@ -129,6 +151,7 @@ defineEmits<{
 }>()
 
 const selectedAdresse = ref<IAdresse | null>(null)
+const { smAndDown } = useDisplay()
 
 function parseDMYDash(s: string): Date {
   const [dd, mm, yyyy] = s.split('-')
@@ -290,9 +313,15 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   .photos-column {
     width: 100%;
   }
+}
 
+@media (max-width: 600px) {
   .photos-grid {
-    justify-content: center;
+    display: grid;
+  }
+
+  .address-chips .v-chip {
+    margin-bottom: 6px;
   }
 }
 </style>

@@ -72,7 +72,50 @@
 
         <!-- Vue "Toutes les photos" -->
         <template v-if="activeTab === 'photos'">
-          <div class="masonry-container">
+          <!-- Grille mobile style galerie téléphone -->
+          <div
+            v-if="smAndDown"
+            class="mobile-photo-grid"
+            :style="{ gridTemplateColumns: `repeat(${mobileColumns}, 1fr)`, gap: mobileColumns === 1 ? '12px' : '2px' }"
+            @touchstart.passive="onGridTouchStart"
+            @touchmove.passive="onGridTouchMove"
+          >
+            <div
+              v-for="(photo, index) in photos"
+              :key="photo.id"
+              class="mobile-photo-item"
+              @click="openPhotoAtIndex(index)"
+            >
+              <v-img
+                :src="photo.url || photo.full"
+                :alt="photo.title"
+                cover
+                eager
+                :aspect-ratio="1"
+                @load="onImageSettled"
+                @error="onImageSettled"
+              />
+              <template v-if="isAuthenticated && mobileColumns === 1">
+                <v-icon
+                  class="delete-photo-btn border"
+                  color="primary"
+                  @click.stop="deletePhoto(photo)"
+                  style="position: absolute; top: 10px; right: 10px; z-index: 10"
+                  :icon="mdiDelete"
+                />
+                <v-icon
+                  class="edit-photo-btn mt-2 border"
+                  color="primary"
+                  @click.stop="editPhoto(photo)"
+                  :icon="mdiPencil"
+                  style="position: absolute; top: 50px; right: 10px; z-index: 10"
+                />
+              </template>
+            </div>
+          </div>
+
+          <!-- Masonry desktop -->
+          <div v-else class="masonry-container">
             <div v-for="(col, colIndex) in masonryColumns" :key="colIndex" class="masonry-col">
               <div v-for="photo in col" :key="photo.id" class="masonry-item position-relative">
                 <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '20px auto' }">
@@ -138,6 +181,7 @@ import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import { usePhotoGrid } from '@/composables/utils/usePhotoGrid'
 import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
@@ -154,6 +198,7 @@ import { useDeleteVoyageNotes } from '@/composables/voyages/useDeleteVoyageNotes
 
 const route = useRoute()
 const { smAndDown, mdAndDown } = useDisplay()
+const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -311,6 +356,16 @@ const openPhoto = (photo: IPhoto) => {
   })
 }
 
+const openPhotoAtIndex = (index: number) => {
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: {
+      photos: photos.value,
+      startIndex: index
+    }
+  })
+}
+
 const openPhotoFromNotes = (dayPhotos: IPhoto[], startIndex: number) => {
   modalStore.open({
     component: ModalOpenPhoto,
@@ -362,6 +417,17 @@ watch(folder, async (newFolder) => {
   text-align: center;
   justify-content: center;
   padding: 0.5rem 0;
+}
+
+.mobile-photo-grid {
+  display: grid;
+  margin: 0 -20px;
+}
+
+.mobile-photo-item {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
 }
 
 .masonry-container {

@@ -1,16 +1,5 @@
 <template>
   <AppLayoutActionBar>
-    <template #left-side>
-      <div class="d-flex align-center">
-        <BaseTypography
-          :text="`${totalAdresses} adresses`"
-          class="font-weight-semiBold"
-          :variant="ITypographyVariant.h4"
-          text-color="primary"
-        />
-      </div>
-    </template>
-
     <template #right-side>
       <BaseBtnSecondary v-if="mobile" :icon="mdiTune" @click="toggle_sidebar = true" />
       <BaseBtnPrimary
@@ -26,7 +15,6 @@
 
 <script setup lang="ts">
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { mdiPlus, mdiTune } from '@mdi/js'
 
 import { computed } from 'vue'

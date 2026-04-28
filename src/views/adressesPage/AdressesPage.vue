@@ -1,50 +1,52 @@
 <template>
-  <v-container fluid class="pa-0 mb-5">
-    <!-- Affichage d'erreur si le backend n'est pas disponible -->
-    <v-alert v-if="error" type="error" class="ma-4" closable>
-      <strong>Erreur</strong>
-      <br />
-      <small>{{ error }}</small>
-      <br />
-    </v-alert>
+  <v-alert v-if="error" type="error" class="ma-4" closable>
+    <strong>Erreur</strong><br />
+    <small>{{ error }}</small>
+  </v-alert>
 
-    <v-row v-if="!error" class="align-start">
-      <!-- Colonne filtres (desktop uniquement) -->
-      <v-col v-if="!mobile" cols="3" xl="2" class="adresses-filters-container">
-        <AdressesSideFilter :all-adresses="allAdresses" />
-      </v-col>
+  <template v-if="!error">
+    <!-- Carte plein écran -->
+    <div class="adresses-map-container">
+      <div id="map" class="adresses-map"></div>
+      <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
+      <v-btn
+        v-if="mapInstance"
+        :icon="mdiCrosshairsGps"
+        size="small"
+        variant="text"
+        @click="resetView"
+        class="reset-btn"
+        title="Recentrer la carte"
+      />
+      <v-btn
+        v-if="mapInstance"
+        :icon="mdiMapMarker"
+        size="small"
+        variant="text"
+        @click="locateUser"
+        class="locate-btn"
+        title="Centrer sur ma position"
+      />
+    </div>
 
-      <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10" class="pr-4">
-        <v-row>
-          <v-col class="pa-3">
-            <AdressesActionBar :total-adresses="allAdresses.length" />
-          </v-col>
-        </v-row>
-        <div class="adresses-map-container ml-3">
-          <div id="map" class="adresses-map"></div>
-          <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
-          <v-btn
-            v-if="mapInstance"
-            :icon="mdiCrosshairsGps"
-            size="small"
-            variant="text"
-            @click="resetView"
-            class="reset-btn"
-            title="Recentrer la carte"
-          />
-          <v-btn
-            v-if="mapInstance"
-            :icon="mdiMapMarker"
-            size="small"
-            variant="text"
-            @click="locateUser"
-            class="locate-btn"
-            title="Centrer sur ma position"
-          />
-        </div>
-      </v-col>
-    </v-row>
-  </v-container>
+    <!-- Filtres overlay (desktop uniquement) -->
+    <div v-if="!mobile" class="adresses-filters-overlay">
+      <AdressesSideFilter :all-adresses="allAdresses" />
+    </div>
+
+    <!-- FAB Filtres (mobile uniquement) -->
+    <v-btn
+      v-if="mobile && mapInstance"
+      :prepend-icon="mdiTune"
+      text="Filtres"
+      size="small"
+      color="primary"
+      elevation="4"
+      rounded="lg"
+      class="filter-fab-mobile"
+      @click="toggle_sidebar = true"
+    />
+  </template>
 </template>
 
 <script setup lang="ts">
@@ -54,14 +56,13 @@ import EventBusName from '@/bus/EventBusName'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
+import { mdiCrosshairsGps, mdiMapMarker, mdiTune } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
-import AdressesActionBar from './components/AdressesActionBar.vue'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
 import AdresseCardSidebar from './components/AdresseCardSidebar.vue'
 import type { IAdresse } from './interfaces/IAdresse'
@@ -71,7 +72,7 @@ import type { IAdresseType } from './interfaces/IAdresseType'
 
 const { mobile } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
-const { sidebarProps } = storeToRefs(useGlobalStore())
+const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
 const loaderStore = useLoaderStore()
 const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
@@ -361,18 +362,6 @@ watch(
 </script>
 
 <style scoped lang="scss">
-.adresses-filters-container {
-  height: calc(100vh - 4rem);
-  overflow-y: auto;
-  position: sticky;
-  top: 0;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
-
 .adresses-map-container {
   width: 100%;
   position: relative;
@@ -380,11 +369,33 @@ watch(
 
 .adresses-map {
   width: 100%;
-  height: 80vh;
-  border-radius: 4px;
-  margin-bottom: 1rem;
-  border: 2px solid !important;
-  box-sizing: border-box;
+  height: calc(100dvh - 64px);
+  border: none;
+  border-radius: 0;
+}
+
+.adresses-filters-overlay {
+  position: fixed;
+  left: 0;
+  top: 64px;
+  bottom: 0;
+  width: 280px;
+  z-index: 1000;
+  background: rgb(var(--v-theme-surface));
+  overflow-y: auto;
+  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.filter-fab-mobile {
+  position: fixed !important;
+  bottom: 70px !important;
+  left: 16px !important;
+  z-index: 1000 !important;
 }
 
 .reset-btn {
