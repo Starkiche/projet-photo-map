@@ -28,8 +28,6 @@
               :alt="photo.title"
               cover
               eager
-              @load="onImageSettled"
-              @error="onImageSettled"
             >
               <template v-slot:placeholder>
                 <div class="d-flex align-center justify-center fill-height">
@@ -43,13 +41,6 @@
     </v-container>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
-
-  <!-- DEBUG PANEL — à supprimer après investigation -->
-  <div class="debug-panel">
-    <div class="debug-line">📸 photos.length = {{ photos.length }}</div>
-    <div class="debug-line">✅ settled = {{ settledCount }} / {{ photos.length }}</div>
-    <div v-for="(log, i) in debugLogs" :key="i" class="debug-line" :class="log.type">{{ log.msg }}</div>
-  </div>
 </template>
 
 <script setup lang="ts">
@@ -60,7 +51,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
 import { mdiChevronUp } from '@mdi/js'
 
@@ -68,21 +59,6 @@ const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const { getHomePagePhotos } = useGetHomePagePhotos()
-const debugLogs = ref<{ msg: string; type: 'info' | 'error' | 'warn' }[]>([])
-const dlog = (msg: string, type: 'info' | 'error' | 'warn' = 'info') => {
-  debugLogs.value.push({ msg: `[${new Date().toLocaleTimeString()}] ${msg}`, type })
-}
-
-const settledCount = ref(0)
-let loaderTimeout: ReturnType<typeof setTimeout> | null = null
-
-const onImageSettled = () => {
-  settledCount.value++
-  if (settledCount.value >= photos.value.length) {
-    if (loaderTimeout) clearTimeout(loaderTimeout)
-    loaderStore.hide()
-  }
-}
 
 const openPhoto = (photo: IPhoto) => {
   modalStore.open({
@@ -114,31 +90,13 @@ const scrollToTop = () => {
 
 onMounted(async () => {
   loaderStore.show()
-  dlog('onMounted — début fetch')
   try {
     const homePagePhotos = await getHomePagePhotos()
-    dlog(`fetch OK — ${homePagePhotos.length} photos isDisplayedOnHomePage`)
-    if (homePagePhotos[0]) dlog(`ex: ${homePagePhotos[0].title} | url=${homePagePhotos[0].url?.slice(0, 40)}`)
     photos.value = shuffleArray(homePagePhotos)
-  } catch (e) {
-    dlog(`ERREUR fetch: ${e}`, 'error')
-    loaderStore.hide()
-    return
+  } catch {
+    // l'erreur est déjà affichée via toast dans useGetHomePagePhotos
   }
-
-  if (!photos.value.length) {
-    dlog('⚠️ photos vides après filtre', 'warn')
-    loaderStore.hide()
-    return
-  }
-
-  loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
-})
-
-onUnmounted(() => {
-  if (loaderTimeout) {
-    clearTimeout(loaderTimeout)
-  }
+  loaderStore.hide()
 })
 </script>
 
@@ -173,24 +131,6 @@ onUnmounted(() => {
     column-count: 1;
   }
 }
-
-.debug-panel {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 9998;
-  background: rgba(0, 0, 0, 0.85);
-  color: #0f0;
-  font-size: 11px;
-  font-family: monospace;
-  max-height: 35vh;
-  overflow-y: auto;
-  padding: 6px 10px;
-}
-.debug-line { padding: 1px 0; }
-.debug-line.error { color: #f66; }
-.debug-line.warn { color: #fa0; }
 
 .scroll-to-top {
   position: fixed !important;
