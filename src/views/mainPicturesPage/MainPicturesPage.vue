@@ -43,6 +43,13 @@
     </v-container>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
+
+  <!-- DEBUG PANEL — à supprimer après investigation -->
+  <div class="debug-panel">
+    <div class="debug-line">📸 photos.length = {{ photos.length }}</div>
+    <div class="debug-line">✅ settled = {{ settledCount }} / {{ photos.length }}</div>
+    <div v-for="(log, i) in debugLogs" :key="i" class="debug-line" :class="log.type">{{ log.msg }}</div>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -61,6 +68,10 @@ const photos = ref<IPhoto[]>([])
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const { getHomePagePhotos } = useGetHomePagePhotos()
+const debugLogs = ref<{ msg: string; type: 'info' | 'error' | 'warn' }[]>([])
+const dlog = (msg: string, type: 'info' | 'error' | 'warn' = 'info') => {
+  debugLogs.value.push({ msg: `[${new Date().toLocaleTimeString()}] ${msg}`, type })
+}
 
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
@@ -103,15 +114,24 @@ const scrollToTop = () => {
 
 onMounted(async () => {
   loaderStore.show()
-  const homePagePhotos = await getHomePagePhotos()
-  photos.value = shuffleArray(homePagePhotos)
-
-  if (!photos.value.length) {
+  dlog('onMounted — début fetch')
+  try {
+    const homePagePhotos = await getHomePagePhotos()
+    dlog(`fetch OK — ${homePagePhotos.length} photos isDisplayedOnHomePage`)
+    if (homePagePhotos[0]) dlog(`ex: ${homePagePhotos[0].title} | url=${homePagePhotos[0].url?.slice(0, 40)}`)
+    photos.value = shuffleArray(homePagePhotos)
+  } catch (e) {
+    dlog(`ERREUR fetch: ${e}`, 'error')
     loaderStore.hide()
     return
   }
 
-  // Timeout de sécurité : cacher le loader au bout de 10s quoi qu'il arrive
+  if (!photos.value.length) {
+    dlog('⚠️ photos vides après filtre', 'warn')
+    loaderStore.hide()
+    return
+  }
+
   loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
 })
 
@@ -153,6 +173,24 @@ onUnmounted(() => {
     column-count: 1;
   }
 }
+
+.debug-panel {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 9998;
+  background: rgba(0, 0, 0, 0.85);
+  color: #0f0;
+  font-size: 11px;
+  font-family: monospace;
+  max-height: 35vh;
+  overflow-y: auto;
+  padding: 6px 10px;
+}
+.debug-line { padding: 1px 0; }
+.debug-line.error { color: #f66; }
+.debug-line.warn { color: #fa0; }
 
 .scroll-to-top {
   position: fixed !important;
