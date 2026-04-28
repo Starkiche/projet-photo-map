@@ -11,10 +11,6 @@
     </div>
   </div>
   <v-btn :icon="mdiChevronUp" class="scroll-to-top" color="primary" variant="elevated" @click="scrollToTop()" />
-  <v-snackbar v-model="showColdStartMessage" :timeout="-1" location="bottom" color="info">
-    <v-progress-circular indeterminate size="16" class="mr-2" />
-    Démarrage du serveur en cours...
-  </v-snackbar>
 </template>
 
 <script setup lang="ts">
@@ -38,9 +34,7 @@ const { getVoyagesList } = useGetVoyagesList()
 
 const allVoyages = ref<IVoyage[]>([])
 const allLieux = ref<ILieu[]>([])
-const showColdStartMessage = ref(false)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
-let coldStartTimer: ReturnType<typeof setTimeout> | null = null
 
 const onVoyagesLoaded = () => {
   if (loaderTimeout) clearTimeout(loaderTimeout)
@@ -66,11 +60,6 @@ const fetchData = async (): Promise<boolean> => {
 onMounted(async () => {
   loaderStore.show()
 
-  // Show "cold start" message if backend takes more than 4s to respond
-  coldStartTimer = setTimeout(() => {
-    showColdStartMessage.value = true
-  }, 4000)
-
   let success = await fetchData()
 
   // Retry up to 3 times with 8s delay between attempts (Render cold start ~30-50s)
@@ -80,9 +69,6 @@ onMounted(async () => {
     success = await fetchData()
     attempts++
   }
-
-  if (coldStartTimer) clearTimeout(coldStartTimer)
-  showColdStartMessage.value = false
 
   if (!allVoyages.value.length) {
     loaderStore.hide()
@@ -94,7 +80,6 @@ onMounted(async () => {
 
 onUnmounted(() => {
   if (loaderTimeout) clearTimeout(loaderTimeout)
-  if (coldStartTimer) clearTimeout(coldStartTimer)
 })
 </script>
 
