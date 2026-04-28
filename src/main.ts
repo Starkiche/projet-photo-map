@@ -84,4 +84,20 @@ const { useAuthStore } = await import('@/stores/authStore')
 const authStore = useAuthStore()
 authStore.restoreUser()
 
+// Intercepteur fetch global pour détecter le cold start Render
+const { useColdStartStore } = await import('@/stores/coldStartStore')
+const coldStartStore = useColdStartStore()
+const _originalFetch = window.fetch
+window.fetch = async (...args: Parameters<typeof fetch>) => {
+  coldStartStore.onRequestStart()
+  try {
+    const response = await _originalFetch(...args)
+    coldStartStore.onRequestEnd()
+    return response
+  } catch (error) {
+    coldStartStore.onRequestEnd()
+    throw error
+  }
+}
+
 app.mount('#app')

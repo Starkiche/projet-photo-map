@@ -5,12 +5,14 @@
         <component :is="Component" :key="route.path" />
       </RouterView>
     </component>
+    <ColdStartOverlay />
   </StyleProvider>
 </template>
 
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 import StyleProvider from '@/providers/StyleProvider.vue'
+import ColdStartOverlay from '@/components/app/ColdStartOverlay.vue'
 
 const route = useRoute()
 </script>
