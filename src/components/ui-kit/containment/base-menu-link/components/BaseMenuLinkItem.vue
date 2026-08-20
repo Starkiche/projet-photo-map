@@ -36,7 +36,7 @@ const handleClick = (item: IItemBaseMenuLink) => {
   } else if (item.onClick) {
     item.onClick()
   } else if (item.name) {
-    router.push({ name: item.name })
+    router.push({ name: item.name, params: item.params })
   }
 }
 </script>

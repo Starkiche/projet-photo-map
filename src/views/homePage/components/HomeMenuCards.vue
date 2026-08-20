@@ -9,8 +9,8 @@
               :key="item.title"
               class="pa-4 text-center d-flex flex-column align-center ga-2 menu-card"
               elevation="2"
-              style="cursor: pointer"
-              @click="router.push({ name: item.route })"
+              :style="{ cursor: disableLinks ? 'default' : 'pointer' }"
+              @click="goToCard(item.route)"
             >
               <Vue3Lottie :animation-data="item.animation" :height="mobile ? 60 : 120" :width="mobile ? 60 : 120" />
               <BaseTypography
@@ -28,7 +28,6 @@
 
 <script setup lang="ts">
 import GlobeAnimation from '@/assets/lottie/Globe.json'
-import LuggageAnimation from '@/assets/lottie/Luggage.json'
 import PhotographyAnimation from '@/assets/lottie/Photography.json'
 import StoreAnimation from '@/assets/lottie/Store.json'
 import TravelAnimation from '@/assets/lottie/Travel.json'
@@ -38,15 +37,23 @@ import RouteName from '@/router/RouteName'
 import { Vue3Lottie } from 'vue3-lottie'
 import { useDisplay } from 'vuetify'
 
+const { username, disableLinks } = defineProps<{ username?: string; disableLinks?: boolean }>()
+
 const { mobile } = useDisplay()
 
 const menuCards = [
-  { title: 'Mes photos préférées', route: RouteName.MAIN_PICTURES, animation: PhotographyAnimation },
-  { title: 'Mes Voyages', route: RouteName.VOYAGES, animation: TravelAnimation },
-  { title: 'Mes photos sur un globe interactif', route: RouteName.ALL_PICTURES, animation: GlobeAnimation },
-  { title: 'Toutes mes bonnes adresses', route: RouteName.ADRESSES, animation: StoreAnimation },
-  { title: 'Mes destinations de voyage', route: RouteName.DESTINATIONS, animation: LuggageAnimation }
+  { title: 'Photos préférées', route: RouteName.MAIN_PICTURES, animation: PhotographyAnimation },
+  { title: 'Albums', route: RouteName.VOYAGES, animation: TravelAnimation },
+  { title: 'Globe interactif', route: RouteName.ALL_PICTURES, animation: GlobeAnimation },
+  { title: 'Bonnes adresses', route: RouteName.ADRESSES, animation: StoreAnimation }
 ]
+
+// Pas de lien tant que la destination n'a pas de sens sans utilisateur (page d'accueil publique) —
+// on retravaillera ces liens plus tard.
+const goToCard = (route: string) => {
+  if (disableLinks || !username) return
+  router.push({ name: route, params: { username } })
+}
 </script>
 
 <style>

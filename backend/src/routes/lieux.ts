@@ -1,6 +1,8 @@
-import type { Request, Response } from 'express'
+import type { Response } from 'express'
 import sharp from 'sharp'
 import pool from '../db.js'
+import type { AuthRequest } from '../middleware/auth.js'
+import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 
 async function uploadFileToGitHub(buffer: Buffer, folder: string): Promise<string> {
   const owner = process.env.GITHUB_OWNER || ''
@@ -71,6 +73,7 @@ interface ILieu {
   histoire?: string
   culture?: string
   interetsAVisiter?: string
+  visibility?: string
 }
 
 interface LieuRow {
@@ -87,6 +90,8 @@ interface LieuRow {
   histoire: string | null
   culture: string | null
   interetsAVisiter: string | null
+  user_id: number | null
+  visibility: string
 }
 
 function rowToLieu(row: LieuRow): ILieu {
@@ -103,7 +108,8 @@ function rowToLieu(row: LieuRow): ILieu {
     additionalPics: JSON.parse(row.additionalPics ?? '[]'),
     histoire: row.histoire ?? undefined,
     culture: row.culture ?? undefined,
-    interetsAVisiter: row.interetsAVisiter ?? undefined
+    interetsAVisiter: row.interetsAVisiter ?? undefined,
+    visibility: row.visibility
   }
 }
 
@@ -111,8 +117,15 @@ const normalizeNom = (nom: string): string =>
   nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 export const lieuxRoutes = {
-  getAll: async (_req: Request, res: Response): Promise<void> => {
-    const { rows } = await pool.query<LieuRow>('SELECT * FROM lieux')
+  getAll: async (req: AuthRequest, res: Response): Promise<void> => {
+    const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
+    const targetUserId = targetUsername ? await resolveUserIdByUsername(targetUsername) : null
+    if (targetUsername && targetUserId === null) {
+      res.json([])
+      return
+    }
+    const { where, params } = await visibilityScope(req, targetUserId)
+    const { rows } = await pool.query<LieuRow>(`SELECT * FROM lieux WHERE ${where}`, params)
     const { rows: linkedPhotos } = await pool.query<{ linked_lieu_id: number; url: string }>(
       `SELECT linked_lieu_id, url FROM photos WHERE linked_lieu_id IS NOT NULL AND url != ''`
     )
@@ -126,10 +139,10 @@ export const lieuxRoutes = {
     })))
   },
 
-  getByNom: async (req: Request, res: Response): Promise<void> => {
+  getByNom: async (req: AuthRequest, res: Response): Promise<void> => {
     const { nom } = req.params
     const { rows } = await pool.query<LieuRow>('SELECT * FROM lieux WHERE "nomNormalise" = $1', [normalizeNom(nom)])
-    if (!rows[0]) {
+    if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: 'Lieu not found' })
       return
     }
@@ -139,9 +152,9 @@ export const lieuxRoutes = {
     res.json({ ...rowToLieu(rows[0]), linkedVoyagePhotos: linked.map(p => p.url) })
   },
 
-  create: async (req: Request, res: Response): Promise<void> => {
+  create: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-      let body = req.body
+      const body = req.body
       if (typeof body.stats === 'string') body.stats = JSON.parse(body.stats)
       if (typeof body.additionalPics === 'string') body.additionalPics = JSON.parse(body.additionalPics)
 
@@ -152,16 +165,20 @@ export const lieuxRoutes = {
         return
       }
 
+      const ownerId = currentUserId(req)
+      const visibility = normalizeVisibility(body.visibility)
+
       const { rows } = await pool.query<{ id: number }>(
-        `INSERT INTO lieux (nom, "nomNormalise", latitude, longitude, pays, stats, "titreAffiche", photo, "additionalPics", histoire, culture, "interetsAVisiter")
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        `INSERT INTO lieux (nom, "nomNormalise", latitude, longitude, pays, stats, "titreAffiche", photo, "additionalPics", histoire, culture, "interetsAVisiter", user_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
         [body.nom, nomNormalise, body.latitude, body.longitude, body.pays ?? null,
          JSON.stringify(body.stats ?? {}), body.titreAffiche ?? null,
-         null, '[]', body.histoire ?? null, body.culture ?? null, body.interetsAVisiter ?? null]
+         null, '[]', body.histoire ?? null, body.culture ?? null, body.interetsAVisiter ?? null,
+         ownerId, visibility]
       )
 
       const newId = rows[0].id
-      const newLieu: ILieu = { id: newId, ...body, nomNormalise, photo: '', additionalPics: [] }
+      const newLieu: ILieu = { id: newId, ...body, nomNormalise, photo: '', additionalPics: [], visibility }
 
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       const githubFolder = `lieux/${newId}`
@@ -185,7 +202,7 @@ export const lieuxRoutes = {
     }
   },
 
-  update: async (req: Request, res: Response): Promise<void> => {
+  update: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { id } = req.params
       const { rows } = await pool.query<LieuRow>('SELECT * FROM lieux WHERE id = $1', [parseInt(id)])
@@ -193,8 +210,12 @@ export const lieuxRoutes = {
         res.status(404).json({ error: 'Lieu not found' })
         return
       }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this lieu' })
+        return
+      }
 
-      let body = req.body
+      const body = req.body
       if (typeof body.stats === 'string') body.stats = JSON.parse(body.stats)
       if (typeof body.keepAdditionalPics === 'string') body.keepAdditionalPics = JSON.parse(body.keepAdditionalPics)
 
@@ -230,17 +251,19 @@ export const lieuxRoutes = {
         id: rows[0].id,
         nomNormalise: normalizeNom(body.nom || rows[0].nom),
         photo: finalPhoto,
-        additionalPics: finalAdditionalPics
+        additionalPics: finalAdditionalPics,
+        visibility: normalizeVisibility(body.visibility)
       }
 
       await pool.query(
         `UPDATE lieux SET nom = $1, "nomNormalise" = $2, latitude = $3, longitude = $4,
          pays = $5, stats = $6, "titreAffiche" = $7, photo = $8, "additionalPics" = $9,
-         histoire = $10, culture = $11, "interetsAVisiter" = $12 WHERE id = $13`,
+         histoire = $10, culture = $11, "interetsAVisiter" = $12, visibility = $13 WHERE id = $14`,
         [updated.nom, updated.nomNormalise, updated.latitude, updated.longitude,
          updated.pays ?? null, JSON.stringify(updated.stats ?? {}), updated.titreAffiche ?? null,
          updated.photo ?? null, JSON.stringify(updated.additionalPics ?? []),
          updated.histoire ?? null, updated.culture ?? null, updated.interetsAVisiter ?? null,
+         updated.visibility,
          updated.id]
       )
 
@@ -253,11 +276,15 @@ export const lieuxRoutes = {
     }
   },
 
-  delete: async (req: Request, res: Response): Promise<void> => {
+  delete: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
-    const { rows } = await pool.query('SELECT id FROM lieux WHERE id = $1', [parseInt(id)])
+    const { rows } = await pool.query<LieuRow>('SELECT * FROM lieux WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Lieu not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to delete this lieu' })
       return
     }
     await pool.query('DELETE FROM lieux WHERE id = $1', [parseInt(id)])

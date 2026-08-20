@@ -13,7 +13,7 @@ type RemoveNull<T> = ExpandRecursively<{ [K in keyof T]: Exclude<RemoveNull<T[K]
 export const removeEmptyRecusive = <T extends object>(obj: T): RemoveNull<T> => {
   return Object.fromEntries(
     Object.entries(obj)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       .filter(([_, v]) => v != null && v != undefined && v != '')
       .map(([k, v]) => [k, v === Object(v) ? removeEmptyRecusive(v) : v])
   ) as RemoveNull<T>
@@ -22,7 +22,7 @@ export const removeEmptyRecusive = <T extends object>(obj: T): RemoveNull<T> => 
 export const removeEmpty = <T extends object>(obj: T): RemoveNull<T> => {
   return Object.fromEntries(
     Object.entries(obj)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+       
       .filter(([_, v]) => v != null && v != undefined && v != '')
   ) as RemoveNull<T>
 }

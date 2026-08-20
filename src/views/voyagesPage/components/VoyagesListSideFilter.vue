@@ -5,7 +5,7 @@
         <div class="d-flex flex-column align-center mt-5">
           <BaseTypography
             :variant="ITypographyVariant.body1"
-            text="Filtrer les voyages"
+            text="Filtrer les albums"
             class="my-1 ml-1 font-weight-semiBold text-black300"
           />
           <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
@@ -14,55 +14,6 @@
         <div v-if="isAnyFilterActive" class="d-flex justify-center w-100">
           <BaseBtnSecondary text="Réinitialiser les filtres" @click="resetAllFilters()" />
         </div>
-
-        <BaseExpansionPanels
-          v-if="isAuthenticated"
-          class="filter-panel"
-          :open="true"
-          disabled
-          color="primary"
-          border-color="primary"
-          :hide-actions="true"
-        >
-          <template #expansion-panel-title>
-            <div class="d-flex align-center w-100">
-              <v-icon :icon="mdiTag" color="black500" />
-              <BaseTypography
-                :variant="ITypographyVariant.body2"
-                text="Type"
-                class="ml-2 font-weight-semiBold text-black500"
-              />
-            </div>
-          </template>
-
-          <template #expansion-panel-text>
-            <div class="d-flex flex-row justify-space-between">
-              <BaseInputCheckboxes
-                v-for="option in optionsType"
-                :id="`filter-type-field-${option.label}`"
-                :key="`filter-type-field-${option.label}`"
-                v-model="tempVoyageListFilter.type"
-                :label="option.label"
-                :value="option.value"
-                :density="DENSITY.COMPACT"
-                color="primary"
-                hide-details="auto"
-              />
-            </div>
-            <div v-if="tempVoyageListFilter.type.length" class="d-flex flex-column justify-center w-100 mt-2">
-              <BaseDivider class="mb-2" />
-              <BaseBtnSecondary
-                :prepend-icon="mdiClose"
-                text="Supprimer ce filtre"
-                density="compact"
-                color="transparent"
-                class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-                style="background: transparent; border: none; box-shadow: none; min-width: unset"
-                @click="clearTypeFilter()"
-              />
-            </div>
-          </template>
-        </BaseExpansionPanels>
 
         <BaseExpansionPanels
           class="filter-panel"
@@ -186,7 +137,6 @@
         </BaseExpansionPanels>
 
         <BaseExpansionPanels
-          v-if="isAuthenticated"
           class="filter-panel"
           :open="true"
           disabled
@@ -196,47 +146,31 @@
         >
           <template #expansion-panel-title>
             <div class="d-flex align-center w-100">
-              <v-icon :icon="mdiAccountGroup" color="black500" />
+              <v-icon :icon="mdiTagMultiple" color="black500" />
               <BaseTypography
                 :variant="ITypographyVariant.body2"
-                text="Participants"
+                text="Tags"
                 class="ml-2 font-weight-semiBold text-black300"
               />
             </div>
           </template>
 
           <template #expansion-panel-text>
-            <div class="d-flex flex-column mb-2 ga-3">
-              <v-autocomplete
-                v-model="tempVoyageListFilter.participants"
-                :items="filteredParticipantsOptions"
-                item-title="label"
-                item-value="value"
-                label="Sélectionner des participants"
-                multiple
-                :density="DENSITY.COMFORTABLE"
-                hide-details="auto"
-                no-data-text="Aucune donnée disponible"
-                :menu-props="{ location: 'top', offset: 10 }"
+            <div class="d-flex flex-wrap ga-2">
+              <v-chip
+                v-for="interest in PHOTOGRAPHY_INTERESTS"
+                :key="interest.value"
+                :prepend-icon="interest.icon"
+                :variant="tempVoyageListFilter.tags.includes(interest.value) ? 'flat' : 'outlined'"
+                :color="tempVoyageListFilter.tags.includes(interest.value) ? 'primary' : undefined"
+                size="small"
+                class="cursor-pointer"
+                @click="toggleTagFilter(interest.value)"
               >
-                <template #selection="{ index }">
-                  <span v-if="index === 0 && tempVoyageListFilter.participants.length" class="text-body-2">
-                    {{ getDisplayedParticipants() }}
-                  </span>
-                </template>
-              </v-autocomplete>
-              <div v-if="tempVoyageListFilter.participants.length" class="d-flex flex-wrap ga-2">
-                <v-chip
-                  v-for="participant in tempVoyageListFilter.participants"
-                  :key="participant"
-                  closable
-                  @click:close="removeParticipant(participant)"
-                >
-                  {{ getParticipantLabel(participant) }}
-                </v-chip>
-              </div>
+                {{ interest.label }}
+              </v-chip>
             </div>
-            <div v-if="tempVoyageListFilter.participants.length" class="d-flex flex-column justify-center w-100 mt-2">
+            <div v-if="tempVoyageListFilter.tags.length" class="d-flex flex-column justify-center w-100 mt-2">
               <BaseDivider class="mb-2" />
               <BaseBtnSecondary
                 :prepend-icon="mdiClose"
@@ -245,7 +179,7 @@
                 color="transparent"
                 class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
                 style="background: transparent; border: none; box-shadow: none; min-width: unset"
-                @click="tempVoyageListFilter.participants = []"
+                @click="tempVoyageListFilter.tags = []"
               />
             </div>
           </template>
@@ -261,20 +195,19 @@
 
 <script setup lang="ts">
 import type { IDatePickerProps } from '@/components/ui-kit/customs/base-input-date/components/BaseDatePicker.vue'
+import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'
 import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
 import { DENSITY } from '@/interfaces/Density'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
-import { mdiAccountGroup, mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTag } from '@mdi/js'
+import { mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTagMultiple } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
 
 interface VoyageData {
   id: number
-  type: string
   title: string
   folder: string
   picture: string
@@ -283,24 +216,22 @@ interface VoyageData {
   locations: string[]
   startDate: string
   endDate: string
-  participants: string[]
 }
+
+const props = defineProps<{ username: string }>()
 
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { toggle_sidebar } = storeToRefs(useGlobalStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
-const authStore = useAuthStore()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const emit = defineEmits(['update-filters'])
 
 const defaultVoyageListFilter: IVoyageFilter = {
-  type: [],
   country: '',
   location: '',
   startDate: '',
   endDate: '',
-  participants: []
+  tags: []
 }
 
 const tempVoyageListFilter = ref<IVoyageFilter>({ ...defaultVoyageListFilter })
@@ -345,21 +276,6 @@ const buildLocationOptions = () => {
   return locations.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
 
-const buildParticipantOptions = () => {
-  const participants = new Set<string>()
-  formattedDataVoyages.value.forEach((voyage: VoyageData) => {
-    voyage.participants.forEach((participant) => {
-      participants.add(participant)
-    })
-  })
-  return Array.from(participants)
-    .map((participant) => ({
-      label: participant,
-      value: participant.toUpperCase()
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-}
-
 const buildYearOptions = () => {
   const years = new Set<string>()
   formattedDataVoyages.value.forEach((voyage: VoyageData) => {
@@ -389,12 +305,6 @@ const optionsLocation = computed(() => {
   return filtered.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 })
 
-const optionsParticipants = computed(() => buildParticipantOptions())
-
-const filteredParticipantsOptions = computed(() => {
-  return optionsParticipants.value.filter((option) => !tempVoyageListFilter.value.participants.includes(option.value))
-})
-
 const optionsYears = computed(() => buildYearOptions())
 
 const dynamicDatePickerProps = computed(() => {
@@ -421,55 +331,27 @@ const dynamicDatePickerProps = computed(() => {
   } as IDatePickerProps
 })
 
-const optionsType = [
-  {
-    label: 'Voyage',
-    value: 'VOYAGE'
-  },
-  {
-    label: 'Évènement',
-    value: 'EVENEMENT'
-  }
-]
-
 const clearLocationFilter = () => {
   tempVoyageListFilter.value.country = ''
   tempVoyageListFilter.value.location = ''
 }
 
-const clearTypeFilter = () => {
-  tempVoyageListFilter.value.type = []
-}
-
-const removeParticipant = (participant: string) => {
-  tempVoyageListFilter.value.participants = tempVoyageListFilter.value.participants.filter((p) => p !== participant)
-}
-
-const getParticipantLabel = (value: string): string => {
-  const option = optionsParticipants.value.find((opt) => opt.value === value)
-  return option?.label ?? value
-}
-
-const getDisplayedParticipants = (): string => {
-  if (tempVoyageListFilter.value.participants.length === 0) {
-    return ''
-  }
-  const firstTwo = tempVoyageListFilter.value.participants.slice(0, 2).map(getParticipantLabel)
-  const result = firstTwo.join(', ')
-  if (tempVoyageListFilter.value.participants.length > 2) {
-    return result + ' ...'
-  }
-  return result
+// Réassigne un nouveau tableau plutôt que de muter `tags` en place : `tempVoyageListFilter`
+// est initialisé par un spread superficiel de `defaultVoyageListFilter` (même référence de
+// tableau tant qu'aucune réassignation n'a eu lieu) — une mutation in-place changerait aussi
+// le "défaut" utilisé par `hasPendingChanges`, qui ne détecterait alors jamais de changement.
+const toggleTagFilter = (value: string) => {
+  const tags = tempVoyageListFilter.value.tags
+  tempVoyageListFilter.value.tags = tags.includes(value) ? tags.filter((t) => t !== value) : [...tags, value]
 }
 
 const isAnyFilterActive = computed(() => {
   return (
-    tempVoyageListFilter.value.type.length > 0 ||
     (tempVoyageListFilter.value.country && tempVoyageListFilter.value.country.length > 0) ||
     (tempVoyageListFilter.value.location && tempVoyageListFilter.value.location.length > 0) ||
     (tempVoyageListFilter.value.startDate && tempVoyageListFilter.value.startDate.length > 0) ||
     (tempVoyageListFilter.value.endDate && tempVoyageListFilter.value.endDate.length > 0) ||
-    tempVoyageListFilter.value.participants.length > 0
+    tempVoyageListFilter.value.tags.length > 0
   )
 })
 
@@ -485,12 +367,11 @@ const hasPendingChanges = computed(() => {
   const temp = tempVoyageListFilter.value
   const applied = voyageListFilter.value ?? defaultVoyageListFilter
   return (
-    JSON.stringify(temp.type) !== JSON.stringify(applied.type) ||
     temp.country !== applied.country ||
     temp.location !== applied.location ||
     temp.startDate !== applied.startDate ||
     temp.endDate !== applied.endDate ||
-    JSON.stringify(temp.participants) !== JSON.stringify(applied.participants)
+    JSON.stringify(temp.tags) !== JSON.stringify(applied.tags)
   )
 })
 
@@ -518,7 +399,9 @@ const prepareFilterDates = () => {
 
 onMounted(async () => {
   const apiBase = import.meta.env.VITE_API_URL || '/api'
-  const dataVoyagesResponse = await fetch(`${apiBase}/voyages`)
+  // Sans `username`, l'API renvoie tous les voyages publics de tous les utilisateurs — les
+  // options de filtre (lieux/pays/années) doivent être scopées au profil consulté.
+  const dataVoyagesResponse = await fetch(`${apiBase}/voyages?username=${encodeURIComponent(props.username)}`)
   formattedDataVoyages.value = await dataVoyagesResponse.json()
 
   tempVoyageListFilter.value = { ...(voyageListFilter.value ?? defaultVoyageListFilter) }

@@ -4,9 +4,9 @@ import useToast from '../utils/useToast'
 export const useGetHomePagePhotos = () => {
   const toast = useToast()
 
-  const getHomePagePhotos = async () => {
+  const getHomePagePhotos = async (username?: string) => {
     try {
-      const allPictures = await loadPhotosFromAllFolders()
+      const allPictures = await loadPhotosFromAllFolders(username)
       return allPictures.filter((photo) => photo.isDisplayedOnHomePage)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)

@@ -22,14 +22,12 @@ import { useDisplay } from 'vuetify'
 
 interface IProps {
   photos?: IPhoto[]
-  isEvenement?: boolean
   disablePopup?: boolean
   height?: number
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   folder: '',
-  isEvenement: false,
   height: 350
 })
 
@@ -87,7 +85,7 @@ const createMap = async () => {
     const avgLng = validPhotos.reduce((sum, p) => sum + p.longitude, 0) / validPhotos.length
 
     // Déterminer le zoom initial: 6 si plusieurs lieux, 12 sinon
-    const initialZoom = validPhotos.length > 1 && !props.isEvenement ? 6 : 14
+    const initialZoom = validPhotos.length > 1 ? 6 : 14
     map.value = L.map(mapContainerId.value).setView([avgLat, avgLng], initialZoom)
     initialView.value = { lat: avgLat, lng: avgLng, zoom: initialZoom }
   }

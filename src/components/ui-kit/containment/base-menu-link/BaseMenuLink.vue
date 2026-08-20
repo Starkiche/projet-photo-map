@@ -17,10 +17,11 @@ import BaseMenuLinkItem from './components/BaseMenuLinkItem.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 
 export type IItemBaseMenuLink =
-  | { title: string; name?: string; id: string; href?: string; onClick?: never; icon?: string }
+  | { title: string; name?: string; params?: Record<string, string>; id: string; href?: string; onClick?: never; icon?: string }
   | {
       title: string
       name?: string
+      params?: Record<string, string>
       id: string
       href?: never
       onClick?: () => void

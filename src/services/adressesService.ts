@@ -16,12 +16,14 @@ export interface CreateAddressInput {
   googleMapsLink?: string
   mainPic?: File | null
   additionalPics?: File[]
+  visibility?: 'public' | 'private' | 'friends'
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
-export const loadAddresses = async (): Promise<IAdresse[]> => {
-  const res = await fetch(`${API_BASE_URL}/addresses`)
+export const loadAddresses = async (username?: string): Promise<IAdresse[]> => {
+  const url = `${API_BASE_URL}/addresses${username ? `?username=${encodeURIComponent(username)}` : ''}`
+  const res = await fetch(url)
   return res.json()
 }
 

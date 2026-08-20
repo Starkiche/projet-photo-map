@@ -8,19 +8,19 @@ export const useGetVoyagesList = () => {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const getVoyagesList = async (): Promise<IVoyage[]> => {
+  const getVoyagesList = async (username?: string): Promise<IVoyage[]> => {
     try {
       isLoading.value = true
       error.value = null
 
-      const voyagesList = await getAllVoyagesFromDataVoyages()
+      const voyagesList = await getAllVoyagesFromDataVoyages(username)
 
       return voyagesList
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage
-      toast.displayError({ message: `Erreur récupération liste des voyages: ${errorMessage}` })
-      throw new Error(`Erreur récupération liste des voyages: ${errorMessage}`)
+      toast.displayError({ message: `Erreur récupération liste des albums: ${errorMessage}` })
+      throw new Error(`Erreur récupération liste des albums: ${errorMessage}`)
     } finally {
       isLoading.value = false
     }

@@ -22,11 +22,15 @@
           <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
+          <div v-if="photo?.dbId" class="mt-3">
+            <LikeButton target-type="photo" :target-id="photo.dbId" />
+            <CommentThread :key="photo.dbId" target-type="photo" :target-id="photo.dbId" class="mt-2" />
+          </div>
         </div>
         <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
             class="text-decoration-underline"
-            text="Accéder au voyage"
+            text="Accéder à l'album"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
           />
@@ -41,6 +45,8 @@
 
 <script setup lang="ts">
 import InfoContainer from '@/components/app/brand/InfoContainer.vue'
+import CommentThread from '@/components/app/social/CommentThread.vue'
+import LikeButton from '@/components/app/social/LikeButton.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'

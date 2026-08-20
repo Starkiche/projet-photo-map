@@ -4,9 +4,10 @@ import RouteName from '@/router/RouteName'
 
 export const allPicturesRoutes: RouteRecordRaw[] = [
   {
-    path: '/all-pictures',
+    path: '/u/:username/globe',
     name: RouteName.ALL_PICTURES,
     component: () => import('@/views/allPicturesPage/AllPicturesView.vue'),
+    props: true,
     meta: {
       requiresAuth: false,
       layout: AppLayoutDefault

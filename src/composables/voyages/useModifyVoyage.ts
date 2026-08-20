@@ -13,15 +13,24 @@ export const useModifyVoyage = () => {
     error.value = null
 
     try {
-      const updated = await modifyVoyageEndpoint(data)
-      toast.displaySuccess({ message: 'Voyage modifié avec succès !', hideCloseButton: true })
+      // BaseInputDate produit des dates au format DD/MM/YYYY (slashes) ; la base stocke du
+      // DD-MM-YYYY (tirets, comme à la création) — sans cette conversion, un album édité aurait
+      // un format différent d'un album jamais édité, ce qui casse le filtre par année (parsing
+      // sur `-`) et toute autre logique qui suppose des tirets.
+      const normalized: IVoyage = {
+        ...data,
+        startDate: data.startDate.replace(/\//g, '-'),
+        endDate: data.endDate.replace(/\//g, '-')
+      }
+      const updated = await modifyVoyageEndpoint(normalized)
+      toast.displaySuccess({ message: 'Album modifié avec succès !', hideCloseButton: true })
       return updated
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage
-      console.error('❌ Erreur lors de la modification du voyage:', errorMessage)
+      console.error('❌ Erreur lors de la modification de l\'album:', errorMessage)
       toast.displayError({
-        message: `Erreur lors de la modification du voyage: ${errorMessage}`
+        message: `Erreur lors de la modification de l'album: ${errorMessage}`
       })
       throw err
     } finally {

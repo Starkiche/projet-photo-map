@@ -78,28 +78,19 @@
             </v-chip>
           </div>
 
-          <!-- Participants -->
-          <div v-if="isAuthenticated && props.cardInfos.participants?.length" class="d-flex align-center flex-wrap gap-1">
-            <BaseTypography
-              text="Avec :"
-              :variant="ITypographyVariant.body2"
-              class="text-grey-darken-1 font-weight-semiBold mr-1"
-            />
-            <BaseTypography :text="displayedParticipants" :variant="ITypographyVariant.body2" class="font-weight-bold" />
-            <v-icon
-              v-if="hasMoreParticipants"
-              :icon="mdiPlus"
-              size="16"
-              class="cursor-pointer"
-              @click="showAllParticipants = true"
-            />
-            <v-icon
-              v-if="showMinusButton"
-              :icon="mdiMinus"
-              size="16"
-              class="cursor-pointer"
-              @click="showAllParticipants = false"
-            />
+          <!-- Tags -->
+          <div v-if="props.cardInfos.tags?.length" class="d-flex flex-wrap" style="gap: 4px 4px">
+            <v-chip
+              v-for="tagValue in props.cardInfos.tags"
+              :key="tagValue"
+              :prepend-icon="getInterestByValue(tagValue)?.icon"
+              size="small"
+              variant="outlined"
+              color="primary"
+              class="mr-1"
+            >
+              {{ getInterestByValue(tagValue)?.label ?? tagValue }}
+            </v-chip>
           </div>
 
           <!-- Resume toggle -->
@@ -159,7 +150,7 @@
             class="justify-center"
             :color="localSpineColor || 'primary'"
             :prepend-icon="mdiKeyboardReturn"
-            text="Retourner à la liste des voyages"
+            text="Retourner à la liste des albums"
             @click="goToVoyagesList()"
           />
         </div>
@@ -173,6 +164,7 @@ import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
+import { getInterestByValue } from '@/constants/photographyInterests'
 import { useDeleteVoyage } from '@/composables/voyages/useDeleteVoyage'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -180,7 +172,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, mdiPalette, mdiPlus } from '@mdi/js'
+import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiPalette } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -199,7 +191,6 @@ const emit = defineEmits<{ 'image-settled': []; 'voyage-updated': [voyage: IVoya
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
     id: 0,
-    type: 'voyage',
     folder: 'Dossier',
     title: 'Titre',
     picture: 'Photo',
@@ -208,7 +199,7 @@ const props = withDefaults(defineProps<IProps>(), {
     locations: [],
     startDate: '',
     endDate: '',
-    participants: []
+    tags: []
   })
 })
 
@@ -251,7 +242,6 @@ const openSpineModal = () => {
 }
 
 const show = ref<boolean>(false)
-const showAllParticipants = ref<boolean>(false)
 const imageFailed = ref<boolean>(false)
 const showBookOverlay = ref<boolean>(false)
 
@@ -262,33 +252,10 @@ const imageSrc = computed(() => {
   return props.cardInfos.picture
 })
 
-const displayedParticipants = computed(() => {
-  const participants = props.cardInfos.participants || []
-  if (isVoyageConsultPage.value || showAllParticipants.value || participants.length <= 4) {
-    return arrayToString(participants)
-  }
-  return arrayToString(participants.slice(0, 3)) + ' ...'
-})
-
-const hasMoreParticipants = computed(() => {
-  return !isVoyageConsultPage.value && !showAllParticipants.value && (props.cardInfos.participants?.length || 0) > 4
-})
-
-const showMinusButton = computed(() => {
-  return !isVoyageConsultPage.value && showAllParticipants.value && (props.cardInfos.participants?.length || 0) > 4
-})
-
 const getDatesRange = () => {
   const startDate = formatPhotoDate(props.cardInfos.startDate)
   const endDate = formatPhotoDate(props.cardInfos.endDate)
   return startDate === endDate ? startDate : startDate + ' — ' + endDate
-}
-
-const arrayToString = (array: string[]): string => {
-  if (!array || array.length === 0) {
-    return ''
-  }
-  return array.join(', ')
 }
 
 const goToVoyagePage = () => {
@@ -306,7 +273,8 @@ const onBookAnimationDone = async () => {
 
 const goToVoyagesList = async () => {
   await router.push({
-    name: RouteName.VOYAGES
+    name: RouteName.VOYAGES,
+    params: { username: route.params.username }
   })
 }
 

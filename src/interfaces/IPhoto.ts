@@ -1,5 +1,6 @@
 export interface IPhoto {
   id: number
+  dbId?: number // clé technique (photos.id) — utilisée pour adresser likes/commentaires
   title: string
   thumb: string
   full: string

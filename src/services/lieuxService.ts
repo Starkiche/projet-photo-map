@@ -10,8 +10,9 @@ export const normalizeLocationName = (name: string): string => {
     .trim()
 }
 
-export const getAllLieux = async (): Promise<ILieu[]> => {
-  const response = await fetch(`${API_BASE_URL}/lieux`)
+export const getAllLieux = async (username?: string): Promise<ILieu[]> => {
+  const url = `${API_BASE_URL}/lieux${username ? `?username=${encodeURIComponent(username)}` : ''}`
+  const response = await fetch(url)
   return response.json()
 }
 

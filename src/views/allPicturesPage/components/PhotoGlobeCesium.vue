@@ -4,7 +4,21 @@
     <div class="cesium-controls">
       <v-btn :icon="mdiCrosshairsGps" size="small" variant="text" @click="resetView" title="Réinitialiser la vue" />
     </div>
-    <div class="cesium-instructions">
+    <EmptyState
+      v-if="photosLoaded && !photos.length"
+      class="globe-empty-state"
+      :icon="mdiEarthOff"
+      title="Aucune photo géolocalisée pour l'instant"
+      :subtitle="
+        isOwnProfile
+          ? 'Les photos de vos albums avec coordonnées GPS apparaîtront ici, épinglées sur le globe.'
+          : undefined
+      "
+      :cta-text="isOwnProfile ? 'Créer un album' : undefined"
+      :cta-icon="mdiPlus"
+      @cta-click="openAddVoyageModal"
+    />
+    <div v-else class="cesium-instructions">
       <div class="instructions-content">
         <template v-if="mobile">
           <div class="instructions-title">Appuyer sur un point rouge pour afficher la photo</div>
@@ -23,14 +37,18 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/app/EmptyState.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiCrosshairsGps } from '@mdi/js'
-import { nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
+import { mdiCrosshairsGps, mdiEarthOff, mdiPlus } from '@mdi/js'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useDisplay } from 'vuetify'
+import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { loadPhotosFromAllFolders } from '@/services/photosService'
 import ModalOpenPhotoGlobe from './ModalOpenPhotoGlobe.vue'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
 
 interface CesiumInstance {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,6 +56,8 @@ interface CesiumInstance {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   Cesium?: any
 }
+
+const props = defineProps<{ username?: string }>()
 
 const { mobile } = useDisplay()
 const cesium = ref<CesiumInstance>({})
@@ -47,6 +67,14 @@ const initialView = ref<{ lat: number; lng: number; height: number } | null>(nul
 const isInitializing = ref(true)
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
+const authStore = useAuthStore()
+
+const isOwnProfile = computed(() => !!props.username && authStore.currentUsername === props.username)
+
+const openAddVoyageModal = () => {
+  if (!isOwnProfile.value || !props.username) return
+  router.push({ name: RouteName.ADD_ALBUM, params: { username: props.username } })
+}
 
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 const photosLoaded = ref(false)
@@ -235,7 +263,7 @@ const initializeCesium = async () => {
   // Charger les photos depuis tous les dossiers
   let validPhotos: IPhoto[] = []
   try {
-    const allPhotos: IPhoto[] = await loadPhotosFromAllFolders()
+    const allPhotos: IPhoto[] = await loadPhotosFromAllFolders(props.username)
 
     // Filtrer: uniquement les images (pas les vidéos) avec coordonnées valides (pas 0,0)
     validPhotos = allPhotos.filter(
@@ -420,6 +448,24 @@ onBeforeUnmount(() => {
   padding: 8px;
   border-radius: 4px;
   backdrop-filter: blur(4px);
+}
+
+.globe-empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  background-color: rgba(20, 20, 30, 0.85);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  width: min(420px, 90vw);
+
+  :deep(.v-icon),
+  :deep(#typography) {
+    color: rgba(255, 255, 255, 0.95) !important;
+  }
 }
 
 .cesium-instructions {

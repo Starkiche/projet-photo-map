@@ -26,8 +26,8 @@ export const modifyPhotoEndpoint = async (
  * Charge toutes les photos depuis tous les dossiers (dataPhotos.json)
  * @returns Toutes les photos
  */
-export async function loadPhotosFromAllFolders(): Promise<IPhoto[]> {
-  const url = `${API_BASE_URL}/photos/all`
+export async function loadPhotosFromAllFolders(username?: string): Promise<IPhoto[]> {
+  const url = `${API_BASE_URL}/photos/all${username ? `?username=${encodeURIComponent(username)}` : ''}`
   const response = await fetch(url)
   return response.json()
 }
@@ -43,6 +43,10 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 export async function loadPhotosFromFolder(folder: string): Promise<IPhoto[]> {
   const url = `${API_BASE_URL}/photos/${folder}`
   const response = await fetch(url)
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Failed to load photos for folder: ${folder}`)
+  }
   return response.json()
 }
 

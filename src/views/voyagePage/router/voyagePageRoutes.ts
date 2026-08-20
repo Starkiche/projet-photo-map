@@ -4,7 +4,7 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export const voyagePageRoutes: RouteRecordRaw[] = [
   {
-    path: '/voyage/:folder',
+    path: '/album/:folder',
     name: RouteName.VOYAGE_CONSULT,
     component: () => import('@/views/voyagePage/VoyageConsultPage.vue'),
     meta: {

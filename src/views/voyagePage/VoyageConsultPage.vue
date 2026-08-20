@@ -13,7 +13,7 @@
 
         <BaseBtnPrimary
           :prepend-icon="mdiKeyboardReturn"
-          text="Retourner à la liste des voyages"
+          text="Retourner à la liste des albums"
           @click="goToVoyagesList()"
         />
       </div>
@@ -21,6 +21,21 @@
         <v-row>
           <v-col class="pa-3 justify-center align-center">
             <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" @voyage-modified="voyageInfo = $event" />
+          </v-col>
+        </v-row>
+
+        <v-row v-if="voyageInfo">
+          <v-col class="d-flex align-center ga-2">
+            <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
+            <v-btn variant="text" @click="showComments = !showComments">
+              <v-icon :icon="mdiCommentOutline" size="20" class="mr-1" />
+              <BaseTypography :variant="ITypographyVariant.body2" text="Commentaires" />
+            </v-btn>
+          </v-col>
+        </v-row>
+        <v-row v-if="voyageInfo && showComments">
+          <v-col>
+            <CommentThread target-type="voyage" :target-id="voyageInfo.id" />
           </v-col>
         </v-row>
 
@@ -157,7 +172,7 @@
         </template>
       </div>
     </v-container>
-    <v-btn :icon="mdiChevronUp" class="scroll-to-top" variant="elevated" color="primary" @click="scrollToTop()" />
+    <ScrollToTopButton />
   </div>
 </template>
 
@@ -168,16 +183,20 @@ import {
   mdiPlus,
   mdiImageMultipleOutline,
   mdiNoteTextOutline,
-  mdiNoteRemoveOutline
+  mdiNoteRemoveOutline,
+  mdiCommentOutline
 } from '@mdi/js'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import CommentThread from '@/components/app/social/CommentThread.vue'
+import LikeButton from '@/components/app/social/LikeButton.vue'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { getPhotoWidthFromSizeLevel } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
-import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiChevronUp } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiKeyboardReturn } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -210,6 +229,7 @@ const loaderStore = useLoaderStore()
 const errorMessage = ref<string>('')
 const voyageInfo = ref<IVoyage>()
 const activeTab = ref<'photos' | 'notes'>('photos')
+const showComments = ref(false)
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 
@@ -341,7 +361,7 @@ const loadVoyageData = async (folderValue: string) => {
   } catch (error) {
     loaderStore.hide()
     if (String(error).includes('not valid JSON')) {
-      errorMessage.value = "Ce voyage n'existe pas ou n'a pas pu être récupéré"
+      errorMessage.value = "Cet album n'existe pas ou n'a pas pu être récupéré"
     }
   }
 }
@@ -377,9 +397,7 @@ const openPhotoFromNotes = (dayPhotos: IPhoto[], startIndex: number) => {
 }
 
 const goToVoyagesList = async () => {
-  await router.push({
-    name: RouteName.VOYAGES
-  })
+  router.back()
 }
 
 const scrollToTop = () => {
@@ -447,13 +465,6 @@ watch(folder, async (newFolder) => {
   margin-bottom: 20px;
 }
 
-.scroll-to-top {
-  position: fixed !important;
-  bottom: 30px !important;
-  right: 30px !important;
-  z-index: 1000 !important;
-}
-
 .tabs-bar {
   border: 3px solid rgb(var(--v-theme-primary)) !important;
 }
@@ -461,12 +472,6 @@ watch(folder, async (newFolder) => {
 .tabs-bar .v-btn {
   font-weight: 600;
   letter-spacing: 0.02em;
-}
-
-@media (max-width: 1023px) {
-  .scroll-to-top {
-    bottom: 86px !important;
-  }
 }
 
 @media (max-width: 600px) {

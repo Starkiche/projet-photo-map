@@ -1,38 +1,90 @@
 <template>
-  <div>
+  <div v-if="bio">
     <div style="position: relative; z-index: 1">
       <v-row class="justify-center">
         <v-col cols="12" md="8">
           <div class="d-flex flex-column bg-primary pa-8">
-            <BaseTypography text="Salut !" class="mb-5" text-color="wihte" :variant="ITypographyVariant.h1" />
-            <BaseTypography
-              ref="bioTextRef"
-              text-color="wihte"
-              class="mx-8 bio-text"
-              :class="{ 'bio-text--visible': isVisible }"
-              :text="BIO_TEXT"
-              :variant="ITypographyVariant.body1"
-            />
+            <BaseTypography text="À propos" class="mb-5" text-color="wihte" :variant="ITypographyVariant.h1" />
+            <div ref="bioTextRef" class="mx-8 bio-text" :class="{ 'bio-text--visible': isVisible }">
+              <BaseTypography text-color="wihte" :text="bio" :variant="ITypographyVariant.body1" />
+            </div>
           </div>
         </v-col>
       </v-row>
     </div>
-    <img
-      src="https://pub-046187f87d9e416a862204dbce93e356.r2.dev/photos/background/mainPage.webp"
-      alt=""
-      class="full-width-img"
-    />
+    <div v-if="bioPhotoUrl || isOwnProfile" class="bio-photo-wrapper">
+      <img v-if="bioPhotoUrl" :src="bioPhotoUrl" alt="" class="full-width-img" />
+      <div v-else class="full-width-img full-width-img--empty" />
+
+      <template v-if="isOwnProfile">
+        <BaseBtnPrimary
+          class="bio-photo-btn"
+          variant="elevated"
+          size="small"
+          :prepend-icon="mdiCameraOutline"
+          text="Modifier la photo"
+          :loading="isUploadingBioPhoto"
+          @click="triggerFileInput"
+        />
+        <BaseBtnPrimary
+          v-if="bioPhotoUrl"
+          class="bio-photo-remove-btn"
+          variant="text"
+          size="small"
+          text="Retirer la photo"
+          :loading="isUploadingBioPhoto"
+          @click="onRemoveBioPhoto"
+        />
+      </template>
+      <input ref="fileInputRef" type="file" accept="image/*" class="d-none" @change="onFileSelected" />
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useProfileMedia } from '@/composables/users/useProfileMedia'
+import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import useModalStore from '@/stores/modalStore'
+import { mdiCameraOutline } from '@mdi/js'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const BIO_TEXT =
-  "J'ai créé ce site pour y exposer mes photos, mes voyages et mes bonnes adresses. Si vous avez envie de voyager, je propose quelques recommandations de lieux où voyager, et des photos pour vous convaincre. Si vous êtes en voyage et voulez profiter d'une bonne adresse, j'y expose aussi mes adresses préférées."
+defineProps<{ bio?: string; bioPhotoUrl?: string; isOwnProfile: boolean }>()
+const emit = defineEmits<{ 'bio-photo-updated': [bioPhotoUrl: string | undefined] }>()
 
-const bioTextRef = ref<{ $el: HTMLElement } | null>(null)
+// Même ratio que le cadre d'affichage (bannière pleine largeur, hauteur fixe 480px) pour une
+// résolution desktop courante : le cadre du cropper correspond ainsi à ce que l'utilisateur verra.
+const BIO_PHOTO_ASPECT_RATIO = 8 / 3
+
+const { isUploadingBioPhoto, uploadBioPhoto, removeBioPhoto } = useProfileMedia()
+const modalStore = useModalStore()
+const fileInputRef = ref<HTMLInputElement>()
+
+const triggerFileInput = () => fileInputRef.value?.click()
+
+const onFileSelected = (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  ;(event.target as HTMLInputElement).value = ''
+  if (!file) return
+  modalStore.open({
+    component: ModalCropImage,
+    componentProps: {
+      file,
+      aspectRatio: BIO_PHOTO_ASPECT_RATIO,
+      onCropped: async (blob: Blob) => {
+        const result = await uploadBioPhoto(blob)
+        if (result) emit('bio-photo-updated', result.bioPhotoUrl)
+      }
+    }
+  })
+}
+
+const onRemoveBioPhoto = async () => {
+  const result = await removeBioPhoto()
+  if (result) emit('bio-photo-updated', result.bioPhotoUrl)
+}
+
+const bioTextRef = ref<HTMLElement | null>(null)
 const isVisible = ref(false)
 
 let observer: IntersectionObserver | null = null
@@ -47,11 +99,13 @@ onMounted(() => {
     },
     { threshold: 0.2 }
   )
+})
 
-  const el = bioTextRef.value?.$el
-  if (el) {
-    observer.observe(el)
-  }
+// La bio arrive de façon asynchrone (chargement du profil) : le `v-if="bio"` peut monter
+// ce `div` bien après le `onMounted` du composant, donc on observe dès qu'il apparaît
+// plutôt qu'une seule fois au montage.
+watch(bioTextRef, (el) => {
+  if (el) observer?.observe(el)
 })
 
 onBeforeUnmount(() => {
@@ -60,6 +114,10 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
+.bio-photo-wrapper {
+  position: relative;
+}
+
 .full-width-img {
   display: block;
   width: calc(100% + 40px);
@@ -71,6 +129,32 @@ onBeforeUnmount(() => {
   border-top: 8px solid rgb(var(--v-theme-primary));
   border-bottom: 8px solid rgb(var(--v-theme-primary));
   z-index: 0;
+}
+
+.full-width-img--empty {
+  background-color: #9e9e9e;
+}
+
+.bio-photo-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 1;
+}
+
+.bio-photo-remove-btn {
+  position: absolute;
+  top: 16px;
+  right: 190px;
+  color: white !important;
+  z-index: 1;
+}
+
+@media (max-width: 600px) {
+  .bio-photo-remove-btn {
+    top: 60px;
+    right: 16px;
+  }
 }
 
 .bio-text {

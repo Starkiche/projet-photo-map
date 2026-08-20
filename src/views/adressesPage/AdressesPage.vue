@@ -8,7 +8,26 @@
     <!-- Carte plein écran -->
     <div class="adresses-map-container">
       <div id="map" class="adresses-map"></div>
+      <EmptyState
+        v-if="hasLoaded && !allAdresses.length"
+        class="adresses-empty-state"
+        :icon="mdiMapMarkerOffOutline"
+        title="Aucune adresse pour l'instant"
+        :subtitle="isOwnProfile ? 'Ajoutez vos restaurants, lieux et adresses préférés pour les partager.' : undefined"
+        :cta-text="isOwnProfile ? 'Ajouter une adresse' : undefined"
+        :cta-icon="mdiPlus"
+        @cta-click="openAddAdresseModal"
+      />
       <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
+      <BaseBtnPrimary
+        v-if="isOwnProfile"
+        :prepend-icon="mdiPlus"
+        text="Ajouter une adresse"
+        variant="elevated"
+        size="small"
+        class="add-adresse-btn"
+        @click="openAddAdresseModal"
+      />
       <v-btn
         v-if="mapInstance"
         :icon="mdiCrosshairsGps"
@@ -53,30 +72,40 @@
 import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
+import EmptyState from '@/components/app/EmptyState.vue'
+import { useAuthStore } from '@/stores/authStore'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiCrosshairsGps, mdiMapMarker, mdiTune } from '@mdi/js'
+import useModalStore from '@/stores/modalStore'
+import { mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiTune } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
 import AdresseCardSidebar from './components/AdresseCardSidebar.vue'
+import ModalAddAdresse from './components/ModalAddAdresse.vue'
 import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
 import { getAdresseTypeConfig } from './adresseTypeConfig'
 import type { IAdresseType } from './interfaces/IAdresseType'
 
+const { username } = defineProps<{ username: string }>()
+
 const { mobile } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
 const loaderStore = useLoaderStore()
+const modalStore = useModalStore()
+const authStore = useAuthStore()
 const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
 const router = useRouter()
+
+const isOwnProfile = computed(() => authStore.currentUsername === username)
 
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
@@ -87,6 +116,12 @@ const markers = ref<L.Marker[]>([])
 const userMarker = ref<L.Marker | null>(null)
 const userPosition = ref<{ lat: number; lng: number } | null>(null)
 const error = ref<string | null>(null)
+const hasLoaded = ref(false)
+
+const openAddAdresseModal = () => {
+  if (!isOwnProfile.value) return
+  modalStore.open({ component: ModalAddAdresse })
+}
 
 const resetView = () => {
   if (mapInstance.value && initialView.value) {
@@ -167,7 +202,7 @@ const locateUser = () => {
 }
 
 const reloadList = async () => {
-  const adressesData = await getAdressesList()
+  const adressesData = await getAdressesList(username)
   allAdresses.value = adressesData
   sidebarProps.value = { allAdresses: allAdresses.value }
   updateFilters()
@@ -327,6 +362,7 @@ onMounted(async () => {
     error.value = `Impossible de charger les adresses: ${errorMsg}`
     console.error('Erreur lors du chargement des adresses:', err)
   } finally {
+    hasLoaded.value = true
     loaderStore.hide()
   }
 })
@@ -372,6 +408,33 @@ watch(
   height: calc(100dvh - 64px);
   border: none;
   border-radius: 0;
+}
+
+.adresses-empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 500;
+  background: rgb(var(--v-theme-surface));
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+  width: min(420px, 90vw);
+}
+
+.add-adresse-btn {
+  position: absolute;
+  top: 56px;
+  right: 8px;
+  z-index: 1000;
+}
+
+@media (max-width: 600px) {
+  .add-adresse-btn {
+    top: auto;
+    bottom: 70px;
+    right: 16px;
+  }
 }
 
 .adresses-filters-overlay {

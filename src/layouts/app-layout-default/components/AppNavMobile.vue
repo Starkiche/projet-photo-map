@@ -1,23 +1,23 @@
 <template>
   <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
-    <v-btn value="home" :to="{ name: RouteName.HOME }">
-      <v-icon :icon="mdiHomeOutline" />
-      <BaseTypography text="Accueil" :variant="ITypographyVariant.body2" />
+    <v-btn value="home" :to="homeRoute()">
+      <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" />
+      <BaseTypography :text="isAuthenticated ? 'Profil' : 'Accueil'" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn value="photos" @click="photosSheet = true">
+    <v-btn v-if="isAuthenticated" value="photos" @click="photosSheet = true">
       <v-icon :icon="mdiCamera" />
       <BaseTypography text="Photos" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn value="adresses" :to="{ name: RouteName.ADRESSES }">
+    <v-btn v-if="isAuthenticated" value="adresses" :to="{ name: RouteName.ADRESSES, params: profileParams }">
       <v-icon :icon="mdiSilverwareForkKnife" />
       <BaseTypography text="Adresses" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn value="destinations" :to="{ name: RouteName.DESTINATIONS }">
-      <v-icon :icon="mdiMapMarker" />
-      <BaseTypography text="Destinations" :variant="ITypographyVariant.body2" />
+    <v-btn value="explorer" :to="{ name: RouteName.EXPLORE }">
+      <v-icon :icon="mdiCompassOutline" />
+      <BaseTypography text="Explorer" :variant="ITypographyVariant.body2" />
     </v-btn>
 
     <v-btn value="reglages" @click="accountSheet = true">
@@ -32,19 +32,19 @@
         <v-list-item
           :prepend-icon="mdiCamera"
           title="Mes photos"
-          :to="{ name: RouteName.MAIN_PICTURES }"
+          :to="{ name: RouteName.MAIN_PICTURES, params: profileParams }"
           @click="photosSheet = false"
         />
         <v-list-item
           :prepend-icon="mdiPanoramaVariantOutline"
-          title="Voyages"
-          :to="{ name: RouteName.VOYAGES }"
+          title="Albums"
+          :to="{ name: RouteName.VOYAGES, params: profileParams }"
           @click="photosSheet = false"
         />
         <v-list-item
           :prepend-icon="mdiEarth"
           title="Globe"
-          :to="{ name: RouteName.ALL_PICTURES }"
+          :to="{ name: RouteName.ALL_PICTURES, params: profileParams }"
           @click="photosSheet = false"
         />
       </v-list>
@@ -67,9 +67,16 @@
 
         <v-list-item
           v-if="isAuthenticated"
-          :to="{ name: RouteName.PROFIL }"
+          :to="{ name: RouteName.USER_PROFILE, params: profileParams }"
           :prepend-icon="mdiAccount"
-          title="Profil"
+          title="Mon profil"
+          @click="accountSheet = false"
+        />
+        <v-list-item
+          v-if="isAdmin"
+          :to="{ name: RouteName.ADMIN }"
+          :prepend-icon="mdiChartBar"
+          title="Administration"
           @click="accountSheet = false"
         />
         <v-list-item
@@ -98,33 +105,40 @@
 <script setup lang="ts">
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiAccount,
+  mdiAccountCircleOutline,
   mdiCamera,
+  mdiChartBar,
   mdiCog,
+  mdiCompassOutline,
   mdiEarth,
   mdiEmail,
   mdiHomeOutline,
   mdiInstagram,
   mdiLogin,
   mdiLogout,
-  mdiMapMarker,
   mdiPanoramaVariantOutline,
   mdiPoundBoxOutline,
   mdiSilverwareForkKnife
 } from '@mdi/js'
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const modalStore = useModalStore()
+const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
+const isAdmin = computed(() => authStore.isAdmin)
+const profileParams = computed(() => (authStore.user ? { username: authStore.user.username } : undefined))
 const accountSheet = ref(false)
 const photosSheet = ref(false)
 
@@ -133,8 +147,8 @@ const activeNavItem = computed({
     const name = route.name as string
     if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name)) return 'photos'
     if (name === RouteName.ADRESSES) return 'adresses'
-    if (name === RouteName.DESTINATIONS) return 'destinations'
-    if (name === RouteName.HOME) return 'home'
+    if (name === RouteName.EXPLORE) return 'explorer'
+    if (name === RouteName.USER_PROFILE || name === RouteName.LANDING) return 'home'
     return undefined
   },
   set() {}
@@ -148,6 +162,7 @@ const openAuthModal = () => {
 const onLogout = () => {
   accountSheet.value = false
   authStore.logout()
+  router.push({ name: RouteName.LANDING })
 }
 </script>
 

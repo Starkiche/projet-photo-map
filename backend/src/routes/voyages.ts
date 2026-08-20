@@ -1,13 +1,16 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import ExifParser from 'exif-parser'
-import type { Request, Response } from 'express'
+import type { Response } from 'express'
 import fs from 'fs'
 import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
 import { ITags } from '../interfaces/ITags.js'
+import type { AuthRequest } from '../middleware/auth.js'
+import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { sanitizeInterests } from '../lib/interests.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())
@@ -23,23 +26,25 @@ interface Voyage {
 interface VoyageRow {
   id: number
   folder: string
-  type: string
   title: string
   resume: string | null
   country: string | null
   locations: string
   startDate: string | null
   endDate: string | null
-  participants: string
   picture: string
   notes: string | null
   day_adresses: string | null
   spine_color: string | null
   spine_pattern: string | null
+  tags: string
+  user_id: number | null
+  visibility: string
 }
 
 interface PhotoData {
   id: number
+  dbId?: number
   title: string
   url: string
   thumb: string
@@ -57,6 +62,7 @@ interface PhotoData {
   largeurPX: number
   longueurPX: number
   sizeLevel?: number
+  visibility?: string
 }
 
 interface PhotoRow {
@@ -80,6 +86,8 @@ interface PhotoRow {
   largeurPX: number
   longueurPX: number
   sizeLevel: number | null
+  user_id: number | null
+  visibility: string
 }
 
 const r2Client = new S3Client({
@@ -91,29 +99,55 @@ const r2Client = new S3Client({
   },
 })
 
+// Génère un identifiant d'album invisible pour l'utilisateur (autrefois le champ "folder" saisi
+// à la main) : slug du titre + suffixe aléatoire court, avec retry borné en cas de collision.
+// Sert à la fois de segment d'URL (/album/:folder), de clé de jointure avec `photos.voyage_folder`
+// et de préfixe de stockage R2 (photos/voyages/{folder}/...).
+function slugify(title: string): string {
+  const slug = title
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50)
+  return slug || 'album'
+}
+
+async function generateAlbumFolder(title: string): Promise<string> {
+  const base = slugify(title)
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = `${base}-${randomUUID().slice(0, 6)}`
+    const { rows } = await pool.query('SELECT 1 FROM voyages WHERE folder = $1', [candidate])
+    if (!rows[0]) return candidate
+  }
+  throw new Error('Failed to generate a unique album folder')
+}
+
 function rowToVoyage(row: VoyageRow): Voyage {
   return {
     id: row.id,
     folder: row.folder,
-    type: row.type,
     title: row.title,
     ...(row.resume !== null && { resume: row.resume }),
     ...(row.country !== null && { country: row.country }),
     locations: JSON.parse(row.locations),
     ...(row.startDate !== null && { startDate: row.startDate }),
     ...(row.endDate !== null && { endDate: row.endDate }),
-    participants: JSON.parse(row.participants),
     picture: row.picture,
     ...(row.notes !== null && { notes: JSON.parse(row.notes) }),
     ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) }),
     ...(row.spine_color !== null && { spineColor: row.spine_color }),
-    ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern })
+    ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern }),
+    tags: JSON.parse(row.tags),
+    visibility: row.visibility
   }
 }
 
 function rowToPhotoData(row: PhotoRow): PhotoData {
   return {
     id: row.photo_id,
+    dbId: row.id,
     title: row.title,
     url: row.url ?? '',
     thumb: row.thumb,
@@ -130,7 +164,8 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     cameraModel: row.cameraModel,
     largeurPX: row.largeurPX,
     longueurPX: row.longueurPX,
-    sizeLevel: row.sizeLevel ?? undefined
+    sizeLevel: row.sizeLevel ?? undefined,
+    visibility: row.visibility
   }
 }
 
@@ -203,7 +238,12 @@ async function deleteFromR2(key: string): Promise<void> {
   await r2Client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
 }
 
-async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Promise<void> {
+async function insertPhotosToDb(
+  photos: PhotoData[],
+  voyageFolder: string,
+  ownerId: number | null,
+  visibility: string
+): Promise<void> {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -212,8 +252,8 @@ async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Prom
         `INSERT INTO photos
           (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude,
            size, date, time, "publicId", "isDisplayedOnHomePage", "isMain",
-           "cameraModel", "largeurPX", "longueurPX", "sizeLevel")
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+           "cameraModel", "largeurPX", "longueurPX", "sizeLevel", user_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
          ON CONFLICT (voyage_folder, photo_id) DO UPDATE SET
            title = EXCLUDED.title, url = EXCLUDED.url, thumb = EXCLUDED.thumb,
            "full" = EXCLUDED."full", latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
@@ -225,7 +265,8 @@ async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Prom
         [voyageFolder, p.id, p.title, p.url ?? '', p.thumb, p.full, p.type,
          p.latitude, p.longitude, p.size, p.date, p.time ?? null, p.publicId ?? null,
          p.isDisplayedOnHomePage, p.isMain,
-         p.cameraModel, p.largeurPX, p.longueurPX, p.sizeLevel ?? 1]
+         p.cameraModel, p.largeurPX, p.longueurPX, p.sizeLevel ?? 1,
+         ownerId, visibility]
       )
     }
     await client.query('COMMIT')
@@ -238,7 +279,7 @@ async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Prom
 }
 
 export const voyagesRoutes = {
-  addPhotosToVoyage: async (req: Request, res: Response): Promise<void> => {
+  addPhotosToVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { voyageId } = req.params
       const files = req.files as Express.Multer.File[] | undefined
@@ -250,6 +291,10 @@ export const voyagesRoutes = {
       const { rows: voyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(voyageId)])
       if (!voyageRows[0]) {
         res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+      if (!canMutate(voyageRows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this voyage' })
         return
       }
       const folderName = voyageRows[0].folder
@@ -286,7 +331,7 @@ export const voyagesRoutes = {
         })
       }
 
-      await insertPhotosToDb(newPhotos, folderName)
+      await insertPhotosToDb(newPhotos, folderName, voyageRows[0].user_id, voyageRows[0].visibility)
 
       if (!voyageRows[0].picture && newPhotos.length > 0) {
         await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, parseInt(voyageId)])
@@ -304,7 +349,7 @@ export const voyagesRoutes = {
     }
   },
 
-  modifyPhotoMeta: async (req: Request, res: Response): Promise<void> => {
+  modifyPhotoMeta: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
     try {
       const { rows } = await pool.query<PhotoRow>(
@@ -312,6 +357,10 @@ export const voyagesRoutes = {
       )
       if (!rows[0]) {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
+        return
+      }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this photo' })
         return
       }
 
@@ -377,7 +426,7 @@ export const voyagesRoutes = {
     }
   },
 
-  deletePhotoFromVoyage: async (req: Request, res: Response): Promise<void> => {
+  deletePhotoFromVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
     try {
       const { rows } = await pool.query<PhotoRow>(
@@ -385,6 +434,10 @@ export const voyagesRoutes = {
       )
       if (!rows[0]) {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
+        return
+      }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to delete this photo' })
         return
       }
       if (rows[0].publicId) {
@@ -405,30 +458,44 @@ export const voyagesRoutes = {
     }
   },
 
-  getAllVoyagesFromDataVoyages: async (_req: Request, res: Response): Promise<void> => {
-    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages')
+  getAllVoyagesFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
+    const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
+    const targetUserId = targetUsername ? await resolveUserIdByUsername(targetUsername) : null
+    if (targetUsername && targetUserId === null) {
+      res.json([])
+      return
+    }
+    const { where, params } = await visibilityScope(req, targetUserId)
+    const { rows } = await pool.query<VoyageRow>(`SELECT * FROM voyages WHERE ${where}`, params)
     res.json(rows.map(rowToVoyage))
   },
 
-  loadPhotosFromAllFolders: async (_req: Request, res: Response): Promise<void> => {
-    const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos')
+  loadPhotosFromAllFolders: async (req: AuthRequest, res: Response): Promise<void> => {
+    const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
+    const targetUserId = targetUsername ? await resolveUserIdByUsername(targetUsername) : null
+    if (targetUsername && targetUserId === null) {
+      res.json([])
+      return
+    }
+    const { where, params } = await visibilityScope(req, targetUserId)
+    const { rows } = await pool.query<PhotoRow>(`SELECT * FROM photos WHERE ${where}`, params)
     res.json(rows.map(rowToPhotoData))
   },
 
-  getVoyageByIdFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  getVoyageByIdFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
     const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
-    if (!rows[0]) {
+    if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
     res.json(rowToVoyage(rows[0]))
   },
 
-  getVoyageByFolderFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  getVoyageByFolderFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder } = req.params
     const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folder])
-    if (!rows[0]) {
+    if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: `Voyage not found for folder: ${folder}` })
       return
     }
@@ -436,42 +503,60 @@ export const voyagesRoutes = {
     res.json(rowToVoyage(rows[0]))
   },
 
-  modifyVoyageInDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  modifyVoyageInDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
     const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this voyage' })
+      return
+    }
 
-    const updated = { ...rowToVoyage(rows[0]), ...req.body, id: rows[0].id }
+    // `folder` est immuable après création : sert de clé de jointure avec `photos.voyage_folder`
+    // et de préfixe de stockage R2, donc jamais accepté depuis le client, quoi qu'il envoie.
+    const updated = { ...rowToVoyage(rows[0]), ...req.body, id: rows[0].id, folder: rows[0].folder }
+    const visibility = normalizeVisibility(updated.visibility)
+    const tags = sanitizeInterests(updated.tags)
+    if (tags === null) {
+      res.status(400).json({ error: 'Tags invalides' })
+      return
+    }
+    if (!(updated.resume as string | undefined)?.trim()) {
+      res.status(400).json({ error: 'Le résumé est requis' })
+      return
+    }
 
     await pool.query(
       `UPDATE voyages SET
-         folder=$1, type=$2, title=$3, resume=$4, country=$5,
-         locations=$6, "startDate"=$7, "endDate"=$8,
-         participants=$9, picture=$10, notes=$11,
-         spine_color=$12, spine_pattern=$13
-       WHERE id=$14`,
-      [updated.folder, updated.type, updated.title,
+         title=$1, resume=$2, country=$3,
+         locations=$4, "startDate"=$5, "endDate"=$6,
+         picture=$7, notes=$8,
+         spine_color=$9, spine_pattern=$10, tags=$11, visibility=$12
+       WHERE id=$13`,
+      [updated.title,
        (updated.resume as string | undefined) ?? null,
        (updated.country as string | undefined) ?? null,
        JSON.stringify(updated.locations ?? []),
        (updated.startDate as string | undefined) ?? null,
        (updated.endDate as string | undefined) ?? null,
-       JSON.stringify(updated.participants ?? []),
        updated.picture ?? '',
        updated.notes ? JSON.stringify(updated.notes) : null,
        (updated.spineColor as string | undefined) ?? null,
        (updated.spinePattern as string | undefined) ?? null,
+       JSON.stringify(tags),
+       visibility,
        updated.id]
     )
+    await pool.query(`UPDATE photos SET visibility = $1 WHERE voyage_folder = $2`, [visibility, updated.folder])
 
     const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     res.json(rowToVoyage(updatedRows[0]))
   },
 
-  deleteVoyage: async (req: Request, res: Response): Promise<void> => {
+  deleteVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { id } = req.params
       const voyageId = parseInt(id)
@@ -479,6 +564,10 @@ export const voyagesRoutes = {
       const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [voyageId])
       if (!rows[0]) {
         res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to delete this voyage' })
         return
       }
       const folder = rows[0].folder
@@ -523,7 +612,7 @@ export const voyagesRoutes = {
     }
   },
 
-  uploadPhotosAndGenerateDataPhotosJson: async (req: Request, res: Response): Promise<void> => {
+  uploadPhotosAndGenerateDataPhotosJson: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { folder } = req.body
       const files = req.files as Express.Multer.File[] | undefined
@@ -536,6 +625,17 @@ export const voyagesRoutes = {
       }
 
       const folderName = folder.split('/').pop() || folder
+
+      const { rows: voyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folderName])
+      if (!voyageRows[0]) {
+        res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+      if (!canMutate(voyageRows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this voyage' })
+        return
+      }
+
       const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>(
         'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
       )
@@ -574,7 +674,7 @@ export const voyagesRoutes = {
         })
       }
 
-      await insertPhotosToDb(photos, folderName)
+      await insertPhotosToDb(photos, folderName, voyageRows[0].user_id, voyageRows[0].visibility)
       console.log(`[Voyages] ✅ Saved ${photos.length} photos to DB (folder: ${folderName})`)
       res.status(201).json({ message: 'Photos processed and saved successfully', folder: folderName, photosCount: photos.length, photos })
     } catch (error) {
@@ -584,11 +684,15 @@ export const voyagesRoutes = {
     }
   },
 
-  deleteVoyageNotes: async (req: Request & { params: { id: string } }, res: Response): Promise<void> => {
+  deleteVoyageNotes: async (req: AuthRequest & { params: { id: string } }, res: Response): Promise<void> => {
     const { id } = req.params
-    const { rows } = await pool.query('SELECT id FROM voyages WHERE id = $1', [parseInt(id)])
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this voyage' })
       return
     }
     await pool.query('UPDATE voyages SET notes = NULL WHERE id = $1', [parseInt(id)])
@@ -596,7 +700,7 @@ export const voyagesRoutes = {
     res.json(rowToVoyage(updatedRows[0]))
   },
 
-  updateVoyageNotes: async (req: Request, res: Response): Promise<void> => {
+  updateVoyageNotes: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
     const { notes, dayAdresses } = req.body
 
@@ -605,9 +709,13 @@ export const voyagesRoutes = {
       return
     }
 
-    const { rows } = await pool.query('SELECT id FROM voyages WHERE id = $1', [parseInt(id)])
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this voyage' })
       return
     }
 
@@ -619,37 +727,44 @@ export const voyagesRoutes = {
     res.json(rowToVoyage(updatedRows[0]))
   },
 
-  createVoyage: async (req: Request, res: Response): Promise<void> => {
+  createVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       let voyageData = req.body.voyageData
       if (typeof voyageData === 'string') voyageData = JSON.parse(voyageData)
       if (typeof voyageData?.locations === 'string') voyageData.locations = JSON.parse(voyageData.locations)
-      if (typeof voyageData?.participants === 'string') voyageData.participants = JSON.parse(voyageData.participants)
+      if (typeof voyageData?.tags === 'string') voyageData.tags = JSON.parse(voyageData.tags)
 
       const files = req.files as Express.Multer.File[] | undefined
 
-      if (!voyageData || !voyageData.folder) {
+      if (!voyageData || !voyageData.title) {
         res.status(400).json({ error: 'Missing voyage data' })
         return
       }
+      if (!(voyageData.resume as string | undefined)?.trim()) {
+        res.status(400).json({ error: 'Le résumé est requis' })
+        return
+      }
 
-      const folderName = voyageData.folder.split('/').pop() || voyageData.folder
+      // Le "folder" (clé de jointure avec les photos, préfixe de stockage R2, segment d'URL de
+      // l'album) n'est plus saisi par l'utilisateur : généré ici, jamais accepté depuis le client.
+      const folderName = await generateAlbumFolder(voyageData.title)
 
-      const { rows: existing } = await pool.query('SELECT id FROM voyages WHERE folder = $1', [folderName])
-      if (existing[0]) {
-        res.status(409).json({ error: `Un voyage avec ce nom existe déjà (${folderName}). Veuillez choisir un autre nom.` })
+      const ownerId = currentUserId(req)
+      const visibility = normalizeVisibility(voyageData.visibility)
+      const tags = sanitizeInterests(voyageData.tags ?? [])
+      if (tags === null) {
+        res.status(400).json({ error: 'Tags invalides' })
         return
       }
 
       const { rows: newRows } = await pool.query<{ id: number }>(
-        `INSERT INTO voyages (folder, type, title, resume, country, locations, "startDate", "endDate", participants, picture, notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-        [folderName, voyageData.type ?? 'voyage', voyageData.title,
-         voyageData.resume ?? null, voyageData.country ?? null,
+        `INSERT INTO voyages (folder, title, resume, country, locations, "startDate", "endDate", picture, notes, tags, user_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        [folderName, voyageData.title,
+         voyageData.resume, voyageData.country ?? null,
          JSON.stringify(voyageData.locations ?? []),
          voyageData.startDate ?? null, voyageData.endDate ?? null,
-         JSON.stringify(voyageData.participants ?? []),
-         '', null]
+         '', null, JSON.stringify(tags), ownerId, visibility]
       )
 
       const newId = newRows[0].id
@@ -692,7 +807,7 @@ export const voyagesRoutes = {
         })
       }
 
-      await insertPhotosToDb(photos, folderName)
+      await insertPhotosToDb(photos, folderName, ownerId, visibility)
 
       if (photos.length > 0) {
         await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [photos[0].url, newId])

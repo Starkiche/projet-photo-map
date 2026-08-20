@@ -15,7 +15,7 @@
         </div>
         <div class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
-            text="Accéder au voyage correspondant"
+            text="Accéder à l'album correspondant"
             :append-icon="mdiImageMultiple"
             @click="goToVoyagePage()"
           />

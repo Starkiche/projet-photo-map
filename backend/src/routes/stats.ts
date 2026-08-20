@@ -34,12 +34,11 @@ function firstOfMonth(): string {
 export const statsRoutes = {
   getStats: async (_req: Request, res: Response) => {
     try {
-      const [voyageRes, photoRes, addressRes, lieuxRes, paysRes, dbSizeRes] = await Promise.all([
+      const [voyageRes, photoRes, addressRes, lieuxRes, dbSizeRes] = await Promise.all([
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM voyages'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM photos'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM addresses'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM lieux'),
-        pool.query<{ nom: string }>('SELECT nom FROM pays ORDER BY nom'),
         pool.query<{ size: string }>('SELECT pg_database_size(current_database()) as size'),
       ])
 
@@ -47,7 +46,6 @@ export const statsRoutes = {
       const photoCount = parseInt(photoRes.rows[0].c)
       const addressCount = parseInt(addressRes.rows[0].c)
       const lieuCount = parseInt(lieuxRes.rows[0].c)
-      const paysRows = paysRes.rows
       const dbSizeBytes = parseInt(dbSizeRes.rows[0].size)
 
       const accountId = process.env.R2_ACCOUNT_ID
@@ -213,7 +211,7 @@ export const statsRoutes = {
       }
 
       res.json({
-        content: { voyageCount, photoCount, addressCount, lieuCount, paysCount: paysRows.length, pays: paysRows.map(p => p.nom) },
+        content: { voyageCount, photoCount, addressCount, lieuCount },
         r2,
         analytics,
         cfAnalytics,

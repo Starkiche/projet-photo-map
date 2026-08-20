@@ -56,6 +56,11 @@
               />
             </v-col>
 
+            <!-- Visibilité -->
+            <v-col cols="12" sm="6">
+              <BaseInputSelect v-model="form.visibility" :items="visibilityOptions" label="Visibilité" />
+            </v-col>
+
             <!-- Latitude -->
             <v-col cols="12" sm="6">
               <BaseInputTextFields
@@ -336,6 +341,12 @@ const additionalPicsInputRef = ref<HTMLInputElement>()
 const mainPicDragging = ref(false)
 const additionalPicsDragging = ref(false)
 
+const visibilityOptions = [
+  { title: 'Public', value: 'public' },
+  { title: 'Amis', value: 'friends' },
+  { title: 'Privé', value: 'private' }
+]
+
 const form = ref({
   title: '',
   locationName: '',
@@ -351,7 +362,8 @@ const form = ref({
   webSiteLink: '',
   googleMapsLink: '',
   mainPic: null as File | null,
-  additionalPics: [] as File[]
+  additionalPics: [] as File[],
+  visibility: 'public' as 'public' | 'private' | 'friends'
 })
 
 const errors = ref({
@@ -515,7 +527,8 @@ const add = async () => {
     webSiteLink: form.value.webSiteLink || undefined,
     googleMapsLink: form.value.googleMapsLink || undefined,
     mainPic: form.value.mainPic,
-    additionalPics: form.value.additionalPics
+    additionalPics: form.value.additionalPics,
+    visibility: form.value.visibility
   })
 
   form.value = {
@@ -533,7 +546,8 @@ const add = async () => {
     webSiteLink: '',
     googleMapsLink: '',
     mainPic: null,
-    additionalPics: []
+    additionalPics: [],
+    visibility: 'public'
   }
 
   errors.value = { title: '', locationName: '', country: '', city: '', latitude: '', longitude: '' }

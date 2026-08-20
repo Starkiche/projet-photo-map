@@ -5,9 +5,10 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export const adressesPageRoutes: RouteRecordRaw[] = [
   {
-    path: '/adresses',
+    path: '/u/:username/adresses',
     name: RouteName.ADRESSES,
     component: () => import('@/views/adressesPage/AdressesPage.vue'),
+    props: true,
     meta: {
       layout: AppLayoutDefault,
       sidebar: {

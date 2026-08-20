@@ -14,11 +14,10 @@
       <PhotoMap
         :key="`map-consult-mobile`"
         :photos="photosWithLoc"
-        :is-evenement="voyageInfo?.type === 'evenement'"
         :height="450"
       />
     </div>
-    <BaseBtnPrimary v-if="isAuthenticated" text="Modifier les informations du voyage" @click="editVoyage()" />
+    <BaseBtnPrimary v-if="isAuthenticated" text="Modifier les informations de l'album" @click="editVoyage()" />
   </div>
 
   <!-- Layout desktop -->
@@ -29,7 +28,7 @@
         <BaseBtnPrimary
           v-if="isAuthenticated"
           class="mt-2"
-          text="Modifier les informations du voyage"
+          text="Modifier les informations de l'album"
           @click="editVoyage()"
         />
       </div>
@@ -53,7 +52,7 @@
         class="d-flex flex-column align-center justify-center"
         style="width: 500px; max-width: 500px"
       >
-        <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :is-evenement="voyageInfo?.type === 'evenement'" />
+        <PhotoMap :key="`map-consult`" :photos="photosWithLoc" />
       </div>
       <BaseDivider v-if="props.photos && !lgAndDown" vertical class="mx-4" style="align-self: stretch" />
       <div class="d-flex flex-column">

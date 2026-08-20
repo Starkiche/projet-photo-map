@@ -3,7 +3,7 @@
     <template #dialog-title>
       <BaseTypography
         :variant="ITypographyVariant.h3"
-        :text="hasExistingNotes ? 'Modifier les notes de voyage' : 'Ajouter des notes de voyage'"
+        :text="hasExistingNotes ? 'Modifier les notes de l\'album' : 'Ajouter des notes à l\'album'"
         class="font-weight-bold"
       />
     </template>

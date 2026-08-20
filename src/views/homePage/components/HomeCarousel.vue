@@ -1,71 +1,95 @@
 <template>
+  <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2" class="mx-5">
+    <v-avatar class="border border-primary border-opacity-100" :icon="mdiCamera" size="36" />
+  </v-divider>
+
   <BaseTypography
     class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
-    text="Mes photos :"
+    text="Photos à la une :"
     :variant="ITypographyVariant.h3"
   />
 
-  <!-- Mobile : 4 photos random en grille statique -->
-  <template v-if="mobile">
-    <div class="mobile-photo-grid px-3">
-      <v-img
-        v-for="photo in mobilePhotos"
-        :key="photo.id"
-        :src="photo.url || photo.full"
-        aspect-ratio="2/3"
-        cover
-        class="cursor-pointer rounded"
-        @click="openCarouselPhoto(photo)"
-      />
-    </div>
-  </template>
+  <EmptyState
+    v-if="!isLoading && !carouselPhotos.length"
+    :icon="mdiImageOffOutline"
+    title="Aucune photo à la une pour l'instant"
+    :subtitle="
+      isOwnProfile
+        ? 'Vos photos apparaissent ici une fois ajoutées à un album.'
+        : undefined
+    "
+    :cta-text="isOwnProfile ? 'Créer un album' : undefined"
+    :cta-icon="mdiPlus"
+    @cta-click="openAddVoyageModal"
+  />
 
-  <!-- Desktop : carrousel -->
   <template v-else>
-    <div class="d-flex align-center justify-center ga-2">
-      <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
-      <div class="carousel-overflow">
-        <Transition :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'">
-          <div :key="carouselStart" class="carousel-track">
-            <v-img
-              v-for="photo in visibleCarouselPhotos"
-              :key="photo.id"
-              :src="photo.url || photo.full"
-              :height="400"
-              cover
-              class="cursor-pointer rounded"
-              @click="openCarouselPhoto(photo)"
-            />
-          </div>
-        </Transition>
+    <!-- Mobile : 4 photos random en grille statique -->
+    <template v-if="mobile">
+      <div class="mobile-photo-grid px-3">
+        <v-img
+          v-for="photo in mobilePhotos"
+          :key="photo.id"
+          :src="photo.url || photo.full"
+          aspect-ratio="2/3"
+          cover
+          class="cursor-pointer rounded"
+          @click="openCarouselPhoto(photo)"
+        />
       </div>
-      <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
-    </div>
-    <div class="d-flex justify-center ga-2 my-4">
-      <span v-for="i in 4" :key="i" class="carousel-dot" :class="{ 'carousel-dot--active': currentPage === i - 1 }" />
+    </template>
+
+    <!-- Desktop : carrousel -->
+    <template v-else>
+      <div class="d-flex align-center justify-center ga-2">
+        <v-btn :icon="mdiChevronLeft" variant="text" color="primary" @click="carouselPrev" />
+        <div class="carousel-overflow">
+          <Transition :name="carouselDirection === 'next' ? 'slide-left' : 'slide-right'">
+            <div :key="carouselStart" class="carousel-track">
+              <v-img
+                v-for="photo in visibleCarouselPhotos"
+                :key="photo.id"
+                :src="photo.url || photo.full"
+                :height="400"
+                cover
+                class="cursor-pointer rounded"
+                @click="openCarouselPhoto(photo)"
+              />
+            </div>
+          </Transition>
+        </div>
+        <v-btn :icon="mdiChevronRight" variant="text" color="primary" @click="carouselNext" />
+      </div>
+      <div class="d-flex justify-center ga-2 my-4">
+        <span v-for="i in 4" :key="i" class="carousel-dot" :class="{ 'carousel-dot--active': currentPage === i - 1 }" />
+      </div>
+    </template>
+
+    <div class="d-flex justify-center mb-8 mt-4">
+      <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
     </div>
   </template>
-
-  <div class="d-flex justify-center mb-8 mt-4">
-    <BaseBtnPrimary text="Voir toutes les photos à la une" :append-icon="mdiPlus" @click="goToMainPics()" />
-  </div>
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/app/EmptyState.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useGetHomePagePhotos } from '@/composables/photos/useGetHomePagePhotos'
 import useModalStore from '@/stores/modalStore'
-import { mdiChevronLeft, mdiChevronRight, mdiPlus } from '@mdi/js'
+import { mdiCamera, mdiChevronLeft, mdiChevronRight, mdiImageOffOutline, mdiPlus } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import ModalOpenPhoto from '../../mainPicturesPage/components/ModalOpenPhoto.vue'
 
+const { username, isOwnProfile } = defineProps<{ username: string; isOwnProfile: boolean }>()
+
 const { mobile } = useDisplay()
 const modalStore = useModalStore()
 const { getHomePagePhotos } = useGetHomePagePhotos()
+const isLoading = ref(true)
 
 const CAROUSEL_COUNT = 20
 const PAGE_SIZE = 4
@@ -109,14 +133,23 @@ const openCarouselPhoto = (photo: IPhoto) => {
 }
 
 const goToMainPics = () => {
-  router.push({ name: RouteName.MAIN_PICTURES })
+  router.push({ name: RouteName.MAIN_PICTURES, params: { username } })
+}
+
+const openAddVoyageModal = () => {
+  if (!isOwnProfile) return
+  router.push({ name: RouteName.ADD_ALBUM, params: { username } })
 }
 
 onMounted(async () => {
-  const all = await getHomePagePhotos()
-  const verticals = all.filter((p) => p.longueurPX > p.largeurPX)
-  const shuffled = verticals.sort(() => Math.random() - 0.5)
-  carouselPhotos.value = shuffled.slice(0, CAROUSEL_COUNT)
+  try {
+    const all = await getHomePagePhotos(username)
+    const verticals = all.filter((p) => p.longueurPX > p.largeurPX)
+    const shuffled = verticals.sort(() => Math.random() - 0.5)
+    carouselPhotos.value = shuffled.slice(0, CAROUSEL_COUNT)
+  } finally {
+    isLoading.value = false
+  }
 })
 </script>
 

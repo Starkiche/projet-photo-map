@@ -1,0 +1,101 @@
+# AGENTS.md
+
+## Scope
+
+Ces instructions s'appliquent à tout le repo `projet-photo-map` (frontend Vue + backend Express).
+
+## Project Snapshot
+
+Photo Map : appli de cartographie de voyages et de photos (lieux, adresses, pays, galeries).
+
+- **Frontend** : Vue 3 + TypeScript + Vite + Pinia + Vue Router + Vue I18n + Vuetify 4 (beta) + Leaflet (cartes) + Chart.js (stats) + Three.js/Cesium (3D).
+- **Backend** : `backend/` — Node.js + Express + TypeScript, PostgreSQL (Neon) via `pg`, upload avec `multer`, redimensionnement/WebP avec `sharp`, EXIF avec `exif-parser`, auth JWT.
+- **Stockage photos** : voyages → Cloudflare R2 ; adresses/lieux → GitHub (`Starkiche/photo-map-assets`) servi via jsDelivr.
+- **Déploiement** : frontend sur Cloudflare Pages, backend sur Render, DB sur Neon.
+- Un seul compte admin (credentials en variables d'env), pas de multi-utilisateurs.
+- Documentation détaillée : [DOCUMENTATION.md](DOCUMENTATION.md) (stack, schéma DB, routes API, flux) et [DEPLOIEMENT.md](DEPLOIEMENT.md) (architecture cloud, dépannage prod).
+
+## First Reads
+
+- [DOCUMENTATION.md](DOCUMENTATION.md) : structure du projet, schéma des tables PostgreSQL, liste complète des routes API, variables d'env, flux "ajouter un voyage avec photos".
+- [DEPLOIEMENT.md](DEPLOIEMENT.md) : services cloud utilisés, dépannage prod, workflow de déploiement.
+- [SETUP_GUIDE.md](SETUP_GUIDE.md) : installation locale pas à pas si l'environnement n'est pas déjà fonctionnel.
+
+## Structure du code
+
+```
+src/
+├── views/          # Pages (une par route)
+├── components/
+│   ├── app/        # Composants métier (PhotoMap, AuthModal, ...)
+│   └── ui-kit/      # Design system (BaseXxx, auto-enregistrés dans main.ts)
+├── stores/          # Pinia (auth, filtres, thème, toasts, loader, ...)
+├── services/        # Appels API par entité (voyageService, adressesService, ...)
+├── api/             # Client API bas niveau
+├── composables/      # Logique réutilisable, groupée par domaine (voyages/, adresses/, lieux/, photos/, stats/, utils/)
+├── interfaces/       # Types/interfaces métier (IPhoto, IPays, ILieu, ...)
+├── locales/          # fr.json (i18n)
+├── plugins/           # i18n.ts, vuetify.ts
+├── layouts/, router/, providers/, bus/, helpers/, config/, types/
+
+backend/src/
+├── server.ts        # Entrée Express
+├── db.ts            # Pool PostgreSQL (Neon)
+├── schema.sql        # Schéma DB
+├── routes/           # Une route par entité (auth, voyages, addresses, pays, lieux, stats, analytics, settings)
+└── middleware/auth.ts # verifyToken (JWT)
+```
+
+## Commands
+
+Frontend (racine du repo) :
+- Install : `npm install`
+- Dev server (frontend seul, port 5173) : `npm run dev`
+- Dev complet (frontend + backend) : `npm run dev:full`
+- Type-check : `npm run type-check` (vue-tsc)
+- Tests : `npm run test:unit` (vitest)
+- Build : `npm run build`
+- Lint (oxlint + eslint, avec --fix) : `npm run lint`
+- Format (prettier sur src/) : `npm run format`
+
+Backend (`backend/`) :
+- Install : `npm run backend:install` (depuis la racine) ou `npm install` dans `backend/`
+- Dev : `npm run backend:dev` (depuis la racine) ou `cd backend && npm run dev`
+- Type-check : `cd backend && npm run type-check`
+- Build : `cd backend && npm run build`
+
+## Working Rules
+
+- Préférer des modifications petites et locales qui suivent la structure de feature existante plutôt qu'introduire un nouveau pattern.
+- Composants Vue : Composition API avec `<script setup lang="ts">`. Ordre observé dans le code existant : imports, interfaces de props, `defineProps`/`withDefaults`, composables/stores, refs/reactive, computed, fonctions locales, hooks Vue (onMounted, watch, ...).
+- Logique métier réutilisable → dans `composables/`, groupée par domaine (voyages, adresses, lieux, photos, stats, utils), pas directement dans les composants.
+- Appels API → passer par `services/` (un fichier par entité, ex. `voyageService.ts`), qui s'appuient sur `api/`. Ne pas appeler `fetch`/`axios` directement depuis un composant.
+- Pinia (`stores/`) pour l'état partagé/transverse (auth, filtres, thème, toasts, loader, navigation) — pas comme remplacement par défaut de l'état local d'un composant.
+- Types/interfaces métier dans `interfaces/` avec le préfixe `I` (ex. `IPhoto`, `IPays`), à réutiliser avant d'en créer de nouveaux.
+- i18n : textes utilisateur via `vue-i18n` et `locales/fr.json`, pas de texte en dur dans les templates.
+- Styling : utiliser en priorité les props Vuetify et les classes utilitaires Vuetify directement dans le template (ex. `class="d-flex pa-4 ma-2 text-center"`) plutôt qu'un bloc `<style>` avec des classes custom. Dans le code existant, 5 fichiers `.vue` sur 103 ont un bloc `<style>` — un nouveau composant ne devrait en ajouter un que si aucune classe/prop Vuetify ne couvre le besoin (ex. styles conditionnés dynamiquement, positionnement fin sur une carte Leaflet).
+- Composants `BaseXxx` du `ui-kit/` sont auto-enregistrés globalement dans `main.ts` — ne pas les réimporter localement.
+- Backend : une route Express par entité dans `backend/src/routes/`, protégée par `verifyToken` (middleware) quand c'est une mutation. Suivre le pattern déjà en place plutôt que d'ajouter un framework/pattern d'auth différent.
+- Ne jamais committer de secrets (`.env`, `backend/.env`) ni les afficher en clair ; se référer aux clés listées dans [DOCUMENTATION.md](DOCUMENTATION.md#variables-denvironnement).
+
+## Validation Strategy
+
+- Préférer la validation la plus ciblée possible sur la zone touchée en premier.
+- Après un changement TypeScript/Vue côté frontend : `npm run type-check`.
+- Après un changement dans `backend/` : `cd backend && npm run type-check`.
+- Pour un changement de logique couverte par des tests : `npm run test:unit`.
+- `npm run lint` applique `--fix` sur tout le repo (oxlint puis eslint) — à utiliser avec attention, relire le diff généré.
+
+## Environment Notes
+
+- Node : voir `engines` dans `package.json` (`^20.19.0 || >=22.12.0`).
+- Le frontend proxifie `/api` vers le backend en dev (`VITE_API_URL` dans `.env`, cf. `.env.example`).
+- Le backend a besoin d'un `backend/.env` avec au minimum `DATABASE_URL` (Neon), `JWT_SECRET`, `ADMIN_USERNAME`/`ADMIN_PASSWORD`, et les clés R2/GitHub pour l'upload de photos — liste complète dans [DOCUMENTATION.md](DOCUMENTATION.md#variables-denvironnement).
+- Sans les clés R2/GitHub configurées, l'upload de photos échouera mais le reste de l'app (lecture, navigation) peut fonctionner si la DB est accessible.
+
+## Useful Pointers
+
+- Schéma des tables PostgreSQL et flux d'ajout de voyage : [DOCUMENTATION.md](DOCUMENTATION.md#base-de-données-postgresql--neon)
+- Liste complète des routes API REST : [DOCUMENTATION.md](DOCUMENTATION.md#api-rest)
+- Architecture cloud (Cloudflare Pages, Render, Neon, R2) et dépannage prod : [DEPLOIEMENT.md](DEPLOIEMENT.md)
+- Installation locale détaillée : [SETUP_GUIDE.md](SETUP_GUIDE.md)

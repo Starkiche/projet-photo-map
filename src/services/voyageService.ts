@@ -2,8 +2,8 @@ import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
-export const getAllVoyagesFromDataVoyages = async (): Promise<IVoyage[]> => {
-  const url = `${API_BASE_URL}/voyages`
+export const getAllVoyagesFromDataVoyages = async (username?: string): Promise<IVoyage[]> => {
+  const url = `${API_BASE_URL}/voyages${username ? `?username=${encodeURIComponent(username)}` : ''}`
   const response = await fetch(url)
   return response.json()
 }

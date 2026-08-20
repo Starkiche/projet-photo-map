@@ -5,9 +5,10 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export const voyagesListRoutes: RouteRecordRaw[] = [
   {
-    path: '/voyages',
+    path: '/u/:username/albums',
     name: RouteName.VOYAGES,
     component: () => import('@/views/voyagesPage/VoyagesListPage.vue'),
+    props: true,
     meta: {
       layout: AppLayoutDefault,
       sidebar: {

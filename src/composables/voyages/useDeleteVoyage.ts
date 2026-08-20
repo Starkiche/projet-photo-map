@@ -10,7 +10,7 @@ export const useDeleteVoyage = () => {
   const error = ref<string | null>(null)
 
   const deleteVoyage = async (voyageId: number, voyageTitle: string): Promise<void> => {
-    const confirmed = confirm(`Êtes-vous sûr de vouloir supprimer le voyage "${voyageTitle}" ?`)
+    const confirmed = confirm(`Êtes-vous sûr de vouloir supprimer l'album "${voyageTitle}" ?`)
     if (!confirmed) {
       return
     }
@@ -22,7 +22,7 @@ export const useDeleteVoyage = () => {
       await deleteVoyageEndpoint(voyageId)
 
       toast.displaySuccess({
-        message: `Voyage "${voyageTitle}" supprimé avec succès !`,
+        message: `Album "${voyageTitle}" supprimé avec succès !`,
         hideCloseButton: true
       })
 
