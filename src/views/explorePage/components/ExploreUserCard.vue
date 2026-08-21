@@ -1,5 +1,9 @@
 <template>
-  <v-card class="explore-card pa-4" :to="{ name: RouteName.USER_PROFILE, params: { username: user.username } }">
+  <v-card
+    class="explore-card pa-4"
+    :class="{ 'explore-card--me': isMe }"
+    :to="{ name: RouteName.USER_PROFILE, params: { username: user.username } }"
+  >
     <div class="d-flex align-center ga-3">
       <v-avatar size="56" color="primary">
         <v-img v-if="user.avatarUrl" :src="user.avatarUrl" :alt="displayName" cover />
@@ -31,11 +35,15 @@ import { getInterestByValue, type IPhotographyInterest } from '@/constants/photo
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import type { UserSummary } from '@/services/usersService'
+import { useAuthStore } from '@/stores/authStore'
 import { computed } from 'vue'
 
 const MAX_VISIBLE_INTERESTS = 3
 
 const props = defineProps<{ user: UserSummary }>()
+
+const authStore = useAuthStore()
+const isMe = computed(() => authStore.currentUsername === props.user.username)
 
 const displayName = computed(() => props.user.displayName || props.user.username)
 const initial = computed(() => displayName.value.charAt(0).toUpperCase())
@@ -55,6 +63,10 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 
 .explore-card:hover {
   transform: translateY(-2px);
+}
+
+.explore-card--me {
+  border: 2px solid rgb(var(--v-theme-primary));
 }
 
 .text-truncate-3 {

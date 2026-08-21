@@ -4,7 +4,7 @@ export interface IVoyage {
   title: string
   picture: string
   resume: string
-  country: string
+  countries: string[]
   locations: string[]
   startDate: string
   endDate: string
@@ -13,5 +13,6 @@ export interface IVoyage {
   spineColor?: string
   spinePattern?: string
   tags: string[]
-  visibility?: 'public' | 'private' | 'friends'
+  visibility?: 'public' | 'private' | 'followers'
+  ownerUsername?: string
 }

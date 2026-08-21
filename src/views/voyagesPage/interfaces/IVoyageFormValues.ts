@@ -3,10 +3,10 @@
 export interface IVoyageFormValues {
   title: string
   resume: string
-  country: string
+  countries: string[]
   locations: string[]
   startDate: string
   endDate: string
   tags: string[]
-  visibility?: 'public' | 'private' | 'friends'
+  visibility?: 'public' | 'private' | 'followers'
 }

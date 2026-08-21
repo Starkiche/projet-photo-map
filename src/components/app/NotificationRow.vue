@@ -1,0 +1,166 @@
+<template>
+  <div
+    class="notification-row d-flex align-start ga-3 pa-3 cursor-pointer"
+    :class="{ 'notification-row--unread': !notif.read }"
+    @click="onClick"
+  >
+    <v-avatar size="36" color="primary" class="flex-shrink-0">
+      <v-img v-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
+      <span v-else class="text-body-2 font-weight-bold text-white">{{ actorInitial }}</span>
+    </v-avatar>
+    <div class="flex-grow-1" style="min-width: 0">
+      <BaseTypography :text="notificationText" :variant="ITypographyVariant.body2" />
+      <BaseTypography :text="relativeTime" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+      <div v-if="notif.type === 'follow_request'" class="d-flex ga-2 mt-2" @click.stop>
+        <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respond('accepted')" />
+        <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :loading="isResponding" @click="respond('declined')" />
+      </div>
+    </div>
+    <div class="d-flex flex-column align-center ga-2 flex-shrink-0">
+      <div v-if="!notif.read" class="notification-dot" />
+      <v-icon
+        :icon="mdiTrashCanOutline"
+        size="16"
+        class="notification-delete cursor-pointer"
+        @click.stop="onDelete"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import type { Notification } from '@/services/notificationsService'
+import { usersService } from '@/services/usersService'
+import { useNotificationsStore } from '@/stores/notificationsStore'
+import useToast from '@/composables/utils/useToast'
+import { formatDistanceToNow } from 'date-fns'
+import { fr } from 'date-fns/locale'
+import { mdiTrashCanOutline } from '@mdi/js'
+import { computed, ref } from 'vue'
+
+const props = defineProps<{ notif: Notification }>()
+const emit = defineEmits<{ close: [] }>()
+
+const store = useNotificationsStore()
+const toast = useToast()
+const isResponding = ref(false)
+
+const actorName = computed(() => props.notif.actor?.displayName || props.notif.actor?.username || 'Quelqu\'un')
+const actorInitial = computed(() => actorName.value.charAt(0).toUpperCase())
+const relativeTime = computed(() => formatDistanceToNow(new Date(props.notif.createdAt), { addSuffix: true, locale: fr }))
+
+const notificationText = computed(() => {
+  const name = actorName.value
+  switch (props.notif.type) {
+    case 'follow':
+      return `${name} vous suit désormais.`
+    case 'follow_request':
+      return `${name} souhaite vous suivre.`
+    case 'like':
+      return props.notif.targetType === 'photo'
+        ? `${name} a aimé votre photo.`
+        : `${name} a aimé votre album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'comment':
+      return props.notif.targetType === 'photo'
+        ? `${name} a commenté votre photo.`
+        : `${name} a commenté votre album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    default:
+      return name
+  }
+})
+
+const onClick = async () => {
+  if (props.notif.type === 'follow_request') return
+  await store.markRead(props.notif.id)
+  if (props.notif.type === 'follow') {
+    if (props.notif.actor) {
+      emit('close')
+      router.push({ name: RouteName.USER_PROFILE, params: { username: props.notif.actor.username } })
+    }
+    return
+  }
+  if (props.notif.targetFolder) {
+    emit('close')
+    // Notif sur une photo précise (like/commentaire) : ouvre directement cette photo dans l'album
+    // (son panneau latéral affiche déjà les commentaires) plutôt que juste l'album en vrac.
+    // Notif sur l'album lui-même : déplie directement le fil de commentaires de l'album.
+    // Passé par l'event bus plutôt que par un query param d'URL : un query param ne "change" pas
+    // aux yeux de Vue si on reclique la même notif deux fois de suite (même valeur), et le
+    // nettoyer après coup en touchant le routeur redéclenchait le loader global (cf. bug corrigé
+    // juste avant) — l'event bus n'a ni l'un ni l'autre problème, et permet aussi de ne pas
+    // naviguer du tout quand on est déjà sur cet album (navigation vers la route courante = no-op).
+    router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: props.notif.targetFolder } })
+    bus.emit(EventBusName.NOTIFICATION_DEEP_LINK, {
+      folder: props.notif.targetFolder,
+      openPhotoDbId: props.notif.targetType === 'photo' ? props.notif.targetId : undefined,
+      showComments: props.notif.targetType !== 'photo' && props.notif.type === 'comment'
+    })
+  }
+}
+
+const onDelete = async () => {
+  try {
+    await store.deleteNotification(props.notif.id)
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err)
+    toast.displayError({ message: `Erreur : ${errorMessage}` })
+  }
+}
+
+const respond = async (status: 'accepted' | 'declined') => {
+  if (!props.notif.actor) return
+  isResponding.value = true
+  try {
+    await usersService.respondFollowRequest(props.notif.actor.username, status)
+    await store.markRead(props.notif.id)
+    store.notifications = store.notifications.filter((n) => n.id !== props.notif.id)
+    // Si on accepte, le nombre d'abonnés de MON profil change — signalé via l'event bus pour que
+    // la page de profil (si actuellement affichée) se mette à jour sans rechargement manuel.
+    if (status === 'accepted') {
+      bus.emit(EventBusName.FOLLOWERS_CHANGED)
+    }
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err)
+    toast.displayError({ message: `Erreur : ${errorMessage}` })
+  } finally {
+    isResponding.value = false
+  }
+}
+</script>
+
+<style scoped>
+.notification-row {
+  transition: background-color 0.15s ease;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.notification-row:hover {
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.notification-row--unread {
+  background: rgba(var(--v-theme-primary), 0.04);
+}
+
+.notification-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+}
+
+.notification-delete {
+  color: rgba(var(--v-theme-on-surface), 0.35);
+  transition: color 0.15s ease;
+}
+
+.notification-delete:hover {
+  color: rgb(var(--v-theme-error));
+}
+</style>

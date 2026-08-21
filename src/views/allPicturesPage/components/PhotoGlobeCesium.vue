@@ -461,11 +461,15 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
   width: min(420px, 90vw);
+}
 
-  :deep(.v-icon),
-  :deep(#typography) {
-    color: rgba(255, 255, 255, 0.95) !important;
-  }
+/* Ce panneau garde un fond sombre quel que soit le thème (il se superpose au globe) : le texte
+   doit donc rester blanc en toutes circonstances, y compris en thème clair (où le texte par
+   défaut est proche du noir). Règle non imbriquée : ce <style scoped> n'a pas de préprocesseur,
+   donc :deep() imbriqué dans un bloc ne compile pas et était silencieusement ignoré. */
+.globe-empty-state :deep(.v-icon),
+.globe-empty-state :deep(#typography) {
+  color: rgba(255, 255, 255, 0.95) !important;
 }
 
 .cesium-instructions {

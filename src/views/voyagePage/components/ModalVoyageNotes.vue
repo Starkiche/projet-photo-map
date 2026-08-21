@@ -68,6 +68,7 @@ import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
 import { loadAddresses } from '@/services/adressesService'
+import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
@@ -80,6 +81,7 @@ const props = defineProps<{
 
 const { close } = useModalStore()
 const { updateVoyageNotes, isLoading: isSaving } = useUpdateVoyageNotes()
+const authStore = useAuthStore()
 
 const hasExistingNotes = computed(() => Array.isArray(props.voyage.notes) && props.voyage.notes.length > 0)
 
@@ -185,7 +187,8 @@ const save = async () => {
 }
 
 onMounted(async () => {
-  allAdresses.value = await loadAddresses()
+  // On ne doit pouvoir lier que ses propres adresses, pas celles de tout le monde.
+  allAdresses.value = await loadAddresses(authStore.currentUsername ?? undefined)
 })
 </script>
 

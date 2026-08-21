@@ -9,23 +9,17 @@
         </v-app-bar-nav-icon>
 
         <div class="mx-4">
-          <BaseMenuLink
-            :prepend-icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline"
-            :buttonText="isAuthenticated ? 'Profil' : 'Accueil'"
-            class="mx-3"
-            @click="goToHomePage()"
-          />
           <template v-if="isAuthenticated">
             <BaseMenuLink
-              :items="photoItems"
-              :append-icon="mdiChevronDown"
               :prepend-icon="mdiCamera"
-              buttonText="Photos"
+              :append-icon="mdiChevronDown"
+              :items="photosItems"
+              buttonText="Mes Photos"
               class="mx-3"
             />
             <BaseMenuLink
               :prepend-icon="mdiSilverwareForkKnife"
-              buttonText="Adresses"
+              buttonText="Mes Adresses"
               class="mx-3"
               @click="goToAdressesPage()"
             />
@@ -44,6 +38,7 @@
           <div class="px-5">
             <DarkModeToggle />
           </div>
+          <NotificationBell v-if="isAuthenticated" class="mx-1" />
           <BaseMenuLink
             class="mx-3"
             :items="isAuthenticated ? accountLogged : accountUnLogged"
@@ -51,9 +46,10 @@
             :append-icon="mdiChevronDown"
           />
         </template>
-        <v-btn v-else :prepend-icon="mdiCog" variant="text" @click="infoSheet = true">
-          Réglages
-        </v-btn>
+        <template v-else>
+          <NotificationBell v-if="isAuthenticated" class="mx-1" />
+          <v-btn :prepend-icon="mdiCog" variant="text" @click="infoSheet = true"> Réglages </v-btn>
+        </template>
       </template>
     </v-app-bar>
   </nav>
@@ -93,6 +89,7 @@
 <script setup lang="ts">
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import NotificationBell from '@/components/app/NotificationBell.vue'
 import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -100,22 +97,21 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
+import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
   mdiAccount,
-  mdiAccountCircleOutline,
   mdiCamera,
   mdiChartBar,
   mdiChevronDown,
   mdiCog,
   mdiCompassOutline,
   mdiEarth,
-  mdiHomeOutline,
   mdiLogin,
   mdiLogout,
   mdiPanoramaVariantOutline,
   mdiSilverwareForkKnife
 } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
@@ -124,8 +120,18 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isAdmin = computed(() => authStore.isAdmin)
 const { homeRoute } = useHomeRoute()
 const modalStore = useModalStore()
+const notificationsStore = useNotificationsStore()
 const { lgAndUp } = useDisplay()
 const infoSheet = ref(false)
+
+// Le polling des notifications suit l'état de connexion plutôt que le cycle de vie du composant
+// (la navbar reste montée en permanence, mais on ne doit interroger l'API que si un utilisateur
+// est bien connecté — et arrêter proprement à la déconnexion).
+watch(
+  isAuthenticated,
+  (authenticated) => (authenticated ? notificationsStore.startPolling() : notificationsStore.stopPolling()),
+  { immediate: true }
+)
 
 const openAuthModal = () => {
   infoSheet.value = false
@@ -136,10 +142,6 @@ const onLogout = () => {
   infoSheet.value = false
   authStore.logout()
   router.push({ name: RouteName.LANDING })
-}
-
-const goToHomePage = async () => {
-  router.push(homeRoute())
 }
 
 const goToAdressesPage = async () => {
@@ -190,7 +192,7 @@ const accountUnLogged = ref([
   }
 ])
 
-const photoItems = computed(() => {
+const photosItems = computed(() => {
   const params = authStore.user ? { username: authStore.user.username } : undefined
   return [
     {
@@ -202,14 +204,14 @@ const photoItems = computed(() => {
     },
     {
       id: 'nav_voyages',
-      title: 'ALBUMS',
+      title: 'MES ALBUMS',
       name: RouteName.VOYAGES,
       params,
       icon: mdiPanoramaVariantOutline
     },
     {
       id: 'nav_envelope_request_list',
-      title: 'GLOBE',
+      title: 'MON GLOBE',
       name: RouteName.ALL_PICTURES,
       params,
       icon: mdiEarth

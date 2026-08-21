@@ -25,14 +25,17 @@ Ce n'est pas une feature de plus mais une refonte du modèle de données (owners
 > ✅ **Implémentée et testée** (login réel, invitation → inscription, garde `/admin`, réutilisation invitation déjà utilisée refusée).
 
 **Écarts par rapport à la spec initiale, décidés pendant l'implémentation**
+
 - Pas de script de migration séparé : le seed de `user #1` (Martin) et la création des tables `users`/`invites` se font directement et de façon idempotente dans `initDb()` au démarrage du backend (`backend/src/server.ts`). Plus simple et plus sûr pour Render (pas d'accès SSH pour lancer un script à la main), et ça évite de manipuler un mot de passe en clair : le mot de passe existant (`ADMIN_PASSWORD`) est simplement rehashé, aucun nouveau mot de passe à choisir.
 - Pas de mode inscription ajouté dans `AuthModal.vue` : la page dédiée `/inviter/:code` (`RegisterPage.vue`) couvre le besoin proprement, le modal de login n'a de toute façon pas de contexte d'invitation.
 
 **Bugs trouvés pendant les tests utilisateur, corrigés**
+
 - Message d'erreur invisible en cas de réutilisation d'un lien d'invitation déjà utilisé : `BaseAlert` attend un slot nommé `alertText`, le code (et `AuthModal.vue` déjà avant) utilisait `#alert-text` — Vue ne convertit pas les noms de slots en kebab-case. Corrigé dans les deux fichiers, et les messages d'erreur backend sont désormais traduits en français côté frontend (`authService.ts`) au lieu de remonter le texte anglais brut.
 - Page `/acces-interdit` avec clés de traduction affichées brutes (`catch.pageNotAuthorized.title`) : bug préexistant resté invisible car cette page n'avait jamais été atteignable avant l'ajout du garde de route. `vite.config.ts` ne scannait pas `src/views/**/locales/**` pour le plugin i18n — corrigé.
 
 **Fonctionnel**
+
 - Table `users` réelle ; script de migration (sur le modèle de `backend/src/migrateToPostgres.ts`) qui crée `user #1` = Martin (`is_admin = true`), à partir de `ADMIN_USERNAME` + un nouveau mot de passe hashé (ne peut pas être dérivé de l'ancien secret en clair, étape manuelle une fois).
 - Login vérifie `users` (bcrypt) au lieu de comparer aux variables d'env.
 - Inscription uniquement via un lien/code d'invitation valide (`/inviter/:code`) — pas de bouton "s'inscrire" public.
@@ -41,6 +44,7 @@ Ce n'est pas une feature de plus mais une refonte du modèle de données (owners
 - Le router gagne son premier vrai guard : `router.beforeEach` (`src/router/index.ts:73`) ne lit aujourd'hui aucun `meta.requiresAuth` — `profilRoutes` le déclare déjà (`meta: { requiresAuth: true }`) mais c'est une métadonnée morte. Ajouter la lecture de `meta.requiresAuth`/`meta.requiresAdmin` avec redirection.
 
 **Données**
+
 ```sql
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
@@ -64,9 +68,11 @@ CREATE TABLE invites (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 ```
+
 `username` doit être unique et URL-safe dès cette phase (validé à l'inscription), car la Phase 3 route les profils par `/u/:username` — le tightening rétroactif serait plus coûteux plus tard.
 
 **API** (`backend/src/routes/auth.ts`, nouveau `backend/src/routes/invites.ts`)
+
 - `POST /api/auth/login` — réécrite pour interroger `users` (bcrypt compare). Ajouter la dépendance `bcrypt`/`bcryptjs` (absente de `backend/package.json`).
 - `POST /api/auth/register` — actuellement 404 malgré `authStore.ts` qui l'appelle déjà ; implémentée, body `{ inviteCode, username, password }`, valide + consomme l'invitation.
 - `GET /api/auth/me` — nouvelle route légère pour recharger le vrai profil au refresh (voir ci-dessous, remplace le hack client actuel).
@@ -74,6 +80,7 @@ CREATE TABLE invites (
 - Routes `/api/admin/*` (notes, futures routes d'ops) : passent de `verifyToken` à `requireAdmin`.
 
 **Frontend**
+
 - `src/stores/authStore.ts` : `restoreUser()` (ligne ~32-47) décode aujourd'hui le JWT côté client et fabrique `username: 'User'` en dur — remplacer par un appel à `GET /api/auth/me`. `register()` déjà présent, à corriger pour envoyer `inviteCode`.
 - `src/components/app/AuthModal.vue` : login-only aujourd'hui — ajouter un mode inscription, accessible seulement avec un code d'invitation présent dans l'URL.
 - Nouveau `src/services/authService.ts` pour sortir les appels axios actuellement inline dans le store (aligné avec la convention `services/` du projet).
@@ -91,15 +98,18 @@ CREATE TABLE invites (
 **Phase la plus invasive** : elle change le sens de toutes les routes GET existantes, de "retourne tout" à "retourne ce que ce visiteur a le droit de voir".
 
 **Écarts par rapport à la spec initiale, décidés pendant l'implémentation**
+
 - La landing publique vit à `/bienvenue` (pas littéralement à `/`) ; `/` reste une route de redirection conditionnelle, dans `router/index.ts`.
 - Les photos n'ont pas de visibilité indépendante de leur voyage parent : elles héritent `user_id`/`visibility` du voyage à la création et à chaque changement de visibilité du voyage (`UPDATE photos SET visibility = ... WHERE voyage_folder = ...`). Pas de sélecteur de visibilité par photo dans l'UI — simplifie le modèle mental ("un voyage privé = toutes ses photos cachées") sans bloquer un futur override par photo (la colonne existe déjà).
 
 **Bug trouvé pendant les tests, corrigé**
+
 - Même classe de bug qu'en Phase 1 : le loader de chargement restait affiché par-dessus `LandingPage.vue` et la page profil jusqu'à 5 secondes, faute d'appeler `loaderStore.hide()` dans leur `onMounted`. Repéré par capture d'écran, corrigé.
 
 > **Mise à jour post-livraison (même jour)** : après retour utilisateur, la page profil "stats seules" décrite ci-dessous a été remplacée par une version bien plus large qui généralise directement `homePage` et fusionne une partie de la Phase 3. Voir la section **"Restructuration profils par utilisateur"** juste après la Phase 3 pour le détail exact de ce qui a été construit à la place.
 
 **Fonctionnel**
+
 - Chaque voyage/photo/adresse/lieu gagne un propriétaire (`user_id`) et une `visibility` (`public` / `friends` / `private` — le palier `friends` est inerte tant que la Phase 4 n'existe pas, mais la colonne et le code de filtrage existent dès maintenant pour éviter une deuxième migration).
 - Migration Martin : tout son contenu existant passe à `user_id = 1`, `visibility = 'public'` (comportement identique à aujourd'hui).
 - Visiteur anonyme sur `/` : nouvelle **landing page publique** (proposition de valeur, aperçu de contenu public, CTA connexion) — remplace la redirection actuelle vers `MAIN_PICTURES` (`src/router/index.ts:20-30`, `path: '/'` redirige aujourd'hui vers `RouteName.MAIN_PICTURES`, pas vers `homePage`). Le contenu actuel de `homePage` (Hero/Bio "Martin Couderc"/Carousel) devient le contenu du profil de Martin, pas la porte d'entrée de l'app.
@@ -107,6 +117,7 @@ CREATE TABLE invites (
 - Création de contenu : `POST /api/voyages/create` etc. attribuent désormais `user_id = req.userId` (aujourd'hui n'importe quel token valide peut écrire dans le pool global). Les routes d'édition/suppression vérifient l'ownership (`row.user_id === req.userId || is_admin`), pas seulement "token valide".
 
 **Données**
+
 ```sql
 ALTER TABLE voyages   ADD COLUMN user_id INTEGER REFERENCES users(id), ADD COLUMN visibility TEXT NOT NULL DEFAULT 'public';
 ALTER TABLE photos    ADD COLUMN user_id INTEGER REFERENCES users(id), ADD COLUMN visibility TEXT NOT NULL DEFAULT 'public';
@@ -115,15 +126,18 @@ ALTER TABLE lieux     ADD COLUMN user_id INTEGER REFERENCES users(id), ADD COLUM
 CREATE INDEX ON voyages(user_id);
 CREATE INDEX ON photos(user_id);
 ```
+
 `photos.user_id` est dénormalisé par rapport à `voyages.user_id` (joignable via `voyage_folder`), mais les requêtes actuelles (`GET /api/photos/all`, `/api/photos/:folder`) sont des `SELECT` plats sans join — dénormaliser évite d'ajouter un join sur les chemins chauds. Le backend doit le dériver du voyage parent à l'écriture, jamais faire confiance à une valeur envoyée par le client.
 
 **API** — le gros du travail de cette phase :
+
 - Toutes les listes publiques actuelles (`GET /api/voyages`, `GET /api/photos/all`, `GET /api/addresses`, `GET /api/lieux`) filtrent désormais `visibility = 'public' OR user_id = req.userId`. Nécessite un nouveau middleware `optionalAuth` (parse le token s'il existe, ne renvoie pas 401 s'il est absent) puisque ces routes restent consultables anonymement.
 - Les GET unitaires (`by-folder`, `by-id`, `/api/photos/:folder`) appliquent la même règle → 403/404 au lieu de fuiter du contenu privé.
 - Toutes les routes de mutation ajoutent la vérification d'ownership décrite plus haut.
 - Nouveau champ `visibility` accepté sur les payloads de création/édition (voyages, adresses, override par photo).
 
 **Frontend**
+
 - `src/views/homePage/*` devient le contenu du profil de Martin (pas la home de l'app).
 - Nouvelle `src/views/landingPage/LandingPage.vue` pour `/` en logged-out.
 - Nouvelle `src/views/profilePage/ProfilePage.vue` (nom distinct de l'ex-`profilPage`/`AdminDashboardPage`) — vue de soi avec stats via `GET /api/users/me/stats`.
@@ -131,6 +145,7 @@ CREATE INDEX ON photos(user_id);
 - Sélecteur de visibilité sur les formulaires de création/édition (public/privé pour l'instant, option "amis" ajoutée cachée jusqu'à Phase 4).
 
 **Risques à surveiller de près**
+
 - Audit complet nécessaire de tous les chemins de lecture dans `backend/src/server.ts` et `backend/src/routes/*` — un oubli = fuite de contenu privé ou, à l'inverse, Martin qui ne voit plus son propre contenu.
 - Cohérence `photos.user_id` / `voyages.user_id` à maintenir uniquement côté serveur.
 
@@ -141,16 +156,19 @@ CREATE INDEX ON photos(user_id);
 > ✅ **Implémentée et testée.** La visite de profil (`/u/:username`, contenu scopé par utilisateur) avait été construite en avance de phase, cf. section **"Restructuration profils par utilisateur"** ci-dessous. Le follow/unfollow a été ajouté et testé (backend en curl + flux UI complet en Playwright : suivre, ne plus suivre, compteurs, pas de bouton sur son propre profil, follow de soi-même refusé en 400).
 
 **Écarts par rapport à la spec initiale**
+
 - Routes exprimées par `:username` plutôt que `:id` (`POST/DELETE /api/users/:username/follow`, `GET /api/users/:username/followers|following`), pour rester cohérent avec le reste de l'API user-scoped construite pendant la restructuration.
 - Compteurs (`followerCount`, `followingCount`) et `isFollowing` intégrés directement dans la réponse `GET /api/users/:username` plutôt que dans des appels séparés — évite un aller-retour réseau supplémentaire au chargement du profil.
 - `useFollow.ts` ne porte que l'appel API + l'état de chargement ; l'état `isFollowing`/`followerCount` reste dans le `profile` déjà chargé par `HomePage.vue` (pas de duplication d'état entre composable et page).
 - Pas de pages listing followers/followers dédiées pour l'instant (`GET .../followers|following` existent côté API mais rien ne les affiche encore côté UI) — à ajouter si besoin, actuellement hors périmètre demandé.
 
 **Fonctionnel**
+
 - Profil visitable publiquement à `/u/:username`, n'affichant que le contenu public du visité (le contenu "amis" reste caché tant que la Phase 4 n'existe pas).
 - Follow / unfollow, sans validation. Compteurs et listes followers/following sur le profil.
 
 **Données**
+
 ```sql
 CREATE TABLE follows (
   follower_id INTEGER NOT NULL REFERENCES users(id),
@@ -162,10 +180,12 @@ CREATE TABLE follows (
 ```
 
 **API**
+
 - `GET /api/users/:username` (profil public, respecte la visibilité Phase 2), `GET /api/users/:username/voyages|addresses` (mêmes requêtes filtrées, scopées à un `user_id`).
 - `POST /api/users/:id/follow`, `DELETE /api/users/:id/follow`, `GET /api/users/:id/followers|following`.
 
 **Frontend**
+
 - `ProfilePage` généralisée (soi vs autre utilisateur) plutôt que dupliquée.
 - Nouveau dossier `src/composables/users/` (`useProfile.ts`, `useFollow.ts`) + `src/services/usersService.ts`.
 - État de follow géré localement au composant/composable (pas un nouveau store Pinia — cohérent avec la règle du projet : Pinia pour l'état transverse, pas l'état local).
@@ -178,11 +198,13 @@ CREATE TABLE follows (
 > ✅ **Implémentée et testée.** Déclenchée par un retour direct de l'utilisateur après la Phase 2 : "toutes les pages de photos/adresses sont liées à mon profil, elles doivent avoir mon identifiant dans l'URL". Plutôt que d'attendre la Phase 3, on a directement construit la brique "visite de profil" en avance de phase et restructuré toutes les pages de contenu autour de `/u/:username`.
 
 **Décisions actées avec l'utilisateur avant implémentation**
+
 - **Schéma d'URL symétrique** : `/u/:username` pour tout le monde, y compris soi-même (pas de route spéciale "moi"). Toutes les pages de contenu deviennent des sous-routes : `/u/:username/voyages`, `/u/:username/photos`, `/u/:username/adresses`, `/u/:username/destinations`, `/u/:username/globe`.
 - **Anonyme** : les liens Photos/Adresses/Destinations disparaissent de la nav si non connecté, mais un lien direct vers du contenu public reste consultable (pas de blocage total).
 - **Pages globales supprimées** : plus de liste "tous les voyages"/"toutes les adresses" tous utilisateurs confondus — chaque page n'existe plus qu'en version scopée à un profil. Seule la page voyage/adresse en détail (`/voyage/:folder`) reste à un chemin plat, volontairement non nichée sous `/u/:username` (le `folder` est déjà une clé unique globale et le contrôle d'accès est déjà fait côté serveur — nicher l'URL n'aurait rien apporté).
 
 **Ce qui a été fait**
+
 - Backend : nouvelle route `GET /api/users/:username` (résolution profil public + 404 si inconnu) ; les listes existantes (`GET /api/voyages`, `/api/photos/all`, `/api/addresses`, `/api/lieux`) acceptent un paramètre `?username=` optionnel — filtre réutilisant `visibilityScope()` (Phase 2) avec le profil ciblé plutôt que l'appelant. Pas de nouvelles routes dupliquées : plus petit diff, même logique de visibilité réutilisée.
 - Frontend : `HomePage.vue` (ex-page "accueil" figée sur Martin) généralisée pour accepter un `username`, aller chercher le bon profil, et afficher un état 404 propre (`NotFoundView`) si le profil n'existe pas. Elle sert maintenant à la fois de page d'accueil personnelle et de page de visite d'un autre profil. L'ancienne `ProfilePage.vue` (stats seules, Phase 2) est supprimée — remplacée par ce contenu plus riche.
 - Toutes les pages de contenu (`VoyagesListPage`, `MainPicturesPage`, `AdressesPage`, `DestinationsPage`, `AllPicturesView`/globe) acceptent désormais un prop `username`, l'utilisent pour charger les bonnes données, et n'affichent les boutons "Ajouter" que si `authStore.user?.username === username` (`isOwnProfile`) — visiter le profil de quelqu'un d'autre n'affiche plus jamais ses propres contrôles d'édition.
@@ -190,6 +212,7 @@ CREATE TABLE follows (
 - `RouteName.HOME` et `RouteName.PROFIL` supprimés, remplacés par `RouteName.USER_PROFILE`.
 
 **Bugs trouvés pendant les tests, corrigés**
+
 - **Redirection racine incorrecte au premier chargement** : la redirection de `/` vers `/u/:username` dépendait de `authStore.user`, qui n'est peuplé qu'après l'appel asynchrone `GET /api/auth/me`. Sur un chargement de page frais, ce round-trip n'est pas encore résolu au moment où le routeur évalue la redirection → un utilisateur connecté atterrissait quand même sur la landing publique (corrigé une fois pour la redirection racine, revenu ensuite sur `/admin` via `isAdmin` qui a le même problème).
 - **Fix retenu** : `authStore` expose désormais `currentUsername` et une version de `isAdmin` qui retombent sur les claims du JWT (déjà présents : `username`, `isAdmin`) tant que `user` n'est pas encore peuplé. Sans risque : ce sont les mêmes claims que le backend fait déjà autorité dessus (JWT signé, `requireAdmin` les lit directement) — le repli ne fait qu'accélérer une décision d'affichage/redirection côté client, jamais un contrôle d'accès réel (qui reste serveur).
 - Vérifié explicitement après coup : un compte non-admin avec un token valide continue d'être bloqué sur `/admin` (redirection `/acces-interdit`) — le repli JWT ne donne pas les droits admin à qui ne les a pas.
@@ -205,6 +228,7 @@ CREATE TABLE follows (
 **Déclenchement** : retour direct de l'utilisateur — "des idées pour rendre la page profil plus sympa ? Le but c'est qu'elle soit publique, je dois pouvoir consulter le profil d'un autre utilisateur." La consultation publique existait déjà depuis la restructuration `/u/:username` ci-dessus ; le vrai manque était que `PublicProfile` exposait déjà `avatarUrl`/`bio` côté API sans que rien ne les affiche, et que la page ressemblait encore à la landing personnelle de Martin plutôt qu'à un profil générique.
 
 **Ce qui a été fait**
+
 - `HomeHero.vue` : ajout d'un avatar (image si `avatarUrl` est défini, sinon initiale du nom sur fond de couleur) au-dessus du titre.
 - `HomeBio.vue` généralisée : affiche désormais `profile.bio` de n'importe quel utilisateur (texte + image de fond conservés comme habillage générique) au lieu du texte "J'ai créé ce site..." codé en dur et réservé à l'admin (`v-if="profile?.isAdmin"` supprimé). Ne s'affiche pas du tout si la bio est vide, plutôt que de montrer un bloc vide.
 - `HomeFollowBar.vue` : ajout des compteurs voyages/adresses à côté des compteurs abonnés/abonnements existants, et d'un bouton "Modifier mon profil" (visible seulement sur son propre profil, `isOwnProfile`).
@@ -213,7 +237,8 @@ CREATE TABLE follows (
 - Migration ponctuelle idempotente (`seedAdminBio`, dans `initDb`) : reprend l'ancien texte codé en dur comme valeur initiale de `users.bio` pour l'admin historique, pour que son profil ne s'affiche pas vide après le passage à une bio par utilisateur.
 
 **Bug trouvé et corrigé pendant les tests**
-- `PATCH /api/users/me` utilisait `COALESCE($1, display_name)` pour ne modifier que les champs fournis — mais un champ *fourni vide* (ex. "Nom affiché" laissé vide dans la modale, cas réel de l'admin dont `display_name` n'avait jamais été défini) et un champ *omis* sont tous les deux représentés par la même valeur JS, donc `COALESCE` ne pouvait pas les distinguer : sauvegarder juste la bio écrasait aussi `display_name` avec une chaîne vide, cassant le repli `displayName ?? username` partout (titre du hero vide, avatar affichant "?"). Trouvé en testant le flux réel dans le navigateur (pas juste via curl), corrigé en construisant la requête `UPDATE` dynamiquement pour ne `SET` que les champs réellement présents dans le body, et en normalisant une valeur vide en `NULL` (repli explicite) plutôt qu'en la stockant telle quelle.
+
+- `PATCH /api/users/me` utilisait `COALESCE($1, display_name)` pour ne modifier que les champs fournis — mais un champ _fourni vide_ (ex. "Nom affiché" laissé vide dans la modale, cas réel de l'admin dont `display_name` n'avait jamais été défini) et un champ _omis_ sont tous les deux représentés par la même valeur JS, donc `COALESCE` ne pouvait pas les distinguer : sauvegarder juste la bio écrasait aussi `display_name` avec une chaîne vide, cassant le repli `displayName ?? username` partout (titre du hero vide, avatar affichant "?"). Trouvé en testant le flux réel dans le navigateur (pas juste via curl), corrigé en construisant la requête `UPDATE` dynamiquement pour ne `SET` que les champs réellement présents dans le body, et en normalisant une valeur vide en `NULL` (repli explicite) plutôt qu'en la stockant telle quelle.
 - Au passage, la limite de bio initialement choisie (280 caractères, façon Twitter) était plus courte que le texte historique de Martin lui-même (308 caractères) — remontée à 500 pour ne pas bloquer la sauvegarde d'un profil existant.
 - **Bug préexistant découvert par l'utilisateur** ("j'ai du texte pré-écrit pour la bio mais rien affiché dans 'à propos'") : `ref="bioTextRef"` était posé directement sur `<BaseTypography>` (un composant `<script setup>`), pas sur un élément DOM. L'`IntersectionObserver` censé faire apparaître le texte au scroll n'observait donc jamais rien, et le texte restait bloqué à `opacity: 0` en permanence — ce bug existait déjà avec l'ancien texte codé en dur, juste jamais remarqué. Corrigé en déplaçant le `ref` sur un `<div>` natif englobant, et en observant via un `watch(bioTextRef, ...)` plutôt qu'un `onMounted` unique (la bio arrive de façon asynchrone avec le profil, donc le `div` sous `v-if="bio"` peut apparaître bien après le montage du composant).
 
@@ -222,6 +247,7 @@ CREATE TABLE follows (
 > ✅ **Implémentée et testée** (curl : upload, re-upload avec suppression de l'ancien fichier sur R2, suppression ; Playwright : upload avatar + couverture depuis la page, retrait des deux, capture des états intermédiaires).
 
 **Ce qui a été fait**
+
 - Nouvelle colonne `users.cover_url` (même mécanique que `avatar_url`).
 - Stockage réutilise Cloudflare R2 (déjà utilisé pour les photos de voyages) plutôt que GitHub/jsDelivr (utilisé pour adresses/lieux) — évite de créer un commit Git à chaque changement d'avatar, plus adapté à un fichier remplacé souvent. Chaque route (`backend/src/routes/users.ts`) a son propre client R2 et ses propres helpers d'upload/suppression, à l'image de ce que fait déjà `voyages.ts` — pas de lib partagée créée, cohérent avec la convention existante (chaque route gère son propre stockage).
 - `PATCH /api/users/me/avatar` et `PATCH /api/users/me/cover` (multipart, un seul fichier) : recadrage carré serré 512×512 pour l'avatar (toujours affiché en cercle) ; pour la couverture, redimensionnement borné (1920×960 max, `fit: inside`) sans recadrage forcé — l'affichage se fait déjà en `background-size: cover` côté CSS, qui s'adapte à n'importe quel ratio de viewport. `DELETE` sur les deux routes pour revenir à l'état par défaut (initiale colorée / image de fond générique).
@@ -235,15 +261,18 @@ CREATE TABLE follows (
 **Déclenchement** : retour direct — retirer "Destinations" du menu (jugé voué à disparaître à terme, laissé en place ailleurs sur le site pour l'instant) et le remplacer par une nouvelle section pour parcourir les autres profils. Nom choisi parmi les options proposées : **Explorer** (plutôt que "Communauté", jugé trop orienté "espace social entre gens qui se connaissent déjà" pour un annuaire/recherche). Scope du premier jet choisi explicitement : annuaire + recherche seulement, sans le fil "derniers albums/photos publiés" (remis à plus tard si le besoin se confirme).
 
 **Ce qui a été fait**
+
 - Nav desktop et mobile : entrée "Destinations" supprimée (route/page laissées intactes, juste retirées de la nav) ; nouvelle entrée "Explorer" à la même place, réservée aux utilisateurs connectés (même règle de visibilité que Photos/Adresses).
 - Backend `GET /api/users` (public, pas de token requis — les profils sont déjà publics depuis la Phase 3) : liste paginée (`limit`/`offset`, 30 par page par défaut), recherche optionnelle `?q=` sur username/nom affiché (`ILIKE`), triée par date d'inscription décroissante sans recherche ou par username croissant avec recherche.
 - Frontend : nouvelle route `/explorer` (globale, pas scopée à un profil), `ExplorePage.vue` (recherche avec debounce 300ms, grille de cartes, bouton "Charger plus"), `ExploreUserCard.vue`, `useExploreUsers.ts`, `usersService.search()`.
 
 **Bug trouvé et corrigé pendant les tests**
+
 - Après navigation vers `/explorer`, la page restait bloquée indéfiniment derrière l'overlay de chargement global. Le router (`router/index.ts`) appelle `loaderStore.show()` sur chaque navigation mais ne masque jamais lui-même le loader pour une navigation réussie — c'est à la page de destination d'appeler `loaderStore.hide()` une fois ses données chargées (pattern déjà suivi par `HomePage.vue`, `VoyageConsultPage.vue`, etc.). `ExplorePage.vue` avait été écrite sans ce `hide()`. Trouvé via une capture d'écran Playwright montrant le spinner au lieu du contenu (les vérifications de texte seules ne l'auraient pas révélé, car le contenu était bien présent dans le DOM sous l'overlay).
 - Au passage, un compte de test orphelin (`userTest`, sans aucune donnée ni contenu associé) trouvé dans l'annuaire pendant la vérification manuelle — restait d'un test antérieur non nettoyé dans cette session, supprimé.
 
 **Pas fait dans ce premier jet (scope explicitement réduit avec l'utilisateur)**
+
 - Pas de fil "derniers albums/photos publiés tous utilisateurs confondus" — seulement l'annuaire + recherche.
 - Suppression complète de la page/feature "Destinations" (route, composants, contenu sur le profil) — seulement retirée de la nav pour l'instant, à faire "à terme" selon les mots de l'utilisateur.
 
@@ -256,6 +285,7 @@ CREATE TABLE follows (
 **Déclenchement** : retour direct — sur sa propre page de profil uniquement, pouvoir voir son email, son mot de passe (masqué) avec un bouton pour le changer, et son nom d'utilisateur.
 
 **Ce qui a été fait**
+
 - Nouvelle carte `HomeAccountInfo.vue` sur `HomePage.vue`, affichée uniquement si `isOwnProfile` (jamais pour un visiteur, même connecté) : nom d'utilisateur (lecture seule — le changer aurait des implications larges sur les URLs `/u/:username` déjà partagées, hors scope), email (édition en ligne avec crayon), mot de passe toujours affiché comme `••••••••` (jamais la vraie valeur, qui n'est de toute façon récupérable nulle part — seul son hash est stocké) avec un bouton "Changer le mot de passe".
 - Backend : `GET /api/users/me/account` (username + email, jamais exposé par la route publique `GET /api/users/:username`), `PATCH /api/users/me` étendu pour accepter `email` (même mécanique que displayName/bio : valeur vide envoyée explicitement = repli sur NULL), `PATCH /api/auth/password` (vérifie l'ancien mot de passe par bcrypt avant d'accepter le nouveau, même contrainte de longueur minimale que l'inscription).
 - Nouveau `ModalChangePassword.vue` (mot de passe actuel, nouveau, confirmation — validée côté client avant l'appel réseau) et `useChangePassword.ts`.
@@ -272,6 +302,7 @@ CREATE TABLE follows (
 **Déclenchement** : retour direct après création d'un profil de test sans photo/album — plusieurs pages n'avaient aucune gestion du cas "0 contenu" (bloc vide, carrousel cassé, ou pire).
 
 **Ce qui a été fait**
+
 - Nouveau composant partagé `src/components/app/EmptyState.vue` (icône, titre, sous-titre optionnel, bouton CTA optionnel) réutilisé sur les 5 pages ci-dessous plutôt que dupliqué.
 - **Page profil** (`HomeVoyages`, `HomeCarousel`, `HomeAdresses`) : chacune affichait un bloc vide/cassé à 0 contenu (carrousel de photos divisant par la longueur d'un tableau vide, section voyages sans message). Remplacé par `EmptyState`, avec CTA ("Créer un voyage" / "Ajouter une adresse") uniquement si `isOwnProfile` — un visiteur voit juste "aucun contenu pour l'instant", jamais de bouton pour agir sur le profil de quelqu'un d'autre. `HomeAdresses` réutilise `profile.addressCount` déjà chargé plutôt que de refaire un appel.
 - **`MainPicturesPage` (Photos à la une)** : aucune gestion du vide auparavant (grille masonry silencieusement vide). Ajout d'un état de chargement local pour ne pas afficher le message avant la fin du fetch.
@@ -292,6 +323,7 @@ CREATE TABLE follows (
 **Déclenchement** : retour direct, sur le modèle d'Instagram — inciter à compléter son profil (pseudo, avatar, couverture, bio, centres d'intérêt) après création de compte. Décision produit tranchée avec l'utilisateur : **checklist non bloquante et masquable** plutôt qu'un assistant multi-étapes qui empêche de continuer — cohérent avec le reste de l'app, qui n'impose aucun parcours forcé. Pour les centres d'intérêt, liste fermée d'une vingtaine de genres photo choisis par mes soins plutôt que des tags libres (évite le bruit/spam dans un premier temps, quitte à ouvrir plus tard).
 
 **Ce qui a été fait**
+
 - Nouvelle colonne `users.interests` (JSON `TEXT`, même mécanique que `locations`/`participants` sur les voyages) + liste canonique des 20 valeurs valides dans `backend/src/lib/interests.ts` (voyage, portrait, paysage, architecture, rue, macro, animalière, astro, culinaire, nuit, sous-marine, montagne, urbaine, plage, noir et blanc, drone, événementiel, minimaliste, mode, nature). Côté frontend, `src/constants/photographyInterests.ts` porte les libellés/icônes affichés, avec les mêmes clés `value`.
 - `PATCH /api/users/me` étendu pour accepter `interests?: string[]` — validé contre la liste canonique (400 si valeur inconnue), dédupliqué.
 - `GET /api/users/:username` (profil public) et `GET /api/users` (annuaire Explorer) renvoient désormais `interests` — les centres d'intérêt sont une info publique du profil, pas une donnée privée comme l'email.
@@ -313,6 +345,7 @@ CREATE TABLE follows (
 **Déclenchement** : la bannière sous la bio était jusqu'ici une image fixe codée en dur (`mainPage.webp`, identique pour tout le monde) — même défaut de conception que l'ancien fallback de couverture. Retour utilisateur : la rendre propre à chaque profil, avec un contrôle sur le cadrage plutôt qu'un simple centrage automatique.
 
 **Ce qui a été fait**
+
 - **Backend** : nouvelle colonne `users.bio_photo_url` (même mécanique que `avatar_url`/`cover_url`), routes `PATCH/DELETE /api/users/me/bio-photo` (`backend/src/routes/users.ts` : `uploadBioPhoto`/`removeBioPhoto`, réutilisent `uploadProfileImageToR2`/`deleteOwnedProfileImage` déjà en place). Stockage R2 sous `photos/bio-photos/{userId}/...webp`, `sharp(...).resize(1600, 600, { fit: 'inside' })` — pas de recadrage serveur destructif puisque le fichier arrive déjà recadré au bon ratio depuis le client.
 - **Recadrage en direct** : nouveau composant réutilisable `src/components/app/ModalCropImage.vue`, basé sur `vue-advanced-cropper` (nouvelle dépendance, Vue3 natif) — reçoit un `File` + un `aspectRatio` en props, affiche un cadre fixe à ce ratio par-dessus l'image sélectionnée (déplacement/zoom à la souris), exporte le résultat en `Blob` via `onCropped`. Le ratio choisi pour la photo de bio est `8/3` (~2.67:1), calé sur la hauteur fixe de la bannière (480px) à une largeur desktop courante (~1280px) — un choix de référence, comme les photos de couverture Facebook/Instagram : `object-fit: cover` en CSS continue de gérer les écarts sur les largeurs d'écran très différentes.
 - **`HomeBio.vue`** : remplace l'`<img>` fixe par `bioPhotoUrl` (prop venant de `profile`), contrôles "Modifier la photo"/"Retirer la photo" visibles seulement `isOwnProfile` (même position que les boutons de couverture du Hero), sélection de fichier → ouverture de `ModalCropImage` → upload du blob recadré. Pas de photo + visiteur externe : rien ne s'affiche (pas de bloc vide imposé). Pas de photo + propriétaire : placeholder gris (`.full-width-img--empty`, même traitement que le fix de couverture ci-dessous) avec le bouton pour en ajouter une.
@@ -355,12 +388,14 @@ CREATE TABLE follows (
 **Décision de scope tranchée avec l'utilisateur avant de commencer** : renommage limité aux libellés visibles et aux URLs (`/u/:username/albums`, `/album/:folder`) — le code interne (table `voyages`, routes `/api/voyages`, interfaces `IVoyage`, chemins de stockage R2 `photos/voyages/...`) reste inchangé, pour ne courir aucun risque de migration sur les 49 albums/446 adresses déjà en prod. Un renommage complet aurait touché ~30 fichiers de plus pour zéro différence visible.
 
 **Ce qui a été fait**
+
 - **Tags** : nouvelle colonne `voyages.tags` (JSON, même mécanique que `interests` sur `users` — réutilise directement `sanitizeInterests()` de `backend/src/lib/interests.ts`, aucune nouvelle liste ni validation dupliquée). Sélecteur de tags (puces, même composant visuel que les centres d'intérêt du profil) dans `ModalAddVoyage.vue` et `ModalEditVoyage.vue`. Affichage des tags sur `VoyageCard.vue`.
 - **Filtre par tag** sur la page Albums (`VoyagesListSideFilter.vue`, `filterVoyagesStore.ts`, `IvoyageFilter.ts`) : un album correspond s'il a **au moins un** des tags sélectionnés (logique différente du filtre participants, qui exige la présence de **tous** les participants sélectionnés — plus adapté à une recherche exploratoire par affinité qu'à une intersection stricte).
 - **Renommage texte + URLs** : nav ("Voyages" → "Albums"), page liste ("Mes Voyages" → "Mes Albums", bouton "Ajouter un album", texte du fil d'Ariane typewriter), page détail ("Retourner à la liste des albums", "Modifier les informations de l'album"), modales (titres, placeholders, texte du type "Voyage" → "Album" dans le sélecteur Type — la valeur interne `'voyage'` ne change pas), messages toast de création/modification/suppression, page profil (compteur "album(s)", sections vides, cartes menu). URLs : `/u/:username/voyages` → `/u/:username/albums`, `/voyage/:folder` → `/album/:folder`.
 - **Volontairement non renommé**, décision produit distincte du scope technique : le tagline "Photos de voyage" (hero du profil, page Photos à la une) et la copie marketing de la landing page ("Cartographiez vos voyages...") — ce sont des textes de positionnement/branding généraux, pas le nom de l'entité "album" elle-même ; à revoir séparément si l'utilisateur veut aussi généraliser le discours de la page d'accueil.
 
 **Bugs trouvés et corrigés pendant les tests**
+
 - **Le bouton "Appliquer" du filtre n'apparaissait jamais après avoir sélectionné un tag.** Cause : `tempVoyageListFilter` est initialisé par un spread superficiel (`{ ...defaultVoyageListFilter }`) d'un objet local — un spread superficiel copie la RÉFÉRENCE du tableau `tags: []`, pas une copie indépendante. `toggleTagFilter` mutait ce tableau en place (`.push()`/`.splice()`), ce qui modifiait donc AUSSI `defaultVoyageListFilter.tags` (la même référence) — et `hasPendingChanges` compare `temp` à `voyageListFilter.value ?? defaultVoyageListFilter` : les deux tableaux étant devenus le même objet muté, la comparaison ne détectait jamais de changement. Corrigé en réassignant un nouveau tableau (`tempVoyageListFilter.value.tags = [...]`) plutôt qu'en mutant en place — le pattern déjà utilisé par `removeParticipant` sur ce même fichier, qui échappait au bug pour cette raison. Trouvé en comptant réellement le nombre de cartes affichées avant/après filtrage (50 → 1), pas en vérifiant juste la présence d'un texte à l'écran.
 - **Bug préexistant apparenté, découvert en investiguant celui du dessus** : `ModalEditVoyage.vue` initialisait `form.value.tags/locations/participants` directement sur les tableaux de la prop `voyage` reçue (pas de copie) — `removeLocation`/`removeParticipant` (déjà présents, pas de mon fait) mutent ces tableaux en place via `.splice()`, ce qui modifiait donc l'objet voyage original affiché en arrière-plan avant même de cliquer "Confirmer" (un "Annuler" n'annulait pas vraiment la suppression d'un lieu/participant). Corrigé au passage avec le même correctif (copie par spread à l'initialisation) sur les trois champs, par cohérence.
 - **Retour utilisateur direct, après coup** : sur un compte neuf sans aucun album, les filtres de la page Albums (lieux/pays/années/participants) affichaient les données d'un AUTRE utilisateur (l'admin). Cause : `VoyagesListSideFilter.vue` appelait `GET /api/voyages` sans le paramètre `?username=` pour construire ses options de filtre — sans ce paramètre, l'API renvoie tous les voyages publics de **tous** les utilisateurs (comportement voulu ailleurs, pour l'annuaire par exemple, mais pas ici). Corrigé en ajoutant une prop `username` au composant (obligatoire, pour qu'aucun point d'appel ne puisse l'oublier) et en la passant depuis les deux endroits où il est instancié : la colonne desktop inline dans `VoyagesListPage.vue`, et l'instance mobile générique pilotée par `meta.sidebar` + `globalStore.sidebarProps` (mécanisme déjà utilisé par `AdressesSideFilter`, mais pas encore branché ici). Testé avec un compte neuf : les menus déroulants Pays/Participants affichent maintenant "Aucune donnée disponible" au lieu des données d'un autre profil.
@@ -372,6 +407,7 @@ CREATE TABLE follows (
 > ✅ **Fait et testé** (Playwright, capture d'écran du profil public de starki).
 
 Reprend le pattern déjà utilisé par `HomeAdresses.vue`/`HomeDestinations.vue` (`v-divider color="primary" thickness="2"`, avec un avatar-icône centré dans le trait). Deux ajouts :
+
 - `HomePage.vue` : un `v-divider` (sans icône) juste après `HomeFollowBar` (la barre de stats albums/adresses/abonnés/abonnements), gardé `v-if="profile"` pour ne pas s'afficher pendant le chargement.
 - `HomeCarousel.vue` : un `v-divider` avec un avatar-icône caméra (`mdiCamera`), tout en haut du composant, avant le titre "Photos à la une :" — suit le même pattern interne que les autres sections plutôt que d'être géré depuis `HomePage.vue`, pour rester avec le composant quel que soit ce qui le précède dans le DOM.
 
@@ -386,6 +422,7 @@ Reprend le pattern déjà utilisé par `HomeAdresses.vue`/`HomeDestinations.vue`
 **Retour utilisateur** : la barre de stats (`HomeFollowBar.vue`) était un simple alignement de texte brut, jugée "pas belle" ; le bouton "Modifier mon profil" devait être déplacé ailleurs.
 
 **Ce qui a été fait**
+
 - `HomeFollowBar.vue` refondu en carte (`v-card variant="tonal" color="primary"`, s'adapte automatiquement au thème clair/sombre) : chaque stat devient un bloc icône + gros chiffre + libellé en majuscules, séparés par des `v-divider` verticaux. Icônes choisies pour rester cohérentes avec la nav existante : `mdiPanoramaVariantOutline` (albums), `mdiSilverwareForkKnife` (adresses), `mdiAccountGroup` (abonnés), `mdiAccountArrowRightOutline` (abonnements). Les boutons follow/amitié restent dans ce composant (non concernés par la demande), affichés sous la carte.
 - Bouton "Modifier mon profil" retiré de `HomeFollowBar.vue` (prop `showEditProfileButton` et emit `edit-profile` supprimés) et déplacé dans `HomeHero.vue`, directement sous le nom affiché dans le cadre blanc — regroupe visuellement toutes les actions d'édition du profil (avatar au clic, couverture en haut à droite, identité/bio ici) plutôt que noyé au milieu des chiffres de stats. Stylé en blanc (`color`/`border-color: white !important`) pour rester lisible sur la bannière.
 - `HomePage.vue` : le câblage `@edit-profile="onEditProfile"` déplacé de `HomeFollowBar` vers `HomeHero`.
@@ -399,6 +436,7 @@ Reprend le pattern déjà utilisé par `HomeAdresses.vue`/`HomeDestinations.vue`
 **Déclenchement** : même défaut que corrigé précédemment sur le profil — `VoyagesListPage.vue` (page "Albums") avait une bannière avec une image codée en dur (`voyagePage.webp`, identique pour tous les utilisateurs) et `background-attachment: fixed` (parallax). Demande explicite : la rendre "iso" à la couverture du profil — même mécanique (uploadable, recadrable, sans défilement parallax), propre à chaque utilisateur.
 
 **Ce qui a été fait**
+
 - **Backend** : nouvelle colonne `users.albums_cover_url`, routes `PATCH/DELETE /api/users/me/albums-cover` (`uploadAlbumsCover`/`removeAlbumsCover` dans `backend/src/routes/users.ts`, réutilisent `uploadProfileImageToR2`/`deleteOwnedProfileImage` déjà en place). Stockage R2 sous `photos/albums-covers/{userId}/...webp`, même redimensionnement que la couverture du profil (`resize(1920, 960, { fit: 'inside' })`).
 - **Frontend** : `VoyagesListPage.vue` récupère désormais le profil (`usersService.getByUsername`) pour lire `albumsCoverUrl`, remplace l'image codée en dur par ce champ, avec les mêmes boutons "Modifier la couverture"/"Retirer la couverture" que `HomeHero.vue` (visibles seulement `isOwnProfile`), le même flux de recadrage via `ModalCropImage.vue` (ratio `1920/960`, composant déjà généralisé, réutilisé tel quel une troisième fois après couverture de profil et photo de bio), et un placeholder gris (`.hero-parallax--empty`) quand rien n'est défini.
 - **Même correctif anti-parallax que sur le profil** : `background-attachment: fixed` retiré, `height: 70vh` remplacé par `aspect-ratio: 2 / 1` (identique au ratio du cropper) — la boîte a toujours un ratio réel de 2:1 quel que soit l'écran, donc `background-size: cover` ne recadre jamais au-delà de la sélection faite à l'upload. Vérifié directement (pas supposé) : ratio mesuré à 2.000 sur la boîte rendue.
@@ -415,6 +453,7 @@ Reprend le pattern déjà utilisé par `HomeAdresses.vue`/`HomeDestinations.vue`
 **Retour utilisateur** : un anneau circulaire autour du bouton "remonter en haut", qui se remplit en descendant dans la page et se vide en remontant.
 
 **Ce qui a été fait**
+
 - Nouveau composant réutilisable `src/components/app/ScrollToTopButton.vue` : un SVG (cercle de fond + cercle de progression, `stroke-dasharray`/`stroke-dashoffset` pilotés par la position de scroll de `#main`) superposé au bouton `v-btn` existant (`mdiChevronUp`). Écoute le scroll de `#main` (le conteneur scrollable de l'app, pas `window`), calcule `progress = scrollTop / (scrollHeight - clientHeight)` borné à [0, 1].
 - **Déduplication à l'occasion** : le bouton "retour en haut" était dupliqué à l'identique (markup + fonction `scrollToTop` + CSS) dans 5 pages (`HomePage.vue`, `VoyagesListPage.vue`, `MainPicturesPage.vue`, `VoyageConsultPage.vue`, `DestinationsPage.vue`) — remplacé partout par `<ScrollToTopButton />`. Sur `HomePage.vue` et `VoyageConsultPage.vue`, la fonction locale `scrollToTop()` est conservée (appelée aussi ailleurs dans leur code, pas seulement par le bouton) ; supprimée dans les 3 autres où elle ne servait qu'au bouton. `AdressesPage.vue` avait une classe CSS `.scroll-to-top` orpheline (aucun bouton ne l'utilisait déjà) — laissée telle quelle, hors scope.
 
@@ -431,17 +470,20 @@ Reprend le pattern déjà utilisé par `HomeAdresses.vue`/`HomeDestinations.vue`
 **Décisions actées avant codage** (via question de clarification) : l'édition reste une modal (allégée, mêmes composants que la page d'ajout, pas de duplication) ; l'id invisible = slug du titre + suffixe aléatoire, généré côté serveur ; nouvelle table `pays` séparée de l'ancienne, dédiée à l'autocomplete.
 
 ### Suppression de Destinations
+
 - Supprimés : `src/views/destinationsPage/` (dossier entier, 10 fichiers), `src/services/paysService.ts` et `src/interfaces/IPays.ts` (anciens, remplacés par une version minimale ci-dessous), `src/views/homePage/components/HomeDestinations.vue` (déjà orphelin, aucun import nulle part), `backend/src/routes/pays.ts` (ancien, remplacé).
 - Nettoyage des références : route + nom de route retirés (`router/index.ts`, `RouteName.ts`), entrée "Destinations de voyage" retirée de `HomeMenuCards.vue`, les 5 routes `/api/pays*` d'écriture retirées de `server.ts`, `paysCount`/`pays` retirés de `backend/src/routes/stats.ts` et `IStats` (calculés mais jamais affichés dans `AdminDashboardPage.vue`).
 - **Conservé intact** : la table `lieux` et toute la fonctionnalité indépendante "lier une photo à un lieu" sur la page d'un album (`ModalAddInfoLieu`/`ModalModifyInfoLieu`/`ModalDeleteInfoLieu`/`ModalConsultLieux`, `backend/src/routes/lieux.ts`, `photos.linked_lieu_id`) — confirmé non lié à Destinations malgré le nom proche, activement utilisé ailleurs. Vérifié après coup : `GET /api/lieux` toujours fonctionnel.
 - **Sauvegarde de précaution** avant suppression : contenu des 6 lignes `pays` existantes (Espagne, France, Grèce, Italie, Maroc, Portugal — histoire/culture/intérêts écrits à la main) exporté dans un fichier hors DB, au cas où ce texte serait réutilisable plus tard.
 
 ### Refonte de `pays`
+
 - Nouveau schéma minimal : `id, nom, code` (ISO 3166-1 alpha-2) — remplace `latitude/longitude/stats/histoire/culture/interetsAVisiter`, devenus inutiles sans Destinations. Migration idempotente dans `server.ts` (`rebuildPaysAsReferenceTable()` : `DROP TABLE` uniquement si l'ancienne forme est détectée via la colonne `histoire`, puis recréation).
 - Seed statique de 197 pays reconnus par l'ONU (noms français + code ISO) dans `backend/src/data/paysSeed.ts`, inséré au démarrage via `ON CONFLICT (nom) DO NOTHING` (même pattern que `seedAdminUser`/`seedAdminBio`).
 - Nouvelle route `GET /api/pays` (lecture seule, publique) et nouveaux `src/services/paysService.ts`/`src/interfaces/IPays.ts` minimaux — plus de CRUD, ce n'est plus du contenu éditable.
 
 ### Page "Ajouter un album" (remplace la modal)
+
 - Nouveau composant partagé `src/views/voyagesPage/components/VoyageFormFields.vue` : regroupe tous les champs communs à la création et à l'édition, avec validation interne exposée via `defineExpose({ validate })`. Utilisé par la nouvelle page ET par la modal d'édition — élimine une duplication de ~40 lignes qui existait entre les deux formulaires depuis le début.
   - **Folder retiré du formulaire** : plus aucun champ, généré côté serveur (voir plus bas).
   - **Résumé devient obligatoire** (`BaseInputTextarea required`, validé côté client ET serveur).
@@ -452,27 +494,97 @@ Reprend le pattern déjà utilisé par `HomeAdresses.vue`/`HomeDestinations.vue`
 - `ModalEditVoyage.vue` réécrit pour utiliser `VoyageFormFields` — reste une modal, plus de champ folder ni participants.
 
 ### Génération serveur de l'id d'album (ex-"folder")
+
 - `backend/src/routes/voyages.ts` : `generateAlbumFolder(title)` — slug du titre (minuscules, accents retirés, non-alphanumériques → tirets) + suffixe aléatoire court (6 caractères hex), avec retry borné (5 tentatives) sur collision plutôt que le pré-check séparé qui existait avant. Jamais accepté depuis le client, même si envoyé.
 - `updateVoyage`/`modifyVoyageInDataVoyages` : `folder` retiré du SET de l'UPDATE, toujours forcé à la valeur déjà en base (`folder: rows[0].folder`) quoi que le client envoie — corrige au passage un bug préexistant où modifier le folder désynchronisait `photos.voyage_folder` (les photos restaient rattachées à l'ancien nom).
 
 ### Suppression de "participants" (app entière)
+
 Purement soustractif, confirmé non requis côté backend (seul `folder` — devenu `title`+`resume` — l'était) : colonne `voyages.participants` supprimée (`ALTER TABLE ... DROP COLUMN IF EXISTS`), retiré des deux formulaires (et de leur validation bloquante), du filtre de la page Albums (`VoyagesListSideFilter.vue` : panneau entier + toutes les fonctions associées), de `VoyagesListPage.vue` (puces de filtre + logique), de l'affichage sur `VoyageCard.vue` (bloc "Avec :" + helper `arrayToString` devenu mort), de `useCreateVoyage.ts`, et des interfaces `IVoyage`/`IVoyageCreateForm`/`IvoyageFilter`. `ParticipantsChart.vue` (graphique déjà orphelin, aucun import nulle part) supprimé.
 
 ### Bug trouvé en testant, sans lien direct avec cette refonte
+
 `GET /api/photos/:folder` renvoyait 404 dès qu'un album n'avait **aucune** photo — y compris un album parfaitement valide et visible (les photos ont toujours été optionnelles à la création, ce cas existait déjà avant ce chantier). Le frontend (`loadPhotosFromFolder`) ne vérifiait pas `response.ok` et assignait le corps de l'erreur JSON directement à `photos.value`, provoquant un crash (`photos.value.forEach is not a function`) à l'affichage de la page d'un album vide. Trouvé en testant la page d'un album fraîchement créé (sans photo) via ce nouveau flux. Corrigé des deux côtés : le backend distingue maintenant "album introuvable/invisible" (toujours 404) de "album existant mais sans photo" (renvoie `200 []`, en vérifiant la visibilité de l'album lui-même plutôt que de se baser sur une photo qui n'existe pas) ; le frontend vérifie désormais `response.ok` avant de faire confiance au JSON reçu.
 
 ### Retour utilisateur, suite : suppression de la notion de "type" (Album / Évènement)
+
 Même traitement que "participants" : purement soustractif, retiré partout où la distinction voyage/évènement existait encore — colonne `voyages.type` supprimée (`ALTER TABLE ... DROP COLUMN IF EXISTS`), champ retiré de `VoyageFormFields.vue` (select + validation), des interfaces `IVoyage`/`IVoyageCreateForm`/`IVoyageFormValues`/`IvoyageFilter`, du filtre `VoyagesListSideFilter.vue` (panneau "Type" + `optionsType`/`clearTypeFilter`, ce qui a aussi rendu `isAuthenticated`/`authStore` inutiles dans ce fichier — supprimés), de `VoyagesListPage.vue` (puce de filtre + logique de filtrage + le calcul du texte défilant, qui comptait auparavant seulement les voyages `type === 'voyage'` — devient simplement `voyages.length` puisque tout est désormais un album), de `useCreateVoyage.ts` et de l'INSERT/UPDATE backend (`voyages.ts`, renumérotation des `$n`).
 
 **Effet de bord trouvé en testant** : `PhotoMap.vue` utilisait un prop `isEvenement` (alimenté par `voyageInfo?.type === 'evenement'` dans `VoyageConsultActionBar.vue`) pour choisir le zoom initial de la carte d'un album (14 = rapproché pour un évènement supposé sur un seul lieu, 6 = plus large sinon). Sans `type`, cette info n'existe plus. Prop retiré, la carte utilise désormais toujours le zoom large (6) dès qu'il y a plusieurs photos géolocalisées — comportement qui était déjà celui de l'immense majorité des albums (le cas "évènement" était l'exception).
+
+### Retour utilisateur, suite : page d'ajout en étapes façon Typeform
+
+> ✅ **Fait et testé** (Playwright bout en bout sur les 8 étapes : blocage de validation testé en vide sur l'étape titre, navigation "Retour" testée avec vérification que la valeur saisie est bien conservée, soumission finale testée avec redirection vers l'album créé).
+
+**Retour utilisateur** : la page d'ajout affichait tous les champs d'un coup — demande d'un flux en étapes, une question à la fois ("étape 1 le titre... on clique sur poursuivre... maintenant le pays... ensuite le résumé").
+
+**Ce qui a été fait** — `AddAlbumPage.vue` réécrite en wizard, 8 étapes (Titre → Pays → Résumé → Visibilité → Lieux → Dates → Tags → Photos), une question centrée par écran, barre de progression + "Étape X sur Y", bouton "Retour" (sauf sur la première étape), bouton "Annuler" toujours visible (retour à la liste des albums), "Continuer" devient "Créer l'album" sur la dernière étape. Chaque étape a sa propre validation (titre/pays/résumé/lieux/dates obligatoires, bloque avec un message d'erreur inline si on clique "Continuer" sans remplir ; visibilité/tags/photos optionnels, "Continuer" toujours actif). Naviguer en arrière conserve les valeurs déjà saisies (un seul objet `form` partagé entre toutes les étapes, pas de reset).
+
+**Décision d'architecture** : n'utilise plus `VoyageFormFields.vue` — ce composant reste dédié à `ModalEditVoyage.vue` (formulaire à plat, tous les champs visibles, cohérent avec l'attente qu'une édition montre tout d'un coup plutôt que de faire re-défiler des étapes déjà remplies). Les champs sont réimplémentés directement dans `AddAlbumPage.vue` (mêmes composants : pays en autocomplete, `v-combobox` pour les lieux, `BaseInputDate` pour les dates, chips `PHOTOGRAPHY_INTERESTS` pour les tags) plutôt que de forcer un seul composant partagé à gérer deux présentations très différentes (à plat vs. une question à la fois) — un peu de duplication de balisage assumée plutôt qu'une abstraction qui aurait dû se contorsionner pour les deux usages.
+
+**Bug de composant partagé trouvé en testant, corrigé** : `BaseInputDate.vue` (utilisé pour les dates, aussi dans `VoyagesListSideFilter.vue`) ne fermait jamais son calendrier après une sélection complète — seul le clic en dehors du menu le fermait. Sans conséquence visible dans l'ancien formulaire à plat (le bouton de soumission était loin plus bas dans la page), mais dans le wizard le bouton "Continuer" est juste sous le champ : le calendrier resté ouvert l'empêchait de recevoir le clic (overlay qui intercepte le clic). Corrigé à la source dans le composant partagé (pas seulement contourné dans le wizard) : le calendrier se ferme désormais automatiquement une fois la sélection complète (une date en mode simple, un début ET une fin distincts en mode plage) — améliore aussi l'UX du filtre par dates sur la page Albums, pas seulement le nouveau wizard.
+
+### Retour utilisateur, suite : icônes "Précédent"/"Continuer", drapeaux sur les pays, retrait de deux pays
+
+> ✅ **Fait et testé** (Playwright : dropdown pays vérifié sans Afghanistan/Israël, icônes des boutons de navigation confirmées présentes, aucune erreur console après sélection d'un pays).
+
+- **Boutons de navigation** : "Retour" → "Précédent" avec `mdiArrowLeft` en préfixe ; "Continuer" avec `mdiArrowRight` en suffixe (pas d'icône sur "Créer l'album", la dernière étape, une flèche "suivant" n'ayant pas de sens sur une action de soumission).
+- **Drapeaux dans le select Pays** : nouveau helper `src/helpers/Flag.helper.ts` (`getFlagUrl(code)`, image PNG via flagcdn.com à partir du code ISO déjà stocké dans la table `pays`) — affiché via un slot `#item` personnalisé sur le champ pays, dans la page d'ajout ET la modal d'édition.
+- **Retrait de deux pays** : Afghanistan et Israël retirés de `backend/src/data/paysSeed.ts` et supprimés de la table live (`DELETE FROM pays WHERE nom IN (...)` dans `seedPays()` — le seed est "insert-only" via `ON CONFLICT DO NOTHING`, donc les retirer du fichier seul n'aurait rien changé en base pour un environnement déjà peuplé).
+
+**Essai puis abandon d'une première approche (emoji), et bug de plateforme trouvé** : la première tentative utilisait l'emoji drapeau (combinaison de "regional indicator symbols" Unicode, ex: 🇫🇷). Fonctionne en théorie partout, mais **Windows n'a pas les glyphes couleur correspondants par défaut** et affiche le code à deux lettres en texte brut à la place (confirmé par capture d'écran) — remplacé par une image (flagcdn.com), qui rend identiquement sur toutes les plateformes.
+
+**Bug Vuetify trouvé en testant, contourné** : personnaliser à la fois `#item` ET `#selection` sur le `v-autocomplete` du champ pays provoquait un crash "Maximum recursive updates exceeded" (boucle de réactivité infinie) dès l'affichage du champ, avant même toute interaction. Isolé par bissection : `#item` seul fonctionne parfaitement, `#selection` seul (ou combiné à `#item`) déclenche systématiquement le crash — semble être un bug propre à Vuetify 4 (encore en bêta dans ce projet), pas une erreur dans le code de l'app. Contournement retenu : drapeau affiché uniquement dans la liste déroulante (`#item`), pas dans le champ une fois la sélection faite (retombe sur le texte simple, ex: "France") — couvre l'essentiel de la demande ("un drapeau sur chaque pays" dans la liste) sans l'instabilité. Au passage, `BaseInputAutocomplete.vue` a été temporairement modifié pour transmettre des slots personnalisés puis **revert intégralement** une fois le bug isolé comme lié à `v-autocomplete` lui-même (pas au wrapper) — le champ pays utilise maintenant un `v-autocomplete` brut directement dans `AddAlbumPage.vue`/`VoyageFormFields.vue`, `BaseInputAutocomplete.vue` inchangé par rapport à avant ce retour utilisateur.
+
+### Retour utilisateur, suite : indications sous le champ Résumé
+
+Texte d'aide ajouté sous le champ Résumé (page d'ajout ET modal d'édition, même texte dans les deux) pour guider ce qu'on peut y écrire — demande explicite avec inspiration libre laissée par l'utilisateur : _"De quoi parle cet album, avec qui vous étiez (famille, amis, en solo...), et si c'était un voyage, ce que vous avez préféré."_ Simple `BaseTypography` en `caption`/`text-medium-emphasis` sous le `BaseInputTextarea`, cohérent avec le style des autres textes d'aide de l'app.
+
+### Retour utilisateur, suite : pays multiples + fusion de l'étape "Pays" et "Lieux"
+
+> ✅ **Fait et testé** (Playwright, compte jetable : création d'un album avec 3 pays + 2 lieux via l'étape fusionnée du wizard, vérification de l'affichage sur la page album et la carte, édition via la modal pour ajouter un 4e pays, vérification que le filtre "Pays" de la liste des albums propose bien chaque pays séparément et matche un album multi-pays).
+
+- **Un album peut désormais avoir plusieurs pays**, pas un seul — demande explicite après réflexion sur le fait qu'un road trip ou une correspondance peut traverser plusieurs pays. `voyages.country` (texte simple) devient `voyages.countries` (tableau JSON, même convention que `locations`/`tags` : colonne `TEXT NOT NULL DEFAULT '[]'`, sérialisé/désérialisé aux frontières).
+- **Migration serveur idempotente** (`migrateVoyageCountriesToArray()` dans `backend/src/server.ts`, appelée au démarrage comme les migrations précédentes) : ajoute `countries`, bascule chaque valeur existante de `country` dans un tableau à un élément, puis supprime l'ancienne colonne — ne s'exécute que si `country` existe encore (sans effet aux démarrages suivants). Vérifié en base après redémarrage : colonne `country` absente, `countries` présente, valeurs existantes correctement migrées (ex. `"Italie"` → `["Italie"]`).
+- **Étape "Pays" et "Lieux" fusionnées en une seule** dans le wizard (`AddAlbumPage.vue`, passe de 8 à 7 étapes) : question unique _"Où était-ce ?"_, le champ Pays (devenu multi-sélection à puces) et le champ Lieux affichés l'un sous l'autre, avec un texte d'aide commun reprenant la formulation de l'utilisateur (_"Quel(s) pays concerne votre album ? Un road trip ou une correspondance peuvent en traverser plusieurs. Et quels lieux précis y sont associés (villes, sites, quartiers...) ?"_). Même fusion visuelle (colonne unique avec le texte d'aide en dessous des deux champs) dans `VoyageFormFields.vue` (modal d'édition), où Pays et Lieux étaient déjà côte à côte.
+- **Champ Pays multi-sélection** : `v-autocomplete` passe en `multiple chips closable-chips`, `v-model` sur un tableau (`form.countries` / `model.countries`). Le slot `#item` (drapeau + nom) est conservé tel quel ; toujours pas de slot `#selection` personnalisé (cf. bug Vuetify documenté plus haut) — les pays sélectionnés s'affichent via les puces par défaut de Vuetify, qui fonctionnent bien en mode `chips`.
+- **Portée volontairement limitée côté filtre** : le filtre "Pays" de la liste des albums (`VoyagesListSideFilter.vue`) reste un select à sélection unique — décision délibérée pour ne pas alourdir la migration, un album à plusieurs pays reste filtrable par n'importe lequel d'entre eux (logique de correspondance passée en "le pays sélectionné fait partie du tableau", pas en égalité stricte).
+
+**Bug trouvé en testant, corrigé** : après sélection d'un premier pays en mode multi-sélection, le texte tapé pour le rechercher (ex. "Fra") restait affiché dans le champ au lieu de se vider — empêchant de taper directement le nom du pays suivant (le texte résiduel se concaténait avec la nouvelle saisie, ne matchant plus aucune option). Confirmé en lisant la valeur brute du champ après sélection (`"Fra"` au lieu de vide). Comportement par défaut attendu de Vuetify en mode `multiple`, pas reproduit ici — vraisemblablement encore un effet de bord du bêta Vuetify 4. Corrigé en liant explicitement le texte de recherche (`v-model:search`) à une ref locale (`paysSearch`) réinitialisée à chaque changement de sélection, dans `AddAlbumPage.vue` et `VoyageFormFields.vue`.
+
+**Nettoyage au passage** : `CountriesChart.vue`, un composant déjà orphelin (aucun import nulle part dans le code, même situation que `ParticipantsChart.vue` supprimé lors d'un retour précédent), a été supprimé plutôt que migré vers le nouveau format tableau.
+
+---
+
+## Retour utilisateur : divider en trop sur le profil d'autrui + accès rapide aux pages d'un autre utilisateur + navbar retravaillée
+
+> ✅ **Fait et testé** (Playwright, deux comptes jetables : divider absent sur le profil de l'autre / présent sur son propre profil, les 4 boutons d'accès rapide affichés et fonctionnels sur le profil d'autrui, menu déroulant "Profil" avec ses 4 entrées, absence du bouton "Photos" en haut niveau, item "MES PHOTOS" du menu déroulant non actif en consultant les photos de quelqu'un d'autre).
+
+- **Bug corrigé — divider en trop sur le profil d'un autre utilisateur** (`HomePage.vue`) : le divider sous la barre de stats/follow n'a de sens que pour séparer cette barre de la checklist de complétion de profil et des infos de compte (`HomeAccountInfo`), deux blocs affichés uniquement sur son propre profil (`v-if="isOwnProfile"`) — mais le divider lui-même n'avait pas cette condition et s'affichait aussi (dans le vide) sur le profil de quelqu'un d'autre. Condition alignée : `v-if="profile && isOwnProfile"`.
+- **Nouveau : accès rapide aux pages d'un autre utilisateur** — jusqu'ici, consulter les albums, photos à la une, globe ou adresses de quelqu'un d'autre demandait de naviguer depuis son profil. Nouveau composant `HomeQuickNav.vue`, affiché uniquement sur le profil d'un autre utilisateur (`v-if="profile && !isOwnProfile"`, à l'endroit même du divider retiré) : une rangée de boutons (Albums / Photos / Globe / Adresses) menant directement aux pages correspondantes de la personne consultée. Réutilise le style de carte `tonal`/`primary` déjà utilisé par la barre de stats juste au-dessus, pour rester cohérent visuellement.
+- **Refonte de la navbar desktop** (`AppNavDesktop.vue`), sur constat que ses liens ("Mes photos", "Albums", "Globe") pointent toujours vers les pages de l'utilisateur _connecté_, quelle que soit la page actuellement consultée — trompeur en visitant le profil de quelqu'un d'autre. Le dropdown "Photos" (jusque-là un bouton de premier niveau séparé) est fusionné dans le bouton "Profil", avec une nouvelle entrée "Mon profil" en tête de liste : le survol de "Profil" ouvre désormais un menu à 4 entrées (Mon profil / Mes photos / Albums / Globe), et cliquer directement sur le libellé "Profil" continue de naviguer vers son propre profil comme avant (les deux comportements coexistent sans conflit, `@click` sur le bouton + `v-menu` au survol). "Adresses" reste un bouton de premier niveau séparé, hors du périmètre de la demande.
+- **Bug corrigé — item de menu affiché comme actif alors qu'il ne l'est pas** (`BaseMenuLinkItem.vue`) : `isSamePage` ne comparait que le nom de la route, pas l'utilisateur ciblé — en consultant les photos de quelqu'un d'autre (même route `main_pictures`, mais `params.username` différent), l'entrée "MES PHOTOS" du dropdown s'affichait quand même comme active/désactivée, laissant croire qu'on était sur "ses" photos. Comparaison étendue à `params.username` quand l'item en cible un. Même défaut identifié et corrigé côté mobile (`AppNavMobile.vue`, `activeNavItem` surlignait les onglets "Photos"/"Adresses"/"Profil" de la barre du bas sans vérifier de qui étaient les pages consultées) — structure de la barre mobile inchangée (hors périmètre explicite de la demande, qui portait sur "le menu navbar en haut"), seul le calcul de l'onglet actif est corrigé.
+
+---
+
+## Bug trouvé en discutant : loader affiché ~5s à chaque ouverture de la page d'ajout d'album
+
+> ✅ **Fait et testé** (Playwright, compte jetable : chronométrage du clic sur "Créer un album" jusqu'à l'affichage de l'étape 1, aucun overlay de chargement encore actif à ce moment).
+
+Signalé par l'utilisateur (loader visible "un certain temps" en arrivant sur l'étape 1 du wizard, avant même d'avoir touché à une photo). `router.beforeEach` (`src/router/index.ts`) déclenche `loaderStore.show()` à **chaque** navigation, quelle que soit la route de destination — c'est ensuite à la page elle-même de faire `loaderStore.hide()` une fois prête (pattern déjà en place dans `HomePage.vue`, `ExplorePage.vue`, `AdressesPage.vue`, etc. — 10 pages au total). `AddAlbumPage.vue` ne le faisait jamais : le loader global restait donc affiché jusqu'à retomber sur le timeout de sécurité codé en dur dans `loaderStore.ts` (`LOADER_MAX_DURATION_MS = 5000`) à **chaque** ouverture du wizard, alors que l'étape 1 (juste un champ Titre) n'a besoin d'aucune donnée pour s'afficher.
+
+**Corrigé** en ajoutant `loaderStore.hide()` en tout début du `onMounted` de `AddAlbumPage.vue`, avant l'appel à `getAllPays()` (qui alimente le select Pays de l'étape 2 mais ne doit pas retarder l'affichage de l'étape 1). Chronométré après coup : l'étape 1 est interactive en ~2s (temps de chargement du chunk de la page), au lieu d'attendre systématiquement les 5s du timeout de sécurité.
 
 ---
 
 ## Phase 4 — Demande d'ami + visibilité "amis"
 
+> ⚠️ **Remplacé** — le système d'amis (bidirectionnel, demande/acceptation) décrit ci-dessous a été entièrement retiré et remplacé par un système de follow unidirectionnel (façon Instagram), avec comptes publics/privés. Voir la section "Retour utilisateur : follow (remplace les amis), comptes privés, albums 'abonnés' et notifications" plus bas pour l'état actuel. Section conservée telle quelle pour l'historique.
+
 > ✅ **Implémentée et testée** (backend en curl : demande → acceptation → follow mutuel automatique → isolation de contenu `friends` vérifiée pour l'ami, un anonyme et un tiers non-ami ; frontend en Playwright avec deux sessions connectées simultanément : envoi de demande, réception, acceptation, état "Amis" des deux côtés).
 
 **Écarts par rapport à la spec initiale, décidés pendant l'implémentation**
+
 - Pas de fonction SQL `are_friends()` : `areFriends(a, b)` et `getFriendshipBetween(a, b)` sont des fonctions TypeScript dans `backend/src/lib/ownership.ts`, appelées avant de construire la requête (le nombre de participants à vérifier est toujours faible — un couple de personnes — donc pas besoin de pousser la logique en SQL).
 - Si l'autre personne a déjà envoyé une demande, `POST /api/friendships` l'accepte directement au lieu de renvoyer une erreur — évite d'obliger l'utilisateur à aller chercher la demande existante quand une demande mutuelle est en fait juste "on devient amis tout de suite".
 - Retirer une amitié (`DELETE /api/friendships/:id`) ne défait pas le follow mutuel créé à l'acceptation — laissé intentionnellement indépendant (comme Instagram/Strava : se désabonner reste une action séparée).
@@ -480,11 +592,13 @@ Même traitement que "participants" : purement soustractif, retiré partout où 
 - Pas de page listing "demandes en attente" dédiée ni de liste d'amis affichée sur le profil pour l'instant — seul le bouton d'action contextuel (visible en visitant le profil concerné) est construit. Une page globale de gestion des demandes reçues serait un ajout facile via `GET /api/friendships?direction=received&status=pending`, déjà prêt côté API mais pas encore consommé côté UI.
 
 **Bug trouvé pendant l'implémentation, corrigé**
+
 - La création/modification de voyages, adresses et lieux ne reconnaissait que `'private'` ou `'public'` pour le champ `visibility` (`value === 'private' ? 'private' : 'public'`) — envoyer `'friends'` retombait silencieusement sur `'public'`. Centralisé dans un nouveau `normalizeVisibility()` (`lib/ownership.ts`) réutilisé aux 6 points d'écriture concernés (create + update × voyages/addresses/lieux).
 - Envoi/acceptation/refus/annulation de demande d'ami. L'acceptation débloque : le contenu `visibility = 'friends'` de cet ami, et l'éligibilité à la messagerie (Phase 6). Crée aussi le follow mutuel (décision actée plus haut).
 - Liste d'amis + inbox de demandes (envoyées/reçues) sur le profil.
 
 **Données**
+
 ```sql
 CREATE TABLE friendships (
   id SERIAL PRIMARY KEY,
@@ -498,14 +612,17 @@ CREATE TABLE friendships (
 );
 CREATE INDEX ON friendships(addressee_id, status);
 ```
+
 Un helper `are_friends(a, b)` (les deux sens, `status = 'accepted'`) vient étendre le filtre de visibilité de la Phase 2 (`visibility = 'public' OR user_id = req.userId OR (visibility = 'friends' AND are_friends(user_id, req.userId))`) — toutes les routes touchées en Phase 2 sont revisitées ici. Index nécessaire sur `friendships` car ce check tombe dans le chemin chaud de chaque route de liste.
 
 **API**
+
 - `POST /api/friendships`, `PATCH /api/friendships/:id` (accept/decline), `DELETE /api/friendships/:id`.
 - `GET /api/friendships?status=pending&direction=received|sent`.
 - Le sélecteur de visibilité (Phase 2) démasque l'option "amis".
 
 **Frontend**
+
 - `src/composables/users/useFriendship.ts` ; UI de demande d'ami (machine à états : aucune relation → demande envoyée → amis, avec accept/decline si demande reçue).
 
 ---
@@ -515,7 +632,8 @@ Un helper `are_friends(a, b)` (les deux sens, `status = 'accepted'`) vient éten
 > ✅ **Implémentée et testée** (backend en curl : like/unlike, création/édition/suppression de commentaires, `summary`, `summary/batch`, isolation de visibilité vérifiée sur un voyage privé — 404 pour un visiteur anonyme, 200 pour le propriétaire ; frontend en Playwright : like + commentaire postés et affichés sur la page d'un voyage, panneau photo (`ModalOpenPhoto`/`PhotoInfo`) vérifié à l'ouverture).
 
 **Écarts par rapport à la spec initiale, décidés pendant l'implémentation**
-- Pas d'overlay like/cœur directement sur les grilles (`mainPicturesPage`, galerie masonry de `voyagePage`) — l'intégration s'est concentrée sur les deux endroits où on regarde vraiment *un* contenu à la fois : le haut de la page d'un voyage (comme les kudos Strava sur une activité) et le panneau d'info d'une photo ouverte (`PhotoInfo`, dans `ModalOpenPhoto`). Afficher un cœur par vignette dans une grille de 100+ photos aurait demandé un vrai travail de layout (overlay par carte, état par photo) pas justifié tant que l'usage réel des likes n'est pas observé. La route `POST /api/likes/summary/batch` existe déjà côté API pour ce cas, prête à être branchée si le besoin se confirme — même logique que les pages followers/following et l'inbox de demandes d'ami, déjà déférées en Phases 3/4.
+
+- Pas d'overlay like/cœur directement sur les grilles (`mainPicturesPage`, galerie masonry de `voyagePage`) — l'intégration s'est concentrée sur les deux endroits où on regarde vraiment _un_ contenu à la fois : le haut de la page d'un voyage (comme les kudos Strava sur une activité) et le panneau d'info d'une photo ouverte (`PhotoInfo`, dans `ModalOpenPhoto`). Afficher un cœur par vignette dans une grille de 100+ photos aurait demandé un vrai travail de layout (overlay par carte, état par photo) pas justifié tant que l'usage réel des likes n'est pas observé. La route `POST /api/likes/summary/batch` existe déjà côté API pour ce cas, prête à être branchée si le besoin se confirme — même logique que les pages followers/following et l'inbox de demandes d'ami, déjà déférées en Phases 3/4.
 - Le champ technique `photos.id` (nécessaire pour adresser les likes/commentaires sur une photo, cf. décision d'adressage actée plus haut) n'était exposé nulle part côté API — le champ `id` renvoyé au frontend est en réalité `photo_id` (compteur par voyage). Ajout d'un champ `dbId` séparé sur la réponse photo (`GET /api/photos/:folder`) et sur `IPhoto`, sans toucher au `id` existant pour ne rien casser ailleurs.
 - Suppression d'un commentaire : autorisée à l'auteur du commentaire ou à un admin côté backend, **et** au propriétaire du contenu ciblé (peut modérer les commentaires sur son propre album/photo, comme prévu). Côté frontend, seul le bouton "auteur du commentaire ou admin" est affiché pour l'instant — le cas "propriétaire du contenu qui n'est pas l'auteur du commentaire" n'a pas de bouton de suppression visible dans l'UI actuelle (l'API l'autorise déjà, ce n'est qu'un manque d'affichage, pas un trou de sécurité).
 - Ajout d'`aria-label` sur les boutons like/envoi de commentaire (icônes seules) — nécessaire à la fois pour l'accessibilité et parce que Vuetify rend les icônes mdi en SVG inline sans classe CSS stable, ce qui rendait ces boutons impossibles à cibler de façon fiable en test automatisé.
@@ -523,10 +641,12 @@ Un helper `are_friends(a, b)` (les deux sens, `status = 'accepted'`) vient éten
 **Bugs trouvés pendant les tests** : aucun — la visibilité, l'authentification et le cycle like/commentaire ont fonctionné du premier coup grâce à la réutilisation directe de `canView`/`getTargetOwnership` (Phases 2/4).
 
 **Fonctionnel**
+
 - Like/unlike sur un voyage (album) et sur une photo individuelle, depuis `voyagePage` (album + galerie) et `mainPicturesPage` (photos à la une).
 - Commentaires (fil plat, pas de réponses imbriquées en v1). Compteurs visibles, soumis aux règles de visibilité des Phases 2/4.
 
 **Données**
+
 ```sql
 CREATE TABLE likes (
   id SERIAL PRIMARY KEY,
@@ -548,14 +668,17 @@ CREATE TABLE comments (
   deleted_at TIMESTAMP
 );
 ```
+
 `target_id` référence `photos.id` (clé technique) — décision actée plus haut, cf. la note d'adressage.
 
 **API**
+
 - `POST /api/likes`, `DELETE /api/likes?target_type=&target_id=`, `GET /api/likes/summary?target_type=&target_id=`.
 - `POST /api/likes/summary/batch` (obligatoire pour `mainPicturesPage`, qui affiche beaucoup de photos d'un coup — évite le N+1 sur la grille masonry).
 - `POST /api/comments`, `PATCH /api/comments/:id`, `DELETE /api/comments/:id`, `GET /api/comments?target_type=&target_id=`.
 
 **Frontend**
+
 - `src/composables/social/useLikes.ts`, `useComments.ts` ; `src/services/likesService.ts`, `commentsService.ts`.
 - Composants `LikeButton`, `CommentThread` intégrés à `voyagePage` (album + galerie) et `mainPicturesPage` (appel batch au montage, pas un appel par photo).
 
@@ -566,9 +689,11 @@ CREATE TABLE comments (
 ## Phase 6 — Messagerie privée
 
 **Fonctionnel**
+
 - Messages 1:1, réservés aux amis acceptés (contrainte actée). Liste de conversations, indicateur non-lu, fil de messages. L'entrée messagerie du profil (placeholder Phase 2) devient active.
 
 **Données**
+
 ```sql
 CREATE TABLE conversations (
   id SERIAL PRIMARY KEY,
@@ -589,10 +714,12 @@ CREATE TABLE messages (
 ```
 
 **API**
+
 - `POST /api/conversations` (get-or-create avec un ami, le serveur vérifie l'amitié), `GET /api/conversations` (liste + dernier message + non-lus).
 - `GET /api/conversations/:id/messages?since=`, `POST /api/conversations/:id/messages`, `PATCH /api/conversations/:id/read`.
 
 **Frontend**
+
 - Nouveau `src/stores/messagingStore.ts` (justifié : badge non-lu transverse dans le shell/nav, même logique que `toastStore`/`loaderStore`).
 - `src/composables/messaging/useConversation.ts`, polling léger (actif seulement quand une conversation ou le badge est monté).
 - Nouvelles vues sous `/messages` (liste + fil).
@@ -601,10 +728,14 @@ CREATE TABLE messages (
 
 ## Phase 7 — Notifications
 
+> ⚠️ **Implémenté** (avec un périmètre de types légèrement réduit par rapport au design ci-dessous) — voir la section "Retour utilisateur : follow (remplace les amis), comptes privés, albums 'abonnés' et notifications" plus bas pour l'état réel. Design d'origine conservé ci-dessous pour l'historique, il a servi de base directe à l'implémentation.
+
 **Fonctionnel**
+
 - Agrège les événements des Phases 3–6 : nouveau follower, demande/acceptation d'ami, like, commentaire, nouveau message. Cloche avec compteur non-lu, marquer comme lu.
 
 **Données**
+
 ```sql
 CREATE TABLE notifications (
   id SERIAL PRIMARY KEY,
@@ -621,10 +752,470 @@ CREATE TABLE notifications (
 **Important pour l'ordonnancement** : l'écriture de notification doit être ajoutée comme effet de bord non-bloquant (`try { writeNotification(...) } catch`) directement dans les routes des Phases 3 à 6 **au moment où elles sont construites**, même si l'UI de lecture (Phase 7) arrive plus tard. Retoucher chaque route après coup serait plus coûteux.
 
 **API**
+
 - `GET /api/notifications?since=&unread_only=`, `PATCH /api/notifications/:id/read`, `PATCH /api/notifications/read-all`.
 
 **Frontend**
+
 - `src/stores/notificationsStore.ts`, composant `NotificationBell`, vue `/notifications`. Peut partager le même poller que la messagerie pour éviter deux intervalles.
+
+---
+
+## Bug trouvé en discutant : "Date invalide" affiché à tort sur le champ Dates du wizard
+
+> ✅ **Fait et testé** (Playwright : sélection d'une plage valide → blur → refocus → blur sans rien changer, aucune erreur affichée à aucune étape).
+
+Signalé par l'utilisateur : sélectionner une plage de dates valide à l'étape "Quand y étiez-vous ?", puis reposer le focus sur le champ et le quitter à nouveau (sans rien changer) faisait apparaître "Date invalide". Racine du bug dans `BaseInputDate.vue` (composant partagé, aussi utilisé par le filtre de dates sur la liste des albums) : au blur, `validInputTextFormat()` vérifie le texte affiché contre une regex attendant le format `"Du DD/MM/YYYY au DD/MM/YYYY"` — mais `setInputDateText()` produit en réalité `"DD/MM/YY - DD/MM/YY"` (année sur 2 chiffres, séparateur `-`). Résidu d'un ancien format jamais mis à jour : la regex ne matchait donc **jamais**, peu importe si la date était valide, déclenchant l'erreur à chaque perte de focus.
+
+**Corrigé** en alignant la regex sur le format réellement produit. Comme seule la chaîne de comparaison a changé (pas la logique de validation elle-même), une saisie réellement incomplète continue de déclencher l'erreur normalement.
+
+**Vérification demandée en parallèle** : le format de date envoyé au backend a été audité de bout en bout (`BaseInputDate` → `DD/MM/YYYY` slashes → conversion en `DD-MM-YYYY` tirets avant l'envoi, à la fois à la création `useCreateVoyage.ts` et à l'édition `useModifyVoyage.ts`, cohérent avec le stockage `TEXT` brut côté backend et avec tout ce qui lit ensuite ces dates — `formatPhotoDate`, filtre par année sur `voyage.startDate.split('-')[2]`). Rien à corriger, déjà cohérent (l'édition porte même un commentaire explicite garde-fou contre cette régression précise).
+
+---
+
+## Retour utilisateur : limite de caractères et de lignes sur le champ Résumé
+
+> ✅ **Fait et testé** (Playwright : collage de 600 caractères tronqué à 500, collage de 10 lignes tronqué à 6, compteur "X / 500" visible et à jour).
+
+Demande explicite : 6 lignes maximum, et une limite de caractères "à juger" — 500 proposé par l'utilisateur, retenu tel quel.
+
+- **`BaseInputTextarea.vue`** (composant partagé, 10 usages dans l'app — bio, notes, adresses, commentaires...) : ajout de deux props optionnelles `maxLength`/`maxLines`, non appliquées par défaut pour ne pas affecter les 9 autres usages. `maxLength` est bindé au `maxlength` natif de `v-textarea` + active le compteur Vuetify (`counter`). Pour `maxLines`, pas d'équivalent natif Vuetify (`max-rows` ne plafonne que la hauteur visuelle, un collage peut toujours dépasser en lignes réelles) : un `watch` sur le modèle tronque la valeur dès qu'elle dépasse le nombre de lignes autorisé, aussi bien à la frappe qu'au collage.
+- Appliqué uniquement au champ Résumé (`maxLength="1000"` `maxLines="6"` — la limite de caractères, proposée à 500, a été portée à 1000 sur demande juste après), dans la page d'ajout ET la modal d'édition (`AddAlbumPage.vue`, `VoyageFormFields.vue`).
+- **Défense en profondeur côté backend** (`voyages.ts`) : nouvelle fonction `validateResume()` (limites dupliquées : `RESUME_MAX_LENGTH = 1000`, `RESUME_MAX_LINES = 6`), appelée à la création et à l'édition, juste après la vérification "résumé requis" déjà existante — au cas où l'API serait appelée directement en contournant le formulaire.
+
+---
+
+## Retour utilisateur : conseil pendant l'upload d'album + bug de fuite d'adresses entre utilisateurs
+
+> ✅ **Fait et testé** (Playwright, deux comptes jetables avec chacun une adresse publique : dropdown de liaison d'adresse sur une note vérifié pour ne montrer que l'adresse du compte connecté, jamais celle de l'autre compte ; conseil affiché pendant un upload de 6 photos, capturé en capture d'écran).
+
+**Nouveau — conseil affiché pendant la création de l'album** : demande explicite, sur l'étape "Ajoutez vos photos" du wizard, une fois "Créer l'album" cliqué et le traitement des photos en cours (cf. plus haut — traitement séquentiel, peut prendre du temps), la zone de dépôt de fichiers est remplacée par un indicateur de progression + une carte `tonal` expliquant qu'on pourra ensuite ajouter des notes jour par jour (ce qui a été fait, contexte des photos, lieux visités) et lier une adresse à chaque note. Objectif : occuper l'attente avec une information utile plutôt qu'un simple spinner. Texte proposé par l'utilisateur, reformulé légèrement pour fluidité (accepté tel quel, "si t'as mieux fais mieux").
+
+**Bug corrigé — fuite d'adresses entre utilisateurs** : signalé par l'utilisateur, en essayant de lier une adresse à une note d'album, le menu déroulant proposait les adresses de **tous** les utilisateurs, pas seulement les siennes. Racine : `loadAddresses()` (`adressesService.ts`) accepte un paramètre `username` optionnel pour scoper la requête, mais deux call sites l'appelaient sans argument (`loadAddresses()`, toutes adresses visibles confondues) :
+- `ModalVoyageNotes.vue` (lier une adresse à une note d'album) — corrigé.
+- `ModalEditPhoto.vue` (lier une adresse à une photo) — même bug, même correction appliquée par cohérence (non signalé explicitement mais identique).
+
+Les deux scopent désormais sur `authStore.currentUsername`. Un troisième site avec le même appel non scopé existe (`VoyageConsultPage.vue`, `allAdresses` transmis à `VoyageNotes.vue`) mais n'a **pas** été touché : son rôle est de résoudre le nom d'affichage d'une adresse déjà liée à une note existante (qui peut appartenir à n'importe quel propriétaire d'album consulté, pas seulement le visiteur courant) — le scoper sur l'utilisateur courant aurait cassé l'affichage du nom d'adresse en visitant l'album de quelqu'un d'autre. `getAllLieux()` (liste "lieux" séparée, référentiel partagé non lié à un utilisateur — cf. refonte "Ajouter un album" plus haut) n'a délibérément pas été touché non plus.
+
+---
+
+## Retour utilisateur : liste de photos repliable + limites (100 photos, 1 Go) à l'étape "Ajoutez vos photos"
+
+> ✅ **Fait et testé** (Playwright : sélection de 150 fichiers factices, tronqué à 100 avec message d'avertissement, compteur "100/100", 10 lignes visibles + carte "Voir plus (+90)", expansion à 101 lignes (100 photos + "Voir moins"), repli retour à 11 lignes).
+
+Constat de l'utilisateur : avec ~150 photos sélectionnées, la liste (une card par photo, empilées) prend énormément de hauteur sur l'étape finale du wizard.
+
+- **Liste repliable** : au-delà de 10 photos, seules les 10 premières s'affichent, suivies d'une card cliquable "Voir plus (+N)" — l'index d'origine de chaque photo est conservé (pas juste l'index dans la liste tronquée) pour que la suppression individuelle continue de cibler le bon fichier une fois la liste étendue. Une fois dépliée, une card "Voir moins -" en bas permet de se replier. Toute nouvelle sélection de fichiers réinitialise l'état à replié.
+- **Compteur** : `"X/100 fichier(s) sélectionné(s)"` (au lieu de `"X fichier(s)..."`), pour que la limite soit visible en permanence, pas seulement au moment où elle est atteinte.
+- **Limite de 100 photos** : au-delà, seules les 100 premières du batch sélectionné sont gardées, avec un message explicite. Cette limite existait déjà côté backend (`upload.array('photos', 100)` via multer) mais sans retour utilisateur clair côté frontend — désormais alignés.
+- **Limite de taille totale — 1 Go, proposée par l'utilisateur ("qu'en penses-tu ?")** : validée telle quelle. Rien n'existait déjà pour la taille cumulée (seulement 100 Mo par fichier individuel côté multer) ; avec des photos de téléphone typiques (2-8 Mo pièce), 100 photos tombent en général bien en-dessous, donc la limite ne devrait pas gêner un usage normal tout en bloquant les cas pathologiques (fichiers non compressés, RAW...). Sélection tronquée dès que le total cumulé dépasserait 1 Go, avec message explicite (même mécanique que la limite de nombre — s'arrête au premier des deux seuils atteints).
+- **Défense en profondeur côté backend** (`voyages.ts`, `createVoyage`) : nouvelle constante `PHOTOS_MAX_TOTAL_SIZE_BYTES` (1 Go), somme des tailles de `req.files` vérifiée avant traitement. Le plafond de 100 fichiers reste géré par multer (`upload.array('photos', 100)`, déjà en place) — non dupliqué.
+- **Portée** : limité à la création d'album (`AddAlbumPage.vue` + `createVoyage`). L'ajout de photos à un album existant (`addPhotosToVoyage`, bouton "Ajouter des photos" sur la page d'un album) utilise un chemin d'upload différent et n'a pas été touché — hors périmètre de la demande, qui portait spécifiquement sur l'étape du wizard de création.
+
+**Bug trouvé juste après, dans le prolongement de ce même changement** : signalé par l'utilisateur — rouvrir le sélecteur de fichiers pour ajouter d'autres photos remplaçait la sélection précédente au lieu de s'y ajouter. `handleFileSelect` faisait `form.value.photos = kept` (remplacement complet) au lieu d'empiler sur l'existant. Corrigé : la nouvelle sélection s'ajoute désormais à `form.value.photos` (les limites de nombre/taille s'appliquent au total cumulé, pas seulement au nouveau lot — ex. sélectionner 3 photos puis 2 autres compte bien 5/100, pas 2/100). Testé : deux sélections successives de fichiers différents, les deux lots se retrouvent dans la liste finale, dans l'ordre.
+
+---
+
+## Retour utilisateur : affichage de la taille cumulée + blocage explicite une fois une limite atteinte
+
+> ✅ **Fait et testé** (Playwright, compte jetable : compteur de taille visible en usage normal ; sélection de 105 photos → zone de dépôt remplacée par le message de limite de nombre ; sélection de 6×200 Mo → remplacée par le message de limite de taille avec "5/100 fichier(s) — 1000 Mo / 1 Go" ; suppression d'une photo en état bloqué → zone de dépôt revient).
+
+Suite de la demande précédente (limite 100 photos / 1 Go). Deux ajouts demandés : afficher la taille cumulée de la sélection par rapport au 1 Go, et remplacer la zone de dépôt ("Cliquez ou glissez...") par un message bloquant explicite dès qu'une limite est atteinte — plutôt que de laisser une zone cliquable qui ne ferait plus rien d'utile.
+
+- **Taille cumulée affichée** : nouveau `formatBytes()` local (Go à 2 décimales si ≥ 1 Go, sinon Mo arrondi) et computed `totalPhotosSizeBytes`. Affiché à côté du compteur de fichiers, dans les deux états (normal et bloqué) : `"X/100 fichier(s) — Y Mo / 1 Go"`.
+- **Message bloquant à la place de la zone de dépôt**, avec le texte exact demandé par l'utilisateur (légèrement retouché : "100 photo" → "100 photos", et "1GB" → "1 Go" pour rester cohérent avec le reste de l'interface, déjà en français partout ailleurs) :
+  - Limite de nombre : *"La limite de 100 photos est atteinte. Vous devez supprimer des photos pour pouvoir en ajouter d'autres."*
+  - Limite de taille : *"Vous avez atteint la limite de 1 Go. Pour ajouter d'autres photos, vous devez en supprimer certaines."*
+
+**Piège trouvé en testant, avant même de livrer** : un premier essai définissait "limite de taille atteinte" comme `totalPhotosSizeBytes >= MAX_TOTAL_SIZE_BYTES` (calculé à la volée) — mais la troncature de `handleFileSelect` s'arrête toujours **juste en-dessous** du seuil (jamais au-dessus), donc ce total n'atteint quasiment jamais exactement 1 Go pile : la condition ne se déclenchait presque jamais en pratique, même quand une sélection venait d'être tronquée pour cause de taille. Remplacé par un flag d'état (`sizeLimitReached`, un `ref` plutôt qu'un computed) : mis à `true` quand `handleFileSelect` a dû tronquer pour cause de taille, remis à `false` dès qu'une photo est supprimée (`removeFile`) — pour redonner une chance d'ajouter à nouveau. Le plafond de nombre (100), lui, reste un simple computed (`length >= MAX_PHOTOS`) : contrairement à la taille, un compte entier peut atteindre exactement la limite sans souci d'arrondi.
+
+**Bug trouvé juste après par l'utilisateur** : le message de troncature ("Maximum 100 photos — seules X des Y nouvelle(s) photo(s) ont été ajoutées", stocké dans `error`) restait affiché indéfiniment une fois apparu — y compris après avoir supprimé une photo, alors qu'il ne reflétait plus l'état courant de la sélection. `removeFile` remettait déjà `sizeLimitReached` à `false` mais oubliait de faire de même pour `error`. Corrigé : `removeFile` vide maintenant aussi `error`. Reproduit le scénario exact rapporté (sélection de 99 photos puis 16 de plus, une seule acceptée) puis vérifié que le message disparaît bien après suppression d'une photo.
+
+---
+
+## Bug important trouvé en discutant : header d'authentification manquant sur 8 lectures visibility-gated (album créé mais 404 en le consultant)
+
+> ✅ **Fait et testé** (Playwright, compte jetable avec un album en visibilité "Amis" créé puis consulté immédiatement : 0 requête en échec, page affichée correctement, contre 2×404 + 1×400 en cascade avant correction ; deuxième test avec une photo volontairement corrompue pour vérifier le nettoyage d'album fantôme).
+
+Signalé par l'utilisateur avec une capture d'écran de l'onglet réseau du navigateur montrant, juste après avoir cliqué "Créer l'album" : la requête de création en succès (201), puis deux 404 sur le dossier de l'album fraîchement créé, puis un 400 sur le résumé des likes. Deux angles d'investigation séparés, tous deux confirmés par un check DB direct : l'album (id 69, dossier `azazaz-afa4e3`) **existait bel et bien**, en visibilité "Amis", avec ses 2 photos correctement uploadées — la création n'avait donc pas du tout échoué. Le vrai problème était purement à la lecture.
+
+**Root cause** : `getVoyageByFolderFromDataVoyages` (`voyageService.ts`) et `loadPhotosFromFolder` (`photosService.ts`) — les deux appels qui chargent la page d'un album — faisaient un `fetch(url)` nu, sans header `Authorization`. Côté backend, ces routes sont montées avec `optionalAuth` et filtrent via `canView`/`visibilityScope` (`lib/ownership.ts`), qui se basent sur `req.userId` — jamais peuplé puisque le token n'était jamais envoyé. Résultat : **même le propriétaire consultant son propre album** était traité comme un visiteur anonyme, et un contenu non-`public` (ici "Amis") lui était donc invisible (404). Le contenu `public` n'était pas affecté (`canView` renvoie `true` sans condition dessus), ce qui explique que le bug soit resté invisible tout au long de cette session — tous mes tests E2E précédents avaient laissé la visibilité par défaut ("Public").
+
+**Audit étendu** (agent dédié) pour vérifier l'ampleur du problème : 8 fonctions au total, dans 4 fichiers de services, avaient le même défaut — toutes des lectures visibility-gated jamais protégées :
+- `voyageService.ts` : `getAllVoyagesFromDataVoyages` (liste des albums — signifie qu'un utilisateur ne voyait même pas ses **propres** albums "Amis"/"Privé" dans sa propre liste), `getVoyageByIdFromDataVoyages`, `getVoyageByFolderFromDataVoyages`.
+- `photosService.ts` : `loadPhotosFromAllFolders`, `loadPhotosFromFolder`.
+- `lieuxService.ts` : `getAllLieux`, `getLieuByNom`.
+- `adressesService.ts` : `loadAddresses`.
+
+Toutes corrigées avec le même pattern déjà utilisé ailleurs dans ces mêmes fichiers (`const token = localStorage.getItem('authToken'); ... headers: token ? { Authorization: \`Bearer ${token}\` } : {}`). `getAllPays` (référentiel public, aucune route protégée) et `getStats` (attachait déjà le header) confirmés non concernés — pas touchés.
+
+**Filet de sécurité ajouté en plus**, sur la remarque de l'utilisateur ("si le process ne va pas au bout... on supprime l'album créé qui est vide sans photos") : si des photos avaient été sélectionnées mais qu'aucune n'a pu être traitée (toutes en échec — ex. format non supporté par `sharp`), `createVoyage` supprime désormais l'album qui vient d'être créé et renvoie une erreur 502 explicite, plutôt que de laisser un album fantôme vide avec un faux succès 201. Note : l'annulation par l'utilisateur *avant* le clic final "Créer l'album" n'a jamais pu créer d'album orphelin — la ligne n'est insérée qu'au moment de ce clic, jamais avant, donc rien à nettoyer pour ce cas précis. Testé avec une photo volontairement corrompue (fichier texte renommé en `.png`, indécodable par `sharp`) : le wizard reste sur place avec un message d'erreur clair, et un check DB confirme qu'aucune ligne `voyages` orpheline n'est laissée derrière.
+
+---
+
+## Retour utilisateur : suppression d'album — vrai modal (au lieu du `confirm()` natif) + suppression possible depuis le détail
+
+> ✅ **Fait et testé** (Playwright, compte jetable : suppression depuis la liste des albums et depuis la page de détail, dans les deux cas vérifié qu'aucun `confirm()` natif du navigateur ne se déclenche, que "Annuler" préserve l'album, que "Supprimer" le retire bien en base et navigue hors de la page si on était sur son détail).
+
+- **Remplacement du `confirm()` natif** : `useDeleteVoyage.ts` appelait `confirm(...)` (popup native moche, non stylable) avant de supprimer. Nouveau composant `ModalDeleteVoyage.vue`, ouvert via `modalStore.open()` (même mécanisme que les autres modals de l'app) ; le composable ne fait plus que la suppression elle-même, la confirmation est désormais uniquement portée par le modal.
+- **Nouveau : suppression possible depuis la page de détail d'un album** (`VoyageConsultPage.vue`) — jusque-là uniquement possible depuis la liste (petite croix sur la card). Bouton "Supprimer l'album" ajouté à côté de "Ajouter des photos"/"Ajouter des notes" (même style `outlined`/`color="error"` que "Supprimer les notes", déjà établi sur cette page pour les actions destructives) ; navigue vers la liste des albums après suppression réussie (`router.back()`, même fonction déjà utilisée par le bouton "Retourner à la liste des albums" de cette page).
+- **Redesign du modal, sur retour explicite de l'utilisateur** ("le modal est immonde, fais quelque chose de beau et moderne, quitte à reprendre le composant de base") : plutôt que d'utiliser les slots `#dialog-title`/`#dialog-actions` standard de `BaseDialog.vue` (en-tête avec bordure + petite croix, actions alignées à droite avec bordure du dessus — l'apparence générique utilisée par tous les autres modals de l'app), tout le contenu est construit dans le seul slot `#dialog-text` : badge circulaire rouge pâle avec icône poubelle centré en haut, titre centré avec le nom de l'album, description courte, encart d'avertissement teinté rouge clair (icône + texte "Attention, cette suppression est définitive." — texte exact demandé), puis deux boutons pleine largeur "Annuler"/"Supprimer". `BaseDialog.vue` lui-même n'a **pas** été modifié (le composant partagé par tous les modals de l'app reste intact) — seul `ModalDeleteVoyage.vue` adopte cette présentation en n'utilisant qu'un seul de ses slots, plus `card-class="rounded-xl"` pour des coins plus doux.
+
+---
+
+## Bug trouvé juste après par l'utilisateur : la liste des albums ne se rafraîchissait pas visuellement après suppression
+
+> ✅ **Fait et testé** (Playwright, deux albums créés, suppression de l'un depuis la liste sans aucun rechargement manuel de page : l'album supprimé disparaît immédiatement, l'autre reste affiché).
+
+Après suppression depuis la liste, l'album restait affiché visuellement tant qu'on ne rechargeait pas la page à la main. Racine : `bus.on(TRIGGER_SEARCH_VOYAGES, ...)` (déclenché par `useDeleteVoyage.ts` après une suppression réussie) appelle `reloadList()`, qui ne fait que rafraîchir `allVoyages` (la liste brute côté API) — mais ce qui est réellement affiché à l'écran vient de `displayedVoyages`, peuplé uniquement par `updateFilters()`, jamais rappelée automatiquement quand `allVoyages` change (seulement au montage de la page et quand les filtres eux-mêmes changent, via un `watch` dédié). L'album supprimé disparaissait donc bien de `allVoyages` en mémoire, mais `displayedVoyages` restait figé sur l'ancien état tant qu'un filtre n'était pas modifié.
+
+**Corrigé** en faisant appeler `updateFilters()` directement à la fin de `reloadList()`, pour que les deux restent toujours synchronisés quel que soit l'appelant (au passage, l'appel redondant à `updateFilters()` au montage de la page, devenu inutile, a été retiré).
+
+---
+
+## Retour utilisateur : limite de 10 pays par album
+
+> ✅ **Fait et testé** (Playwright : sélection de 11 pays, tronqué à 10 avec message d'erreur affiché sous les deux champs — pays et lieux, qui partagent la même variable d'erreur).
+
+- **Frontend** : `MAX_COUNTRIES = 10` dans `AddAlbumPage.vue` (wizard) et `VoyageFormFields.vue` (modal d'édition). Sélectionner un 11e pays le retire immédiatement et affiche "Maximum 10 pays par album".
+- **Backend** (défense en profondeur) : même limite dans `voyages.ts` (`MAX_COUNTRIES`), vérifiée à la création et à l'édition, juste après la vérification "au moins un pays est requis" déjà existante.
+
+**Bug trouvé en testant, avant même de livrer** : la première version enforçait la limite dans un `watch(() => form.countries, ...)`, mais le champ avait aussi `@update:model-value="error = ''"` pour effacer les erreurs des autres étapes — les deux réagissaient au même changement, et le `error = ''` s'exécutait après le watch, effaçant systématiquement le message "Maximum 10 pays" qu'on venait de poser (le plafonnement à 10 fonctionnait bien, seul le message n'apparaissait jamais). Corrigé en déplaçant toute la logique (troncature + message) dans le handler `@update:model-value` lui-même (`onCountriesChange`), qui remplace l'ancien `error = ''` plutôt que de coexister avec un watch séparé sur la même source.
+
+---
+
+## Retour utilisateur : simplification du résumé sur le détail d'un album (pays/lieux rappelés, ancien bloc "En savoir plus" retiré)
+
+> ✅ **Fait et testé** (Playwright : bloc "En savoir plus"/"Ajouter les infos du lieu" confirmé absent, nouveau résumé de pays/lieux confirmé visible sous "RÉSUMÉ" et au-dessus du texte, sur les deux layouts mobile et desktop).
+
+- **Retiré** (`VoyageConsultActionBar.vue`) : le bloc de la colonne de droite qui répétait pays/lieu en gros texte, avec parfois une image statique par ville (`mapImagePath`, lookup sur un fichier `assets/map/{ville}.png` — présent seulement pour quelques villes, d'où le "parfois"), et les boutons "En savoir plus : {lieu}" / "Ajouter les infos du lieu : {lieu}" (fonctionnalité de fiches-lieux au niveau de l'album, distincte de la carte interactive des photos géolocalisées `PhotoMap`, elle-même conservée).
+- **Ajouté** : un rappel compact pays + lieux (icônes `mdiEarth`/`mdiMapMarkerOutline` + texte, séparés par nom, en `caption` discret) directement sous le titre "RÉSUMÉ" et au-dessus du texte du résumé — sur les deux layouts (mobile et desktop, qui dupliquent déjà ce bloc dans ce fichier plutôt que de partager un sous-composant, cohérent avec l'existant).
+- **Nettoyage en cascade** : une fois ce bloc retiré, `ModalConsultLieux.vue`, `ModalAddInfoLieu.vue`, `ModalModifyInfoLieu.vue`, `ModalDeleteInfoLieu.vue` et le composable `useGetLieux.ts` se sont retrouvés totalement orphelins (plus aucun import nulle part dans le code, vérifié par recherche) — supprimés, même logique que les nettoyages précédents (`ParticipantsChart.vue`, `CountriesChart.vue`). La fonctionnalité "lier une photo à un lieu" (via `ModalEditPhoto.vue`, un chemin de code entièrement séparé) n'est **pas** affectée — elle passe directement par `lieuxService.ts`/`GET /api/lieux`, jamais par les composants supprimés. Les routes backend de CRUD sur les fiches-lieux (`POST`/`PUT /api/lieux/...`) n'ont pas été touchées : leurs seuls appelants côté frontend viennent d'être supprimés, elles sont donc désormais inatteignables depuis l'UI, mais les retirer serait une décision de portée plus large (perte de capacité API) que ce qui a été demandé — signalé mais non fait.
+
+---
+
+## Retour utilisateur : fiabilisation de l'extraction EXIF + refonte du modal "Modifier la photo"
+
+> ✅ **Fait et testé** (script de comparaison directe ancienne/nouvelle logique sur un vrai JPEG avec EXIF authentique — GPS, modèle, orientation — issu des fixtures de test d'`exif-parser` ; upload réel via l'API de création d'album pour vérifier le pipeline complet ; Playwright pour le modal : rendu, isolation des lieux entre deux comptes, boutons d'action instantanée avec état persistant vérifié en base).
+
+### 1-3 : extraction EXIF (largeur/hauteur parfois inversées, GPS qui semble ne plus marcher, fiabilité multi-appareils)
+
+**Diagnostic** : l'ancienne fonction `extractExifData()` (backend, `voyages.ts`) utilisait `exif-parser` (package sans mise à jour depuis 2016) avec une logique manuelle pour corriger l'orientation : `largeur = Orientation ∈ {6,8} ? ExifImageHeight : ExifImageWidth` (et inversement). Ce heuristique suppose que **tous** les appareils stockent les pixels "bruts" (non pivotés) avec un tag Orientation à appliquer au moment de l'affichage — ce qui n'est **pas** universel : une partie des téléphones Android enregistrent déjà les pixels correctement orientés et posent `Orientation=1`, tandis que d'autres (iPhone, beaucoup de DSLR) laissent les pixels en orientation capteur et posent 6/8. Selon le modèle exact, cette hypothèse est donc tantôt vraie tantôt fausse — d'où des largeurs/hauteurs parfois inversées, sans lien avec un bug de code à proprement parler mais avec une hypothèse non universelle.
+
+**Corrigé** en déléguant entièrement à `sharp` (déjà utilisé pour le resize juste après, donc aucune nouvelle dépendance) : `sharp(buffer).rotate().metadata()` renvoie les dimensions **déjà correctement orientées**, calculées par libvips — une bibliothèque mature dont c'est le métier, plutôt qu'une réimplémentation maison. Comme c'est exactement le même appel `.rotate()` que celui utilisé pour produire l'image finale, les dimensions stockées correspondent toujours à ce qui sera réellement affiché.
+
+**GPS** : la logique de lecture (`tags.GPSLatitude`/`GPSLongitude`) était en réalité correcte — `exif-parser` calcule bien un signe correct (N/S, E/W) via son option `simplifyValues` (activée par défaut). Le "j'ai l'impression que ça ne marche plus" vient plus probablement d'un facteur externe (photos passées par une appli de partage qui supprime les données GPS par confidentialité, ou simplement des photos sans localisation activée) que d'un bug de parsing — mais la bibliothèque a quand même été remplacée par précaution et pour la raison ci-dessous.
+
+**Fiabilité multi-appareils (Samsung testé, et Apple/autres ?)** : remplacé `exif-parser` par **`exifr`** (activement maintenu, support de formats bien plus large). Vérifié empiriquement : sur un vrai JPEG avec EXIF authentique (Nokia Lumia 820, coordonnées GPS réelles), `exif-parser` et `exifr` extraient des valeurs **identiques** au bit près (`55.03875583333333, 8.457190555555554`) — `exifr` n'est donc pas moins précis, seulement mieux maintenu et plus tolérant aux formats.
+
+**Point important découvert en testant, à traiter séparément si besoin** : les photos au format **HEIC** (format par défaut de l'appareil photo iPhone depuis iOS 11) ne peuvent **pas** être traitées par l'installation actuelle de `sharp` — vérifié directement (`sharp.format.heif.input.fileSuffix` ne liste que `.avif`, pas `.heic` ; le binaire libvips préconstruit utilisé ici n'embarque pas le décodeur HEIC, probablement pour des raisons de licence du codec H.265). Ça ne concerne pas que l'extraction EXIF : **l'upload entier échouerait** pour un HEIC brut (le resize `sharp(buffer).rotate().resize()...` plante avant même d'arriver à l'extraction EXIF). Un iPhone dont l'appareil photo est resté sur le réglage par défaut ("Le plus compatible" n'est pas activé) enverrait donc des HEIC qui échoueraient à l'upload. Ce n'est pas corrigé dans ce tour (ajouter un décodeur HEIC est un chantier à part — nouvelle dépendance native, tests dédiés) mais explicitement signalé : à traiter si des utilisateurs Apple rencontrent des échecs d'upload.
+
+**Nettoyage** : `exif-parser` désinstallé, ses fichiers de déclaration de types custom (`exif-parser.d.ts`, `interfaces/ITags.ts`) supprimés (`exifr` fournit ses propres types officiels).
+
+### 4-12 : refonte du modal "Modifier la photo" (`ModalEditPhoto.vue`)
+
+- **4 — Champs techniques rendus non modifiables** : "Taille (Mo)", "Longueur", "Largeur" (+ le bouton d'inversion) retirés du formulaire ; affichés à la place en lecture seule, en une ligne discrète ("1278 × 720 px · 0,31 Mo") sous les champs Titre/Modèle.
+- **5 — Redesign visuel** : sections regroupées avec des `v-divider` entre chaque bloc logique (infos générales / localisation & date / taille d'affichage / associations / actions rapides), plutôt que la soupe de `v-row`/`v-col` sans hiérarchie visuelle de l'ancienne version.
+- **6-8 — Textes d'aide** ajoutés sous les champs concernés, avec le style déjà établi cette session (`font-italic`, `grey700`, `0.7rem`) : taille d'affichage ("uniquement pour PC" repris tel quel dans le texte), adresse liée et lieu lié — textes fournis par l'utilisateur, repris quasi mot pour mot.
+- **8, bug corrigé au passage** : le champ "Associer à un lieu" chargeait `getAllLieux()` sans le paramètre `username` — même bug que celui déjà corrigé pour les adresses (`loadAddresses`) deux tours plus tôt dans cette session, manqué à l'époque pour les lieux. Corrigé de la même façon (`getAllLieux(authStore.currentUsername)`). Vérifié avec deux comptes jetables : le lieu du second compte n'apparaît plus dans le dropdown du premier.
+- **9-10 — Boutons d'action instantanée** : "Photo principale"/"Photo affichée sur la page d'accueil" (cases à cocher Oui/Non) remplacés par deux boutons ("Faire de cette photo la photo de couverture de l'album" / "Afficher cette photo dans vos photos principales") qui sauvegardent **immédiatement** au clic (pas d'attente du "Confirmer" global) via un appel `PATCH` minimal (`{isMain: true}` ou `{isDisplayedOnHomePage: true}, plutôt que tout le formulaire — le backend fusionne déjà les champs partiels sur la ligne existante). Pendant l'appel : `loading` sur le bouton. Une fois fait : coche verte affichée en permanence + bouton désactivé — état dérivé directement de `form.isMain`/`form.isDisplayedOnHomePage`, donc correct dès l'ouverture du modal si la photo était déjà sélectionnée. L'exclusivité de la photo de couverture (une seule par album) était déjà gérée côté backend (`modifyPhotoMeta` désélectionne les autres photos dans une transaction) — juste jamais exposée comme action isolée côté UI jusqu'ici.
+  - Type de `modifyPhotoEndpoint` assoupli de `IPhoto` à `Partial<IPhoto>` pour permettre ces payloads partiels (reflète ce que le backend acceptait déjà).
+- **11 — Section dédiée** : les deux boutons vivent dans une carte `tonal` à part ("Actions rapides"), avec un `v-divider` entre les deux et un autre séparant la section du reste du formulaire.
+- **12 — Texte d'intro** en haut du modal (texte normal, pas une aide en petit) encourageant à renseigner un maximum d'informations, avec les bénéfices concrets énumérés (carte, fiches enrichies, recherche) plutôt qu'une formulation vague.
+
+---
+
+## Bug trouvé en discutant : la card de l'album ne reflétait pas la nouvelle couverture sans recharger la page
+
+> ✅ **Fait et testé** (Playwright, album à 2 photos : changement de couverture via le bouton d'action rapide, vérifié que l'image de la card en haut de la page se met à jour immédiatement, sans rechargement).
+
+Après clic sur "Faire de cette photo la photo de couverture de l'album", le backend met bien à jour `voyages.picture` en base (déjà vérifié lors de l'implémentation initiale du bouton) — mais rien ne rafraîchissait la valeur déjà chargée en mémoire côté frontend (`voyageInfo.picture`, affichée par la `VoyageCard` en haut de la page). Le callback `onPhotoUpdated` de `editPhoto()` (`VoyageConsultPage.vue`) ne mettait à jour que le tableau `photos` (la liste "Toutes les photos"), jamais `voyageInfo`.
+
+**Corrigé** : quand la photo mise à jour a `isMain: true`, le callback met maintenant aussi à jour `voyageInfo.value.picture` avec l'URL de cette photo, et désélectionne localement `isMain` sur les autres photos du tableau (cohérent avec le backend, qui ne permet qu'une seule photo principale par album).
+
+**Question posée en parallèle, pas un bug** : "si je clique sur le bouton depuis une photo mais que je clique sur Annuler, ça la laisse [changée], c'est réglable ?" — Oui c'est réglable, mais ça irait à l'encontre de ce qui avait été explicitement demandé pour ce bouton (sauvegarde immédiate au clic, indépendante du "Confirmer"/"Annuler" du reste du formulaire — la coche verte qui "reste affichée" en est la preuve). Rendre "Annuler" capable de défaire une action déjà confirmée et affichée comme validée serait un changement de comportement, pas une correction — pas fait sans confirmation explicite.
+
+---
+
+## Retour utilisateur : modal de suppression d'une photo repris sur le modèle de celui de l'album
+
+> ✅ **Fait et testé** (Playwright : modal ouvert depuis la grille de photos d'un album, rendu conforme au modèle de `ModalDeleteVoyage.vue`).
+
+`ModalDeletePhoto.vue` utilisait encore l'ancien style générique de `BaseDialog` (en-tête bordé, actions alignées à droite) — repris avec exactement le même patron que le modal de suppression d'album redessiné plus tôt cette session : badge circulaire rouge pâle avec icône poubelle, titre centré, description courte, encart d'avertissement "Attention, cette suppression est définitive.", deux boutons pleine largeur. Mêmes styles réutilisés à l'identique (`.delete-photo-*`, `card-class="rounded-xl"`) pour cohérence visuelle entre les deux modals de suppression de l'app.
+
+---
+
+## Retour utilisateur : compteur de commentaires + modification des siens + suppression sur ses propres albums
+
+> ✅ **Fait et testé** (Playwright, deux comptes jetables — propriétaire d'album + un autre utilisateur qui commente — puis un troisième compte pour vérifier la modification : compteur affiché avant dépliage, icônes crayon/croix correctement réparties selon qui peut faire quoi, suppression du commentaire d'autrui par le propriétaire vérifiée, modification de son propre commentaire vérifiée avec le texte réellement mis à jour et le marqueur "(modifié)").
+
+Bonne nouvelle en creusant : le backend (`comments.ts`) gérait déjà **entièrement** les trois règles demandées — modification réservée à l'auteur (+ admin), suppression autorisée pour l'auteur, le propriétaire de l'album concerné, ou un admin (`getTargetOwnership` recalculé à chaque requête, pas de confiance aveugle dans ce que le frontend prétend). Le service frontend (`commentsService.ts`) avait même déjà une méthode `update()` prête à l'emploi. Il ne manquait que le câblage côté UI.
+
+- **Compteur affiché sur le bouton "Commentaires"** : `VoyageConsultPage.vue` charge maintenant le nombre de commentaires dès l'ouverture de la page (pas besoin de déplier le fil, qui ne se monte — et donc ne charge ses propres commentaires — qu'une fois déplié). `CommentThread.vue` émet ensuite un événement (`count-change`) à chaque changement de sa propre liste de commentaires (`watch` sur le tableau), pour que le compteur du bouton reste synchronisé une fois le fil déplié, sans dépendre d'un rechargement.
+- **Modifier son propre commentaire** : nouvelle icône crayon à côté de la croix de suppression, visible uniquement sur ses propres commentaires (`comment.username === currentUsername`, + admin). Édition en ligne (le texte devient un `textarea` pré-rempli avec Enregistrer/Annuler) plutôt qu'une popup séparée. Un badge "(modifié)" apparaît à côté de la date une fois édité (le backend renvoyait déjà `editedAt`, jamais affiché jusqu'ici).
+- **Le propriétaire de l'album peut supprimer les commentaires des autres** : la logique de `CommentThread.vue` le permettait déjà via sa prop `isTargetOwner`, jamais transmise depuis la page de détail d'un album. Pour la renseigner correctement, la réponse de `GET /api/voyages/by-folder/:folder` inclut désormais le nom d'utilisateur du propriétaire de l'album (`ownerUsername`, via une jointure sur `users` — donnée non sensible, déjà visible ailleurs comme l'URL du profil). `VoyageConsultPage.vue` compare ce nom à l'utilisateur connecté (`isOwnAlbum`) et le transmet à `CommentThread`.
+- **Portée délibérément limitée** : le propriétaire de l'album peut supprimer un commentaire d'autrui, mais pas le modifier — cohérent avec ce que le backend autorisait déjà et avec ce qui a été demandé (modifier le contenu de quelqu'un d'autre n'aurait pas de sens).
+
+---
+
+## Retour utilisateur : icônes modifier/supprimer d'un commentaire déplacées à côté de la date
+
+> ✅ **Fait et testé** (Playwright, capture d'écran du fil de commentaires : icônes crayon/croix directement à droite de la date, resserrées).
+
+Demande : les icônes crayon (modifier) et croix (supprimer) d'un commentaire, jusque-là en bout de ligne, devaient être déplacées juste après la date, avec un espacement resserré. `CommentThread.vue` : le bloc d'icônes (`v-if="editingId !== comment.id && (canEdit(comment) || canDelete(comment))"`) a été repositionné dans la même ligne flex que le nom d'auteur et la date, juste après `formatCommentDate`, avec `class="ga-1 ml-n1"` pour un espacement serré plutôt que poussé à droite par `justify-space-between`.
+
+---
+
+## Retour utilisateur : limite de caractères et de lignes sur le champ Commentaire
+
+> ✅ **Fait et testé** (Playwright, compte jetable : collage de 600 caractères tronqué à 500 avec compteur "500 / 500" visible, collage de 8 lignes tronqué à 6 ; API testée en direct — requête de 600 caractères et requête de 8 lignes toutes deux rejetées en 400 avec le message d'erreur attendu, requête valide acceptée en 201).
+
+Même demande et même mécanique que pour le champ Résumé ([[Retour utilisateur : limite de caractères et de lignes sur le champ Résumé]] plus haut) : 500 caractères, 6 lignes maximum.
+
+- Réutilisation directe des props `maxLength`/`maxLines` de `BaseInputTextarea.vue` (déjà existantes, aucune modification du composant partagé) : `:max-length="500" :max-lines="6"` ajoutés aux deux `BaseInputTextarea` de `CommentThread.vue` — le champ de nouveau commentaire et le champ d'édition en ligne d'un commentaire existant.
+- **Défense en profondeur côté backend** (`comments.ts`) : nouvelle fonction `validateCommentBody()` (`COMMENT_MAX_LENGTH = 500`, `COMMENT_MAX_LINES = 6`), appelée dans `create` et `update`, juste après la vérification "commentaire non vide" déjà existante.
+
+---
+
+## Retour utilisateur : "ADRESSES" déplacé dans le dropdown du profil (renommé "MES ADRESSES")
+
+> ✅ **Fait et testé** (Playwright, compte jetable : aucun bouton "Adresses" au niveau supérieur de la navbar desktop, entrée "MES ADRESSES" présente et cliquable dans le dropdown "Profil", capture d'écran à l'appui).
+
+Suite logique du regroupement "Photos" → dropdown "Profil" fait plus tôt cette session (`AppNavDesktop.vue`) : "Adresses" était resté un bouton isolé à côté du dropdown "Profil" et du bouton "Explorer". Retiré de la navbar de premier niveau et ajouté comme dernière entrée du dropdown "Profil" (`profileItems`), avec le même style de libellé majuscule que les autres entrées ("MON PROFIL", "MES PHOTOS", "MES ALBUMS", "MON GLOBE") : "MES ADRESSES", même icône fourchette/couteau qu'avant (`mdiSilverwareForkKnife`), même route (`RouteName.ADRESSES`). La fonction `goToAdressesPage()` devenue inutile a été supprimée.
+
+**Portée** : changement limité à `AppNavDesktop.vue` (nav desktop, seule à utiliser le pattern "dropdown"). La nav mobile (`AppNavMobile.vue`) garde son onglet "Adresses" dédié dans la barre du bas — elle n'a pas de dropdown "Profil" équivalent (l'onglet "Profil" y navigue directement, sans menu), donc non concernée par la demande.
+
+---
+
+## Bug trouvé en discutant : texte invisible sur l'état vide de la page Globe en thème clair
+
+> ✅ **Fait et testé** (styles calculés via Playwright plutôt qu'une capture d'écran — l'environnement de test rend mal le canvas Cesium/WebGL en headless : avant correction, titre et sous-titre en `rgb(13, 13, 13)` — quasi noir — sur un fond `rgba(20, 20, 30, 0.85)` — quasi noir aussi ; après correction, titre, sous-titre et icône tous en `rgba(255, 255, 255, 0.95)`, lisibles sur ce fond).
+
+Signalé par l'utilisateur : le message "Aucune photo géolocalisée pour l'instant" (page Globe, quand un compte n'a aucune photo géolocalisée) n'était pas lisible en thème clair.
+
+**Root cause** : `PhotoGlobeCesium.vue`, bloc `.globe-empty-state` — le panneau qui affiche ce message se superpose au globe et garde volontairement un fond sombre translucide fixe (`rgba(20, 20, 30, 0.85)`), peu importe le thème choisi par l'utilisateur (cohérent avec le panneau d'instructions juste à côté, `.cesium-instructions`, qui fait la même chose). Une règle était censée forcer le texte en blanc dans ce panneau (`:deep(#typography) { color: rgba(255,255,255,0.95) !important }`), et fonctionnait bien en thème sombre — mais elle était écrite **imbriquée** à l'intérieur du bloc `.globe-empty-state { ... }`, alors que ce `<style scoped>` n'utilise aucun préprocesseur (pas de `lang="scss"`). Cette imbrication n'est pas du CSS valide sans préprocesseur : elle ne compile jamais en une règle réelle, et est silencieusement absente du CSS final (vérifié directement en interrogeant `document.styleSheets` dans le navigateur — la règle n'y figurait pas du tout). Résultat : le texte retombait sur la couleur par défaut de `BaseTypography` (`black900`), qui vaut un noir profond en thème clair — d'où l'invisibilité — et une teinte claire suffisamment lisible par coïncidence en thème sombre (l'app y bascule `black900` vers une valeur proche du blanc), ce qui explique que le bug soit resté invisible jusqu'ici.
+
+**Correctif** : la règle de couleur forcée a été sortie du bloc imbriqué et réécrite en sélecteur de premier niveau (`.globe-empty-state :deep(.v-icon), .globe-empty-state :deep(#typography) { color: rgba(255,255,255,0.95) !important }`), qui compile correctement quel que soit le thème actif.
+
+---
+
+## Retour utilisateur : limites 100 photos / 1 Go étendues à l'ajout de photos sur un album existant
+
+> ✅ **Fait et testé** (compte jetable, album seedé directement en base pour simuler différents états : à 96/100 photos, une tentative d'ajout de 5 photos rejetée côté API — `"Maximum 100 photos par album (96 déjà présentes)"` ; à ~1,03 Go, une tentative d'ajout d'un fichier de 100 Mo rejetée — `"La taille totale des photos de l'album ne peut pas dépasser 1 Go"` ; côté UI, modal ouvert sur cet album à 1,03 Go : compteur affichant correctement le total de l'album ("1/100 fichier(s) — 1.03 Go / 1 Go"), message bloquant affiché à la place de la zone de dépôt ; sur un album vide, deux sélections de fichiers successives (2 puis 3) vérifiées comme cumulatives — 5/100 au total, aucun fichier perdu).
+
+Question de l'utilisateur, en creusant l'ajout de photos sur un album déjà existant (bouton "Ajouter des photos" sur la page de détail, différent du wizard de création) : les limites de 100 photos / 1 Go posées plus tôt cette session étaient-elles bien appliquées ici aussi ? Réponse à l'époque : non — portée initialement limitée à la création (`AddAlbumPage.vue` / `createVoyage`), jamais étendue à `ModalAddPhotos.vue` / `addPhotosToVoyage`. Demande de l'utilisateur : combler cet écart.
+
+- **`ModalAddPhotos.vue`** entièrement repris sur le modèle de l'étape "photos" du wizard de création : compteur "X/100 fichier(s) — Y / 1 Go" toujours visible, zone de dépôt remplacée par un message bloquant explicite une fois une limite atteinte, liste des fichiers sélectionnés repliable (10 affichés, "Voir plus"/"Voir moins"), et correction du même bug "remplace au lieu d'ajouter" déjà corrigé dans le wizard mais jamais porté ici (rouvrir le sélecteur ajoutait — remplaçait en réalité — la sélection précédente).
+- **Différence clé avec le wizard** : les limites portent ici sur l'**album dans son ensemble**, pas seulement sur le lot en cours d'ajout — un album qui a déjà 96 photos ou 900 Mo ne doit plus pouvoir en recevoir qu'à hauteur de la marge restante. `VoyageConsultPage.vue` transmet au modal le nombre de photos déjà présentes et leur taille cumulée (`existingPhotosCount`, `existingTotalSizeBytes`, calculés depuis la liste de photos déjà chargée pour la page) ; le modal les additionne à sa propre sélection pour calculer compteur, troncature et message bloquant.
+- **Défense en profondeur côté backend** (`addPhotosToVoyage`) : nouvelle requête `SELECT COUNT(*), SUM(size) FROM photos WHERE voyage_folder = ...` avant tout traitement des fichiers reçus, comparée à `MAX_PHOTOS_PER_VOYAGE` (100, nouvelle constante — jusqu'ici seul `upload.array('photos', 100)` de multer plafonnait, mais uniquement par requête, jamais par rapport au total déjà en base) et `PHOTOS_MAX_TOTAL_SIZE_BYTES` (1 Go, déjà défini pour `createVoyage`, réutilisé ici). Rejette en 400 avant tout traitement d'image si l'ajout ferait dépasser l'une des deux limites.
+
+---
+
+## Bug trouvé en discutant : dimensions non pivotées + coordonnées GPS NaN pour certaines photos
+
+> ✅ **Fait et testé** (photo réelle Samsung fournie par l'utilisateur, Orientation EXIF=6 et bloc GPS présent mais vide — cas jamais couvert par `starfish.jpg`, le fixture utilisé pour valider la migration EXIF plus tôt cette session : upload via l'API réelle, `largeurPX`/`longueurPX` corrigés de `4032×2268` à `2268×4032`, `latitude`/`longitude` à `0` au lieu de `NaN`/`null` ; image effectivement stockée sur R2 vérifiée visuellement, correctement orientée — confirmant que seules les métadonnées étaient fausses, pas l'image elle-même ; non-régression vérifiée sur `starfish.jpg` — Orientation=1, coordonnées GPS réelles toujours extraites correctement).
+
+L'utilisateur a fourni une photo réelle de son téléphone Samsung pour un usage sans rapport (analyse visuelle) — l'occasion de vérifier une nouvelle fois, sur un vrai fichier inédit, si la migration EXIF faite plus tôt cette session (cf. "Retour utilisateur : fiabilisation de l'extraction EXIF + refonte du modal 'Modifier la photo'", plus haut) tenait toujours. Elle ne tenait qu'à moitié : deux bugs distincts découverts sur ce fichier précis, tous deux dans `extractExifData` (`voyages.ts`).
+
+**Bug 1 — dimensions jamais pivotées** : le code utilisait `sharp(buffer).rotate().metadata()`, en confiance dans le commentaire du code ("sharp/libvips applique le pivot EXIF de façon fiable"). Mais `.metadata()` ne matérialise jamais les pixels : `.rotate()` met en file d'attente une transformation qui ne s'applique qu'au traitement réel de l'image (`.toBuffer()`/`.toFile()`), jamais à une simple lecture de métadonnées. Pour toute photo avec une orientation à 90°/270° (tag EXIF 5, 6, 7 ou 8 — courant aussi bien sur Android que sur iPhone), la largeur et la hauteur stockées en base restaient donc les dimensions **brutes non pivotées**, pas celles réellement affichées. Sur la photo fournie (portrait réel 2268×4032, taguée Orientation=6), l'app aurait stocké 4032×2268 — inversé. **Corrigé** : matérialisation réelle du pivot via `.rotate().raw().toBuffer({ resolveWithObject: true })` (sortie `raw`, sans recompression JPEG, uniquement pour lire les dimensions post-rotation dans `info.width`/`info.height`) — capture précisément ce qu'un visualiseur afficherait, sans réintroduire de logique de swap manuelle par valeur de tag (justement ce que la migration précédente cherchait à éviter).
+
+**Bug 2 — coordonnées GPS `NaN` au lieu de "pas de localisation"** : certains téléphones (observé ici sur ce Samsung) écrivent un bloc GPS EXIF même quand la localisation était désactivée à la prise de vue — la structure existe, mais les valeurs sont absentes. `exifr.gps()` renvoie alors `{ latitude: NaN, longitude: NaN }` plutôt que `null` : un objet "vérité" qui passait le test `if (gps)` existant et propageait `NaN` jusqu'en base. `JSON.stringify` sérialise silencieusement `NaN` en `null` dans la réponse API, ce qui cassait plusieurs filtres frontend "cette photo a-t-elle une localisation ?" bâtis sur `photo.latitude !== 0` (vrai quand la valeur est `null`, faussement positif) — notamment `VoyageConsultActionBar.vue`. **Corrigé** : `Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)` avant d'accepter les valeurs, sinon conservation du `0, 0` par défaut déjà utilisé ailleurs dans l'app comme convention "pas de coordonnées".
+
+**Non couvert par `starfish.jpg`** (le fixture utilisé pour valider la migration précédente) : cette photo réelle a une Orientation=1 (pas de pivot nécessaire) et de vraies coordonnées GPS non nulles — elle ne pouvait donc démontrer ni l'un ni l'autre de ces deux bugs, tous deux invisibles sans un fichier couvrant ces cas précis (orientation pivotée + bloc GPS vide).
+
+---
+
+## Bug signalé par l'utilisateur : "Retourner à la liste des albums" ne fonctionnait pas depuis le détail d'un album
+
+> ✅ **Fait et testé** (Playwright, compte jetable : clic sur le bouton depuis `/album/:folder`, navigation effective vers `/u/<username>/albums`, aucune erreur console — contre `Uncaught Error: Missing required param "username"` avant correction, capturée en direct par l'utilisateur dans sa console navigateur).
+
+**Root cause** : `VoyageCard.vue`, fonction `goToVoyagesList()` — utilisait `route.params.username` pour construire la navigation vers la liste des albums. Or ce bouton n'apparaît que sur la page de détail d'un album (`isVoyageConsultPage`), dont la route est `/album/:folder` — **sans paramètre `username`** (cf. le bug corrigé plus tôt cette session sur l'absence de ce paramètre, qui avait nécessité l'ajout de `ownerUsername` à `IVoyage`). `route.params.username` valait donc toujours `undefined`, et `router.push` vers une route qui exige ce paramètre (`/u/:username/albums`) levait une erreur bloquante au clic.
+
+**Correctif** : `props.cardInfos.ownerUsername ?? authStore.currentUsername` — `VoyageCard.vue` reçoit déjà `voyageInfo` (qui inclut `ownerUsername` depuis le correctif précédent) en tant que `cardInfos` depuis `VoyageConsultActionBar.vue`. Repli sur l'utilisateur courant si `ownerUsername` est absent (garde défensive, ne devrait pas arriver en pratique).
+
+---
+
+## Retour utilisateur : structure de la navbar desktop repartagée entre "Profil" / "Mes Photos" / "Mes Adresses"
+
+> ✅ **Fait et testé** (Playwright, compte jetable : navbar affichant "Profil" (dropdown, "Mon profil" seul), "Mes Photos" (dropdown : Mes Photos / Mes Albums / Mon Globe), "Mes Adresses" (bouton simple), "Explorer" — capture d'écran à l'appui).
+
+Retour en arrière explicite sur les deux regroupements faits plus tôt dans la session (fusion de "Photos" puis d'"Adresses" dans le dropdown "Profil") : l'utilisateur a demandé de séparer à nouveau. `AppNavDesktop.vue` :
+- `profileItems` réduit à sa seule entrée d'origine, "MON PROFIL".
+- Nouveau computed `photosItems` (MES PHOTOS, MES ALBUMS, MON GLOBE) porté par un nouveau `BaseMenuLink` dropdown dédié "Mes Photos", positionné juste après "Profil".
+- "Mes Adresses" redevient un bouton simple (non-dropdown) juste après, `goToAdressesPage()` restaurée.
+- Ordre final : Profil · Mes Photos · Mes Adresses · Explorer.
+
+---
+
+## Retour utilisateur : "Supprimer les notes" utilisait encore un `confirm()` natif du navigateur
+
+> ✅ **Fait et testé** (Playwright, compte jetable avec notes : aucun dialogue natif du navigateur déclenché au clic — écouteur `page.on('dialog', ...)` resté silencieux —, modal personnalisé affiché avec le texte attendu, "Annuler" laisse les notes intactes, "Supprimer" les supprime bien).
+
+Signalé par l'utilisateur : le bouton "Supprimer les notes" sur le détail d'un album n'était "pas bon" — il voulait le même traitement que "Supprimer l'album" ("iso supprimer l'album"). En creusant : `useDeleteVoyageNotes.ts` appelait encore `confirm()` (popup native du navigateur) avant de supprimer — exactement le pattern que l'utilisateur avait fait remplacer plus tôt cette session pour la suppression d'album, jamais porté ici.
+
+- **`useDeleteVoyageNotes.ts`** : `confirm()` natif retiré — le composable ne fait plus que l'appel de suppression, la confirmation se fait désormais via un modal applicatif (même changement de responsabilité que `useDeleteVoyage.ts` avait déjà reçu).
+- **Nouveau `ModalDeleteNotes.vue`** : repris à l'identique du patron visuel de `ModalDeleteVoyage.vue` (badge circulaire rouge pâle, titre centré, encart d'avertissement "Attention, cette suppression est définitive.", deux boutons pleine largeur) — mêmes styles, adaptés au contexte notes (icône `mdiNoteRemoveOutline`, texte précisant que seules les notes sont supprimées, pas les photos).
+- `VoyageConsultPage.vue` : le bouton "Supprimer les notes" ouvre désormais ce modal (`openDeleteNotesModal()`) au lieu d'appeler la suppression directement.
+
+---
+
+## Retour utilisateur : espacement entre "Supprimer les notes" et "Supprimer l'album"
+
+> ✅ **Fait et testé** (capture d'écran : espace visible entre les deux boutons, plus de risque de clic accidentel sur le mauvais bouton destructif).
+
+Demande explicite : un peu plus d'espace entre ces deux boutons adjacents (tous deux rouges/destructifs, juste à côté l'un de l'autre). `class="ml-3"` ajoutée sur le bouton "Supprimer l'album".
+
+---
+
+## Bug signalé par l'utilisateur : la carte du haut s'affichait même sans aucune photo géolocalisée
+
+> ✅ **Fait et testé** (Playwright, compte jetable : album avec une seule photo sans coordonnées GPS → carte absente du DOM ; même album après ajout d'une photo avec coordonnées réelles → carte apparaît).
+
+**Root cause** : `VoyageConsultActionBar.vue` — la version mobile de la carte était déjà correctement gardée par `v-if="photosWithLoc.length"` (uniquement les photos géolocalisées), mais la version desktop (bloc `#right-side` de la mise en page desktop) utilisait `v-if="props.photos && !lgAndDown"` — vérifiait seulement qu'il existe des photos, sans tenir compte du fait qu'elles soient géolocalisées ou non. Un album avec des photos mais aucune coordonnée GPS affichait donc quand même la carte (vide).
+
+**Correctif** : condition alignée sur celle déjà utilisée côté mobile — `v-if="photosWithLoc.length && !lgAndDown"`.
+
+---
+
+## Retour utilisateur : follow (remplace les amis), comptes privés, albums "abonnés" et notifications
+
+> ✅ **Fait et testé** (backend en curl, 3 comptes jetables A/B/C : follow immédiat sur compte public + notification reçue ; commentaire refusé tant que non-abonné même sur du contenu public (403), autorisé après follow ; like toujours autorisé sans follow ; compte B basculé privé, demande de C en attente (`status: 'pending'`), notification `follow_request` reçue par B avec le bon acteur, acceptation par B → vrai follow créé + notification `follow` reçue par C ; album `visibility: 'followers'` visible par un abonné, invisible pour un non-abonné (404) ; album `visibility: 'private'` invisible même à un abonné, visible seulement par le propriétaire ; photo d'un album privé refusée en écriture pour `isDisplayedOnHomePage=true` (400) ; bascule d'un album public déjà marqué page d'accueil vers privé → decochée automatiquement en cascade (vérifié en base) ; suppression d'un follower depuis l'API. Frontend en Playwright : cloche de notifications avec badge et texte contextuel par type, popup "Abonnés" listant un follower avec bouton "Retirer" fonctionnel, toggle "Compte privé" affiché dans le formulaire de profil).
+
+Demande large de l'utilisateur : remplacer le système d'amis existant par un follow façon Instagram (asymétrique, avec option compte privé/demande d'approbation), permettre de consulter/gérer ses abonnés-abonnements depuis son profil, restreindre les commentaires (pas les likes) aux abonnés du propriétaire, redéfinir la visibilité "privée" des albums comme "visible par mes abonnés" tout en gardant un vrai mode "seulement moi", et ajouter un système de notifications (commentaire, like, follow, demande de follow) dans la navbar. Discussion préalable en mode plan pour cadrer une demande de cette taille.
+
+**Découverte en explorant le code, avant de commencer** : une bonne partie de l'infrastructure follow existait déjà, à l'état dormant — une table `follows` unidirectionnelle et ses routes (`follow`/`unfollow`/`getFollowers`/`getFollowing`) étaient déjà complètes côté backend et service frontend, mais `getFollowers`/`getFollowing` n'étaient utilisées nulle part dans l'UI, et les compteurs abonnés/abonnements du profil n'étaient pas cliquables. Le système d'amis de la Phase 4 (voir plus haut) gérait, lui, le palier de visibilité `friends` — 0 amitié acceptée en base au moment du changement (1 seule "declined"), donc aucune perte de données réelle à sa suppression.
+
+**Système d'amis retiré, remplacé par le follow**
+
+- Table `friendships`, route `backend/src/routes/friendships.ts`, `src/services/friendshipsService.ts`, `src/composables/users/useFriendship.ts` supprimés. Boutons de demande d'ami retirés de `HomeFollowBar.vue`/`HomePage.vue`. `friendshipStatus`/`friendshipId` retirés de `PublicProfile` et de la réponse `GET /api/users/:username`. Stub mort `friendCount: 0` (jamais branché, cf. Phase 4) retiré de `meStats`.
+- `backend/src/lib/ownership.ts` (chokepoint unique de toute la logique de visibilité, confirmé en explorant le code) : `areFriends()`/`getFriendshipBetween()` remplacés par `isFollowing(followerId, followedId)` (requête directe sur `follows`, relation à sens unique — c'est le *viewer* qui doit suivre le *propriétaire*, pas l'inverse). `canView()` et `visibilityScope()` mis à jour en conséquence.
+
+**Comptes publics/privés + demandes de follow (nouveau, aucune infra existante)**
+
+- Nouvelle colonne `users.is_private` (défaut `false`). Toggle "Compte privé" ajouté dans `ModalEditProfile.vue`, avec le texte d'aide "Les demandes de suivi devront être approuvées par vous avant que quelqu'un puisse vous suivre."
+- Nouvelle table `follow_requests` (même forme que `follows` — pas de colonne statut : refuser = supprimer la ligne, comme Instagram, pas de trace "declined" conservée).
+- `POST /api/users/:username/follow` : suit immédiatement si le compte cible est public (comportement inchangé) ; sinon crée une ligne `follow_requests` et répond `{ status: 'pending' }`. `DELETE .../follow` annule la demande en attente s'il y en a une, sinon se désabonne — un seul bouton, un seul endpoint, gère les deux cas.
+- Nouveau `POST /api/users/:username/follow-requests/respond` (`{status: 'accepted'|'declined'}`, réservé au destinataire de la demande) — sur acceptation, déplace la ligne vers `follows` et notifie le demandeur.
+- `GET /api/users/:username` renvoie désormais `isPrivate` et `followStatus: 'none' | 'pending' | 'following'` (remplace l'ancien booléen `isFollowing`).
+- Bouton de suivi à 3 états dans `HomeFollowBar.vue` : "Suivre" / "Demande envoyée · Annuler" / "Ne plus suivre" — répond directement à *"si user A est abonné à user B... il doit voir qu'il est abonné et pouvoir se désabonner depuis là"*.
+
+**Abonnés/abonnements consultables et gérables depuis le profil**
+
+- Les stats "abonnés"/"abonnements" de `HomeFollowBar.vue` sont désormais cliquables et ouvrent un nouveau `ModalFollowList.vue`, qui réutilise directement `getFollowers`/`getFollowing` (déjà existants côté API, jamais consommés côté UI jusqu'ici). Chaque ligne propose "Ne plus suivre" (liste "abonnements") ou "Retirer" (liste "abonnés", uniquement sur son propre profil — nouvel endpoint `DELETE /api/users/:username/followers/:followerUsername`).
+
+**Visibilité des albums redéfinie : public / abonnés / privé**
+
+- Nouvelle valeur de visibilité `'followers'` pour les albums (remplace `'friends'` dans les formulaires d'album uniquement — `AddAlbumPage.vue` et `VoyageFormFields.vue`, désormais alimentés par une constante partagée `src/views/voyagesPage/constants/albumVisibilityOptions.ts`, qui élimine une duplication de tableau d'options existant en double). `'private'` reste **strictement inchangé** : visible du seul propriétaire, aucun abonné n'y a accès — cette distinction a été précisée explicitement par l'utilisateur en cours de discussion.
+- **Portée limitée aux albums** (décision actée avec l'utilisateur) : photos, adresses et lieux gardent leur ancien système à 3 paliers (`public`/`friends`/`private`) inchangé, `'friends'` y devient simplement un palier orphelin (plus aucun moyen de le satisfaire, retombe sur "propriétaire uniquement" dans `canView`) — accepté comme conséquence du choix de scope.
+- **Migration ponctuelle** des 3 albums + 88 photos qui étaient en `visibility='friends'` avant ce changement : basculés en `'public'` (décision explicite de l'utilisateur, plutôt que de les rendre invisibles à tout le monde le temps qu'ils regagnent des abonnés).
+
+**Commenter nécessite de suivre le propriétaire (les likes non)**
+
+- `backend/src/routes/comments.ts`, `create` : après le check `canView` existant (qui gère déjà la visibilité de l'album), ajout d'un check supplémentaire — le commentateur doit suivre le propriétaire du contenu, **quelle que soit la visibilité, y compris publique** (sauf le propriétaire lui-même et un admin). `likes.ts` n'a délibérément reçu aucune contrainte équivalente — liker un contenu public reste possible sans suivre son propriétaire, conformément à la demande.
+
+**Nouveau garde-fou, ajouté en cours de discussion** : un album `'private'` ne peut avoir aucune de ses photos marquées "affichée sur la page d'accueil" (`isDisplayedOnHomePage`) — cohérent avec le fait que cette page est visible par d'autres. Deux mécanismes complémentaires dans `backend/src/routes/voyages.ts` :
+- Bascule d'un album vers `'private'` (`modifyVoyageInDataVoyages`) : la même requête qui cascade déjà la visibilité vers les photos décoche désormais aussi `isDisplayedOnHomePage` sur toutes ses photos.
+- Tentative d'activer ce champ sur une photo d'un album déjà privé (`modifyPhotoMeta`) : rejetée en 400 — premier garde-fou d'écriture sur ce champ, qui n'était jusqu'ici vérifié qu'à la lecture (`visibilityScope`).
+- Côté frontend, `ModalEditPhoto.vue` reçoit une nouvelle prop `voyageVisibility` (transmise par `VoyageConsultPage.vue`, qui a déjà l'info sous la main) : le bouton "Afficher cette photo dans vos photos principales" est désactivé avec un texte d'explication si l'album est privé.
+
+**Notifications** (commentaire, like, follow, demande de follow)
+
+- Reprend directement le design déjà écrit dans la Phase 7 (jamais implémenté), réduit aux 4 types demandés (`follow`, `follow_request`, `like`, `comment` — pas de `friend_request`/`friend_accept`/`message`, hors périmètre). Nouvelle table `notifications`, écriture non-bloquante (`try { writeNotification(...) } catch`, jamais d'échec de l'action principale à cause d'une notif) ajoutée en effet de bord dans `usersRoutes.follow`, `respondFollowRequest`, `likesRoutes.create`, `commentsRoutes.create` — jamais si l'acteur est le destinataire (pas de notif sur ses propres actions).
+- **Pas de websocket** : polling toutes les ~25s du compteur non-lu (`GET /api/notifications/unread-count`), liste complète chargée à l'ouverture du dropdown seulement — cohérent avec le reste de l'architecture, entièrement REST, aucune brique d'infra nouvelle. Le polling suit l'état de connexion (démarré/arrêté via un `watch` sur `isAuthenticated`), pas le cycle de vie du composant nav (qui reste monté en permanence).
+- Nouveau composant partagé `src/components/app/NotificationRow.vue` (texte contextuel par type, avatar, horodatage relatif via `date-fns`/locale `fr`, boutons Accepter/Refuser en ligne pour une demande de follow) — réutilisé à l'identique par `NotificationBell.vue` (desktop, `v-menu` déroulant dans la navbar) et par un nouveau `v-bottom-sheet` dédié dans `AppNavMobile.vue` (pas de slot libre dans la barre du bas à 5 icônes déjà pleine — entrée ajoutée dans le bottom-sheet "Réglages" existant, avec badge, même patron que "Administration").
+- Un clic sur une notif comment/like navigue vers l'album concerné — nécessite de résoudre le `folder` (les pages d'album se routent par `folder`, pas par id numérique) ; pour une notif sur une photo, résolu via `photos.voyage_folder` côté requête SQL (`target_folder`, ajouté à la réponse de `GET /api/notifications`).
+- **Bug visuel trouvé et corrigé pendant les tests** : l'en-tête du panneau ("Notifications" + "Tout marquer comme lu") se chevauchait — le texte du lien wrappait sur deux lignes faute de `white-space: nowrap`, se superposant visuellement au titre. Corrigé (`text-no-wrap` + `flex-shrink-0` sur le lien, largeur du panneau élargie de 380 à 420px pour plus de confort).
+
+---
+
+## Bug important trouvé en discutant : tous les timestamps de l'app décalés de 2h (fuseau)
+
+> ✅ **Fait et testé** (comparaison directe de l'heure UTC réelle du système contre `NOW()` Postgres et contre le `createdAt` renvoyé par l'API à la création d'une notification fraîche : décalage de ~2h04 confirmé avant correctif, `createdAt` strictement identique à l'heure UTC réelle après correctif, à la seconde près).
+
+Signalé par l'utilisateur sur les notifications ("je viens d'en générer et ça me met 'il y a 2 heures' alors que c'est il y a genre 1 min"), mais la cause est transverse à toute l'application, pas spécifique aux notifications.
+
+**Root cause** : toutes les colonnes de date du schéma sont en `TIMESTAMP` (sans fuseau), et la session Postgres est configurée en UTC (`SHOW timezone` → `GMT`) — le texte brut stocké représente donc bien un instant UTC. Mais le parseur par défaut de `pg` (node-postgres) pour ce type de colonne (OID 1114) construit l'objet `Date` en interprétant ces composants dans le **fuseau local du processus Node** plutôt qu'en UTC. Sur la machine de dev, en `Europe/Paris` (UTC+2 l'été), chaque timestamp lu depuis la base se retrouvait donc décalé de 2h dans le passé. Vérifié directement : `NOW() AT TIME ZONE 'UTC'` renvoyait bien la bonne heure côté Postgres, mais une fois relu par le driver Node, l'objet `Date` obtenu correspondait à 2h plus tôt que l'instant réel.
+
+Ce bug préexistait largement à cette session (présent sur `voyages.created_at`, `comments.created_at`, `likes.created_at`, `follows.created_at`, `users.created_at`...) mais était resté invisible : rien n'affichait de date relative précise avant les notifications (` "il y a 2 minutes"` — `formatDistanceToNow`) ; les autres affichages de date dans l'app sont des dates absolues (`06/07/2024`) où un décalage de 2h ne saute pas aux yeux.
+
+**Correctif** : `backend/src/db.ts`, un seul appel à `pg.types.setTypeParser(1114, ...)` au moment de la création du pool, pour forcer une interprétation UTC explicite du texte brut (`value.replace(' ', 'T') + 'Z'` avant de construire le `Date`) — corrige tous les timestamps de l'app d'un coup, sans migration de schéma ni modification d'aucune requête individuelle.
+
+---
+
+## Retour utilisateur : cliquer sur une notif de like/commentaire ouvre directement la photo (avec ses commentaires)
+
+> ✅ **Fait et testé** (Playwright, deux comptes jetables : B suit A, like + commente une photo de A ; clic sur la notif de commentaire de A ouvre bien `ModalOpenPhoto` sur la bonne photo, avec le commentaire de B visible dans le panneau latéral `PhotoInfo`, sans action supplémentaire — testé à la fois en arrivant d'une autre page et en cliquant la notif alors qu'on consulte déjà l'album concerné, dans les deux cas aucun loader visible et ouverture immédiate de la photo).
+
+Question de l'utilisateur ("possible que user B sache quelle photo a été likée ? Ce serait bien que s'il clique sur la notif... ça lui ouvre l'album correspondant, ouvre le modal de la photo et affiche les commentaires"). En vérifiant l'existant : `PhotoInfo.vue` (panneau latéral de `ModalOpenPhoto.vue`, Phase 5) affiche déjà `LikeButton` + `CommentThread` **par défaut, sans action de l'utilisateur** — il suffisait donc de faire pointer le clic sur la bonne photo précise plutôt que sur l'album en vrac.
+
+- `NotificationRow.vue` : le clic sur une notif dont la cible est une photo (`targetType === 'photo'`) navigue vers l'album avec un query param `?openPhoto=<dbId>` ; une notif de commentaire sur l'album lui-même (pas une photo précise) ajoute `?showComments=1` pour déplier directement le fil de commentaires de l'album.
+- `VoyageConsultPage.vue` : à la fin du chargement de l'album (une fois `photos` peuplé), une nouvelle fonction `handleDeepLinkFromNotification()` résout `openPhoto` en cherchant la photo correspondante par `dbId` dans la liste chargée, puis ouvre `ModalOpenPhoto` dessus via la fonction `openPhotoAtIndex` déjà existante ; `showComments` déplie le fil de commentaires de l'album.
+- Portée volontairement limitée aux notifs `like`/`comment` — les notifs `follow`/`follow_request` continuent de naviguer vers le profil de l'acteur, inchangé.
+
+**Bugs trouvés juste après par l'utilisateur, corrigés** : deux comportements liés au loader global, signalés en testant la fonctionnalité ci-dessus.
+
+1. *"le loader apparait pendant 2 secondes puis la photo de nouveau"*, à chaque clic sur une notif — même quand la photo s'ouvrait correctement au final. Cause : le nettoyage des query params se faisait via `router.replace({ query: {} })`, qui redéclenche `router.beforeEach` **même pour une navigation vers la même route** (`loaderStore.show()` y est inconditionnel) ; rien dans `VoyageConsultPage.vue` ne masquait ce loader pour ce cas précis (le `folder` ne change pas, donc ni `loadVoyageData` ni son mécanisme de "settling" progressif ne se relance) — il restait affiché jusqu'au timeout de sécurité de `loaderStore` (5s). Corrigé : le nettoyage de l'URL passe désormais par `window.history.replaceState` (ne traverse pas le routeur, donc ne déclenche aucun guard) plutôt que par `router.replace`.
+2. *"si je clique sur la notif depuis l'album où est la photo, j'ai le loader pendant 6 secondes et il ne se passe rien"* — cas où l'utilisateur clique une notif alors qu'il consulte déjà l'album concerné. Cause : `handleDeepLinkFromNotification()` n'était appelée que dans `onMounted` — or rester sur la même route (même `folder`) ne redéclenche ni `onMounted` ni le `watch(folder, ...)`, donc la fonction ne s'exécutait jamais, tout en subissant le même `loaderStore.show()` du guard de navigation (`router.push` déclenché par `NotificationRow.vue` reste une vraie navigation même vers la même route). Corrigé : nouveau `watch(() => [route.query.openPhoto, route.query.showComments], ...)` qui déclenche `handleDeepLinkFromNotification()` à chaque changement de ces query params, peu importe si le composant vient de se monter ou était déjà affiché ; `loaderStore.hide()` appelé explicitement à la fin du traitement pour ce cas où rien d'autre ne l'aurait fait.
+
+---
+
+## Bug trouvé par l'utilisateur : reclic sur la même notif après fermeture de la modale — la photo ne se rouvrait pas
+
+> ✅ **Fait et testé** (Playwright, sur l'album déjà ouvert : premier clic sur la notif → photo affichée ; fermeture (Échap) → modale bien fermée ; reclic sur la **même** notif → photo réaffichée, contre aucune réaction avant correctif).
+
+Root cause : la solution précédente (query params d'URL + `history.replaceState`) désynchronisait `route.query` du routeur Vue — le nettoyage de l'URL ne passant pas par le routeur, celui-ci pensait toujours porter l'ancienne valeur de `openPhoto`. Rejouer la même notif renvoyait donc la **même** valeur de query, que le `watch` sur `route.query.openPhoto` ne considérait pas comme un changement (comparaison par valeur), et ne se redéclenchait donc pas.
+
+**Correctif, remplace entièrement l'approche par query params** : `NotificationRow.vue` émet désormais l'information via l'event bus existant (`bus.emit(EventBusName.NOTIFICATION_DEEP_LINK, {...})`, même mécanisme que `TRIGGER_SEARCH_VOYAGES`) plutôt que via l'URL. `VoyageConsultPage.vue` écoute cet évènement (enregistré dès le `setup()`, avant même le montage, pour ne rien manquer si la navigation arrive d'une autre page) et retient la demande dans `pendingDeepLink` si les photos ne sont pas encore chargées, retentée après `loadVoyageData`. Chaque clic, même sur une notif identique à la précédente, émet un nouvel évènement indépendamment de sa valeur — plus de comparaison par égalité qui pourrait le faire ignorer. Ce changement supprime aussi le besoin de nettoyer l'URL après coup (plus de query param du tout), donc plus aucun risque de redéclencher le loader global par ce biais.
+
+---
+
+## Retour utilisateur : bouton de suppression sur chaque notification
+
+> ✅ **Fait et testé** (Playwright : liste passée de 2 à 1 notification après clic sur l'icône poubelle d'une des deux, le compteur non-lu ajusté en conséquence si elle était non-lue).
+
+- Nouveau `DELETE /api/notifications/:id` (réservé au destinataire).
+- `notificationsStore.deleteNotification(id)` — contrairement à `markRead`/`markAllRead` (best-effort, échec silencieux), propage l'erreur à l'appelant : une suppression est une action volontaire et visible, l'utilisateur doit savoir si elle a échoué.
+- `NotificationRow.vue` : icône `mdiTrashCanOutline` discrète (grise, vire au rouge au survol) en haut à droite de chaque ligne, à côté de la pastille non-lu, `@click.stop` pour ne pas déclencher la navigation de la ligne elle-même.
+
+---
+
+## Bug trouvé par l'utilisateur : "Map container is already initialized" en rouvrant plusieurs fois la même notif
+
+> ✅ **Fait et testé** (Playwright, photo réelle avec vraies coordonnées GPS pour que `PhotoMap` se monte : 5 cycles ouverture/fermeture consécutifs de la même notif de like, carte affichée correctement à chaque itération, zéro erreur console liée à Leaflet).
+
+Signalé par l'utilisateur en cliquant plusieurs fois de suite sur la même notification : `leaflet.js: Uncaught (in promise) Error: Map container is already initialized. at createMap (PhotoMap.vue:68)`.
+
+**Root cause** : `PhotoMap.vue` dérivait l'id du conteneur DOM de la carte à partir des données affichées (`String(props.photos ? props.photos[0]?.id : 'photoId')`) plutôt que de générer un id propre à chaque instance du composant. Rouvrir la même photo (même notif cliquée plusieurs fois) recrée un nouveau composant `PhotoMap` avec exactement le **même** id de conteneur que la fois précédente. Si le démontage précédent (`onUnmounted`, qui appelle `map.remove()`) n'a pas fini de nettoyer l'instance Leaflet avant que le nouveau composant tente `L.map(mapContainerId)` sur ce même id, Leaflet lève cette erreur — l'id, censé être unique dans le DOM, se retrouvait réutilisé de façon déterministe à chaque réouverture de la même photo.
+
+**Correctif** : id généré une fois par instance via `crypto.randomUUID()` plutôt que dérivé des données — élimine toute possibilité de collision entre deux montages, quel que soit le timing exact du démontage précédent.
+
+---
+
+## Retour utilisateur : likes/commentaires à droite des détails sur PC + pop-up "qui a liké"
+
+> ✅ **Fait et testé** (Playwright, compte jetable avec un deuxième compte likant sa photo : capture d'écran du modal photo confirmant la disposition à deux colonnes sur PC (détails à gauche, likes + commentaires à droite, séparateur vertical) ; clic sur le nombre de likes ouvrant bien un pop-up listant l'utilisateur ayant liké, aussi bien depuis une photo que — même composant partagé `LikeButton.vue` — depuis un album).
+
+**Disposition PC** : `PhotoInfo.vue` (panneau du modal photo, `ModalOpenPhoto.vue`) restructuré en deux colonnes sur desktop uniquement (`useDisplay().mobile` — la feuille mobile, déjà empilée verticalement par nécessité d'espace, reste inchangée) : `.photo-details-col` (date, heure, appareil, carte) à gauche, `.photo-social-col` (likes + fil de commentaires) à droite avec un séparateur vertical. Le panneau `.photo-info` élargi en conséquence (`ModalOpenPhoto.vue`, de `clamp(300px, 20vw, 600px)` à `clamp(480px, 34vw, 760px)`) pour laisser la place aux deux colonnes sans les comprimer.
+
+**Pop-up "qui a liké"** : nouveau `GET /api/likes/users` (même contrôle de visibilité que `summary` — pas d'exposition de la liste sur du contenu qu'on ne pourrait pas voir), nouveau `ModalLikersList.vue` (même patron que `ModalFollowList.vue` — avatar, nom, clic vers le profil). `LikeButton.vue` scindé en deux zones cliquables indépendantes : l'icône cœur (toggle le like, comportement inchangé) et le nombre à côté (ouvre désormais le pop-up plutôt que de togger le like comme avant — un seul bouton faisait les deux). Un seul composant `LikeButton.vue`, déjà partagé entre `VoyageConsultPage.vue` (likes d'album) et `PhotoInfo.vue` (likes de photo) : le changement s'applique aux deux sans duplication.
+
+---
+
+## Retour utilisateur : nom/avatar d'un commentaire cliquables vers le profil de son auteur
+
+> ✅ **Fait et testé** (Playwright, deux comptes jetables : clic sur le nom du commentateur puis, séparément, clic sur son avatar — les deux amènent bien sur `/u/<username>`).
+
+`CommentThread.vue` : nom et avatar de chaque commentaire (déjà présents, non-interactifs) rendus cliquables (`cursor-pointer`), tous deux appelant `goToProfile(comment)` → navigation vers `RouteName.USER_PROFILE`. `modalStore.close()` appelé avant la navigation pour ne pas laisser la modale ouverte par-dessus le profil quand ce fil de commentaires est affiché dans `ModalOpenPhoto` (sans effet quand il est affiché en ligne sur la page d'un album, hors modale).
+
+---
+
+## Bugs trouvés par l'utilisateur : notification de demande de follow en double + compteur d'abonnés pas à jour en direct
+
+> ✅ **Fait et testé** (comptes jetables : séquence exacte rapportée — demande de B vers A (privé) → annulation → nouvelle demande — A n'a plus qu'**une seule** notification `follow_request`, contre deux avant correctif ; acceptation vérifiée en curl comme en Playwright (déjà sur son propre profil, dropdown de notifications, clic "Accepter") — compteur "abonnés" passé de 0 à 1 sans rechargement de page).
+
+1. **Notification de demande de follow dupliquée** : *"User B demande à me follow puis annule sa demande. Il re demande à follow ensuite. Je me connecte : j'ai 2 notif de follow de user B."* Root cause : annuler une demande (`unfollow` sur une relation encore `pending`) supprimait bien la ligne `follow_requests`, mais jamais la notification `follow_request` déjà écrite au moment de l'envoi — elle restait affichée indéfiniment, périmée. Renvoyer la demande créait une **deuxième** notification, la première n'ayant jamais été nettoyée. Corrigé (`backend/src/routes/users.ts`, `unfollow`) : si une demande en attente était bien annulée, sa notification associée (`recipient=cible, actor=demandeur, type='follow_request'`) est supprimée avec.
+2. **Même nettoyage appliqué à l'acceptation/au refus** (`respondFollowRequest`), par cohérence — sinon la notification "souhaite vous suivre" restait affichée indéfiniment à côté de la notification "vous suit" créée par l'acceptation, alors que la demande est déjà traitée.
+3. **Compteur d'abonnés pas mis à jour en direct** : *"J'accepte sa demande : j'ai encore 0 abonnés tant que je recharge pas la page."* La page de profil charge son `profile.followerCount` une fois au montage — accepter une demande depuis la cloche de notifications (accessible depuis n'importe quelle page, y compris son propre profil déjà affiché) ne le rafraîchissait jamais. Corrigé via l'event bus existant : nouvel évènement `EventBusName.FOLLOWERS_CHANGED`, émis par `NotificationRow.vue` après une acceptation réussie, écouté par `HomePage.vue` (uniquement si on consulte bien son propre profil) pour recharger le profil et refléter le nouveau compteur sans rechargement manuel.
 
 ---
 
@@ -647,6 +1238,7 @@ CREATE TABLE notifications (
 ## Comment on avance à partir d'ici
 
 Ce document est une spec fonctionnelle + technique, pas encore un plan d'implémentation détaillé. Chaque phase devrait être reprise individuellement (nouveau `/plan` ou discussion dédiée) avant de coder, pour :
+
 - affiner le détail des écrans (maquettes/wireframes si besoin),
 - confirmer les derniers arbitrages produit encore ouverts (ex. contenu exact de la landing publique, wording des emails d'invitation si on en ajoute),
 - découper la phase en tâches concrètes.

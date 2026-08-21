@@ -20,11 +20,9 @@
       <div
         v-if="!isVoyageConsultPage && isAuthenticated"
         class="voyage-card__delete d-flex align-center justify-center bg-white rounded-circle elevation-2"
-        :style="{ opacity: isLoading ? 0.6 : 1, pointerEvents: isLoading ? 'none' : 'auto' }"
-        @click="deleteVoyage(props.cardInfos.id, props.cardInfos.title)"
+        @click="openDeleteModal()"
       >
-        <v-progress-circular v-if="isLoading" size="20" indeterminate color="primary" />
-        <v-icon v-else :icon="mdiClose" color="primary" size="20" />
+        <v-icon :icon="mdiClose" color="primary" size="20" />
       </div>
 
       <v-card class="voyage-card d-flex flex-column" :class="{ border: !isVoyageConsultPage }" :style="props.minHeight ? { minHeight: props.minHeight + 'px' } : {}">
@@ -42,7 +40,7 @@
           <div class="voyage-card__overlay">
             <!-- Pays en haut à gauche -->
             <v-chip size="x-small" color="white" variant="elevated" class="voyage-card__country font-weight-semiBold">
-              {{ props.cardInfos.country }}
+              {{ props.cardInfos.countries.join(', ') }}
             </v-chip>
             <!-- Titre + dates en bas -->
             <div class="voyage-card__overlay-bottom">
@@ -139,7 +137,7 @@
             v-if="showBookOverlay"
             :picture="imageSrc"
             :title="props.cardInfos.title"
-            :country="props.cardInfos.country"
+            :country="props.cardInfos.countries.join(', ')"
             :dates="getDatesRange()"
             :spine-color="localSpineColor"
             @done="onBookAnimationDone"
@@ -162,10 +160,10 @@
 <script setup lang="ts">
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
+import ModalDeleteVoyage from './ModalDeleteVoyage.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
 import { getInterestByValue } from '@/constants/photographyInterests'
-import { useDeleteVoyage } from '@/composables/voyages/useDeleteVoyage'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
@@ -195,7 +193,7 @@ const props = withDefaults(defineProps<IProps>(), {
     title: 'Titre',
     picture: 'Photo',
     resume: 'Résumé',
-    country: 'France',
+    countries: ['France'],
     locations: [],
     startDate: '',
     endDate: '',
@@ -206,7 +204,6 @@ const props = withDefaults(defineProps<IProps>(), {
 const { setSelectedVoyage } = useFilterVoyagesStore()
 const { open } = useModalStore()
 const route = useRoute()
-const { deleteVoyage, isLoading } = useDeleteVoyage()
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -237,6 +234,16 @@ const openSpineModal = () => {
         localSpinePattern.value = updatedVoyage.spinePattern
         emit('voyage-updated', updatedVoyage)
       }
+    }
+  })
+}
+
+const openDeleteModal = () => {
+  open({
+    component: ModalDeleteVoyage,
+    componentProps: {
+      voyageId: props.cardInfos.id,
+      voyageTitle: props.cardInfos.title
     }
   })
 }
@@ -272,9 +279,14 @@ const onBookAnimationDone = async () => {
 }
 
 const goToVoyagesList = async () => {
+  // La route de consultation d'un album (/album/:folder) ne porte pas de paramètre username —
+  // contrairement aux autres pages où ce bouton pourrait apparaître. Le nom d'utilisateur à cibler
+  // vient donc du propriétaire de l'album consulté, avec repli sur l'utilisateur courant.
+  const username = props.cardInfos.ownerUsername ?? authStore.currentUsername
+  if (!username) return
   await router.push({
     name: RouteName.VOYAGES,
-    params: { username: route.params.username }
+    params: { username }
   })
 }
 

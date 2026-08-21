@@ -48,7 +48,7 @@
         <v-col class="d-flex align-center justify-center ga-3 my-2">
           <BaseBtnSecondary v-if="mobile" :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
           <BaseBtnPrimary
-            v-if="isOwnProfile"
+            v-if="isOwnProfile && allVoyages.length"
             @click="openAddVoyageModal"
             text="Ajouter un album"
             :append-icon="mdiPlus"
@@ -244,7 +244,7 @@ let cursorInterval: ReturnType<typeof setInterval> | null = null
 
 const buildTypewriterText = (voyages: IVoyage[]): string => {
   const voyageCount = voyages.length
-  const countryCount = new Set(voyages.map((v) => v.country).filter(Boolean)).size
+  const countryCount = new Set(voyages.flatMap((v) => v.countries ?? [])).size
   const locationCount = new Set(voyages.flatMap((v) => v.locations ?? [])).size
   return `${voyageCount} albums, ${countryCount} pays, ${locationCount} lieux...`
 }
@@ -314,6 +314,9 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 const reloadList = async () => {
   allVoyages.value = await getVoyagesList(props.username)
   startTypewriter(buildTypewriterText(allVoyages.value))
+  // `displayedVoyages` (ce qui est réellement affiché) n'est peuplé que par updateFilters() — sans
+  // cet appel, un album supprimé reste visible tant que allVoyages a changé mais pas les filtres.
+  await updateFilters()
 }
 
 const openAddVoyageModal = () => {
@@ -335,8 +338,8 @@ const updateFilters = async () => {
       match = match && filterTags.some((t: string) => voyage.tags?.includes(t))
     }
     // Pays
-    if (filterCountry && voyage.country) {
-      match = match && voyage.country.toUpperCase() === filterCountry
+    if (filterCountry) {
+      match = match && (voyage.countries ?? []).some((c) => c.toUpperCase() === filterCountry)
     }
     // Lieu
     if (filterLocation && Array.isArray(voyage.locations)) {
@@ -382,7 +385,6 @@ onMounted(async () => {
     albumsCoverUrl.value = profile.albumsCoverUrl
   })
   await reloadList()
-  updateFilters()
   if (!displayedVoyages.value.length) {
     loaderStore.hide()
     return

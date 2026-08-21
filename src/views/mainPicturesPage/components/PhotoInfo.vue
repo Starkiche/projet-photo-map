@@ -8,21 +8,23 @@
       </template>
 
       <template #expansion-panel-text>
-        <div>
-          <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
-          <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
-          <InfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
-          <InfoContainer
-            v-if="photo?.cameraModel"
-            divider
-            label="Modèle d'appareil photo:"
-            :value="photo?.cameraModel"
-          />
-          <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
-          <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
-            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
+        <div :class="mobile ? '' : 'd-flex ga-4'">
+          <div :class="mobile ? '' : 'photo-details-col'">
+            <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
+            <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
+            <InfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
+            <InfoContainer
+              v-if="photo?.cameraModel"
+              divider
+              label="Modèle d'appareil photo:"
+              :value="photo?.cameraModel"
+            />
+            <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
+            <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
+              <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
+            </div>
           </div>
-          <div v-if="photo?.dbId" class="mt-3">
+          <div v-if="photo?.dbId" :class="mobile ? 'mt-3' : 'photo-social-col'">
             <LikeButton target-type="photo" :target-id="photo.dbId" />
             <CommentThread :key="photo.dbId" target-type="photo" :target-id="photo.dbId" class="mt-2" />
           </div>
@@ -60,6 +62,7 @@ import { useModalStore } from '@/stores/modalStore'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
+import { useDisplay } from 'vuetify'
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
@@ -70,6 +73,7 @@ const route = useRoute()
 const modalStore = useModalStore()
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)
+const { mobile } = useDisplay()
 
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
@@ -157,3 +161,20 @@ const extractFolderFromPublicId = (publicId: string): string => {
   return match && match[1] ? match[1] : ''
 }
 </script>
+
+<style scoped>
+/* Sur PC : détails techniques (date, appareil, carte) à gauche, likes + commentaires à droite,
+   plutôt qu'empilés — demande explicite. Sur mobile, le v-if bascule sur un empilement classique
+   (colonnes non appliquées), la feuille du bas étant déjà étroite. */
+.photo-details-col {
+  flex: 1 1 55%;
+  min-width: 0;
+}
+
+.photo-social-col {
+  flex: 1 1 45%;
+  min-width: 0;
+  border-left: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  padding-left: 16px;
+}
+</style>

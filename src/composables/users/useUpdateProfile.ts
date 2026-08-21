@@ -14,7 +14,7 @@ export const useUpdateProfile = () => {
   const toast = useToast()
   const isLoading = ref(false)
 
-  const updateProfile = async (data: { displayName?: string; bio?: string; email?: string; interests?: string[] }) => {
+  const updateProfile = async (data: { displayName?: string; bio?: string; email?: string; interests?: string[]; isPrivate?: boolean }) => {
     isLoading.value = true
     try {
       return await usersService.updateMe(data)

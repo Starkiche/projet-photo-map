@@ -1,7 +1,23 @@
 import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canView, currentUserId, getTargetOwnership, isLikeableTargetType } from '../lib/ownership.js'
+import { canView, currentUserId, getTargetOwnership, isFollowing, isLikeableTargetType } from '../lib/ownership.js'
+import { writeNotification } from '../lib/notifications.js'
+
+const COMMENT_MAX_LENGTH = 500
+const COMMENT_MAX_LINES = 6
+
+// Défense en profondeur : la même limite est déjà appliquée côté formulaire (BaseInputTextarea),
+// mais rien n'empêche un appel direct à l'API de la contourner.
+function validateCommentBody(body: string): string | null {
+  if (body.length > COMMENT_MAX_LENGTH) {
+    return `Le commentaire ne peut pas dépasser ${COMMENT_MAX_LENGTH} caractères`
+  }
+  if (body.split('\n').length > COMMENT_MAX_LINES) {
+    return `Le commentaire ne peut pas dépasser ${COMMENT_MAX_LINES} lignes`
+  }
+  return null
+}
 
 interface CommentRow {
   id: number
@@ -29,7 +45,10 @@ async function assertCanViewTarget(
   targetType: unknown,
   targetId: unknown,
   req: AuthRequest
-): Promise<{ ok: true; targetType: 'voyage' | 'photo'; targetId: number } | { ok: false; status: number; error: string }> {
+): Promise<
+  | { ok: true; targetType: 'voyage' | 'photo'; targetId: number; ownerId: number | null }
+  | { ok: false; status: number; error: string }
+> {
   const id = Number(targetId)
   if (!isLikeableTargetType(targetType) || !Number.isFinite(id)) {
     return { ok: false, status: 400, error: 'target_type/target_id invalides' }
@@ -38,7 +57,7 @@ async function assertCanViewTarget(
   if (!target || !(await canView(target, req))) {
     return { ok: false, status: 404, error: 'Contenu introuvable' }
   }
-  return { ok: true, targetType, targetId: id }
+  return { ok: true, targetType, targetId: id, ownerId: target.user_id }
 }
 
 export const commentsRoutes = {
@@ -49,10 +68,25 @@ export const commentsRoutes = {
       res.status(400).json({ error: 'Le commentaire ne peut pas être vide' })
       return
     }
+    const bodyError = validateCommentBody(body)
+    if (bodyError) {
+      res.status(400).json({ error: bodyError })
+      return
+    }
     const check = await assertCanViewTarget(req.body.target_type, req.body.target_id, req)
     if (!check.ok) {
       res.status(check.status).json({ error: check.error })
       return
+    }
+    // Commenter nécessite de suivre le propriétaire du contenu, quelle que soit sa visibilité
+    // (y compris public) — sauf le propriétaire lui-même et un admin. Liker n'a pas cette
+    // contrainte (cf. likes.ts) : seule canView() y est vérifiée.
+    if (check.ownerId !== null && check.ownerId !== userId && !req.isAdmin) {
+      const follows = await isFollowing(userId, check.ownerId)
+      if (!follows) {
+        res.status(403).json({ error: 'Vous devez suivre cette personne pour commenter son contenu' })
+        return
+      }
     }
     const { rows } = await pool.query<CommentRow>(
       `INSERT INTO comments (user_id, target_type, target_id, body)
@@ -64,6 +98,12 @@ export const commentsRoutes = {
       'SELECT username, display_name FROM users WHERE id = $1',
       [userId]
     )
+    if (check.ownerId !== null) {
+      await writeNotification({
+        recipientId: check.ownerId, actorId: userId, type: 'comment',
+        targetType: check.targetType, targetId: check.targetId
+      })
+    }
     res.status(201).json(rowToComment({ ...rows[0]!, username: userRows[0]!.username, display_name: userRows[0]!.display_name }))
   },
 
@@ -73,6 +113,11 @@ export const commentsRoutes = {
     const body = typeof req.body.body === 'string' ? req.body.body.trim() : ''
     if (!body) {
       res.status(400).json({ error: 'Le commentaire ne peut pas être vide' })
+      return
+    }
+    const bodyError = validateCommentBody(body)
+    if (bodyError) {
+      res.status(400).json({ error: bodyError })
       return
     }
     const { rows } = await pool.query<{ user_id: number; deleted_at: string | null }>(

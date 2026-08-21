@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   bio TEXT,
   interests TEXT NOT NULL DEFAULT '[]',
   is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+  is_private BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
@@ -33,17 +34,25 @@ CREATE TABLE IF NOT EXISTS follows (
   CHECK (follower_id <> followed_id)
 );
 
-CREATE TABLE IF NOT EXISTS friendships (
-  id SERIAL PRIMARY KEY,
-  requester_id INTEGER NOT NULL REFERENCES users(id),
-  addressee_id INTEGER NOT NULL REFERENCES users(id),
-  status TEXT NOT NULL DEFAULT 'pending',
+CREATE TABLE IF NOT EXISTS follow_requests (
+  follower_id INTEGER NOT NULL REFERENCES users(id),
+  followed_id INTEGER NOT NULL REFERENCES users(id),
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  responded_at TIMESTAMP,
-  UNIQUE (requester_id, addressee_id),
-  CHECK (requester_id <> addressee_id)
+  PRIMARY KEY (follower_id, followed_id),
+  CHECK (follower_id <> followed_id)
 );
-CREATE INDEX IF NOT EXISTS idx_friendships_addressee ON friendships(addressee_id, status);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  recipient_id INTEGER NOT NULL REFERENCES users(id),
+  actor_id INTEGER REFERENCES users(id),
+  type TEXT NOT NULL,
+  target_type TEXT,
+  target_id INTEGER,
+  read_at TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_id, read_at, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS addresses (
   id SERIAL PRIMARY KEY,
@@ -89,7 +98,7 @@ CREATE TABLE IF NOT EXISTS voyages (
   folder TEXT NOT NULL UNIQUE,
   title TEXT NOT NULL,
   resume TEXT,
-  country TEXT,
+  countries TEXT NOT NULL DEFAULT '[]',
   locations TEXT NOT NULL DEFAULT '[]',
   "startDate" TEXT,
   "endDate" TEXT,

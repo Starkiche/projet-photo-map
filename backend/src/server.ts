@@ -16,9 +16,9 @@ import { PAYS_SEED } from './data/paysSeed.js'
 import { statsRoutes } from './routes/stats.js'
 import { analyticsRoutes } from './routes/analytics.js'
 import { usersRoutes } from './routes/users.js'
-import { friendshipsRoutes } from './routes/friendships.js'
 import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
+import { notificationsRoutes } from './routes/notifications.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
@@ -63,17 +63,21 @@ app.post('/api/users/:username/follow', verifyToken, usersRoutes.follow)
 app.delete('/api/users/:username/follow', verifyToken, usersRoutes.unfollow)
 app.get('/api/users/:username/followers', usersRoutes.getFollowers)
 app.get('/api/users/:username/following', usersRoutes.getFollowing)
+app.post('/api/users/:username/follow-requests/respond', verifyToken, usersRoutes.respondFollowRequest)
+app.delete('/api/users/:username/followers/:followerUsername', verifyToken, usersRoutes.removeFollower)
 
-// ─── Amitiés ─────────────────────────────────────────────────────────────────
-app.post('/api/friendships', verifyToken, friendshipsRoutes.create)
-app.patch('/api/friendships/:id', verifyToken, friendshipsRoutes.respond)
-app.delete('/api/friendships/:id', verifyToken, friendshipsRoutes.remove)
-app.get('/api/friendships', verifyToken, friendshipsRoutes.list)
+// ─── Notifications ───────────────────────────────────────────────────────────
+app.get('/api/notifications', verifyToken, notificationsRoutes.list)
+app.get('/api/notifications/unread-count', verifyToken, notificationsRoutes.unreadCount)
+app.patch('/api/notifications/:id/read', verifyToken, notificationsRoutes.markRead)
+app.patch('/api/notifications/read-all', verifyToken, notificationsRoutes.markAllRead)
+app.delete('/api/notifications/:id', verifyToken, notificationsRoutes.remove)
 
 // ─── Likes ───────────────────────────────────────────────────────────────────
 app.post('/api/likes', verifyToken, likesRoutes.create)
 app.delete('/api/likes', verifyToken, likesRoutes.remove)
 app.get('/api/likes/summary', optionalAuth, likesRoutes.summary)
+app.get('/api/likes/users', optionalAuth, likesRoutes.listLikers)
 app.post('/api/likes/summary/batch', optionalAuth, likesRoutes.summaryBatch)
 
 // ─── Commentaires ────────────────────────────────────────────────────────────
@@ -212,11 +216,13 @@ async function initDb() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS interests TEXT NOT NULL DEFAULT '[]'`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_photo_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS albums_cover_url TEXT`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
   // Fonctionnalité "participants" retirée de l'app — colonne devenue inutile.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)
   // Distinction "voyage" vs "évènement" retirée — ce ne sont plus que des albums.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS type`)
+  await migrateVoyageCountriesToArray()
   await pool.query(`CREATE TABLE IF NOT EXISTS invites (
     id SERIAL PRIMARY KEY,
     code TEXT UNIQUE NOT NULL,
@@ -233,17 +239,30 @@ async function initDb() {
     PRIMARY KEY (follower_id, followed_id),
     CHECK (follower_id <> followed_id)
   )`)
-  await pool.query(`CREATE TABLE IF NOT EXISTS friendships (
-    id SERIAL PRIMARY KEY,
-    requester_id INTEGER NOT NULL REFERENCES users(id),
-    addressee_id INTEGER NOT NULL REFERENCES users(id),
-    status TEXT NOT NULL DEFAULT 'pending',
+  // Le système d'amis (bidirectionnel, demande/acceptation) a été remplacé par le follow
+  // (unidirectionnel, table `follows` déjà existante) — table conservée à ce stade en base
+  // pour ne rien perdre silencieusement, mais plus aucune route/UI ne l'utilise.
+  await pool.query(`DROP TABLE IF EXISTS friendships`)
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS follow_requests (
+    follower_id INTEGER NOT NULL REFERENCES users(id),
+    followed_id INTEGER NOT NULL REFERENCES users(id),
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-    responded_at TIMESTAMP,
-    UNIQUE (requester_id, addressee_id),
-    CHECK (requester_id <> addressee_id)
+    PRIMARY KEY (follower_id, followed_id),
+    CHECK (follower_id <> followed_id)
   )`)
-  await pool.query(`CREATE INDEX IF NOT EXISTS idx_friendships_addressee ON friendships(addressee_id, status)`)
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS notifications (
+    id SERIAL PRIMARY KEY,
+    recipient_id INTEGER NOT NULL REFERENCES users(id),
+    actor_id INTEGER REFERENCES users(id),
+    type TEXT NOT NULL,
+    target_type TEXT,
+    target_id INTEGER,
+    read_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_id, read_at, created_at DESC)`)
 
   await pool.query(`CREATE TABLE IF NOT EXISTS likes (
     id SERIAL PRIMARY KEY,
@@ -299,6 +318,29 @@ async function seedPays() {
   for (const { nom, code } of PAYS_SEED) {
     await pool.query('INSERT INTO pays (nom, code) VALUES ($1, $2) ON CONFLICT (nom) DO NOTHING', [nom, code])
   }
+  // Retirés du seed à la demande de l'utilisateur — l'insertion étant "ON CONFLICT DO NOTHING"
+  // (jamais de suppression automatique), il faut les retirer explicitement s'ils existaient déjà.
+  await pool.query(`DELETE FROM pays WHERE nom IN ('Afghanistan', 'Israël')`)
+}
+
+// Migration ponctuelle : un album pouvait avoir un seul pays (`country`, texte simple) — passe à
+// plusieurs pays (`countries`, tableau JSON comme `locations`/`tags`). Idempotent : n'ajoute la
+// colonne et ne bascule les données que si l'ancienne colonne `country` existe encore.
+async function migrateVoyageCountriesToArray() {
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS countries TEXT NOT NULL DEFAULT '[]'`)
+
+  const { rows } = await pool.query<{ column_name: string }>(
+    `SELECT column_name FROM information_schema.columns WHERE table_name = 'voyages' AND column_name = 'country'`
+  )
+  if (rows.length === 0) return
+
+  const { rows: voyages } = await pool.query<{ id: number; country: string | null }>('SELECT id, country FROM voyages')
+  for (const voyage of voyages) {
+    if (voyage.country && voyage.country.trim()) {
+      await pool.query('UPDATE voyages SET countries = $1 WHERE id = $2', [JSON.stringify([voyage.country]), voyage.id])
+    }
+  }
+  await pool.query('ALTER TABLE voyages DROP COLUMN country')
 }
 
 // Retrofit ownership/visibilité sur le contenu existant (Phase 2).

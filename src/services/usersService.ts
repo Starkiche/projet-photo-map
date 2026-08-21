@@ -3,11 +3,10 @@ import axios from 'axios'
 export interface MeStats {
   voyageCount: number
   addressCount: number
-  friendCount: number
   unreadMessages: number
 }
 
-export type FriendshipStatus = 'none' | 'friends' | 'pending_sent' | 'pending_received'
+export type FollowStatus = 'none' | 'pending' | 'following'
 
 export interface PublicProfile {
   id: number
@@ -20,11 +19,10 @@ export interface PublicProfile {
   bio?: string
   interests: string[]
   isAdmin: boolean
+  isPrivate: boolean
   followerCount: number
   followingCount: number
-  isFollowing: boolean
-  friendshipStatus: FriendshipStatus
-  friendshipId?: number
+  followStatus: FollowStatus
   voyageCount: number
   addressCount: number
 }
@@ -72,8 +70,8 @@ export const usersService = {
   },
 
   async updateMe(
-    data: { displayName?: string; bio?: string; email?: string; interests?: string[] }
-  ): Promise<{ displayName?: string; bio?: string; email?: string; interests?: string[] }> {
+    data: { displayName?: string; bio?: string; email?: string; interests?: string[]; isPrivate?: boolean }
+  ): Promise<{ displayName?: string; bio?: string; email?: string; interests?: string[]; isPrivate?: boolean }> {
     const { data: result } = await axios.patch(`${API_URL}/users/me`, data)
     return result
   },
@@ -131,13 +129,25 @@ export const usersService = {
     return data
   },
 
-  async follow(username: string): Promise<{ following: boolean; followerCount: number }> {
+  async follow(username: string): Promise<{ status: FollowStatus; followerCount?: number }> {
     const { data } = await axios.post(`${API_URL}/users/${encodeURIComponent(username)}/follow`)
     return data
   },
 
-  async unfollow(username: string): Promise<{ following: boolean; followerCount: number }> {
+  async unfollow(username: string): Promise<{ status: FollowStatus; followerCount: number }> {
     const { data } = await axios.delete(`${API_URL}/users/${encodeURIComponent(username)}/follow`)
+    return data
+  },
+
+  async respondFollowRequest(username: string, status: 'accepted' | 'declined'): Promise<{ status: string }> {
+    const { data } = await axios.post(`${API_URL}/users/${encodeURIComponent(username)}/follow-requests/respond`, { status })
+    return data
+  },
+
+  async removeFollower(myUsername: string, followerUsername: string): Promise<{ success: boolean }> {
+    const { data } = await axios.delete(
+      `${API_URL}/users/${encodeURIComponent(myUsername)}/followers/${encodeURIComponent(followerUsername)}`
+    )
     return data
   },
 

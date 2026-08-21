@@ -1,0 +1,47 @@
+import axios from 'axios'
+
+export type NotificationType = 'follow' | 'follow_request' | 'like' | 'comment'
+
+export interface NotificationActor {
+  username: string
+  displayName?: string
+  avatarUrl?: string
+}
+
+export interface Notification {
+  id: number
+  actor?: NotificationActor
+  type: NotificationType
+  targetType?: 'voyage' | 'photo'
+  targetId?: number
+  targetTitle?: string
+  targetFolder?: string
+  read: boolean
+  createdAt: string
+}
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
+
+export const notificationsService = {
+  async list(limit = 20): Promise<Notification[]> {
+    const { data } = await axios.get<Notification[]>(`${API_URL}/notifications`, { params: { limit } })
+    return data
+  },
+
+  async unreadCount(): Promise<number> {
+    const { data } = await axios.get<{ count: number }>(`${API_URL}/notifications/unread-count`)
+    return data.count
+  },
+
+  async markRead(id: number): Promise<void> {
+    await axios.patch(`${API_URL}/notifications/${id}/read`)
+  },
+
+  async markAllRead(): Promise<void> {
+    await axios.patch(`${API_URL}/notifications/read-all`)
+  },
+
+  async remove(id: number): Promise<void> {
+    await axios.delete(`${API_URL}/notifications/${id}`)
+  }
+}

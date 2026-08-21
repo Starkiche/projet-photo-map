@@ -33,6 +33,20 @@ export const useComments = () => {
     }
   }
 
+  const update = async (commentId: number, body: string): Promise<boolean> => {
+    isLoading.value = true
+    try {
+      await commentsService.update(commentId, body)
+      return true
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err)
+      toast.displayError({ message: `Erreur lors de la modification du commentaire: ${errorMessage}` })
+      return false
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   const remove = async (commentId: number): Promise<boolean> => {
     isLoading.value = true
     try {
@@ -47,5 +61,5 @@ export const useComments = () => {
     }
   }
 
-  return { isLoading, list, create, remove }
+  return { isLoading, list, create, update, remove }
 }

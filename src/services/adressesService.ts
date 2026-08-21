@@ -23,7 +23,8 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 export const loadAddresses = async (username?: string): Promise<IAdresse[]> => {
   const url = `${API_BASE_URL}/addresses${username ? `?username=${encodeURIComponent(username)}` : ''}`
-  const res = await fetch(url)
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   return res.json()
 }
 

@@ -1,7 +1,6 @@
 // Liste de référence des pays du monde (noms français usuels + code ISO 3166-1 alpha-2),
 // utilisée pour peupler la table `pays` au démarrage (voir seedPays() dans server.ts).
 export const PAYS_SEED: { nom: string; code: string }[] = [
-  { nom: 'Afghanistan', code: 'AF' },
   { nom: 'Afrique du Sud', code: 'ZA' },
   { nom: 'Albanie', code: 'AL' },
   { nom: 'Algérie', code: 'DZ' },
@@ -87,7 +86,6 @@ export const PAYS_SEED: { nom: string; code: string }[] = [
   { nom: 'Iran', code: 'IR' },
   { nom: 'Irlande', code: 'IE' },
   { nom: 'Islande', code: 'IS' },
-  { nom: 'Israël', code: 'IL' },
   { nom: 'Italie', code: 'IT' },
   { nom: 'Jamaïque', code: 'JM' },
   { nom: 'Japon', code: 'JP' },

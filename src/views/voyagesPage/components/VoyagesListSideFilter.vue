@@ -212,7 +212,7 @@ interface VoyageData {
   folder: string
   picture: string
   resume: string
-  country: string
+  countries: string[]
   locations: string[]
   startDate: string
   endDate: string
@@ -246,7 +246,7 @@ const formattedDataVoyages = ref<VoyageData[]>([])
 const buildCountryOptions = () => {
   const countries = new Set<string>()
   formattedDataVoyages.value.forEach((voyage: VoyageData) => {
-    countries.add(voyage.country)
+    voyage.countries.forEach((country) => countries.add(country))
   })
   return Array.from(countries)
     .map((country) => ({
@@ -257,7 +257,7 @@ const buildCountryOptions = () => {
 }
 
 const buildLocationOptions = () => {
-  const locations: { label: string; value: string; country: string }[] = []
+  const locations: { label: string; value: string; countries: string[] }[] = []
   const seen = new Set<string>()
 
   formattedDataVoyages.value.forEach((voyage: VoyageData) => {
@@ -267,7 +267,7 @@ const buildLocationOptions = () => {
         locations.push({
           label: location,
           value: location.toUpperCase(),
-          country: voyage.country.toUpperCase()
+          countries: voyage.countries.map((c) => c.toUpperCase())
         })
       }
     })
@@ -298,9 +298,7 @@ const locations = computed(() => buildLocationOptions())
 
 const optionsLocation = computed(() => {
   const filtered = tempVoyageListFilter.value.country
-    ? locations.value.filter(
-        (location) => location.country === (tempVoyageListFilter.value.country || '').toUpperCase()
-      )
+    ? locations.value.filter((location) => location.countries.includes((tempVoyageListFilter.value.country || '').toUpperCase()))
     : locations.value
   return filtered.sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 })

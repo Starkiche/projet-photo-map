@@ -1,19 +1,36 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
-import ExifParser from 'exif-parser'
+import exifr from 'exifr'
 import type { Response } from 'express'
 import fs from 'fs'
 import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
-import { ITags } from '../interfaces/ITags.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())
+
+const RESUME_MAX_LENGTH = 1000
+const RESUME_MAX_LINES = 6
+const PHOTOS_MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
+const MAX_PHOTOS_PER_VOYAGE = 100
+const MAX_COUNTRIES = 10
+
+// Défense en profondeur : la même limite est déjà appliquée côté formulaire (BaseInputTextarea),
+// mais rien n'empêche un appel direct à l'API de la contourner.
+function validateResume(resume: string): string | null {
+  if (resume.length > RESUME_MAX_LENGTH) {
+    return `Le résumé ne peut pas dépasser ${RESUME_MAX_LENGTH} caractères`
+  }
+  if (resume.split('\n').length > RESUME_MAX_LINES) {
+    return `Le résumé ne peut pas dépasser ${RESUME_MAX_LINES} lignes`
+  }
+  return null
+}
 
 console.log('[Voyages] __dirname:', __dirname)
 console.log('[Voyages] dataRoot:', dataRoot)
@@ -28,7 +45,7 @@ interface VoyageRow {
   folder: string
   title: string
   resume: string | null
-  country: string | null
+  countries: string
   locations: string
   startDate: string | null
   endDate: string | null
@@ -40,6 +57,7 @@ interface VoyageRow {
   tags: string
   user_id: number | null
   visibility: string
+  owner_username?: string | null
 }
 
 interface PhotoData {
@@ -130,7 +148,7 @@ function rowToVoyage(row: VoyageRow): Voyage {
     folder: row.folder,
     title: row.title,
     ...(row.resume !== null && { resume: row.resume }),
-    ...(row.country !== null && { country: row.country }),
+    countries: JSON.parse(row.countries),
     locations: JSON.parse(row.locations),
     ...(row.startDate !== null && { startDate: row.startDate }),
     ...(row.endDate !== null && { endDate: row.endDate }),
@@ -140,7 +158,8 @@ function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.spine_color !== null && { spineColor: row.spine_color }),
     ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern }),
     tags: JSON.parse(row.tags),
-    visibility: row.visibility
+    visibility: row.visibility,
+    ...(row.owner_username && { ownerUsername: row.owner_username })
   }
 }
 
@@ -180,35 +199,63 @@ function extractDateTimeFromFilename(filename: string): { date: string; time: st
   return { date: `${day}/${month}/${year}`, time: `${hour}:${minute}:${second}` }
 }
 
-function extractExifData(buffer: Buffer): { latitude: number; longitude: number; width: number; height: number; model: string; date: string; time: string } {
+async function extractExifData(buffer: Buffer): Promise<{ latitude: number; longitude: number; width: number; height: number; model: string; date: string; time: string }> {
   let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = '', time = ''
+
+  // Dimensions affichées : dérivées de sharp (déjà utilisé pour le resize juste après) plutôt que
+  // recalculées à la main à partir du tag Orientation. sharp/libvips applique le pivot EXIF de
+  // façon fiable et éprouvée sur de nombreux formats — une réimplémentation manuelle (ex: swap
+  // largeur/hauteur seulement si Orientation vaut 6 ou 8) suppose que tous les appareils stockent
+  // les pixels "bruts" avec un tag de rotation à appliquer, ce qui n'est pas universel : certains
+  // (notamment beaucoup de téléphones Android) enregistrent déjà les pixels correctement orientés
+  // et mettent Orientation=1, d'autres (iPhone, DSLR...) laissent les pixels en orientation capteur
+  // et posent 6/8 — d'où des largeurs/hauteurs parfois inversées selon le modèle avec l'ancienne logique.
+  // Important : `.metadata()` seule N'APPLIQUE PAS la rotation demandée par `.rotate()` — elle reste
+  // en file d'attente tant que les pixels ne sont pas réellement traités. Il faut donc matérialiser
+  // la sortie (ici en `raw`, sans recompression JPEG, juste pour lire les dimensions réelles) pour
+  // obtenir la largeur/hauteur telles qu'un visualiseur les afficherait après rotation EXIF.
   try {
-    const parser = ExifParser.create(buffer)
-    const result = parser.parse()
-    const tags: ITags = result.tags
-    const isPortrait = tags.Orientation === 6 || tags.Orientation === 8
-    width = (isPortrait ? tags.ExifImageHeight : tags.ExifImageWidth) || 0
-    height = (isPortrait ? tags.ExifImageWidth : tags.ExifImageHeight) || 0
-    model = tags.Model || 'Unknown'
-    if (tags.GPSLatitude !== undefined && tags.GPSLongitude !== undefined) {
-      latitude = tags.GPSLatitude
-      longitude = tags.GPSLongitude
+    const { info } = await sharp(buffer).rotate().raw().toBuffer({ resolveWithObject: true })
+    width = info.width
+    height = info.height
+  } catch (error) {
+    console.warn('[Voyages] Could not read image dimensions:', error)
+  }
+
+  // GPS/modèle/date : exifr plutôt qu'exif-parser (abandonné depuis 2016) — support de formats
+  // bien plus large (JPEG, TIFF, PNG, WebP, HEIC/HEIF si le décodage pixel est disponible...) et
+  // maintenu activement. Le signe des coordonnées GPS (N/S, E/W) est calculé correctement par
+  // exifr.gps(), vérifié ici contre exif-parser sur un fichier réel : résultats identiques.
+  try {
+    const gps = await exifr.gps(buffer)
+    // Certains téléphones (observé sur Samsung) écrivent un bloc GPS EXIF même quand la
+    // localisation était désactivée à la prise de vue : la structure existe mais les valeurs sont
+    // absentes, et exifr.gps() renvoie alors { latitude: NaN, longitude: NaN } plutôt que null —
+    // un objet "vérité" qui passait le `if (gps)` et propageait NaN jusqu'en base (silencieusement
+    // sérialisé en `null` par JSON.stringify, ce qui cassait la détection "a une localisation" de
+    // certains filtres frontend, ex: `photo.latitude !== 0` reste vrai quand latitude vaut `null`).
+    if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
+      latitude = gps.latitude
+      longitude = gps.longitude
     }
-    const exifTimestamp = tags.DateTimeOriginal || tags.CreateDate
-    if (exifTimestamp) {
-      const d = new Date(exifTimestamp * 1000)
-      const dd = String(d.getDate()).padStart(2, '0')
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      const yyyy = d.getFullYear()
-      const hh = String(d.getHours()).padStart(2, '0')
-      const min = String(d.getMinutes()).padStart(2, '0')
-      const ss = String(d.getSeconds()).padStart(2, '0')
+
+    const tags = await exifr.parse(buffer, { pick: ['Model', 'DateTimeOriginal', 'CreateDate'] })
+    model = tags?.Model || 'Unknown'
+    const exifDate: unknown = tags?.DateTimeOriginal ?? tags?.CreateDate
+    if (exifDate instanceof Date) {
+      const dd = String(exifDate.getDate()).padStart(2, '0')
+      const mm = String(exifDate.getMonth() + 1).padStart(2, '0')
+      const yyyy = exifDate.getFullYear()
+      const hh = String(exifDate.getHours()).padStart(2, '0')
+      const min = String(exifDate.getMinutes()).padStart(2, '0')
+      const ss = String(exifDate.getSeconds()).padStart(2, '0')
       date = `${dd}/${mm}/${yyyy}`
       time = `${hh}:${min}:${ss}`
     }
   } catch (error) {
     console.warn('[Voyages] Could not extract EXIF data:', error)
   }
+
   return { latitude, longitude, width, height, model, date, time }
 }
 
@@ -299,6 +346,26 @@ export const voyagesRoutes = {
       }
       const folderName = voyageRows[0].folder
 
+      // Défense en profondeur : les mêmes limites (100 photos / 1 Go) que celles imposées au moment
+      // de la création d'un album (createVoyage) — pour éviter qu'un album déjà bien rempli ne les
+      // contourne en ajoutant des photos après coup, chemin d'upload jamais concerné jusqu'ici.
+      const { rows: statsRows } = await pool.query<{ count: string; totalsize: string }>(
+        'SELECT COUNT(*) as count, COALESCE(SUM(size), 0) as totalsize FROM photos WHERE voyage_folder = $1',
+        [folderName]
+      )
+      const existingPhotosCount = parseInt(statsRows[0]!.count, 10)
+      const existingSizeBytes = parseFloat(statsRows[0]!.totalsize) * 1024 * 1024
+
+      if (existingPhotosCount + files.length > MAX_PHOTOS_PER_VOYAGE) {
+        res.status(400).json({ error: `Maximum ${MAX_PHOTOS_PER_VOYAGE} photos par album (${existingPhotosCount} déjà présentes)` })
+        return
+      }
+      const newFilesSizeBytes = files.reduce((sum, f) => sum + f.size, 0)
+      if (existingSizeBytes + newFilesSizeBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
+        res.status(400).json({ error: 'La taille totale des photos de l\'album ne peut pas dépasser 1 Go' })
+        return
+      }
+
       const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>(
         'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
       )
@@ -306,7 +373,7 @@ export const voyagesRoutes = {
 
       const newPhotos: PhotoData[] = []
       for (const file of files) {
-        const exifData = extractExifData(file.buffer)
+        const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
         try {
           const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
@@ -365,6 +432,20 @@ export const voyagesRoutes = {
       }
 
       const updatedFields = req.body
+
+      // Une photo d'un album privé (visible du seul propriétaire) ne peut pas être marquée
+      // "affichée sur la page d'accueil" (visible par d'autres) — garde-fou en écriture, la
+      // cascade lors du passage d'un album en privé (modifyVoyageInDataVoyages) gère déjà le cas
+      // inverse (photo déjà marquée avant que l'album devienne privé).
+      if (updatedFields.isDisplayedOnHomePage === true) {
+        const { rows: voyageRows } = await pool.query<{ visibility: string }>(
+          'SELECT visibility FROM voyages WHERE folder = $1', [folder]
+        )
+        if (voyageRows[0]?.visibility === 'private') {
+          res.status(400).json({ error: 'Impossible d\'afficher sur la page d\'accueil une photo d\'un album privé' })
+          return
+        }
+      }
       const updatedPhoto: PhotoData = {
         ...rowToPhotoData(rows[0]),
         ...updatedFields,
@@ -494,7 +575,13 @@ export const voyagesRoutes = {
 
   getVoyageByFolderFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder } = req.params
-    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folder])
+    // Le nom d'utilisateur du propriétaire est inclus pour permettre au frontend de savoir si le
+    // visiteur consulte son propre album (ex: pour autoriser la suppression des commentaires
+    // d'autrui sur ses propres albums) — pas une donnée sensible, déjà visible ailleurs (URL du profil).
+    const { rows } = await pool.query<VoyageRow>(
+      `SELECT v.*, u.username AS owner_username FROM voyages v LEFT JOIN users u ON u.id = v.user_id WHERE v.folder = $1`,
+      [folder]
+    )
     if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: `Voyage not found for folder: ${folder}` })
       return
@@ -528,17 +615,30 @@ export const voyagesRoutes = {
       res.status(400).json({ error: 'Le résumé est requis' })
       return
     }
+    const resumeError = validateResume(updated.resume as string)
+    if (resumeError) {
+      res.status(400).json({ error: resumeError })
+      return
+    }
+    if (!Array.isArray(updated.countries) || updated.countries.length === 0) {
+      res.status(400).json({ error: 'Au moins un pays est requis' })
+      return
+    }
+    if (updated.countries.length > MAX_COUNTRIES) {
+      res.status(400).json({ error: `Maximum ${MAX_COUNTRIES} pays par album` })
+      return
+    }
 
     await pool.query(
       `UPDATE voyages SET
-         title=$1, resume=$2, country=$3,
+         title=$1, resume=$2, countries=$3,
          locations=$4, "startDate"=$5, "endDate"=$6,
          picture=$7, notes=$8,
          spine_color=$9, spine_pattern=$10, tags=$11, visibility=$12
        WHERE id=$13`,
       [updated.title,
        (updated.resume as string | undefined) ?? null,
-       (updated.country as string | undefined) ?? null,
+       JSON.stringify(updated.countries ?? []),
        JSON.stringify(updated.locations ?? []),
        (updated.startDate as string | undefined) ?? null,
        (updated.endDate as string | undefined) ?? null,
@@ -550,7 +650,13 @@ export const voyagesRoutes = {
        visibility,
        updated.id]
     )
-    await pool.query(`UPDATE photos SET visibility = $1 WHERE voyage_folder = $2`, [visibility, updated.folder])
+    // Un album privé (visible du seul propriétaire) ne peut avoir de photo affichée sur la page
+    // d'accueil (visible par d'autres) — décoche automatiquement celles déjà marquées.
+    await pool.query(
+      `UPDATE photos SET visibility = $1, "isDisplayedOnHomePage" = CASE WHEN $1 = 'private' THEN FALSE ELSE "isDisplayedOnHomePage" END
+       WHERE voyage_folder = $2`,
+      [visibility, updated.folder]
+    )
 
     const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     res.json(rowToVoyage(updatedRows[0]))
@@ -647,7 +753,7 @@ export const voyagesRoutes = {
         if (!file) continue
 
         console.log(`[Voyages] Processing file ${index + 1}/${files.length}: ${file.originalname}`)
-        const exifData = extractExifData(file.buffer)
+        const exifData = await extractExifData(file.buffer)
 
         let photoKey = '', photoUrl = ''
         try {
@@ -732,6 +838,7 @@ export const voyagesRoutes = {
       let voyageData = req.body.voyageData
       if (typeof voyageData === 'string') voyageData = JSON.parse(voyageData)
       if (typeof voyageData?.locations === 'string') voyageData.locations = JSON.parse(voyageData.locations)
+      if (typeof voyageData?.countries === 'string') voyageData.countries = JSON.parse(voyageData.countries)
       if (typeof voyageData?.tags === 'string') voyageData.tags = JSON.parse(voyageData.tags)
 
       const files = req.files as Express.Multer.File[] | undefined
@@ -742,6 +849,25 @@ export const voyagesRoutes = {
       }
       if (!(voyageData.resume as string | undefined)?.trim()) {
         res.status(400).json({ error: 'Le résumé est requis' })
+        return
+      }
+      const resumeError = validateResume(voyageData.resume as string)
+      if (resumeError) {
+        res.status(400).json({ error: resumeError })
+        return
+      }
+      if (!Array.isArray(voyageData.countries) || voyageData.countries.length === 0) {
+        res.status(400).json({ error: 'Au moins un pays est requis' })
+        return
+      }
+      if (voyageData.countries.length > MAX_COUNTRIES) {
+        res.status(400).json({ error: `Maximum ${MAX_COUNTRIES} pays par album` })
+        return
+      }
+      // multer (upload.array('photos', 100)) plafonne déjà le nombre de fichiers ; ici on ajoute
+      // une limite sur la taille totale, qu'aucune limite existante ne couvre (seulement 100 Mo/fichier).
+      if (files && files.reduce((sum, f) => sum + f.size, 0) > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
+        res.status(400).json({ error: 'La taille totale des photos ne peut pas dépasser 1 Go' })
         return
       }
 
@@ -758,10 +884,10 @@ export const voyagesRoutes = {
       }
 
       const { rows: newRows } = await pool.query<{ id: number }>(
-        `INSERT INTO voyages (folder, title, resume, country, locations, "startDate", "endDate", picture, notes, tags, user_id, visibility)
+        `INSERT INTO voyages (folder, title, resume, countries, locations, "startDate", "endDate", picture, notes, tags, user_id, visibility)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
         [folderName, voyageData.title,
-         voyageData.resume, voyageData.country ?? null,
+         voyageData.resume, JSON.stringify(voyageData.countries ?? []),
          JSON.stringify(voyageData.locations ?? []),
          voyageData.startDate ?? null, voyageData.endDate ?? null,
          '', null, JSON.stringify(tags), ownerId, visibility]
@@ -781,7 +907,7 @@ export const voyagesRoutes = {
         const file = files[index]
         if (!file) continue
 
-        const exifData = extractExifData(file.buffer)
+        const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
         try {
           const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
@@ -805,6 +931,16 @@ export const voyagesRoutes = {
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           isMain: index === 0, sizeLevel: 3
         })
+      }
+
+      // Des photos avaient été sélectionnées mais aucune n'a pu être traitée (échec de resize/upload
+      // pour chacune) : plutôt que de laisser un album fantôme vide et répondre un faux succès,
+      // on annule sa création et on renvoie une erreur pour que l'utilisateur puisse réessayer.
+      if (files.length > 0 && photos.length === 0) {
+        await pool.query('DELETE FROM voyages WHERE id = $1', [newId])
+        console.error(`[Voyages] ❌ Toutes les photos ont échoué pour l'album ${newId} (${folderName}), suppression`)
+        res.status(502).json({ error: 'Aucune des photos sélectionnées n\'a pu être traitée. Veuillez réessayer.' })
+        return
       }
 
       await insertPhotosToDb(photos, folderName, ownerId, visibility)

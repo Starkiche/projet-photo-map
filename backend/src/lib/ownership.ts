@@ -10,49 +10,36 @@ export function currentUserId(req: AuthRequest): number | null {
   return req.userId ? Number(req.userId) : null
 }
 
-const VALID_VISIBILITIES = new Set(['public', 'private', 'friends'])
+// 'friends' reste accepté en lecture pour ne pas casser les photos/adresses/lieux existants qui
+// l'utilisent encore (système d'amis retiré — ce palier n'est plus jamais atteignable pour eux,
+// il retombe silencieusement sur "propriétaire uniquement" dans canView/visibilityScope
+// ci-dessous). 'followers' est le nouveau palier "visible par mes abonnés", pour les albums.
+const VALID_VISIBILITIES = new Set(['public', 'private', 'friends', 'followers'])
 
-export function normalizeVisibility(value: unknown): 'public' | 'private' | 'friends' {
-  return typeof value === 'string' && VALID_VISIBILITIES.has(value) ? (value as 'public' | 'private' | 'friends') : 'public'
+export function normalizeVisibility(value: unknown): 'public' | 'private' | 'friends' | 'followers' {
+  return typeof value === 'string' && VALID_VISIBILITIES.has(value)
+    ? (value as 'public' | 'private' | 'friends' | 'followers')
+    : 'public'
 }
 
-export async function areFriends(userIdA: number, userIdB: number): Promise<boolean> {
+export async function isFollowing(followerId: number, followedId: number): Promise<boolean> {
   const { rows } = await pool.query(
-    `SELECT 1 FROM friendships
-     WHERE status = 'accepted'
-       AND ((requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1))
-     LIMIT 1`,
-    [userIdA, userIdB]
+    `SELECT 1 FROM follows WHERE follower_id = $1 AND followed_id = $2 LIMIT 1`,
+    [followerId, followedId]
   )
   return rows.length > 0
 }
 
-export interface FriendshipRow {
-  id: number
-  requester_id: number
-  addressee_id: number
-  status: string
-}
-
-export async function getFriendshipBetween(userIdA: number, userIdB: number): Promise<FriendshipRow | undefined> {
-  const { rows } = await pool.query<FriendshipRow>(
-    `SELECT id, requester_id, addressee_id, status FROM friendships
-     WHERE (requester_id = $1 AND addressee_id = $2) OR (requester_id = $2 AND addressee_id = $1)`,
-    [userIdA, userIdB]
-  )
-  return rows[0]
-}
-
-// Le contenu public est visible par tous ; le contenu "friends" par le propriétaire et ses amis ;
-// le reste seulement par son propriétaire ou un admin.
+// Le contenu public est visible par tous ; le contenu "followers" par le propriétaire et ses
+// abonnés ; le reste (dont "friends", devenu orphelin) seulement par son propriétaire ou un admin.
 export async function canView(row: OwnedRow, req: AuthRequest): Promise<boolean> {
   if (row.visibility === 'public') return true
   if (req.isAdmin) return true
   const userId = currentUserId(req)
   if (userId === null) return false
   if (row.user_id === userId) return true
-  if (row.visibility === 'friends' && row.user_id !== null) {
-    return areFriends(userId, row.user_id)
+  if (row.visibility === 'followers' && row.user_id !== null) {
+    return isFollowing(userId, row.user_id)
   }
   return false
 }
@@ -84,7 +71,7 @@ export async function getTargetOwnership(targetType: LikeableTargetType, targetI
 
 // Construit la clause WHERE de visibilité, éventuellement restreinte au contenu
 // d'un utilisateur précis (page de profil) plutôt qu'à tout le contenu public.
-// Le palier "friends" n'est résolu que dans le cas d'un profil ciblé (targetUserId) :
+// Le palier "followers" n'est résolu que dans le cas d'un profil ciblé (targetUserId) :
 // sans cible précise (pas utilisé par le frontend actuel, qui scope toujours par profil),
 // on ne filtre que public/privé pour rester simple.
 export async function visibilityScope(req: AuthRequest, targetUserId: number | null): Promise<{ where: string; params: unknown[] }> {
@@ -95,9 +82,9 @@ export async function visibilityScope(req: AuthRequest, targetUserId: number | n
     if (showAll) {
       return { where: 'user_id = $1', params: [targetUserId] }
     }
-    const friends = viewerId !== null && (await areFriends(viewerId, targetUserId))
-    return friends
-      ? { where: "user_id = $1 AND visibility IN ('public', 'friends')", params: [targetUserId] }
+    const follower = viewerId !== null && (await isFollowing(viewerId, targetUserId))
+    return follower
+      ? { where: "user_id = $1 AND visibility IN ('public', 'followers')", params: [targetUserId] }
       : { where: "user_id = $1 AND visibility = 'public'", params: [targetUserId] }
   }
 

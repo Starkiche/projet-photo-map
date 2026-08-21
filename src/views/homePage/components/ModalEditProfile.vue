@@ -30,6 +30,20 @@
             {{ interest.label }}
           </v-chip>
         </div>
+
+        <v-divider class="my-4" />
+        <div class="d-flex align-center justify-space-between">
+          <div>
+            <BaseTypography text="Compte privé" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
+            <BaseTypography
+              text="Les demandes de suivi devront être approuvées par vous avant que quelqu'un puisse vous suivre."
+              :variant="ITypographyVariant.caption"
+              class="font-italic text-medium-emphasis"
+              style="font-size: 0.7rem"
+            />
+          </div>
+          <v-switch v-model="isPrivate" color="primary" hide-details :disabled="isLoading" />
+        </div>
       </div>
     </template>
 
@@ -57,10 +71,11 @@ const props = defineProps<{
   displayName?: string
   bio?: string
   interests?: string[]
+  isPrivate?: boolean
 }>()
 
 const emit = defineEmits<{
-  (e: 'saved', result: { displayName?: string; bio?: string; interests?: string[] }): void
+  (e: 'saved', result: { displayName?: string; bio?: string; interests?: string[]; isPrivate?: boolean }): void
 }>()
 
 const { close } = useModalStore()
@@ -69,6 +84,7 @@ const { isLoading, updateProfile } = useUpdateProfile()
 const displayName = ref(props.displayName ?? '')
 const bio = ref(props.bio ?? '')
 const selectedInterests = ref<string[]>([...(props.interests ?? [])])
+const isPrivate = ref(props.isPrivate ?? false)
 
 const toggleInterest = (value: string) => {
   const index = selectedInterests.value.indexOf(value)
@@ -77,7 +93,12 @@ const toggleInterest = (value: string) => {
 }
 
 const save = async () => {
-  const result = await updateProfile({ displayName: displayName.value, bio: bio.value, interests: selectedInterests.value })
+  const result = await updateProfile({
+    displayName: displayName.value,
+    bio: bio.value,
+    interests: selectedInterests.value,
+    isPrivate: isPrivate.value
+  })
   if (result) {
     emit('saved', result)
     close()

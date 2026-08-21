@@ -22,7 +22,7 @@ export const useCreateVoyage = () => {
         JSON.stringify({
           title: formData.title || '',
           resume: formData.resume || '',
-          country: formData.country || '',
+          countries: JSON.stringify(formData.countries || []),
           locations: JSON.stringify(formData.locations || []),
           startDate: (formData.startDate || '').replace(/\//g, '-'),
           endDate: (formData.endDate || '').replace(/\//g, '-'),

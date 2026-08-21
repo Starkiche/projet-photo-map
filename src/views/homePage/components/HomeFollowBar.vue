@@ -13,59 +13,44 @@
         <BaseTypography :variant="ITypographyVariant.caption" :text="addressCount === 1 ? 'adresse' : 'adresses'" class="stat-label" />
       </div>
       <v-divider vertical class="my-2" />
-      <div class="stat-item">
+      <div class="stat-item stat-item--clickable" @click="$emit('open-followers')">
         <v-icon :icon="mdiAccountGroup" size="20" color="primary" />
         <BaseTypography :variant="ITypographyVariant.h4" :text="String(followerCount)" class="stat-number" />
         <BaseTypography :variant="ITypographyVariant.caption" :text="followerCount === 1 ? 'abonné' : 'abonnés'" class="stat-label" />
       </div>
       <v-divider vertical class="my-2" />
-      <div class="stat-item">
+      <div class="stat-item stat-item--clickable" @click="$emit('open-following')">
         <v-icon :icon="mdiAccountArrowRightOutline" size="20" color="primary" />
         <BaseTypography :variant="ITypographyVariant.h4" :text="String(followingCount)" class="stat-number" />
         <BaseTypography :variant="ITypographyVariant.caption" :text="followingCount === 1 ? 'abonnement' : 'abonnements'" class="stat-label" />
       </div>
     </v-card>
 
-    <div v-if="showFollowButton || showFriendshipControls" class="d-flex align-center flex-wrap justify-center ga-2">
+    <div v-if="showFollowButton" class="d-flex align-center flex-wrap justify-center ga-2">
       <BaseBtnPrimary
-        v-if="showFollowButton"
-        :text="isFollowing ? 'Ne plus suivre' : 'Suivre'"
-        :variant="isFollowing ? 'outlined' : 'flat'"
+        v-if="followStatus === 'none'"
+        text="Suivre"
+        variant="flat"
         :loading="isLoading"
         size="small"
         @click="$emit('toggle-follow')"
       />
-
-      <template v-if="showFriendshipControls">
-        <BaseBtnPrimary
-          v-if="friendshipStatus === 'none'"
-          text="Ajouter en ami"
-          variant="flat"
-          :loading="friendshipLoading"
-          size="small"
-          @click="$emit('send-friend-request')"
-        />
-        <BaseBtnPrimary
-          v-else-if="friendshipStatus === 'pending_sent'"
-          text="Demande envoyée · Annuler"
-          variant="outlined"
-          :loading="friendshipLoading"
-          size="small"
-          @click="$emit('cancel-friend-request')"
-        />
-        <div v-else-if="friendshipStatus === 'pending_received'" class="d-flex ga-2">
-          <BaseBtnPrimary text="Accepter" variant="flat" :loading="friendshipLoading" size="small" @click="$emit('accept-friend-request')" />
-          <BaseBtnPrimary text="Refuser" variant="outlined" :loading="friendshipLoading" size="small" @click="$emit('decline-friend-request')" />
-        </div>
-        <BaseBtnPrimary
-          v-else-if="friendshipStatus === 'friends'"
-          text="Amis · Retirer"
-          variant="outlined"
-          :loading="friendshipLoading"
-          size="small"
-          @click="$emit('remove-friend')"
-        />
-      </template>
+      <BaseBtnPrimary
+        v-else-if="followStatus === 'pending'"
+        text="Demande envoyée · Annuler"
+        variant="outlined"
+        :loading="isLoading"
+        size="small"
+        @click="$emit('toggle-follow')"
+      />
+      <BaseBtnPrimary
+        v-else
+        text="Ne plus suivre"
+        variant="outlined"
+        :loading="isLoading"
+        size="small"
+        @click="$emit('toggle-follow')"
+      />
     </div>
   </div>
 </template>
@@ -73,7 +58,7 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import type { FriendshipStatus } from '@/services/usersService'
+import type { FollowStatus } from '@/services/usersService'
 import { mdiAccountArrowRightOutline, mdiAccountGroup, mdiPanoramaVariantOutline, mdiSilverwareForkKnife } from '@mdi/js'
 
 defineProps<{
@@ -81,21 +66,15 @@ defineProps<{
   addressCount: number
   followerCount: number
   followingCount: number
-  isFollowing: boolean
+  followStatus: FollowStatus
   isLoading: boolean
   showFollowButton: boolean
-  friendshipStatus: FriendshipStatus
-  friendshipLoading: boolean
-  showFriendshipControls: boolean
 }>()
 
 defineEmits<{
   'toggle-follow': []
-  'send-friend-request': []
-  'cancel-friend-request': []
-  'accept-friend-request': []
-  'decline-friend-request': []
-  'remove-friend': []
+  'open-followers': []
+  'open-following': []
 }>()
 </script>
 
@@ -111,6 +90,10 @@ defineEmits<{
   gap: 2px;
   padding: 4px 28px;
   min-width: 92px;
+}
+
+.stat-item--clickable {
+  cursor: pointer;
 }
 
 .stat-number {

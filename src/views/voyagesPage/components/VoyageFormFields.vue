@@ -13,14 +13,31 @@
     </v-col>
     <!-- Pays -->
     <v-col cols="12" sm="6">
-      <BaseInputAutocomplete
-        v-model="model.country"
+      <v-autocomplete
+        v-model="model.countries"
+        v-model:search="paysSearch"
         :items="paysOptions"
-        label="Pays"
-        required
-        :error-messages="errors.country"
-        @update:model-value="errors.country = ''"
-      />
+        item-title="label"
+        item-value="value"
+        multiple
+        chips
+        closable-chips
+        clearable
+        :error-messages="errors.countries"
+        @update:model-value="onCountriesChange"
+      >
+        <template #label>
+          <span class="text-body-2">Pays</span>
+          <span class="text-red"><strong> *</strong></span>
+        </template>
+        <template #item="{ item, props: itemProps }">
+          <v-list-item v-bind="itemProps" :title="item.label">
+            <template #prepend>
+              <img :src="getFlagUrl(item.code)" width="24" height="18" class="rounded-sm mr-2" alt="" />
+            </template>
+          </v-list-item>
+        </template>
+      </v-autocomplete>
     </v-col>
     <!-- Résumé -->
     <v-col cols="12">
@@ -29,13 +46,22 @@
         label="Résumé"
         placeholder="Décrivez votre album..."
         required
+        :max-length="1000"
+        :max-lines="6"
         :error-messages="errors.resume"
         @update:model-value="errors.resume = ''"
+      />
+      <BaseTypography
+        text="De quoi parle cet album, avec qui vous étiez (famille, amis, en solo...), et si c'était un voyage, ce que vous avez préféré."
+        :variant="ITypographyVariant.caption"
+        text-color="grey700"
+        class="font-italic mt-1"
+        style="font-size: 0.7rem"
       />
     </v-col>
     <!-- Visibilité -->
     <v-col cols="12" sm="6">
-      <BaseInputSelect v-model="model.visibility" :items="visibilityOptions" label="Visibilité" />
+      <BaseInputSelect v-model="model.visibility" :items="ALBUM_VISIBILITY_OPTIONS" label="Visibilité" />
     </v-col>
     <!-- Lieux -->
     <v-col cols="12" sm="6">
@@ -53,10 +79,21 @@
           <span class="text-red"><strong> *</strong></span>
         </template>
       </v-combobox>
+      <BaseTypography
+        text="Quel(s) pays concerne votre album (un road trip peut en traverser plusieurs) ? Et quels lieux précis y sont associés (villes, sites, quartiers...) ?"
+        :variant="ITypographyVariant.caption"
+        text-color="grey700"
+        class="font-italic mt-1"
+        style="font-size: 0.7rem"
+      />
     </v-col>
     <!-- Dates -->
     <v-col cols="12" sm="6">
-      <BaseInputDate v-model:selected-dates="selectedDatesRange" :datepicker="{ multiple: 'range', max: new Date() }" label="Dates *" />
+      <BaseInputDate
+        v-model:selected-dates="selectedDatesRange"
+        :datepicker="{ multiple: 'range', max: new Date() }"
+        label="Dates *"
+      />
       <BaseTypography v-if="errors.dates" :text="errors.dates" :variant="ITypographyVariant.caption" class="text-red" />
     </v-col>
     <!-- Tags -->
@@ -82,31 +119,45 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import BaseInputAutocomplete from '@/components/ui-kit/form/BaseInputAutocomplete.vue'
 import BaseInputSelect from '@/components/ui-kit/form/BaseInputSelect.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'
 import { dateFormat } from '@/helpers/Date.helper'
+import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { getAllPays } from '@/services/paysService'
 import { onMounted, ref, watch } from 'vue'
 import type { IVoyageFormValues } from '../interfaces/IVoyageFormValues'
+import { ALBUM_VISIBILITY_OPTIONS } from '../constants/albumVisibilityOptions'
 
 const model = defineModel<IVoyageFormValues>({ required: true })
 
-const visibilityOptions = [
-  { title: 'Public', value: 'public' },
-  { title: 'Amis', value: 'friends' },
-  { title: 'Privé', value: 'private' }
-]
-
-const paysOptions = ref<{ label: string; value: string }[]>([])
+const paysOptions = ref<{ label: string; value: string; code: string }[]>([])
+const paysSearch = ref('')
 
 onMounted(async () => {
   const pays = await getAllPays()
-  paysOptions.value = pays.map((p) => ({ label: p.nom, value: p.nom }))
+  paysOptions.value = pays.map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
 })
+
+const MAX_COUNTRIES = 10
+
+// Vuetify ne vide pas le texte de recherche après une sélection en mode multiple : sans ça,
+// le texte tapé pour trouver un premier pays reste et empêche de filtrer sur le pays suivant.
+watch(() => model.value.countries, () => { paysSearch.value = '' })
+
+// Géré ici plutôt que dans le watch ci-dessus : un `@update:model-value="errors.countries = ''"`
+// sur le champ s'exécutait après le watch et écrasait systématiquement le message "Maximum X pays"
+// qu'on venait de poser sur le même changement.
+const onCountriesChange = (countries: string[]) => {
+  if (countries.length > MAX_COUNTRIES) {
+    model.value.countries = countries.slice(0, MAX_COUNTRIES)
+    errors.value.countries = `Maximum ${MAX_COUNTRIES} pays par album`
+  } else {
+    errors.value.countries = ''
+  }
+}
 
 // Les dates sont stockées en base au format DD-MM-YYYY (tirets), mais BaseInputDate travaille
 // en DD/MM/YYYY (slashes) — ni parseStrDate ni parseStrEnDate de Date.helper ne correspondent
@@ -137,7 +188,7 @@ const toggleTag = (value: string) => {
 
 const errors = ref({
   title: '',
-  country: '',
+  countries: '',
   resume: '',
   locations: '',
   dates: ''
@@ -150,8 +201,8 @@ const validate = (): boolean => {
     errors.value.title = 'Le titre est requis'
     valid = false
   }
-  if (!model.value.country?.trim()) {
-    errors.value.country = 'Le pays est requis'
+  if (!model.value.countries?.length) {
+    errors.value.countries = 'Le pays est requis'
     valid = false
   }
   if (!model.value.resume.trim()) {

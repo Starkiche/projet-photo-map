@@ -4,8 +4,9 @@ import type { Request, Response } from 'express'
 import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { currentUserId, getFriendshipBetween, visibilityScope } from '../lib/ownership.js'
+import { currentUserId, isFollowing, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
+import { writeNotification } from '../lib/notifications.js'
 
 const MAX_BIO_LENGTH = 500
 const MAX_DISPLAY_NAME_LENGTH = 50
@@ -22,11 +23,12 @@ interface UserRow {
   bio: string | null
   interests: string
   is_admin: boolean
+  is_private: boolean
 }
 
 async function findUserByUsername(username: string): Promise<UserRow | undefined> {
   const { rows } = await pool.query<UserRow>(
-    'SELECT id, username, display_name, avatar_url, cover_url, bio_photo_url, albums_cover_url, bio, interests, is_admin FROM users WHERE username = $1',
+    'SELECT id, username, display_name, avatar_url, cover_url, bio_photo_url, albums_cover_url, bio, interests, is_admin, is_private FROM users WHERE username = $1',
     [username]
   )
   return rows[0]
@@ -133,26 +135,21 @@ export const usersRoutes = {
       const viewerId = currentUserId(req)
       const isOwnProfile = viewerId === user.id
       const { where, params } = await visibilityScope(req, user.id)
-      const [followers, following, isFollowing, friendship, voyageCount, addressCount] = await Promise.all([
+      const [followers, following, followRow, pendingRow, voyageCount, addressCount] = await Promise.all([
         pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE followed_id = $1', [user.id]),
         pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE follower_id = $1', [user.id]),
         viewerId && !isOwnProfile
           ? pool.query('SELECT 1 FROM follows WHERE follower_id = $1 AND followed_id = $2', [viewerId, user.id])
           : Promise.resolve({ rows: [] as unknown[] }),
-        viewerId && !isOwnProfile ? getFriendshipBetween(viewerId, user.id) : Promise.resolve(undefined),
+        viewerId && !isOwnProfile
+          ? pool.query('SELECT 1 FROM follow_requests WHERE follower_id = $1 AND followed_id = $2', [viewerId, user.id])
+          : Promise.resolve({ rows: [] as unknown[] }),
         pool.query<{ count: string }>(`SELECT COUNT(*) FROM voyages WHERE ${where}`, params),
         pool.query<{ count: string }>(`SELECT COUNT(*) FROM addresses WHERE ${where}`, params)
       ])
 
-      let friendshipStatus: 'none' | 'friends' | 'pending_sent' | 'pending_received' = 'none'
-      let friendshipId: number | undefined
-      if (friendship) {
-        friendshipId = friendship.id
-        if (friendship.status === 'accepted') friendshipStatus = 'friends'
-        else if (friendship.status === 'pending') {
-          friendshipStatus = friendship.requester_id === viewerId ? 'pending_sent' : 'pending_received'
-        }
-      }
+      const followStatus: 'none' | 'pending' | 'following' =
+        followRow.rows.length > 0 ? 'following' : pendingRow.rows.length > 0 ? 'pending' : 'none'
 
       res.json({
         id: user.id,
@@ -165,11 +162,10 @@ export const usersRoutes = {
         bio: user.bio ?? undefined,
         interests: JSON.parse(user.interests),
         isAdmin: user.is_admin,
+        isPrivate: user.is_private,
         followerCount: Number(followers.rows[0]?.count ?? 0),
         followingCount: Number(following.rows[0]?.count ?? 0),
-        isFollowing: isFollowing.rows.length > 0,
-        friendshipStatus,
-        friendshipId,
+        followStatus,
         voyageCount: Number(voyageCount.rows[0]?.count ?? 0),
         addressCount: Number(addressCount.rows[0]?.count ?? 0)
       })
@@ -180,11 +176,12 @@ export const usersRoutes = {
 
   updateMe: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)
-    const { displayName, bio, email, interests } = req.body as {
+    const { displayName, bio, email, interests, isPrivate } = req.body as {
       displayName?: unknown
       bio?: unknown
       email?: unknown
       interests?: unknown
+      isPrivate?: unknown
     }
 
     if (displayName !== undefined && (typeof displayName !== 'string' || displayName.length > MAX_DISPLAY_NAME_LENGTH)) {
@@ -210,7 +207,7 @@ export const usersRoutes = {
     // représentés par la même valeur JS (undefined/''), donc COALESCE seul ne peut pas les
     // distinguer. On construit la requête dynamiquement pour ne SET que les champs fournis.
     const setClauses: string[] = []
-    const params: (string | null)[] = []
+    const params: (string | boolean | null)[] = []
     if (displayName !== undefined) {
       params.push((displayName as string).trim() || null)
       setClauses.push(`display_name = $${params.length}`)
@@ -227,31 +224,37 @@ export const usersRoutes = {
       params.push(JSON.stringify(sanitizedInterests))
       setClauses.push(`interests = $${params.length}`)
     }
+    if (isPrivate !== undefined) {
+      params.push(Boolean(isPrivate))
+      setClauses.push(`is_private = $${params.length}`)
+    }
 
     try {
       if (setClauses.length === 0) {
-        const { rows } = await pool.query<{ display_name: string | null; bio: string | null; email: string | null; interests: string }>(
-          'SELECT display_name, bio, email, interests FROM users WHERE id = $1',
+        const { rows } = await pool.query<{ display_name: string | null; bio: string | null; email: string | null; interests: string; is_private: boolean }>(
+          'SELECT display_name, bio, email, interests, is_private FROM users WHERE id = $1',
           [userId]
         )
         res.json({
           displayName: rows[0]?.display_name ?? undefined,
           bio: rows[0]?.bio ?? undefined,
           email: rows[0]?.email ?? undefined,
-          interests: rows[0] ? JSON.parse(rows[0].interests) : []
+          interests: rows[0] ? JSON.parse(rows[0].interests) : [],
+          isPrivate: rows[0]?.is_private ?? false
         })
         return
       }
       params.push(String(userId))
-      const { rows } = await pool.query<{ display_name: string | null; bio: string | null; email: string | null; interests: string }>(
-        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING display_name, bio, email, interests`,
+      const { rows } = await pool.query<{ display_name: string | null; bio: string | null; email: string | null; interests: string; is_private: boolean }>(
+        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING display_name, bio, email, interests, is_private`,
         params
       )
       res.json({
         displayName: rows[0]?.display_name ?? undefined,
         bio: rows[0]?.bio ?? undefined,
         email: rows[0]?.email ?? undefined,
-        interests: rows[0] ? JSON.parse(rows[0].interests) : []
+        interests: rows[0] ? JSON.parse(rows[0].interests) : [],
+        isPrivate: rows[0]?.is_private ?? false
       })
     } catch (error) {
       const isUniqueViolation = typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505'
@@ -402,8 +405,7 @@ export const usersRoutes = {
       res.json({
         voyageCount: Number(voyages.rows[0]?.count ?? 0),
         addressCount: Number(addresses.rows[0]?.count ?? 0),
-        // Friends (Phase 4) et messagerie (Phase 6) pas encore implémentés.
-        friendCount: 0,
+        // Messagerie (Phase 6) pas encore implémentée.
         unreadMessages: 0
       })
     } catch (error) {
@@ -424,12 +426,31 @@ export const usersRoutes = {
         res.status(400).json({ error: 'Cannot follow yourself' })
         return
       }
+
+      if (target.is_private) {
+        const { rows: existingFollow } = await pool.query(
+          'SELECT 1 FROM follows WHERE follower_id = $1 AND followed_id = $2', [followerId, target.id]
+        )
+        if (existingFollow.length === 0) {
+          const { rows: existingRequest } = await pool.query(
+            'SELECT 1 FROM follow_requests WHERE follower_id = $1 AND followed_id = $2', [followerId, target.id]
+          )
+          if (existingRequest.length === 0) {
+            await pool.query('INSERT INTO follow_requests (follower_id, followed_id) VALUES ($1, $2)', [followerId, target.id])
+            await writeNotification({ recipientId: target.id, actorId: followerId!, type: 'follow_request' })
+          }
+        }
+        res.status(201).json({ status: 'pending' })
+        return
+      }
+
       await pool.query(
         'INSERT INTO follows (follower_id, followed_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
         [followerId, target.id]
       )
+      await writeNotification({ recipientId: target.id, actorId: followerId!, type: 'follow' })
       const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE followed_id = $1', [target.id])
-      res.status(201).json({ following: true, followerCount: Number(rows[0]?.count ?? 0) })
+      res.status(201).json({ status: 'following', followerCount: Number(rows[0]?.count ?? 0) })
     } catch (error) {
       res.status(500).json({ error: 'Failed to follow user', details: error instanceof Error ? error.message : 'Unknown error' })
     }
@@ -444,11 +465,90 @@ export const usersRoutes = {
         res.status(404).json({ error: 'User not found' })
         return
       }
+      // Annule une demande en attente si c'est le cas (compte privé), sinon se désabonne. Si une
+      // demande était bien en attente, on supprime aussi sa notification associée — sinon la
+      // renvoyer plus tard crée une notification en double (l'ancienne, périmée, jamais nettoyée).
+      const { rows: cancelledRequest } = await pool.query(
+        'DELETE FROM follow_requests WHERE follower_id = $1 AND followed_id = $2 RETURNING follower_id',
+        [followerId, target.id]
+      )
+      if (cancelledRequest.length > 0) {
+        await pool.query(
+          "DELETE FROM notifications WHERE recipient_id = $1 AND actor_id = $2 AND type = 'follow_request'",
+          [target.id, followerId]
+        )
+      }
       await pool.query('DELETE FROM follows WHERE follower_id = $1 AND followed_id = $2', [followerId, target.id])
       const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE followed_id = $1', [target.id])
-      res.json({ following: false, followerCount: Number(rows[0]?.count ?? 0) })
+      res.json({ status: 'none', followerCount: Number(rows[0]?.count ?? 0) })
     } catch (error) {
       res.status(500).json({ error: 'Failed to unfollow user', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Réponse à une demande de follow reçue (compte privé) — :username identifie le demandeur,
+  // seul le destinataire (moi, req.userId) peut y répondre.
+  respondFollowRequest: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { username } = req.params
+    const { status } = req.body as { status?: unknown }
+    const followedId = currentUserId(req)
+    if (status !== 'accepted' && status !== 'declined') {
+      res.status(400).json({ error: 'Invalid status' })
+      return
+    }
+    try {
+      const requester = await findUserByUsername(username)
+      if (!requester) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+      const { rows } = await pool.query(
+        'DELETE FROM follow_requests WHERE follower_id = $1 AND followed_id = $2 RETURNING follower_id',
+        [requester.id, followedId]
+      )
+      if (rows.length === 0) {
+        res.status(404).json({ error: 'Follow request not found' })
+        return
+      }
+      // Nettoie la notification "demande de follow" désormais périmée (traitée), qu'elle soit
+      // acceptée ou refusée — sinon elle reste affichée indéfiniment à côté de la notif "follow"
+      // créée juste après en cas d'acceptation.
+      await pool.query(
+        "DELETE FROM notifications WHERE recipient_id = $1 AND actor_id = $2 AND type = 'follow_request'",
+        [followedId, requester.id]
+      )
+      if (status === 'accepted') {
+        await pool.query(
+          'INSERT INTO follows (follower_id, followed_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+          [requester.id, followedId]
+        )
+        await writeNotification({ recipientId: requester.id, actorId: followedId!, type: 'follow' })
+      }
+      res.json({ status })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to respond to follow request', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Retire un follower de MES abonnés — :username doit être moi, :followerUsername celui qu'on retire.
+  removeFollower: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { username, followerUsername } = req.params
+    const userId = currentUserId(req)
+    try {
+      const me = await findUserByUsername(username)
+      if (!me || me.id !== userId) {
+        res.status(403).json({ error: 'Not allowed' })
+        return
+      }
+      const follower = await findUserByUsername(followerUsername!)
+      if (!follower) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+      await pool.query('DELETE FROM follows WHERE follower_id = $1 AND followed_id = $2', [follower.id, me.id])
+      res.json({ success: true })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to remove follower', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 

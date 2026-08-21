@@ -439,18 +439,18 @@ onBeforeUnmount(() => {
 }
 
 .photo-info {
-  width: clamp(300px, 20vw, 600px);
+  width: clamp(480px, 34vw, 760px);
   flex-shrink: 0;
   overflow: visible;
 }
 
 @media (max-width: 1400px) {
   .photo-img {
-    max-width: 55vw;
+    max-width: 50vw;
   }
 
   .photo-info {
-    width: 260px;
+    width: 420px;
   }
 }
 

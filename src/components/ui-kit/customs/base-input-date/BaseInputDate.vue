@@ -216,7 +216,9 @@ const formatInputDateTextToFR = (input: string, isValidInputDate: IDateValidatio
 }
 
 const validInputTextFormat = (event?: Event) => {
-  const REG_MATCH_PERIOD = /Du\s+(\d{2}\/\d{2}\/\d{4})\s+au\s+(\d{2}\/\d{2}\/\d{4})/
+  // Format réellement produit par setInputDateText() en mode multiple : "DD/MM/YY - DD/MM/YY"
+  // (année sur 2 chiffres, séparateur "-") — à ne pas confondre avec un ancien format "Du ... au ...".
+  const REG_MATCH_PERIOD = /^\d{2}\/\d{2}\/\d{2} - \d{2}\/\d{2}\/\d{2}$/
 
   if (isMultiple.value && event?.type === 'blur') {
     if (!REG_MATCH_PERIOD.test(inputDateText.value)) {
@@ -305,6 +307,19 @@ watch(
       if (rules && format) {
         setInputDateText()
         errorMessage.value = undefined
+      }
+
+      // Ferme le calendrier une fois la sélection complète, plutôt que de compter uniquement sur
+      // le clic en dehors du menu : en mode range, on attend un début ET une fin distincts (le
+      // premier clic pose les deux au même jour) ; en mode simple, une seule date suffit. Ne
+      // s'applique pas à `multiple: true`/nombre (sélection libre de plusieurs dates), où rester
+      // ouvert est le comportement voulu.
+      if (props.datepicker?.multiple === 'range') {
+        if (start instanceof Date && end instanceof Date && start.getTime() !== end.getTime()) {
+          isOpen.value = false
+        }
+      } else if (!isMultiple.value && start instanceof Date) {
+        isOpen.value = false
       }
     }
   }

@@ -29,13 +29,18 @@
             <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
             <v-btn variant="text" @click="showComments = !showComments">
               <v-icon :icon="mdiCommentOutline" size="20" class="mr-1" />
-              <BaseTypography :variant="ITypographyVariant.body2" text="Commentaires" />
+              <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
             </v-btn>
           </v-col>
         </v-row>
         <v-row v-if="voyageInfo && showComments">
           <v-col>
-            <CommentThread target-type="voyage" :target-id="voyageInfo.id" />
+            <CommentThread
+              target-type="voyage"
+              :target-id="voyageInfo.id"
+              :is-target-owner="isOwnAlbum"
+              @count-change="commentsCount = $event"
+            />
           </v-col>
         </v-row>
 
@@ -54,8 +59,15 @@
               text="Supprimer les notes"
               variant="outlined"
               color="error"
-              @click="removeNotes()"
-              :loading="isDeletingNotes"
+              @click="openDeleteNotesModal()"
+            />
+            <BaseBtnPrimary
+              :prepend-icon="mdiTrashCanOutline"
+              text="Supprimer l'album"
+              variant="outlined"
+              color="error"
+              class="ml-3"
+              @click="openDeleteVoyageModal()"
             />
           </v-col>
         </v-row>
@@ -186,6 +198,8 @@ import {
   mdiNoteRemoveOutline,
   mdiCommentOutline
 } from '@mdi/js'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
@@ -196,7 +210,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiKeyboardReturn } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiTrashCanOutline } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -210,10 +224,12 @@ import type { IAdresse } from '../adressesPage/interfaces/IAdresse'
 import { useConsultVoyage } from '@/composables/voyages/useConsultVoyage'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import ModalDeletePhoto from '../voyagesPage/components/ModalDeletePhoto.vue'
+import ModalDeleteVoyage from '../voyagesPage/components/ModalDeleteVoyage.vue'
+import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
 import ModalEditPhoto from '../voyagesPage/components/ModalEditPhoto.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
 import { useAuthStore } from '@/stores/authStore'
-import { useDeleteVoyageNotes } from '@/composables/voyages/useDeleteVoyageNotes'
+import { useComments } from '@/composables/social/useComments'
 
 const route = useRoute()
 const { smAndDown, mdAndDown } = useDisplay()
@@ -230,8 +246,15 @@ const errorMessage = ref<string>('')
 const voyageInfo = ref<IVoyage>()
 const activeTab = ref<'photos' | 'notes'>('photos')
 const showComments = ref(false)
+const commentsCount = ref(0)
+const { list: listComments } = useComments()
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
+// Détermine si le visiteur consulte son propre album — permet, par exemple, de supprimer les
+// commentaires d'autrui sur ses propres albums (cf. CommentThread.vue, prop isTargetOwner).
+const isOwnAlbum = computed(
+  () => !!voyageInfo.value?.ownerUsername && voyageInfo.value.ownerUsername === authStore.currentUsername
+)
 
 const columnCount = computed(() => {
   if (smAndDown.value) { return 1 }
@@ -247,18 +270,25 @@ const masonryColumns = computed(() => {
   return cols
 })
 
-const { deleteVoyageNotes, isLoading: isDeletingNotes } = useDeleteVoyageNotes()
 const { getVoyagePhotos, getVoyageBannerInfos } = useConsultVoyage()
 
-const removeNotes = async () => {
+const openDeleteNotesModal = () => {
   if (!voyageInfo.value) {
     return
   }
-  await deleteVoyageNotes(voyageInfo.value.id)
-  const updated = { ...voyageInfo.value }
-  delete updated.notes
-  voyageInfo.value = updated
-  activeTab.value = 'photos'
+  modalStore.open({
+    component: ModalDeleteNotes,
+    componentProps: {
+      voyageId: voyageInfo.value.id,
+      onDeleted: () => {
+        if (!voyageInfo.value) return
+        const updated = { ...voyageInfo.value }
+        delete updated.notes
+        voyageInfo.value = updated
+        activeTab.value = 'photos'
+      }
+    }
+  })
 }
 
 const settledCount = ref(0)
@@ -305,10 +335,21 @@ const editPhoto = (photo: IPhoto) => {
     componentProps: {
       photo: photo,
       folder: folder.value,
+      voyageVisibility: voyageInfo.value?.visibility,
       onPhotoUpdated: (updatedPhoto: IPhoto) => {
         const index = photos.value.findIndex((p) => p.id === updatedPhoto.id)
         if (index !== -1) {
           photos.value[index] = { ...updatedPhoto }
+        }
+        // La photo de couverture est exclusive à l'échelle de l'album (le backend désélectionne
+        // déjà les autres photos en base) : on reflète ça ici, plus la miniature affichée en haut
+        // sur la card de l'album (voyageInfo.picture), sans quoi seule la liste des photos se
+        // mettait à jour — la card restait sur l'ancienne couverture jusqu'à un rechargement.
+        if (updatedPhoto.isMain) {
+          photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? p : { ...p, isMain: false }))
+          if (voyageInfo.value) {
+            voyageInfo.value = { ...voyageInfo.value, picture: updatedPhoto.url || updatedPhoto.full }
+          }
         }
       }
     }
@@ -321,6 +362,10 @@ const addPhotos = () => {
     component: ModalAddPhotos,
     componentProps: {
       voyageId: voyageInfo.value?.id,
+      // Les limites (100 photos / 1 Go) portent sur l'album dans son ensemble : le modal a besoin
+      // de connaître ce qui existe déjà pour calculer la marge restante.
+      existingPhotosCount: photos.value.length,
+      existingTotalSizeBytes: photos.value.reduce((sum, p) => sum + p.size, 0) * 1024 * 1024,
       onAdded: async () => {
         photos.value = await getVoyagePhotos(folder.value)
         startLoader(photos.value.length)
@@ -358,6 +403,9 @@ const loadVoyageData = async (folderValue: string) => {
     voyageInfo.value = await getVoyageBannerInfos(folderValue)
     photos.value = await getVoyagePhotos(folderValue)
     startLoader(photos.value.length)
+    // Compte affiché sur le bouton "Commentaires" avant même de déplier le fil (qui n'est monté,
+    // et ne recharge donc ses propres commentaires, qu'une fois showComments passé à true).
+    listComments('voyage', voyageInfo.value.id).then((comments) => { commentsCount.value = comments.length })
   } catch (error) {
     loaderStore.hide()
     if (String(error).includes('not valid JSON')) {
@@ -400,6 +448,20 @@ const goToVoyagesList = async () => {
   router.back()
 }
 
+const openDeleteVoyageModal = () => {
+  if (!voyageInfo.value) {
+    return
+  }
+  modalStore.open({
+    component: ModalDeleteVoyage,
+    componentProps: {
+      voyageId: voyageInfo.value.id,
+      voyageTitle: voyageInfo.value.title,
+      onDeleted: () => goToVoyagesList()
+    }
+  })
+}
+
 const scrollToTop = () => {
   if (mainContainer.value) {
     mainContainer.value.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -408,10 +470,56 @@ const scrollToTop = () => {
   }
 }
 
+// Suite d'un clic sur une notification (like/commentaire) : ouvre directement la photo visée
+// (le panneau latéral de ModalOpenPhoto affiche déjà les commentaires par défaut, cf. PhotoInfo.vue)
+// ou déplie le fil de commentaires de l'album si la notif concernait l'album lui-même.
+//
+// Passé par l'event bus (NotificationRow.vue) plutôt que par un query param d'URL — deux essais
+// précédents avaient chacun leur défaut : `router.replace` pour nettoyer l'URL après coup
+// redéclenchait `router.beforeEach` (loader global affiché ~5s, rien ne le masquant) ; et même en
+// évitant ça, un query param identique (reclic sur la même notif après avoir fermé la modale) ne
+// "change" pas aux yeux de Vue, donc un watcher dessus ne se redéclenche pas. L'event bus n'a ni
+// l'un ni l'autre problème : chaque émission est traitée indépendamment de sa précédente valeur,
+// et ne touche jamais le routeur.
+//
+// `pendingDeepLink` retient la demande si elle arrive avant que `photos` soit peuplé (navigation
+// fraîche depuis une autre page) ; `tryOpenPendingPhoto` est retentée après le chargement des
+// photos dans ce cas, et immédiatement si on était déjà sur cette page (photos déjà en mémoire).
+const pendingDeepLink = ref<{ openPhotoDbId?: string | number; showComments?: boolean } | null>(null)
+
+const tryOpenPendingPhoto = () => {
+  const pending = pendingDeepLink.value
+  if (!pending) return
+  if (pending.openPhotoDbId !== undefined) {
+    const index = photos.value.findIndex((p) => String(p.dbId) === String(pending.openPhotoDbId))
+    if (index === -1) return // photos pas encore chargées — retenté après loadVoyageData
+    openPhotoAtIndex(index)
+  }
+  if (pending.showComments) {
+    showComments.value = true
+  }
+  pendingDeepLink.value = null
+}
+
+const onNotificationDeepLink = (payload: unknown) => {
+  const { folder: targetFolder, openPhotoDbId, showComments: shouldShowComments } = payload as {
+    folder: string
+    openPhotoDbId?: string | number
+    showComments?: boolean
+  }
+  if (targetFolder !== folder.value) return
+  pendingDeepLink.value = { openPhotoDbId, showComments: shouldShowComments }
+  tryOpenPendingPhoto()
+}
+
+bus.on(EventBusName.NOTIFICATION_DEEP_LINK, onNotificationDeepLink)
+onUnmounted(() => bus.off(EventBusName.NOTIFICATION_DEEP_LINK, onNotificationDeepLink))
+
 onMounted(async () => {
   await loadVoyageData(folder.value)
   scrollToTop()
   allAdresses.value = await loadAddresses()
+  tryOpenPendingPhoto()
 })
 
 onActivated(() => {

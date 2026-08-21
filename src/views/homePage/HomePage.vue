@@ -20,20 +20,15 @@
         :address-count="profile.addressCount"
         :follower-count="profile.followerCount"
         :following-count="profile.followingCount"
-        :is-following="profile.isFollowing"
+        :follow-status="profile.followStatus"
         :is-loading="followLoading"
         :show-follow-button="isAuthenticated && !isOwnProfile"
-        :friendship-status="profile.friendshipStatus"
-        :friendship-loading="friendshipLoading"
-        :show-friendship-controls="isAuthenticated && !isOwnProfile"
         @toggle-follow="onToggleFollow"
-        @send-friend-request="onSendFriendRequest"
-        @cancel-friend-request="onRemoveFriendship"
-        @accept-friend-request="onRespondFriendRequest('accepted')"
-        @decline-friend-request="onRespondFriendRequest('declined')"
-        @remove-friend="onRemoveFriendship"
+        @open-followers="openFollowList('followers')"
+        @open-following="openFollowList('following')"
       />
-      <v-divider v-if="profile" color="primary" opacity="1" thickness="2" class="mx-5" />
+      <v-divider v-if="profile && isOwnProfile" color="primary" opacity="1" thickness="2" class="mx-5" />
+      <HomeQuickNav v-if="profile && !isOwnProfile" :username="username" class="mb-4" />
       <HomeProfileCompletion
         v-if="isOwnProfile && profile"
         :profile="profile"
@@ -69,7 +64,6 @@
 <script setup lang="ts">
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import { useFollow } from '@/composables/users/useFollow'
-import { useFriendship } from '@/composables/users/useFriendship'
 import { usersService, type PublicProfile } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -83,6 +77,7 @@ import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeAccountInfo from './components/HomeAccountInfo.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
+import HomeQuickNav from './components/HomeQuickNav.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeCarousel from './components/HomeCarousel.vue'
 import HomeBio from './components/HomeBio.vue'
@@ -90,6 +85,7 @@ import HomeInterests from './components/HomeInterests.vue'
 import HomeVoyages from './components/HomeVoyages.vue'
 import HomeAdresses from './components/HomeAdresses.vue'
 import ModalEditProfile from './components/ModalEditProfile.vue'
+import ModalFollowList from './components/ModalFollowList.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 
@@ -102,7 +98,6 @@ const authStore = useAuthStore()
 const modalStore = useModalStore()
 const { getVoyagesList } = useGetVoyagesList()
 const { isLoading: followLoading, toggleFollow } = useFollow()
-const { isLoading: friendshipLoading, sendRequest, respond, remove: removeFriendship } = useFriendship()
 
 const profile = ref<PublicProfile | null>(null)
 const notFound = ref(false)
@@ -113,35 +108,32 @@ let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
 
+// Le follow d'un compte privé passe en 'pending' (pas encore un vrai follower) : dans ce cas
+// le compteur d'abonnés ne bouge pas encore, seul le statut affiché change.
 const onToggleFollow = async () => {
   if (!profile.value) return
-  const result = await toggleFollow(profile.value.username, profile.value.isFollowing)
+  const result = await toggleFollow(profile.value.username, profile.value.followStatus)
   if (result) {
-    profile.value.isFollowing = result.following
-    profile.value.followerCount = result.followerCount
+    profile.value.followStatus = result.status
+    if (result.followerCount !== undefined) profile.value.followerCount = result.followerCount
   }
 }
 
-// Une action d'amitié change le statut ET peut faire apparaître/disparaître un friendshipId
-// (ex. après acceptation) : on recharge le profil plutôt que de bricoler l'état localement.
-const refreshProfile = async () => {
-  try {
-    profile.value = await usersService.getByUsername(props.username)
-  } catch {
-    // rafraîchissement en arrière-plan : on ignore une erreur transitoire
-  }
-}
-
-const onSendFriendRequest = async () => {
+const openFollowList = (mode: 'followers' | 'following') => {
   if (!profile.value) return
-  const status = await sendRequest(profile.value.username)
-  if (status) await refreshProfile()
-}
-
-const onRespondFriendRequest = async (status: 'accepted' | 'declined') => {
-  if (!profile.value?.friendshipId) return
-  const ok = await respond(profile.value.friendshipId, status)
-  if (ok) await refreshProfile()
+  modalStore.open({
+    component: ModalFollowList,
+    componentProps: {
+      username: profile.value.username,
+      mode,
+      isOwnProfile: isOwnProfile.value,
+      onChanged: () => {
+        if (!profile.value) return
+        if (mode === 'followers') profile.value.followerCount = Math.max(0, profile.value.followerCount - 1)
+        else profile.value.followingCount = Math.max(0, profile.value.followingCount - 1)
+      }
+    }
+  })
 }
 
 const onAvatarUpdated = (avatarUrl: string | undefined) => {
@@ -164,21 +156,17 @@ const onEditProfile = () => {
       displayName: profile.value.displayName,
       bio: profile.value.bio,
       interests: profile.value.interests,
-      onSaved: (result: { displayName?: string; bio?: string; interests?: string[] }) => {
+      isPrivate: profile.value.isPrivate,
+      onSaved: (result: { displayName?: string; bio?: string; interests?: string[]; isPrivate?: boolean }) => {
         if (!profile.value) return
         profile.value.displayName = result.displayName
         profile.value.bio = result.bio
         profile.value.interests = result.interests ?? profile.value.interests
+        profile.value.isPrivate = result.isPrivate ?? profile.value.isPrivate
         displayName.value = result.displayName ?? profile.value.username
       }
     }
   })
-}
-
-const onRemoveFriendship = async () => {
-  if (!profile.value?.friendshipId) return
-  const ok = await removeFriendship(profile.value.friendshipId)
-  if (ok) await refreshProfile()
 }
 
 const onVoyagesLoaded = () => {
@@ -197,6 +185,15 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
   allVoyages.value = await getVoyagesList(props.username)
   if (profile.value) profile.value.voyageCount = allVoyages.value.length
 })
+
+// Accepter une demande de follow depuis la cloche de notifications (n'importe quelle page) change
+// MON nombre d'abonnés — sans ça, le compteur affiché ici restait figé jusqu'à un rechargement
+// manuel si on se trouvait déjà sur son propre profil pendant l'acceptation.
+const onFollowersChanged = async () => {
+  if (!isOwnProfile.value) return
+  profile.value = await usersService.getByUsername(props.username)
+}
+bus.on(EventBusName.FOLLOWERS_CHANGED, onFollowersChanged)
 
 const scrollToTop = () => {
   const main = document.getElementById('main')
@@ -256,6 +253,7 @@ watch(() => props.username, load)
 
 onUnmounted(() => {
   if (loaderTimeout) clearTimeout(loaderTimeout)
+  bus.off(EventBusName.FOLLOWERS_CHANGED, onFollowersChanged)
 })
 </script>
 

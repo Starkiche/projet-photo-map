@@ -8,6 +8,21 @@
       <div class="pa-2" style="max-height: 70vh; overflow-y: auto" width="100%">
         <v-col cols="12">
           <div
+            v-if="isSelectionLimitReached"
+            class="d-flex flex-column align-center text-center pa-4 rounded"
+            style="border: 2px dashed rgba(0, 0, 0, 0.1)"
+          >
+            <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
+            <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
+            <BaseTypography
+              :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / 1 Go`"
+              :variant="ITypographyVariant.caption"
+              textColor="grey700"
+              class="mt-1"
+            />
+          </div>
+          <div
+            v-else
             class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
             @click="triggerFileInput"
             style="cursor: pointer; border-color: rgba(0, 0, 0, 0.1)"
@@ -24,21 +39,42 @@
               <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
               <BaseTypography text="Cliquez ou glissez les photos ici" :variant="ITypographyVariant.body2" />
               <BaseTypography
-                :text="`${photos.length} fichier(s) selectionne(s)`"
+                :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / 1 Go`"
                 :variant="ITypographyVariant.caption"
                 textColor="grey700"
                 class="mt-1"
               />
             </div>
           </div>
+
+          <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
+
           <div v-if="photos.length" class="mt-3">
             <div
-              v-for="(file, index) in photos"
+              v-for="{ file, index } in visiblePhotos"
               :key="index"
-              class="d-flex align-center justify-between mb-2 pa-2 bg-blue50 rounded"
+              class="d-flex align-center justify-space-between mb-2 pa-2 bg-blue50 rounded"
             >
               <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" />
-              <v-icon :icon="mdiClose" size="small" @click="removeFile(index)" style="cursor: pointer" />
+              <v-icon :icon="mdiClose" size="small" class="cursor-pointer" @click="removeFile(index)" />
+            </div>
+            <div
+              v-if="photos.length > PHOTOS_PREVIEW_COUNT && !showAllPhotos"
+              class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
+              @click="showAllPhotos = true"
+            >
+              <BaseTypography
+                :text="`Voir plus (+${photos.length - PHOTOS_PREVIEW_COUNT})`"
+                :variant="ITypographyVariant.caption"
+                class="font-weight-semiBold"
+              />
+            </div>
+            <div
+              v-else-if="photos.length > PHOTOS_PREVIEW_COUNT"
+              class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
+              @click="showAllPhotos = false"
+            >
+              <BaseTypography text="Voir moins -" :variant="ITypographyVariant.caption" class="font-weight-semiBold" />
             </div>
           </div>
         </v-col>
@@ -47,7 +83,7 @@
 
     <template #dialog-actions>
       <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" :loading="isLoading" />
-      <BaseBtnPrimary class="ma-2" text="Ajouter" @click="add()" :loading="isLoading" />
+      <BaseBtnPrimary class="ma-2" text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isLoading" />
     </template>
   </BaseDialog>
 </template>
@@ -58,13 +94,63 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import { mdiClose, mdiCloudUploadOutline } from '@mdi/js'
-import { ref } from 'vue'
+import { mdiAlertCircleOutline, mdiClose, mdiCloudUploadOutline } from '@mdi/js'
+import { computed, ref } from 'vue'
 
-const props = defineProps<{ voyageId: number; onAdded?: () => void }>()
+const props = withDefaults(
+  defineProps<{
+    voyageId: number
+    existingPhotosCount?: number
+    existingTotalSizeBytes?: number
+    onAdded?: () => void
+  }>(),
+  { existingPhotosCount: 0, existingTotalSizeBytes: 0 }
+)
+
 const { close } = useModalStore()
 
+const MAX_PHOTOS = 100
+const MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
+const PHOTOS_PREVIEW_COUNT = 10
+
 const photos = ref<File[]>([])
+const error = ref('')
+const showAllPhotos = ref(false)
+
+// Voir "Voir plus" / suppression individuelle : garde l'index d'origine dans `photos` pour cibler
+// le bon fichier même une fois la liste tronquée à l'affichage.
+const visiblePhotos = computed(() => {
+  const withIndex = photos.value.map((file, index) => ({ file, index }))
+  return showAllPhotos.value ? withIndex : withIndex.slice(0, PHOTOS_PREVIEW_COUNT)
+})
+
+const newPhotosSizeBytes = computed(() => photos.value.reduce((sum, f) => sum + f.size, 0))
+
+// Les limites (100 photos / 1 Go) portent sur l'album dans son ensemble, pas seulement sur ce lot
+// ajouté — un album déjà bien rempli doit voir sa marge restante réduite en conséquence.
+const albumPhotosCount = computed(() => props.existingPhotosCount + photos.value.length)
+const albumTotalSizeBytes = computed(() => props.existingTotalSizeBytes + newPhotosSizeBytes.value)
+
+// Comme pour l'assistant de création : la troncature dans handleFileSelect s'arrête toujours juste
+// EN-DESSOUS de MAX_TOTAL_SIZE_BYTES, donc un simple `albumTotalSizeBytes >= MAX_TOTAL_SIZE_BYTES`
+// ne se déclencherait quasiment jamais. On retient plutôt qu'une sélection a dû être tronquée.
+const sizeLimitReached = ref(props.existingTotalSizeBytes >= MAX_TOTAL_SIZE_BYTES)
+
+const isSelectionLimitReached = computed(() => albumPhotosCount.value >= MAX_PHOTOS || sizeLimitReached.value)
+
+const limitReachedMessage = computed(() => {
+  if (albumPhotosCount.value >= MAX_PHOTOS) {
+    return `L'album a atteint la limite de ${MAX_PHOTOS} photos. Vous devez en supprimer pour pouvoir en ajouter d'autres.`
+  }
+  return "L'album a atteint la limite de 1 Go de photos. Vous devez en supprimer certaines pour pouvoir en ajouter d'autres."
+})
+
+const formatBytes = (bytes: number): string => {
+  const GB = 1024 * 1024 * 1024
+  const MB = 1024 * 1024
+  if (bytes >= GB) return `${(bytes / GB).toFixed(2)} Go`
+  return `${Math.round(bytes / MB)} Mo`
+}
 
 const { addPhotosToVoyage, isLoading } = useAddPhotosToVoyage()
 const fileInputRef = ref<HTMLInputElement>()
@@ -74,15 +160,48 @@ const triggerFileInput = () => {
 }
 
 const handleFileSelect = (event: Event) => {
-  const target = event.target as HTMLInputElement
-  const files = target.files
-  if (files) {
-    photos.value = Array.from(files)
+  const input = event.target as HTMLInputElement
+  const files = input.files
+  if (!files) return
+
+  // Une nouvelle sélection s'ajoute à celle déjà en cours (rouvrir le sélecteur ne doit pas
+  // effacer ce qui a déjà été choisi) — les limites s'appliquent au total cumulé de l'album.
+  const newFiles = Array.from(files)
+  const startCount = photos.value.length
+  let count = props.existingPhotosCount + photos.value.length
+  let totalSize = props.existingTotalSizeBytes + newPhotosSizeBytes.value
+  let stoppedOnSize = false
+
+  for (const file of newFiles) {
+    if (count >= MAX_PHOTOS) break
+    if (totalSize + file.size > MAX_TOTAL_SIZE_BYTES) {
+      stoppedOnSize = true
+      break
+    }
+    photos.value.push(file)
+    count++
+    totalSize += file.size
+  }
+
+  input.value = ''
+  const addedCount = photos.value.length - startCount
+  sizeLimitReached.value = stoppedOnSize
+
+  if (count >= MAX_PHOTOS && addedCount < newFiles.length) {
+    error.value = `Maximum ${MAX_PHOTOS} photos par album — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
+  } else if (stoppedOnSize) {
+    error.value = `Taille totale de l'album limitée à 1 Go — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
+  } else {
+    error.value = ''
   }
 }
 
 const removeFile = (index: number) => {
   photos.value.splice(index, 1)
+  // Une suppression libère potentiellement de la place ; le message de troncature de la dernière
+  // sélection n'a plus lieu d'être (sauf si l'album seul, hors sélection, était déjà au plafond).
+  sizeLimitReached.value = props.existingTotalSizeBytes >= MAX_TOTAL_SIZE_BYTES
+  error.value = ''
 }
 
 const add = async () => {

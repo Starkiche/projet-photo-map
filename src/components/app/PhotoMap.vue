@@ -35,7 +35,12 @@ const { mobile } = useDisplay()
 const photos = toRef(props, 'photos')
 const map = ref<L.Map | null>(null)
 const photosOnMap = ref<IPhoto[]>([])
-const mapContainerId = ref<string>(String(props.photos ? props.photos[0]?.id : 'photoId'))
+// Doit être unique par INSTANCE de composant, pas dérivé des données affichées (ex: id de la
+// première photo) : deux montages successifs de la même photo/du même album (ex: rouvrir la même
+// notif plusieurs fois de suite) réutiliseraient sinon le même id de conteneur DOM. Si le montage
+// précédent n'a pas fini son démontage (retire son instance Leaflet) avant que le nouveau essaie
+// de s'initialiser sur un id identique, Leaflet lève "Map container is already initialized."
+const mapContainerId = ref<string>(`photo-map-${crypto.randomUUID()}`)
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 
 let touchStartHandler: ((e: TouchEvent) => void) | null = null
