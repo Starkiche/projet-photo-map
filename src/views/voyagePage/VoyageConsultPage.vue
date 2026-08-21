@@ -71,6 +71,15 @@
             />
           </v-col>
         </v-row>
+        <v-row v-if="voyageInfo">
+          <v-col class="d-flex justify-center pt-0">
+            <BaseTypography
+              :text="`— ${photoCountLabel} —`"
+              :variant="ITypographyVariant.h5"
+              class="font-weight-bold text-primary"
+            />
+          </v-col>
+        </v-row>
         <!-- Barre de tabs (visible uniquement si le voyage a des notes) -->
         <v-row v-if="hasNotes" class="pb-5">
           <v-col class="pa-0">
@@ -248,6 +257,8 @@ const activeTab = ref<'photos' | 'notes'>('photos')
 const showComments = ref(false)
 const commentsCount = ref(0)
 const { list: listComments } = useComments()
+
+const photoCountLabel = computed(() => `${photos.value.length} ${photos.value.length === 1 ? 'photo' : 'photos'}`)
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 // Détermine si le visiteur consulte son propre album — permet, par exemple, de supprimer les

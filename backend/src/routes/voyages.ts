@@ -58,6 +58,7 @@ interface VoyageRow {
   user_id: number | null
   visibility: string
   owner_username?: string | null
+  photo_count?: string | number
 }
 
 interface PhotoData {
@@ -159,7 +160,8 @@ function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern }),
     tags: JSON.parse(row.tags),
     visibility: row.visibility,
-    ...(row.owner_username && { ownerUsername: row.owner_username })
+    ...(row.owner_username && { ownerUsername: row.owner_username }),
+    ...(row.photo_count !== undefined && { photoCount: Number(row.photo_count) })
   }
 }
 
@@ -547,7 +549,11 @@ export const voyagesRoutes = {
       return
     }
     const { where, params } = await visibilityScope(req, targetUserId)
-    const { rows } = await pool.query<VoyageRow>(`SELECT * FROM voyages WHERE ${where}`, params)
+    const { rows } = await pool.query<VoyageRow>(
+      `SELECT *, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
+       FROM voyages WHERE ${where}`,
+      params
+    )
     res.json(rows.map(rowToVoyage))
   },
 
@@ -565,7 +571,11 @@ export const voyagesRoutes = {
 
   getVoyageByIdFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
-    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    const { rows } = await pool.query<VoyageRow>(
+      `SELECT *, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
+       FROM voyages WHERE id = $1`,
+      [parseInt(id)]
+    )
     if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: 'Voyage not found' })
       return
@@ -579,7 +589,9 @@ export const voyagesRoutes = {
     // visiteur consulte son propre album (ex: pour autoriser la suppression des commentaires
     // d'autrui sur ses propres albums) — pas une donnée sensible, déjà visible ailleurs (URL du profil).
     const { rows } = await pool.query<VoyageRow>(
-      `SELECT v.*, u.username AS owner_username FROM voyages v LEFT JOIN users u ON u.id = v.user_id WHERE v.folder = $1`,
+      `SELECT v.*, u.username AS owner_username,
+              (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = v.folder) AS photo_count
+       FROM voyages v LEFT JOIN users u ON u.id = v.user_id WHERE v.folder = $1`,
       [folder]
     )
     if (!rows[0] || !(await canView(rows[0], req))) {

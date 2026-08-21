@@ -7,6 +7,7 @@
     :maxlength="maxLength"
     :counter="maxLength ? maxLength : undefined"
     :placeholder="placeholder"
+    :persistent-placeholder="persistentPlaceholder"
   >
     <template #label>
       <span class="text-body-2">{{ label }}</span>
@@ -24,11 +25,13 @@ interface IProps {
   placeholder?: string
   maxLength?: number
   maxLines?: number
+  persistentPlaceholder?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   required: false,
-  placeholder: ''
+  placeholder: '',
+  persistentPlaceholder: false
 })
 
 const [model] = defineModel<string | null>({

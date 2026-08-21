@@ -1219,6 +1219,61 @@ Signalé par l'utilisateur en cliquant plusieurs fois de suite sur la même noti
 
 ---
 
+## Retour utilisateur : nombre de photos affiché sur la card d'un album (liste + détail)
+
+> ⚠️ **Placement remplacé** — voir plus bas "Retour utilisateur : troncature résumé/tags/lieux + compteur photos déplacé sur la card album" : le compteur n'est plus à côté du titre mais à côté du bouton "Ouvrir l'album" (peu visible à cet endroit selon l'utilisateur). Le backend (`photo_count` en sous-requête, `IVoyage.photoCount`) est inchangé, seul le placement en template a bougé.
+
+> ✅ **Fait et testé** (compte jetable, album de 2 photos : `photoCount: 2` confirmé sur `GET /api/voyages` (liste) et `GET /api/voyages/by-folder/:folder` (détail) ; "— 2 photos" visible sur la card à la fois sur la page liste des albums et sur la page détail d'un album, `VoyageCard.vue` étant le même composant partagé par les deux).
+
+Placement suggéré par l'utilisateur, retenu tel quel : à droite du titre, séparé par un tiret cadratin (même séparateur "—" déjà utilisé ailleurs sur cette card pour la plage de dates). Le titre et le compteur sont dans une même ligne flex (`flex-wrap`) : reste sur la même ligne si la largeur de la card le permet, repasse à la ligne sous le titre sinon (titres longs) — pas de troncature nécessaire.
+
+- Backend (`backend/src/routes/voyages.ts`) : sous-requête corrélée `(SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count`, ajoutée aux trois requêtes qui alimentent `VoyageCard.vue` — liste (`getAllVoyagesFromDataVoyages`), détail par id (`getVoyageByIdFromDataVoyages`) et détail par folder (`getVoyageByFolderFromDataVoyages`). `rowToVoyage()` expose `photoCount` seulement si la colonne a été sélectionnée (comme `ownerUsername`) — les autres endpoints (create/update) continuent de fonctionner sans, la card masque simplement le compteur si absent.
+- Frontend : `IVoyage.photoCount?: number` ; pluralisation ("1 photo" / "N photos", même convention que "abonné"/"abonnés").
+
+---
+
+## Retour utilisateur : troncature résumé/tags/lieux + compteur photos déplacé sur la card album
+
+> ✅ **Fait et testé** (compte jetable, album créé en base directement avec un résumé de 152 caractères, 5 tags et 5 lieux, 3 photos ; page liste des albums vérifiée en Playwright : résumé tronqué à 100 caractères + "…", seuls les 3 premiers tags affichés + "…", seuls les 3 premiers lieux affichés + "…", "(3 photos)" bien affiché à droite du texte du bouton "Ouvrir l'album" — capture d'écran à l'appui).
+
+`VoyageCard.vue` (partagé par la page liste des albums et la card résumé de la page détail, distingué en interne via `isVoyageConsultPage`) :
+
+1. **Résumé** : nouveau computed `truncatedResume` — tronque à 100 caractères (`RESUME_PREVIEW_LENGTH`) et ajoute "..." si le résumé dépasse cette longueur. L'ancien bouton "Voir le résumé" / "Masquer le résumé" (`v-expand-transition` + état `show`) est supprimé : le résumé (tronqué) est désormais toujours visible directement, plus besoin de dépli/repli vu qu'il tient sur une longueur bornée.
+2. **Tags** et **lieux** : même patron pour les deux, factorisé en deux paires de computed (`visibleTags`/`hasMoreTags`, `visibleLocations`/`hasMoreLocations`) — seuls les 3 premiers éléments (`CARD_PREVIEW_LIMIT`) sont rendus, un "..." final s'affiche si la liste complète en contient davantage.
+3. **Compteur de photos** : retiré de côté du titre (voir section précédente, marquée remplacée) et déplacé dans le bouton "Ouvrir l'album" lui-même, à droite du texte du bouton (`(${photoCountLabel})`, visible seulement si `photoCount` est défini) — l'utilisateur le trouvait peu visible à son ancien emplacement. Aucun changement backend nécessaire, `photoCount` était déjà exposé sur les trois endpoints concernés.
+
+---
+
+## Retour utilisateur : nombre de photos sur la page détail d'un album
+
+> ✅ **Fait et testé** (compte jetable, album de 5 photos : "— 5 photos —" confirmé visible sans focus/interaction sur `GET /album/:folder`, capture d'écran à l'appui — bien positionné sous la rangée de boutons "Ajouter des photos" / "Ajouter des notes" / "Supprimer l'album", au-dessus de la grille de photos).
+
+Emplacement choisi après un premier essai refusé par l'utilisateur (un petit chip à côté du pays sur l'image de couverture, jugé "bof") : `VoyageConsultPage.vue` affiche désormais le compte en gros, centré, en `h5` gras couleur primaire, encadré de tirets ("— N photos —"), dans sa propre ligne juste après la rangée d'actions et juste avant la barre d'onglets/grille de photos. Nouveau computed local `photoCountLabel` basé sur `photos.value.length` (le tableau déjà chargé par cette page pour la grille) plutôt que sur `voyageInfo.photoCount` — évite une dépendance à un champ qui pourrait diverger du rendu réel si des photos sont ajoutées/supprimées sans recharger `voyageInfo`.
+
+---
+
+## Retour utilisateur : placeholder du champ commentaire toujours visible, en italique et gris
+
+> ✅ **Fait et testé** (compte jetable : attribut `placeholder` confirmé à "Ajouter un commentaire..." ; style calculé du pseudo-élément `::placeholder` confirmé `font-style: italic`, `color: rgba(0, 0, 0, 0.6)` **sans** avoir focus le champ ; capture d'écran à l'appui).
+
+`CommentThread.vue` est le seul et unique endroit dans l'app où ce champ existe (partagé entre les commentaires d'album et de photo) — un seul point de correction suffit pour "tous les cadres pour ajouter un com".
+
+1. **Texte** : "Écrire un commentaire..." → "Ajouter un commentaire...".
+2. **Toujours visible sans focus** : par défaut Vuetify masque le placeholder d'un `v-textarea` tant que le champ n'a pas le focus (dès qu'un label existe, même vide comme ici). Nouveau prop `persistentPlaceholder` ajouté à `BaseInputTextarea.vue` (répercuté sur `:persistent-placeholder` du `v-textarea` sous-jacent, `false` par défaut pour ne rien changer aux autres usages de ce composant partagé), activé uniquement sur le champ de saisie de commentaire.
+3. **Italique + gris** : nouvelle classe `.comment-input` sur ce champ, avec un style scoped ciblant `:deep(textarea::placeholder)` — couleur `rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity))` (même convention que `.text-medium-emphasis` déjà utilisée ailleurs dans l'app, s'adapte donc automatiquement au thème clair/sombre) plutôt qu'une couleur grise fixe.
+
+---
+
+## Retour utilisateur : remplacement des 4 boutons de nav rapide par les HomeMenuCards sur le profil d'un autre utilisateur
+
+> ✅ **Fait et testé** (deux comptes jetables, A consultant le profil de B : titre "Consulter les photos & adresses de pw_test_menucards_b" confirmé visible, les 4 cards "Photos préférées"/"Albums"/"Globe interactif"/"Bonnes adresses" visibles et cliquables — clic sur "Albums" a bien amené sur `/u/pw_test_menucards_b/albums` ; vérifié en contrepartie que A consultant SON PROPRE profil ne voit ni le titre ni les cards, capture d'écran à l'appui pour les deux cas).
+
+`HomeQuickNav.vue` (4 `BaseBtnPrimary` en ligne "Albums"/"Photos"/"Globe"/"Adresses", affichés uniquement quand on consulte le profil de quelqu'un d'autre) supprimé — remplacé par `HomeMenuCards.vue`, déjà existant et déjà utilisé (avec `disable-links`, non cliquable) sur la landing page publique. Ce composant acceptait déjà un prop `username` optionnel qui, quand fourni, rend chaque card cliquable et navigue vers la page correspondante (`router.push({ name: route, params: { username } })`). `HomePage.vue` ajoute un nouvel usage avec `:username="username"` (sans `disable-links`), conditionné exactement comme l'était `HomeQuickNav` (`v-if="profile && !isOwnProfile"`). `HomeQuickNav.vue` n'ayant plus aucun autre usage dans le code, le fichier a été supprimé plutôt que laissé mort.
+
+**Retouche demandée juste après** : le titre ("Consulter les photos & adresses de {displayName}") a été replacé — initialement rendu par un `BaseTypography` séparé au-dessus de `HomeMenuCards`, il est désormais **à l'intérieur de l'encart** (le bandeau `bg-primary` qui contient les 4 cards), en haut de celui-ci. Nouveau prop optionnel `title` ajouté à `HomeMenuCards.vue` (rendu en `text-color="white"` dans l'encart, juste avant `.menu-cards-wrapper` — `v-if="title"`, donc sans effet sur l'usage existant de la landing page qui ne le passe pas) ; `HomePage.vue` lui passe directement `:title="..."` plutôt que d'afficher son propre `BaseTypography` à côté.
+
+---
+
 ## Risques transverses à garder en tête
 
 1. **Phase 2 (ownership/visibilité)** — le retrofit le plus invasif, audit complet de tous les chemins de lecture existants requis.

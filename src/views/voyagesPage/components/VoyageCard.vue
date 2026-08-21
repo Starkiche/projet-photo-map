@@ -62,10 +62,10 @@
 
         <!-- Corps -->
         <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
-          <!-- Lieux -->
-          <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap" style="gap: 4px 4px">
+          <!-- Lieux (limités aux 3 premiers) -->
+          <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
             <v-chip
-              v-for="loc in props.cardInfos.locations"
+              v-for="loc in visibleLocations"
               :key="loc"
               size="small"
               color="primary"
@@ -74,12 +74,13 @@
             >
               {{ loc }}
             </v-chip>
+            <BaseTypography v-if="hasMoreLocations" text="..." :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
           </div>
 
-          <!-- Tags -->
-          <div v-if="props.cardInfos.tags?.length" class="d-flex flex-wrap" style="gap: 4px 4px">
+          <!-- Tags (limités aux 3 premiers) -->
+          <div v-if="props.cardInfos.tags?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
             <v-chip
-              v-for="tagValue in props.cardInfos.tags"
+              v-for="tagValue in visibleTags"
               :key="tagValue"
               :prepend-icon="getInterestByValue(tagValue)?.icon"
               size="small"
@@ -89,48 +90,38 @@
             >
               {{ getInterestByValue(tagValue)?.label ?? tagValue }}
             </v-chip>
+            <BaseTypography v-if="hasMoreTags" text="..." :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
           </div>
 
-          <!-- Resume toggle -->
+          <!-- Résumé (tronqué à 100 caractères) -->
           <div v-if="props.cardInfos.resume && !isVoyageConsultPage" class="mt-auto">
-            <v-expand-transition>
-              <div v-show="show">
-                <v-divider class="mb-2" />
-                <BaseTypography
-                  :text="props.cardInfos.resume"
-                  :variant="ITypographyVariant.body2"
-                  class="text-grey-darken-2"
-                />
-              </div>
-            </v-expand-transition>
+            <v-divider class="mb-2" />
+            <BaseTypography
+              :text="truncatedResume"
+              :variant="ITypographyVariant.body2"
+              class="text-grey-darken-2"
+            />
           </div>
         </div>
 
         <!-- Actions -->
         <div class="pa-3 pt-0 d-flex flex-column ga-2">
-          <v-btn
-            v-if="props.cardInfos.resume && !isVoyageConsultPage"
-            :append-icon="show ? mdiChevronUp : mdiChevronDown"
-            variant="text"
-            color="grey-darken-1"
-            density="compact"
-            block
-            @click="show = !show"
-          >
-            <BaseTypography
-              :text="show ? 'Masquer le résumé' : 'Voir le résumé'"
-              :variant="ITypographyVariant.body2"
-              class="text-grey-darken-1"
-            />
-          </v-btn>
-
           <v-btn v-if="!isVoyageConsultPage" :color="localSpineColor || 'primary'" variant="flat" block rounded="lg" @click="goToVoyagePage">
-            <BaseTypography
-              text="Ouvrir l'album"
-              :variant="ITypographyVariant.body2"
-              text-color="white"
-              class="font-weight-semiBold"
-            />
+            <span class="d-flex align-center ga-2">
+              <BaseTypography
+                text="Ouvrir l'album"
+                :variant="ITypographyVariant.body2"
+                text-color="white"
+                class="font-weight-semiBold"
+              />
+              <BaseTypography
+                v-if="props.cardInfos.photoCount !== undefined"
+                :text="`(${photoCountLabel})`"
+                :variant="ITypographyVariant.body2"
+                text-color="white"
+                class="opacity-80"
+              />
+            </span>
           </v-btn>
 
           <BookOpenOverlay
@@ -170,7 +161,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiPalette } from '@mdi/js'
+import { mdiClose, mdiKeyboardReturn, mdiPalette } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -248,7 +239,6 @@ const openDeleteModal = () => {
   })
 }
 
-const show = ref<boolean>(false)
 const imageFailed = ref<boolean>(false)
 const showBookOverlay = ref<boolean>(false)
 
@@ -257,6 +247,25 @@ const imageSrc = computed(() => {
     return noPhotoImg
   }
   return props.cardInfos.picture
+})
+
+const photoCountLabel = computed(() => {
+  const count = props.cardInfos.photoCount ?? 0
+  return `${count} ${count === 1 ? 'photo' : 'photos'}`
+})
+
+const CARD_PREVIEW_LIMIT = 3
+const RESUME_PREVIEW_LENGTH = 100
+
+const visibleLocations = computed(() => (props.cardInfos.locations ?? []).slice(0, CARD_PREVIEW_LIMIT))
+const hasMoreLocations = computed(() => (props.cardInfos.locations?.length ?? 0) > CARD_PREVIEW_LIMIT)
+
+const visibleTags = computed(() => (props.cardInfos.tags ?? []).slice(0, CARD_PREVIEW_LIMIT))
+const hasMoreTags = computed(() => (props.cardInfos.tags?.length ?? 0) > CARD_PREVIEW_LIMIT)
+
+const truncatedResume = computed(() => {
+  const resume = props.cardInfos.resume ?? ''
+  return resume.length > RESUME_PREVIEW_LENGTH ? `${resume.slice(0, RESUME_PREVIEW_LENGTH)}...` : resume
 })
 
 const getDatesRange = () => {

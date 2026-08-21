@@ -3,6 +3,13 @@
     <v-row class="justify-center">
       <v-col cols="12">
         <div class="d-flex flex-column bg-primary pa-2 text-center py-5">
+          <BaseTypography
+            v-if="title"
+            :text="title"
+            :variant="ITypographyVariant.h5"
+            text-color="white"
+            class="font-weight-bold"
+          />
           <div class="menu-cards-wrapper mt-4">
             <v-card
               v-for="item in menuCards"
@@ -37,12 +44,12 @@ import RouteName from '@/router/RouteName'
 import { Vue3Lottie } from 'vue3-lottie'
 import { useDisplay } from 'vuetify'
 
-const { username, disableLinks } = defineProps<{ username?: string; disableLinks?: boolean }>()
+const { username, disableLinks, title } = defineProps<{ username?: string; disableLinks?: boolean; title?: string }>()
 
 const { mobile } = useDisplay()
 
 const menuCards = [
-  { title: 'Photos préférées', route: RouteName.MAIN_PICTURES, animation: PhotographyAnimation },
+  { title: 'Photos à la une', route: RouteName.MAIN_PICTURES, animation: PhotographyAnimation },
   { title: 'Albums', route: RouteName.VOYAGES, animation: TravelAnimation },
   { title: 'Globe interactif', route: RouteName.ALL_PICTURES, animation: GlobeAnimation },
   { title: 'Bonnes adresses', route: RouteName.ADRESSES, animation: StoreAnimation }

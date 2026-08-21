@@ -60,7 +60,14 @@
     </div>
 
     <div v-if="isAuthenticated" class="d-flex align-end ga-2">
-      <BaseInputTextarea v-model="draft" placeholder="Écrire un commentaire..." :max-length="500" :max-lines="6" class="flex-grow-1" />
+      <BaseInputTextarea
+        v-model="draft"
+        placeholder="Ajouter un commentaire..."
+        persistent-placeholder
+        :max-length="500"
+        :max-lines="6"
+        class="flex-grow-1 comment-input"
+      />
       <v-btn
         :icon="mdiSend"
         variant="text"
@@ -177,3 +184,11 @@ const onDelete = async (comment: Comment) => {
 onMounted(load)
 watch(() => [props.targetType, props.targetId], load)
 </script>
+
+<style scoped>
+.comment-input :deep(textarea::placeholder) {
+  font-style: italic;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  opacity: 1;
+}
+</style>

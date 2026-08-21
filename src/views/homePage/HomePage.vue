@@ -28,7 +28,11 @@
         @open-following="openFollowList('following')"
       />
       <v-divider v-if="profile && isOwnProfile" color="primary" opacity="1" thickness="2" class="mx-5" />
-      <HomeQuickNav v-if="profile && !isOwnProfile" :username="username" class="mb-4" />
+      <HomeMenuCards
+        v-if="profile && !isOwnProfile"
+        :username="username"
+        :title="`Consulter les photos & adresses de ${displayName}`"
+      />
       <HomeProfileCompletion
         v-if="isOwnProfile && profile"
         :profile="profile"
@@ -77,7 +81,7 @@ import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeAccountInfo from './components/HomeAccountInfo.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
-import HomeQuickNav from './components/HomeQuickNav.vue'
+import HomeMenuCards from './components/HomeMenuCards.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeCarousel from './components/HomeCarousel.vue'
 import HomeBio from './components/HomeBio.vue'
