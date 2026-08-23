@@ -1,55 +1,75 @@
 <template>
-  <BaseDialog card-style="width: min(480px, 90vw)" persistent>
+  <BaseDialog card-class="auth-modal-card rounded-xl" card-style="width: min(420px, 92vw);" title-class="auth-modal-title" persistent>
     <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h1" text="Connexion" class="font-weight-bold" text-color="primary" />
+      <div class="auth-modal-header">
+        <img src="@/assets/images/logophotomapcolored.png" alt="Photo Map" class="auth-modal-logo" />
+        <BaseTypography :variant="ITypographyVariant.h2" text="Bon retour !" class="font-weight-bold mt-3" />
+        <BaseTypography
+          :variant="ITypographyVariant.body2"
+          text="Connectez-vous pour retrouver vos albums"
+          class="text-medium-emphasis mt-1"
+        />
+      </div>
     </template>
 
     <template #dialog-text>
-      <BaseAlert v-if="authStore.error" type="error" class="mb-4" closable>
-        <template #alertText>
-          <BaseTypography :variant="ITypographyVariant.h2" :text="authStore.error" class="text-grey800" />
-        </template>
-      </BaseAlert>
+      <div class="auth-modal-body">
+        <BaseAlert v-if="authStore.error" type="error" rounded="lg" class="mb-4" closable>
+          <template #alertText>
+            <BaseTypography :variant="ITypographyVariant.body2" :text="authStore.error" />
+          </template>
+        </BaseAlert>
 
-      <v-form @submit.prevent="handleSubmit" class="ma-5">
-        <BaseInputTextFields
-          v-model="form.username"
-          label="Nom d'utilisateur"
-          variant="outlined"
-          class="mb-4"
-          required
-          name="username"
-          autocomplete="username"
-          @keydown.enter="handleSubmit"
-        />
+        <v-form class="d-flex flex-column ga-4" @submit.prevent="handleSubmit">
+          <BaseInputTextFields
+            v-model="form.username"
+            label="Nom d'utilisateur"
+            variant="outlined"
+            :prepend-inner-icon="mdiAccountOutline"
+            required
+            name="username"
+            autocomplete="username"
+            @keydown.enter="handleSubmit"
+          />
 
-        <BaseInputTextFields
-          v-model="form.password"
-          label="Mot de passe"
-          variant="outlined"
-          type="password"
-          required
-          name="password"
-          autocomplete="current-password"
-          @keydown.enter="handleSubmit"
-        />
-      </v-form>
-    </template>
+          <BaseInputTextFields
+            v-model="form.password"
+            label="Mot de passe"
+            variant="outlined"
+            type="password"
+            :prepend-inner-icon="mdiLockOutline"
+            required
+            name="password"
+            autocomplete="current-password"
+            @keydown.enter="handleSubmit"
+          />
 
-    <template #dialog-actions>
-      <BaseBtnPrimary
-        :disabled="authStore.isLoading"
-        class="my-2"
-        variant="outlined"
-        text="Annuler"
-        @click="closeModal()"
-      />
-      <BaseBtnPrimary
-        :disabled="authStore.isLoading || !form.username || !form.password"
-        class="ma-2"
-        text="Connexion"
-        @click="handleSubmit()"
-      />
+          <BaseBtnPrimary
+            :disabled="authStore.isLoading || !form.username || !form.password"
+            :loading="authStore.isLoading"
+            class="mt-2"
+            size="large"
+            block
+            rounded="lg"
+            text="Connexion"
+            @click="handleSubmit()"
+          />
+          <BaseBtnPrimary
+            :disabled="authStore.isLoading"
+            variant="text"
+            size="small"
+            text="Annuler"
+            @click="closeModal()"
+          />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Pas encore de compte ? <span class='text-primary font-weight-semiBold'>S'inscrire</span>"
+            is-html
+            class="text-center mt-2 cursor-pointer"
+            @click="goToRegister()"
+          />
+        </v-form>
+      </div>
     </template>
   </BaseDialog>
 </template>
@@ -61,6 +81,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
+import { mdiAccountOutline, mdiLockOutline } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -94,6 +115,11 @@ const closeModal = () => {
   close()
 }
 
+const goToRegister = () => {
+  closeModal()
+  router.push({ name: RouteName.REGISTER })
+}
+
 const handleSubmit = async () => {
   const { username, password } = form.value
 
@@ -116,3 +142,57 @@ defineExpose({
   closeModal
 })
 </script>
+
+<style scoped>
+.auth-modal-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+}
+
+.auth-modal-logo {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.auth-modal-body {
+  padding: 8px 32px 32px;
+}
+</style>
+
+<!-- Non scopé, volontairement : VDialog téléporte son contenu (v-card-title compris) hors de
+     l'arbre DOM de ce composant, donc un `:deep()` en <style scoped> ne l'atteint jamais malgré
+     les apparences — même contrainte déjà rencontrée pour le panneau d'infos EXIF (HomeStats.vue).
+     Noms de classes déjà suffisamment spécifiques (`auth-modal-*`) pour rester sans risque de fuite. -->
+<style>
+/* En-tête centré (logo + titre + sous-titre) et bouton de fermeture en cercle flottant, plutôt
+   que la ligne de séparation plate + bouton texte par défaut de BaseDialog. Aucun `dialog-actions`
+   utilisé non plus : les boutons vivent dans le corps du formulaire, ce qui évite la seconde
+   ligne de séparation en bas. */
+.auth-modal-title {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 24px 12px;
+  /* La classe `.border-b` de BaseDialog pose border-block-end-* (propriété logique), pas
+     border-bottom — les deux doivent être neutralisées pour retirer réellement la ligne. */
+  border-bottom: none !important;
+  border-block-end-width: 0 !important;
+}
+
+.auth-modal-title .v-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(var(--v-theme-black900), 0.06);
+}
+
+.auth-modal-title .v-btn .v-icon {
+  color: rgb(var(--v-theme-black900));
+}
+</style>

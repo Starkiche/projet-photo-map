@@ -2,7 +2,7 @@ import type { Response } from 'express'
 import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 
 // Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
 // profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
@@ -195,7 +195,9 @@ export const addressesRoutes = {
         return
       }
 
-      const visibility = normalizeVisibility(adresseData.visibility)
+      // Les adresses n'ont pas de notion de confidentialité (contrairement aux albums/photos) —
+      // toujours publiques, quoi que le client envoie.
+      const visibility = 'public'
 
       const { rows } = await pool.query<{ id: number }>(
         `INSERT INTO addresses
@@ -331,13 +333,8 @@ export const addressesRoutes = {
         googleMapsLink: adresseData.googleMapsLink ?? existingAddress.googleMapsLink,
         mainPicSrc: finalMainPicSrc,
         additionalPicsSrc: finalAdditionalPicsSrc,
-        visibility: normalizeVisibility(adresseData.visibility)
-      }
-      // Une "top adresse" (mise en avant sur le profil, visible par tous) ne peut pas rester
-      // marquée comme telle si l'adresse devient privée/abonnés seulement — même logique que la
-      // cascade équivalente sur les photos "à la une" (modifyVoyageInDataVoyages).
-      if (updatedAddress.visibility !== 'public') {
-        updatedAddress.isTopAddress = false
+        // Les adresses n'ont pas de notion de confidentialité — toujours publiques.
+        visibility: 'public'
       }
 
       await pool.query(
@@ -402,13 +399,6 @@ export const addressesRoutes = {
       return
     }
     if (isTopAddress) {
-      // Une "top adresse" est affichée à tous les visiteurs du profil, hors de tout contexte
-      // d'abonnement — seules les adresses publiques sont donc éligibles (même règle que les
-      // photos "à la une", voir modifyPhotoMeta dans voyages.ts).
-      if (rows[0].visibility !== 'public') {
-        res.status(400).json({ error: 'Seule une adresse publique peut être mise en avant sur le profil' })
-        return
-      }
       if (!rows[0].isTopAddress) {
         const { rows: countRows } = await pool.query<{ count: string }>(
           'SELECT COUNT(*) FROM addresses WHERE user_id = $1 AND "isTopAddress" = TRUE',

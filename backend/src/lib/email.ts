@@ -1,0 +1,68 @@
+import { Resend } from 'resend'
+
+const PRIMARY_COLOR = '#44593a'
+
+function confirmationEmailHtml(firstName: string, confirmationUrl: string): string {
+  return `
+<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:0;background-color:#f4f4f2;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f2;padding:32px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="background-color:${PRIMARY_COLOR};padding:28px 32px;text-align:center;">
+                <span style="color:#ffffff;font-size:20px;font-weight:bold;">Photo Map</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px;">
+                <p style="font-size:16px;color:#222222;margin:0 0 16px;">Bonjour ${firstName},</p>
+                <p style="font-size:15px;color:#444444;line-height:1.5;margin:0 0 24px;">
+                  Merci de votre inscription sur Photo Map ! Pour activer votre compte, confirmez votre adresse email en cliquant sur le bouton ci-dessous.
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                  <tr>
+                    <td style="border-radius:8px;background-color:${PRIMARY_COLOR};">
+                      <a href="${confirmationUrl}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;border-radius:8px;">
+                        Confirmer mon compte
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="font-size:13px;color:#888888;line-height:1.5;margin:24px 0 0;">
+                  Ce lien expire dans 24 heures. Si vous n'êtes pas à l'origine de cette inscription, vous pouvez ignorer cet email.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`
+}
+
+export async function sendConfirmationEmail(to: string, firstName: string, confirmationUrl: string): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY
+
+  if (!apiKey) {
+    console.log(`📧 [dev] Email de confirmation non envoyé (RESEND_API_KEY absente). Lien pour ${to} :\n${confirmationUrl}`)
+    return
+  }
+
+  const resend = new Resend(apiKey)
+  const from = process.env.RESEND_FROM_EMAIL || 'Photo Map <onboarding@resend.dev>'
+
+  const { error } = await resend.emails.send({
+    from,
+    to,
+    subject: 'Confirmez votre compte Photo Map',
+    html: confirmationEmailHtml(firstName, confirmationUrl)
+  })
+
+  if (error) {
+    throw new Error(`Échec de l'envoi de l'email de confirmation : ${error.message}`)
+  }
+}

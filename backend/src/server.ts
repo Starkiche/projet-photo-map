@@ -39,6 +39,9 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }))
 // ─── Auth ────────────────────────────────────────────────────────────────────
 app.post('/api/auth/login', authRoutes.login)
 app.post('/api/auth/register', authRoutes.register)
+app.post('/api/auth/confirm-email', authRoutes.confirmEmail)
+app.post('/api/auth/resend-confirmation', authRoutes.resendConfirmation)
+app.get('/api/auth/check-username', authRoutes.checkUsername)
 app.get('/api/auth/me', verifyToken, authRoutes.me)
 app.patch('/api/auth/password', verifyToken, authRoutes.changePassword)
 
@@ -194,6 +197,10 @@ app.get('/health', (req, res) => {
 app.get('/api/admin/notes', requireAdmin, settingsRoutes.getNotes)
 app.put('/api/admin/notes', requireAdmin, settingsRoutes.putNotes)
 
+// ─── Inscriptions (interrupteur admin) ────────────────────────────────────────
+app.get('/api/settings/registrations-enabled', settingsRoutes.getRegistrationsEnabled)
+app.put('/api/admin/registrations-enabled', requireAdmin, settingsRoutes.putRegistrationsEnabled)
+
 async function initDb() {
   await pool.query(`CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
@@ -224,6 +231,9 @@ async function initDb() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_photo_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS albums_cover_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE`)
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
   // Fonctionnalité "participants" retirée de l'app — colonne devenue inutile.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)
@@ -253,6 +263,22 @@ async function initDb() {
     expires_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
+  // Inscription en attente de confirmation par email (voir routes/auth.ts) : aucun compte
+  // dans `users` tant que le lien reçu par email n'a pas été cliqué.
+  await pool.query(`CREATE TABLE IF NOT EXISTS pending_registrations (
+    id SERIAL PRIMARY KEY,
+    email TEXT NOT NULL,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    username TEXT NOT NULL,
+    birth_date DATE NOT NULL,
+    password_hash TEXT NOT NULL,
+    confirmation_token TEXT UNIQUE NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    last_sent_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    expires_at TIMESTAMP NOT NULL
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_pending_registrations_email ON pending_registrations(email)`)
   await pool.query(`CREATE TABLE IF NOT EXISTS follows (
     follower_id INTEGER NOT NULL REFERENCES users(id),
     followed_id INTEGER NOT NULL REFERENCES users(id),
@@ -412,6 +438,10 @@ async function seedAdminBio() {
     `UPDATE users SET bio = $1 WHERE is_admin = TRUE AND bio IS NULL`,
     [legacyBio]
   )
+}
+
+if (!process.env.RESEND_API_KEY) {
+  console.warn('⚠️  RESEND_API_KEY absente : les emails de confirmation d\'inscription seront loggués en console au lieu d\'être envoyés.')
 }
 
 initDb().then(() => {

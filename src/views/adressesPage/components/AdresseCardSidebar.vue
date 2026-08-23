@@ -206,17 +206,8 @@
             variant="outlined"
             size="small"
             block
-            :disabled="!adresse.isTopAddress && adresse.visibility !== 'public'"
             :loading="isTogglingTop"
             @click="onToggleTopAddress(adresse)"
-          />
-          <BaseTypography
-            v-if="!adresse.isTopAddress && adresse.visibility !== 'public'"
-            text="Uniquement possible pour une adresse publique."
-            :variant="ITypographyVariant.caption"
-            text-color="grey700"
-            class="font-italic mt-1"
-            style="font-size: 0.7rem"
           />
         </div>
       </div>

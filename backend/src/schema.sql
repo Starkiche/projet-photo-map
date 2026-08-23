@@ -7,6 +7,9 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT UNIQUE,
   password_hash TEXT NOT NULL,
   display_name TEXT,
+  first_name TEXT,
+  last_name TEXT,
+  birth_date DATE,
   avatar_url TEXT,
   cover_url TEXT,
   bio TEXT,
@@ -25,6 +28,23 @@ CREATE TABLE IF NOT EXISTS invites (
   expires_at TIMESTAMP NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+-- Inscription en attente de confirmation par email : rien n'existe dans `users` tant que le lien
+-- envoyé par email n'a pas été cliqué (voir backend/src/routes/auth.ts, confirmEmail).
+CREATE TABLE IF NOT EXISTS pending_registrations (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL,
+  first_name TEXT NOT NULL,
+  last_name TEXT NOT NULL,
+  username TEXT NOT NULL,
+  birth_date DATE NOT NULL,
+  password_hash TEXT NOT NULL,
+  confirmation_token TEXT UNIQUE NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  last_sent_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  expires_at TIMESTAMP NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pending_registrations_email ON pending_registrations(email);
 
 CREATE TABLE IF NOT EXISTS follows (
   follower_id INTEGER NOT NULL REFERENCES users(id),

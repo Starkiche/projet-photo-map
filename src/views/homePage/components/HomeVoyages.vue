@@ -44,27 +44,8 @@
           </div>
         </div>
 
-        <div v-if="previewVoyages.length" class="mt-4" style="position: relative; isolation: isolate; overflow: hidden">
-          <div class="d-flex flex-wrap justify-center" style="gap: 16px; pointer-events: none">
-            <div v-for="voyage in previewVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
-              <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" :min-height="320" :is-own-profile="isOwnProfile" />
-            </div>
-          </div>
-          <div class="preview-gradient" />
-          <div
-            style="
-              position: absolute;
-              top: 50%;
-              left: 0;
-              right: 0;
-              transform: translateY(-50%);
-              display: flex;
-              justify-content: center;
-              z-index: 1;
-            "
-          >
-            <BaseBtnPrimary text="Voir tous les albums" :append-icon="mdiPlus" @click="goToVoyages()" />
-          </div>
+        <div v-if="sortedVoyages.length > lastVoyages.length" class="d-flex justify-center my-6">
+          <BaseBtnPrimary text="Voir tous les albums" :append-icon="mdiPlus" @click="goToVoyages()" />
         </div>
       </div>
     </div>
@@ -98,12 +79,6 @@ const sortedVoyages = computed(() => {
 })
 
 const lastVoyages = computed(() => sortedVoyages.value.slice(0, mobile.value ? 1 : sm.value ? 2 : 3))
-const previewVoyages = computed(() => {
-  if (mobile.value) {
-    return sortedVoyages.value.slice(1, 2)
-  }
-  return sortedVoyages.value.slice(sm.value ? 2 : 3, sm.value ? 4 : 6)
-})
 
 const settledCount = ref(0)
 
