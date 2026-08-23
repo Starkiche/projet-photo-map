@@ -43,7 +43,8 @@ const locationLabel = computed(() => [props.adresse.city, props.adresse.country]
 
 <style scoped>
 .top-address-card {
-  width: 100%;
+  width: 220px;
+  flex-shrink: 0;
   aspect-ratio: 1;
   border-radius: 12px;
   overflow: hidden;

@@ -181,16 +181,20 @@ export const addressesRoutes = {
       const { title, locationName, country, city, latitude, longitude, description,
         typeOfAdress, pointsForts, noteConsomables, noteLieu, webSiteLink, googleMapsLink } = adresseData
 
+      const ownerId = currentUserId(req)
+
+      // Scopé au propriétaire : chaque utilisateur a son propre carnet d'adresses indépendant, ce
+      // garde-fou évite seulement qu'UN MÊME utilisateur double sa propre adresse — il ne doit pas
+      // empêcher deux utilisateurs différents d'avoir chacun leur fiche pour le même lieu.
       const { rows: dup } = await pool.query(
-        'SELECT id FROM addresses WHERE lower(title) = lower($1) AND lower("locationName") = lower($2)',
-        [title ?? '', locationName ?? '']
+        'SELECT id FROM addresses WHERE lower(title) = lower($1) AND lower("locationName") = lower($2) AND user_id = $3',
+        [title ?? '', locationName ?? '', ownerId]
       )
       if (dup[0]) {
-        res.status(409).json({ error: `Une adresse "${title}" à "${locationName}" existe déjà.` })
+        res.status(409).json({ error: `Une adresse "${title}" à "${locationName}" existe déjà dans votre carnet d'adresses.` })
         return
       }
 
-      const ownerId = currentUserId(req)
       const visibility = normalizeVisibility(adresseData.visibility)
 
       const { rows } = await pool.query<{ id: number }>(
