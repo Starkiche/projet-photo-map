@@ -86,6 +86,9 @@ import { computed, ref } from 'vue'
 // celui déjà utilisé pour les couvertures d'albums) : le cadre du cropper correspond ainsi à la
 // forme réellement conservée après upload.
 const COVER_ASPECT_RATIO = 1920 / 640
+// Carré : l'avatar est ensuite masqué en cercle par le CSS (border-radius du v-avatar), un crop
+// carré garantit que ce masque ne recadre plus rien d'inattendu après coup.
+const AVATAR_ASPECT_RATIO = 1
 
 const props = defineProps<{ displayName: string; avatarUrl?: string; coverUrl?: string; isOwnProfile: boolean }>()
 
@@ -105,12 +108,21 @@ const coverInputRef = ref<HTMLInputElement>()
 const triggerAvatarInput = () => avatarInputRef.value?.click()
 const triggerCoverInput = () => coverInputRef.value?.click()
 
-const onAvatarSelected = async (event: Event) => {
+const onAvatarSelected = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
-  if (!file) return
-  const result = await uploadAvatar(file)
-  if (result) emit('avatar-updated', result.avatarUrl)
   ;(event.target as HTMLInputElement).value = ''
+  if (!file) return
+  modalStore.open({
+    component: ModalCropImage,
+    componentProps: {
+      file,
+      aspectRatio: AVATAR_ASPECT_RATIO,
+      onCropped: async (blob: Blob) => {
+        const result = await uploadAvatar(blob)
+        if (result) emit('avatar-updated', result.avatarUrl)
+      }
+    }
+  })
 }
 
 const onRemoveAvatar = async () => {

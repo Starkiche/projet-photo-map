@@ -9,7 +9,7 @@ export const useProfileMedia = () => {
   const isUploadingBioPhoto = ref(false)
   const isUploadingAlbumsCover = ref(false)
 
-  const uploadAvatar = async (file: File) => {
+  const uploadAvatar = async (file: Blob) => {
     isUploadingAvatar.value = true
     try {
       return await usersService.uploadAvatar(file)

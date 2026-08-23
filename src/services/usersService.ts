@@ -119,7 +119,7 @@ export const usersService = {
     return data
   },
 
-  async uploadAvatar(file: File): Promise<{ avatarUrl?: string }> {
+  async uploadAvatar(file: Blob): Promise<{ avatarUrl?: string }> {
     const formData = new FormData()
     formData.append('avatar', file)
     const { data } = await axios.patch(`${API_URL}/users/me/avatar`, formData)

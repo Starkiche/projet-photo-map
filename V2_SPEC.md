@@ -1683,6 +1683,16 @@ Au clic : `PATCH .../photos/:id/meta` avec `isDisplayedOnHomePage: false`, puis 
 
 ---
 
+## Retour utilisateur : recadrage de la photo de profil (comme la photo de couverture)
+
+> ✅ **Fait et testé** (compte jetable : sélection d'une image confirmée ouvrant le modal "Recadrer la photo" avec un cadre carré, capture d'écran à l'appui ; validation confirmée mettant bien à jour l'avatar affiché, sans passer par un upload direct du fichier brut).
+
+`HomeHero.vue`, `onAvatarSelected()` : suivait jusqu'ici un chemin différent de `onCoverSelected()` — upload direct du fichier sélectionné, sans étape de recadrage, alors que la couverture en avait déjà une (`ModalCropImage.vue`, réutilisé ici tel quel). Alignée sur le même flux : ouverture de `ModalCropImage` avec `aspectRatio: 1` (carré — l'avatar est ensuite masqué en cercle par le CSS du `v-avatar`, un crop carré en amont garantit que ce masque ne recadre plus rien d'inattendu après coup, contrairement à un upload brut où le centrage automatique pouvait couper le sujet), upload du blob recadré au lieu du fichier original.
+
+Changement de signature en cascade, pour rester cohérent avec `uploadCover`/`uploadBioPhoto`/`uploadAlbumsCover` qui acceptent déjà un `Blob` (résultat du crop) plutôt qu'un `File` : `usersService.uploadAvatar` et `useProfileMedia().uploadAvatar` passent de `(file: File)` à `(file: Blob)` — `FormData.append` accepte les deux indifféremment, et le endpoint backend (`multer`, déjà utilisé pour la couverture avec des blobs) n'a nécessité aucune modification.
+
+---
+
 ## Risques transverses à garder en tête
 
 1. **Phase 2 (ownership/visibilité)** — le retrofit le plus invasif, audit complet de tous les chemins de lecture existants requis.
