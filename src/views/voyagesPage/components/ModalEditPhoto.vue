@@ -111,43 +111,6 @@
             class="font-italic mt-n2"
             style="font-size: 0.7rem"
           />
-
-          <v-divider class="my-5" />
-
-          <BaseTypography :variant="ITypographyVariant.body1" text="Actions rapides" class="font-weight-bold mb-3" />
-          <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 d-flex flex-column ga-3">
-            <div class="d-flex align-center ga-3">
-              <BaseBtnPrimary
-                class="flex-grow-1"
-                variant="outlined"
-                text="Faire de cette photo la photo de couverture de l'album"
-                :loading="settingCover"
-                :disabled="form.isMain"
-                @click="setCoverPhoto"
-              />
-              <v-icon v-if="form.isMain" :icon="mdiCheckCircle" color="success" size="22" class="flex-shrink-0" />
-            </div>
-            <v-divider />
-            <div class="d-flex align-center ga-3">
-              <BaseBtnPrimary
-                class="flex-grow-1"
-                variant="outlined"
-                text="Afficher cette photo dans vos photos principales"
-                :loading="settingHomePage"
-                :disabled="form.isDisplayedOnHomePage || isFeaturedUnavailable"
-                @click="setHomePagePhoto"
-              />
-              <v-icon v-if="form.isDisplayedOnHomePage" :icon="mdiCheckCircle" color="success" size="22" class="flex-shrink-0" />
-            </div>
-            <BaseTypography
-              v-if="isFeaturedUnavailable"
-              text="Uniquement possible pour un album public."
-              :variant="ITypographyVariant.caption"
-              text-color="grey700"
-              class="font-italic"
-              style="font-size: 0.7rem"
-            />
-          </v-card>
         </v-form>
       </div>
     </template>
@@ -168,10 +131,9 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { loadAddresses } from '@/services/adressesService'
 import { getAllLieux } from '@/services/lieuxService'
-import { modifyPhotoEndpoint, updatePhotoLinks } from '@/services/photosService'
+import { updatePhotoLinks } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
-import { computed, onMounted, ref, watch } from 'vue'
-import { mdiCheckCircle } from '@mdi/js'
+import { onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{
   photo: IPhoto
@@ -181,10 +143,6 @@ const props = defineProps<{
 const { close } = useModalStore()
 const { modifyPhoto } = useModifyPhoto()
 const authStore = useAuthStore()
-
-// La visibilité de la photo est toujours synchronisée avec celle de son album contenant (backend)
-// — pas besoin d'un prop séparé pour connaître la visibilité de l'album.
-const isFeaturedUnavailable = computed(() => props.photo.visibility === 'private' || props.photo.visibility === 'followers')
 
 const addresses = ref<{ id: number; title: string }[]>([])
 const lieux = ref<{ id: number; nom: string }[]>([])
@@ -256,34 +214,6 @@ const validate = (): boolean => {
   }
 
   return valid
-}
-
-// Boutons "Actions rapides" : sauvegardent immédiatement (pas d'attente du "Confirmer" global),
-// avec leur propre état de chargement/validation — cf. modifyPhotoMeta côté backend qui gère déjà
-// l'exclusivité de la photo de couverture (désélectionne les autres photos de l'album).
-const settingCover = ref(false)
-const settingHomePage = ref(false)
-
-const setCoverPhoto = async () => {
-  settingCover.value = true
-  try {
-    await modifyPhotoEndpoint(props.photo.id, props.folder, { isMain: true })
-    form.value.isMain = true
-    props.onPhotoUpdated?.({ ...form.value, linked_address_id: linkedAddressId.value ?? undefined, linked_lieu_id: linkedLieuId.value ?? undefined })
-  } finally {
-    settingCover.value = false
-  }
-}
-
-const setHomePagePhoto = async () => {
-  settingHomePage.value = true
-  try {
-    await modifyPhotoEndpoint(props.photo.id, props.folder, { isDisplayedOnHomePage: true })
-    form.value.isDisplayedOnHomePage = true
-    props.onPhotoUpdated?.({ ...form.value, linked_address_id: linkedAddressId.value ?? undefined, linked_lieu_id: linkedLieuId.value ?? undefined })
-  } finally {
-    settingHomePage.value = false
-  }
 }
 
 const confirm = async () => {

@@ -7,14 +7,7 @@
 
     <v-row class="pa-6 pa-md-10 pt-0" justify="center">
       <v-col cols="12" md="9" lg="8">
-        <v-card
-          v-for="section in sections"
-          :key="section.title"
-          rounded="lg"
-          flat
-          border
-          class="pa-6 pa-md-8 mb-5"
-        >
+        <v-card v-for="section in sections" :key="section.title" rounded="lg" flat border class="pa-6 pa-md-8 mb-5">
           <div class="d-flex align-center ga-3 mb-3">
             <v-icon :icon="section.icon" size="24" color="primary" />
             <BaseTypography :variant="ITypographyVariant.h3" :text="section.title" class="font-weight-bold" />
@@ -34,7 +27,12 @@
             text="Une question sur ces mentions ?"
             class="text-medium-emphasis d-block mb-2"
           />
-          <BaseBtnPrimary text="Nous contacter" :prepend-icon="mdiEmail" :to="{ name: RouteName.CONTACT }" size="small" />
+          <BaseBtnPrimary
+            text="Nous contacter"
+            :prepend-icon="mdiEmail"
+            :to="{ name: RouteName.CONTACT }"
+            size="small"
+          />
         </div>
       </v-col>
     </v-row>
@@ -67,7 +65,7 @@ const sections = [
     icon: mdiAccountVoice,
     paragraphs: [
       'Photo Map est un projet personnel, non commercial, édité par Martin Couderc.',
-      'Contact : photoMap@gmail.com.'
+      'Contact : photomapdev@proton.me.'
     ]
   },
   {
@@ -90,8 +88,8 @@ const sections = [
     title: 'Données personnelles',
     icon: mdiDatabaseOutline,
     paragraphs: [
-      'Ce site collecte les informations nécessaires à son fonctionnement : informations de compte (pseudo, e-mail), contenu publié (photos, albums, commentaires) et des statistiques de navigation anonymisées (pages consultées) à des fins d\'amélioration du service.',
-      'Aucune donnée n\'est vendue ni partagée avec des tiers à des fins commerciales ou publicitaires.',
+      "Ce site collecte les informations nécessaires à son fonctionnement : informations de compte (pseudo, e-mail), contenu publié (photos, albums, commentaires) et des statistiques de navigation anonymisées (pages consultées) à des fins d'amélioration du service.",
+      "Aucune donnée n'est vendue ni partagée avec des tiers à des fins commerciales ou publicitaires.",
       'Vous pouvez demander la modification ou la suppression de vos données en nous contactant.'
     ]
   },
@@ -99,8 +97,8 @@ const sections = [
     title: 'Cookies et traceurs',
     icon: mdiCookieOutline,
     paragraphs: [
-      'Ce site utilise le stockage local de votre navigateur (localStorage) afin de vous garder connecté et de mémoriser certaines préférences d\'affichage.',
-      'Aucun cookie publicitaire ni traceur tiers n\'est utilisé.'
+      "Ce site utilise le stockage local de votre navigateur (localStorage) afin de vous garder connecté et de mémoriser certaines préférences d'affichage.",
+      "Aucun cookie publicitaire ni traceur tiers n'est utilisé."
     ]
   }
 ]

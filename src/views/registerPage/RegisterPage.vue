@@ -92,7 +92,9 @@
             required
             name="username"
             autocomplete="username"
-            hint="3 à 30 caractères : lettres, chiffres, - ou _"
+            maxlength="10"
+            counter="10"
+            hint="3 à 10 caractères : lettres, chiffres, - ou _"
             :error-messages="usernameError"
             @update:model-value="onUsernameInput"
           />
@@ -225,7 +227,7 @@ const birthDateArr = ref<Date[]>([])
 
 const identityError = ref('')
 
-const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,30}$/
+const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
 const usernameChecking = ref(false)
 const usernameAvailable = ref<boolean | null>(null)
 const usernameError = ref('')

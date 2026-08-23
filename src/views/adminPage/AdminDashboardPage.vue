@@ -372,6 +372,56 @@
         </v-card>
       </div>
 
+      <!-- Gestion des comptes -->
+      <div class="mt-10">
+        <BaseTypography
+          :variant="ITypographyVariant.h2"
+          text="Gestion des comptes"
+          class="font-weight-bold d-block mb-4 text-center"
+        />
+        <v-card rounded="lg" flat border class="pa-6">
+          <BaseInputTextFields
+            v-model="userSearch"
+            label="Rechercher un utilisateur"
+            variant="outlined"
+            density="compact"
+            hide-details
+            :prepend-inner-icon="mdiMagnify"
+            class="mb-4"
+          />
+
+          <div v-if="usersLoading" class="d-flex justify-center py-4">
+            <v-progress-circular indeterminate color="primary" size="24" />
+          </div>
+          <div v-else-if="!managedUsers.length" class="py-4 text-center">
+            <BaseTypography text="Aucun utilisateur trouvé." :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
+          </div>
+          <div v-else class="d-flex flex-column ga-1">
+            <div v-for="u in managedUsers" :key="u.username" class="d-flex align-center justify-space-between py-2 px-1 account-row">
+              <div class="d-flex align-center ga-3">
+                <v-avatar size="36" color="grey300">
+                  <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
+                  <v-icon v-else :icon="mdiAccountCircleOutline" />
+                </v-avatar>
+                <div>
+                  <BaseTypography :text="u.displayName || u.username" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
+                  <BaseTypography :text="`@${u.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+                </div>
+                <v-chip v-if="u.isAdmin" size="x-small" color="primary" variant="tonal">Admin</v-chip>
+              </div>
+              <v-tooltip v-if="u.isAdmin" text="Les comptes admin ne peuvent pas être supprimés depuis ce panneau" location="left">
+                <template #activator="{ props: tooltipProps }">
+                  <span v-bind="tooltipProps">
+                    <v-btn :icon="mdiDeleteOutline" variant="text" color="error" size="small" disabled />
+                  </span>
+                </template>
+              </v-tooltip>
+              <v-btn v-else :icon="mdiDeleteOutline" variant="text" color="error" size="small" @click="confirmDeleteUser(u.username)" />
+            </div>
+          </div>
+        </v-card>
+      </div>
+
       <!-- Notes & Todo -->
       <div class="mt-10">
         <div class="d-flex align-center justify-space-between mb-3">
@@ -433,21 +483,28 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
+import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
+import { usersService, type AdminUserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
+import useModalStore from '@/stores/modalStore'
 import {
+  mdiAccountCircleOutline,
   mdiArrowLeft,
   mdiBagSuitcaseOutline,
   mdiCamera,
+  mdiDeleteOutline,
   mdiDownload,
+  mdiMagnify,
   mdiMapMarker,
   mdiShieldAccount,
   mdiUpload
 } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useGetStats } from '@/composables/stats/useGetStats'
 import { marked } from 'marked'
 import deploiementRaw from '@/../DEPLOIEMENT.md?raw'
@@ -465,6 +522,7 @@ const currentDoc = computed(() => docs.find((d) => d.title === selectedDoc.value
 
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
+const modalStore = useModalStore()
 const { fetchStats, stats, isLoading } = useGetStats()
 const { homeRoute } = useHomeRoute()
 
@@ -566,13 +624,45 @@ async function onToggleRegistrations(value: boolean | null) {
   }
 }
 
+const userSearch = ref('')
+const managedUsers = ref<AdminUserSummary[]>([])
+const usersLoading = ref(false)
+let userSearchTimeout: ReturnType<typeof setTimeout> | null = null
+
+async function loadManagedUsers() {
+  usersLoading.value = true
+  try {
+    const result = await usersService.adminListUsers({ q: userSearch.value || undefined, limit: 30 })
+    managedUsers.value = result.users
+  } finally {
+    usersLoading.value = false
+  }
+}
+
+// Recherche en direct, debouncée pour ne pas spammer l'API à chaque frappe.
+watch(userSearch, () => {
+  if (userSearchTimeout) clearTimeout(userSearchTimeout)
+  userSearchTimeout = setTimeout(loadManagedUsers, 300)
+})
+
+function confirmDeleteUser(username: string) {
+  modalStore.open({
+    component: ModalAdminDeleteUser,
+    componentProps: { username, onDeleted: loadManagedUsers }
+  })
+}
+
+onBeforeUnmount(() => {
+  if (userSearchTimeout) clearTimeout(userSearchTimeout)
+})
+
 onMounted(async () => {
   if (!authStore.isAdmin) {
     router.push(homeRoute())
     return
   }
   loaderStore.show()
-  await Promise.all([fetchStats(), loadNotes(), loadRegistrationsEnabled()])
+  await Promise.all([fetchStats(), loadNotes(), loadRegistrationsEnabled(), loadManagedUsers()])
   loaderStore.hide()
 })
 </script>
@@ -585,6 +675,10 @@ onMounted(async () => {
 
 .lh-1 {
   line-height: 1;
+}
+
+.account-row + .account-row {
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 .doc-card {

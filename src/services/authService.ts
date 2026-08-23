@@ -24,7 +24,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: "Nom d'utilisateur ou mot de passe incorrect",
-  invalid_username: "Le nom d'utilisateur doit contenir entre 3 et 30 caractères (lettres, chiffres, - ou _)",
+  invalid_username: "Le nom d'utilisateur doit contenir entre 3 et 10 caractères (lettres, chiffres, - ou _)",
   invalid_password: 'Le mot de passe doit contenir au moins 8 caractères et une majuscule',
   invalid_email: 'Adresse email invalide',
   invalid_name: 'Prénom et nom sont requis',

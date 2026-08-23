@@ -6,7 +6,7 @@ import { generateToken } from '../middleware/auth.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { sendConfirmationEmail } from '../lib/email.js'
 
-const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,30}$/
+const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
 const MAX_PASSWORD_LENGTH = 128
@@ -129,7 +129,7 @@ export const authRoutes = {
       return
     }
     if (!USERNAME_PATTERN.test(username)) {
-      res.status(400).json({ error: 'Username must be 3-30 characters (letters, numbers, - or _)', reason: 'invalid_username' })
+      res.status(400).json({ error: 'Username must be 3-10 characters (letters, numbers, - or _)', reason: 'invalid_username' })
       return
     }
     if (!isValidBirthDate(birthDate)) {
@@ -215,9 +215,14 @@ export const authRoutes = {
         return
       }
 
+      // display_name initialisé au nom d'utilisateur saisi à l'inscription : le formulaire ne
+      // demande qu'un seul "nom" à ce stade (perçu comme le pseudo par l'utilisateur), sans ça le
+      // profil et la checklist "Complétez votre profil" affichent un pseudo vide juste après
+      // inscription alors que rien ne l'a jamais proposé de le renseigner séparément. Reste
+      // modifiable ensuite depuis Paramètres → Modifier mon profil.
       const { rows: userRows } = await client.query<UserRow>(
-        `INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash, display_name)
+         VALUES ($1, $2, $3, $4, $5, $6, $1)
          RETURNING id, username, password_hash, is_admin`,
         [pending.username, pending.email, pending.first_name, pending.last_name, pending.birth_date, pending.password_hash]
       )

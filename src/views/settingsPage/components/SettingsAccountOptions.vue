@@ -22,11 +22,23 @@
         <BaseBtnPrimary text="Voir mes abonnements" variant="outlined" :prepend-icon="mdiAccountArrowRightOutline" @click="openFollowList('following')" />
       </div>
     </v-card>
+
+    <v-card class="pa-4" color="error" variant="tonal">
+      <BaseTypography text="Zone dangereuse" :variant="ITypographyVariant.body1" class="font-weight-semiBold mb-1" />
+      <BaseTypography
+        text="Supprimer votre compte effacera définitivement vos albums, photos, adresses, lieux, likes, commentaires et abonnements."
+        :variant="ITypographyVariant.caption"
+        class="text-medium-emphasis mb-3"
+        style="max-width: 420px"
+      />
+      <BaseBtnPrimary text="Supprimer mon compte" color="error" :prepend-icon="mdiDeleteOutline" @click="openDeleteAccount" />
+    </v-card>
   </div>
 </template>
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import ModalDeleteAccount from '@/components/app/ModalDeleteAccount.vue'
 import ModalFollowList from '@/views/homePage/components/ModalFollowList.vue'
 import { useUpdateProfile } from '@/composables/users/useUpdateProfile'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -34,7 +46,7 @@ import { usersService } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import useToast from '@/composables/utils/useToast'
-import { mdiAccountArrowRightOutline, mdiAccountGroup } from '@mdi/js'
+import { mdiAccountArrowRightOutline, mdiAccountGroup, mdiDeleteOutline } from '@mdi/js'
 import { onMounted, ref } from 'vue'
 
 const authStore = useAuthStore()
@@ -68,5 +80,9 @@ const openFollowList = (mode: 'followers' | 'following') => {
     component: ModalFollowList,
     componentProps: { username: authStore.currentUsername, mode, isOwnProfile: true }
   })
+}
+
+const openDeleteAccount = () => {
+  modalStore.open({ component: ModalDeleteAccount })
 }
 </script>

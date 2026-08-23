@@ -20,7 +20,12 @@
             text="C'est le moyen le plus direct pour nous joindre — on répond généralement sous quelques jours."
             class="text-medium-emphasis mb-4"
           />
-          <BaseBtnPrimary text="photoMap@gmail.com" :prepend-icon="mdiEmail" href="mailto:photoMap@gmail.com" size="large" />
+          <BaseBtnPrimary
+            text="photomapdev@proton.me"
+            :prepend-icon="mdiEmail"
+            href="mailto:photomapdev@proton.me"
+            size="large"
+          />
         </v-card>
 
         <div class="d-flex justify-center ga-3 mt-6">

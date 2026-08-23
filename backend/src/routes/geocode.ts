@@ -5,7 +5,7 @@ import type { Request, Response } from 'express'
 // globale (tous les utilisateurs confondus, pas juste un debounce par utilisateur côté frontend,
 // qui ne suffirait pas à garantir la limite globale si plusieurs personnes cherchent en même temps).
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search'
-const USER_AGENT = 'PhotoMap/1.0 (contact: photoMap@gmail.com)'
+const USER_AGENT = 'PhotoMap/1.0 (contact: photomapdev@proton.me)'
 const MIN_INTERVAL_MS = 1100 // marge de sécurité au-dessus de la limite officielle de 1 req/s
 
 let throttleChain: Promise<unknown> = Promise.resolve()
