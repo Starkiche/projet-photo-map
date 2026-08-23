@@ -12,8 +12,8 @@ function isAxiosErrorWithResponse(err: unknown): err is { response: { data?: { e
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import axios from 'axios'
-import { authService, translateAuthErrorReason } from '@/services/authService'
-import type { AuthUser } from '@/services/authService'
+import { authService, extractRetryAfterSeconds, translateAuthErrorReason } from '@/services/authService'
+import type { AuthUser, RegisterPayload } from '@/services/authService'
 
 export type User = AuthUser
 
@@ -91,20 +91,15 @@ export const useAuthStore = defineStore('authStore', () => {
     }
   }
 
-  const register = async (inviteCode: string, username: string, password: string) => {
+  // N'ouvre pas de session : tant que le lien de confirmation reçu par email n'est pas cliqué,
+  // aucun compte n'existe réellement (voir confirmEmail plus bas).
+  const register = async (payload: RegisterPayload): Promise<{ success: true; email: string } | { success: false; error: string }> => {
     isLoading.value = true
     error.value = null
 
     try {
-      const { token: newToken, user: newUser } = await authService.register(inviteCode, username, password)
-
-      token.value = newToken
-      user.value = newUser
-
-      localStorage.setItem('authToken', newToken)
-      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
-
-      return { success: true }
+      const { email } = await authService.register(payload)
+      return { success: true, email }
     } catch (err: unknown) {
       let errorMessage = "L'inscription a échoué"
       if (isAxiosErrorWithResponse(err)) {
@@ -114,6 +109,47 @@ export const useAuthStore = defineStore('authStore', () => {
       return { success: false, error: errorMessage }
     } finally {
       isLoading.value = false
+    }
+  }
+
+  const confirmEmail = async (token_: string): Promise<{ success: true } | { success: false; error: string }> => {
+    isLoading.value = true
+    error.value = null
+
+    try {
+      const { token: newToken, user: newUser } = await authService.confirmEmail(token_)
+
+      token.value = newToken
+      user.value = newUser
+
+      localStorage.setItem('authToken', newToken)
+      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
+
+      return { success: true }
+    } catch (err: unknown) {
+      let errorMessage = 'La confirmation a échoué'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
+      }
+      error.value = errorMessage
+      return { success: false, error: errorMessage }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const resendConfirmation = async (
+    email: string
+  ): Promise<{ success: true } | { success: false; error: string; retryAfterSeconds?: number }> => {
+    try {
+      await authService.resendConfirmation(email)
+      return { success: true }
+    } catch (err: unknown) {
+      let errorMessage = "Le renvoi de l'email a échoué"
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
+      }
+      return { success: false, error: errorMessage, retryAfterSeconds: extractRetryAfterSeconds(err) }
     }
   }
 
@@ -138,6 +174,8 @@ export const useAuthStore = defineStore('authStore', () => {
     currentUsername,
     login,
     register,
+    confirmEmail,
+    resendConfirmation,
     logout,
     restoreUser,
     clearError

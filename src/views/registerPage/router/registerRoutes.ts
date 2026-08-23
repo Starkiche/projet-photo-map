@@ -4,10 +4,23 @@ import type { RouteRecordRaw } from 'vue-router'
 
 export const registerRoutes: RouteRecordRaw[] = [
   {
-    path: '/inviter/:code',
+    path: '/inscription',
     name: RouteName.REGISTER,
     component: () => import('@/views/registerPage/RegisterPage.vue'),
-    props: true,
+    meta: {
+      layout: AppLayoutDefault
+    }
+  },
+  {
+    // Ancien format des liens d'invitation (fonctionnalité retirée) : redirige proprement vers
+    // la nouvelle page d'inscription plutôt que de laisser un lien partagé auparavant tomber en 404.
+    path: '/inviter/:code',
+    redirect: { name: RouteName.REGISTER }
+  },
+  {
+    path: '/confirmation-email',
+    name: RouteName.CONFIRM_EMAIL,
+    component: () => import('@/views/registerPage/ConfirmEmailPage.vue'),
     meta: {
       layout: AppLayoutDefault
     }

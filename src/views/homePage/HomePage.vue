@@ -26,7 +26,13 @@
         @open-followers="openFollowList('followers')"
         @open-following="openFollowList('following')"
       />
-      <v-divider v-if="profile && isOwnProfile && !isProfileComplete(profile)" color="primary" opacity="1" thickness="2" class="mx-5" />
+      <v-divider
+        v-if="profile && isOwnProfile && !isProfileComplete(profile)"
+        color="primary"
+        opacity="1"
+        thickness="2"
+        class="mx-5"
+      />
       <HomeMenuCards
         v-if="profile && !isOwnProfile"
         :username="username"
@@ -41,9 +47,7 @@
         @add-address="openAddAdresseModal"
       />
       <div class="px-5">
-        <HomeCarousel :username="username" :is-own-profile="isOwnProfile" />
         <HomeInterests :interests="profile?.interests ?? []" />
-        <HomeStats v-if="profile" :username="username" :is-own-profile="isOwnProfile" />
         <HomeBio
           :bio="profile?.bio"
           :bio-photo-url="profile?.bioPhotoUrl"
@@ -56,7 +60,9 @@
           :is-own-profile="isOwnProfile"
           @loaded="onVoyagesLoaded"
         />
+        <HomeCarousel :username="username" :is-own-profile="isOwnProfile" />
         <HomeAdresses :username="username" :is-own-profile="isOwnProfile" :address-count="profile?.addressCount" />
+        <HomeStats v-if="profile" :username="username" :is-own-profile="isOwnProfile" />
       </div>
     </div>
     <ScrollToTopButton />
@@ -272,21 +278,6 @@ onUnmounted(() => {
 </script>
 
 <style>
-.preview-gradient {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.7) 10%, white 80%);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.v-theme--darkTheme .preview-gradient {
-  background: linear-gradient(to bottom, rgba(13, 13, 13, 0.05) 0%, rgba(13, 13, 13, 0.7) 10%, #0d0d0d 80%);
-}
-
 .v-card-title {
   width: 100%;
   text-align: center;

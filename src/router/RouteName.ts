@@ -15,6 +15,7 @@ const RouteName = {
   ADMIN: 'admin',
   SETTINGS: 'settings',
   REGISTER: 'register',
+  CONFIRM_EMAIL: 'confirm_email',
   LANDING: 'landing'
 }
 

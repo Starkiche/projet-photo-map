@@ -53,11 +53,6 @@
               />
             </v-col>
 
-            <!-- Visibilité -->
-            <v-col cols="12" sm="6">
-              <BaseInputSelect v-model="form.visibility" :items="visibilityOptions" label="Visibilité" />
-            </v-col>
-
             <!-- Latitude -->
             <v-col cols="12" sm="6">
               <BaseInputTextFields
@@ -382,15 +377,8 @@ const form = ref({
   currentMainPicSrc: props.adresse.mainPicSrc ?? '',
   currentAdditionalPicsSrc: [...(props.adresse.additionalPicsSrc ?? [])],
   newMainPic: null as File | null,
-  newAdditionalPics: [] as File[],
-  visibility: (props.adresse.visibility ?? 'public') as 'public' | 'private' | 'friends'
+  newAdditionalPics: [] as File[]
 })
-
-const visibilityOptions = [
-  { title: 'Public', value: 'public' },
-  { title: 'Amis', value: 'friends' },
-  { title: 'Privé', value: 'private' }
-]
 
 const errors = ref({
   title: '',
@@ -558,8 +546,7 @@ const save = async () => {
       webSiteLink: form.value.webSiteLink,
       googleMapsLink: form.value.googleMapsLink,
       keepMainPicSrc: form.value.currentMainPicSrc,
-      keepAdditionalPicsSrc: JSON.stringify(form.value.currentAdditionalPicsSrc),
-      visibility: form.value.visibility
+      keepAdditionalPicsSrc: JSON.stringify(form.value.currentAdditionalPicsSrc)
     })
   )
 

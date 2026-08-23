@@ -13,6 +13,7 @@
       />
       <div class="d-flex justify-center ga-4 flex-wrap">
         <BaseBtnPrimary text="Se connecter" size="large" @click="openAuthModal" />
+        <BaseBtnPrimary text="S'inscrire" variant="outlined" size="large" @click="goToRegister" />
       </div>
     </div>
 
@@ -59,9 +60,10 @@
     <div class="landing-cta pa-6 pa-md-10 text-center">
       <BaseTypography
         :variant="ITypographyVariant.body2"
-        text="L'inscription se fait uniquement sur invitation d'un membre existant."
-        class="text-medium-emphasis"
+        text="Prêt à partager vos voyages ?"
+        class="text-medium-emphasis mb-4"
       />
+      <BaseBtnPrimary text="Créer un compte" @click="goToRegister" />
     </div>
   </div>
 </template>
@@ -70,6 +72,8 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import HomeMenuCards from '@/views/homePage/components/HomeMenuCards.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAccountGroup, mdiMapMarkerPath, mdiSilverwareForkKnife } from '@mdi/js'
@@ -84,6 +88,10 @@ onMounted(() => {
 const openAuthModal = async () => {
   const AuthModal = (await import('@/components/app/AuthModal.vue')).default
   modalStore.open({ component: AuthModal })
+}
+
+const goToRegister = () => {
+  router.push({ name: RouteName.REGISTER })
 }
 </script>
 

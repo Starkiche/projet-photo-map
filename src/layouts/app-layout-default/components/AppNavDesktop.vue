@@ -45,7 +45,10 @@
             <DarkModeToggle />
           </div>
           <NotificationBell v-if="isAuthenticated" class="mx-1" />
-          <BaseBtnPrimary v-if="!isAuthenticated" text="Se connecter" class="mx-3" @click="openAuthModal()" />
+          <template v-if="!isAuthenticated">
+            <BaseBtnPrimary text="S'inscrire" variant="outlined" class="mx-1" @click="goToRegister()" />
+            <BaseBtnPrimary text="Se connecter" class="mx-3" @click="openAuthModal()" />
+          </template>
         </template>
         <template v-else>
           <NotificationBell v-if="isAuthenticated" class="mx-1" />
@@ -77,7 +80,10 @@
           title="Se déconnecter"
           class="text-error"
         />
-        <v-list-item v-else @click="openAuthModal()" :prepend-icon="mdiLogin" title="Connexion" />
+        <template v-else>
+          <v-list-item @click="openAuthModal()" :prepend-icon="mdiLogin" title="Connexion" />
+          <v-list-item @click="goToRegister()" :prepend-icon="mdiAccountPlusOutline" title="S'inscrire" />
+        </template>
       </v-list>
 
       <div class="pa-4">
@@ -102,6 +108,7 @@ import useModalStore from '@/stores/modalStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
   mdiAccountCircleOutline,
+  mdiAccountPlusOutline,
   mdiCamera,
   mdiChartBar,
   mdiChevronDown,
@@ -138,6 +145,11 @@ watch(
 const openAuthModal = () => {
   infoSheet.value = false
   modalStore.open({ component: AuthModal })
+}
+
+const goToRegister = () => {
+  infoSheet.value = false
+  router.push({ name: RouteName.REGISTER })
 }
 
 const onLogout = () => {

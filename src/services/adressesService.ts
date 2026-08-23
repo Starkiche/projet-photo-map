@@ -16,7 +16,6 @@ export interface CreateAddressInput {
   googleMapsLink?: string
   mainPic?: File | null
   additionalPics?: File[]
-  visibility?: 'public' | 'private' | 'friends'
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'

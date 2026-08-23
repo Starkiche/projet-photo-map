@@ -11,9 +11,14 @@
           <BaseTypography :variant="ITypographyVariant.body2" :text="username" class="text-medium-emphasis" />
         </div>
       </div>
-      <v-btn :prepend-icon="mdiHome" variant="outlined" size="small" @click="router.push(homeRoute())">
-        Accueil
-      </v-btn>
+      <BaseBtnPrimary
+        text="Retour au profil"
+        variant="outlined"
+        color="primary"
+        size="small"
+        :prepend-icon="mdiArrowLeft"
+        @click="router.push(homeRoute())"
+      />
     </div>
 
     <template v-if="isLoading">
@@ -25,32 +30,6 @@
     </template>
 
     <template v-else-if="stats">
-      <!-- Contenu -->
-      <BaseTypography
-        :variant="ITypographyVariant.h2"
-        text="Contenu"
-        class="font-weight-bold d-block my-4 text-center"
-      />
-      <v-row class="mb-8" dense>
-        <v-col v-for="stat in contentStats" :key="stat.label" cols="6" sm="3">
-          <v-card
-            rounded="lg"
-            class="stat-card pa-5 d-flex flex-column align-center text-center"
-            height="110"
-            flat
-            border
-          >
-            <v-icon :icon="stat.icon" size="24" color="primary" class="mb-2" />
-            <BaseTypography :variant="ITypographyVariant.h4" :text="String(stat.value)" class="font-weight-bold lh-1" />
-            <BaseTypography
-              :variant="ITypographyVariant.caption"
-              :text="stat.label"
-              class="text-medium-emphasis mt-1"
-            />
-          </v-card>
-        </v-col>
-      </v-row>
-
       <!-- R2 + Postgres + Analytics -->
       <BaseTypography
         :variant="ITypographyVariant.h2"
@@ -364,38 +343,32 @@
         </v-col>
       </v-row>
 
-      <!-- Invitations -->
+      <!-- Inscriptions -->
       <div class="mt-10">
         <BaseTypography
           :variant="ITypographyVariant.h2"
-          text="Invitations"
+          text="Inscriptions"
           class="font-weight-bold d-block mb-4 text-center"
         />
         <v-card rounded="lg" flat border class="pa-6">
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Génère un lien d'invitation à usage unique (valable 14 jours) pour permettre à quelqu'un de créer un compte."
-            class="text-medium-emphasis d-block mb-4"
-          />
-          <div class="d-flex align-center ga-3 flex-wrap">
-            <v-btn color="primary" :loading="inviteLoading" @click="generateInvite">Générer un lien d'invitation</v-btn>
-            <BaseInputTextFields
-              v-if="inviteLink"
-              :model-value="inviteLink"
-              readonly
-              variant="outlined"
-              density="compact"
+          <div class="d-flex align-center justify-space-between">
+            <div>
+              <BaseTypography :variant="ITypographyVariant.body1" text="Inscriptions ouvertes" class="font-weight-semiBold" />
+              <BaseTypography
+                :variant="ITypographyVariant.body2"
+                text="Autorise n'importe qui à créer un compte (avec confirmation par email). Une fois fermées, aucune nouvelle inscription n'est acceptée, même via l'API."
+                class="text-medium-emphasis"
+                style="max-width: 480px"
+              />
+            </div>
+            <v-switch
+              v-model="registrationsEnabled"
+              color="primary"
               hide-details
-              style="min-width: 320px; flex: 1"
-              @click="copyInviteLink"
+              :loading="registrationsToggleLoading"
+              @update:model-value="onToggleRegistrations"
             />
           </div>
-          <BaseTypography
-            v-if="inviteCopied"
-            :variant="ITypographyVariant.caption"
-            text="Lien copié !"
-            class="text-success d-block mt-2"
-          />
         </v-card>
       </div>
 
@@ -460,19 +433,16 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { authService } from '@/services/authService'
 import {
+  mdiArrowLeft,
   mdiBagSuitcaseOutline,
   mdiCamera,
   mdiDownload,
-  mdiEarth,
-  mdiHome,
   mdiMapMarker,
   mdiShieldAccount,
   mdiUpload
@@ -503,13 +473,6 @@ watch(() => authStore.isAdmin, (isAdmin) => {
 })
 
 const username = computed(() => authStore.user?.username ?? 'Administrateur')
-
-const contentStats = computed(() => [
-  { label: 'Voyages', value: stats.value?.content.voyageCount ?? 0, icon: mdiBagSuitcaseOutline },
-  { label: 'Photos', value: stats.value?.content.photoCount ?? 0, icon: mdiCamera },
-  { label: 'Adresses', value: stats.value?.content.addressCount ?? 0, icon: mdiMapMarker },
-  { label: 'Lieux', value: stats.value?.content.lieuCount ?? 0, icon: mdiEarth }
-])
 
 const R2_FREE_STORAGE = 10 * 1024 * 1024 * 1024 // 10 GB
 const R2_FREE_CLASS_A = 1_000_000
@@ -580,25 +543,27 @@ function cancelNotes() {
   notesContent.value = notesSaved.value
 }
 
-const inviteLoading = ref(false)
-const inviteLink = ref('')
-const inviteCopied = ref(false)
+const registrationsEnabled = ref(true)
+const registrationsToggleLoading = ref(false)
 
-async function generateInvite() {
-  inviteLoading.value = true
-  inviteCopied.value = false
-  try {
-    const { code } = await authService.createInvite()
-    inviteLink.value = `${window.location.origin}/inviter/${code}`
-  } finally {
-    inviteLoading.value = false
-  }
+async function loadRegistrationsEnabled() {
+  const res = await fetch(`${API_BASE}/settings/registrations-enabled`)
+  const data = await res.json()
+  registrationsEnabled.value = data.enabled
 }
 
-async function copyInviteLink() {
-  if (!inviteLink.value) return
-  await navigator.clipboard.writeText(inviteLink.value)
-  inviteCopied.value = true
+async function onToggleRegistrations(value: boolean | null) {
+  registrationsToggleLoading.value = true
+  try {
+    const token = localStorage.getItem('authToken')
+    await fetch(`${API_BASE}/admin/registrations-enabled`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ enabled: value === true })
+    })
+  } finally {
+    registrationsToggleLoading.value = false
+  }
 }
 
 onMounted(async () => {
@@ -607,7 +572,7 @@ onMounted(async () => {
     return
   }
   loaderStore.show()
-  await Promise.all([fetchStats(), loadNotes()])
+  await Promise.all([fetchStats(), loadNotes(), loadRegistrationsEnabled()])
   loaderStore.hide()
 })
 </script>

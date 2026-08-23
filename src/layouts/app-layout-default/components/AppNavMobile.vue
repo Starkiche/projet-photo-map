@@ -96,7 +96,10 @@
           title="Se déconnecter"
           class="text-error"
         />
-        <v-list-item v-else @click="openAuthModal()" :prepend-icon="mdiLogin" title="Connexion" />
+        <template v-else>
+          <v-list-item @click="openAuthModal()" :prepend-icon="mdiLogin" title="Connexion" />
+          <v-list-item @click="goToRegister()" :prepend-icon="mdiAccountPlusOutline" title="S'inscrire" />
+        </template>
 
         <v-divider />
 
@@ -162,6 +165,7 @@ import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
   mdiAccount,
   mdiAccountCircleOutline,
+  mdiAccountPlusOutline,
   mdiBellOutline,
   mdiCamera,
   mdiChartBar,
@@ -225,6 +229,11 @@ const activeNavItem = computed({
 const openAuthModal = () => {
   accountSheet.value = false
   modalStore.open({ component: AuthModal })
+}
+
+const goToRegister = () => {
+  accountSheet.value = false
+  router.push({ name: RouteName.REGISTER })
 }
 
 const onLogout = () => {
