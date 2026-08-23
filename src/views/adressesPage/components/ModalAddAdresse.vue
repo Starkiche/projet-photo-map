@@ -384,16 +384,20 @@ import {
   mdiStar,
   mdiTree
 } from '@mdi/js'
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
 import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
+
+// Pré-remplissage optionnel : soit une sélection de recherche (voir selectResult), soit une copie
+// depuis l'adresse d'un autre utilisateur (AdresseCardSidebar.vue → "Ajouter à mes adresses").
+const props = defineProps<{ prefill?: GeocodeResult }>()
 
 const { createAdresse, isLoading } = useCreateAdresse()
 const { search: searchPlacesApi, isLoading: isSearching } = useSearchPlaces()
 const { close } = useModalStore()
 
-const mode = ref<'search' | 'form'>('search')
+const mode = ref<'search' | 'form'>(props.prefill ? 'form' : 'search')
 const searchQuery = ref('')
 const searchResults = ref<GeocodeResult[]>([])
 const hasSearched = ref(false)
@@ -608,6 +612,10 @@ const selectResult = (result: GeocodeResult) => {
   )
   mode.value = 'form'
 }
+
+onMounted(() => {
+  if (props.prefill) selectResult(props.prefill)
+})
 
 const add = async () => {
   if (!validate()) {

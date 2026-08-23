@@ -146,7 +146,14 @@ export const statsRoutes = {
       }
 
       let r2: { objectCount: number | null; payloadSizeBytes: number | null; classARequests: number; classBRequests: number } | null = null
-      let analytics: { totalVisits: number; totalPageViews: number; topPages: { path: string; views: number }[]; period: string } | null = null
+      let analytics: {
+        totalVisits: number
+        totalPageViews: number
+        topPages: { path: string; views: number }[]
+        topCountries: { country: string; visits: number }[]
+        topCities: { city: string; country: string; visits: number }[]
+        period: string
+      } | null = null
 
 
       if (cfConfigured && accountId && bucketName) {

@@ -1693,6 +1693,54 @@ Changement de signature en cascade, pour rester cohérent avec `uploadCover`/`up
 
 ---
 
+## Bug trouvé par l'utilisateur : impossible d'ajouter une adresse déjà créée par un autre utilisateur
+
+> ✅ **Fait et testé** (deux comptes jetables A et B : A crée "La Pastiflore" — succès ; A recrée la même adresse — refusée (409), message adapté "...existe déjà dans votre carnet d'adresses" ; B crée la même adresse — confirmée acceptée, alors qu'elle échouait avec un 409 avant correctif).
+
+**Signalé** : avec le compte A, ajout de l'adresse "La Pastiflore" ; avec le compte B, tentative d'ajouter la même adresse → erreur "l'adresse existe déjà", alors que rien ne devrait empêcher deux utilisateurs différents d'avoir chacun leur propre fiche pour le même lieu.
+
+**Confirmé au préalable, avant de corriger quoi que ce soit** : `addresses.user_id` est une simple colonne FK (une adresse appartient à exactement un seul utilisateur), pas de relation many-to-many, pas de table de partage — chaque utilisateur a un carnet d'adresses totalement indépendant. Le check de doublon dans `addresses.ts` (route `create`) comparait `title`+`locationName` **sur toute la table, tous utilisateurs confondus** (`SELECT id FROM addresses WHERE lower(title) = lower($1) AND lower("locationName") = lower($2)`, sans filtre `user_id`) — un oubli manifeste au vu du modèle de données : ce garde-fou n'a de sens que pour empêcher un même utilisateur de doublonner sa propre entrée, pas pour bloquer un autre utilisateur qui n'a jamais vu cette adresse.
+
+**Corrigé** en ajoutant `AND user_id = $3` (l'id de l'utilisateur courant) à la requête de vérification, calculé désormais avant le check plutôt qu'après. Message d'erreur légèrement reformulé ("...existe déjà dans **votre carnet d'adresses**") pour refléter que la portée est bien personnelle, pas globale.
+
+---
+
+## Nouvelle fonctionnalité : copier l'adresse d'un autre utilisateur dans son propre carnet
+
+> ✅ **Fait et testé** (comptes jetables A/B, A propriétaire d'une adresse publique : en tant que B, bouton "Ajouter à mes adresses" confirmé visible sur la fiche de l'adresse d'A (boutons modifier/supprimer confirmés absents, corrigés au passage — voir plus bas) ; clic confirmé ouvrant `ModalAddAdresse` directement en mode formulaire (pas d'étape recherche), avec titre/adresse complète/pays/ville/coordonnées/type déjà remplis à l'identique de l'adresse d'A et la description vide ; soumission confirmée créant une adresse indépendante appartenant à B, toast de succès à l'appui).
+
+Suite logique du bug ci-dessus et de la demande explicite de l'utilisateur : puisque chaque adresse n'a qu'un seul propriétaire, "ajouter chez soi" l'adresse de quelqu'un d'autre revient à créer sa propre ligne indépendante, pré-remplie à partir de celle consultée. Réutilise directement le mécanisme déjà construit pour la recherche Nominatim (même retour utilisateur session précédente) : `ModalAddAdresse.vue` accepte désormais un prop optionnel `prefill` (même forme que `GeocodeResult`), et si présent, `mode` démarre directement à `'form'` (pas d'étape recherche) puis `selectResult(prefill)` est appelé au montage — même fonction, que le pré-remplissage vienne d'une recherche Nominatim ou d'une copie d'adresse.
+
+**Ce qui est copié vs laissé vide, décision explicite** : seuls les faits objectifs du lieu sont repris — titre, adresse complète, ville, pays, coordonnées, type. Description, points forts, notes (nourriture/lieu) et photos restent volontairement vides plutôt que recopiés depuis l'adresse source, conformément à la demande ("en devant changer description notes et tout ce qui se saisit à la main") — ce sont des champs d'expérience personnelle, pas des faits sur le lieu, donc à saisir par celui qui ajoute l'adresse plutôt qu'hérités de l'avis de quelqu'un d'autre (et recopier des photos aurait de toute façon posé un problème de duplication de fichiers en stockage).
+
+Nouveau bouton dans `AdresseCardSidebar.vue`, visible quand `!isOwnProfile && isAuthenticated` (donc jamais sur sa propre adresse, jamais pour un visiteur anonyme).
+
+**Bug trouvé au passage en touchant ce fichier** : les boutons modifier/supprimer de cette même fiche n'étaient gardés que par `isAuthenticated`, pas par `isOwnProfile` — même classe de bug déjà corrigée cette session sur `VoyageCard.vue` (le backend refusait déjà correctement via `canMutate`, donc pas de faille de sécurité, mais n'importe quel utilisateur connecté voyait ces boutons sur l'adresse de n'importe qui). Corrigé en changeant la garde en `isOwnProfile`, au même endroit que le nouveau bouton "Ajouter à mes adresses" venait justement d'être ajouté.
+
+---
+
+## Retour utilisateur : les cartes "top adresses" doivent se centrer ligne par ligne, quel que soit le nombre
+
+> ✅ **Fait et testé** (compte jetable : 1 adresse → carte seule centrée ; 2 → paire centrée ; 4 → ligne de 3 centrée puis la 4e seule centrée juste en dessous ; 6 → deux lignes complètes de 3 ; captures d'écran à l'appui pour chaque cas, y compris le cas à 4 qui est le vrai test de la demande).
+
+`HomeAdresses.vue`, `.top-addresses-grid` : passée de `display: grid` (utilisé pour le retour précédent "2 lignes de 3") à `display: flex; flex-wrap: wrap; justify-content: center`. Différence de fond entre les deux : avec `grid`, `justify-content: center` ne centre que l'ensemble de la grille comme un bloc — une dernière ligne incomplète (1, 2, 4 ou 5 cartes) reste alignée à gauche dans ses colonnes plutôt que centrée individuellement. Avec `flex-wrap`, chaque ligne de cartes qui "retombe à la ligne" se centre indépendamment des autres, exactement le comportement demandé. Cartes remises à une largeur fixe (`220px`, `flex-shrink: 0`) dans `HomeTopAddressCard.vue` — nécessaire pour du flex-wrap prévisible (un `width: 100%` calé sur des cellules de grille n'a plus de sens ici).
+
+Conteneur borné à `max-width: 740px` pour garantir exactement 3 cartes par ligne sur desktop (3×220px + 2×16px de gap = 692px de cartes, + 2×20px de padding horizontal du conteneur = 732px, arrondi à 740px pour une marge de sécurité) — en dessous de cette largeur, le nombre de cartes par ligne se réduit tout seul (2 puis 1) au fur et à mesure que l'écran rétrécit, sans media query nécessaire.
+
+**Deux pièges de calcul trouvés en testant, pas juste en le déduisant sur papier** :
+1. Un premier calcul à l'exact ($692px$ pile pour le conteneur) provoquait un retour à la ligne prématuré dès la 3e carte — piège classique d'arrondi flottant sur `flex-wrap` quand la largeur disponible égale *exactement* la somme des largeurs des enfants, sans la moindre marge.
+2. Après avoir corrigé à `700px`, le problème persistait : un reset CSS global applique `box-sizing: border-box` à tous les éléments de l'app, donc le padding horizontal du conteneur (`20px` de chaque côté) était compté *dans* les `700px` plutôt qu'ajouté par-dessus — l'espace réellement disponible pour les cartes tombait à 660px, sous les 692px nécessaires. Découvert en inspectant `getComputedStyle` en direct plutôt qu'en devinant, corrigé en portant le conteneur à `740px` (692 + 2×20 de padding, avec marge).
+
+---
+
+## Retour utilisateur : précision + italique sur le texte d'invitation "top adresses"
+
+> ✅ **Fait et testé** (compte jetable, 1 adresse non mise en avant : texte confirmé affiché avec la formulation complète, `font-style: italic` confirmé via `getComputedStyle`, capture d'écran à l'appui).
+
+`HomeAdresses.vue` : le message affiché quand aucune adresse n'est encore mise en avant ("Affichez ici jusqu'à 6 de vos adresses préférées") précise désormais où agir ("...depuis la page de vos adresses en cliquant sur 'Ajouter comme top adresse'"). Classe `font-italic` ajoutée conditionnellement (`!topAddresses.length`) — uniquement sur ce message d'invitation, pas sur les libellés "Mon adresse préférée"/"Mes X adresses préférées" une fois qu'il y en a, qui ne sont pas concernés par la demande.
+
+---
+
 ## Risques transverses à garder en tête
 
 1. **Phase 2 (ownership/visibilité)** — le retrofit le plus invasif, audit complet de tous les chemins de lecture existants requis.

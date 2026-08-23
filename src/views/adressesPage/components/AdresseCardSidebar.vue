@@ -182,10 +182,21 @@
               size="small"
             />
           </div>
-          <div v-if="isAuthenticated" class="d-flex gap-2">
+          <div v-if="isOwnProfile" class="d-flex gap-2">
             <BaseBtnPrimary :icon="mdiPencil" size="small" class="mr-1" @click="editAdresse(adresse)" />
             <BaseBtnPrimary :icon="mdiDelete" size="small" @click="deleteAdresse(adresse)" />
           </div>
+        </div>
+
+        <div v-if="!isOwnProfile && isAuthenticated" class="mt-2">
+          <BaseBtnPrimary
+            text="Ajouter à mes adresses"
+            :prepend-icon="mdiPlus"
+            variant="outlined"
+            size="small"
+            block
+            @click="addToMyAddresses(adresse)"
+          />
         </div>
 
         <div v-if="isOwnProfile" class="mt-2">
@@ -221,7 +232,7 @@
 </template>
 
 <script setup lang="ts">
-import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiStar, mdiStarOff, mdiWeb } from '@mdi/js'
+import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiPlus, mdiStar, mdiStarOff, mdiWeb } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -234,6 +245,7 @@ import type { IAdresse } from '../interfaces/IAdresse'
 import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
 import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
 import ModalEditAdresse from './ModalEditAdresse.vue'
+import ModalAddAdresse from './ModalAddAdresse.vue'
 const { mobile } = useDisplay()
 
 const props = defineProps<{ adresse: IAdresse | null; hideMap?: boolean; isOwnProfile?: boolean }>()
@@ -304,6 +316,29 @@ const editAdresse = (adresse: IAdresse) => {
 
 const deleteAdresse = (adresse: IAdresse) => {
   open({ component: ModalDeleteAdresse, componentProps: { adresse } })
+}
+
+// Copie l'adresse d'un autre utilisateur dans son propre carnet — chaque adresse n'a qu'un seul
+// propriétaire en base (pas de relation many-to-many), donc "l'ajouter chez soi" crée une ligne
+// indépendante plutôt que de partager la même. Seuls les faits objectifs du lieu sont repris (nom,
+// adresse, coordonnées, type) ; description/points forts/notes/photos restent vides — ce sont des
+// champs d'expérience personnelle, à saisir par celui qui ajoute l'adresse, pas à recopier depuis
+// l'avis de quelqu'un d'autre.
+const addToMyAddresses = (adresse: IAdresse) => {
+  open({
+    component: ModalAddAdresse,
+    componentProps: {
+      prefill: {
+        title: adresse.title,
+        locationName: adresse.locationName,
+        city: adresse.city,
+        country: adresse.country,
+        latitude: adresse.latitude,
+        longitude: adresse.longitude,
+        typeOfAdress: adresse.typeOfAdress
+      }
+    }
+  })
 }
 
 const allPics = computed(() => [

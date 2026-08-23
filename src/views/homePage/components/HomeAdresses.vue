@@ -16,7 +16,12 @@
 
     <template v-else>
       <div class="text-center my-6">
-        <BaseTypography class="text-black500" :text="topAddressesLabel" :variant="ITypographyVariant.body1" />
+        <BaseTypography
+          class="text-black500"
+          :class="{ 'font-italic': !topAddresses.length }"
+          :text="topAddressesLabel"
+          :variant="ITypographyVariant.body1"
+        />
       </div>
 
       <div v-if="topAddresses.length" class="top-addresses-grid">
@@ -67,7 +72,7 @@ const selectedAdresse = ref<IAdresse | null>(null)
 
 const topAddressesLabel = computed(() => {
   const count = topAddresses.value.length
-  if (count === 0) return 'Affichez ici jusqu\'à 6 de vos adresses préférées'
+  if (count === 0) return 'Affichez ici jusqu\'à 6 de vos adresses préférées depuis la page de vos adresses en cliquant sur "Ajouter comme top adresse"'
   if (count === 1) return 'Mon adresse préférée'
   return `Mes ${count} adresses préférées`
 })
@@ -100,27 +105,21 @@ const openAddAdresseModal = () => {
 </script>
 
 <style>
+/* flex-wrap (pas grid) : chaque ligne se centre indépendamment sur X, y compris une dernière
+   ligne incomplète (1, 2, 4 ou 5 adresses) — avec grid, seul l'ensemble de la grille se centre,
+   pas chaque ligne prise séparément. Largeur de carte fixe + max-width du conteneur calée sur
+   exactement 3 cartes : le nombre de cartes par ligne s'adapte ensuite tout seul en dessous
+   (2 puis 1 par ligne) au fur et à mesure que l'écran rétrécit, sans media query nécessaire. */
 .top-addresses-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 220px));
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 16px;
+  /* 692px pour 3 cartes (3×220 + 2×16 de gap) + 2×20px de padding horizontal, compté dans les
+     700px à cause de box-sizing: border-box (reset global) — sans ce +40px, le padding mangeait
+     sur la largeur dispo et une 3e carte ne tenait plus sur la première ligne. */
+  max-width: 740px;
+  margin: 0 auto;
   padding: 0 20px 8px;
 }
-
-@media (max-width: 720px) {
-  .top-addresses-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    max-width: 460px;
-    margin: 0 auto;
-  }
-}
-
-@media (max-width: 420px) {
-  .top-addresses-grid {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 280px;
-  }
-}
-
 </style>
