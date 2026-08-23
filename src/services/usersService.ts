@@ -46,6 +46,18 @@ export interface UserSearchResult {
   total: number
 }
 
+export interface AdminUserSummary {
+  username: string
+  displayName?: string
+  avatarUrl?: string
+  isAdmin: boolean
+}
+
+export interface AdminUserSearchResult {
+  users: AdminUserSummary[]
+  total: number
+}
+
 export interface MeAccount {
   username: string
   email?: string
@@ -197,5 +209,18 @@ export const usersService = {
   async getFollowing(username: string): Promise<FollowSummary[]> {
     const { data } = await axios.get<FollowSummary[]>(`${API_URL}/users/${encodeURIComponent(username)}/following`)
     return data
+  },
+
+  async deleteMe(password: string): Promise<void> {
+    await axios.delete(`${API_URL}/users/me`, { data: { password } })
+  },
+
+  async adminListUsers(params: { q?: string; limit?: number; offset?: number }): Promise<AdminUserSearchResult> {
+    const { data } = await axios.get<AdminUserSearchResult>(`${API_URL}/admin/users`, { params })
+    return data
+  },
+
+  async adminDeleteUser(username: string): Promise<void> {
+    await axios.delete(`${API_URL}/admin/users/${encodeURIComponent(username)}`)
   }
 }

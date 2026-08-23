@@ -85,18 +85,24 @@ const { useAuthStore } = await import('@/stores/authStore')
 const authStore = useAuthStore()
 await authStore.restoreUser()
 
-// Intercepteur fetch global pour détecter le cold start Render
+// Intercepteur fetch global pour détecter le cold start Render : une requête qui traîne au-delà
+// du délai du store est supposée réveiller un serveur endormi. Les uploads (FormData — création
+// d'album, ajout de photos...) sont volontairement exclus : leur durée dépend de la taille réelle
+// du transfert et du traitement des photos (sharp, envoi R2), pas de l'état du serveur — sans cette
+// exclusion, le message "Le serveur démarre..." apparaissait à tort en plein milieu d'un upload de
+// plusieurs photos qui prend simplement plus de quelques secondes.
 const { useColdStartStore } = await import('@/stores/coldStartStore')
 const coldStartStore = useColdStartStore()
 const _originalFetch = window.fetch
 window.fetch = async (...args: Parameters<typeof fetch>) => {
-  coldStartStore.onRequestStart()
+  const isUpload = args[1]?.body instanceof FormData
+  if (!isUpload) coldStartStore.onRequestStart()
   try {
     const response = await _originalFetch(...args)
-    coldStartStore.onRequestEnd()
+    if (!isUpload) coldStartStore.onRequestEnd()
     return response
   } catch (error) {
-    coldStartStore.onRequestEnd()
+    if (!isUpload) coldStartStore.onRequestEnd()
     throw error
   }
 }

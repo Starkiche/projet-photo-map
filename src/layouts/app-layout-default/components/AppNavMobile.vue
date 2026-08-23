@@ -79,7 +79,11 @@
           @click="accountSheet = false; notificationsSheet = true"
         >
           <template v-if="notificationsStore.unreadCount > 0" #append>
-            <v-badge :content="notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)" color="error" inline />
+            <v-badge
+              :content="notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)"
+              color="error"
+              inline
+            />
           </template>
         </v-list-item>
         <v-list-item
@@ -103,7 +107,7 @@
 
         <v-divider />
 
-        <v-list-item href="mailto:photoMap@gmail.com" :prepend-icon="mdiEmail" title="Email" />
+        <v-list-item href="mailto:photomapdev@proton.me" :prepend-icon="mdiEmail" title="Email" />
         <v-list-item href="https://mapstr.com" target="_blank" :prepend-icon="mdiPoundBoxOutline" title="Mapstr" />
         <v-list-item href="https://www.instagram.com/" target="_blank" :prepend-icon="mdiInstagram" title="Instagram" />
       </v-list>
@@ -134,7 +138,11 @@
         </div>
         <div v-else-if="!notificationsStore.notifications.length" class="py-6 text-center">
           <v-icon :icon="mdiBellOutline" size="32" color="grey" class="mb-2" />
-          <BaseTypography text="Aucune notification pour le moment." :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
+          <BaseTypography
+            text="Aucune notification pour le moment."
+            :variant="ITypographyVariant.body2"
+            class="text-medium-emphasis"
+          />
         </div>
         <NotificationRow
           v-for="notif in notificationsStore.notifications"
@@ -217,7 +225,8 @@ const isOwnScopedPage = computed(() => !route.params.username || route.params.us
 const activeNavItem = computed({
   get() {
     const name = route.name as string
-    if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name) && isOwnScopedPage.value) return 'photos'
+    if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name) && isOwnScopedPage.value)
+      return 'photos'
     if (name === RouteName.ADRESSES && isOwnScopedPage.value) return 'adresses'
     if (name === RouteName.EXPLORE) return 'explorer'
     if ((name === RouteName.USER_PROFILE && isOwnScopedPage.value) || name === RouteName.LANDING) return 'home'

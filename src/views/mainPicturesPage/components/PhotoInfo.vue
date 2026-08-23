@@ -40,6 +40,39 @@
               @click="deletePhoto(props.photo)"
             />
           </div>
+
+          <div v-if="!isGlobePage && canManagePhoto" class="d-flex flex-column ga-2 w-100 mb-2 mx-auto" style="max-width: 420px">
+            <div v-if="isVoyageConsultPage" class="d-flex align-center ga-2">
+              <BaseBtnPrimary
+                class="flex-grow-1"
+                variant="outlined"
+                text="Définir comme couverture de l'album"
+                :loading="settingCover"
+                :disabled="localIsMain"
+                @click="setCoverPhoto(props.photo)"
+              />
+              <v-icon v-if="localIsMain" :icon="mdiCheckCircle" color="success" size="20" class="flex-shrink-0" />
+            </div>
+            <div class="d-flex align-center ga-2">
+              <BaseBtnPrimary
+                class="flex-grow-1"
+                variant="outlined"
+                text="Mettre dans les photos à la une"
+                :loading="settingHomePage"
+                :disabled="localIsFeatured || isFeaturedUnavailable"
+                @click="setHomePagePhoto(props.photo)"
+              />
+              <v-icon v-if="localIsFeatured" :icon="mdiCheckCircle" color="success" size="20" class="flex-shrink-0" />
+            </div>
+            <BaseTypography
+              v-if="isFeaturedUnavailable"
+              text="Uniquement possible pour un album public."
+              :variant="ITypographyVariant.caption"
+              text-color="grey700"
+              class="font-italic text-center"
+              style="font-size: 0.7rem"
+            />
+          </div>
           <div v-if="isMainPicturesPage && canManagePhoto" class="d-flex justify-center w-100 mb-2">
             <BaseBtnPrimary
               text="Retirer des photos à la une"
@@ -70,8 +103,8 @@ import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import PhotoMap from '@/components/app/PhotoMap.vue'
-import { computed, ref } from 'vue'
-import { mdiImageMultiple, mdiPencil, mdiStarOffOutline, mdiTrashCanOutline } from '@mdi/js'
+import { computed, ref, watch } from 'vue'
+import { mdiCheckCircle, mdiImageMultiple, mdiPencil, mdiStarOffOutline, mdiTrashCanOutline } from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
 import bus from '@/bus/EventBus'
@@ -104,6 +137,10 @@ const authStore = useAuthStore()
 
 const isMainPicturesPage = route.name === RouteName.MAIN_PICTURES
 const isGlobePage = route.name === RouteName.ALL_PICTURES
+// "Définir comme couverture de l'album" n'a de sens que depuis le détail de l'album lui-même —
+// sur la page "Photos à la une", le bouton équivalent pour la mise en avant existe déjà
+// juste en dessous, pas besoin d'y dupliquer aussi l'action couverture.
+const isVoyageConsultPage = route.name === RouteName.VOYAGE_CONSULT
 // Propriétaire de la photo (transmis par la page appelante) ou admin — même règle que le backend
 // (canMutate dans ownership.ts).
 const canManagePhoto = computed(() => !!props.isOwnContent || authStore.isAdmin)
@@ -198,6 +235,53 @@ const deletePhoto = (photo?: IPhoto) => {
       }
     }
   })
+}
+
+// État local (plutôt que dérivé directement de `photo` à chaque rendu) pour refléter
+// immédiatement le résultat d'un clic sur "Définir comme couverture"/"Mettre à la une" — le prop
+// `photo` vient de la page appelante et n'est resynchronisé qu'au prochain événement
+// PHOTO_UPDATED, pas nécessairement avant le prochain rendu de ce panneau.
+const localIsMain = ref(props.photo?.isMain ?? false)
+const localIsFeatured = ref(props.photo?.isDisplayedOnHomePage ?? false)
+watch(
+  () => props.photo,
+  (p) => {
+    localIsMain.value = p?.isMain ?? false
+    localIsFeatured.value = p?.isDisplayedOnHomePage ?? false
+  }
+)
+
+// La visibilité de la photo est toujours synchronisée avec celle de son album contenant (backend)
+// — pas besoin d'un prop séparé pour connaître la visibilité de l'album.
+const isFeaturedUnavailable = computed(() => photo.value?.visibility === 'private' || photo.value?.visibility === 'followers')
+
+const settingCover = ref(false)
+const settingHomePage = ref(false)
+
+const setCoverPhoto = async (p?: IPhoto) => {
+  if (!p) return
+  const folder = extractFolderFromPublicId(p.publicId ?? '')
+  settingCover.value = true
+  try {
+    await modifyPhotoEndpoint(p.id, folder, { isMain: true })
+    localIsMain.value = true
+    bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isMain: true } })
+  } finally {
+    settingCover.value = false
+  }
+}
+
+const setHomePagePhoto = async (p?: IPhoto) => {
+  if (!p) return
+  const folder = extractFolderFromPublicId(p.publicId ?? '')
+  settingHomePage.value = true
+  try {
+    await modifyPhotoEndpoint(p.id, folder, { isDisplayedOnHomePage: true })
+    localIsFeatured.value = true
+    bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: true } })
+  } finally {
+    settingHomePage.value = false
+  }
 }
 
 const removingFromFeatured = ref(false)

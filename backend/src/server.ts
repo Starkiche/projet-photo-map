@@ -54,6 +54,7 @@ app.get('/api/users', usersRoutes.list)
 app.get('/api/users/me/account', verifyToken, usersRoutes.getMeAccount)
 app.get('/api/users/me/storage', verifyToken, usersRoutes.getMeStorage)
 app.patch('/api/users/me', verifyToken, usersRoutes.updateMe)
+app.delete('/api/users/me', verifyToken, usersRoutes.deleteMe)
 app.patch('/api/users/me/avatar', verifyToken, upload.single('avatar'), usersRoutes.uploadAvatar)
 app.delete('/api/users/me/avatar', verifyToken, usersRoutes.removeAvatar)
 app.patch('/api/users/me/cover', verifyToken, upload.single('cover'), usersRoutes.uploadCover)
@@ -200,6 +201,10 @@ app.put('/api/admin/notes', requireAdmin, settingsRoutes.putNotes)
 // ─── Inscriptions (interrupteur admin) ────────────────────────────────────────
 app.get('/api/settings/registrations-enabled', settingsRoutes.getRegistrationsEnabled)
 app.put('/api/admin/registrations-enabled', requireAdmin, settingsRoutes.putRegistrationsEnabled)
+
+// ─── Gestion des comptes (board admin) ────────────────────────────────────────
+app.get('/api/admin/users', requireAdmin, usersRoutes.adminListUsers)
+app.delete('/api/admin/users/:username', requireAdmin, usersRoutes.adminDeleteUser)
 
 async function initDb() {
   await pool.query(`CREATE TABLE IF NOT EXISTS settings (

@@ -6,7 +6,7 @@
         <img :src="logoImage" class="justify-center" id="nav_home_logo" height="100px" alt="photo-map-logo" />
       </v-col>
       <v-col class="d-flex justify-center align-center">
-        <BaseBtnIcon :icon="mdiEmail" href="mailto:photoMap@gmail.com" class="mx-2" />
+        <BaseBtnIcon :icon="mdiEmail" href="mailto:photomapdev@proton.me" class="mx-2" />
         <BaseBtnIcon :icon="mdiPoundBoxOutline" href="https://mapstr.com" target="_blank" class="mx-2" />
         <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" class="mx-2" />
       </v-col>

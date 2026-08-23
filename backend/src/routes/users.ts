@@ -1,4 +1,5 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import bcrypt from 'bcryptjs'
 import { randomUUID } from 'crypto'
 import type { Request, Response } from 'express'
 import sharp from 'sharp'
@@ -8,6 +9,7 @@ import { currentUserId, isFollowing, visibilityScope } from '../lib/ownership.js
 import { sanitizeInterests } from '../lib/interests.js'
 import { writeNotification } from '../lib/notifications.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
+import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
 
 const MAX_BIO_LENGTH = 500
 const MAX_DISPLAY_NAME_LENGTH = 50
@@ -309,6 +311,36 @@ export const usersRoutes = {
       res.json({ username: rows[0].username, email: rows[0].email ?? undefined })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load account', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Suppression du compte par son propriétaire : mot de passe ré-exigé (comme changePassword)
+  // pour confirmer une action irréversible, même si une session est déjà ouverte.
+  deleteMe: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    const { password } = req.body
+
+    if (!password) {
+      res.status(400).json({ error: 'Password required', reason: 'missing_password' })
+      return
+    }
+
+    try {
+      const { rows } = await pool.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [userId])
+      const user = rows[0]
+      if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+        res.status(401).json({ error: 'Incorrect password', reason: 'invalid_credentials' })
+        return
+      }
+      if (userId !== null && (await isLastAdmin(userId))) {
+        res.status(403).json({ error: 'Cannot delete the last remaining admin account', reason: 'last_admin' })
+        return
+      }
+
+      await deleteUserAccount(userId!)
+      res.json({ success: true })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete account', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 
@@ -637,6 +669,68 @@ export const usersRoutes = {
       res.json(rows.map(r => ({ username: r.username, displayName: r.display_name ?? undefined, avatarUrl: r.avatar_url ?? undefined })))
     } catch (error) {
       res.status(500).json({ error: 'Failed to load following', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Annuaire pour la carte "Gestion des comptes" du board admin — même recherche que `list`
+  // (public) mais inclut `isAdmin`, pour griser la suppression des comptes admin côté UI.
+  adminListUsers: async (req: AuthRequest, res: Response): Promise<void> => {
+    const search = typeof req.query.q === 'string' ? req.query.q.trim() : ''
+    const limit = Math.min(Math.max(Number(req.query.limit) || EXPLORE_PAGE_SIZE, 1), 100)
+    const offset = Math.max(Number(req.query.offset) || 0, 0)
+
+    try {
+      const whereParams: string[] = []
+      let where = ''
+      if (search) {
+        whereParams.push(`%${search}%`)
+        where = 'WHERE username ILIKE $1 OR display_name ILIKE $1'
+      }
+
+      const { rows } = await pool.query<{ username: string; display_name: string | null; avatar_url: string | null; is_admin: boolean }>(
+        `SELECT username, display_name, avatar_url, is_admin FROM users
+         ${where}
+         ORDER BY ${search ? 'username ASC' : 'created_at DESC'}
+         LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
+        [...whereParams, limit, offset]
+      )
+      const { rows: countRows } = await pool.query<{ count: string }>(`SELECT COUNT(*) FROM users ${where}`, whereParams)
+
+      res.json({
+        users: rows.map((r) => ({
+          username: r.username,
+          displayName: r.display_name ?? undefined,
+          avatarUrl: r.avatar_url ?? undefined,
+          isAdmin: r.is_admin
+        })),
+        total: Number(countRows[0]?.count ?? 0)
+      })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to list users', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Suppression d'un compte par un admin (board admin). Un admin ne peut pas supprimer un autre
+  // compte admin via cette route par sécurité — un compte admin ne peut être supprimé que par
+  // lui-même (deleteMe ci-dessus), pour éviter qu'un admin en efface un autre par erreur.
+  adminDeleteUser: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { username } = req.params
+    try {
+      const { rows } = await pool.query<{ id: number; is_admin: boolean }>('SELECT id, is_admin FROM users WHERE username = $1', [username])
+      const target = rows[0]
+      if (!target) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+      if (target.is_admin) {
+        res.status(403).json({ error: 'Cannot delete an admin account from the admin panel', reason: 'cannot_delete_admin' })
+        return
+      }
+
+      await deleteUserAccount(target.id)
+      res.json({ success: true })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete user', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   }
 }

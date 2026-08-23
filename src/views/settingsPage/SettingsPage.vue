@@ -1,6 +1,16 @@
 <template>
   <div class="settings-page px-5 py-6">
-    <BaseTypography text="Paramètres" :variant="ITypographyVariant.h1" class="font-weight-bold mb-6" />
+    <div class="d-flex align-center justify-space-between mb-6">
+      <BaseTypography text="Paramètres" :variant="ITypographyVariant.h1" class="font-weight-bold" />
+      <BaseBtnPrimary
+        text="Retour au profil"
+        variant="outlined"
+        color="primary"
+        size="small"
+        :prepend-icon="mdiArrowLeft"
+        @click="router.push(homeRoute())"
+      />
+    </div>
 
     <div class="settings-layout">
       <v-list class="settings-sidebar" nav>
@@ -65,19 +75,21 @@ import HomeAccountInfo from '@/views/homePage/components/HomeAccountInfo.vue'
 import SettingsAccountOptions from './components/SettingsAccountOptions.vue'
 import SettingsProfileInfo from './components/SettingsProfileInfo.vue'
 import SettingsStorageBar from './components/SettingsStorageBar.vue'
+import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiAccountCogOutline, mdiChartBar, mdiLogout, mdiPencilOutline, mdiShieldAccountOutline } from '@mdi/js'
+import { mdiAccountCogOutline, mdiArrowLeft, mdiChartBar, mdiLogout, mdiPencilOutline, mdiShieldAccountOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 const route = useRoute()
+const { homeRoute } = useHomeRoute()
 const isAdmin = computed(() => authStore.isAdmin)
 
 type SettingsSection = 'general' | 'profile' | 'account'

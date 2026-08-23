@@ -83,7 +83,6 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiAccountOutline, mdiLockOutline } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
 
 // Gestion Escape globale pour fermer le modal
 const handleEscape = (e: KeyboardEvent) => {
@@ -102,7 +101,6 @@ onBeforeUnmount(() => {
 const authStore = useAuthStore()
 const { close } = useModalStore()
 const { homeRoute } = useHomeRoute()
-const route = useRoute()
 
 const form = ref({
   username: '',
@@ -131,10 +129,9 @@ const handleSubmit = async () => {
 
   if (result.success) {
     closeModal()
-    // La landing n'a plus lieu d'être une fois connecté : direction le profil.
-    if (route.name === RouteName.LANDING) {
-      router.push(homeRoute())
-    }
+    // RG : peu importe la page depuis laquelle on se connecte, on est toujours redirigé vers
+    // son profil une fois connecté (ex: rester sur /inscription après connexion n'a pas de sens).
+    router.push(homeRoute())
   }
 }
 
