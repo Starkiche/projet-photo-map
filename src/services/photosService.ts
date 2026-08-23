@@ -8,7 +8,7 @@
 export const modifyPhotoEndpoint = async (
   photoId: number,
   folder: string,
-  data: IPhoto
+  data: Partial<IPhoto>
 ): Promise<{ success: boolean; message: string }> => {
   const token = localStorage.getItem('authToken')
   const url = `${API_BASE_URL}/voyages/${folder}/photos/${photoId}/meta`
@@ -26,9 +26,10 @@ export const modifyPhotoEndpoint = async (
  * Charge toutes les photos depuis tous les dossiers (dataPhotos.json)
  * @returns Toutes les photos
  */
-export async function loadPhotosFromAllFolders(): Promise<IPhoto[]> {
-  const url = `${API_BASE_URL}/photos/all`
-  const response = await fetch(url)
+export async function loadPhotosFromAllFolders(username?: string): Promise<IPhoto[]> {
+  const url = `${API_BASE_URL}/photos/all${username ? `?username=${encodeURIComponent(username)}` : ''}`
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   return response.json()
 }
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -42,7 +43,12 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
  */
 export async function loadPhotosFromFolder(folder: string): Promise<IPhoto[]> {
   const url = `${API_BASE_URL}/photos/${folder}`
-  const response = await fetch(url)
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Failed to load photos for folder: ${folder}`)
+  }
   return response.json()
 }
 

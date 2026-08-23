@@ -1,6 +1,12 @@
-import type { Request, Response } from 'express'
+import type { Response } from 'express'
 import sharp from 'sharp'
 import pool from '../db.js'
+import type { AuthRequest } from '../middleware/auth.js'
+import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+
+// Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
+// profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
+const MAX_TOP_ADDRESSES = 6
 
 interface Address {
   id: number
@@ -19,6 +25,8 @@ interface Address {
   webSiteLink?: string
   noteConsomables?: number
   noteLieu?: number
+  visibility?: string
+  isTopAddress?: boolean
 }
 
 interface AddressRow {
@@ -38,6 +46,9 @@ interface AddressRow {
   webSiteLink: string | null
   noteConsomables: number | null
   noteLieu: number | null
+  user_id: number | null
+  visibility: string
+  isTopAddress: boolean
 }
 
 function rowToAddress(row: AddressRow): Address {
@@ -57,7 +68,9 @@ function rowToAddress(row: AddressRow): Address {
     googleMapsLink: row.googleMapsLink,
     webSiteLink: row.webSiteLink ?? undefined,
     noteConsomables: row.noteConsomables ?? undefined,
-    noteLieu: row.noteLieu ?? undefined
+    noteLieu: row.noteLieu ?? undefined,
+    visibility: row.visibility,
+    isTopAddress: row.isTopAddress
   }
 }
 
@@ -123,8 +136,15 @@ async function deleteAddressFolderFromGitHub(folder: string): Promise<void> {
 }
 
 export const addressesRoutes = {
-  getAll: async (_req: Request, res: Response): Promise<void> => {
-    const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses')
+  getAll: async (req: AuthRequest, res: Response): Promise<void> => {
+    const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
+    const targetUserId = targetUsername ? await resolveUserIdByUsername(targetUsername) : null
+    if (targetUsername && targetUserId === null) {
+      res.json([])
+      return
+    }
+    const { where, params } = await visibilityScope(req, targetUserId)
+    const { rows } = await pool.query<AddressRow>(`SELECT * FROM addresses WHERE ${where}`, params)
     const { rows: linkedPhotos } = await pool.query<{ linked_address_id: number; url: string }>(
       `SELECT linked_address_id, url FROM photos WHERE linked_address_id IS NOT NULL AND url != ''`
     )
@@ -138,10 +158,10 @@ export const addressesRoutes = {
     })))
   },
 
-  getById: async (req: Request, res: Response): Promise<void> => {
+  getById: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
     const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [parseInt(id)])
-    if (!rows[0]) {
+    if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: 'Address not found' })
       return
     }
@@ -151,7 +171,7 @@ export const addressesRoutes = {
     res.json({ ...rowToAddress(rows[0]), linkedVoyagePhotos: linked.map(p => p.url) })
   },
 
-  create: async (req: Request, res: Response): Promise<void> => {
+  create: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       let adresseData = req.body.adresseData
       if (typeof adresseData === 'string') adresseData = JSON.parse(adresseData)
@@ -170,12 +190,15 @@ export const addressesRoutes = {
         return
       }
 
+      const ownerId = currentUserId(req)
+      const visibility = normalizeVisibility(adresseData.visibility)
+
       const { rows } = await pool.query<{ id: number }>(
         `INSERT INTO addresses
           ("typeOfAdress", title, "pointsForts", "locationName", country, city,
            latitude, longitude, "mainPicSrc", "additionalPicsSrc", description,
-           "googleMapsLink", "webSiteLink", "noteConsomables", "noteLieu")
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+           "googleMapsLink", "webSiteLink", "noteConsomables", "noteLieu", user_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id`,
         [JSON.stringify(typeOfAdress ?? []), title, JSON.stringify(pointsForts ?? []),
          locationName, country, city ?? null,
          typeof latitude === 'string' ? parseFloat(latitude) : latitude,
@@ -183,7 +206,8 @@ export const addressesRoutes = {
          '', '[]', description, googleMapsLink || '',
          webSiteLink || null,
          noteConsomables !== undefined ? parseFloat(noteConsomables) : null,
-         noteLieu !== undefined ? parseFloat(noteLieu) : null]
+         noteLieu !== undefined ? parseFloat(noteLieu) : null,
+         ownerId, visibility]
       )
 
       const newId = rows[0].id
@@ -195,7 +219,7 @@ export const addressesRoutes = {
         noteConsomables: noteConsomables !== undefined ? parseFloat(noteConsomables) : undefined,
         noteLieu: noteLieu !== undefined ? parseFloat(noteLieu) : undefined,
         webSiteLink: webSiteLink || undefined, googleMapsLink: googleMapsLink || '',
-        mainPicSrc: '', additionalPicsSrc: []
+        mainPicSrc: '', additionalPicsSrc: [], visibility
       }
 
       console.log(`[Addresses] ✅ Created address: ${newId}`)
@@ -231,7 +255,7 @@ export const addressesRoutes = {
     }
   },
 
-  update: async (req: Request, res: Response): Promise<void> => {
+  update: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { id } = req.params
 
@@ -245,6 +269,10 @@ export const addressesRoutes = {
       const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [parseInt(id)])
       if (!rows[0]) {
         res.status(404).json({ error: 'Address not found' })
+        return
+      }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this address' })
         return
       }
       const existingAddress = rowToAddress(rows[0])
@@ -298,7 +326,14 @@ export const addressesRoutes = {
         webSiteLink: adresseData.webSiteLink || existingAddress.webSiteLink,
         googleMapsLink: adresseData.googleMapsLink ?? existingAddress.googleMapsLink,
         mainPicSrc: finalMainPicSrc,
-        additionalPicsSrc: finalAdditionalPicsSrc
+        additionalPicsSrc: finalAdditionalPicsSrc,
+        visibility: normalizeVisibility(adresseData.visibility)
+      }
+      // Une "top adresse" (mise en avant sur le profil, visible par tous) ne peut pas rester
+      // marquée comme telle si l'adresse devient privée/abonnés seulement — même logique que la
+      // cascade équivalente sur les photos "à la une" (modifyVoyageInDataVoyages).
+      if (updatedAddress.visibility !== 'public') {
+        updatedAddress.isTopAddress = false
       }
 
       await pool.query(
@@ -306,8 +341,9 @@ export const addressesRoutes = {
           "typeOfAdress" = $1, title = $2, "pointsForts" = $3, "locationName" = $4,
           country = $5, city = $6, latitude = $7, longitude = $8,
           "mainPicSrc" = $9, "additionalPicsSrc" = $10, description = $11,
-          "googleMapsLink" = $12, "webSiteLink" = $13, "noteConsomables" = $14, "noteLieu" = $15
-         WHERE id = $16`,
+          "googleMapsLink" = $12, "webSiteLink" = $13, "noteConsomables" = $14, "noteLieu" = $15,
+          visibility = $16, "isTopAddress" = $17
+         WHERE id = $18`,
         [JSON.stringify(updatedAddress.typeOfAdress), updatedAddress.title,
          JSON.stringify(updatedAddress.pointsForts), updatedAddress.locationName,
          updatedAddress.country, updatedAddress.city ?? null,
@@ -316,6 +352,7 @@ export const addressesRoutes = {
          updatedAddress.description, updatedAddress.googleMapsLink,
          updatedAddress.webSiteLink ?? null,
          updatedAddress.noteConsomables ?? null, updatedAddress.noteLieu ?? null,
+         updatedAddress.visibility, updatedAddress.isTopAddress ?? false,
          parseInt(id)]
       )
       console.log(`[Addresses] ✅ Updated address: ${id}`)
@@ -327,11 +364,15 @@ export const addressesRoutes = {
     }
   },
 
-  delete: async (req: Request, res: Response): Promise<void> => {
+  delete: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
-    const { rows } = await pool.query('SELECT id FROM addresses WHERE id = $1', [parseInt(id)])
+    const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Address not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to delete this address' })
       return
     }
     try {
@@ -342,5 +383,40 @@ export const addressesRoutes = {
     }
     await pool.query('DELETE FROM addresses WHERE id = $1', [parseInt(id)])
     res.json({ message: 'Address deleted' })
+  },
+
+  toggleTopAddress: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { isTopAddress } = req.body as { isTopAddress?: boolean }
+    const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
+      res.status(404).json({ error: 'Address not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this address' })
+      return
+    }
+    if (isTopAddress) {
+      // Une "top adresse" est affichée à tous les visiteurs du profil, hors de tout contexte
+      // d'abonnement — seules les adresses publiques sont donc éligibles (même règle que les
+      // photos "à la une", voir modifyPhotoMeta dans voyages.ts).
+      if (rows[0].visibility !== 'public') {
+        res.status(400).json({ error: 'Seule une adresse publique peut être mise en avant sur le profil' })
+        return
+      }
+      if (!rows[0].isTopAddress) {
+        const { rows: countRows } = await pool.query<{ count: string }>(
+          'SELECT COUNT(*) FROM addresses WHERE user_id = $1 AND "isTopAddress" = TRUE',
+          [rows[0].user_id]
+        )
+        if (Number(countRows[0]?.count ?? 0) >= MAX_TOP_ADDRESSES) {
+          res.status(400).json({ error: `Vous avez déjà ${MAX_TOP_ADDRESSES} adresses mises en avant — retirez-en une avant d'en ajouter une nouvelle` })
+          return
+        }
+      }
+    }
+    await pool.query('UPDATE addresses SET "isTopAddress" = $1 WHERE id = $2', [!!isTopAddress, parseInt(id)])
+    res.json({ id: rows[0].id, isTopAddress: !!isTopAddress })
   }
 }

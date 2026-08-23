@@ -1,19 +1,45 @@
 <template>
   <v-container fluid class="pa-0 mb-5">
-    <!-- Hero parallax -->
-    <div class="hero-parallax">
+    <!-- Couverture -->
+    <div
+      class="hero-parallax"
+      :class="{ 'hero-parallax--empty': !albumsCoverUrl }"
+      :style="albumsCoverUrl ? { backgroundImage: `url('${albumsCoverUrl}')` } : {}"
+    >
       <div class="hero-overlay">
-        <BaseTypography text="Mes Voyages" :variant="ITypographyVariant.h1" class="hero-title" />
+        <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="hero-title" />
         <span class="hero-subtitle typewriter-text font-italic"
           >{{ typewriterDisplay }}<span class="typewriter-cursor" :class="{ visible: cursorVisible }">|</span></span
         >
       </div>
+
+      <template v-if="isOwnProfile">
+        <BaseBtnPrimary
+          class="hero-cover-btn"
+          variant="elevated"
+          size="small"
+          :prepend-icon="mdiCameraOutline"
+          text="Modifier la couverture"
+          :loading="isUploadingAlbumsCover"
+          @click="triggerCoverInput()"
+        />
+        <BaseBtnPrimary
+          v-if="albumsCoverUrl"
+          class="hero-cover-remove-btn"
+          variant="text"
+          size="small"
+          text="Retirer la couverture"
+          :loading="isUploadingAlbumsCover"
+          @click="onRemoveAlbumsCover"
+        />
+      </template>
+      <input ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
     </div>
 
     <v-row class="align-start">
       <!-- Colonne filtres (desktop uniquement) -->
       <v-col v-if="!mobile" cols="3" xl="2" class="filters-col">
-        <VoyagesListSideFilter />
+        <VoyagesListSideFilter :username="username" />
       </v-col>
 
       <!-- Colonne contenu principal -->
@@ -22,9 +48,9 @@
         <v-col class="d-flex align-center justify-center ga-3 my-2">
           <BaseBtnSecondary v-if="mobile" :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
           <BaseBtnPrimary
-            v-if="isAuthenticated"
+            v-if="isOwnProfile && allVoyages.length"
             @click="openAddVoyageModal"
-            text="Ajouter un voyage"
+            text="Ajouter un album"
             :append-icon="mdiPlus"
           />
         </v-col>
@@ -65,16 +91,32 @@
                 xl="4"
                 class="px-4"
               >
-                <VoyageCard :card-infos="voyage" :max-width="360" :min-height="420" @image-settled="onImageSettled" />
+                <VoyageCard
+                  :card-infos="voyage"
+                  :max-width="360"
+                  :min-height="420"
+                  :is-own-profile="isOwnProfile"
+                  @image-settled="onImageSettled"
+                />
               </v-col>
             </v-row>
           </div>
         </template>
+        <EmptyState
+          v-else-if="!allVoyages.length"
+          :icon="mdiBagSuitcaseOutline"
+          :title="isOwnProfile ? 'Vous n\'avez pas encore d\'album' : 'Aucun album pour l\'instant'"
+          :subtitle="isOwnProfile ? 'Créez votre premier album pour y ajouter vos photos et le partager.' : undefined"
+          :cta-text="isOwnProfile ? 'Créer un album' : undefined"
+          :cta-icon="mdiPlus"
+          class="mb-3"
+          @cta-click="openAddVoyageModal"
+        />
         <v-row class="d-flex flex-column align-center justify-center mb-3" v-else>
           <v-icon :icon="mdiAlertCircleOutline" color="red500" size="large" />
           <BaseTypography
             class="text-red500 font-weight-bold"
-            text="Aucun voyage ne correspond aux critères de recherche"
+            text="Aucun album ne correspond aux critères de recherche"
             :variant="ITypographyVariant.h2"
           />
           <BaseTypography
@@ -86,66 +128,112 @@
         </v-row>
       </v-col>
     </v-row>
-    <v-btn :icon="mdiChevronUp" class="scroll-to-top" variant="elevated" color="primary" @click="scrollToTop()" />
+    <ScrollToTopButton />
   </v-container>
 </template>
 
 <script setup lang="ts">
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
+import EmptyState from '@/components/app/EmptyState.vue'
+import ModalCropImage from '@/components/app/ModalCropImage.vue'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
+import { getInterestByValue } from '@/constants/photographyInterests'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
+import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { usersService } from '@/services/usersService'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiChevronUp, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiCameraOutline, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
-import ModalAddVoyage from './components/ModalAddVoyage.vue'
 import VoyageCard from './components/VoyageCard.vue'
 import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
+const props = defineProps<{ username: string }>()
+
 const { mobile } = useDisplay()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
-const { toggle_sidebar } = storeToRefs(useGlobalStore())
+const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
+
+// Le sidebar mobile (drawer générique piloté par `meta.sidebar`) instancie
+// `VoyagesListSideFilter` séparément de la colonne desktop ci-dessus — il a besoin
+// du même `username` pour scoper ses filtres au bon profil.
+sidebarProps.value = { username: props.username }
 
 const activeFilterChips = computed(() => {
   const f = voyageListFilter.value
   if (!f) return []
   const chips: { key: string; label: string }[] = []
-  f.type.forEach((t) => chips.push({ key: `type:${t}`, label: t.charAt(0) + t.slice(1).toLowerCase() }))
   if (f.country) chips.push({ key: 'country', label: f.country })
   if (f.location) chips.push({ key: 'location', label: f.location })
   if (f.startDate && f.endDate) chips.push({ key: 'dates', label: `${f.startDate} → ${f.endDate}` })
   else if (f.startDate) chips.push({ key: 'dates', label: `À partir du ${f.startDate}` })
-  f.participants.forEach((p) => chips.push({ key: `participant:${p}`, label: p }))
+  f.tags.forEach((t) => chips.push({ key: `tag:${t}`, label: getInterestByValue(t)?.label ?? t }))
   return chips
 })
 
 const removeFilter = (key: string) => {
   const f = { ...voyageListFilter.value! }
-  if (key.startsWith('type:')) f.type = f.type.filter((t) => `type:${t}` !== key)
-  else if (key === 'country') {
+  if (key === 'country') {
     f.country = ''
     f.location = ''
   } else if (key === 'location') f.location = ''
   else if (key === 'dates') {
     f.startDate = ''
     f.endDate = ''
-  } else if (key.startsWith('participant:')) f.participants = f.participants.filter((p) => `participant:${p}` !== key)
+  } else if (key.startsWith('tag:')) f.tags = f.tags.filter((t) => `tag:${t}` !== key)
   setVoyageListFilter(f)
 }
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
+const isOwnProfile = computed(() => authStore.currentUsername === props.username)
+const pageTitle = computed(() => (isOwnProfile.value ? 'Mes Albums' : `Albums de ${props.username}`))
+
+// Bannière plus courte que la couverture du profil : le ratio doit rester identique à celui
+// utilisé côté serveur (resize 1920x640) et dans le CSS (.hero-parallax) pour que le cadre du
+// cropper corresponde exactement à ce qui s'affiche.
+const ALBUMS_COVER_ASPECT_RATIO = 1920 / 640
+
+const { isUploadingAlbumsCover, uploadAlbumsCover, removeAlbumsCover } = useProfileMedia()
+const albumsCoverUrl = ref<string | undefined>()
+const coverInputRef = ref<HTMLInputElement>()
+
+const triggerCoverInput = () => coverInputRef.value?.click()
+
+const onCoverSelected = (event: Event) => {
+  const file = (event.target as HTMLInputElement).files?.[0]
+  ;(event.target as HTMLInputElement).value = ''
+  if (!file) return
+  modalStore.open({
+    component: ModalCropImage,
+    componentProps: {
+      file,
+      aspectRatio: ALBUMS_COVER_ASPECT_RATIO,
+      onCropped: async (blob: Blob) => {
+        const result = await uploadAlbumsCover(blob)
+        if (result) albumsCoverUrl.value = result.albumsCoverUrl
+      }
+    }
+  })
+}
+
+const onRemoveAlbumsCover = async () => {
+  const result = await removeAlbumsCover()
+  if (result) albumsCoverUrl.value = result.albumsCoverUrl
+}
 
 const openFilters = () => {
   toggle_sidebar.value = true
@@ -161,10 +249,10 @@ let typewriterInterval: ReturnType<typeof setInterval> | null = null
 let cursorInterval: ReturnType<typeof setInterval> | null = null
 
 const buildTypewriterText = (voyages: IVoyage[]): string => {
-  const voyageCount = voyages.filter((v) => v.type === 'voyage').length
-  const countryCount = new Set(voyages.map((v) => v.country).filter(Boolean)).size
+  const voyageCount = voyages.length
+  const countryCount = new Set(voyages.flatMap((v) => v.countries ?? [])).size
   const locationCount = new Set(voyages.flatMap((v) => v.locations ?? [])).size
-  return `${voyageCount} voyages, ${countryCount} pays, ${locationCount} lieux...`
+  return `${voyageCount} albums, ${countryCount} pays, ${locationCount} lieux...`
 }
 
 const startTypewriter = (text: string) => {
@@ -230,19 +318,19 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 })
 
 const reloadList = async () => {
-  allVoyages.value = await getVoyagesList()
+  allVoyages.value = await getVoyagesList(props.username)
   startTypewriter(buildTypewriterText(allVoyages.value))
+  // `displayedVoyages` (ce qui est réellement affiché) n'est peuplé que par updateFilters() — sans
+  // cet appel, un album supprimé reste visible tant que allVoyages a changé mais pas les filtres.
+  await updateFilters()
 }
 
 const openAddVoyageModal = () => {
-  modalStore.open({
-    component: ModalAddVoyage
-  })
+  router.push({ name: RouteName.ADD_ALBUM, params: { username: props.username } })
 }
 
 const updateFilters = async () => {
-  const filterType = (voyageListFilter.value?.type ?? []).map((t: string) => t.toLowerCase())
-  const filterParticipants = (voyageListFilter.value?.participants ?? []).map((p: string) => p.toUpperCase())
+  const filterTags = voyageListFilter.value?.tags ?? []
   const filterCountry = (voyageListFilter.value?.country ?? '').toUpperCase()
   const filterLocation = (voyageListFilter.value?.location ?? '').toUpperCase()
   const filterStartDate = voyageListFilter.value?.startDate ?? ''
@@ -250,18 +338,14 @@ const updateFilters = async () => {
 
   displayedVoyages.value = allVoyages.value.filter((voyage: IVoyage) => {
     let match = true
-    // Type
-    if (filterType.length) {
-      match = match && filterType.includes(voyage.type.toLowerCase())
-    }
-    // Participants: tableau
-    if (filterParticipants.length && Array.isArray(voyage.participants)) {
-      const voyageParticipants = voyage.participants.map((p) => p.toUpperCase())
-      match = match && filterParticipants.every((p: string) => voyageParticipants.includes(p))
+    // Tags : l'album doit avoir au moins un des tags sélectionnés (élargit la recherche
+    // plutôt que de restreindre à une intersection stricte)
+    if (filterTags.length) {
+      match = match && filterTags.some((t: string) => voyage.tags?.includes(t))
     }
     // Pays
-    if (filterCountry && voyage.country) {
-      match = match && voyage.country.toUpperCase() === filterCountry
+    if (filterCountry) {
+      match = match && (voyage.countries ?? []).some((c) => c.toUpperCase() === filterCountry)
     }
     // Lieu
     if (filterLocation && Array.isArray(voyage.locations)) {
@@ -303,18 +387,16 @@ watch(voyageListFilter, () => updateFilters(), { deep: true })
 
 onMounted(async () => {
   loaderStore.show()
+  usersService.getByUsername(props.username).then((profile) => {
+    albumsCoverUrl.value = profile.albumsCoverUrl
+  })
   await reloadList()
-  updateFilters()
   if (!displayedVoyages.value.length) {
     loaderStore.hide()
     return
   }
   loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
 })
-
-const scrollToTop = () => {
-  document.getElementById('main')?.scrollTo({ top: 0, behavior: 'smooth' })
-}
 
 onUnmounted(() => {
   if (loaderTimeout) {
@@ -332,12 +414,38 @@ onUnmounted(() => {
 <style scoped lang="scss">
 .hero-parallax {
   width: 100%;
-  height: 70vh;
-  background-image: url('https://pub-046187f87d9e416a862204dbce93e356.r2.dev/photos/background/voyagePage.webp');
-  background-attachment: fixed;
+  /* Même contrainte que la couverture du profil (HomeHero.vue) : le ratio doit être fixe et
+     identique à celui du cropper (ALBUMS_COVER_ASPECT_RATIO, 1920/640) pour que le cadre
+     affiché corresponde exactement au cadre recadré, quel que soit l'écran. Pas de
+     `background-attachment: fixed` non plus, pour ne pas faire défiler l'image au scroll. */
+  aspect-ratio: 3 / 1;
   background-size: cover;
   background-position: center;
   position: relative;
+}
+
+.hero-parallax--empty {
+  background-color: #9e9e9e;
+}
+
+.hero-cover-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.hero-cover-remove-btn {
+  position: absolute;
+  top: 16px;
+  right: 190px;
+  color: white !important;
+}
+
+@media (max-width: 600px) {
+  .hero-cover-remove-btn {
+    top: 60px;
+    right: 16px;
+  }
 }
 
 .hero-overlay {
@@ -374,19 +482,6 @@ onUnmounted(() => {
 
   &.visible {
     opacity: 1;
-  }
-}
-
-.scroll-to-top {
-  position: fixed !important;
-  bottom: 30px !important;
-  right: 30px !important;
-  z-index: 1000 !important;
-}
-
-@media (max-width: 1023px) {
-  .scroll-to-top {
-    bottom: 86px !important;
   }
 }
 

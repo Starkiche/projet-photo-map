@@ -24,18 +24,19 @@
 
 <script lang="ts" setup>
 import * as NotFoundViewAnimationData from '@/assets/lottie/Travel.json'
+import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import RouteName from '@/router/RouteName'
 import lottie from 'lottie-web'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+const { homeRoute } = useHomeRoute()
 
 const applottie = ref()
 
 const goHome = () => {
-  router.push({ name: RouteName.HOME })
+  router.push(homeRoute())
 }
 
 onMounted(() => {

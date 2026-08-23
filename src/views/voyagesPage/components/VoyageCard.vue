@@ -3,11 +3,7 @@
   <div class="book-wrapper mx-auto" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
     <!-- Spine -->
     <div class="book-spine">
-      <div
-        v-if="isAuthenticated && !isVoyageConsultPage"
-        class="spine-edit-btn"
-        @click.stop="openSpineModal"
-      >
+      <div v-if="canManageAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">
         <v-icon :icon="mdiPalette" size="14" color="white" />
       </div>
     </div>
@@ -18,16 +14,18 @@
 
       <!-- Bouton supprimer -->
       <div
-        v-if="!isVoyageConsultPage && isAuthenticated"
+        v-if="!isVoyageConsultPage && canManageAlbum"
         class="voyage-card__delete d-flex align-center justify-center bg-white rounded-circle elevation-2"
-        :style="{ opacity: isLoading ? 0.6 : 1, pointerEvents: isLoading ? 'none' : 'auto' }"
-        @click="deleteVoyage(props.cardInfos.id, props.cardInfos.title)"
+        @click="openDeleteModal()"
       >
-        <v-progress-circular v-if="isLoading" size="20" indeterminate color="primary" />
-        <v-icon v-else :icon="mdiClose" color="primary" size="20" />
+        <v-icon :icon="mdiClose" color="primary" size="20" />
       </div>
 
-      <v-card class="voyage-card d-flex flex-column" :class="{ border: !isVoyageConsultPage }" :style="props.minHeight ? { minHeight: props.minHeight + 'px' } : {}">
+      <v-card
+        class="voyage-card d-flex flex-column"
+        :class="{ border: !isVoyageConsultPage }"
+        :style="props.minHeight ? { minHeight: props.minHeight + 'px' } : {}"
+      >
         <!-- Hero image avec overlay -->
         <div v-if="!props.hidePicture" class="voyage-card__hero" :style="{ height: (props.imageHeight ?? 220) + 'px' }">
           <v-img
@@ -42,16 +40,27 @@
           <div class="voyage-card__overlay">
             <!-- Pays en haut à gauche -->
             <v-chip size="x-small" color="white" variant="elevated" class="voyage-card__country font-weight-semiBold">
-              {{ props.cardInfos.country }}
+              {{ props.cardInfos.countries.join(', ') }}
             </v-chip>
             <!-- Titre + dates en bas -->
             <div class="voyage-card__overlay-bottom">
-              <BaseTypography
-                :text="props.cardInfos.title"
-                :variant="ITypographyVariant.h3"
-                text-color="white"
-                class="font-weight-bold voyage-card__title"
-              />
+              <div class="d-flex align-center flex-wrap ga-2">
+                <BaseTypography
+                  :text="props.cardInfos.title"
+                  :variant="ITypographyVariant.h3"
+                  text-color="white"
+                  class="font-weight-bold voyage-card__title"
+                />
+                <v-chip
+                  size="small"
+                  variant="text"
+                  :color="visibilityBadge.color"
+                  class="voyage-card__visibility-badge font-weight-semiBold flex-shrink-0"
+                >
+                  <v-icon :icon="visibilityBadge.icon" size="14" start />
+                  {{ visibilityBadge.label }}
+                </v-chip>
+              </div>
               <BaseTypography
                 :text="getDatesRange()"
                 :variant="ITypographyVariant.body2"
@@ -64,10 +73,10 @@
 
         <!-- Corps -->
         <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
-          <!-- Lieux -->
-          <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap" style="gap: 4px 4px">
+          <!-- Lieux (limités aux 3 premiers) -->
+          <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
             <v-chip
-              v-for="loc in props.cardInfos.locations"
+              v-for="loc in visibleLocations"
               :key="loc"
               size="small"
               color="primary"
@@ -76,79 +85,74 @@
             >
               {{ loc }}
             </v-chip>
-          </div>
-
-          <!-- Participants -->
-          <div v-if="isAuthenticated && props.cardInfos.participants?.length" class="d-flex align-center flex-wrap gap-1">
             <BaseTypography
-              text="Avec :"
+              v-if="hasMoreLocations"
+              text="..."
               :variant="ITypographyVariant.body2"
-              class="text-grey-darken-1 font-weight-semiBold mr-1"
-            />
-            <BaseTypography :text="displayedParticipants" :variant="ITypographyVariant.body2" class="font-weight-bold" />
-            <v-icon
-              v-if="hasMoreParticipants"
-              :icon="mdiPlus"
-              size="16"
-              class="cursor-pointer"
-              @click="showAllParticipants = true"
-            />
-            <v-icon
-              v-if="showMinusButton"
-              :icon="mdiMinus"
-              size="16"
-              class="cursor-pointer"
-              @click="showAllParticipants = false"
+              class="text-medium-emphasis"
             />
           </div>
 
-          <!-- Resume toggle -->
+          <!-- Tags (limités aux 3 premiers) -->
+          <div v-if="props.cardInfos.tags?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
+            <v-chip
+              v-for="tagValue in visibleTags"
+              :key="tagValue"
+              :prepend-icon="getInterestByValue(tagValue)?.icon"
+              size="small"
+              variant="outlined"
+              color="primary"
+              class="mr-1"
+            >
+              {{ getInterestByValue(tagValue)?.label ?? tagValue }}
+            </v-chip>
+            <BaseTypography
+              v-if="hasMoreTags"
+              text="..."
+              :variant="ITypographyVariant.body2"
+              class="text-medium-emphasis"
+            />
+          </div>
+
+          <!-- Résumé (tronqué à 100 caractères) -->
           <div v-if="props.cardInfos.resume && !isVoyageConsultPage" class="mt-auto">
-            <v-expand-transition>
-              <div v-show="show">
-                <v-divider class="mb-2" />
-                <BaseTypography
-                  :text="props.cardInfos.resume"
-                  :variant="ITypographyVariant.body2"
-                  class="text-grey-darken-2"
-                />
-              </div>
-            </v-expand-transition>
+            <v-divider class="mb-2" />
+            <BaseTypography :text="truncatedResume" :variant="ITypographyVariant.body2" class="text-grey-darken-2" />
           </div>
         </div>
 
         <!-- Actions -->
         <div class="pa-3 pt-0 d-flex flex-column ga-2">
           <v-btn
-            v-if="props.cardInfos.resume && !isVoyageConsultPage"
-            :append-icon="show ? mdiChevronUp : mdiChevronDown"
-            variant="text"
-            color="grey-darken-1"
-            density="compact"
+            v-if="!isVoyageConsultPage"
+            :color="localSpineColor || 'primary'"
+            variant="flat"
             block
-            @click="show = !show"
+            rounded="lg"
+            @click="goToVoyagePage"
           >
-            <BaseTypography
-              :text="show ? 'Masquer le résumé' : 'Voir le résumé'"
-              :variant="ITypographyVariant.body2"
-              class="text-grey-darken-1"
-            />
-          </v-btn>
-
-          <v-btn v-if="!isVoyageConsultPage" :color="localSpineColor || 'primary'" variant="flat" block rounded="lg" @click="goToVoyagePage">
-            <BaseTypography
-              text="Ouvrir l'album"
-              :variant="ITypographyVariant.body2"
-              text-color="white"
-              class="font-weight-semiBold"
-            />
+            <span class="d-flex align-center ga-2">
+              <BaseTypography
+                text="Ouvrir l'album"
+                :variant="ITypographyVariant.body2"
+                text-color="white"
+                class="font-weight-semiBold"
+              />
+              <BaseTypography
+                v-if="props.cardInfos.photoCount !== undefined"
+                :text="`(${photoCountLabel})`"
+                :variant="ITypographyVariant.body2"
+                text-color="white"
+                class="opacity-80"
+              />
+            </span>
           </v-btn>
 
           <BookOpenOverlay
             v-if="showBookOverlay"
             :picture="imageSrc"
             :title="props.cardInfos.title"
-            :country="props.cardInfos.country"
+            :country="props.cardInfos.countries.join(', ')"
             :dates="getDatesRange()"
             :spine-color="localSpineColor"
             @done="onBookAnimationDone"
@@ -159,28 +163,38 @@
             class="justify-center"
             :color="localSpineColor || 'primary'"
             :prepend-icon="mdiKeyboardReturn"
-            text="Retourner à la liste des voyages"
+            text="Retourner à la liste des albums"
             @click="goToVoyagesList()"
           />
         </div>
       </v-card>
-    </div><!-- book-body -->
-  </div><!-- book-wrapper -->
+    </div>
+    <!-- book-body -->
+  </div>
+  <!-- book-wrapper -->
 </template>
 
 <script setup lang="ts">
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
+import ModalDeleteVoyage from './ModalDeleteVoyage.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
-import { useDeleteVoyage } from '@/composables/voyages/useDeleteVoyage'
+import { getInterestByValue } from '@/constants/photographyInterests'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiChevronDown, mdiChevronUp, mdiClose, mdiKeyboardReturn, mdiMinus, mdiPalette, mdiPlus } from '@mdi/js'
+import {
+  mdiClose,
+  mdiKeyboardReturn,
+  mdiLockOpenOutline,
+  mdiLockOpenVariantOutline,
+  mdiLockOutline,
+  mdiPalette
+} from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -192,6 +206,12 @@ interface IProps {
   imageHeight?: number
   maxWidth?: number
   minHeight?: number
+  // Renseigné par les pages appelantes qui connaissent déjà le profil consulté (liste d'albums,
+  // derniers albums du profil) — la liste n'étant pas jointe avec `users`, `cardInfos.ownerUsername`
+  // n'est disponible qu'au détail d'un album, jamais ici. Défaut à `false` : sans indication
+  // explicite du contraire, on ne montre pas les actions de gestion (tranche personnalisable,
+  // suppression) sur une carte qui n'appartient pas forcément au visiteur connecté.
+  isOwnProfile?: boolean
 }
 
 const emit = defineEmits<{ 'image-settled': []; 'voyage-updated': [voyage: IVoyage] }>()
@@ -199,36 +219,47 @@ const emit = defineEmits<{ 'image-settled': []; 'voyage-updated': [voyage: IVoya
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
     id: 0,
-    type: 'voyage',
     folder: 'Dossier',
     title: 'Titre',
     picture: 'Photo',
     resume: 'Résumé',
-    country: 'France',
+    countries: ['France'],
     locations: [],
     startDate: '',
     endDate: '',
-    participants: []
+    tags: []
   })
 })
 
 const { setSelectedVoyage } = useFilterVoyagesStore()
 const { open } = useModalStore()
 const route = useRoute()
-const { deleteVoyage, isLoading } = useDeleteVoyage()
 const authStore = useAuthStore()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
+// Tranche personnalisable et suppression : réservées au propriétaire de l'album (ou un admin,
+// modération) — `isAuthenticated` seul ne suffit pas, n'importe quel visiteur connecté verrait
+// sinon ces actions sur les albums de tout le monde.
+const canManageAlbum = computed(() => authStore.isAdmin || !!props.isOwnProfile)
 
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
 
 const localSpineColor = ref<string | undefined>(props.cardInfos.spineColor)
 const localSpinePattern = ref<string | undefined>(props.cardInfos.spinePattern)
 
-watch(() => props.cardInfos.spineColor, (v) => { localSpineColor.value = v })
-watch(() => props.cardInfos.spinePattern, (v) => { localSpinePattern.value = v })
+watch(
+  () => props.cardInfos.spineColor,
+  (v) => {
+    localSpineColor.value = v
+  }
+)
+watch(
+  () => props.cardInfos.spinePattern,
+  (v) => {
+    localSpinePattern.value = v
+  }
+)
 
 const spineVars = computed(() => {
-  const pattern = SPINE_PATTERNS.find(p => p.key === localSpinePattern.value)
+  const pattern = SPINE_PATTERNS.find((p) => p.key === localSpinePattern.value)
   return {
     '--spine-color': localSpineColor.value || 'rgb(var(--v-theme-primary))',
     '--spine-pattern': pattern?.backgroundImage || 'none',
@@ -250,8 +281,16 @@ const openSpineModal = () => {
   })
 }
 
-const show = ref<boolean>(false)
-const showAllParticipants = ref<boolean>(false)
+const openDeleteModal = () => {
+  open({
+    component: ModalDeleteVoyage,
+    componentProps: {
+      voyageId: props.cardInfos.id,
+      voyageTitle: props.cardInfos.title
+    }
+  })
+}
+
 const imageFailed = ref<boolean>(false)
 const showBookOverlay = ref<boolean>(false)
 
@@ -262,33 +301,41 @@ const imageSrc = computed(() => {
   return props.cardInfos.picture
 })
 
-const displayedParticipants = computed(() => {
-  const participants = props.cardInfos.participants || []
-  if (isVoyageConsultPage.value || showAllParticipants.value || participants.length <= 4) {
-    return arrayToString(participants)
-  }
-  return arrayToString(participants.slice(0, 3)) + ' ...'
+const photoCountLabel = computed(() => {
+  const count = props.cardInfos.photoCount ?? 0
+  return `${count} ${count === 1 ? 'photo' : 'photos'}`
 })
 
-const hasMoreParticipants = computed(() => {
-  return !isVoyageConsultPage.value && !showAllParticipants.value && (props.cardInfos.participants?.length || 0) > 4
-})
+// 'friends' (palier retiré, cf. ownership.ts côté backend) n'a jamais de badge dédié ici —
+// retombe sur "Public" comme le reste de l'app le traite silencieusement en lecture.
+const VISIBILITY_BADGES = {
+  public: { icon: mdiLockOpenVariantOutline, color: 'success', label: 'Public' },
+  followers: { icon: mdiLockOpenOutline, color: 'warning', label: 'Abonnés seulement' },
+  private: { icon: mdiLockOutline, color: 'error', label: 'Privé' }
+} as const
 
-const showMinusButton = computed(() => {
-  return !isVoyageConsultPage.value && showAllParticipants.value && (props.cardInfos.participants?.length || 0) > 4
+const visibilityBadge = computed(
+  () => VISIBILITY_BADGES[props.cardInfos.visibility as keyof typeof VISIBILITY_BADGES] ?? VISIBILITY_BADGES.public
+)
+
+const CARD_PREVIEW_LIMIT = 3
+const RESUME_PREVIEW_LENGTH = 100
+
+const visibleLocations = computed(() => (props.cardInfos.locations ?? []).slice(0, CARD_PREVIEW_LIMIT))
+const hasMoreLocations = computed(() => (props.cardInfos.locations?.length ?? 0) > CARD_PREVIEW_LIMIT)
+
+const visibleTags = computed(() => (props.cardInfos.tags ?? []).slice(0, CARD_PREVIEW_LIMIT))
+const hasMoreTags = computed(() => (props.cardInfos.tags?.length ?? 0) > CARD_PREVIEW_LIMIT)
+
+const truncatedResume = computed(() => {
+  const resume = props.cardInfos.resume ?? ''
+  return resume.length > RESUME_PREVIEW_LENGTH ? `${resume.slice(0, RESUME_PREVIEW_LENGTH)}...` : resume
 })
 
 const getDatesRange = () => {
   const startDate = formatPhotoDate(props.cardInfos.startDate)
   const endDate = formatPhotoDate(props.cardInfos.endDate)
   return startDate === endDate ? startDate : startDate + ' — ' + endDate
-}
-
-const arrayToString = (array: string[]): string => {
-  if (!array || array.length === 0) {
-    return ''
-  }
-  return array.join(', ')
 }
 
 const goToVoyagePage = () => {
@@ -305,8 +352,14 @@ const onBookAnimationDone = async () => {
 }
 
 const goToVoyagesList = async () => {
+  // La route de consultation d'un album (/album/:folder) ne porte pas de paramètre username —
+  // contrairement aux autres pages où ce bouton pourrait apparaître. Le nom d'utilisateur à cibler
+  // vient donc du propriétaire de l'album consulté, avec repli sur l'utilisateur courant.
+  const username = props.cardInfos.ownerUsername ?? authStore.currentUsername
+  if (!username) return
   await router.push({
-    name: RouteName.VOYAGES
+    name: RouteName.VOYAGES,
+    params: { username }
   })
 }
 
@@ -322,7 +375,9 @@ const handleImageError = () => {
   display: flex;
   align-items: stretch;
   filter: drop-shadow(3px 6px 14px rgba(0, 0, 0, 0.18));
-  transition: transform 0.2s ease, filter 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease;
   padding-right: 18px;
   padding-bottom: 18px;
 }
@@ -492,5 +547,12 @@ const handleImageError = () => {
 .voyage-card__dates {
   opacity: 0.9;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* Fond gris translucide fixe, quelle que soit la couleur du texte (vert/orange/rouge selon la
+   visibilité) — le v-chip `variant="text"` de Vuetify n'a aucun fond par défaut, seule cette
+   couche grise assure la lisibilité par-dessus une photo de couverture claire ou sombre. */
+.voyage-card__visibility-badge {
+  background: rgba(60, 60, 60, 0.8) !important;
 }
 </style>

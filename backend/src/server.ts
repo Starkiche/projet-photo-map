@@ -3,16 +3,26 @@ import express from 'express'
 import cors from 'cors'
 import type { Application } from 'express'
 import multer from 'multer'
+import bcrypt from 'bcryptjs'
 import { authRoutes } from './routes/auth.js'
+import { invitesRoutes } from './routes/invites.js'
 import { settingsRoutes } from './routes/settings.js'
 import pool from './db.js'
 import { addressesRoutes } from './routes/addresses.js'
 import { voyagesRoutes } from './routes/voyages.js'
 import { lieuxRoutes } from './routes/lieux.js'
 import { paysRoutes } from './routes/pays.js'
+import { PAYS_SEED } from './data/paysSeed.js'
 import { statsRoutes } from './routes/stats.js'
 import { analyticsRoutes } from './routes/analytics.js'
-import { verifyToken } from './middleware/auth.js'
+import { usersRoutes } from './routes/users.js'
+import { likesRoutes } from './routes/likes.js'
+import { commentsRoutes } from './routes/comments.js'
+import { notificationsRoutes } from './routes/notifications.js'
+import { geocodeRoutes } from './routes/geocode.js'
+import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
+import type { AuthRequest } from './middleware/auth.js'
+import { canMutate, canView } from './lib/ownership.js'
 
 const app: Application = express()
 const PORT = process.env.PORT || 3001
@@ -28,18 +38,72 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }))
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 app.post('/api/auth/login', authRoutes.login)
+app.post('/api/auth/register', authRoutes.register)
+app.get('/api/auth/me', verifyToken, authRoutes.me)
+app.patch('/api/auth/password', verifyToken, authRoutes.changePassword)
+
+// ─── Invitations ─────────────────────────────────────────────────────────────
+app.post('/api/invites', verifyToken, invitesRoutes.create)
+app.get('/api/invites/:code', invitesRoutes.validate)
+
+// ─── Utilisateurs ────────────────────────────────────────────────────────────
+app.get('/api/users', usersRoutes.list)
+app.get('/api/users/me/account', verifyToken, usersRoutes.getMeAccount)
+app.get('/api/users/me/storage', verifyToken, usersRoutes.getMeStorage)
+app.patch('/api/users/me', verifyToken, usersRoutes.updateMe)
+app.patch('/api/users/me/avatar', verifyToken, upload.single('avatar'), usersRoutes.uploadAvatar)
+app.delete('/api/users/me/avatar', verifyToken, usersRoutes.removeAvatar)
+app.patch('/api/users/me/cover', verifyToken, upload.single('cover'), usersRoutes.uploadCover)
+app.delete('/api/users/me/cover', verifyToken, usersRoutes.removeCover)
+app.patch('/api/users/me/bio-photo', verifyToken, upload.single('bioPhoto'), usersRoutes.uploadBioPhoto)
+app.delete('/api/users/me/bio-photo', verifyToken, usersRoutes.removeBioPhoto)
+app.patch('/api/users/me/albums-cover', verifyToken, upload.single('albumsCover'), usersRoutes.uploadAlbumsCover)
+app.delete('/api/users/me/albums-cover', verifyToken, usersRoutes.removeAlbumsCover)
+app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
+app.get('/api/users/:username', optionalAuth, usersRoutes.getByUsername)
+app.get('/api/users/:username/stats', optionalAuth, usersRoutes.getStats)
+app.post('/api/users/:username/follow', verifyToken, usersRoutes.follow)
+app.delete('/api/users/:username/follow', verifyToken, usersRoutes.unfollow)
+app.get('/api/users/:username/followers', usersRoutes.getFollowers)
+app.get('/api/users/:username/following', usersRoutes.getFollowing)
+app.post('/api/users/:username/follow-requests/respond', verifyToken, usersRoutes.respondFollowRequest)
+app.delete('/api/users/:username/followers/:followerUsername', verifyToken, usersRoutes.removeFollower)
+
+// ─── Notifications ───────────────────────────────────────────────────────────
+app.get('/api/notifications', verifyToken, notificationsRoutes.list)
+app.get('/api/notifications/unread-count', verifyToken, notificationsRoutes.unreadCount)
+app.patch('/api/notifications/:id/read', verifyToken, notificationsRoutes.markRead)
+app.patch('/api/notifications/read-all', verifyToken, notificationsRoutes.markAllRead)
+app.delete('/api/notifications/:id', verifyToken, notificationsRoutes.remove)
+
+// ─── Likes ───────────────────────────────────────────────────────────────────
+app.post('/api/likes', verifyToken, likesRoutes.create)
+app.delete('/api/likes', verifyToken, likesRoutes.remove)
+app.get('/api/likes/summary', optionalAuth, likesRoutes.summary)
+app.get('/api/likes/users', optionalAuth, likesRoutes.listLikers)
+app.post('/api/likes/summary/batch', optionalAuth, likesRoutes.summaryBatch)
+
+// ─── Commentaires ────────────────────────────────────────────────────────────
+app.post('/api/comments', verifyToken, commentsRoutes.create)
+app.patch('/api/comments/:id', verifyToken, commentsRoutes.update)
+app.delete('/api/comments/:id', verifyToken, commentsRoutes.remove)
+app.get('/api/comments', optionalAuth, commentsRoutes.list)
 
 // ─── Adresses (lecture publique, écriture protégée) ──────────────────────────
-app.get('/api/addresses', addressesRoutes.getAll)
-app.get('/api/addresses/:id', addressesRoutes.getById)
+app.get('/api/addresses', optionalAuth, addressesRoutes.getAll)
+app.get('/api/addresses/:id', optionalAuth, addressesRoutes.getById)
 app.post('/api/addresses', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), addressesRoutes.create)
 app.put('/api/addresses/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), addressesRoutes.update)
 app.delete('/api/addresses/:id', verifyToken, addressesRoutes.delete)
+app.patch('/api/addresses/:id/top', verifyToken, addressesRoutes.toggleTopAddress)
+
+// ─── Recherche de lieu (autocomplete "Ajouter une adresse", proxy Nominatim) ─────────────────
+app.get('/api/geocode/search', verifyToken, geocodeRoutes.search)
 
 // ─── Voyages (lecture publique, écriture protégée) ───────────────────────────
-app.get('/api/voyages', voyagesRoutes.getAllVoyagesFromDataVoyages)
-app.get('/api/voyages/by-folder/:folder', voyagesRoutes.getVoyageByFolderFromDataVoyages)
-app.get('/api/voyages/:id', voyagesRoutes.getVoyageByIdFromDataVoyages)
+app.get('/api/voyages', optionalAuth, voyagesRoutes.getAllVoyagesFromDataVoyages)
+app.get('/api/voyages/by-folder/:folder', optionalAuth, voyagesRoutes.getVoyageByFolderFromDataVoyages)
+app.get('/api/voyages/:id', optionalAuth, voyagesRoutes.getVoyageByIdFromDataVoyages)
 app.post('/api/voyages/create', verifyToken, upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.post('/api/voyages/photos', verifyToken, upload.array('photos', 100), voyagesRoutes.uploadPhotosAndGenerateDataPhotosJson)
 app.delete('/api/voyages/:id/notes', verifyToken, voyagesRoutes.deleteVoyageNotes)
@@ -48,24 +112,38 @@ app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
-app.get('/api/photos/all', voyagesRoutes.loadPhotosFromAllFolders)
-app.get('/api/photos/:folder', async (req, res) => {
+app.get('/api/photos/all', optionalAuth, voyagesRoutes.loadPhotosFromAllFolders)
+app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null }
+    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null; user_id: number | null; visibility: string }
     const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folder])
     if (rows.length === 0) {
+      // Un album sans aucune photo n'est pas une erreur (les photos sont optionnelles à la
+      // création) : distinguer "album introuvable/invisible" de "album existant mais vide" en
+      // vérifiant l'album lui-même plutôt que de se baser sur une photo qui n'existe pas.
+      const { rows: voyageRows } = await pool.query<{ user_id: number | null; visibility: string }>(
+        'SELECT user_id, visibility FROM voyages WHERE folder = $1',
+        [folder]
+      )
+      if (!voyageRows[0] || !(await canView(voyageRows[0], req))) {
+        return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
+      }
+      return res.json([])
+    }
+    if (!(await canView(rows[0]!, req))) {
       return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
     }
     res.json(rows.map((r) => ({
-      id: r.photo_id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
+      id: r.photo_id, dbId: r.id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
       latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
-      time: r.time ?? undefined, publicId: r.publicId ?? undefined,
+      publicId: r.publicId ?? undefined,
       isDisplayedOnHomePage: r.isDisplayedOnHomePage, isMain: r.isMain,
       cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
       sizeLevel: r.sizeLevel ?? undefined,
       linked_address_id: r.linked_address_id ?? undefined,
       linked_lieu_id: r.linked_lieu_id ?? undefined,
+      visibility: r.visibility
     })))
   } catch (error) {
     res.status(500).json({ error: 'Failed to load photos', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -73,12 +151,15 @@ app.get('/api/photos/:folder', async (req, res) => {
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
-app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req, res) => {
+app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req: AuthRequest, res) => {
   const { folder, photoId } = req.params
   const { linked_address_id, linked_lieu_id } = req.body
   try {
-    const { rows } = await pool.query('SELECT id FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, Number(photoId)])
+    const { rows } = await pool.query<{ id: number; user_id: number | null }>(
+      'SELECT id, user_id FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, Number(photoId)]
+    )
     if (!rows[0]) return res.status(404).json({ error: 'Photo not found' })
+    if (!canMutate(rows[0], req)) return res.status(403).json({ error: 'Not allowed to modify this photo' })
     await pool.query(
       'UPDATE photos SET linked_address_id = $1, linked_lieu_id = $2 WHERE voyage_folder = $3 AND photo_id = $4',
       [linked_address_id ?? null, linked_lieu_id ?? null, folder, Number(photoId)]
@@ -90,22 +171,18 @@ app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req,
 })
 app.delete('/api/voyages/:folder/photos/:photoId', verifyToken, voyagesRoutes.deletePhotoFromVoyage)
 
-// ─── Pays (lecture publique, écriture protégée) ──────────────────────────────
+// ─── Pays (table de référence en lecture seule) ───────────────────────────────
 app.get('/api/pays', paysRoutes.getAll)
-app.get('/api/pays/:nom', paysRoutes.getByNom)
-app.post('/api/pays', verifyToken, paysRoutes.create)
-app.put('/api/pays/:id', verifyToken, paysRoutes.update)
-app.delete('/api/pays/:id', verifyToken, paysRoutes.delete)
 
 // ─── Lieux (lecture publique, écriture protégée) ─────────────────────────────
-app.get('/api/lieux', lieuxRoutes.getAll)
-app.get('/api/lieux/:nom', lieuxRoutes.getByNom)
+app.get('/api/lieux', optionalAuth, lieuxRoutes.getAll)
+app.get('/api/lieux/:nom', optionalAuth, lieuxRoutes.getByNom)
 app.post('/api/lieux', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), lieuxRoutes.create)
 app.put('/api/lieux/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), lieuxRoutes.update)
 app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
 
-// ─── Stats (protégées) + Analytics (public) ──────────────────────────────────
-app.get('/api/stats', verifyToken, statsRoutes.getStats)
+// ─── Stats (admin) + Analytics (public) ──────────────────────────────────────
+app.get('/api/stats', requireAdmin, statsRoutes.getStats)
 app.post('/api/analytics/visit', analyticsRoutes.trackVisit)
 
 // ─── Health check ────────────────────────────────────────────────────────────
@@ -114,8 +191,8 @@ app.get('/health', (req, res) => {
 })
 
 // ─── Admin notes ─────────────────────────────────────────────────────────────
-app.get('/api/admin/notes', verifyToken, settingsRoutes.getNotes)
-app.put('/api/admin/notes', verifyToken, settingsRoutes.putNotes)
+app.get('/api/admin/notes', requireAdmin, settingsRoutes.getNotes)
+app.put('/api/admin/notes', requireAdmin, settingsRoutes.putNotes)
 
 async function initDb() {
   await pool.query(`CREATE TABLE IF NOT EXISTS settings (
@@ -129,6 +206,212 @@ async function initDb() {
   )`)
   await pool.query(`ALTER TABLE page_views ADD COLUMN IF NOT EXISTS country VARCHAR(100)`)
   await pool.query(`ALTER TABLE page_views ADD COLUMN IF NOT EXISTS city VARCHAR(100)`)
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    username TEXT UNIQUE NOT NULL,
+    email TEXT UNIQUE,
+    password_hash TEXT NOT NULL,
+    display_name TEXT,
+    avatar_url TEXT,
+    cover_url TEXT,
+    bio TEXT,
+    is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS cover_url TEXT`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS interests TEXT NOT NULL DEFAULT '[]'`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_photo_url TEXT`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS albums_cover_url TEXT`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
+  // Fonctionnalité "participants" retirée de l'app — colonne devenue inutile.
+  await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)
+  // Distinction "voyage" vs "évènement" retirée — ce ne sont plus que des albums.
+  await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS type`)
+  // Notion d'heure de prise de vue retirée de l'app (seule la date est conservée).
+  await pool.query(`ALTER TABLE photos DROP COLUMN IF EXISTS time`)
+  // Stats EXIF étendues (page profil) — nullables sans DEFAULT pour distinguer "EXIF absent" de
+  // "valeur 0" dans les agrégations. Ne seront peuplées que pour les photos uploadées à partir de
+  // ce déploiement : les fichiers déjà stockés sont ré-encodés en webp par sharp, qui ne conserve
+  // pas l'EXIF d'origine — aucun backfill possible sur l'historique existant.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "iso" INTEGER`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "aperture" DOUBLE PRECISION`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "shutterSpeed" DOUBLE PRECISION`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "focalLength" DOUBLE PRECISION`)
+  // "Top adresses" du profil : jusqu'à 6 adresses mises en avant par leur propriétaire, affichées
+  // en cartes dédiées à la fin de la section adresses du profil. Plafond appliqué côté backend
+  // (voir addresses.ts), pas de colonne d'ordre — affichées par id (ordre d'ajout).
+  await pool.query(`ALTER TABLE addresses ADD COLUMN IF NOT EXISTS "isTopAddress" BOOLEAN NOT NULL DEFAULT FALSE`)
+  await migrateVoyageCountriesToArray()
+  await pool.query(`CREATE TABLE IF NOT EXISTS invites (
+    id SERIAL PRIMARY KEY,
+    code TEXT UNIQUE NOT NULL,
+    created_by INTEGER NOT NULL REFERENCES users(id),
+    used_by INTEGER REFERENCES users(id),
+    used_at TIMESTAMP,
+    expires_at TIMESTAMP NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS follows (
+    follower_id INTEGER NOT NULL REFERENCES users(id),
+    followed_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (follower_id, followed_id),
+    CHECK (follower_id <> followed_id)
+  )`)
+  // Le système d'amis (bidirectionnel, demande/acceptation) a été remplacé par le follow
+  // (unidirectionnel, table `follows` déjà existante) — table conservée à ce stade en base
+  // pour ne rien perdre silencieusement, mais plus aucune route/UI ne l'utilise.
+  await pool.query(`DROP TABLE IF EXISTS friendships`)
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS follow_requests (
+    follower_id INTEGER NOT NULL REFERENCES users(id),
+    followed_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (follower_id, followed_id),
+    CHECK (follower_id <> followed_id)
+  )`)
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS notifications (
+    id SERIAL PRIMARY KEY,
+    recipient_id INTEGER NOT NULL REFERENCES users(id),
+    actor_id INTEGER REFERENCES users(id),
+    type TEXT NOT NULL,
+    target_type TEXT,
+    target_id INTEGER,
+    read_at TIMESTAMP,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_id, read_at, created_at DESC)`)
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS likes (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    target_type TEXT NOT NULL,
+    target_id INTEGER NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, target_type, target_id)
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_likes_target ON likes(target_type, target_id)`)
+
+  await pool.query(`CREATE TABLE IF NOT EXISTS comments (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    target_type TEXT NOT NULL,
+    target_id INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    edited_at TIMESTAMP,
+    deleted_at TIMESTAMP
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target_type, target_id)`)
+
+  await rebuildPaysAsReferenceTable()
+  await pool.query(`CREATE TABLE IF NOT EXISTS pays (
+    id SERIAL PRIMARY KEY,
+    nom TEXT NOT NULL UNIQUE,
+    code TEXT NOT NULL UNIQUE
+  )`)
+  await seedPays()
+
+  await seedAdminUser()
+  await seedAdminBio()
+  await migrateOwnershipAndVisibility()
+}
+
+// Migration ponctuelle : l'ancienne table `pays` portait le contenu éditorial de la page
+// Destinations (supprimée) — colonnes histoire/culture/interetsAVisiter/latitude/longitude/stats.
+// On la supprime pour la recréer juste après comme simple table de référence (nom + code ISO).
+// Idempotent : ne supprime que si l'ancienne forme est encore présente (colonne `histoire`).
+async function rebuildPaysAsReferenceTable() {
+  const { rows } = await pool.query<{ column_name: string }>(
+    `SELECT column_name FROM information_schema.columns WHERE table_name = 'pays' AND column_name = 'histoire'`
+  )
+  if (rows.length > 0) {
+    await pool.query('DROP TABLE pays')
+  }
+}
+
+// La table `pays` est une liste de référence en lecture seule (autocomplete du champ "pays"
+// des albums) : pas de contenu éditable par utilisateur, juste un seed statique.
+async function seedPays() {
+  for (const { nom, code } of PAYS_SEED) {
+    await pool.query('INSERT INTO pays (nom, code) VALUES ($1, $2) ON CONFLICT (nom) DO NOTHING', [nom, code])
+  }
+  // Retirés du seed à la demande de l'utilisateur — l'insertion étant "ON CONFLICT DO NOTHING"
+  // (jamais de suppression automatique), il faut les retirer explicitement s'ils existaient déjà.
+  await pool.query(`DELETE FROM pays WHERE nom IN ('Afghanistan', 'Israël')`)
+}
+
+// Migration ponctuelle : un album pouvait avoir un seul pays (`country`, texte simple) — passe à
+// plusieurs pays (`countries`, tableau JSON comme `locations`/`tags`). Idempotent : n'ajoute la
+// colonne et ne bascule les données que si l'ancienne colonne `country` existe encore.
+async function migrateVoyageCountriesToArray() {
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS countries TEXT NOT NULL DEFAULT '[]'`)
+
+  const { rows } = await pool.query<{ column_name: string }>(
+    `SELECT column_name FROM information_schema.columns WHERE table_name = 'voyages' AND column_name = 'country'`
+  )
+  if (rows.length === 0) return
+
+  const { rows: voyages } = await pool.query<{ id: number; country: string | null }>('SELECT id, country FROM voyages')
+  for (const voyage of voyages) {
+    if (voyage.country && voyage.country.trim()) {
+      await pool.query('UPDATE voyages SET countries = $1 WHERE id = $2', [JSON.stringify([voyage.country]), voyage.id])
+    }
+  }
+  await pool.query('ALTER TABLE voyages DROP COLUMN country')
+}
+
+// Retrofit ownership/visibilité sur le contenu existant (Phase 2).
+// Idempotent : ADD COLUMN IF NOT EXISTS + backfill uniquement des lignes sans propriétaire.
+async function migrateOwnershipAndVisibility() {
+  for (const table of ['voyages', 'photos', 'addresses', 'lieux']) {
+    await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id)`)
+    await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS visibility TEXT NOT NULL DEFAULT 'public'`)
+    await pool.query(`CREATE INDEX IF NOT EXISTS idx_${table}_user_id ON ${table}(user_id)`)
+  }
+
+  // Tout le contenu historique (créé avant la Phase 2) appartenait à l'unique admin.
+  const { rows } = await pool.query<{ id: number }>("SELECT id FROM users WHERE is_admin = TRUE ORDER BY id LIMIT 1")
+  const originalOwnerId = rows[0]?.id
+  if (!originalOwnerId) return
+
+  for (const table of ['voyages', 'photos', 'addresses', 'lieux']) {
+    await pool.query(`UPDATE ${table} SET user_id = $1 WHERE user_id IS NULL`, [originalOwnerId])
+  }
+}
+
+// Migration ponctuelle : bascule le compte admin historique (variables d'env)
+// vers la table `users`. Idempotent — ne fait rien si des utilisateurs existent déjà.
+async function seedAdminUser() {
+  const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) FROM users')
+  if (Number(rows[0]?.count ?? 0) > 0) return
+
+  const adminUsername = process.env.ADMIN_USERNAME
+  const adminPassword = process.env.ADMIN_PASSWORD
+  if (!adminUsername || !adminPassword) return
+
+  const passwordHash = await bcrypt.hash(adminPassword, 10)
+  await pool.query(
+    'INSERT INTO users (username, password_hash, is_admin) VALUES ($1, $2, TRUE) ON CONFLICT (username) DO NOTHING',
+    [adminUsername, passwordHash]
+  )
+  console.log(`✅ Compte admin initial créé pour "${adminUsername}" (ADMIN_USERNAME/ADMIN_PASSWORD peuvent être retirés après cette étape)`)
+}
+
+// La bio affichée sur le profil était jusqu'ici un texte codé en dur dans le frontend
+// (HomeBio.vue), pas une donnée en base. Migration ponctuelle : la reprendre comme valeur
+// initiale de `users.bio` pour l'admin historique, pour que son profil ne s'affiche pas vide
+// après le passage à une bio par utilisateur. Idempotent — ne touche que si bio est NULL.
+async function seedAdminBio() {
+  const legacyBio =
+    "J'ai créé ce site pour y exposer mes photos, mes voyages et mes bonnes adresses. Si vous avez envie de voyager, je propose quelques recommandations de lieux où voyager, et des photos pour vous convaincre. Si vous êtes en voyage et voulez profiter d'une bonne adresse, j'y expose aussi mes adresses préférées."
+  await pool.query(
+    `UPDATE users SET bio = $1 WHERE is_admin = TRUE AND bio IS NULL`,
+    [legacyBio]
+  )
 }
 
 initDb().then(() => {

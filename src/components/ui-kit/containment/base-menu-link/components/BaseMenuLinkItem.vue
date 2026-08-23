@@ -26,8 +26,14 @@ interface IItem {
 
 const props = defineProps<IItem>()
 
+// Un item de nav peut cibler une page "scopée utilisateur" (ex: mes photos, mes albums) : le nom
+// de route seul ne suffit pas à savoir si on y est déjà, il faut aussi comparer le username visé
+// (sinon "Mes photos" s'affiche comme actif en consultant les photos de quelqu'un d'autre).
 const isSamePage = computed(() => {
-  return route.name === props.item.name
+  if (route.name !== props.item.name) return false
+  const targetUsername = props.item.params?.username
+  if (targetUsername && route.params.username !== targetUsername) return false
+  return true
 })
 
 const handleClick = (item: IItemBaseMenuLink) => {
@@ -36,7 +42,7 @@ const handleClick = (item: IItemBaseMenuLink) => {
   } else if (item.onClick) {
     item.onClick()
   } else if (item.name) {
-    router.push({ name: item.name })
+    router.push({ name: item.name, params: item.params })
   }
 }
 </script>

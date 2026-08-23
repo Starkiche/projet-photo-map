@@ -10,13 +10,18 @@ export const normalizeLocationName = (name: string): string => {
     .trim()
 }
 
-export const getAllLieux = async (): Promise<ILieu[]> => {
-  const response = await fetch(`${API_BASE_URL}/lieux`)
+export const getAllLieux = async (username?: string): Promise<ILieu[]> => {
+  const url = `${API_BASE_URL}/lieux${username ? `?username=${encodeURIComponent(username)}` : ''}`
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   return response.json()
 }
 
 export const getLieuByNom = async (nom: string): Promise<ILieu> => {
-  const response = await fetch(`${API_BASE_URL}/lieux/${encodeURIComponent(nom)}`)
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/lieux/${encodeURIComponent(nom)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
   return response.json()
 }
 

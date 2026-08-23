@@ -1,11 +1,56 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
+  <BaseDialog :fullscreen="false" :transparent="false" card-style="width: 800px; max-width: 95vw;">
     <template #dialog-title>
       <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter une adresse" class="font-weight-bold" />
     </template>
 
     <template #dialog-text>
       <div style="max-height: 70vh; overflow-y: auto" class="pa-2">
+        <!-- Étape recherche : tape le nom du lieu, on pré-remplit le formulaire depuis les résultats -->
+        <template v-if="mode === 'search'">
+          <BaseInputTextFields
+            v-model="searchQuery"
+            label="Rechercher un lieu"
+            placeholder="Ex: Le Cerf-Volant, Lyon"
+            :prepend-inner-icon="mdiMagnify"
+            autofocus
+          />
+          <div v-if="isSearching" class="d-flex justify-center py-6">
+            <v-progress-circular indeterminate color="primary" size="24" />
+          </div>
+          <div v-else-if="searchResults.length" class="d-flex flex-column ga-2 mt-3">
+            <v-card
+              v-for="result in searchResults"
+              :key="`${result.latitude}-${result.longitude}`"
+              variant="outlined"
+              class="pa-3 cursor-pointer"
+              @click="selectResult(result)"
+            >
+              <BaseTypography :text="result.title" :variant="ITypographyVariant.body1" class="font-weight-semiBold" />
+              <BaseTypography :text="result.locationName" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+            </v-card>
+          </div>
+          <BaseTypography
+            v-else-if="hasSearched"
+            text="Aucun résultat trouvé pour cette recherche."
+            :variant="ITypographyVariant.body2"
+            class="text-medium-emphasis text-center mt-6"
+          />
+          <div class="text-center mt-6">
+            <BaseBtnPrimary text="Remplir manuellement" variant="text" @click="mode = 'form'" />
+          </div>
+        </template>
+
+        <!-- Étape formulaire : pré-rempli si on vient de la recherche, vide sinon -->
+        <template v-else>
+          <BaseBtnPrimary
+            text="Rechercher un autre lieu"
+            variant="text"
+            size="small"
+            :prepend-icon="mdiArrowLeft"
+            class="mb-2"
+            @click="mode = 'search'"
+          />
         <v-form :disabled="isLoading">
           <v-row>
             <!-- Titre -->
@@ -54,6 +99,11 @@
                 :error-messages="errors.city"
                 @update:model-value="errors.city = ''"
               />
+            </v-col>
+
+            <!-- Visibilité -->
+            <v-col cols="12" sm="6">
+              <BaseInputSelect v-model="form.visibility" :items="visibilityOptions" label="Visibilité" />
             </v-col>
 
             <!-- Latitude -->
@@ -287,21 +337,31 @@
             </v-col>
           </v-row>
         </v-form>
+        </template>
       </div>
     </template>
 
     <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Ajouter l'adresse" :loading="isLoading" @click="add()" />
+      <BaseBtnPrimary class="ma-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
+      <BaseBtnPrimary
+        v-if="mode === 'form'"
+        class="ma-2"
+        text="Ajouter l'adresse"
+        :loading="isLoading"
+        @click="add()"
+      />
     </template>
   </BaseDialog>
 </template>
 
 <script setup lang="ts">
 import { useCreateAdresse } from '@/composables/adresses/useCreateAdresse'
+import { useSearchPlaces } from '@/composables/adresses/useSearchPlaces'
+import type { GeocodeResult } from '@/services/geocodeService'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import {
+  mdiArrowLeft,
   mdiBankOutline,
   mdiBeach,
   mdiBed,
@@ -315,6 +375,7 @@ import {
   mdiGlassMugVariant,
   mdiHamburger,
   mdiIceCream,
+  mdiMagnify,
   mdiMusic,
   mdiPizza,
   mdiShopping,
@@ -323,18 +384,30 @@ import {
   mdiStar,
   mdiTree
 } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
 import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
 const { createAdresse, isLoading } = useCreateAdresse()
+const { search: searchPlacesApi, isLoading: isSearching } = useSearchPlaces()
 const { close } = useModalStore()
+
+const mode = ref<'search' | 'form'>('search')
+const searchQuery = ref('')
+const searchResults = ref<GeocodeResult[]>([])
+const hasSearched = ref(false)
 
 const mainPicInputRef = ref<HTMLInputElement>()
 const additionalPicsInputRef = ref<HTMLInputElement>()
 const mainPicDragging = ref(false)
 const additionalPicsDragging = ref(false)
+
+const visibilityOptions = [
+  { title: 'Public', value: 'public' },
+  { title: 'Amis', value: 'friends' },
+  { title: 'Privé', value: 'private' }
+]
 
 const form = ref({
   title: '',
@@ -351,7 +424,8 @@ const form = ref({
   webSiteLink: '',
   googleMapsLink: '',
   mainPic: null as File | null,
-  additionalPics: [] as File[]
+  additionalPics: [] as File[],
+  visibility: 'public' as 'public' | 'private' | 'friends'
 })
 
 const errors = ref({
@@ -495,6 +569,46 @@ const countryOptions = computed(() =>
     .sort((a, b) => a.title.localeCompare(b.title, 'fr'))
 )
 
+// Debounce (400ms) + jeton pour ignorer une réponse tardive si l'utilisateur a retapé entre-temps
+// (la requête précédente peut répondre après la suivante, réseau oblige).
+let debounceTimer: ReturnType<typeof setTimeout> | undefined
+let searchToken = 0
+
+watch(searchQuery, (value) => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  const trimmed = value.trim()
+  if (trimmed.length < 3) {
+    searchResults.value = []
+    hasSearched.value = false
+    return
+  }
+  debounceTimer = setTimeout(() => runSearch(trimmed), 400)
+})
+
+const runSearch = async (query: string) => {
+  const token = ++searchToken
+  const results = await searchPlacesApi(query)
+  if (token !== searchToken) return
+  searchResults.value = results
+  hasSearched.value = true
+}
+
+// Pré-remplit le formulaire depuis un résultat de recherche — uniquement avec des valeurs qui
+// correspondent réellement à une option existante (pays/type), pour ne jamais laisser un champ
+// silencieusement rempli d'une valeur qui ne matchera aucune option du select correspondant.
+const selectResult = (result: GeocodeResult) => {
+  form.value.title = result.title
+  form.value.locationName = result.locationName
+  form.value.city = result.city ?? ''
+  form.value.country = countryOptions.value.some((o) => o.value === result.country) ? result.country : ''
+  form.value.latitude = String(result.latitude)
+  form.value.longitude = String(result.longitude)
+  form.value.typeOfAdress = result.typeOfAdress.filter((t): t is IAdresseType =>
+    adresseTypeOptions.value.some((o) => o.value === t)
+  )
+  mode.value = 'form'
+}
+
 const add = async () => {
   if (!validate()) {
     return
@@ -515,7 +629,8 @@ const add = async () => {
     webSiteLink: form.value.webSiteLink || undefined,
     googleMapsLink: form.value.googleMapsLink || undefined,
     mainPic: form.value.mainPic,
-    additionalPics: form.value.additionalPics
+    additionalPics: form.value.additionalPics,
+    visibility: form.value.visibility
   })
 
   form.value = {
@@ -533,7 +648,8 @@ const add = async () => {
     webSiteLink: '',
     googleMapsLink: '',
     mainPic: null,
-    additionalPics: []
+    additionalPics: [],
+    visibility: 'public'
   }
 
   errors.value = { title: '', locationName: '', country: '', city: '', latitude: '', longitude: '' }

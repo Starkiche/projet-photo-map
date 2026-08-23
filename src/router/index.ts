@@ -1,18 +1,26 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
+import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
+import { addAlbumRoutes } from '@/views/addAlbumPage/router/addAlbumRoutes'
+import { adminRoutes } from '@/views/adminPage/router/adminRoutes'
 import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
 import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
-import { destinationsRoutes } from '@/views/destinationsPage/router/destinationsRoutes'
+import { exploreRoutes } from '@/views/explorePage/router/exploreRoutes'
+import { homePageRoutes } from '@/views/homePage/router/homePageRoutes'
+import { landingRoutes } from '@/views/landingPage/router/landingRoutes'
+import { legalRoutes } from '@/views/legalPage/router/legalRoutes'
+import { settingsRoutes } from '@/views/settingsPage/router/settingsRoutes'
 import { mainPicturesRoutes } from '@/views/mainPicturesPage/router/mainPicturesRoutes'
-import { profilRoutes } from '@/views/profilPage/router/profilRoutes'
+import { registerRoutes } from '@/views/registerPage/router/registerRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
+import catchRouteName from '@/views/catch/router/routeName'
 import { storeToRefs } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import RouteName from './RouteName'
@@ -21,18 +29,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: RouteName.ROOT,
-    redirect: {
-      name: RouteName.MAIN_PICTURES
-    },
-    meta: {
-      layout: AppLayoutDefault
-    }
-  },
-  {
-    path: '/accueil',
-    name: RouteName.HOME,
-    component: () => {
-      return import('@/views/homePage/HomePage.vue')
+    redirect: () => {
+      const authStore = useAuthStore()
+      if (authStore.isAuthenticated && authStore.currentUsername) {
+        return { name: RouteName.USER_PROFILE, params: { username: authStore.currentUsername } }
+      }
+      return { name: RouteName.LANDING }
     },
     meta: {
       layout: AppLayoutDefault
@@ -40,12 +42,18 @@ const routes: RouteRecordRaw[] = [
   },
   ...catchRoutes,
   ...voyagesListRoutes,
+  ...addAlbumRoutes,
   ...voyagePageRoutes,
   ...allPicturesRoutes,
   ...adressesPageRoutes,
   ...mainPicturesRoutes,
-  ...destinationsRoutes,
-  ...profilRoutes,
+  ...exploreRoutes,
+  ...adminRoutes,
+  ...registerRoutes,
+  ...landingRoutes,
+  ...homePageRoutes,
+  ...legalRoutes,
+  ...settingsRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
@@ -77,8 +85,19 @@ router.beforeEach(async (to, from) => {
   const nav = useNavigationStore()
   const filterVoyagesStore = useFilterVoyagesStore()
   const loaderStore = useLoaderStore()
+  const authStore = useAuthStore()
 
   loaderStore.show()
+
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    loaderStore.hide()
+    return { name: catchRouteName.ACCESS_DENIED }
+  }
+
+  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
+    loaderStore.hide()
+    return { name: RouteName.LANDING }
+  }
 
   resetPagination()
 
@@ -86,7 +105,7 @@ router.beforeEach(async (to, from) => {
     nav.previousRoute = { name: from.name as string, query: from.query }
   }
 
-  if (to.name === RouteName.HOME) {
+  if (to.name === RouteName.USER_PROFILE || to.name === RouteName.LANDING) {
     close()
   }
 

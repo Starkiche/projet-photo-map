@@ -3,143 +3,124 @@
     <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
       <v-avatar class="border border-primary border-opacity-100" :icon="mdiSilverwareForkKnife" size="36" />
     </v-divider>
-    <div class="text-center mb-6">
-      <BaseTypography
-        class="text-black300 font-weight-bold my-3"
-        text="À la recherche d'une bonne adresse pour visiter, bien manger, boire un coup dans un cadre sympa ou prendre un café ?"
-        :variant="ITypographyVariant.h3"
-      />
-      <BaseTypography
-        class="text-black500"
-        text="Mes meilleures adresses sont ici :"
-        :variant="ITypographyVariant.body1"
-      />
-    </div>
-    <img
-      src="@/assets/images/map-adresses-short.png"
-      alt="Carte des adresses"
-      class="map-adresses-img mt-4"
-      @click="goToAdressesMap()"
+
+    <EmptyState
+      v-if="addressCount === 0"
+      :icon="mdiMapMarkerOffOutline"
+      title="Aucune adresse pour l'instant"
+      :subtitle="isOwnProfile ? 'Ajoutez vos restaurants, lieux et adresses préférés pour les partager.' : undefined"
+      :cta-text="isOwnProfile ? 'Ajouter une adresse' : undefined"
+      :cta-icon="mdiPlus"
+      @cta-click="openAddAdresseModal"
     />
-    <v-row class="mt-4" no-gutters>
-      <v-col v-for="(src, i) in mainAdresseImgs" :key="i" cols="12" md="6" :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'">
-        <img
-          :src="src"
-          :alt="`Exemple adresse ${i + 1}`"
-          class="adresse-example-img my-2"
-          :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
-        />
-      </v-col>
-    </v-row>
-    <div style="position: relative">
-      <v-row no-gutters>
-        <v-col
-          v-for="(src, i) in previewAdresseImgs"
-          :key="i"
-          cols="12"
-          md="6"
-          :class="i % 2 === 0 ? 'pr-md-2' : 'pl-md-2'"
-        >
-          <img
-            :src="src"
-            :alt="`Exemple adresse ${i + (sm ? 2 : 3)}`"
-            class="adresse-example-img my-2"
-            :class="i % 2 === 0 ? 'img-align-end' : 'img-align-start'"
-          />
-        </v-col>
-      </v-row>
-      <div class="preview-gradient" />
-      <div
-        style="
-          position: absolute;
-          top: 50%;
-          left: 0;
-          right: 0;
-          transform: translateY(-50%);
-          display: flex;
-          justify-content: center;
-          z-index: 1;
-        "
-      >
-        <BaseBtnPrimary text="Voir toutes les bonnes adresses" :append-icon="mdiPlus" @click="goToAdresses()" />
+
+    <template v-else>
+      <div class="text-center my-6">
+        <BaseTypography class="text-black500" :text="topAddressesLabel" :variant="ITypographyVariant.body1" />
       </div>
-    </div>
+
+      <div v-if="topAddresses.length" class="top-addresses-grid">
+        <HomeTopAddressCard
+          v-for="adresse in topAddresses"
+          :key="adresse.id"
+          :adresse="adresse"
+          @click="selectedAdresse = adresse"
+        />
+      </div>
+
+      <div class="text-center my-6">
+        <BaseBtnPrimary text="Voir toutes mes bonnes adresses" :append-icon="mdiPlus" @click="goToAdresses()" />
+      </div>
+    </template>
+
+    <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isOwnProfile" @close="selectedAdresse = null" />
   </div>
 </template>
 
 <script setup lang="ts">
-import adresseExample1 from '@/assets/images/adresse-example-1.png'
-import adresseExample2 from '@/assets/images/adresse-example-2.png'
-import adresseExample3 from '@/assets/images/adresse-example-3.png'
-import adresseExample4 from '@/assets/images/adresse-example-4.png'
+import EmptyState from '@/components/app/EmptyState.vue'
+import HomeTopAddressCard from './HomeTopAddressCard.vue'
+import AdresseCardSidebar from '../../adressesPage/components/AdresseCardSidebar.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
-import { computed } from 'vue'
-import { useDisplay } from 'vuetify'
+import useModalStore from '@/stores/modalStore'
+import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
+import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
+import { mdiMapMarkerOffOutline, mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import ModalAddAdresse from '../../adressesPage/components/ModalAddAdresse.vue'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 
-const { sm, mobile } = useDisplay()
+const { username, isOwnProfile, addressCount } = defineProps<{
+  username: string
+  isOwnProfile: boolean
+  addressCount?: number
+}>()
 
-const adresseExampleImgs = [adresseExample1, adresseExample2, adresseExample3, adresseExample4]
+const modalStore = useModalStore()
+const { getAdressesList } = useGetAdressesList()
 
-const mainAdresseImgs = computed(() => adresseExampleImgs.slice(0, mobile.value ? 1 : sm.value ? 1 : 2))
-const previewAdresseImgs = computed(() =>
-  adresseExampleImgs.slice(mobile.value ? 1 : sm.value ? 1 : 2, mobile.value ? 2 : sm.value ? 2 : 4)
-)
+const topAddresses = ref<IAdresse[]>([])
+const selectedAdresse = ref<IAdresse | null>(null)
 
-const goToAdresses = () => {
-  router.push({ name: RouteName.ADRESSES })
+const topAddressesLabel = computed(() => {
+  const count = topAddresses.value.length
+  if (count === 0) return 'Affichez ici jusqu\'à 6 de vos adresses préférées'
+  if (count === 1) return 'Mon adresse préférée'
+  return `Mes ${count} adresses préférées`
+})
+
+const loadTopAddresses = async () => {
+  if (!addressCount) {
+    topAddresses.value = []
+    return
+  }
+  const all = await getAdressesList(username).catch(() => [])
+  topAddresses.value = all.filter((a) => a.isTopAddress)
 }
 
-const goToAdressesMap = () => {
-  sessionStorage.setItem('adresses-view', 'carte')
-  router.push({ name: RouteName.ADRESSES })
+onMounted(loadTopAddresses)
+watch(() => [username, addressCount], loadTopAddresses)
+
+// Le toggle "top adresse" dans la sidebar (ouverte directement depuis cette section) émet cet
+// événement à la mise à jour — on rafraîchit la grille de cartes en conséquence.
+bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, loadTopAddresses)
+onUnmounted(() => bus.off(EventBusName.TRIGGER_RELOAD_ADRESSES, loadTopAddresses))
+
+const goToAdresses = () => {
+  router.push({ name: RouteName.ADRESSES, params: { username } })
+}
+
+const openAddAdresseModal = () => {
+  if (!isOwnProfile) return
+  modalStore.open({ component: ModalAddAdresse })
 }
 </script>
 
 <style>
-.map-adresses-img {
-  display: block;
-  width: 100%;
-  max-width: 600px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: opacity 0.2s ease;
-  margin: 0 auto;
+.top-addresses-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 220px));
+  justify-content: center;
+  gap: 16px;
+  padding: 0 20px 8px;
 }
 
-.map-adresses-img:hover {
-  opacity: 0.85;
-}
-
-.adresse-example-img {
-  display: block;
-  width: 100%;
-  max-width: 600px;
-  border-radius: 8px;
-  transition: opacity 0.2s ease;
-}
-
-.img-align-end {
-  margin-left: auto;
-  margin-right: 0;
-}
-
-.img-align-start {
-  margin-left: 0;
-  margin-right: auto;
-}
-
-@media (max-width: 959px) {
-  .img-align-end,
-  .img-align-start {
-    margin-left: auto;
-    margin-right: auto;
+@media (max-width: 720px) {
+  .top-addresses-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: 460px;
+    margin: 0 auto;
   }
 }
 
-.adresse-example-img:hover {
-  opacity: 0.85;
+@media (max-width: 420px) {
+  .top-addresses-grid {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 280px;
+  }
 }
+
 </style>

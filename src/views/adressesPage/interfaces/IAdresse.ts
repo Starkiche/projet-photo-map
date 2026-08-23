@@ -19,4 +19,6 @@ export interface IAdresse {
   noteConsomables?: number
   noteLieu?: number
   linkedVoyagePhotos?: string[]
+  visibility?: 'public' | 'private' | 'friends'
+  isTopAddress?: boolean
 }

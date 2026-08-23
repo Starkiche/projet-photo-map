@@ -1,11 +1,13 @@
 <template>
   <div class="all-pictures-container">
-    <PhotoGlobeCesium />
+    <PhotoGlobeCesium :username="username" />
   </div>
 </template>
 
 <script setup lang="ts">
 import PhotoGlobeCesium from './components/PhotoGlobeCesium.vue'
+
+const { username } = defineProps<{ username: string }>()
 </script>
 
 <style scoped lang="scss">

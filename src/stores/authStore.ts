@@ -1,5 +1,5 @@
 // Type guard pour Axios error avec response
-function isAxiosErrorWithResponse(err: unknown): err is { response: { data?: { error?: string } } } {
+function isAxiosErrorWithResponse(err: unknown): err is { response: { data?: { error?: string; reason?: string } } } {
   return (
     typeof err === 'object' &&
     err !== null &&
@@ -12,13 +12,30 @@ function isAxiosErrorWithResponse(err: unknown): err is { response: { data?: { e
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import axios from 'axios'
+import { authService, translateAuthErrorReason } from '@/services/authService'
+import type { AuthUser } from '@/services/authService'
 
-export interface User {
-  id: string
-  username: string
+export type User = AuthUser
+
+// Décodage synchrone des claims du JWT (username/isAdmin). Utilisé uniquement comme repli
+// pour des décisions de navigation/affichage (redirection initiale vers /u/:username, garde
+// admin) tant que le vrai profil (restoreUser -> /api/auth/me) n'a pas encore répondu.
+// Sans risque : ce sont les mêmes claims que le backend fait déjà autorité sur (JWT signé),
+// l'application réelle du contrôle admin reste côté serveur (middleware requireAdmin).
+function decodeTokenClaims(token: string | null): { username: string | null; isAdmin: boolean } {
+  if (!token) return { username: null, isAdmin: false }
+  try {
+    const parts = token.split('.')
+    if (parts.length !== 3 || typeof parts[1] !== 'string') return { username: null, isAdmin: false }
+    const payload = JSON.parse(atob(parts[1]))
+    return {
+      username: typeof payload.username === 'string' ? payload.username : null,
+      isAdmin: payload.isAdmin === true
+    }
+  } catch {
+    return { username: null, isAdmin: false }
+  }
 }
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 export const useAuthStore = defineStore('authStore', () => {
   const token = ref<string | null>(localStorage.getItem('authToken'))
@@ -27,22 +44,24 @@ export const useAuthStore = defineStore('authStore', () => {
   const error = ref<string | null>(null)
 
   const isAuthenticated = computed(() => !!token.value)
+  // `user` n'est peuplé qu'après le round-trip /api/auth/me : tant qu'il n'est pas prêt,
+  // on retombe sur les claims du JWT (disponibles dès le chargement de la page).
+  const isAdmin = computed(() => user.value?.isAdmin ?? decodeTokenClaims(token.value).isAdmin)
+  const currentUsername = computed(() => user.value?.username ?? decodeTokenClaims(token.value).username)
 
-  // Restore user from token on app start
+  if (token.value) {
+    axios.defaults.headers.common['Authorization'] = `Bearer ${token.value}`
+  }
+
+  // Recharge le profil réel depuis le backend au démarrage de l'app
   const restoreUser = async () => {
-    if (typeof token.value === 'string') {
-      // In a real app, you might want to verify the token with the backend
-      // For now, we'll just parse it if it's a JWT
-      try {
-        const parts = token.value.split('.')
-        if (parts.length !== 3 || typeof parts[1] !== 'string') throw new Error('Invalid token format')
-        const payload = JSON.parse(atob(parts[1]))
-        user.value = { id: payload.userId, username: 'User' }
-      } catch (err: unknown) {
-        error.value = String(err)
-        // Token is invalid, clear it
-        logout()
-      }
+    if (typeof token.value !== 'string') return
+
+    try {
+      user.value = await authService.me()
+    } catch (err: unknown) {
+      error.value = String(err)
+      logout()
     }
   }
 
@@ -51,27 +70,19 @@ export const useAuthStore = defineStore('authStore', () => {
     error.value = null
 
     try {
-      const response = await axios.post(`${API_URL}/auth/login`, {
-        username,
-        password
-      })
-
-      const { token: newToken, user: newUser } = response.data
+      const { token: newToken, user: newUser } = await authService.login(username, password)
 
       token.value = newToken
       user.value = newUser
 
-      // Save token to localStorage
       localStorage.setItem('authToken', newToken)
-
-      // Set default auth header for axios
       axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
 
       return { success: true }
     } catch (err: unknown) {
-      let errorMessage = 'Login failed'
+      let errorMessage = 'La connexion a échoué'
       if (isAxiosErrorWithResponse(err)) {
-        errorMessage = err.response.data?.error || errorMessage
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
       }
       error.value = errorMessage
       return { success: false, error: errorMessage }
@@ -80,32 +91,24 @@ export const useAuthStore = defineStore('authStore', () => {
     }
   }
 
-  const register = async (username: string, password: string) => {
+  const register = async (inviteCode: string, username: string, password: string) => {
     isLoading.value = true
     error.value = null
 
     try {
-      const response = await axios.post(`${API_URL}/auth/register`, {
-        username,
-        password
-      })
-
-      const { token: newToken, user: newUser } = response.data
+      const { token: newToken, user: newUser } = await authService.register(inviteCode, username, password)
 
       token.value = newToken
       user.value = newUser
 
-      // Save token to localStorage
       localStorage.setItem('authToken', newToken)
-
-      // Set default auth header for axios
       axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
 
       return { success: true }
     } catch (err: unknown) {
-      let errorMessage = 'Registration failed'
+      let errorMessage = "L'inscription a échoué"
       if (isAxiosErrorWithResponse(err)) {
-        errorMessage = err.response.data?.error || errorMessage
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
       }
       error.value = errorMessage
       return { success: false, error: errorMessage }
@@ -131,6 +134,8 @@ export const useAuthStore = defineStore('authStore', () => {
     isLoading,
     error,
     isAuthenticated,
+    isAdmin,
+    currentUsername,
     login,
     register,
     logout,

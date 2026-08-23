@@ -22,14 +22,12 @@ import { useDisplay } from 'vuetify'
 
 interface IProps {
   photos?: IPhoto[]
-  isEvenement?: boolean
   disablePopup?: boolean
   height?: number
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   folder: '',
-  isEvenement: false,
   height: 350
 })
 
@@ -37,7 +35,12 @@ const { mobile } = useDisplay()
 const photos = toRef(props, 'photos')
 const map = ref<L.Map | null>(null)
 const photosOnMap = ref<IPhoto[]>([])
-const mapContainerId = ref<string>(String(props.photos ? props.photos[0]?.id : 'photoId'))
+// Doit être unique par INSTANCE de composant, pas dérivé des données affichées (ex: id de la
+// première photo) : deux montages successifs de la même photo/du même album (ex: rouvrir la même
+// notif plusieurs fois de suite) réutiliseraient sinon le même id de conteneur DOM. Si le montage
+// précédent n'a pas fini son démontage (retire son instance Leaflet) avant que le nouveau essaie
+// de s'initialiser sur un id identique, Leaflet lève "Map container is already initialized."
+const mapContainerId = ref<string>(`photo-map-${crypto.randomUUID()}`)
 const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 
 let touchStartHandler: ((e: TouchEvent) => void) | null = null
@@ -87,7 +90,7 @@ const createMap = async () => {
     const avgLng = validPhotos.reduce((sum, p) => sum + p.longitude, 0) / validPhotos.length
 
     // Déterminer le zoom initial: 6 si plusieurs lieux, 12 sinon
-    const initialZoom = validPhotos.length > 1 && !props.isEvenement ? 6 : 14
+    const initialZoom = validPhotos.length > 1 ? 6 : 14
     map.value = L.map(mapContainerId.value).setView([avgLat, avgLng], initialZoom)
     initialView.value = { lat: avgLat, lng: avgLng, zoom: initialZoom }
   }

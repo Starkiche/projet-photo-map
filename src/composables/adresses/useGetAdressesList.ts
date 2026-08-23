@@ -8,11 +8,11 @@ export const useGetAdressesList = () => {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const getAdressesList = async (): Promise<IAdresse[]> => {
+  const getAdressesList = async (username?: string): Promise<IAdresse[]> => {
     try {
       isLoading.value = true
       error.value = null
-      return await loadAddresses()
+      return await loadAddresses(username)
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

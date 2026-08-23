@@ -24,13 +24,14 @@
 </template>
 
 <script lang="ts" setup>
+import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import RouteName from '@/router/RouteName'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+const { homeRoute } = useHomeRoute()
 
 const goHome = () => {
-  router.push({ name: RouteName.HOME })
+  router.push(homeRoute())
 }
 </script>

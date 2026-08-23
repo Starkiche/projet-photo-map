@@ -7,12 +7,10 @@ export const useDeleteVoyageNotes = () => {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
+  // La confirmation se fait désormais via ModalDeleteNotes.vue (modal de l'app, même modèle que
+  // ModalDeleteVoyage.vue) plutôt qu'un confirm() natif du navigateur — ce composable ne fait plus
+  // que la suppression elle-même.
   const deleteVoyageNotes = async (id: number): Promise<void> => {
-    const confirmed = confirm('Êtes-vous sûr de vouloir supprimer toutes les notes de ce voyage ?')
-    if (!confirmed) {
-      return
-    }
-
     isLoading.value = true
     error.value = null
 

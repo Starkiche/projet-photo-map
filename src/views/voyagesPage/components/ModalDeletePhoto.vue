@@ -1,16 +1,33 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography
-        :variant="ITypographyVariant.h3"
-        text="Êtes-vous sûr de vouloir supprimer cette photo ?"
-        class="font-weight-bold"
-      />
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Confirmer" @click="confirm()" />
+  <BaseDialog :fullscreen="false" card-class="rounded-xl">
+    <template #dialog-text>
+      <div class="delete-photo-content">
+        <div class="delete-photo-icon">
+          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+        </div>
+        <BaseTypography
+          text="Supprimer cette photo ?"
+          :variant="ITypographyVariant.h3"
+          class="font-weight-bold text-center mb-2"
+        />
+        <BaseTypography
+          text="La photo sera retirée de l'album."
+          :variant="ITypographyVariant.body2"
+          class="text-medium-emphasis text-center mb-5"
+        />
+        <div class="delete-photo-warning">
+          <v-icon :icon="mdiAlertOutline" size="16" color="error" class="flex-shrink-0" />
+          <BaseTypography
+            text="Attention, cette suppression est définitive."
+            :variant="ITypographyVariant.caption"
+            class="text-red font-weight-semiBold"
+          />
+        </div>
+        <div class="d-flex ga-3 w-100 mt-6">
+          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isLoading" @click="close()" />
+          <BaseBtnPrimary class="flex-grow-1" text="Supprimer" color="error" :loading="isLoading" @click="confirm()" />
+        </div>
+      </div>
     </template>
   </BaseDialog>
 </template>
@@ -22,6 +39,7 @@ import { useDeletePhoto } from '@/composables/photos/useDeletePhoto'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
+import { mdiAlertOutline, mdiTrashCanOutline } from '@mdi/js'
 
 interface IProps {
   photo: IPhoto
@@ -31,14 +49,47 @@ interface IProps {
 const props = withDefaults(defineProps<IProps>(), {})
 
 const { close } = useModalStore()
-
-const { deletePhoto } = useDeletePhoto()
+const { deletePhoto, isLoading } = useDeletePhoto()
 
 const confirm = async () => {
-  await deletePhoto(props.photo, props.folder)
-  props.onDeleted?.(props.photo)
-  close()
+  try {
+    await deletePhoto(props.photo, props.folder)
+    close()
+    props.onDeleted?.(props.photo)
+  } catch {
+    // Erreur déjà affichée via toast par le composable — modal laissée ouverte pour réessayer.
+  }
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.delete-photo-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 28px 28px;
+  width: 380px;
+  max-width: 100%;
+}
+
+.delete-photo-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-error), 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.delete-photo-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(var(--v-theme-error), 0.08);
+  border-radius: 8px;
+  padding: 10px 14px;
+  width: 100%;
+}
+</style>

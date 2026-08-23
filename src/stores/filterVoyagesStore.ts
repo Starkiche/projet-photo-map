@@ -8,12 +8,11 @@ export const useFilterVoyagesStore = defineStore('filterVoyagesStore', () => {
   const selectedVoyage = ref<IVoyage | undefined>()
 
   const defaultVoyageListFilter = ref<IVoyageFilter>({
-    type: [],
     country: '',
     location: '',
     startDate: '',
     endDate: '',
-    participants: [],
+    tags: [],
   })
 
   const setVoyageListFilter = (_payload: IVoyageFilter | undefined) => {

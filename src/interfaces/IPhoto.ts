@@ -1,5 +1,6 @@
 export interface IPhoto {
   id: number
+  dbId?: number // clé technique (photos.id) — utilisée pour adresser likes/commentaires
   title: string
   thumb: string
   full: string
@@ -8,16 +9,21 @@ export interface IPhoto {
   latitude: number
   longitude: number
   size: number // taille en Mo
-  date: string // format ISO ou "YYYY-MM-DD"
-  time?: string
+  date: string // format YYYY-MM-DD (imposé)
   publicId?: string
   isDisplayedOnHomePage: boolean
   isMain: boolean // true si c'est la photo principale du voyage
   cameraModel: string
+  iso?: number
+  aperture?: number
+  shutterSpeed?: number // en secondes (0.004 = 1/250s)
+  focalLength?: number // en mm, équivalent 35mm si disponible
   largeurPX: number //en pixel
   longueurPX: number
   duration?: number // en secondes pour les vidéos
-  sizeLevel?: number // 1 à 5 — détermine la largeur d'affichage (400 à 600px)
   linked_address_id?: number
   linked_lieu_id?: number
+  // Toujours synchronisée avec la visibilité de l'album contenant (backend) — jamais éditée
+  // indépendamment côté photo.
+  visibility?: 'public' | 'followers' | 'private'
 }

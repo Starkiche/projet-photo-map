@@ -92,6 +92,11 @@
           :variant="ITypographyVariant.body1"
           class="text-black600 font-weight-semiBold"
         />
+        <BaseTypography
+          text="(Vous pouvez modifier les photos pour changer leur date)"
+          :variant="ITypographyVariant.caption"
+          class="text-medium-emphasis font-italic ml-2"
+        />
       </div>
       <BaseDivider class="mb-4" />
       <div

@@ -1,0 +1,142 @@
+<template>
+  <div class="settings-page px-5 py-6">
+    <BaseTypography text="Paramètres" :variant="ITypographyVariant.h1" class="font-weight-bold mb-6" />
+
+    <div class="settings-layout">
+      <v-list class="settings-sidebar" nav>
+        <v-list-item
+          :active="activeSection === 'general'"
+          :prepend-icon="mdiAccountCogOutline"
+          title="Informations générales"
+          rounded="lg"
+          color="primary"
+          @click="activeSection = 'general'"
+        />
+        <v-list-item
+          :active="activeSection === 'profile'"
+          :prepend-icon="mdiPencilOutline"
+          title="Modifier mon profil"
+          rounded="lg"
+          color="primary"
+          @click="activeSection = 'profile'"
+        />
+        <v-list-item
+          :active="activeSection === 'account'"
+          :prepend-icon="mdiShieldAccountOutline"
+          title="Paramètres du compte"
+          rounded="lg"
+          color="primary"
+          @click="activeSection = 'account'"
+        />
+        <v-list-item
+          v-if="isAdmin"
+          :prepend-icon="mdiChartBar"
+          title="Administration"
+          rounded="lg"
+          color="primary"
+          @click="goToAdmin"
+        />
+        <v-divider class="my-2" />
+        <v-list-item
+          :prepend-icon="mdiLogout"
+          title="Se déconnecter"
+          rounded="lg"
+          class="text-error"
+          @click="onLogout"
+        />
+      </v-list>
+
+      <div class="settings-content">
+        <HomeAccountInfo v-if="activeSection === 'general'" />
+        <SettingsProfileInfo v-else-if="activeSection === 'profile'" />
+        <SettingsAccountOptions v-else />
+      </div>
+    </div>
+
+    <v-divider class="my-8" />
+    <SettingsStorageBar />
+  </div>
+</template>
+
+<script setup lang="ts">
+import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import HomeAccountInfo from '@/views/homePage/components/HomeAccountInfo.vue'
+import SettingsAccountOptions from './components/SettingsAccountOptions.vue'
+import SettingsProfileInfo from './components/SettingsProfileInfo.vue'
+import SettingsStorageBar from './components/SettingsStorageBar.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { useAuthStore } from '@/stores/authStore'
+import { useLoaderStore } from '@/stores/loaderStore'
+import useModalStore from '@/stores/modalStore'
+import { mdiAccountCogOutline, mdiChartBar, mdiLogout, mdiPencilOutline, mdiShieldAccountOutline } from '@mdi/js'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+
+const authStore = useAuthStore()
+const modalStore = useModalStore()
+const route = useRoute()
+const isAdmin = computed(() => authStore.isAdmin)
+
+type SettingsSection = 'general' | 'profile' | 'account'
+const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account']
+
+const activeSection = ref<SettingsSection>(
+  VALID_SECTIONS.includes(route.query.section as SettingsSection) ? (route.query.section as SettingsSection) : 'general'
+)
+
+onMounted(() => {
+  useLoaderStore().hide()
+})
+
+const goToAdmin = () => {
+  router.push({ name: RouteName.ADMIN })
+}
+
+const onLogout = () => {
+  modalStore.open({
+    component: ModalConfirmLogout,
+    componentProps: {
+      onConfirmed: () => {
+        authStore.logout()
+        router.push({ name: RouteName.LANDING })
+      }
+    }
+  })
+}
+</script>
+
+<style scoped>
+.settings-page {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.settings-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+}
+
+.settings-sidebar {
+  width: 260px;
+  flex-shrink: 0;
+}
+
+.settings-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .settings-layout {
+    flex-direction: column;
+  }
+
+  .settings-sidebar {
+    width: 100%;
+  }
+}
+</style>

@@ -2,21 +2,41 @@ import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
-export const getAllVoyagesFromDataVoyages = async (): Promise<IVoyage[]> => {
-  const url = `${API_BASE_URL}/voyages`
-  const response = await fetch(url)
+export const getAllVoyagesFromDataVoyages = async (username?: string): Promise<IVoyage[]> => {
+  const url = `${API_BASE_URL}/voyages${username ? `?username=${encodeURIComponent(username)}` : ''}`
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || 'Failed to load voyages')
+  }
   return response.json()
 }
 
 export const getVoyageByIdFromDataVoyages = async (id: number): Promise<IVoyage> => {
   const url = `${API_BASE_URL}/voyages/${id}`
-  const response = await fetch(url)
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Failed to load voyage: ${id}`)
+  }
   return response.json()
 }
 
 export const getVoyageByFolderFromDataVoyages = async (folder: string): Promise<IVoyage> => {
   const url = `${API_BASE_URL}/voyages/by-folder/${folder}`
-  const response = await fetch(url)
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!response.ok) {
+    // Le fetch API ne rejette jamais sur un statut 4xx/5xx (seulement sur une vraie erreur
+    // réseau) : sans cette vérification explicite, un album privé/inexistant renvoyait son corps
+    // d'erreur JSON (`{ error: "..." }`) traité comme un `IVoyage` valide — la page de
+    // consultation l'affichait alors comme un album réel (vide, avec le titre/badge par défaut
+    // de VoyageCard), au lieu de l'écran "album introuvable" prévu pour ce cas.
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Failed to load voyage for folder: ${folder}`)
+  }
   return response.json()
 }
 

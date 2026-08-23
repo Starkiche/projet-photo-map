@@ -42,7 +42,7 @@
               <v-icon :icon="mdiChevronDown" color="primary" size="20" />
             </div>
             <div class="sheet-body">
-              <PhotoInfo :photo="currentPhoto" />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" />
             </div>
           </div>
         </Transition>
@@ -77,7 +77,7 @@
               </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
-              <PhotoInfo :photo="currentPhoto" class="photo-info" />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" class="photo-info" />
             </div>
           </div>
         </Transition>
@@ -113,6 +113,7 @@ interface IProps {
   singlePicture?: boolean
   hidePhotoInfo?: boolean
   startIndex?: number
+  isOwnContent?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
 const photoInfoOpen = ref(false)
@@ -380,8 +381,19 @@ onBeforeUnmount(() => {
 
 .photo-content {
   display: flex;
-  align-items: center;
+  /* stretch (plutôt que center) : le panneau d'infos (.photo-info) est ainsi étiré à la même
+     hauteur que .photo-frame (déterminée par la photo elle-même), pour que la colonne
+     détails+commentaires occupe toute la hauteur de la photo plutôt que de rester centrée avec
+     de l'espace vide au-dessus/en-dessous. `max-height` est indispensable ici : sans elle, la
+     hauteur "auto" de la ligne flex se cale sur le contenu le plus haut des deux enfants — avec
+     beaucoup de commentaires, .photo-info devient plus haut que la photo, et `stretch` étire alors
+     .photo-frame (donc la photo) pour l'égaler, au lieu de plafonner .photo-info à la hauteur de
+     la photo comme voulu. En bornant explicitement la ligne à 80vh (même plafond que .photo-img),
+     .photo-frame retrouve sa hauteur naturelle (l'image) et .photo-info est étiré pour l'égaler,
+     avec son propre scroll interne (.photo-info-scroll) qui absorbe le surplus. */
+  align-items: stretch;
   gap: 24px;
+  max-height: 80vh;
 }
 
 .photo-frame {
@@ -391,6 +403,7 @@ onBeforeUnmount(() => {
   background: rgb(var(--v-theme-primary));
   border-radius: 6px;
   position: relative;
+  max-height: 80vh;
 }
 
 .photo-wrapper {
@@ -407,7 +420,14 @@ onBeforeUnmount(() => {
 }
 
 .photo-img {
-  max-width: 70vw;
+  /* Plafonnée par l'espace réellement disponible (largeur du panneau d'infos + marges/gap
+     soustraits) plutôt que par un simple 70vw fixe : sur une photo horizontale, 70vw + le
+     panneau (jusqu'à 760px) dépassaient les 100vw de l'écran sur beaucoup de résolutions. Le
+     panneau garde ainsi toujours sa largeur confortable, l'image ne rétrécit que sur les photos
+     les plus larges — là où sans ce calcul elle aurait de toute façon fait déborder l'écran.
+     `max()` en garde-fou : évite une largeur d'image absurde/négative si jamais le panneau
+     venait à consommer presque tout l'espace disponible. */
+  max-width: max(280px, calc(100vw - clamp(480px, 34vw, 760px) - 48px));
   max-height: 80vh;
   object-fit: contain;
   display: block;
@@ -439,18 +459,19 @@ onBeforeUnmount(() => {
 }
 
 .photo-info {
-  width: clamp(300px, 20vw, 600px);
+  width: clamp(480px, 34vw, 760px);
+  height: 100%;
   flex-shrink: 0;
   overflow: visible;
 }
 
 @media (max-width: 1400px) {
   .photo-img {
-    max-width: 55vw;
+    max-width: max(280px, calc(100vw - 420px - 48px));
   }
 
   .photo-info {
-    width: 260px;
+    width: 420px;
   }
 }
 

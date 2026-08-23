@@ -16,12 +16,15 @@ export interface CreateAddressInput {
   googleMapsLink?: string
   mainPic?: File | null
   additionalPics?: File[]
+  visibility?: 'public' | 'private' | 'friends'
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
-export const loadAddresses = async (): Promise<IAdresse[]> => {
-  const res = await fetch(`${API_BASE_URL}/addresses`)
+export const loadAddresses = async (username?: string): Promise<IAdresse[]> => {
+  const url = `${API_BASE_URL}/addresses${username ? `?username=${encodeURIComponent(username)}` : ''}`
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   return res.json()
 }
 
@@ -62,6 +65,22 @@ export const deleteAddress = async (id: number): Promise<void> => {
     method: 'DELETE',
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
+}
+
+export const setTopAddress = async (id: number, isTopAddress: boolean): Promise<void> => {
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(`${API_BASE_URL}/addresses/${id}/top`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ isTopAddress })
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.error || 'Impossible de mettre à jour cette adresse')
+  }
 }
 
 export const getAdressePhotoUrl = (adresseFolder: string, photoName: string): string => {

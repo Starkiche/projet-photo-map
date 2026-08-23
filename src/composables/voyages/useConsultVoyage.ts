@@ -22,8 +22,8 @@ export const useConsultVoyage = () => {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage
       console.error('❌ Erreur:', errorMessage)
-      toast.displayError({ message: `Erreur récupération du voyage: ${errorMessage}` })
-      throw new Error(`Erreur récupération du voyage: ${errorMessage}`)
+      toast.displayError({ message: `Erreur récupération de l'album: ${errorMessage}` })
+      throw new Error(`Erreur récupération de l'album: ${errorMessage}`)
     } finally {
       isLoading.value = false
     }

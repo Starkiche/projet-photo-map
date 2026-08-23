@@ -72,7 +72,8 @@ export default defineConfig({
     VueI18nPlugin({
       include: [
         fileURLToPath(new URL('./src/locales/**', import.meta.url)),
-        fileURLToPath(new URL('./src/layouts/**/locales/**', import.meta.url))
+        fileURLToPath(new URL('./src/layouts/**/locales/**', import.meta.url)),
+        fileURLToPath(new URL('./src/views/**/locales/**', import.meta.url))
       ]
     })
   ],

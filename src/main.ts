@@ -79,10 +79,11 @@ setVuetifyInstance(vuetify)
 const themeStore = useThemeStore()
 themeStore.loadTheme()
 
-// Restore authentication state
+// Restore authentication state (awaited: the router's initial "/" redirect
+// needs authStore.user to already be populated when it resolves)
 const { useAuthStore } = await import('@/stores/authStore')
 const authStore = useAuthStore()
-authStore.restoreUser()
+await authStore.restoreUser()
 
 // Intercepteur fetch global pour détecter le cold start Render
 const { useColdStartStore } = await import('@/stores/coldStartStore')

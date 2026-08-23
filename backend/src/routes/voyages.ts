@@ -1,16 +1,36 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
-import ExifParser from 'exif-parser'
-import type { Request, Response } from 'express'
+import exifr from 'exifr'
+import type { Response } from 'express'
 import fs from 'fs'
 import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
-import { ITags } from '../interfaces/ITags.js'
+import type { AuthRequest } from '../middleware/auth.js'
+import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { sanitizeInterests } from '../lib/interests.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())
+
+const RESUME_MAX_LENGTH = 1000
+const RESUME_MAX_LINES = 6
+const PHOTOS_MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
+const MAX_PHOTOS_PER_VOYAGE = 100
+const MAX_COUNTRIES = 10
+
+// Défense en profondeur : la même limite est déjà appliquée côté formulaire (BaseInputTextarea),
+// mais rien n'empêche un appel direct à l'API de la contourner.
+function validateResume(resume: string): string | null {
+  if (resume.length > RESUME_MAX_LENGTH) {
+    return `Le résumé ne peut pas dépasser ${RESUME_MAX_LENGTH} caractères`
+  }
+  if (resume.split('\n').length > RESUME_MAX_LINES) {
+    return `Le résumé ne peut pas dépasser ${RESUME_MAX_LINES} lignes`
+  }
+  return null
+}
 
 console.log('[Voyages] __dirname:', __dirname)
 console.log('[Voyages] dataRoot:', dataRoot)
@@ -23,23 +43,27 @@ interface Voyage {
 interface VoyageRow {
   id: number
   folder: string
-  type: string
   title: string
   resume: string | null
-  country: string | null
+  countries: string
   locations: string
   startDate: string | null
   endDate: string | null
-  participants: string
   picture: string
   notes: string | null
   day_adresses: string | null
   spine_color: string | null
   spine_pattern: string | null
+  tags: string
+  user_id: number | null
+  visibility: string
+  owner_username?: string | null
+  photo_count?: string | number
 }
 
 interface PhotoData {
   id: number
+  dbId?: number
   title: string
   url: string
   thumb: string
@@ -49,14 +73,18 @@ interface PhotoData {
   longitude: number
   size: number
   date: string
-  time?: string
   publicId?: string
   isDisplayedOnHomePage: boolean
   isMain: boolean
   cameraModel: string
+  iso?: number | null
+  aperture?: number | null
+  shutterSpeed?: number | null
+  focalLength?: number | null
   largeurPX: number
   longueurPX: number
   sizeLevel?: number
+  visibility?: string
 }
 
 interface PhotoRow {
@@ -72,14 +100,19 @@ interface PhotoRow {
   longitude: number
   size: number
   date: string
-  time: string | null
   publicId: string | null
   isDisplayedOnHomePage: boolean
   isMain: boolean
   cameraModel: string
+  iso: number | null
+  aperture: number | null
+  shutterSpeed: number | null
+  focalLength: number | null
   largeurPX: number
   longueurPX: number
   sizeLevel: number | null
+  user_id: number | null
+  visibility: string
 }
 
 const r2Client = new S3Client({
@@ -91,29 +124,57 @@ const r2Client = new S3Client({
   },
 })
 
+// Génère un identifiant d'album invisible pour l'utilisateur (autrefois le champ "folder" saisi
+// à la main) : slug du titre + suffixe aléatoire court, avec retry borné en cas de collision.
+// Sert à la fois de segment d'URL (/album/:folder), de clé de jointure avec `photos.voyage_folder`
+// et de préfixe de stockage R2 (photos/voyages/{folder}/...).
+function slugify(title: string): string {
+  const slug = title
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50)
+  return slug || 'album'
+}
+
+async function generateAlbumFolder(title: string): Promise<string> {
+  const base = slugify(title)
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = `${base}-${randomUUID().slice(0, 6)}`
+    const { rows } = await pool.query('SELECT 1 FROM voyages WHERE folder = $1', [candidate])
+    if (!rows[0]) return candidate
+  }
+  throw new Error('Failed to generate a unique album folder')
+}
+
 function rowToVoyage(row: VoyageRow): Voyage {
   return {
     id: row.id,
     folder: row.folder,
-    type: row.type,
     title: row.title,
     ...(row.resume !== null && { resume: row.resume }),
-    ...(row.country !== null && { country: row.country }),
+    countries: JSON.parse(row.countries),
     locations: JSON.parse(row.locations),
     ...(row.startDate !== null && { startDate: row.startDate }),
     ...(row.endDate !== null && { endDate: row.endDate }),
-    participants: JSON.parse(row.participants),
     picture: row.picture,
     ...(row.notes !== null && { notes: JSON.parse(row.notes) }),
     ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) }),
     ...(row.spine_color !== null && { spineColor: row.spine_color }),
-    ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern })
+    ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern }),
+    tags: JSON.parse(row.tags),
+    visibility: row.visibility,
+    ...(row.owner_username && { ownerUsername: row.owner_username }),
+    ...(row.photo_count !== undefined && { photoCount: Number(row.photo_count) })
   }
 }
 
 function rowToPhotoData(row: PhotoRow): PhotoData {
   return {
     id: row.photo_id,
+    dbId: row.id,
     title: row.title,
     url: row.url ?? '',
     thumb: row.thumb,
@@ -123,14 +184,18 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     longitude: row.longitude,
     size: row.size,
     date: row.date,
-    time: row.time ?? undefined,
     publicId: row.publicId ?? undefined,
     isDisplayedOnHomePage: row.isDisplayedOnHomePage,
     isMain: row.isMain,
     cameraModel: row.cameraModel,
+    iso: row.iso ?? undefined,
+    aperture: row.aperture ?? undefined,
+    shutterSpeed: row.shutterSpeed ?? undefined,
+    focalLength: row.focalLength ?? undefined,
     largeurPX: row.largeurPX,
     longueurPX: row.longueurPX,
-    sizeLevel: row.sizeLevel ?? undefined
+    sizeLevel: row.sizeLevel ?? undefined,
+    visibility: row.visibility
   }
 }
 
@@ -138,43 +203,84 @@ function decodeFilename(filename: string): string {
   return Buffer.from(filename, 'latin1').toString('utf8')
 }
 
-function extractDateTimeFromFilename(filename: string): { date: string; time: string } | null {
-  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
+function extractDateFromFilename(filename: string): { date: string } | null {
+  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_\d{2}\d{2}\d{2}/)
   if (!match) return null
-  const [, year, month, day, hour, minute, second] = match
-  return { date: `${day}/${month}/${year}`, time: `${hour}:${minute}:${second}` }
+  const [, year, month, day] = match
+  return { date: `${year}-${month}-${day}` }
 }
 
-function extractExifData(buffer: Buffer): { latitude: number; longitude: number; width: number; height: number; model: string; date: string; time: string } {
-  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = '', time = ''
+async function extractExifData(buffer: Buffer): Promise<{
+  latitude: number; longitude: number; width: number; height: number; model: string; date: string
+  iso: number | null; aperture: number | null; shutterSpeed: number | null; focalLength: number | null
+}> {
+  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = ''
+  let iso: number | null = null, aperture: number | null = null
+  let shutterSpeed: number | null = null, focalLength: number | null = null
+
+  // Dimensions affichées : dérivées de sharp (déjà utilisé pour le resize juste après) plutôt que
+  // recalculées à la main à partir du tag Orientation. sharp/libvips applique le pivot EXIF de
+  // façon fiable et éprouvée sur de nombreux formats — une réimplémentation manuelle (ex: swap
+  // largeur/hauteur seulement si Orientation vaut 6 ou 8) suppose que tous les appareils stockent
+  // les pixels "bruts" avec un tag de rotation à appliquer, ce qui n'est pas universel : certains
+  // (notamment beaucoup de téléphones Android) enregistrent déjà les pixels correctement orientés
+  // et mettent Orientation=1, d'autres (iPhone, DSLR...) laissent les pixels en orientation capteur
+  // et posent 6/8 — d'où des largeurs/hauteurs parfois inversées selon le modèle avec l'ancienne logique.
+  // Important : `.metadata()` seule N'APPLIQUE PAS la rotation demandée par `.rotate()` — elle reste
+  // en file d'attente tant que les pixels ne sont pas réellement traités. Il faut donc matérialiser
+  // la sortie (ici en `raw`, sans recompression JPEG, juste pour lire les dimensions réelles) pour
+  // obtenir la largeur/hauteur telles qu'un visualiseur les afficherait après rotation EXIF.
   try {
-    const parser = ExifParser.create(buffer)
-    const result = parser.parse()
-    const tags: ITags = result.tags
-    const isPortrait = tags.Orientation === 6 || tags.Orientation === 8
-    width = (isPortrait ? tags.ExifImageHeight : tags.ExifImageWidth) || 0
-    height = (isPortrait ? tags.ExifImageWidth : tags.ExifImageHeight) || 0
-    model = tags.Model || 'Unknown'
-    if (tags.GPSLatitude !== undefined && tags.GPSLongitude !== undefined) {
-      latitude = tags.GPSLatitude
-      longitude = tags.GPSLongitude
+    const { info } = await sharp(buffer).rotate().raw().toBuffer({ resolveWithObject: true })
+    width = info.width
+    height = info.height
+  } catch (error) {
+    console.warn('[Voyages] Could not read image dimensions:', error)
+  }
+
+  // GPS/modèle/date : exifr plutôt qu'exif-parser (abandonné depuis 2016) — support de formats
+  // bien plus large (JPEG, TIFF, PNG, WebP, HEIC/HEIF si le décodage pixel est disponible...) et
+  // maintenu activement. Le signe des coordonnées GPS (N/S, E/W) est calculé correctement par
+  // exifr.gps(), vérifié ici contre exif-parser sur un fichier réel : résultats identiques.
+  try {
+    const gps = await exifr.gps(buffer)
+    // Certains téléphones (observé sur Samsung) écrivent un bloc GPS EXIF même quand la
+    // localisation était désactivée à la prise de vue : la structure existe mais les valeurs sont
+    // absentes, et exifr.gps() renvoie alors { latitude: NaN, longitude: NaN } plutôt que null —
+    // un objet "vérité" qui passait le `if (gps)` et propageait NaN jusqu'en base (silencieusement
+    // sérialisé en `null` par JSON.stringify, ce qui cassait la détection "a une localisation" de
+    // certains filtres frontend, ex: `photo.latitude !== 0` reste vrai quand latitude vaut `null`).
+    if (gps && Number.isFinite(gps.latitude) && Number.isFinite(gps.longitude)) {
+      latitude = gps.latitude
+      longitude = gps.longitude
     }
-    const exifTimestamp = tags.DateTimeOriginal || tags.CreateDate
-    if (exifTimestamp) {
-      const d = new Date(exifTimestamp * 1000)
-      const dd = String(d.getDate()).padStart(2, '0')
-      const mm = String(d.getMonth() + 1).padStart(2, '0')
-      const yyyy = d.getFullYear()
-      const hh = String(d.getHours()).padStart(2, '0')
-      const min = String(d.getMinutes()).padStart(2, '0')
-      const ss = String(d.getSeconds()).padStart(2, '0')
-      date = `${dd}/${mm}/${yyyy}`
-      time = `${hh}:${min}:${ss}`
+
+    const tags = await exifr.parse(buffer, {
+      pick: ['Model', 'DateTimeOriginal', 'CreateDate', 'ISO', 'FNumber', 'ExposureTime', 'FocalLengthIn35mmFormat', 'FocalLength']
+    })
+    model = tags?.Model || 'Unknown'
+    const exifDate: unknown = tags?.DateTimeOriginal ?? tags?.CreateDate
+    if (exifDate instanceof Date) {
+      const dd = String(exifDate.getDate()).padStart(2, '0')
+      const mm = String(exifDate.getMonth() + 1).padStart(2, '0')
+      const yyyy = exifDate.getFullYear()
+      date = `${yyyy}-${mm}-${dd}`
     }
+
+    // Mêmes gardes anti-NaN/valeur absurde que pour le GPS ci-dessus — un tag EXIF mal formé chez
+    // certains appareils peut produire NaN plutôt que d'être simplement absent.
+    if (Number.isFinite(tags?.ISO)) iso = Math.round(tags.ISO)
+    if (Number.isFinite(tags?.FNumber)) aperture = tags.FNumber
+    if (Number.isFinite(tags?.ExposureTime)) shutterSpeed = tags.ExposureTime
+    // Focale équivalente 35mm préférée à la focale brute quand disponible : comparable entre
+    // appareils à capteurs de tailles différentes (un critère "grand-angle/télé" cohérent).
+    if (Number.isFinite(tags?.FocalLengthIn35mmFormat)) focalLength = tags.FocalLengthIn35mmFormat
+    else if (Number.isFinite(tags?.FocalLength)) focalLength = tags.FocalLength
   } catch (error) {
     console.warn('[Voyages] Could not extract EXIF data:', error)
   }
-  return { latitude, longitude, width, height, model, date, time }
+
+  return { latitude, longitude, width, height, model, date, iso, aperture, shutterSpeed, focalLength }
 }
 
 async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string): Promise<{ key: string; url: string }> {
@@ -203,7 +309,12 @@ async function deleteFromR2(key: string): Promise<void> {
   await r2Client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
 }
 
-async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Promise<void> {
+async function insertPhotosToDb(
+  photos: PhotoData[],
+  voyageFolder: string,
+  ownerId: number | null,
+  visibility: string
+): Promise<void> {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -211,21 +322,26 @@ async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Prom
       await client.query(
         `INSERT INTO photos
           (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude,
-           size, date, time, "publicId", "isDisplayedOnHomePage", "isMain",
-           "cameraModel", "largeurPX", "longueurPX", "sizeLevel")
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+           size, date, "publicId", "isDisplayedOnHomePage", "isMain",
+           "cameraModel", "iso", "aperture", "shutterSpeed", "focalLength",
+           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
          ON CONFLICT (voyage_folder, photo_id) DO UPDATE SET
            title = EXCLUDED.title, url = EXCLUDED.url, thumb = EXCLUDED.thumb,
            "full" = EXCLUDED."full", latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
-           size = EXCLUDED.size, date = EXCLUDED.date, time = EXCLUDED.time,
+           size = EXCLUDED.size, date = EXCLUDED.date,
            "publicId" = EXCLUDED."publicId", "isDisplayedOnHomePage" = EXCLUDED."isDisplayedOnHomePage",
            "isMain" = EXCLUDED."isMain", "cameraModel" = EXCLUDED."cameraModel",
+           "iso" = EXCLUDED."iso", "aperture" = EXCLUDED."aperture",
+           "shutterSpeed" = EXCLUDED."shutterSpeed", "focalLength" = EXCLUDED."focalLength",
            "largeurPX" = EXCLUDED."largeurPX", "longueurPX" = EXCLUDED."longueurPX",
            "sizeLevel" = EXCLUDED."sizeLevel"`,
         [voyageFolder, p.id, p.title, p.url ?? '', p.thumb, p.full, p.type,
-         p.latitude, p.longitude, p.size, p.date, p.time ?? null, p.publicId ?? null,
+         p.latitude, p.longitude, p.size, p.date, p.publicId ?? null,
          p.isDisplayedOnHomePage, p.isMain,
-         p.cameraModel, p.largeurPX, p.longueurPX, p.sizeLevel ?? 1]
+         p.cameraModel, p.iso ?? null, p.aperture ?? null, p.shutterSpeed ?? null, p.focalLength ?? null,
+         p.largeurPX, p.longueurPX, p.sizeLevel ?? 1,
+         ownerId, visibility]
       )
     }
     await client.query('COMMIT')
@@ -238,7 +354,7 @@ async function insertPhotosToDb(photos: PhotoData[], voyageFolder: string): Prom
 }
 
 export const voyagesRoutes = {
-  addPhotosToVoyage: async (req: Request, res: Response): Promise<void> => {
+  addPhotosToVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { voyageId } = req.params
       const files = req.files as Express.Multer.File[] | undefined
@@ -252,7 +368,31 @@ export const voyagesRoutes = {
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
+      if (!canMutate(voyageRows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this voyage' })
+        return
+      }
       const folderName = voyageRows[0].folder
+
+      // Défense en profondeur : les mêmes limites (100 photos / 1 Go) que celles imposées au moment
+      // de la création d'un album (createVoyage) — pour éviter qu'un album déjà bien rempli ne les
+      // contourne en ajoutant des photos après coup, chemin d'upload jamais concerné jusqu'ici.
+      const { rows: statsRows } = await pool.query<{ count: string; totalsize: string }>(
+        'SELECT COUNT(*) as count, COALESCE(SUM(size), 0) as totalsize FROM photos WHERE voyage_folder = $1',
+        [folderName]
+      )
+      const existingPhotosCount = parseInt(statsRows[0]!.count, 10)
+      const existingSizeBytes = parseFloat(statsRows[0]!.totalsize) * 1024 * 1024
+
+      if (existingPhotosCount + files.length > MAX_PHOTOS_PER_VOYAGE) {
+        res.status(400).json({ error: `Maximum ${MAX_PHOTOS_PER_VOYAGE} photos par album (${existingPhotosCount} déjà présentes)` })
+        return
+      }
+      const newFilesSizeBytes = files.reduce((sum, f) => sum + f.size, 0)
+      if (existingSizeBytes + newFilesSizeBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
+        res.status(400).json({ error: 'La taille totale des photos de l\'album ne peut pas dépasser 1 Go' })
+        return
+      }
 
       const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>(
         'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
@@ -261,7 +401,7 @@ export const voyagesRoutes = {
 
       const newPhotos: PhotoData[] = []
       for (const file of files) {
-        const exifData = extractExifData(file.buffer)
+        const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
         try {
           const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
@@ -271,22 +411,23 @@ export const voyagesRoutes = {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
           continue
         }
-        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const filenameDate = extractDateFromFilename(file.originalname)
         newPhotos.push({
           id: ++maxId,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
-          time: filenameDateTime?.time || exifData.time || '',
+          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          iso: exifData.iso, aperture: exifData.aperture,
+          shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
           isMain: false, sizeLevel: 3
         })
       }
 
-      await insertPhotosToDb(newPhotos, folderName)
+      await insertPhotosToDb(newPhotos, folderName, voyageRows[0].user_id, voyageRows[0].visibility)
 
       if (!voyageRows[0].picture && newPhotos.length > 0) {
         await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, parseInt(voyageId)])
@@ -304,7 +445,7 @@ export const voyagesRoutes = {
     }
   },
 
-  modifyPhotoMeta: async (req: Request, res: Response): Promise<void> => {
+  modifyPhotoMeta: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
     try {
       const { rows } = await pool.query<PhotoRow>(
@@ -314,8 +455,27 @@ export const voyagesRoutes = {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this photo' })
+        return
+      }
 
       const updatedFields = req.body
+
+      // Une photo d'un album privé ou abonnés seulement (pas visible par tout le monde) ne peut
+      // pas être marquée "affichée sur la page d'accueil" (photos "à la une", visibles par tous)
+      // — garde-fou en écriture, la cascade lors du passage d'un album en privé/abonnés seulement
+      // (modifyVoyageInDataVoyages) gère déjà le cas inverse (photo déjà marquée avant le changement
+      // de visibilité de l'album).
+      if (updatedFields.isDisplayedOnHomePage === true) {
+        const { rows: voyageRows } = await pool.query<{ visibility: string }>(
+          'SELECT visibility FROM voyages WHERE folder = $1', [folder]
+        )
+        if (voyageRows[0]?.visibility === 'private' || voyageRows[0]?.visibility === 'followers') {
+          res.status(400).json({ error: 'Impossible d\'afficher sur la page d\'accueil une photo d\'un album privé ou abonnés seulement' })
+          return
+        }
+      }
       const updatedPhoto: PhotoData = {
         ...rowToPhotoData(rows[0]),
         ...updatedFields,
@@ -331,13 +491,13 @@ export const voyagesRoutes = {
           await client.query(
             `UPDATE photos SET
                title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
-               size=$7, date=$8, time=$9, "publicId"=$10,
-               "isDisplayedOnHomePage"=$11, "isMain"=TRUE,
-               "cameraModel"=$12, "largeurPX"=$13, "longueurPX"=$14, "sizeLevel"=$15
-             WHERE voyage_folder=$16 AND photo_id=$17`,
+               size=$7, date=$8, "publicId"=$9,
+               "isDisplayedOnHomePage"=$10, "isMain"=TRUE,
+               "cameraModel"=$11, "largeurPX"=$12, "longueurPX"=$13, "sizeLevel"=$14
+             WHERE voyage_folder=$15 AND photo_id=$16`,
             [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
              updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
-             updatedPhoto.time ?? null, updatedPhoto.publicId ?? null,
+             updatedPhoto.publicId ?? null,
              updatedPhoto.isDisplayedOnHomePage, updatedPhoto.cameraModel,
              updatedPhoto.largeurPX, updatedPhoto.longueurPX, updatedPhoto.sizeLevel ?? null,
              folder, rows[0].photo_id]
@@ -355,13 +515,13 @@ export const voyagesRoutes = {
         await pool.query(
           `UPDATE photos SET
              title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
-             size=$7, date=$8, time=$9, "publicId"=$10,
-             "isDisplayedOnHomePage"=$11, "isMain"=$12,
-             "cameraModel"=$13, "largeurPX"=$14, "longueurPX"=$15, "sizeLevel"=$16
-           WHERE voyage_folder=$17 AND photo_id=$18`,
+             size=$7, date=$8, "publicId"=$9,
+             "isDisplayedOnHomePage"=$10, "isMain"=$11,
+             "cameraModel"=$12, "largeurPX"=$13, "longueurPX"=$14, "sizeLevel"=$15
+           WHERE voyage_folder=$16 AND photo_id=$17`,
           [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
            updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
-           updatedPhoto.time ?? null, updatedPhoto.publicId ?? null,
+           updatedPhoto.publicId ?? null,
            updatedPhoto.isDisplayedOnHomePage, updatedPhoto.isMain,
            updatedPhoto.cameraModel, updatedPhoto.largeurPX, updatedPhoto.longueurPX,
            updatedPhoto.sizeLevel ?? null, folder, rows[0].photo_id]
@@ -377,7 +537,7 @@ export const voyagesRoutes = {
     }
   },
 
-  deletePhotoFromVoyage: async (req: Request, res: Response): Promise<void> => {
+  deletePhotoFromVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
     try {
       const { rows } = await pool.query<PhotoRow>(
@@ -385,6 +545,10 @@ export const voyagesRoutes = {
       )
       if (!rows[0]) {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
+        return
+      }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to delete this photo' })
         return
       }
       if (rows[0].publicId) {
@@ -405,30 +569,65 @@ export const voyagesRoutes = {
     }
   },
 
-  getAllVoyagesFromDataVoyages: async (_req: Request, res: Response): Promise<void> => {
-    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages')
+  getAllVoyagesFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
+    const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
+    const targetUserId = targetUsername ? await resolveUserIdByUsername(targetUsername) : null
+    if (targetUsername && targetUserId === null) {
+      res.json([])
+      return
+    }
+    const { where, params } = await visibilityScope(req, targetUserId)
+    const { rows } = await pool.query<VoyageRow>(
+      `SELECT *, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
+       FROM voyages WHERE ${where}`,
+      params
+    )
     res.json(rows.map(rowToVoyage))
   },
 
-  loadPhotosFromAllFolders: async (_req: Request, res: Response): Promise<void> => {
-    const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos')
+  loadPhotosFromAllFolders: async (req: AuthRequest, res: Response): Promise<void> => {
+    const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
+    const targetUserId = targetUsername ? await resolveUserIdByUsername(targetUsername) : null
+    if (targetUsername && targetUserId === null) {
+      res.json([])
+      return
+    }
+    const { where, params } = await visibilityScope(req, targetUserId)
+    const { rows } = await pool.query<PhotoRow>(`SELECT * FROM photos WHERE ${where}`, params)
     res.json(rows.map(rowToPhotoData))
   },
 
-  getVoyageByIdFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  getVoyageByIdFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
-    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
-    if (!rows[0]) {
+    const voyageId = parseInt(id)
+    if (!Number.isFinite(voyageId)) {
+      res.status(400).json({ error: 'Invalid voyage id' })
+      return
+    }
+    const { rows } = await pool.query<VoyageRow>(
+      `SELECT *, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
+       FROM voyages WHERE id = $1`,
+      [voyageId]
+    )
+    if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
     res.json(rowToVoyage(rows[0]))
   },
 
-  getVoyageByFolderFromDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  getVoyageByFolderFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder } = req.params
-    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folder])
-    if (!rows[0]) {
+    // Le nom d'utilisateur du propriétaire est inclus pour permettre au frontend de savoir si le
+    // visiteur consulte son propre album (ex: pour autoriser la suppression des commentaires
+    // d'autrui sur ses propres albums) — pas une donnée sensible, déjà visible ailleurs (URL du profil).
+    const { rows } = await pool.query<VoyageRow>(
+      `SELECT v.*, u.username AS owner_username,
+              (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = v.folder) AS photo_count
+       FROM voyages v LEFT JOIN users u ON u.id = v.user_id WHERE v.folder = $1`,
+      [folder]
+    )
+    if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: `Voyage not found for folder: ${folder}` })
       return
     }
@@ -436,42 +635,80 @@ export const voyagesRoutes = {
     res.json(rowToVoyage(rows[0]))
   },
 
-  modifyVoyageInDataVoyages: async (req: Request, res: Response): Promise<void> => {
+  modifyVoyageInDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
     const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this voyage' })
+      return
+    }
 
-    const updated = { ...rowToVoyage(rows[0]), ...req.body, id: rows[0].id }
+    // `folder` est immuable après création : sert de clé de jointure avec `photos.voyage_folder`
+    // et de préfixe de stockage R2, donc jamais accepté depuis le client, quoi qu'il envoie.
+    const updated = { ...rowToVoyage(rows[0]), ...req.body, id: rows[0].id, folder: rows[0].folder }
+    const visibility = normalizeVisibility(updated.visibility)
+    const tags = sanitizeInterests(updated.tags)
+    if (tags === null) {
+      res.status(400).json({ error: 'Tags invalides' })
+      return
+    }
+    if (!(updated.resume as string | undefined)?.trim()) {
+      res.status(400).json({ error: 'Le résumé est requis' })
+      return
+    }
+    const resumeError = validateResume(updated.resume as string)
+    if (resumeError) {
+      res.status(400).json({ error: resumeError })
+      return
+    }
+    if (!Array.isArray(updated.countries) || updated.countries.length === 0) {
+      res.status(400).json({ error: 'Au moins un pays est requis' })
+      return
+    }
+    if (updated.countries.length > MAX_COUNTRIES) {
+      res.status(400).json({ error: `Maximum ${MAX_COUNTRIES} pays par album` })
+      return
+    }
 
     await pool.query(
       `UPDATE voyages SET
-         folder=$1, type=$2, title=$3, resume=$4, country=$5,
-         locations=$6, "startDate"=$7, "endDate"=$8,
-         participants=$9, picture=$10, notes=$11,
-         spine_color=$12, spine_pattern=$13
-       WHERE id=$14`,
-      [updated.folder, updated.type, updated.title,
+         title=$1, resume=$2, countries=$3,
+         locations=$4, "startDate"=$5, "endDate"=$6,
+         picture=$7, notes=$8,
+         spine_color=$9, spine_pattern=$10, tags=$11, visibility=$12
+       WHERE id=$13`,
+      [updated.title,
        (updated.resume as string | undefined) ?? null,
-       (updated.country as string | undefined) ?? null,
+       JSON.stringify(updated.countries ?? []),
        JSON.stringify(updated.locations ?? []),
        (updated.startDate as string | undefined) ?? null,
        (updated.endDate as string | undefined) ?? null,
-       JSON.stringify(updated.participants ?? []),
        updated.picture ?? '',
        updated.notes ? JSON.stringify(updated.notes) : null,
        (updated.spineColor as string | undefined) ?? null,
        (updated.spinePattern as string | undefined) ?? null,
+       JSON.stringify(tags),
+       visibility,
        updated.id]
+    )
+    // Un album privé ou abonnés seulement (pas visible par tout le monde) ne peut avoir de photo
+    // affichée sur la page d'accueil (photos "à la une", visibles par tous) — décoche
+    // automatiquement celles déjà marquées.
+    await pool.query(
+      `UPDATE photos SET visibility = $1, "isDisplayedOnHomePage" = CASE WHEN $1 IN ('private', 'followers') THEN FALSE ELSE "isDisplayedOnHomePage" END
+       WHERE voyage_folder = $2`,
+      [visibility, updated.folder]
     )
 
     const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     res.json(rowToVoyage(updatedRows[0]))
   },
 
-  deleteVoyage: async (req: Request, res: Response): Promise<void> => {
+  deleteVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { id } = req.params
       const voyageId = parseInt(id)
@@ -479,6 +716,10 @@ export const voyagesRoutes = {
       const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [voyageId])
       if (!rows[0]) {
         res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to delete this voyage' })
         return
       }
       const folder = rows[0].folder
@@ -523,7 +764,7 @@ export const voyagesRoutes = {
     }
   },
 
-  uploadPhotosAndGenerateDataPhotosJson: async (req: Request, res: Response): Promise<void> => {
+  uploadPhotosAndGenerateDataPhotosJson: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { folder } = req.body
       const files = req.files as Express.Multer.File[] | undefined
@@ -536,6 +777,17 @@ export const voyagesRoutes = {
       }
 
       const folderName = folder.split('/').pop() || folder
+
+      const { rows: voyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folderName])
+      if (!voyageRows[0]) {
+        res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+      if (!canMutate(voyageRows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to modify this voyage' })
+        return
+      }
+
       const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>(
         'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
       )
@@ -547,7 +799,7 @@ export const voyagesRoutes = {
         if (!file) continue
 
         console.log(`[Voyages] Processing file ${index + 1}/${files.length}: ${file.originalname}`)
-        const exifData = extractExifData(file.buffer)
+        const exifData = await extractExifData(file.buffer)
 
         let photoKey = '', photoUrl = ''
         try {
@@ -559,22 +811,23 @@ export const voyagesRoutes = {
           continue
         }
 
-        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const filenameDate = extractDateFromFilename(file.originalname)
         photos.push({
           id: ++startIndex,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
-          time: filenameDateTime?.time || exifData.time || '',
+          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          iso: exifData.iso, aperture: exifData.aperture,
+          shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
           isMain: index === 0, sizeLevel: 1
         })
       }
 
-      await insertPhotosToDb(photos, folderName)
+      await insertPhotosToDb(photos, folderName, voyageRows[0].user_id, voyageRows[0].visibility)
       console.log(`[Voyages] ✅ Saved ${photos.length} photos to DB (folder: ${folderName})`)
       res.status(201).json({ message: 'Photos processed and saved successfully', folder: folderName, photosCount: photos.length, photos })
     } catch (error) {
@@ -584,11 +837,15 @@ export const voyagesRoutes = {
     }
   },
 
-  deleteVoyageNotes: async (req: Request & { params: { id: string } }, res: Response): Promise<void> => {
+  deleteVoyageNotes: async (req: AuthRequest & { params: { id: string } }, res: Response): Promise<void> => {
     const { id } = req.params
-    const { rows } = await pool.query('SELECT id FROM voyages WHERE id = $1', [parseInt(id)])
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this voyage' })
       return
     }
     await pool.query('UPDATE voyages SET notes = NULL WHERE id = $1', [parseInt(id)])
@@ -596,7 +853,7 @@ export const voyagesRoutes = {
     res.json(rowToVoyage(updatedRows[0]))
   },
 
-  updateVoyageNotes: async (req: Request, res: Response): Promise<void> => {
+  updateVoyageNotes: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
     const { notes, dayAdresses } = req.body
 
@@ -605,9 +862,13 @@ export const voyagesRoutes = {
       return
     }
 
-    const { rows } = await pool.query('SELECT id FROM voyages WHERE id = $1', [parseInt(id)])
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     if (!rows[0]) {
       res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this voyage' })
       return
     }
 
@@ -619,37 +880,64 @@ export const voyagesRoutes = {
     res.json(rowToVoyage(updatedRows[0]))
   },
 
-  createVoyage: async (req: Request, res: Response): Promise<void> => {
+  createVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       let voyageData = req.body.voyageData
       if (typeof voyageData === 'string') voyageData = JSON.parse(voyageData)
       if (typeof voyageData?.locations === 'string') voyageData.locations = JSON.parse(voyageData.locations)
-      if (typeof voyageData?.participants === 'string') voyageData.participants = JSON.parse(voyageData.participants)
+      if (typeof voyageData?.countries === 'string') voyageData.countries = JSON.parse(voyageData.countries)
+      if (typeof voyageData?.tags === 'string') voyageData.tags = JSON.parse(voyageData.tags)
 
       const files = req.files as Express.Multer.File[] | undefined
 
-      if (!voyageData || !voyageData.folder) {
+      if (!voyageData || !voyageData.title) {
         res.status(400).json({ error: 'Missing voyage data' })
         return
       }
+      if (!(voyageData.resume as string | undefined)?.trim()) {
+        res.status(400).json({ error: 'Le résumé est requis' })
+        return
+      }
+      const resumeError = validateResume(voyageData.resume as string)
+      if (resumeError) {
+        res.status(400).json({ error: resumeError })
+        return
+      }
+      if (!Array.isArray(voyageData.countries) || voyageData.countries.length === 0) {
+        res.status(400).json({ error: 'Au moins un pays est requis' })
+        return
+      }
+      if (voyageData.countries.length > MAX_COUNTRIES) {
+        res.status(400).json({ error: `Maximum ${MAX_COUNTRIES} pays par album` })
+        return
+      }
+      // multer (upload.array('photos', 100)) plafonne déjà le nombre de fichiers ; ici on ajoute
+      // une limite sur la taille totale, qu'aucune limite existante ne couvre (seulement 100 Mo/fichier).
+      if (files && files.reduce((sum, f) => sum + f.size, 0) > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
+        res.status(400).json({ error: 'La taille totale des photos ne peut pas dépasser 1 Go' })
+        return
+      }
 
-      const folderName = voyageData.folder.split('/').pop() || voyageData.folder
+      // Le "folder" (clé de jointure avec les photos, préfixe de stockage R2, segment d'URL de
+      // l'album) n'est plus saisi par l'utilisateur : généré ici, jamais accepté depuis le client.
+      const folderName = await generateAlbumFolder(voyageData.title)
 
-      const { rows: existing } = await pool.query('SELECT id FROM voyages WHERE folder = $1', [folderName])
-      if (existing[0]) {
-        res.status(409).json({ error: `Un voyage avec ce nom existe déjà (${folderName}). Veuillez choisir un autre nom.` })
+      const ownerId = currentUserId(req)
+      const visibility = normalizeVisibility(voyageData.visibility)
+      const tags = sanitizeInterests(voyageData.tags ?? [])
+      if (tags === null) {
+        res.status(400).json({ error: 'Tags invalides' })
         return
       }
 
       const { rows: newRows } = await pool.query<{ id: number }>(
-        `INSERT INTO voyages (folder, type, title, resume, country, locations, "startDate", "endDate", participants, picture, notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-        [folderName, voyageData.type ?? 'voyage', voyageData.title,
-         voyageData.resume ?? null, voyageData.country ?? null,
+        `INSERT INTO voyages (folder, title, resume, countries, locations, "startDate", "endDate", picture, notes, tags, user_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+        [folderName, voyageData.title,
+         voyageData.resume, JSON.stringify(voyageData.countries ?? []),
          JSON.stringify(voyageData.locations ?? []),
          voyageData.startDate ?? null, voyageData.endDate ?? null,
-         JSON.stringify(voyageData.participants ?? []),
-         '', null]
+         '', null, JSON.stringify(tags), ownerId, visibility]
       )
 
       const newId = newRows[0].id
@@ -666,7 +954,7 @@ export const voyagesRoutes = {
         const file = files[index]
         if (!file) continue
 
-        const exifData = extractExifData(file.buffer)
+        const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
         try {
           const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
@@ -677,22 +965,33 @@ export const voyagesRoutes = {
           continue
         }
 
-        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const filenameDate = extractDateFromFilename(file.originalname)
         photos.push({
           id: index + 1,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
-          time: filenameDateTime?.time || exifData.time || '',
+          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          iso: exifData.iso, aperture: exifData.aperture,
+          shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
           isMain: index === 0, sizeLevel: 3
         })
       }
 
-      await insertPhotosToDb(photos, folderName)
+      // Des photos avaient été sélectionnées mais aucune n'a pu être traitée (échec de resize/upload
+      // pour chacune) : plutôt que de laisser un album fantôme vide et répondre un faux succès,
+      // on annule sa création et on renvoie une erreur pour que l'utilisateur puisse réessayer.
+      if (files.length > 0 && photos.length === 0) {
+        await pool.query('DELETE FROM voyages WHERE id = $1', [newId])
+        console.error(`[Voyages] ❌ Toutes les photos ont échoué pour l'album ${newId} (${folderName}), suppression`)
+        res.status(502).json({ error: 'Aucune des photos sélectionnées n\'a pu être traitée. Veuillez réessayer.' })
+        return
+      }
+
+      await insertPhotosToDb(photos, folderName, ownerId, visibility)
 
       if (photos.length > 0) {
         await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [photos[0].url, newId])
