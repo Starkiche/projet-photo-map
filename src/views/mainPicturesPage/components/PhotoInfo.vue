@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div class="photo-info-root" :class="{ 'photo-info-root--desktop': !mobile }">
     <BaseExpansionPanels :open="true" disabled :hide-actions="true" color="primary" border-color="primary">
       <template #expansion-panel-title>
         <div class="d-flex justify-center align-center w-100">
@@ -8,37 +8,53 @@
       </template>
 
       <template #expansion-panel-text>
-        <div :class="mobile ? '' : 'd-flex ga-4'">
-          <div :class="mobile ? '' : 'photo-details-col'">
-            <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
-            <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
-            <InfoContainer v-if="photo?.time" divider label="Heure" :value="photo?.time" />
-            <InfoContainer
-              v-if="photo?.cameraModel"
-              divider
-              label="Modèle d'appareil photo:"
-              :value="photo?.cameraModel"
-            />
-            <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
-            <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
-              <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
-            </div>
+        <div class="photo-info-scroll">
+          <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
+          <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
+          <InfoContainer
+            v-if="photo?.cameraModel"
+            divider
+            label="Modèle d'appareil photo:"
+            :value="photo?.cameraModel"
+          />
+          <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
+          <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
+            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
-          <div v-if="photo?.dbId" :class="mobile ? 'mt-3' : 'photo-social-col'">
+
+          <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">
+            <BaseBtnPrimary
+              class="text-decoration-underline"
+              text="Accéder à l'album"
+              :append-icon="mdiImageMultiple"
+              @click="goToVoyagePage()"
+            />
+          </div>
+          <div v-if="!isGlobePage && canManagePhoto" class="d-flex justify-center ga-2 w-100 my-2">
+            <BaseBtnPrimary text="Modifier la photo" :append-icon="mdiPencil" @click="editPhoto(props.photo)" />
+            <BaseBtnPrimary
+              text="Supprimer la photo"
+              color="error"
+              variant="outlined"
+              :append-icon="mdiTrashCanOutline"
+              @click="deletePhoto(props.photo)"
+            />
+          </div>
+          <div v-if="isMainPicturesPage && canManagePhoto" class="d-flex justify-center w-100 mb-2">
+            <BaseBtnPrimary
+              text="Retirer des photos à la une"
+              color="error"
+              variant="outlined"
+              :append-icon="mdiStarOffOutline"
+              :loading="removingFromFeatured"
+              @click="removeFromFeatured(props.photo)"
+            />
+          </div>
+
+          <div v-if="photo?.dbId" class="mt-3">
             <LikeButton target-type="photo" :target-id="photo.dbId" />
             <CommentThread :key="photo.dbId" target-type="photo" :target-id="photo.dbId" class="mt-2" />
           </div>
-        </div>
-        <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">
-          <BaseBtnPrimary
-            class="text-decoration-underline"
-            text="Accéder à l'album"
-            :append-icon="mdiImageMultiple"
-            @click="goToVoyagePage()"
-          />
-        </div>
-        <div v-if="!isGlobePage && isAuthenticated" class="d-flex justify-center w-100 my-2">
-          <BaseBtnPrimary text="Modifier la photo" :append-icon="mdiPencil" @click="editPhoto(props.photo)" />
         </div>
       </template>
     </BaseExpansionPanels>
@@ -54,12 +70,16 @@ import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import PhotoMap from '@/components/app/PhotoMap.vue'
-import { computed } from 'vue'
-import { mdiImageMultiple, mdiPencil } from '@mdi/js'
+import { computed, ref } from 'vue'
+import { mdiImageMultiple, mdiPencil, mdiStarOffOutline, mdiTrashCanOutline } from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 import { useModalStore } from '@/stores/modalStore'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
+import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vue'
+import { modifyPhotoEndpoint } from '@/services/photosService'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useDisplay } from 'vuetify'
@@ -67,6 +87,12 @@ interface IProps {
   isLoading?: boolean
   photo?: IPhoto
   isGlobe?: boolean
+  // Le propriétaire de la photo consultée (déterminé par chaque page appelante — album, page
+  // "photos à la une", carrousel du profil — qui sait déjà si on est sur son propre contenu) ;
+  // détermine l'affichage des boutons modifier/supprimer. `PhotoInfo.vue` étant partagé entre les
+  // profils de tout le monde, être simplement authentifié ne suffit pas : sans ce prop, n'importe
+  // quel visiteur connecté voyait les boutons sur les photos des autres.
+  isOwnContent?: boolean
 }
 
 const route = useRoute()
@@ -74,12 +100,13 @@ const modalStore = useModalStore()
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)
 const { mobile } = useDisplay()
-
 const authStore = useAuthStore()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const isMainPicturesPage = route.name === RouteName.MAIN_PICTURES
 const isGlobePage = route.name === RouteName.ALL_PICTURES
+// Propriétaire de la photo (transmis par la page appelante) ou admin — même règle que le backend
+// (canMutate dans ownership.ts).
+const canManagePhoto = computed(() => !!props.isOwnContent || authStore.isAdmin)
 
 // const COMMON_RATIOS = [
 //   { label: '1/1', value: 1 },
@@ -140,13 +167,52 @@ const goToVoyagePage = async () => {
 }
 
 const editPhoto = (photo?: IPhoto) => {
+  const folder = extractFolderFromPublicId(props.photo?.publicId ?? '')
   modalStore.open({
     component: ModalEditPhoto,
     componentProps: {
       photo: photo,
-      folder: extractFolderFromPublicId(props.photo?.publicId ?? '')
+      folder,
+      // Ce modal n'a pas accès à l'état "photos"/"voyageInfo" des pages appelantes (album, page
+      // "photos à la une", carrousel du profil) — même contrainte que deletePhoto ci-dessous,
+      // répercutée via l'event bus plutôt qu'un callback direct. Nécessaire notamment pour que la
+      // carte d'album en haut de la page de consultation reflète tout de suite un changement de
+      // photo de couverture, sans recharger la page.
+      onPhotoUpdated: (updatedPhoto: IPhoto) => {
+        bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: updatedPhoto })
+      }
     }
   })
+}
+
+const deletePhoto = (photo?: IPhoto) => {
+  if (!photo) return
+  const folder = extractFolderFromPublicId(props.photo?.publicId ?? '')
+  modalStore.open({
+    component: ModalDeletePhoto,
+    componentProps: {
+      photo,
+      folder,
+      onDeleted: () => {
+        bus.emit(EventBusName.PHOTO_DELETED, { folder, photoId: photo.id })
+      }
+    }
+  })
+}
+
+const removingFromFeatured = ref(false)
+
+const removeFromFeatured = async (photo?: IPhoto) => {
+  if (!photo) return
+  const folder = extractFolderFromPublicId(photo.publicId ?? '')
+  removingFromFeatured.value = true
+  try {
+    await modifyPhotoEndpoint(photo.id, folder, { isDisplayedOnHomePage: false })
+    bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...photo, isDisplayedOnHomePage: false } })
+    modalStore.close()
+  } finally {
+    removingFromFeatured.value = false
+  }
 }
 
 const getLocationLabel = computed(() => {
@@ -163,18 +229,64 @@ const extractFolderFromPublicId = (publicId: string): string => {
 </script>
 
 <style scoped>
-/* Sur PC : détails techniques (date, appareil, carte) à gauche, likes + commentaires à droite,
-   plutôt qu'empilés — demande explicite. Sur mobile, le v-if bascule sur un empilement classique
-   (colonnes non appliquées), la feuille du bas étant déjà étroite. */
-.photo-details-col {
-  flex: 1 1 55%;
-  min-width: 0;
+/* Sur PC : la hauteur du panneau (titre + détails + likes/commentaires, tout en une colonne) est
+   calée sur celle de la photo — `.photo-content` dans ModalOpenPhoto.vue étire ses deux enfants
+   à la même hauteur (flex `align-items: stretch`). Cette chaîne de hauteurs à 100% doit être
+   propagée à travers `v-expansion-panels`/`v-expansion-panel`/`v-expansion-panel-text` (Vuetify)
+   jusqu'à notre propre conteneur `.photo-info-scroll`, seul élément qui scrolle réellement —
+   sans ça un fil de commentaires long ferait déborder toute la modale plutôt que de scroller
+   dans sa propre zone. Sur mobile, la feuille du bas gère déjà son propre scroll : ces règles ne
+   s'appliquent pas (classe `--desktop` conditionnée sur `!mobile`).
+*/
+.photo-info-root--desktop {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-.photo-social-col {
-  flex: 1 1 45%;
-  min-width: 0;
-  border-left: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  padding-left: 16px;
+.photo-info-root--desktop :deep(.v-expansion-panels) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 0;
+}
+
+.photo-info-root--desktop :deep(.v-expansion-panel) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.photo-info-root--desktop :deep(.v-expansion-panel__shadow) {
+  display: none;
+}
+
+.photo-info-root--desktop :deep(.v-expansion-panel-text) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.photo-info-root--desktop :deep(.v-expansion-panel-text__wrapper) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding-bottom: 12px;
+}
+
+.photo-info-scroll {
+  min-height: 0;
+}
+
+.photo-info-root--desktop .photo-info-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 </style>

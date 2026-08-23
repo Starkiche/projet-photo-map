@@ -35,15 +35,15 @@
         <input ref="avatarInputRef" type="file" accept="image/*" class="d-none" @change="onAvatarSelected" />
 
         <BaseTypography :text="displayName" :variant="ITypographyVariant.h1" class="hero-title" />
-        <BaseBtnPrimary
-          v-if="isOwnProfile"
-          class="hero-edit-profile-btn mt-2"
-          variant="outlined"
-          size="small"
-          :prepend-icon="mdiPencilOutline"
-          text="Modifier mon profil"
-          @click="$emit('edit-profile')"
-        />
+        <div v-if="isOwnProfile" class="d-flex align-center ga-2 mt-2">
+          <BaseBtnTertiary
+            class="hero-edit-profile-btn"
+            size="small"
+            :icon="mdiCog"
+            aria-label="Paramètres du profil"
+            @click="goToSettings"
+          />
+        </div>
       </div>
     </div>
 
@@ -76,20 +76,22 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
-import { mdiCameraOutline, mdiClose, mdiPencilOutline } from '@mdi/js'
+import { mdiCameraOutline, mdiClose, mdiCog } from '@mdi/js'
 import { computed, ref } from 'vue'
 
-// Même ratio que le redimensionnement serveur existant pour la couverture (1920x960) :
-// le cadre du cropper correspond ainsi à la forme réellement conservée après upload.
-const COVER_ASPECT_RATIO = 1920 / 960
+// Même ratio que le redimensionnement serveur existant pour la couverture (1920x640, aligné sur
+// celui déjà utilisé pour les couvertures d'albums) : le cadre du cropper correspond ainsi à la
+// forme réellement conservée après upload.
+const COVER_ASPECT_RATIO = 1920 / 640
 
 const props = defineProps<{ displayName: string; avatarUrl?: string; coverUrl?: string; isOwnProfile: boolean }>()
 
 const emit = defineEmits<{
   (e: 'avatar-updated', avatarUrl: string | undefined): void
   (e: 'cover-updated', coverUrl: string | undefined): void
-  (e: 'edit-profile'): void
 }>()
 
 const initial = computed(() => (props.displayName || '?').charAt(0).toUpperCase())
@@ -138,20 +140,24 @@ const onRemoveCover = async () => {
   if (result) emit('cover-updated', result.coverUrl)
 }
 
+const goToSettings = () => {
+  router.push({ name: RouteName.SETTINGS })
+}
+
 defineExpose({ triggerAvatarInput, triggerCoverInput })
 </script>
 
 <style>
 .hero-parallax {
   width: 100%;
-  /* Le ratio doit être fixe et identique à celui du cropper (COVER_ASPECT_RATIO, 1920/960) :
+  /* Le ratio doit être fixe et identique à celui du cropper (COVER_ASPECT_RATIO, 1920/640) :
      avec une hauteur en `vh`, le ratio réel de la boîte varie selon l'écran et `background-size:
      cover` recadre à nouveau l'image pour la faire correspondre — au-delà du cadre choisi à
      l'upload. Une hauteur dérivée de la largeur garantit que le cadre affiché == le cadre recadré,
      quel que soit l'écran (contrepartie : la bannière n'a plus une hauteur pilotée par le viewport).
      Pas de `background-attachment: fixed` non plus : ça recalculerait `cover` par rapport au
      viewport et ferait défiler l'image au scroll. */
-  aspect-ratio: 2 / 1;
+  aspect-ratio: 3 / 1;
   background-size: cover;
   background-position: center;
   position: relative;

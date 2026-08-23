@@ -20,4 +20,5 @@ export interface IAdresse {
   noteLieu?: number
   linkedVoyagePhotos?: string[]
   visibility?: 'public' | 'private' | 'friends'
+  isTopAddress?: boolean
 }

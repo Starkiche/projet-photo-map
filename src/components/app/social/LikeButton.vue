@@ -63,10 +63,13 @@ const onClick = async () => {
 
 const openLikersModal = () => {
   if (!count.value) return
-  modalStore.open({
-    component: ModalLikersList,
-    componentProps: { targetType: props.targetType, targetId: props.targetId }
-  })
+  modalStore.open(
+    {
+      component: ModalLikersList,
+      componentProps: { targetType: props.targetType, targetId: props.targetId }
+    },
+    { stacked: true }
+  )
 }
 
 onMounted(load)

@@ -7,10 +7,14 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId, isFollowing, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { writeNotification } from '../lib/notifications.js'
+import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
 
 const MAX_BIO_LENGTH = 500
 const MAX_DISPLAY_NAME_LENGTH = 50
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+// Quota de stockage par utilisateur, en Mo (10 Go) — même esprit que PHOTOS_MAX_TOTAL_SIZE_BYTES
+// dans voyages.ts, mais à l'échelle du compte plutôt que d'un album.
+const USER_STORAGE_QUOTA_MB = 10 * 1024
 
 interface UserRow {
   id: number
@@ -57,7 +61,7 @@ async function uploadProfileImageToR2(
     kind === 'avatars'
       ? await sharp(buffer).rotate().resize(512, 512, { fit: 'cover' }).webp({ quality: 85 }).toBuffer()
       : kind === 'covers'
-        ? await sharp(buffer).rotate().resize(1920, 960, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+        ? await sharp(buffer).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
         : kind === 'albums-covers'
           ? await sharp(buffer).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
           : await sharp(buffer).rotate().resize(1600, 600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
@@ -174,6 +178,35 @@ export const usersRoutes = {
     }
   },
 
+  // Statistiques publiques de la page profil (pays/appareils/tags/EXIF) — respecte la même
+  // visibilité que le reste du profil (visibilityScope), pas d'exposition d'albums invisibles au
+  // visiteur courant.
+  getStats: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { username } = req.params
+    try {
+      const user = await findUserByUsername(username)
+      if (!user) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+
+      const { where, params } = await visibilityScope(req, user.id)
+      const [voyagesRes, photosRes, addressesRes] = await Promise.all([
+        pool.query<VoyageStatsRow>(`SELECT folder, countries, tags FROM voyages WHERE ${where}`, params),
+        pool.query<PhotoStatsRow>(
+          `SELECT voyage_folder, "cameraModel", "largeurPX", "longueurPX", date, "iso", "aperture", "shutterSpeed", "focalLength"
+           FROM photos WHERE ${where}`,
+          params
+        ),
+        pool.query<AddressStatsRow>(`SELECT country, city, "typeOfAdress" FROM addresses WHERE ${where}`, params)
+      ])
+
+      res.json(computeProfileStats(voyagesRes.rows, photosRes.rows, addressesRes.rows))
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load stats', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
   updateMe: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)
     const { displayName, bio, email, interests, isPrivate } = req.body as {
@@ -276,6 +309,21 @@ export const usersRoutes = {
       res.json({ username: rows[0].username, email: rows[0].email ?? undefined })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load account', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Quota de stockage (page paramètres) — strictement "mon compte", pas d'exposition de l'usage
+  // d'un autre utilisateur. `photos.size` déjà stocké en Mo, sommé directement sur `user_id`.
+  getMeStorage: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    try {
+      const { rows } = await pool.query<{ total_mb: string }>(
+        'SELECT COALESCE(SUM(size), 0) AS total_mb FROM photos WHERE user_id = $1',
+        [userId]
+      )
+      res.json({ usedMb: Number(rows[0]?.total_mb ?? 0), quotaMb: USER_STORAGE_QUOTA_MB })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load storage usage', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 

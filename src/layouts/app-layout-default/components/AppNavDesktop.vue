@@ -11,6 +11,12 @@
         <div class="mx-4">
           <template v-if="isAuthenticated">
             <BaseMenuLink
+              :prepend-icon="mdiAccountCircleOutline"
+              buttonText="Profil"
+              class="mx-3"
+              @click="goToProfile()"
+            />
+            <BaseMenuLink
               :prepend-icon="mdiCamera"
               :append-icon="mdiChevronDown"
               :items="photosItems"
@@ -39,12 +45,7 @@
             <DarkModeToggle />
           </div>
           <NotificationBell v-if="isAuthenticated" class="mx-1" />
-          <BaseMenuLink
-            class="mx-3"
-            :items="isAuthenticated ? accountLogged : accountUnLogged"
-            :icon="mdiAccount"
-            :append-icon="mdiChevronDown"
-          />
+          <BaseBtnPrimary v-if="!isAuthenticated" text="Se connecter" class="mx-3" @click="openAuthModal()" />
         </template>
         <template v-else>
           <NotificationBell v-if="isAuthenticated" class="mx-1" />
@@ -89,6 +90,7 @@
 <script setup lang="ts">
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
 import NotificationBell from '@/components/app/NotificationBell.vue'
 import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
@@ -99,7 +101,7 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
-  mdiAccount,
+  mdiAccountCircleOutline,
   mdiCamera,
   mdiChartBar,
   mdiChevronDown,
@@ -140,8 +142,15 @@ const openAuthModal = () => {
 
 const onLogout = () => {
   infoSheet.value = false
-  authStore.logout()
-  router.push({ name: RouteName.LANDING })
+  modalStore.open({
+    component: ModalConfirmLogout,
+    componentProps: {
+      onConfirmed: () => {
+        authStore.logout()
+        router.push({ name: RouteName.LANDING })
+      }
+    }
+  })
 }
 
 const goToAdressesPage = async () => {
@@ -157,47 +166,17 @@ const goToAdminPage = async () => {
   router.push({ name: RouteName.ADMIN })
 }
 
-const accountLogged = computed(() => [
-  {
-    id: 'profil_btn',
-    title: 'Mon profil',
-    icon: mdiAccount,
-    name: RouteName.USER_PROFILE,
-    params: authStore.user ? { username: authStore.user.username } : undefined
-  },
-  ...(isAdmin.value
-    ? [
-        {
-          id: 'admin_btn',
-          title: 'Administration',
-          icon: mdiChartBar,
-          name: RouteName.ADMIN
-        }
-      ]
-    : []),
-  {
-    id: 'disconnect_btn',
-    title: 'Se déconnecter',
-    icon: mdiLogout,
-    onClick: () => onLogout()
-  }
-])
-
-const accountUnLogged = ref([
-  {
-    id: 'connect_btn',
-    title: 'Connexion',
-    icon: mdiLogin,
-    onClick: () => openAuthModal()
-  }
-])
+const goToProfile = () => {
+  if (!authStore.user) return
+  router.push({ name: RouteName.USER_PROFILE, params: { username: authStore.user.username } })
+}
 
 const photosItems = computed(() => {
   const params = authStore.user ? { username: authStore.user.username } : undefined
   return [
     {
       id: 'nav_main',
-      title: 'MES PHOTOS',
+      title: 'PHOTOS A LA UNE',
       name: RouteName.MAIN_PICTURES,
       params,
       icon: mdiCamera

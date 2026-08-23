@@ -22,6 +22,8 @@
           label="Titre"
           placeholder="ex: Été 2025"
           autofocus
+          maxlength="20"
+          counter="20"
           :error-messages="error"
           @update:model-value="error = ''"
           @keyup.enter="goNext"

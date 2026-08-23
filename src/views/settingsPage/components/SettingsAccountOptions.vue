@@ -1,0 +1,72 @@
+<template>
+  <div class="d-flex flex-column ga-4" style="max-width: 480px">
+    <v-card class="pa-4">
+      <div class="d-flex align-center justify-space-between">
+        <div>
+          <BaseTypography text="Compte privé" :variant="ITypographyVariant.body1" class="font-weight-semiBold" />
+          <BaseTypography
+            text="Les demandes de suivi devront être approuvées par vous avant que quelqu'un puisse vous suivre."
+            :variant="ITypographyVariant.caption"
+            class="font-italic text-medium-emphasis"
+            style="font-size: 0.7rem; max-width: 320px"
+          />
+        </div>
+        <v-switch v-model="isPrivate" color="primary" hide-details :disabled="isLoading" @update:model-value="onTogglePrivate" />
+      </div>
+    </v-card>
+
+    <v-card class="pa-4">
+      <BaseTypography text="Mon réseau" :variant="ITypographyVariant.body1" class="font-weight-semiBold mb-3" />
+      <div class="d-flex ga-3 flex-wrap">
+        <BaseBtnPrimary text="Voir mes abonnés" variant="outlined" :prepend-icon="mdiAccountGroup" @click="openFollowList('followers')" />
+        <BaseBtnPrimary text="Voir mes abonnements" variant="outlined" :prepend-icon="mdiAccountArrowRightOutline" @click="openFollowList('following')" />
+      </div>
+    </v-card>
+  </div>
+</template>
+
+<script setup lang="ts">
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import ModalFollowList from '@/views/homePage/components/ModalFollowList.vue'
+import { useUpdateProfile } from '@/composables/users/useUpdateProfile'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { usersService } from '@/services/usersService'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
+import useToast from '@/composables/utils/useToast'
+import { mdiAccountArrowRightOutline, mdiAccountGroup } from '@mdi/js'
+import { onMounted, ref } from 'vue'
+
+const authStore = useAuthStore()
+const modalStore = useModalStore()
+const toast = useToast()
+const { isLoading, updateProfile } = useUpdateProfile()
+
+const isPrivate = ref(false)
+
+onMounted(async () => {
+  if (!authStore.currentUsername) return
+  const profile = await usersService.getByUsername(authStore.currentUsername)
+  isPrivate.value = profile.isPrivate
+})
+
+const onTogglePrivate = async (value: boolean | null) => {
+  const previous = !value
+  const result = await updateProfile({ isPrivate: !!value })
+  if (!result) {
+    // Échec (déjà signalé par le toast du composable) : on revient à l'état précédent plutôt que
+    // de laisser l'interrupteur mentir sur l'état réellement enregistré côté serveur.
+    isPrivate.value = previous
+    return
+  }
+  toast.displaySuccess({ message: value ? 'Votre compte est maintenant privé.' : 'Votre compte est maintenant public.', hideCloseButton: true })
+}
+
+const openFollowList = (mode: 'followers' | 'following') => {
+  if (!authStore.currentUsername) return
+  modalStore.open({
+    component: ModalFollowList,
+    componentProps: { username: authStore.currentUsername, mode, isOwnProfile: true }
+  })
+}
+</script>

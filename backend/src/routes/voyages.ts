@@ -73,11 +73,14 @@ interface PhotoData {
   longitude: number
   size: number
   date: string
-  time?: string
   publicId?: string
   isDisplayedOnHomePage: boolean
   isMain: boolean
   cameraModel: string
+  iso?: number | null
+  aperture?: number | null
+  shutterSpeed?: number | null
+  focalLength?: number | null
   largeurPX: number
   longueurPX: number
   sizeLevel?: number
@@ -97,11 +100,14 @@ interface PhotoRow {
   longitude: number
   size: number
   date: string
-  time: string | null
   publicId: string | null
   isDisplayedOnHomePage: boolean
   isMain: boolean
   cameraModel: string
+  iso: number | null
+  aperture: number | null
+  shutterSpeed: number | null
+  focalLength: number | null
   largeurPX: number
   longueurPX: number
   sizeLevel: number | null
@@ -178,11 +184,14 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     longitude: row.longitude,
     size: row.size,
     date: row.date,
-    time: row.time ?? undefined,
     publicId: row.publicId ?? undefined,
     isDisplayedOnHomePage: row.isDisplayedOnHomePage,
     isMain: row.isMain,
     cameraModel: row.cameraModel,
+    iso: row.iso ?? undefined,
+    aperture: row.aperture ?? undefined,
+    shutterSpeed: row.shutterSpeed ?? undefined,
+    focalLength: row.focalLength ?? undefined,
     largeurPX: row.largeurPX,
     longueurPX: row.longueurPX,
     sizeLevel: row.sizeLevel ?? undefined,
@@ -194,15 +203,20 @@ function decodeFilename(filename: string): string {
   return Buffer.from(filename, 'latin1').toString('utf8')
 }
 
-function extractDateTimeFromFilename(filename: string): { date: string; time: string } | null {
-  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
+function extractDateFromFilename(filename: string): { date: string } | null {
+  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_\d{2}\d{2}\d{2}/)
   if (!match) return null
-  const [, year, month, day, hour, minute, second] = match
-  return { date: `${day}/${month}/${year}`, time: `${hour}:${minute}:${second}` }
+  const [, year, month, day] = match
+  return { date: `${year}-${month}-${day}` }
 }
 
-async function extractExifData(buffer: Buffer): Promise<{ latitude: number; longitude: number; width: number; height: number; model: string; date: string; time: string }> {
-  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = '', time = ''
+async function extractExifData(buffer: Buffer): Promise<{
+  latitude: number; longitude: number; width: number; height: number; model: string; date: string
+  iso: number | null; aperture: number | null; shutterSpeed: number | null; focalLength: number | null
+}> {
+  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = ''
+  let iso: number | null = null, aperture: number | null = null
+  let shutterSpeed: number | null = null, focalLength: number | null = null
 
   // Dimensions affichées : dérivées de sharp (déjà utilisé pour le resize juste après) plutôt que
   // recalculées à la main à partir du tag Orientation. sharp/libvips applique le pivot EXIF de
@@ -241,24 +255,32 @@ async function extractExifData(buffer: Buffer): Promise<{ latitude: number; long
       longitude = gps.longitude
     }
 
-    const tags = await exifr.parse(buffer, { pick: ['Model', 'DateTimeOriginal', 'CreateDate'] })
+    const tags = await exifr.parse(buffer, {
+      pick: ['Model', 'DateTimeOriginal', 'CreateDate', 'ISO', 'FNumber', 'ExposureTime', 'FocalLengthIn35mmFormat', 'FocalLength']
+    })
     model = tags?.Model || 'Unknown'
     const exifDate: unknown = tags?.DateTimeOriginal ?? tags?.CreateDate
     if (exifDate instanceof Date) {
       const dd = String(exifDate.getDate()).padStart(2, '0')
       const mm = String(exifDate.getMonth() + 1).padStart(2, '0')
       const yyyy = exifDate.getFullYear()
-      const hh = String(exifDate.getHours()).padStart(2, '0')
-      const min = String(exifDate.getMinutes()).padStart(2, '0')
-      const ss = String(exifDate.getSeconds()).padStart(2, '0')
-      date = `${dd}/${mm}/${yyyy}`
-      time = `${hh}:${min}:${ss}`
+      date = `${yyyy}-${mm}-${dd}`
     }
+
+    // Mêmes gardes anti-NaN/valeur absurde que pour le GPS ci-dessus — un tag EXIF mal formé chez
+    // certains appareils peut produire NaN plutôt que d'être simplement absent.
+    if (Number.isFinite(tags?.ISO)) iso = Math.round(tags.ISO)
+    if (Number.isFinite(tags?.FNumber)) aperture = tags.FNumber
+    if (Number.isFinite(tags?.ExposureTime)) shutterSpeed = tags.ExposureTime
+    // Focale équivalente 35mm préférée à la focale brute quand disponible : comparable entre
+    // appareils à capteurs de tailles différentes (un critère "grand-angle/télé" cohérent).
+    if (Number.isFinite(tags?.FocalLengthIn35mmFormat)) focalLength = tags.FocalLengthIn35mmFormat
+    else if (Number.isFinite(tags?.FocalLength)) focalLength = tags.FocalLength
   } catch (error) {
     console.warn('[Voyages] Could not extract EXIF data:', error)
   }
 
-  return { latitude, longitude, width, height, model, date, time }
+  return { latitude, longitude, width, height, model, date, iso, aperture, shutterSpeed, focalLength }
 }
 
 async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string): Promise<{ key: string; url: string }> {
@@ -300,21 +322,25 @@ async function insertPhotosToDb(
       await client.query(
         `INSERT INTO photos
           (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude,
-           size, date, time, "publicId", "isDisplayedOnHomePage", "isMain",
-           "cameraModel", "largeurPX", "longueurPX", "sizeLevel", user_id, visibility)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+           size, date, "publicId", "isDisplayedOnHomePage", "isMain",
+           "cameraModel", "iso", "aperture", "shutterSpeed", "focalLength",
+           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
          ON CONFLICT (voyage_folder, photo_id) DO UPDATE SET
            title = EXCLUDED.title, url = EXCLUDED.url, thumb = EXCLUDED.thumb,
            "full" = EXCLUDED."full", latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
-           size = EXCLUDED.size, date = EXCLUDED.date, time = EXCLUDED.time,
+           size = EXCLUDED.size, date = EXCLUDED.date,
            "publicId" = EXCLUDED."publicId", "isDisplayedOnHomePage" = EXCLUDED."isDisplayedOnHomePage",
            "isMain" = EXCLUDED."isMain", "cameraModel" = EXCLUDED."cameraModel",
+           "iso" = EXCLUDED."iso", "aperture" = EXCLUDED."aperture",
+           "shutterSpeed" = EXCLUDED."shutterSpeed", "focalLength" = EXCLUDED."focalLength",
            "largeurPX" = EXCLUDED."largeurPX", "longueurPX" = EXCLUDED."longueurPX",
            "sizeLevel" = EXCLUDED."sizeLevel"`,
         [voyageFolder, p.id, p.title, p.url ?? '', p.thumb, p.full, p.type,
-         p.latitude, p.longitude, p.size, p.date, p.time ?? null, p.publicId ?? null,
+         p.latitude, p.longitude, p.size, p.date, p.publicId ?? null,
          p.isDisplayedOnHomePage, p.isMain,
-         p.cameraModel, p.largeurPX, p.longueurPX, p.sizeLevel ?? 1,
+         p.cameraModel, p.iso ?? null, p.aperture ?? null, p.shutterSpeed ?? null, p.focalLength ?? null,
+         p.largeurPX, p.longueurPX, p.sizeLevel ?? 1,
          ownerId, visibility]
       )
     }
@@ -385,17 +411,18 @@ export const voyagesRoutes = {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
           continue
         }
-        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const filenameDate = extractDateFromFilename(file.originalname)
         newPhotos.push({
           id: ++maxId,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
-          time: filenameDateTime?.time || exifData.time || '',
+          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          iso: exifData.iso, aperture: exifData.aperture,
+          shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
           isMain: false, sizeLevel: 3
         })
       }
@@ -435,16 +462,17 @@ export const voyagesRoutes = {
 
       const updatedFields = req.body
 
-      // Une photo d'un album privé (visible du seul propriétaire) ne peut pas être marquée
-      // "affichée sur la page d'accueil" (visible par d'autres) — garde-fou en écriture, la
-      // cascade lors du passage d'un album en privé (modifyVoyageInDataVoyages) gère déjà le cas
-      // inverse (photo déjà marquée avant que l'album devienne privé).
+      // Une photo d'un album privé ou abonnés seulement (pas visible par tout le monde) ne peut
+      // pas être marquée "affichée sur la page d'accueil" (photos "à la une", visibles par tous)
+      // — garde-fou en écriture, la cascade lors du passage d'un album en privé/abonnés seulement
+      // (modifyVoyageInDataVoyages) gère déjà le cas inverse (photo déjà marquée avant le changement
+      // de visibilité de l'album).
       if (updatedFields.isDisplayedOnHomePage === true) {
         const { rows: voyageRows } = await pool.query<{ visibility: string }>(
           'SELECT visibility FROM voyages WHERE folder = $1', [folder]
         )
-        if (voyageRows[0]?.visibility === 'private') {
-          res.status(400).json({ error: 'Impossible d\'afficher sur la page d\'accueil une photo d\'un album privé' })
+        if (voyageRows[0]?.visibility === 'private' || voyageRows[0]?.visibility === 'followers') {
+          res.status(400).json({ error: 'Impossible d\'afficher sur la page d\'accueil une photo d\'un album privé ou abonnés seulement' })
           return
         }
       }
@@ -463,13 +491,13 @@ export const voyagesRoutes = {
           await client.query(
             `UPDATE photos SET
                title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
-               size=$7, date=$8, time=$9, "publicId"=$10,
-               "isDisplayedOnHomePage"=$11, "isMain"=TRUE,
-               "cameraModel"=$12, "largeurPX"=$13, "longueurPX"=$14, "sizeLevel"=$15
-             WHERE voyage_folder=$16 AND photo_id=$17`,
+               size=$7, date=$8, "publicId"=$9,
+               "isDisplayedOnHomePage"=$10, "isMain"=TRUE,
+               "cameraModel"=$11, "largeurPX"=$12, "longueurPX"=$13, "sizeLevel"=$14
+             WHERE voyage_folder=$15 AND photo_id=$16`,
             [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
              updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
-             updatedPhoto.time ?? null, updatedPhoto.publicId ?? null,
+             updatedPhoto.publicId ?? null,
              updatedPhoto.isDisplayedOnHomePage, updatedPhoto.cameraModel,
              updatedPhoto.largeurPX, updatedPhoto.longueurPX, updatedPhoto.sizeLevel ?? null,
              folder, rows[0].photo_id]
@@ -487,13 +515,13 @@ export const voyagesRoutes = {
         await pool.query(
           `UPDATE photos SET
              title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
-             size=$7, date=$8, time=$9, "publicId"=$10,
-             "isDisplayedOnHomePage"=$11, "isMain"=$12,
-             "cameraModel"=$13, "largeurPX"=$14, "longueurPX"=$15, "sizeLevel"=$16
-           WHERE voyage_folder=$17 AND photo_id=$18`,
+             size=$7, date=$8, "publicId"=$9,
+             "isDisplayedOnHomePage"=$10, "isMain"=$11,
+             "cameraModel"=$12, "largeurPX"=$13, "longueurPX"=$14, "sizeLevel"=$15
+           WHERE voyage_folder=$16 AND photo_id=$17`,
           [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
            updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
-           updatedPhoto.time ?? null, updatedPhoto.publicId ?? null,
+           updatedPhoto.publicId ?? null,
            updatedPhoto.isDisplayedOnHomePage, updatedPhoto.isMain,
            updatedPhoto.cameraModel, updatedPhoto.largeurPX, updatedPhoto.longueurPX,
            updatedPhoto.sizeLevel ?? null, folder, rows[0].photo_id]
@@ -571,10 +599,15 @@ export const voyagesRoutes = {
 
   getVoyageByIdFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
+    const voyageId = parseInt(id)
+    if (!Number.isFinite(voyageId)) {
+      res.status(400).json({ error: 'Invalid voyage id' })
+      return
+    }
     const { rows } = await pool.query<VoyageRow>(
       `SELECT *, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
        FROM voyages WHERE id = $1`,
-      [parseInt(id)]
+      [voyageId]
     )
     if (!rows[0] || !(await canView(rows[0], req))) {
       res.status(404).json({ error: 'Voyage not found' })
@@ -662,10 +695,11 @@ export const voyagesRoutes = {
        visibility,
        updated.id]
     )
-    // Un album privé (visible du seul propriétaire) ne peut avoir de photo affichée sur la page
-    // d'accueil (visible par d'autres) — décoche automatiquement celles déjà marquées.
+    // Un album privé ou abonnés seulement (pas visible par tout le monde) ne peut avoir de photo
+    // affichée sur la page d'accueil (photos "à la une", visibles par tous) — décoche
+    // automatiquement celles déjà marquées.
     await pool.query(
-      `UPDATE photos SET visibility = $1, "isDisplayedOnHomePage" = CASE WHEN $1 = 'private' THEN FALSE ELSE "isDisplayedOnHomePage" END
+      `UPDATE photos SET visibility = $1, "isDisplayedOnHomePage" = CASE WHEN $1 IN ('private', 'followers') THEN FALSE ELSE "isDisplayedOnHomePage" END
        WHERE voyage_folder = $2`,
       [visibility, updated.folder]
     )
@@ -777,17 +811,18 @@ export const voyagesRoutes = {
           continue
         }
 
-        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const filenameDate = extractDateFromFilename(file.originalname)
         photos.push({
           id: ++startIndex,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
-          time: filenameDateTime?.time || exifData.time || '',
+          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          iso: exifData.iso, aperture: exifData.aperture,
+          shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
           isMain: index === 0, sizeLevel: 1
         })
       }
@@ -930,17 +965,18 @@ export const voyagesRoutes = {
           continue
         }
 
-        const filenameDateTime = extractDateTimeFromFilename(file.originalname)
+        const filenameDate = extractDateFromFilename(file.originalname)
         photos.push({
           id: index + 1,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDateTime?.date || exifData.date || new Date().toLocaleDateString('fr-FR'),
-          time: filenameDateTime?.time || exifData.time || '',
+          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
           isDisplayedOnHomePage: false,
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
+          iso: exifData.iso, aperture: exifData.aperture,
+          shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
           isMain: index === 0, sizeLevel: 3
         })
       }

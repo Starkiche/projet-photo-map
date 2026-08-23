@@ -27,7 +27,7 @@
         :height="450"
       />
     </div>
-    <BaseBtnPrimary v-if="isAuthenticated" text="Modifier les informations de l'album" @click="editVoyage()" />
+    <BaseBtnPrimary v-if="canEditVoyage" text="Modifier les informations de l'album" @click="editVoyage()" />
   </div>
 
   <!-- Layout desktop -->
@@ -36,7 +36,7 @@
       <div class="d-flex flex-column" style="max-width: 300px">
         <VoyageCard :card-infos="voyageInfo" />
         <BaseBtnPrimary
-          v-if="isAuthenticated"
+          v-if="canEditVoyage"
           class="mt-2"
           text="Modifier les informations de l'album"
           @click="editVoyage()"
@@ -94,7 +94,6 @@ import ModalEditVoyage from './ModalEditVoyage.vue'
 
 const { lgAndDown, mobile } = useDisplay()
 const authStore = useAuthStore()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 const modalStore = useModalStore()
 
 interface IProps {
@@ -105,11 +104,24 @@ interface IProps {
 const props = defineProps<IProps>()
 const voyageInfo = toRef(props, 'voyageInfo')
 
+// Seuls le propriétaire de l'album et un admin peuvent le modifier — être simplement authentifié
+// ne suffit pas (un visiteur consultant l'album d'un autre utilisateur ne doit pas voir le
+// bouton). Même règle que le backend (cf. canMutate dans ownership.ts).
+const canEditVoyage = computed(
+  () => authStore.isAdmin || (!!voyageInfo.value?.ownerUsername && voyageInfo.value.ownerUsername === authStore.currentUsername)
+)
+
 const photosWithLoc = computed(() => {
   if (!props.photos) {
     return []
   }
-  return props.photos.filter((photo) => photo.latitude !== 0 && photo.longitude !== 0)
+  // `!== 0` seul laissait passer une coordonnée invalide type NaN (`NaN !== 0` vaut `true`) —
+  // observé sur d'anciennes photos dont l'extraction GPS avait échoué avant le correctif côté
+  // backend (cf. extractExifData). Le bloc carte s'affichait alors (cette liste non vide),
+  // mais sans aucun marqueur puisque PhotoMap.vue, lui, filtre déjà correctement via un test de
+  // vérité (`p.latitude && p.longitude`, faux pour NaN) — d'où une carte grise vide. Même garde
+  // de vérité ajoutée ici pour que les deux filtrages restent cohérents.
+  return props.photos.filter((photo) => photo.latitude && photo.longitude)
 })
 
 const editVoyage = () => {

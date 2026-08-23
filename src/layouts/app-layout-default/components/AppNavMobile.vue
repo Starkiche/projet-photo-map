@@ -151,6 +151,7 @@
 <script setup lang="ts">
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -228,8 +229,15 @@ const openAuthModal = () => {
 
 const onLogout = () => {
   accountSheet.value = false
-  authStore.logout()
-  router.push({ name: RouteName.LANDING })
+  modalStore.open({
+    component: ModalConfirmLogout,
+    componentProps: {
+      onConfirmed: () => {
+        authStore.logout()
+        router.push({ name: RouteName.LANDING })
+      }
+    }
+  })
 }
 </script>
 

@@ -117,27 +117,25 @@ export const convertDateStringToFr = (date: string): string => {
   })
 }
 
-export const formatPhotoDate = (dateStr?: string): string => {
-  if (!dateStr) {
-    return ''
-  }
+// Les photos existantes ont pu être enregistrées avec plusieurs formats de date au fil du temps
+// (YYYY-MM-DD, DD-MM-YYYY, DD/MM/YYYY) — ce parseur tolère les trois pour l'affichage. Le format
+// imposé pour toute nouvelle saisie (cf. BaseInputDate dans ModalEditPhoto.vue) est YYYY-MM-DD.
+export const parsePhotoDateFlexible = (dateStr?: string): Date | undefined => {
+  if (!dateStr) return undefined
   let day: number, month: number, year: number
   if (dateStr.includes('-')) {
     const parts = dateStr.split('-')
-    if (parts.length === 3) {
+    if (parts.length !== 3) return undefined
+    if (parts[2] && parts[2].length === 4) {
       // Format JJ-MM-YYYY
-      if (parts[2] && parts[2].length === 4) {
-        day = parseInt(parts[0] ?? '', 10)
-        month = parseInt(parts[1] ?? '', 10) - 1
-        year = parseInt(parts[2] ?? '', 10)
-      } else {
-        // Format YYYY-MM-DD
-        year = parseInt(parts[0] ?? '', 10)
-        month = parseInt(parts[1] ?? '', 10) - 1
-        day = parseInt(parts[2] ?? '', 10)
-      }
+      day = parseInt(parts[0] ?? '', 10)
+      month = parseInt(parts[1] ?? '', 10) - 1
+      year = parseInt(parts[2] ?? '', 10)
     } else {
-      return 'date invalide'
+      // Format YYYY-MM-DD
+      year = parseInt(parts[0] ?? '', 10)
+      month = parseInt(parts[1] ?? '', 10) - 1
+      day = parseInt(parts[2] ?? '', 10)
     }
   } else if (dateStr.includes('/')) {
     // Format DD/MM/YYYY
@@ -146,10 +144,15 @@ export const formatPhotoDate = (dateStr?: string): string => {
     month = parseInt(monthStr ?? '', 10) - 1
     year = parseInt(yearStr ?? '', 10)
   } else {
-    return 'date invalide'
+    return undefined
   }
   const date = new Date(year, month, day)
-  if (isNaN(date.getTime())) return 'date invalide'
+  return isNaN(date.getTime()) ? undefined : date
+}
+
+export const formatPhotoDate = (dateStr?: string): string => {
+  const date = parsePhotoDateFlexible(dateStr)
+  if (!date) return dateStr ? 'date invalide' : ''
 
   const months = [
     'janvier',
@@ -165,7 +168,8 @@ export const formatPhotoDate = (dateStr?: string): string => {
     'novembre',
     'décembre'
   ]
+  const day = date.getDate()
   const dayLabel = day === 1 ? '1er' : day.toString()
   const monthLabel = months[date.getMonth()]
-  return `${dayLabel} ${monthLabel} ${year}`
+  return `${dayLabel} ${monthLabel} ${date.getFullYear()}`
 }

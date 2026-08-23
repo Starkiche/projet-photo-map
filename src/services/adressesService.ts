@@ -67,6 +67,22 @@ export const deleteAddress = async (id: number): Promise<void> => {
   })
 }
 
+export const setTopAddress = async (id: number, isTopAddress: boolean): Promise<void> => {
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(`${API_BASE_URL}/addresses/${id}/top`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ isTopAddress })
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => null)
+    throw new Error(body?.error || 'Impossible de mettre à jour cette adresse')
+  }
+}
+
 export const getAdressePhotoUrl = (adresseFolder: string, photoName: string): string => {
   return `/adressesPhotos/${adresseFolder}/${photoName}`
 }

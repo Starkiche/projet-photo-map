@@ -4,6 +4,10 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 
+// Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
+// profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
+const MAX_TOP_ADDRESSES = 6
+
 interface Address {
   id: number
   typeOfAdress: string[]
@@ -22,6 +26,7 @@ interface Address {
   noteConsomables?: number
   noteLieu?: number
   visibility?: string
+  isTopAddress?: boolean
 }
 
 interface AddressRow {
@@ -43,6 +48,7 @@ interface AddressRow {
   noteLieu: number | null
   user_id: number | null
   visibility: string
+  isTopAddress: boolean
 }
 
 function rowToAddress(row: AddressRow): Address {
@@ -63,7 +69,8 @@ function rowToAddress(row: AddressRow): Address {
     webSiteLink: row.webSiteLink ?? undefined,
     noteConsomables: row.noteConsomables ?? undefined,
     noteLieu: row.noteLieu ?? undefined,
-    visibility: row.visibility
+    visibility: row.visibility,
+    isTopAddress: row.isTopAddress
   }
 }
 
@@ -322,6 +329,12 @@ export const addressesRoutes = {
         additionalPicsSrc: finalAdditionalPicsSrc,
         visibility: normalizeVisibility(adresseData.visibility)
       }
+      // Une "top adresse" (mise en avant sur le profil, visible par tous) ne peut pas rester
+      // marquée comme telle si l'adresse devient privée/abonnés seulement — même logique que la
+      // cascade équivalente sur les photos "à la une" (modifyVoyageInDataVoyages).
+      if (updatedAddress.visibility !== 'public') {
+        updatedAddress.isTopAddress = false
+      }
 
       await pool.query(
         `UPDATE addresses SET
@@ -329,8 +342,8 @@ export const addressesRoutes = {
           country = $5, city = $6, latitude = $7, longitude = $8,
           "mainPicSrc" = $9, "additionalPicsSrc" = $10, description = $11,
           "googleMapsLink" = $12, "webSiteLink" = $13, "noteConsomables" = $14, "noteLieu" = $15,
-          visibility = $16
-         WHERE id = $17`,
+          visibility = $16, "isTopAddress" = $17
+         WHERE id = $18`,
         [JSON.stringify(updatedAddress.typeOfAdress), updatedAddress.title,
          JSON.stringify(updatedAddress.pointsForts), updatedAddress.locationName,
          updatedAddress.country, updatedAddress.city ?? null,
@@ -339,7 +352,7 @@ export const addressesRoutes = {
          updatedAddress.description, updatedAddress.googleMapsLink,
          updatedAddress.webSiteLink ?? null,
          updatedAddress.noteConsomables ?? null, updatedAddress.noteLieu ?? null,
-         updatedAddress.visibility,
+         updatedAddress.visibility, updatedAddress.isTopAddress ?? false,
          parseInt(id)]
       )
       console.log(`[Addresses] ✅ Updated address: ${id}`)
@@ -370,5 +383,40 @@ export const addressesRoutes = {
     }
     await pool.query('DELETE FROM addresses WHERE id = $1', [parseInt(id)])
     res.json({ message: 'Address deleted' })
+  },
+
+  toggleTopAddress: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { isTopAddress } = req.body as { isTopAddress?: boolean }
+    const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
+      res.status(404).json({ error: 'Address not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this address' })
+      return
+    }
+    if (isTopAddress) {
+      // Une "top adresse" est affichée à tous les visiteurs du profil, hors de tout contexte
+      // d'abonnement — seules les adresses publiques sont donc éligibles (même règle que les
+      // photos "à la une", voir modifyPhotoMeta dans voyages.ts).
+      if (rows[0].visibility !== 'public') {
+        res.status(400).json({ error: 'Seule une adresse publique peut être mise en avant sur le profil' })
+        return
+      }
+      if (!rows[0].isTopAddress) {
+        const { rows: countRows } = await pool.query<{ count: string }>(
+          'SELECT COUNT(*) FROM addresses WHERE user_id = $1 AND "isTopAddress" = TRUE',
+          [rows[0].user_id]
+        )
+        if (Number(countRows[0]?.count ?? 0) >= MAX_TOP_ADDRESSES) {
+          res.status(400).json({ error: `Vous avez déjà ${MAX_TOP_ADDRESSES} adresses mises en avant — retirez-en une avant d'en ajouter une nouvelle` })
+          return
+        }
+      }
+    }
+    await pool.query('UPDATE addresses SET "isTopAddress" = $1 WHERE id = $2', [!!isTopAddress, parseInt(id)])
+    res.json({ id: rows[0].id, isTopAddress: !!isTopAddress })
   }
 }

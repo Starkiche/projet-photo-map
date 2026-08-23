@@ -13,11 +13,6 @@
     v-if="!isLoading && !carouselPhotos.length"
     :icon="mdiImageOffOutline"
     title="Aucune photo à la une pour l'instant"
-    :subtitle="
-      isOwnProfile
-        ? 'Vos photos apparaissent ici une fois ajoutées à un album.'
-        : undefined
-    "
     :cta-text="isOwnProfile ? 'Créer un album' : undefined"
     :cta-icon="mdiPlus"
     @cta-click="openAddVoyageModal"
@@ -34,6 +29,23 @@
           aspect-ratio="2/3"
           cover
           class="cursor-pointer rounded"
+          @click="openCarouselPhoto(photo)"
+        />
+      </div>
+    </template>
+
+    <!-- Desktop : moins de 5 photos, pas de quoi faire défiler quoi que ce soit — juste les
+         photos centrées, sans flèches ni pastilles. -->
+    <template v-else-if="carouselPhotos.length < 5">
+      <div class="d-flex justify-center flex-wrap ga-3">
+        <v-img
+          v-for="photo in carouselPhotos"
+          :key="photo.id"
+          :src="photo.url || photo.full"
+          :height="400"
+          width="266"
+          cover
+          class="cursor-pointer rounded flex-grow-0"
           @click="openCarouselPhoto(photo)"
         />
       </div>
@@ -127,7 +139,8 @@ const openCarouselPhoto = (photo: IPhoto) => {
     componentProps: {
       photos: [photo],
       title: photo.title,
-      singlePicture: true
+      singlePicture: true,
+      isOwnContent: isOwnProfile
     }
   })
 }

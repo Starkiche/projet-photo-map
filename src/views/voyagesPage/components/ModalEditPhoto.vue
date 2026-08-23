@@ -9,7 +9,7 @@
         <BaseTypography
           text="Plus vous renseignez d'informations sur cette photo — lieu, adresse, coordonnées — plus vous profiterez des fonctionnalités de l'application : localisation sur la carte, fiches de lieux et d'adresses enrichies, et une recherche facilitée dans vos souvenirs."
           :variant="ITypographyVariant.body2"
-          class="mb-5"
+          class="mb-5 font-italic"
         />
 
         <v-form>
@@ -21,18 +21,29 @@
               <BaseInputTextFields v-model="form.cameraModel" label="Modèle appareil" />
             </v-col>
           </v-row>
-          <BaseTypography
-            v-if="form.largeurPX || form.longueurPX || form.size"
-            :text="`${form.largeurPX} × ${form.longueurPX} px${form.size ? ' · ' + form.size + ' Mo' : ''}`"
-            :variant="ITypographyVariant.caption"
-            class="text-medium-emphasis mb-3"
-          />
+          <v-row v-if="form.largeurPX || form.longueurPX || form.size" class="mb-3">
+            <v-col cols="12">
+              <BaseTypography
+                :text="`Dimensions : ${form.largeurPX} × ${form.longueurPX} px`"
+                :variant="ITypographyVariant.body2"
+                class="text-medium-emphasis"
+              />
+              <BaseTypography
+                :text="`Taille : ${form.size ? form.size + ' Mo' : '—'}`"
+                :variant="ITypographyVariant.body2"
+                class="text-medium-emphasis"
+              />
+            </v-col>
+          </v-row>
 
           <v-row>
             <v-col cols="12" md="6">
               <BaseInputTextFields
                 v-model="form.latitude"
                 label="Latitude"
+                class="coord-input"
+                placeholder="Exemple : 48.8566"
+                persistent-placeholder
                 :error-messages="errors.latitude"
                 @update:model-value="errors.latitude = ''"
               />
@@ -41,6 +52,9 @@
               <BaseInputTextFields
                 v-model="form.longitude"
                 label="Longitude"
+                class="coord-input"
+                placeholder="Exemple : 2.3522"
+                persistent-placeholder
                 :error-messages="errors.longitude"
                 @update:model-value="errors.longitude = ''"
               />
@@ -48,40 +62,13 @@
           </v-row>
           <v-row>
             <v-col cols="12" md="6">
-              <BaseInputTextFields
-                v-model="form.date"
-                label="Date de la photo (format: DD/MM/YYYY)"
-                :error-messages="errors.date"
-                @update:model-value="errors.date = ''"
+              <BaseInputDate
+                v-model:selected-dates="selectedPhotoDate"
+                :datepicker="{ max: new Date() }"
+                label="Date de la photo"
               />
             </v-col>
-            <v-col cols="12" md="6">
-              <BaseInputTextFields v-model="form.time" label="Heure et minute de la photo" />
-            </v-col>
           </v-row>
-
-          <v-divider class="my-5" />
-
-          <BaseTypography :variant="ITypographyVariant.body1" text="Taille d'affichage" class="font-weight-bold mb-2" />
-          <v-slider
-            v-model="form.sizeLevel"
-            :min="1"
-            :max="5"
-            :step="1"
-            show-ticks="always"
-            tick-size="4"
-            color="primary"
-            thumb-label
-          >
-            <template #thumb-label="{ modelValue }">{{ modelValue }}</template>
-          </v-slider>
-          <BaseTypography
-            text="Vous pouvez modifier la taille que l'image prend sur la page (attention, cela n'a d'effet que sur ordinateur)."
-            :variant="ITypographyVariant.caption"
-            text-color="grey700"
-            class="font-italic mt-n2"
-            style="font-size: 0.7rem"
-          />
 
           <v-divider class="my-5" />
 
@@ -147,14 +134,14 @@
                 variant="outlined"
                 text="Afficher cette photo dans vos photos principales"
                 :loading="settingHomePage"
-                :disabled="form.isDisplayedOnHomePage || isAlbumPrivate"
+                :disabled="form.isDisplayedOnHomePage || isFeaturedUnavailable"
                 @click="setHomePagePhoto"
               />
               <v-icon v-if="form.isDisplayedOnHomePage" :icon="mdiCheckCircle" color="success" size="22" class="flex-shrink-0" />
             </div>
             <BaseTypography
-              v-if="isAlbumPrivate"
-              text="Indisponible pour un album privé (visible uniquement par vous)."
+              v-if="isFeaturedUnavailable"
+              text="Uniquement possible pour un album public."
               :variant="ITypographyVariant.caption"
               text-color="grey700"
               class="font-italic"
@@ -174,6 +161,8 @@
 
 <script setup lang="ts">
 import { useModifyPhoto } from '@/composables/photos/useModifyPhoto'
+import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
+import { dateFormat, parsePhotoDateFlexible } from '@/helpers/Date.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
@@ -181,20 +170,21 @@ import { loadAddresses } from '@/services/adressesService'
 import { getAllLieux } from '@/services/lieuxService'
 import { modifyPhotoEndpoint, updatePhotoLinks } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { mdiCheckCircle } from '@mdi/js'
 
 const props = defineProps<{
   photo: IPhoto
   folder: string
-  voyageVisibility?: 'public' | 'followers' | 'private'
   onPhotoUpdated?: (photo: IPhoto) => void
 }>()
 const { close } = useModalStore()
 const { modifyPhoto } = useModifyPhoto()
 const authStore = useAuthStore()
 
-const isAlbumPrivate = computed(() => props.voyageVisibility === 'private')
+// La visibilité de la photo est toujours synchronisée avec celle de son album contenant (backend)
+// — pas besoin d'un prop séparé pour connaître la visibilité de l'album.
+const isFeaturedUnavailable = computed(() => props.photo.visibility === 'private' || props.photo.visibility === 'followers')
 
 const addresses = ref<{ id: number; title: string }[]>([])
 const lieux = ref<{ id: number; nom: string }[]>([])
@@ -220,7 +210,6 @@ const form = ref<IPhoto>({
   latitude: props.photo.latitude,
   longitude: props.photo.longitude,
   date: props.photo.date,
-  time: props.photo.time,
   size: props.photo.size,
   largeurPX: props.photo.largeurPX,
   longueurPX: props.photo.longueurPX,
@@ -230,14 +219,25 @@ const form = ref<IPhoto>({
   url: props.photo.url,
   thumb: props.photo.thumb,
   id: props.photo.id,
-  type: props.photo.type,
-  sizeLevel: props.photo.sizeLevel ?? 1
+  type: props.photo.type
 })
 
 const errors = ref({
   latitude: '',
-  longitude: '',
-  date: ''
+  longitude: ''
+})
+
+// Format imposé pour toute nouvelle saisie : YYYY-MM-DD (ISO), produit uniquement par le
+// datepicker — plus de champ texte libre ni de regex à valider côté formulaire.
+const selectedPhotoDate = ref<Date[]>(
+  (() => {
+    const parsed = parsePhotoDateFlexible(props.photo.date)
+    return parsed ? [parsed] : []
+  })()
+)
+
+watch(selectedPhotoDate, (dates) => {
+  form.value.date = dates[0] ? dateFormat(dates[0], 'yyyy-MM-dd') : ''
 })
 
 const validate = (): boolean => {
@@ -253,14 +253,6 @@ const validate = (): boolean => {
   if (form.value.longitude !== 0 && (isNaN(lng) || lng < -180 || lng > 180)) {
     errors.value.longitude = 'Doit être un nombre entre -180 et 180'
     valid = false
-  }
-
-  if (form.value.date) {
-    const dateRegex = /^\d{2}\/\d{2}\/\d{4}$/
-    if (!dateRegex.test(String(form.value.date))) {
-      errors.value.date = 'Format attendu : DD/MM/YYYY'
-      valid = false
-    }
   }
 
   return valid
@@ -304,3 +296,11 @@ const confirm = async () => {
   close()
 }
 </script>
+
+<style scoped>
+.coord-input :deep(input::placeholder) {
+  font-style: italic;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  opacity: 1;
+}
+</style>

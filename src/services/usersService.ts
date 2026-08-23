@@ -51,6 +51,34 @@ export interface MeAccount {
   email?: string
 }
 
+export interface StorageUsage {
+  usedMb: number
+  quotaMb: number
+}
+
+export interface ProfileStats {
+  topCountries: { name: string; photoCount: number }[]
+  totalCountriesVisited: number
+  topCameraModels: { model: string; count: number }[]
+  avgTagsPerAlbum: number
+  orientation: { portraitPct: number; landscapePct: number; squarePct: number }
+  mostActiveYear: { year: number; photoCount: number } | null
+  exif: {
+    sampleSize: number
+    hasEnoughExifData: boolean
+    iso: { avg: number; buckets: { label: string; pct: number }[] } | null
+    aperture: { avg: number; mostCommon: number } | null
+    shutterSpeed: { buckets: { label: string; pct: number }[] } | null
+    focalLength: { avg: number; buckets: { label: string; pct: number }[] } | null
+  }
+  addressStats: {
+    totalAddresses: number
+    topCountries: { name: string; count: number }[]
+    topCities: { name: string; count: number }[]
+    topTypes: { type: string; count: number }[]
+  }
+}
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 export const usersService = {
@@ -69,6 +97,11 @@ export const usersService = {
     return data
   },
 
+  async getStats(username: string): Promise<ProfileStats> {
+    const { data } = await axios.get<ProfileStats>(`${API_URL}/users/${encodeURIComponent(username)}/stats`)
+    return data
+  },
+
   async updateMe(
     data: { displayName?: string; bio?: string; email?: string; interests?: string[]; isPrivate?: boolean }
   ): Promise<{ displayName?: string; bio?: string; email?: string; interests?: string[]; isPrivate?: boolean }> {
@@ -78,6 +111,11 @@ export const usersService = {
 
   async getMeAccount(): Promise<MeAccount> {
     const { data } = await axios.get<MeAccount>(`${API_URL}/users/me/account`)
+    return data
+  },
+
+  async getMeStorage(): Promise<StorageUsage> {
+    const { data } = await axios.get<StorageUsage>(`${API_URL}/users/me/storage`)
     return data
   },
 

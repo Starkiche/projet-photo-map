@@ -1,47 +1,59 @@
 <template>
-  <BaseDialog :fullscreen="false" width="440px">
+  <BaseDialog :fullscreen="false" card-class="follow-list-card rounded-xl" card-style="width: 440px; max-width: 92vw;" title-class="follow-list-title">
     <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" :text="mode === 'followers' ? 'Abonnés' : 'Abonnements'" class="font-weight-bold" />
+      <BaseTypography
+        :variant="ITypographyVariant.h3"
+        :text="mode === 'followers' ? 'Abonné(e)s' : 'Abonnements'"
+        class="font-weight-bold"
+      />
     </template>
 
     <template #dialog-text>
-      <div style="max-height: 60vh; overflow-y: auto">
+      <div class="follow-list-scroll" style="max-height: 60vh; overflow-y: auto">
         <div v-if="isLoading" class="d-flex justify-center py-6">
           <v-progress-circular indeterminate color="primary" size="24" />
         </div>
-        <div v-else-if="!users.length" class="py-4 text-center">
+        <div v-else-if="!users.length" class="py-6 text-center">
           <BaseTypography
             :text="mode === 'followers' ? 'Aucun abonné pour le moment.' : 'Aucun abonnement pour le moment.'"
             :variant="ITypographyVariant.body2"
             class="text-medium-emphasis"
           />
         </div>
-        <div v-else class="d-flex flex-column ga-1">
-          <div v-for="user in users" :key="user.username" class="d-flex align-center ga-3 py-2 px-1 follow-row">
-            <v-avatar size="40" color="primary" class="flex-shrink-0 cursor-pointer" @click="goToProfile(user.username)">
+        <div v-else class="d-flex flex-column ga-3 px-6 pt-2 pb-6">
+          <div v-for="user in users" :key="user.username" class="d-flex align-center ga-3 follow-row">
+            <v-avatar
+              size="48"
+              :color="user.avatarUrl ? undefined : 'grey-darken-2'"
+              class="flex-shrink-0 cursor-pointer"
+              @click="goToProfile(user.username)"
+            >
               <v-img v-if="user.avatarUrl" :src="user.avatarUrl" cover />
-              <span v-else class="text-body-1 font-weight-bold text-white">{{ initial(user) }}</span>
+              <v-icon v-else :icon="mdiAccountCircle" size="34" color="white" />
             </v-avatar>
             <div class="flex-grow-1 cursor-pointer" style="min-width: 0" @click="goToProfile(user.username)">
-              <BaseTypography :text="user.displayName || user.username" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
+              <BaseTypography :text="user.displayName || user.username" :variant="ITypographyVariant.body1" class="font-weight-bold" />
               <BaseTypography v-if="user.displayName" :text="`@${user.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
             </div>
             <BaseBtnPrimary
-              v-if="mode === 'following'"
+              v-if="mode === 'following' && isOwnProfile"
               text="Ne plus suivre"
               size="small"
-              variant="outlined"
+              variant="flat"
+              color="grey-lighten-3"
+              class="follow-list-action text-black rounded-pill"
               :loading="actioningUsername === user.username"
-              @click="onUnfollow(user.username)"
+              @click="confirmUnfollow(user)"
             />
             <BaseBtnPrimary
               v-else-if="mode === 'followers' && isOwnProfile"
               text="Retirer"
               size="small"
-              variant="outlined"
-              color="error"
+              variant="flat"
+              color="grey-lighten-3"
+              class="follow-list-action text-error rounded-pill"
               :loading="actioningUsername === user.username"
-              @click="onRemoveFollower(user.username)"
+              @click="confirmRemoveFollower(user)"
             />
           </div>
         </div>
@@ -51,6 +63,8 @@
 </template>
 
 <script setup lang="ts">
+import ModalConfirmRemoveFollower from '@/components/app/ModalConfirmRemoveFollower.vue'
+import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -59,6 +73,7 @@ import RouteName from '@/router/RouteName'
 import { usersService, type FollowSummary } from '@/services/usersService'
 import useModalStore from '@/stores/modalStore'
 import useToast from '@/composables/utils/useToast'
+import { mdiAccountCircle } from '@mdi/js'
 import { onMounted, ref } from 'vue'
 
 const props = defineProps<{
@@ -68,14 +83,12 @@ const props = defineProps<{
   onChanged?: () => void
 }>()
 
-const { close } = useModalStore()
+const { close, open } = useModalStore()
 const toast = useToast()
 
 const users = ref<FollowSummary[]>([])
 const isLoading = ref(true)
 const actioningUsername = ref<string | null>(null)
-
-const initial = (user: FollowSummary) => (user.displayName || user.username || '?').charAt(0).toUpperCase()
 
 const load = async () => {
   isLoading.value = true
@@ -94,7 +107,7 @@ const goToProfile = (username: string) => {
   router.push({ name: RouteName.USER_PROFILE, params: { username } })
 }
 
-const onUnfollow = async (username: string) => {
+const performUnfollow = async (username: string) => {
   actioningUsername.value = username
   try {
     await usersService.unfollow(username)
@@ -108,7 +121,20 @@ const onUnfollow = async (username: string) => {
   }
 }
 
-const onRemoveFollower = async (followerUsername: string) => {
+const confirmUnfollow = (user: FollowSummary) => {
+  open(
+    {
+      component: ModalConfirmUnfollow,
+      componentProps: {
+        displayName: user.displayName || user.username,
+        onConfirmed: () => performUnfollow(user.username)
+      }
+    },
+    { stacked: true }
+  )
+}
+
+const performRemoveFollower = async (followerUsername: string) => {
   actioningUsername.value = followerUsername
   try {
     await usersService.removeFollower(props.username, followerUsername)
@@ -122,12 +148,54 @@ const onRemoveFollower = async (followerUsername: string) => {
   }
 }
 
+const confirmRemoveFollower = (user: FollowSummary) => {
+  open(
+    {
+      component: ModalConfirmRemoveFollower,
+      componentProps: {
+        displayName: user.displayName || user.username,
+        onConfirmed: () => performRemoveFollower(user.username)
+      }
+    },
+    { stacked: true }
+  )
+}
+
 onMounted(load)
 </script>
 
 <style scoped>
+.follow-row {
+  padding: 8px;
+  border-radius: 16px;
+}
+
 .follow-row:hover {
   background: rgba(var(--v-theme-primary), 0.05);
-  border-radius: 8px;
+}
+
+.follow-list-action {
+  min-width: unset !important;
+}
+
+/* Titre centré + bouton de fermeture en cercle sombre flottant, plutôt que le bouton texte plat
+   par défaut de BaseDialog (ciblé via :deep car rendu par ce composant partagé, pas ici). */
+:deep(.follow-list-title) {
+  position: relative;
+  justify-content: center;
+  padding: 24px 24px 16px;
+  border-bottom: none !important;
+}
+
+:deep(.follow-list-title .v-btn) {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  background: rgb(30, 41, 59);
+  border-radius: 50%;
+}
+
+:deep(.follow-list-title .v-btn .v-icon) {
+  color: white;
 }
 </style>

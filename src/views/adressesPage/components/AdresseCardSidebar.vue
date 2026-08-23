@@ -187,6 +187,27 @@
             <BaseBtnPrimary :icon="mdiDelete" size="small" @click="deleteAdresse(adresse)" />
           </div>
         </div>
+
+        <div v-if="isOwnProfile" class="mt-2">
+          <BaseBtnPrimary
+            :text="adresse.isTopAddress ? 'Retirer des top adresses' : 'Ajouter comme top adresse sur le profil'"
+            :prepend-icon="adresse.isTopAddress ? mdiStarOff : mdiStar"
+            variant="outlined"
+            size="small"
+            block
+            :disabled="!adresse.isTopAddress && adresse.visibility !== 'public'"
+            :loading="isTogglingTop"
+            @click="onToggleTopAddress(adresse)"
+          />
+          <BaseTypography
+            v-if="!adresse.isTopAddress && adresse.visibility !== 'public'"
+            text="Uniquement possible pour une adresse publique."
+            :variant="ITypographyVariant.caption"
+            text-color="grey700"
+            class="font-italic mt-1"
+            style="font-size: 0.7rem"
+          />
+        </div>
       </div>
     </div>
   </Transition>
@@ -200,13 +221,14 @@
 </template>
 
 <script setup lang="ts">
-import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiWeb } from '@mdi/js'
+import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiStar, mdiStarOff, mdiWeb } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
+import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '../interfaces/IAdresse'
 import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
@@ -214,12 +236,23 @@ import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
 import ModalEditAdresse from './ModalEditAdresse.vue'
 const { mobile } = useDisplay()
 
-const props = defineProps<{ adresse: IAdresse | null; hideMap?: boolean }>()
+const props = defineProps<{ adresse: IAdresse | null; hideMap?: boolean; isOwnProfile?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const { open } = useModalStore()
+const { toggleTopAddress, isLoading: isTogglingTop } = useToggleTopAddress()
+
+const onToggleTopAddress = async (adresse: IAdresse) => {
+  const next = !adresse.isTopAddress
+  const success = await toggleTopAddress(adresse.id, next)
+  if (!success) return
+  adresse.isTopAddress = next
+  // Retirer une adresse de ses top adresses la fait disparaître de la grille qui a ouvert cette
+  // fiche (profil) — la fiche n'a alors plus de raison de rester affichée.
+  if (!next) emit('close')
+}
 
 const mapInstance = ref<L.Map | null>(null)
 

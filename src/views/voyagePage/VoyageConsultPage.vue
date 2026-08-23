@@ -44,7 +44,7 @@
           </v-col>
         </v-row>
 
-        <v-row v-if="isAuthenticated">
+        <v-row v-if="canManageAlbum">
           <v-col class="d-flex justify-center gap-3 flex-wrap">
             <BaseBtnPrimary :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
             <BaseBtnPrimary
@@ -131,22 +131,6 @@
                 @load="onImageSettled"
                 @error="onImageSettled"
               />
-              <template v-if="isAuthenticated && mobileColumns === 1">
-                <v-icon
-                  class="delete-photo-btn border"
-                  color="primary"
-                  @click.stop="deletePhoto(photo)"
-                  style="position: absolute; top: 10px; right: 10px; z-index: 10"
-                  :icon="mdiDelete"
-                />
-                <v-icon
-                  class="edit-photo-btn mt-2 border"
-                  color="primary"
-                  @click.stop="editPhoto(photo)"
-                  :icon="mdiPencil"
-                  style="position: absolute; top: 50px; right: 10px; z-index: 10"
-                />
-              </template>
             </div>
           </div>
 
@@ -154,7 +138,7 @@
           <div v-else class="masonry-container">
             <div v-for="(col, colIndex) in masonryColumns" :key="colIndex" class="masonry-col">
               <div v-for="photo in col" :key="photo.id" class="masonry-item position-relative">
-                <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '20px auto' }">
+                <div :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '20px auto' }">
                   <v-img
                     class="cursor-pointer"
                     @click="openPhoto(photo)"
@@ -164,22 +148,6 @@
                     eager
                     @load="onImageSettled"
                     @error="onImageSettled"
-                  />
-                </div>
-                <div v-if="isAuthenticated">
-                  <v-icon
-                    class="delete-photo-btn border"
-                    color="primary"
-                    @click.stop="deletePhoto(photo)"
-                    style="position: absolute; top: 10px; right: 10px; z-index: 10"
-                    :icon="mdiDelete"
-                  />
-                  <v-icon
-                    class="edit-photo-btn mt-2 border"
-                    color="primary"
-                    @click.stop="editPhoto(photo)"
-                    :icon="mdiPencil"
-                    style="position: absolute; top: 50px; right: 10px; z-index: 10"
                   />
                 </div>
               </div>
@@ -199,8 +167,6 @@
 
 <script setup lang="ts">
 import {
-  mdiDelete,
-  mdiPencil,
   mdiPlus,
   mdiImageMultipleOutline,
   mdiNoteTextOutline,
@@ -213,7 +179,7 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import { getPhotoWidthFromSizeLevel } from '@/helpers/Photo.helper'
+import { getPhotoDisplayWidth } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
@@ -232,10 +198,8 @@ import { loadAddresses } from '@/services/adressesService'
 import type { IAdresse } from '../adressesPage/interfaces/IAdresse'
 import { useConsultVoyage } from '@/composables/voyages/useConsultVoyage'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
-import ModalDeletePhoto from '../voyagesPage/components/ModalDeletePhoto.vue'
 import ModalDeleteVoyage from '../voyagesPage/components/ModalDeleteVoyage.vue'
 import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
-import ModalEditPhoto from '../voyagesPage/components/ModalEditPhoto.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useComments } from '@/composables/social/useComments'
@@ -244,7 +208,6 @@ const route = useRoute()
 const { smAndDown, mdAndDown } = useDisplay()
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const photos = ref<IPhoto[]>([])
 const allAdresses = ref<IAdresse[]>([])
@@ -266,6 +229,10 @@ const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 const isOwnAlbum = computed(
   () => !!voyageInfo.value?.ownerUsername && voyageInfo.value.ownerUsername === authStore.currentUsername
 )
+// Ajouter des photos, gérer les notes, supprimer l'album : réservé au propriétaire (ou un admin),
+// pas juste "être connecté" — un visiteur authentifié ne doit pas voir ces actions sur l'album
+// d'un autre utilisateur.
+const canManageAlbum = computed(() => isOwnAlbum.value || authStore.isAdmin)
 
 const columnCount = computed(() => {
   if (smAndDown.value) { return 1 }
@@ -325,48 +292,6 @@ const startLoader = (count: number) => {
   loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
 }
 
-// Suppression d'une photo
-const deletePhoto = async (photo: IPhoto) => {
-  modalStore.open({
-    component: ModalDeletePhoto,
-    componentProps: {
-      photo: photo,
-      folder: folder.value,
-      onDeleted: (deleted: IPhoto) => {
-        photos.value = photos.value.filter(p => p.id !== deleted.id)
-      }
-    }
-  })
-}
-
-// Édition d'une photo
-const editPhoto = (photo: IPhoto) => {
-  modalStore.open({
-    component: ModalEditPhoto,
-    componentProps: {
-      photo: photo,
-      folder: folder.value,
-      voyageVisibility: voyageInfo.value?.visibility,
-      onPhotoUpdated: (updatedPhoto: IPhoto) => {
-        const index = photos.value.findIndex((p) => p.id === updatedPhoto.id)
-        if (index !== -1) {
-          photos.value[index] = { ...updatedPhoto }
-        }
-        // La photo de couverture est exclusive à l'échelle de l'album (le backend désélectionne
-        // déjà les autres photos en base) : on reflète ça ici, plus la miniature affichée en haut
-        // sur la card de l'album (voyageInfo.picture), sans quoi seule la liste des photos se
-        // mettait à jour — la card restait sur l'ancienne couverture jusqu'à un rechargement.
-        if (updatedPhoto.isMain) {
-          photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? p : { ...p, isMain: false }))
-          if (voyageInfo.value) {
-            voyageInfo.value = { ...voyageInfo.value, picture: updatedPhoto.url || updatedPhoto.full }
-          }
-        }
-      }
-    }
-  })
-}
-
 // Ajout de photos
 const addPhotos = () => {
   modalStore.open({
@@ -417,11 +342,14 @@ const loadVoyageData = async (folderValue: string) => {
     // Compte affiché sur le bouton "Commentaires" avant même de déplier le fil (qui n'est monté,
     // et ne recharge donc ses propres commentaires, qu'une fois showComments passé à true).
     listComments('voyage', voyageInfo.value.id).then((comments) => { commentsCount.value = comments.length })
-  } catch (error) {
+  } catch {
+    // N'importe quel échec de chargement (album privé, inexistant, erreur réseau...) doit
+    // afficher l'écran d'erreur dédié — un filtre trop étroit sur le message d'erreur laissait
+    // passer certains cas (ex. album privé/inexistant : voir services/voyageService.ts) sans
+    // jamais positionner errorMessage, avec `voyageInfo`/`photos` restés à leurs valeurs par
+    // défaut affichées comme si l'album existait réellement.
     loaderStore.hide()
-    if (String(error).includes('not valid JSON')) {
-      errorMessage.value = "Cet album n'existe pas ou n'a pas pu être récupéré"
-    }
+    errorMessage.value = "Cet album n'existe pas ou n'a pas pu être récupéré"
   }
 }
 
@@ -430,7 +358,8 @@ const openPhoto = (photo: IPhoto) => {
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      title: photo.title
+      title: photo.title,
+      isOwnContent: isOwnAlbum.value
     }
   })
 }
@@ -440,7 +369,8 @@ const openPhotoAtIndex = (index: number) => {
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      startIndex: index
+      startIndex: index,
+      isOwnContent: isOwnAlbum.value
     }
   })
 }
@@ -450,7 +380,8 @@ const openPhotoFromNotes = (dayPhotos: IPhoto[], startIndex: number) => {
     component: ModalOpenPhoto,
     componentProps: {
       photos: dayPhotos,
-      startIndex
+      startIndex,
+      isOwnContent: isOwnAlbum.value
     }
   })
 }
@@ -525,6 +456,34 @@ const onNotificationDeepLink = (payload: unknown) => {
 
 bus.on(EventBusName.NOTIFICATION_DEEP_LINK, onNotificationDeepLink)
 onUnmounted(() => bus.off(EventBusName.NOTIFICATION_DEEP_LINK, onNotificationDeepLink))
+
+// Une photo peut désormais être supprimée uniquement depuis le modal d'ouverture (PhotoInfo.vue) —
+// ce modal n'a pas accès à `photos`, on répercute donc la suppression via l'event bus.
+const onPhotoDeleted = (payload: unknown) => {
+  const { folder: targetFolder, photoId } = payload as { folder: string; photoId: number }
+  if (targetFolder !== folder.value) return
+  photos.value = photos.value.filter((p) => p.id !== photoId)
+}
+
+bus.on(EventBusName.PHOTO_DELETED, onPhotoDeleted)
+onUnmounted(() => bus.off(EventBusName.PHOTO_DELETED, onPhotoDeleted))
+
+// Même contrainte que onPhotoDeleted ci-dessus (PhotoInfo.vue n'a pas accès à `photos`/`voyageInfo`)
+// — répercute la mise à jour d'une photo, en particulier le changement de photo de couverture
+// (`isMain`), qui devait auparavant attendre un rechargement complet de la page pour apparaître
+// sur la carte d'album en haut (VoyageConsultActionBar → VoyageCard, alimentée par `voyageInfo.picture`).
+const onPhotoUpdated = (payload: unknown) => {
+  const { folder: targetFolder, photo: updatedPhoto } = payload as { folder: string; photo: IPhoto }
+  if (targetFolder !== folder.value) return
+  photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? { ...p, ...updatedPhoto } : p))
+  if (updatedPhoto.isMain && voyageInfo.value) {
+    voyageInfo.value = { ...voyageInfo.value, picture: updatedPhoto.url || updatedPhoto.full }
+    photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? p : { ...p, isMain: false }))
+  }
+}
+
+bus.on(EventBusName.PHOTO_UPDATED, onPhotoUpdated)
+onUnmounted(() => bus.off(EventBusName.PHOTO_UPDATED, onPhotoUpdated))
 
 onMounted(async () => {
   await loadVoyageData(folder.value)

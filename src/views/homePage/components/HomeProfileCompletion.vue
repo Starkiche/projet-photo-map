@@ -1,10 +1,7 @@
 <template>
-  <div v-if="!allComplete && !dismissed" class="d-flex justify-center my-6">
+  <div v-if="!allComplete" class="d-flex justify-center my-6">
     <v-card class="pa-4" style="width: min(560px, 100%)">
-      <div class="d-flex align-center justify-space-between mb-2">
-        <BaseTypography text="Complétez votre profil" :variant="ITypographyVariant.h3" class="font-weight-semiBold" />
-        <v-icon :icon="mdiClose" class="cursor-pointer" size="20" aria-label="Masquer" @click="dismiss" />
-      </div>
+      <BaseTypography text="Complétez votre profil" :variant="ITypographyVariant.h3" class="font-weight-semiBold mb-2" />
       <BaseTypography
         :text="`${completedCount}/${items.length} étapes complétées`"
         :variant="ITypographyVariant.body2"
@@ -32,30 +29,28 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { PublicProfile } from '@/services/usersService'
-import { mdiCheckCircle, mdiCircleOutline, mdiClose } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { isProfileComplete } from '../helpers/profileCompletion'
+import { mdiCheckCircle, mdiCircleOutline } from '@mdi/js'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { computed } from 'vue'
 
-const props = defineProps<{ profile: PublicProfile; username: string }>()
+const props = defineProps<{ profile: PublicProfile }>()
 
-const emit = defineEmits<{ 'edit-profile': []; 'trigger-avatar': []; 'trigger-cover': []; 'add-album': [] }>()
+const emit = defineEmits<{ 'trigger-avatar': []; 'trigger-cover': []; 'add-album': []; 'add-address': [] }>()
 
-const dismissalKey = `profile-completion-dismissed-${props.username}`
-const dismissed = ref(localStorage.getItem(dismissalKey) === 'true')
+const goToProfileSettings = () => router.push({ name: RouteName.SETTINGS, query: { section: 'profile' } })
 
 const items = computed(() => [
-  { key: 'pseudo', label: 'Ajoutez un pseudo', done: !!props.profile.displayName, action: () => emit('edit-profile') },
+  { key: 'pseudo', label: 'Ajoutez un pseudo', done: !!props.profile.displayName, action: goToProfileSettings },
   { key: 'avatar', label: 'Ajoutez une photo de profil', done: !!props.profile.avatarUrl, action: () => emit('trigger-avatar') },
   { key: 'cover', label: 'Ajoutez une photo de couverture', done: !!props.profile.coverUrl, action: () => emit('trigger-cover') },
-  { key: 'bio', label: 'Rédigez une bio', done: !!props.profile.bio, action: () => emit('edit-profile') },
-  { key: 'interests', label: 'Choisissez vos centres d\'intérêt photo', done: props.profile.interests.length > 0, action: () => emit('edit-profile') },
-  { key: 'album', label: 'Ajoutez un album', done: props.profile.voyageCount > 0, action: () => emit('add-album') }
+  { key: 'bio', label: 'Rédigez une bio', done: !!props.profile.bio, action: goToProfileSettings },
+  { key: 'interests', label: 'Choisissez vos centres d\'intérêt photo', done: props.profile.interests.length > 0, action: goToProfileSettings },
+  { key: 'album', label: 'Ajoutez un album', done: props.profile.voyageCount > 0, action: () => emit('add-album') },
+  { key: 'address', label: 'Ajoutez une adresse', done: props.profile.addressCount > 0, action: () => emit('add-address') }
 ])
 
 const completedCount = computed(() => items.value.filter((i) => i.done).length)
-const allComplete = computed(() => completedCount.value === items.value.length)
-
-const dismiss = () => {
-  dismissed.value = true
-  localStorage.setItem(dismissalKey, 'true')
-}
+const allComplete = computed(() => isProfileComplete(props.profile))
 </script>

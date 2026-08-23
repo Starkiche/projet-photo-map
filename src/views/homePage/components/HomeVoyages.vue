@@ -38,6 +38,7 @@
               :image-height="130"
               :max-width="280"
               :min-height="320"
+              :is-own-profile="isOwnProfile"
               @image-settled="onImageSettled"
             />
           </div>
@@ -46,7 +47,7 @@
         <div v-if="previewVoyages.length" class="mt-4" style="position: relative; isolation: isolate; overflow: hidden">
           <div class="d-flex flex-wrap justify-center" style="gap: 16px; pointer-events: none">
             <div v-for="voyage in previewVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
-              <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" :min-height="320" />
+              <VoyageCard :card-infos="voyage" :image-height="130" :max-width="280" :min-height="320" :is-own-profile="isOwnProfile" />
             </div>
           </div>
           <div class="preview-gradient" />

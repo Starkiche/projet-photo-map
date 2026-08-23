@@ -91,7 +91,13 @@
                 xl="4"
                 class="px-4"
               >
-                <VoyageCard :card-infos="voyage" :max-width="360" :min-height="420" @image-settled="onImageSettled" />
+                <VoyageCard
+                  :card-infos="voyage"
+                  :max-width="360"
+                  :min-height="420"
+                  :is-own-profile="isOwnProfile"
+                  @image-settled="onImageSettled"
+                />
               </v-col>
             </v-row>
           </div>

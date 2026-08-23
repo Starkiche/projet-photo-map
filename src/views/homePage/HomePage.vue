@@ -12,7 +12,6 @@
         :is-own-profile="isOwnProfile"
         @avatar-updated="onAvatarUpdated"
         @cover-updated="onCoverUpdated"
-        @edit-profile="onEditProfile"
       />
       <HomeFollowBar
         v-if="profile"
@@ -27,7 +26,7 @@
         @open-followers="openFollowList('followers')"
         @open-following="openFollowList('following')"
       />
-      <v-divider v-if="profile && isOwnProfile" color="primary" opacity="1" thickness="2" class="mx-5" />
+      <v-divider v-if="profile && isOwnProfile && !isProfileComplete(profile)" color="primary" opacity="1" thickness="2" class="mx-5" />
       <HomeMenuCards
         v-if="profile && !isOwnProfile"
         :username="username"
@@ -36,16 +35,15 @@
       <HomeProfileCompletion
         v-if="isOwnProfile && profile"
         :profile="profile"
-        :username="username"
-        @edit-profile="onEditProfile"
         @trigger-avatar="homeHeroRef?.triggerAvatarInput()"
         @trigger-cover="homeHeroRef?.triggerCoverInput()"
         @add-album="openAddAlbumModal"
+        @add-address="openAddAdresseModal"
       />
-      <HomeAccountInfo v-if="isOwnProfile" />
       <div class="px-5">
         <HomeCarousel :username="username" :is-own-profile="isOwnProfile" />
         <HomeInterests :interests="profile?.interests ?? []" />
+        <HomeStats v-if="profile" :username="username" :is-own-profile="isOwnProfile" />
         <HomeBio
           :bio="profile?.bio"
           :bio-photo-url="profile?.bioPhotoUrl"
@@ -79,17 +77,19 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
-import HomeAccountInfo from './components/HomeAccountInfo.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
 import HomeMenuCards from './components/HomeMenuCards.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeCarousel from './components/HomeCarousel.vue'
 import HomeBio from './components/HomeBio.vue'
+import HomeStats from './components/HomeStats.vue'
 import HomeInterests from './components/HomeInterests.vue'
 import HomeVoyages from './components/HomeVoyages.vue'
 import HomeAdresses from './components/HomeAdresses.vue'
-import ModalEditProfile from './components/ModalEditProfile.vue'
 import ModalFollowList from './components/ModalFollowList.vue'
+import ModalAddAdresse from '../adressesPage/components/ModalAddAdresse.vue'
+import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
+import { isProfileComplete } from './helpers/profileCompletion'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 
@@ -114,13 +114,30 @@ const isOwnProfile = computed(() => authStore.currentUsername === props.username
 
 // Le follow d'un compte privé passe en 'pending' (pas encore un vrai follower) : dans ce cas
 // le compteur d'abonnés ne bouge pas encore, seul le statut affiché change.
-const onToggleFollow = async () => {
+const performToggleFollow = async () => {
   if (!profile.value) return
   const result = await toggleFollow(profile.value.username, profile.value.followStatus)
   if (result) {
     profile.value.followStatus = result.status
     if (result.followerCount !== undefined) profile.value.followerCount = result.followerCount
   }
+}
+
+// Seul le passage 'following' → 'none' (un vrai désabonnement) est confirmé — suivre, ou annuler
+// une demande encore 'pending', restent des actions immédiates sans friction.
+const onToggleFollow = () => {
+  if (!profile.value) return
+  if (profile.value.followStatus === 'following') {
+    modalStore.open({
+      component: ModalConfirmUnfollow,
+      componentProps: {
+        displayName: profile.value.displayName || profile.value.username,
+        onConfirmed: performToggleFollow
+      }
+    })
+    return
+  }
+  performToggleFollow()
 }
 
 const openFollowList = (mode: 'followers' | 'following') => {
@@ -152,27 +169,6 @@ const onBioPhotoUpdated = (bioPhotoUrl: string | undefined) => {
   if (profile.value) profile.value.bioPhotoUrl = bioPhotoUrl
 }
 
-const onEditProfile = () => {
-  if (!profile.value) return
-  modalStore.open({
-    component: ModalEditProfile,
-    componentProps: {
-      displayName: profile.value.displayName,
-      bio: profile.value.bio,
-      interests: profile.value.interests,
-      isPrivate: profile.value.isPrivate,
-      onSaved: (result: { displayName?: string; bio?: string; interests?: string[]; isPrivate?: boolean }) => {
-        if (!profile.value) return
-        profile.value.displayName = result.displayName
-        profile.value.bio = result.bio
-        profile.value.interests = result.interests ?? profile.value.interests
-        profile.value.isPrivate = result.isPrivate ?? profile.value.isPrivate
-        displayName.value = result.displayName ?? profile.value.username
-      }
-    }
-  })
-}
-
 const onVoyagesLoaded = () => {
   if (loaderTimeout) clearTimeout(loaderTimeout)
   loaderStore.hide()
@@ -180,6 +176,10 @@ const onVoyagesLoaded = () => {
 
 const openAddAlbumModal = () => {
   router.push({ name: RouteName.ADD_ALBUM, params: { username: props.username } })
+}
+
+const openAddAdresseModal = () => {
+  modalStore.open({ component: ModalAddAdresse })
 }
 
 // La création d'un album se fait via un modal générique qui ne connaît pas cette page :
@@ -198,6 +198,15 @@ const onFollowersChanged = async () => {
   profile.value = await usersService.getByUsername(props.username)
 }
 bus.on(EventBusName.FOLLOWERS_CHANGED, onFollowersChanged)
+
+// Création d'adresse via le modal ouvert depuis "Complétez votre profil" : rafraîchit le
+// compteur affiché ici, sinon l'étape resterait cochée "à faire" jusqu'à un rechargement manuel
+// (même limite déjà rencontrée et corrigée pour le compteur d'abonnés, cf. onFollowersChanged).
+const onAdresseCreated = async () => {
+  if (!isOwnProfile.value) return
+  profile.value = await usersService.getByUsername(props.username)
+}
+bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, onAdresseCreated)
 
 const scrollToTop = () => {
   const main = document.getElementById('main')
@@ -258,6 +267,7 @@ watch(() => props.username, load)
 onUnmounted(() => {
   if (loaderTimeout) clearTimeout(loaderTimeout)
   bus.off(EventBusName.FOLLOWERS_CHANGED, onFollowersChanged)
+  bus.off(EventBusName.TRIGGER_RELOAD_ADRESSES, onAdresseCreated)
 })
 </script>
 

@@ -156,22 +156,31 @@
           </template>
 
           <template #expansion-panel-text>
-            <div class="d-flex flex-wrap ga-2">
-              <v-chip
-                v-for="interest in PHOTOGRAPHY_INTERESTS"
-                :key="interest.value"
-                :prepend-icon="interest.icon"
-                :variant="tempVoyageListFilter.tags.includes(interest.value) ? 'flat' : 'outlined'"
-                :color="tempVoyageListFilter.tags.includes(interest.value) ? 'primary' : undefined"
-                size="small"
-                class="cursor-pointer"
-                @click="toggleTagFilter(interest.value)"
-              >
-                {{ interest.label }}
-              </v-chip>
-            </div>
+            <BaseInputAutocomplete
+              v-model="tempVoyageListFilter.tags"
+              :items="PHOTOGRAPHY_INTERESTS"
+              label="Tags"
+              multiple
+              chips
+              closable-chips
+              :density="DENSITY.COMFORTABLE"
+              hide-details="auto"
+              no-data-text="Aucune donnée disponible"
+            >
+              <template #item="{ item, props: itemProps }">
+                <v-list-item v-bind="itemProps" :prepend-icon="item.icon" :title="item.label" />
+              </template>
+              <template #chip="{ item, props: chipProps }">
+                <v-chip v-bind="chipProps" :prepend-icon="item.icon" :text="item.label" />
+              </template>
+            </BaseInputAutocomplete>
             <div v-if="tempVoyageListFilter.tags.length" class="d-flex flex-column justify-center w-100 mt-2">
               <BaseDivider class="mb-2" />
+              <!-- @mousedown.prevent plutôt que @click : tant que le champ Tags garde le focus
+                   (menu ouvert, ou juste refermé au clavier), le premier clic sur ce bouton est
+                   d'abord consommé par la fermeture/le blur du menu Vuetify et n'atteint jamais le
+                   handler @click. .prevent sur mousedown coupe ce blur natif et déclenche l'action
+                   immédiatement, avant que Vuetify n'ait la main sur cet événement. -->
               <BaseBtnSecondary
                 :prepend-icon="mdiClose"
                 text="Supprimer ce filtre"
@@ -179,7 +188,7 @@
                 color="transparent"
                 class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
                 style="background: transparent; border: none; box-shadow: none; min-width: unset"
-                @click="tempVoyageListFilter.tags = []"
+                @mousedown.prevent="tempVoyageListFilter.tags = []"
               />
             </div>
           </template>
@@ -332,15 +341,6 @@ const dynamicDatePickerProps = computed(() => {
 const clearLocationFilter = () => {
   tempVoyageListFilter.value.country = ''
   tempVoyageListFilter.value.location = ''
-}
-
-// Réassigne un nouveau tableau plutôt que de muter `tags` en place : `tempVoyageListFilter`
-// est initialisé par un spread superficiel de `defaultVoyageListFilter` (même référence de
-// tableau tant qu'aucune réassignation n'a eu lieu) — une mutation in-place changerait aussi
-// le "défaut" utilisé par `hasPendingChanges`, qui ne détecterait alors jamais de changement.
-const toggleTagFilter = (value: string) => {
-  const tags = tempVoyageListFilter.value.tags
-  tempVoyageListFilter.value.tags = tags.includes(value) ? tags.filter((t) => t !== value) : [...tags, value]
 }
 
 const isAnyFilterActive = computed(() => {

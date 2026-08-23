@@ -1,6 +1,6 @@
 import { notificationsService, type Notification } from '@/services/notificationsService'
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 
 const POLL_INTERVAL_MS = 25_000
 
@@ -9,6 +9,19 @@ export const useNotificationsStore = defineStore('notificationsStore', () => {
   const notifications = ref<Notification[]>([])
   const isLoadingList = ref(false)
   let pollTimer: ReturnType<typeof setInterval> | null = null
+
+  // Distinct de `unreadCount`/`notif.read` : le badge de la cloche doit disparaître dès l'ouverture
+  // du menu, même sans avoir cliqué sur une notif précise (celles-ci gardent leur propre indicateur
+  // "non lu" tant qu'on ne les ouvre pas individuellement). Repasse à `false` dès qu'une vraie
+  // nouvelle notif arrive (hausse de `unreadCount`, détectée via le watch ci-dessous) — une simple
+  // baisse (lecture individuelle/"tout marquer comme lu") ne doit pas rétablir le badge.
+  const badgeSeen = ref(false)
+  watch(unreadCount, (newValue, oldValue) => {
+    if (newValue > oldValue) badgeSeen.value = false
+  })
+  const dismissBadge = (): void => {
+    badgeSeen.value = true
+  }
 
   const refreshUnreadCount = async (): Promise<void> => {
     try {
@@ -76,5 +89,17 @@ export const useNotificationsStore = defineStore('notificationsStore', () => {
     }
   }
 
-  return { unreadCount, notifications, isLoadingList, fetchList, markRead, markAllRead, deleteNotification, startPolling, stopPolling }
+  return {
+    unreadCount,
+    notifications,
+    isLoadingList,
+    badgeSeen,
+    dismissBadge,
+    fetchList,
+    markRead,
+    markAllRead,
+    deleteNotification,
+    startPolling,
+    stopPolling
+  }
 })

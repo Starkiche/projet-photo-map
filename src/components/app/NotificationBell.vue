@@ -2,7 +2,7 @@
   <v-menu v-model="isOpen" location="bottom end" :close-on-content-click="false" @update:model-value="onMenuToggle">
     <template #activator="{ props: menuProps }">
       <v-btn v-bind="menuProps" icon variant="text" class="notification-bell-btn">
-        <v-badge :model-value="store.unreadCount > 0" :content="badgeContent" color="error" overlap>
+        <v-badge :model-value="badgeVisible" :content="badgeContent" color="error" overlap>
           <v-icon :icon="mdiBellOutline" />
         </v-badge>
       </v-btn>
@@ -52,9 +52,13 @@ const store = useNotificationsStore()
 const isOpen = ref(false)
 
 const badgeContent = computed(() => (store.unreadCount > 99 ? '99+' : String(store.unreadCount)))
+const badgeVisible = computed(() => store.unreadCount > 0 && !store.badgeSeen)
 
 const onMenuToggle = (open: boolean) => {
-  if (open) store.fetchList()
+  if (open) {
+    store.fetchList()
+    store.dismissBadge()
+  }
 }
 </script>
 

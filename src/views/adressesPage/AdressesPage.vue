@@ -18,7 +18,7 @@
         :cta-icon="mdiPlus"
         @cta-click="openAddAdresseModal"
       />
-      <AdresseCardSidebar :adresse="selectedAdresse" hide-map @close="selectedAdresse = null" />
+      <AdresseCardSidebar :adresse="selectedAdresse" hide-map :is-own-profile="isOwnProfile" @close="selectedAdresse = null" />
       <BaseBtnPrimary
         v-if="isOwnProfile"
         :prepend-icon="mdiPlus"

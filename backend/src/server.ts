@@ -19,6 +19,7 @@ import { usersRoutes } from './routes/users.js'
 import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
+import { geocodeRoutes } from './routes/geocode.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
@@ -48,6 +49,7 @@ app.get('/api/invites/:code', invitesRoutes.validate)
 // ─── Utilisateurs ────────────────────────────────────────────────────────────
 app.get('/api/users', usersRoutes.list)
 app.get('/api/users/me/account', verifyToken, usersRoutes.getMeAccount)
+app.get('/api/users/me/storage', verifyToken, usersRoutes.getMeStorage)
 app.patch('/api/users/me', verifyToken, usersRoutes.updateMe)
 app.patch('/api/users/me/avatar', verifyToken, upload.single('avatar'), usersRoutes.uploadAvatar)
 app.delete('/api/users/me/avatar', verifyToken, usersRoutes.removeAvatar)
@@ -59,6 +61,7 @@ app.patch('/api/users/me/albums-cover', verifyToken, upload.single('albumsCover'
 app.delete('/api/users/me/albums-cover', verifyToken, usersRoutes.removeAlbumsCover)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
 app.get('/api/users/:username', optionalAuth, usersRoutes.getByUsername)
+app.get('/api/users/:username/stats', optionalAuth, usersRoutes.getStats)
 app.post('/api/users/:username/follow', verifyToken, usersRoutes.follow)
 app.delete('/api/users/:username/follow', verifyToken, usersRoutes.unfollow)
 app.get('/api/users/:username/followers', usersRoutes.getFollowers)
@@ -92,6 +95,10 @@ app.get('/api/addresses/:id', optionalAuth, addressesRoutes.getById)
 app.post('/api/addresses', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), addressesRoutes.create)
 app.put('/api/addresses/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), addressesRoutes.update)
 app.delete('/api/addresses/:id', verifyToken, addressesRoutes.delete)
+app.patch('/api/addresses/:id/top', verifyToken, addressesRoutes.toggleTopAddress)
+
+// ─── Recherche de lieu (autocomplete "Ajouter une adresse", proxy Nominatim) ─────────────────
+app.get('/api/geocode/search', verifyToken, geocodeRoutes.search)
 
 // ─── Voyages (lecture publique, écriture protégée) ───────────────────────────
 app.get('/api/voyages', optionalAuth, voyagesRoutes.getAllVoyagesFromDataVoyages)
@@ -109,7 +116,7 @@ app.get('/api/photos/all', optionalAuth, voyagesRoutes.loadPhotosFromAllFolders)
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; time: string | null; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null; user_id: number | null; visibility: string }
+    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null; user_id: number | null; visibility: string }
     const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folder])
     if (rows.length === 0) {
       // Un album sans aucune photo n'est pas une erreur (les photos sont optionnelles à la
@@ -130,7 +137,7 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
     res.json(rows.map((r) => ({
       id: r.photo_id, dbId: r.id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
       latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
-      time: r.time ?? undefined, publicId: r.publicId ?? undefined,
+      publicId: r.publicId ?? undefined,
       isDisplayedOnHomePage: r.isDisplayedOnHomePage, isMain: r.isMain,
       cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
       sizeLevel: r.sizeLevel ?? undefined,
@@ -222,6 +229,20 @@ async function initDb() {
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)
   // Distinction "voyage" vs "évènement" retirée — ce ne sont plus que des albums.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS type`)
+  // Notion d'heure de prise de vue retirée de l'app (seule la date est conservée).
+  await pool.query(`ALTER TABLE photos DROP COLUMN IF EXISTS time`)
+  // Stats EXIF étendues (page profil) — nullables sans DEFAULT pour distinguer "EXIF absent" de
+  // "valeur 0" dans les agrégations. Ne seront peuplées que pour les photos uploadées à partir de
+  // ce déploiement : les fichiers déjà stockés sont ré-encodés en webp par sharp, qui ne conserve
+  // pas l'EXIF d'origine — aucun backfill possible sur l'historique existant.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "iso" INTEGER`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "aperture" DOUBLE PRECISION`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "shutterSpeed" DOUBLE PRECISION`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "focalLength" DOUBLE PRECISION`)
+  // "Top adresses" du profil : jusqu'à 6 adresses mises en avant par leur propriétaire, affichées
+  // en cartes dédiées à la fin de la section adresses du profil. Plafond appliqué côté backend
+  // (voir addresses.ts), pas de colonne d'ordre — affichées par id (ordre d'ajout).
+  await pool.query(`ALTER TABLE addresses ADD COLUMN IF NOT EXISTS "isTopAddress" BOOLEAN NOT NULL DEFAULT FALSE`)
   await migrateVoyageCountriesToArray()
   await pool.query(`CREATE TABLE IF NOT EXISTS invites (
     id SERIAL PRIMARY KEY,

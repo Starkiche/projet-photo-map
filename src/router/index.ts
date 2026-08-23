@@ -14,6 +14,8 @@ import { catchRoutes } from '@/views/catch/router/catchRoutes'
 import { exploreRoutes } from '@/views/explorePage/router/exploreRoutes'
 import { homePageRoutes } from '@/views/homePage/router/homePageRoutes'
 import { landingRoutes } from '@/views/landingPage/router/landingRoutes'
+import { legalRoutes } from '@/views/legalPage/router/legalRoutes'
+import { settingsRoutes } from '@/views/settingsPage/router/settingsRoutes'
 import { mainPicturesRoutes } from '@/views/mainPicturesPage/router/mainPicturesRoutes'
 import { registerRoutes } from '@/views/registerPage/router/registerRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
@@ -50,6 +52,8 @@ const routes: RouteRecordRaw[] = [
   ...registerRoutes,
   ...landingRoutes,
   ...homePageRoutes,
+  ...legalRoutes,
+  ...settingsRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

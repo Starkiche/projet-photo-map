@@ -267,6 +267,13 @@ onMounted(() => {
   validUserInput()
   if (selectedDates.value.length > 0 && selectedDates.value[0] && selectedDates.value[1]) {
     pickerDates.value = getAllDatesBetweenTwoDates(selectedDates.value[0], selectedDates.value[1])
+    setInputDateText()
+  } else if (selectedDates.value.length > 0 && selectedDates.value[0]) {
+    // Mode simple (une seule date, pas de plage) : le cas ci-dessus ne s'applique qu'en présence
+    // d'une deuxième date — sans ce branchement, une valeur initiale unique (ex: date d'une photo
+    // à l'édition) restait muette, le champ texte démarrant vide malgré selectedDates déjà rempli.
+    pickerDates.value = [selectedDates.value[0]]
+    setInputDateText()
   }
 })
 

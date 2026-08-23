@@ -2,6 +2,7 @@ const RouteName = {
   ROOT: 'root',
   USER_PROFILE: 'user_profile',
   MENTIONS_LEGALES: 'mentions_legales',
+  CONTACT: 'contact',
   PERSONAL_DATA: 'personal_data',
   CGU: 'cgu',
   VOYAGE_CONSULT: 'voyage_consult',
@@ -12,6 +13,7 @@ const RouteName = {
   ALL_PICTURES: 'all_pictures',
   EXPLORE: 'explore',
   ADMIN: 'admin',
+  SETTINGS: 'settings',
   REGISTER: 'register',
   LANDING: 'landing'
 }

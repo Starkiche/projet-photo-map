@@ -24,7 +24,7 @@
       />
       <div v-else class="masonry-container">
         <v-card v-for="photo in photos" :key="photo.title" color="transparent" class="masonry-item">
-          <div :style="{ maxWidth: getPhotoWidthFromSizeLevel(photo) + 'px', margin: '0 auto' }">
+          <div :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '0 auto' }">
             <v-img
               @click="openPhoto(photo)"
               class="cursor-pointer"
@@ -52,17 +52,19 @@ import EmptyState from '@/components/app/EmptyState.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useGetHomePagePhotos } from '@/composables/photos/useGetHomePagePhotos'
-import { getPhotoWidthFromSizeLevel } from '@/helpers/Photo.helper'
+import { getPhotoDisplayWidth } from '@/helpers/Photo.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import ModalOpenPhoto from './components/ModalOpenPhoto.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { mdiImageOffOutline, mdiPlus } from '@mdi/js'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 
 const { username } = defineProps<{ username: string }>()
 
@@ -80,7 +82,8 @@ const openPhoto = (photo: IPhoto) => {
     component: ModalOpenPhoto,
     componentProps: {
       photos: photos.value,
-      title: photo.title
+      title: photo.title,
+      isOwnContent: isOwnProfile.value
     }
   })
 }
@@ -100,6 +103,18 @@ const openAddVoyageModal = () => {
   if (!isOwnProfile.value) return
   router.push({ name: RouteName.ADD_ALBUM, params: { username } })
 }
+
+// Cette page n'affiche que des photos "à la une" — quand PhotoInfo.vue (dans le modal d'ouverture,
+// qui n'a pas accès à `photos`) en retire une, on la retire ici de la liste plutôt que d'attendre
+// un rechargement complet de la page.
+const onPhotoUpdated = (payload: unknown) => {
+  const { photo: updatedPhoto } = payload as { folder: string; photo: IPhoto }
+  if (updatedPhoto.isDisplayedOnHomePage) return
+  photos.value = photos.value.filter((p) => p.dbId !== updatedPhoto.dbId)
+}
+
+bus.on(EventBusName.PHOTO_UPDATED, onPhotoUpdated)
+onUnmounted(() => bus.off(EventBusName.PHOTO_UPDATED, onPhotoUpdated))
 
 onMounted(async () => {
   loaderStore.show()

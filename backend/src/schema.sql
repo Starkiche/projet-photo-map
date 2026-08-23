@@ -72,7 +72,8 @@ CREATE TABLE IF NOT EXISTS addresses (
   "noteConsomables" DOUBLE PRECISION,
   "noteLieu" DOUBLE PRECISION,
   user_id INTEGER REFERENCES users(id),
-  visibility TEXT NOT NULL DEFAULT 'public'
+  visibility TEXT NOT NULL DEFAULT 'public',
+  "isTopAddress" BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS lieux (
@@ -125,11 +126,14 @@ CREATE TABLE IF NOT EXISTS photos (
   longitude DOUBLE PRECISION NOT NULL DEFAULT 0,
   size DOUBLE PRECISION NOT NULL DEFAULT 0,
   date TEXT NOT NULL DEFAULT '',
-  time TEXT,
   "publicId" TEXT,
   "isDisplayedOnHomePage" BOOLEAN NOT NULL DEFAULT FALSE,
   "isMain" BOOLEAN NOT NULL DEFAULT FALSE,
   "cameraModel" TEXT NOT NULL DEFAULT '',
+  "iso" INTEGER,
+  "aperture" DOUBLE PRECISION,
+  "shutterSpeed" DOUBLE PRECISION,
+  "focalLength" DOUBLE PRECISION,
   "largeurPX" INTEGER NOT NULL DEFAULT 0,
   "longueurPX" INTEGER NOT NULL DEFAULT 0,
   "sizeLevel" INTEGER DEFAULT 1,

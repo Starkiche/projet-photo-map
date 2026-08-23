@@ -31,10 +31,13 @@ export async function isFollowing(followerId: number, followedId: number): Promi
 }
 
 // Le contenu public est visible par tous ; le contenu "followers" par le propriétaire et ses
-// abonnés ; le reste (dont "friends", devenu orphelin) seulement par son propriétaire ou un admin.
+// abonnés ; le reste (dont "friends", devenu orphelin) seulement par son propriétaire. Volontairement
+// pas de bypass admin ici : consulter un profil (liste d'albums, détail...) reste une navigation
+// normale, pas une action de modération — un admin qui parcourt un profil doit voir exactement ce
+// qu'un visiteur normal verrait. La modération (suppression de contenu, etc.) passe par canMutate()
+// ci-dessous, qui garde son bypass admin, ou par les routes /api/admin/* dédiées.
 export async function canView(row: OwnedRow, req: AuthRequest): Promise<boolean> {
   if (row.visibility === 'public') return true
-  if (req.isAdmin) return true
   const userId = currentUserId(req)
   if (userId === null) return false
   if (row.user_id === userId) return true
@@ -78,7 +81,9 @@ export async function visibilityScope(req: AuthRequest, targetUserId: number | n
   const viewerId = currentUserId(req)
 
   if (targetUserId !== null) {
-    const showAll = Boolean(req.isAdmin) || viewerId === targetUserId
+    // Même choix que canView() ci-dessus : pas de bypass admin, la navigation normale sur un
+    // profil doit respecter les mêmes règles de visibilité pour tout le monde.
+    const showAll = viewerId === targetUserId
     if (showAll) {
       return { where: 'user_id = $1', params: [targetUserId] }
     }
