@@ -1,28 +1,26 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography
-        :variant="ITypographyVariant.h3"
-        text="Êtes-vous sûr de vouloir supprimer cette adresse ?"
-        class="font-weight-bold"
-      />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl">
     <template #dialog-text>
-      <v-row class="d-flex align-center justify-center mb-3">
-        <img
-          src="@/assets/images/bin.png"
-          class="justify-center"
-          id="delete_adresse"
-          height="400px"
-          alt="delete_adresse"
+      <div class="delete-adresse-content">
+        <div class="delete-adresse-icon">
+          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+        </div>
+        <BaseTypography
+          :variant="ITypographyVariant.h3"
+          text="Êtes-vous sûr de vouloir supprimer cette adresse ?"
+          class="font-weight-bold text-center mb-2"
         />
-      </v-row>
-    </template>
+        <BaseTypography
+          text="Cette action est irréversible."
+          :variant="ITypographyVariant.body2"
+          class="text-medium-emphasis text-center"
+        />
 
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Confirmer" @click="confirm()" />
+        <div class="d-flex ga-3 w-100 mt-6">
+          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" @click="close()" />
+          <BaseBtnPrimary class="flex-grow-1" text="Confirmer" color="error" @click="confirm()" />
+        </div>
+      </div>
     </template>
   </BaseDialog>
 </template>
@@ -33,6 +31,7 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useDeleteAdresse } from '@/composables/adresses/useDeleteAdresse'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
+import { mdiTrashCanOutline } from '@mdi/js'
 import type { IAdresse } from '../interfaces/IAdresse'
 
 interface IProps {
@@ -49,4 +48,24 @@ const confirm = async () => {
 }
 </script>
 
-<style scoped></style>
+<style scoped>
+.delete-adresse-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 28px 28px;
+  width: 380px;
+  max-width: 100%;
+}
+
+.delete-adresse-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-error), 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+</style>

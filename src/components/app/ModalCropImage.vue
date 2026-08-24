@@ -1,23 +1,22 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Recadrer la photo" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl">
     <template #dialog-text>
-      <div class="pa-4">
+      <div class="pa-6">
+        <div class="d-flex align-center justify-space-between mb-3">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Recadrer la photo" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
         <BaseTypography
           text="Déplacez et zoomez pour choisir la partie visible : le cadre correspond exactement à la taille d'affichage finale."
           :variant="ITypographyVariant.body2"
           class="text-medium-emphasis mb-3"
         />
         <Cropper ref="cropperRef" class="crop-area" :src="imageUrl" :stencil-props="{ aspectRatio }" />
+        <div class="d-flex justify-end ga-3 mt-4">
+          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
+          <BaseBtnPrimary text="Valider" :loading="isProcessing" @click="confirm" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Valider" :loading="isProcessing" @click="confirm" />
     </template>
   </BaseDialog>
 </template>
@@ -27,6 +26,7 @@ import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
+import { mdiClose } from '@mdi/js'
 import { Cropper } from 'vue-advanced-cropper'
 import 'vue-advanced-cropper/dist/style.css'
 import { onBeforeUnmount, ref } from 'vue'

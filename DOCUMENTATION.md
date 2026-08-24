@@ -103,7 +103,6 @@ projet-photo-map/
 | `isMain` | BOOLEAN | Photo principale du voyage |
 | `isDisplayedOnHomePage` | BOOLEAN | Affichée sur l'accueil |
 | `linked_address_id` | FK → addresses | Adresse liée |
-| `linked_lieu_id` | FK → lieux | Lieu lié |
 
 ### Table `voyages`
 | Colonne | Description |
@@ -157,7 +156,7 @@ PUT    /api/voyages/:id                     Met à jour un voyage
 DELETE /api/voyages/:id                     Supprime un voyage
 PUT    /api/voyages/:id/photos/add          Ajoute des photos à un voyage
 PATCH  /api/voyages/:folder/photos/:id/meta Modifie les métadonnées d'une photo
-PATCH  /api/voyages/:folder/photos/:id/links Lie une photo à une adresse/lieu
+PATCH  /api/voyages/:folder/photos/:id/links Lie une photo à une adresse
 DELETE /api/voyages/:folder/photos/:id      Supprime une photo
 ```
 

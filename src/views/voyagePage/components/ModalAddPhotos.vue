@@ -1,11 +1,12 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false" width="800px">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter des photos" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 800px; max-width: 95vw;">
     <template #dialog-text>
-      <div class="pa-2" style="max-height: 70vh; overflow-y: auto" width="100%">
+      <div class="pa-6">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter des photos" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
+        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
         <v-col cols="12">
           <div
             v-if="isSelectionLimitReached"
@@ -78,12 +79,12 @@
             </div>
           </div>
         </v-col>
+        </div>
+        <div class="d-flex justify-end ga-3 mt-6">
+          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" :loading="isLoading" />
+          <BaseBtnPrimary text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isLoading" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" :loading="isLoading" />
-      <BaseBtnPrimary class="ma-2" text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isLoading" />
     </template>
   </BaseDialog>
 </template>

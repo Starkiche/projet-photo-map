@@ -129,6 +129,7 @@
       </v-col>
     </v-row>
     <ScrollToTopButton />
+    <HelpButton v-if="isOwnProfile" page-key="albums" />
   </v-container>
 </template>
 
@@ -136,6 +137,7 @@
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
+import HelpButton from '@/components/app/HelpButton.vue'
 import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'

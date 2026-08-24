@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog :fullscreen="false" width="380px">
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 380px;" title-class="likers-list-title">
     <template #dialog-title>
       <BaseTypography :variant="ITypographyVariant.h3" text="Likes" class="font-weight-bold" />
     </template>
@@ -76,5 +76,35 @@ const goToProfile = (username: string) => {
 .liker-row:hover {
   background: rgba(var(--v-theme-primary), 0.05);
   border-radius: 8px;
+}
+</style>
+
+<!-- Non scopé, volontairement : VDialog téléporte son contenu (v-card-title compris) hors de
+     l'arbre DOM de ce composant — un `:deep()` en <style scoped> ne l'atteindrait jamais (même
+     contrainte que ModalFollowList.vue/AuthModal.vue). Titre centré + bouton de fermeture en
+     cercle sombre flottant, pour rester cohérent avec ModalFollowList.vue (même type de pop-up :
+     titre + liste de personnes). -->
+<style>
+.likers-list-title {
+  position: relative;
+  justify-content: center;
+  padding: 24px 24px 16px;
+  border-bottom: none !important;
+  border-block-end-width: 0 !important;
+}
+
+.likers-list-title .v-btn {
+  /* `top`/`right` positifs, contrairement à l'ancienne version (-14px) : le cercle flottait alors
+     hors des bornes de la carte, qui a `overflow: hidden` (BaseDialog.vue) — il se retrouvait
+     rogné, ne laissant plus qu'un éclat à peine visible au lieu du cercle complet. */
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgb(30, 41, 59);
+  border-radius: 50%;
+}
+
+.likers-list-title .v-btn .v-icon {
+  color: white;
 }
 </style>

@@ -20,21 +20,8 @@
           <v-icon :icon="mdiEmailOutline" />
           <div style="min-width: 0; flex: 1">
             <BaseTypography text="Email" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-            <BaseInputTextFields
-              v-if="isEditingEmail"
-              v-model="emailInput"
-              placeholder="votre@email.com"
-              :disabled="isSavingEmail"
-              :error-messages="emailError"
-              @update:model-value="emailError = ''"
-            />
-            <BaseTypography v-else :text="account.email || 'Non renseigné'" :variant="ITypographyVariant.body1" />
+            <BaseTypography :text="account.email || 'Non renseigné'" :variant="ITypographyVariant.body1" />
           </div>
-          <template v-if="isEditingEmail">
-            <v-icon :icon="mdiCheck" class="cursor-pointer" aria-label="Enregistrer l'email" @click="saveEmail" />
-            <v-icon :icon="mdiClose" class="cursor-pointer" aria-label="Annuler" @click="cancelEditEmail" />
-          </template>
-          <v-icon v-else :icon="mdiPencilOutline" class="cursor-pointer" aria-label="Modifier l'email" @click="startEditEmail" />
         </div>
 
         <div class="d-flex align-center ga-3">
@@ -51,53 +38,22 @@
 </template>
 
 <script setup lang="ts">
-import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useMeAccount } from '@/composables/users/useMeAccount'
-import { useUpdateProfile } from '@/composables/users/useUpdateProfile'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { MeAccount } from '@/services/usersService'
 import useModalStore from '@/stores/modalStore'
-import { mdiAccountOutline, mdiCheck, mdiClose, mdiEmailOutline, mdiLockOutline, mdiPencilOutline } from '@mdi/js'
+import { mdiAccountOutline, mdiEmailOutline, mdiLockOutline } from '@mdi/js'
 import { onMounted, ref } from 'vue'
 import ModalChangePassword from './ModalChangePassword.vue'
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
 const modalStore = useModalStore()
 const { isLoading, fetchAccount } = useMeAccount()
-const { isLoading: isSavingEmail, updateProfile } = useUpdateProfile()
 
 const account = ref<MeAccount | null>(null)
-const isEditingEmail = ref(false)
-const emailInput = ref('')
-const emailError = ref('')
 
 const load = async () => {
   account.value = await fetchAccount()
-}
-
-const startEditEmail = () => {
-  emailInput.value = account.value?.email ?? ''
-  emailError.value = ''
-  isEditingEmail.value = true
-}
-
-const cancelEditEmail = () => {
-  isEditingEmail.value = false
-}
-
-const saveEmail = async () => {
-  const trimmed = emailInput.value.trim()
-  if (trimmed && !EMAIL_PATTERN.test(trimmed)) {
-    emailError.value = 'Email invalide'
-    return
-  }
-  const result = await updateProfile({ email: trimmed })
-  if (result && account.value) {
-    account.value.email = result.email
-    isEditingEmail.value = false
-  }
 }
 
 const openChangePassword = () => {

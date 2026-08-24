@@ -10,13 +10,10 @@ import { sanitizeInterests } from '../lib/interests.js'
 import { writeNotification } from '../lib/notifications.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
+import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 
 const MAX_BIO_LENGTH = 500
 const MAX_DISPLAY_NAME_LENGTH = 50
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-// Quota de stockage par utilisateur, en Mo (10 Go) — même esprit que PHOTOS_MAX_TOTAL_SIZE_BYTES
-// dans voyages.ts, mais à l'échelle du compte plutôt que d'un album.
-const USER_STORAGE_QUOTA_MB = 10 * 1024
 
 interface UserRow {
   id: number
@@ -211,10 +208,12 @@ export const usersRoutes = {
 
   updateMe: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)
-    const { displayName, bio, email, interests, isPrivate } = req.body as {
+    // L'email n'est volontairement pas modifiable ici : identifiant de connexion/récupération de
+    // compte, un changement non vérifié ouvrirait la voie à un vol de compte si quelqu'un d'autre
+    // a accès à l'appareil/session — aucun flux de vérification par email n'existe pour ce cas.
+    const { displayName, bio, interests, isPrivate } = req.body as {
       displayName?: unknown
       bio?: unknown
-      email?: unknown
       interests?: unknown
       isPrivate?: unknown
     }
@@ -225,10 +224,6 @@ export const usersRoutes = {
     }
     if (bio !== undefined && (typeof bio !== 'string' || bio.length > MAX_BIO_LENGTH)) {
       res.status(400).json({ error: `La bio doit faire au plus ${MAX_BIO_LENGTH} caractères` })
-      return
-    }
-    if (email !== undefined && typeof email === 'string' && email.trim() !== '' && !EMAIL_PATTERN.test(email.trim())) {
-      res.status(400).json({ error: 'Email invalide' })
       return
     }
     const sanitizedInterests = interests !== undefined ? sanitizeInterests(interests) : undefined
@@ -251,10 +246,6 @@ export const usersRoutes = {
       params.push((bio as string).trim() || null)
       setClauses.push(`bio = $${params.length}`)
     }
-    if (email !== undefined) {
-      params.push((email as string).trim() || null)
-      setClauses.push(`email = $${params.length}`)
-    }
     if (sanitizedInterests !== undefined) {
       params.push(JSON.stringify(sanitizedInterests))
       setClauses.push(`interests = $${params.length}`)
@@ -266,37 +257,31 @@ export const usersRoutes = {
 
     try {
       if (setClauses.length === 0) {
-        const { rows } = await pool.query<{ display_name: string | null; bio: string | null; email: string | null; interests: string; is_private: boolean }>(
-          'SELECT display_name, bio, email, interests, is_private FROM users WHERE id = $1',
+        const { rows } = await pool.query<{ display_name: string | null; bio: string | null; interests: string; is_private: boolean }>(
+          'SELECT display_name, bio, interests, is_private FROM users WHERE id = $1',
           [userId]
         )
         res.json({
           displayName: rows[0]?.display_name ?? undefined,
           bio: rows[0]?.bio ?? undefined,
-          email: rows[0]?.email ?? undefined,
           interests: rows[0] ? JSON.parse(rows[0].interests) : [],
           isPrivate: rows[0]?.is_private ?? false
         })
         return
       }
       params.push(String(userId))
-      const { rows } = await pool.query<{ display_name: string | null; bio: string | null; email: string | null; interests: string; is_private: boolean }>(
-        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING display_name, bio, email, interests, is_private`,
+      const { rows } = await pool.query<{ display_name: string | null; bio: string | null; interests: string; is_private: boolean }>(
+        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING display_name, bio, interests, is_private`,
         params
       )
       res.json({
         displayName: rows[0]?.display_name ?? undefined,
         bio: rows[0]?.bio ?? undefined,
-        email: rows[0]?.email ?? undefined,
         interests: rows[0] ? JSON.parse(rows[0].interests) : [],
         isPrivate: rows[0]?.is_private ?? false
       })
     } catch (error) {
-      const isUniqueViolation = typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505'
-      res.status(isUniqueViolation ? 409 : 500).json({
-        error: isUniqueViolation ? 'Cet email est déjà utilisé par un autre compte' : 'Failed to update profile',
-        details: error instanceof Error ? error.message : 'Unknown error'
-      })
+      res.status(500).json({ error: 'Failed to update profile', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 
@@ -349,11 +334,8 @@ export const usersRoutes = {
   getMeStorage: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)
     try {
-      const { rows } = await pool.query<{ total_mb: string }>(
-        'SELECT COALESCE(SUM(size), 0) AS total_mb FROM photos WHERE user_id = $1',
-        [userId]
-      )
-      res.json({ usedMb: Number(rows[0]?.total_mb ?? 0), quotaMb: USER_STORAGE_QUOTA_MB })
+      const usedMb = await getUserPhotosUsageMb(userId)
+      res.json({ usedMb, quotaMb: USER_STORAGE_QUOTA_MB })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load storage usage', details: error instanceof Error ? error.message : 'Unknown error' })
     }

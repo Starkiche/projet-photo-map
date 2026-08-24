@@ -43,7 +43,7 @@
           closable-chips
           clearable
           class="mb-4"
-          :error-messages="error"
+          :error-messages="countriesErrorMessage"
           @update:model-value="onCountriesChange"
         >
           <template #label>
@@ -57,7 +57,7 @@
             </v-list-item>
           </template>
         </v-autocomplete>
-        <v-combobox v-model="form.locations" multiple chips closable-chips hide-no-data :error-messages="error" @update:model-value="error = ''">
+        <v-combobox v-model="form.locations" multiple chips closable-chips hide-no-data :error-messages="locationsErrorMessage" @update:model-value="error = ''">
           <template #label>
             <span class="text-body-2">Lieux</span>
           </template>
@@ -335,6 +335,13 @@ const currentStepIndex = ref(0)
 const currentStep = computed(() => steps[currentStepIndex.value]!)
 const isLastStep = computed(() => currentStepIndex.value === steps.length - 1)
 const error = ref('')
+
+// L'étape "countriesAndLocations" a deux champs distincts (Pays, Lieux) mais un seul message
+// d'erreur possible à la fois (`validate()` retourne au premier problème trouvé) — sans ce
+// filtrage, `:error-messages="error"` sur les deux champs affichait le message pays sous le champ
+// lieux (et inversement) dès que l'un des deux était rempli.
+const countriesErrorMessage = computed(() => (error.value.includes('lieu') ? '' : error.value))
+const locationsErrorMessage = computed(() => (error.value.includes('lieu') ? error.value : ''))
 
 const MAX_PHOTOS = 100
 const MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go

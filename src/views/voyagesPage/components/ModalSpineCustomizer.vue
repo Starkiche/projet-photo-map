@@ -1,11 +1,12 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Personnaliser la tranche" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: min(480px, 92vw);">
     <template #dialog-text>
-      <div class="d-flex flex-column ga-5">
+      <div class="pa-6 d-flex flex-column ga-5">
+        <div class="d-flex align-center justify-space-between">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Personnaliser la tranche" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
+
         <!-- Aperçu -->
         <div class="d-flex align-center ga-4">
           <div class="spine-preview" :style="previewStyle" />
@@ -66,12 +67,11 @@
             </div>
           </div>
         </div>
+        <div class="d-flex justify-end ga-3">
+          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
+          <BaseBtnPrimary text="Sauvegarder" :loading="isLoading" @click="save()" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary text="Sauvegarder" :loading="isLoading" @click="save()" />
     </template>
   </BaseDialog>
 </template>
@@ -82,7 +82,7 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useModifyVoyage } from '@/composables/voyages/useModifyVoyage'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import { mdiPencil } from '@mdi/js'
+import { mdiClose, mdiPencil } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { SPINE_COLORS, SPINE_PATTERNS, type SpinePatternKey } from '../constants/spinePatterns'
 import type { IVoyage } from '../interfaces/IVoyage'

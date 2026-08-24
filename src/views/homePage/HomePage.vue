@@ -66,6 +66,7 @@
       </div>
     </div>
     <ScrollToTopButton />
+    <HelpButton v-if="isAuthenticated && isOwnProfile" page-key="home" />
   </template>
 </template>
 
@@ -79,6 +80,7 @@ import useModalStore from '@/stores/modalStore'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
+import HelpButton from '@/components/app/HelpButton.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import NotFoundView from '../catch/views/NotFoundView.vue'

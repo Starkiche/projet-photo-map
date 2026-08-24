@@ -24,17 +24,19 @@
 
       <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
       <div v-else class="photo-viewer-desktop">
-        <div style="position: relative">
-          <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
-          <div
-            class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
-            style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
-            @click="close()"
-          >
-            <v-icon :icon="mdiClose" color="white" size="24" />
+        <div class="photo-content">
+          <div class="photo-frame">
+            <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
+            <div
+              class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
+              style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
+              @click="close()"
+            >
+              <v-icon :icon="mdiClose" color="white" size="24" />
+            </div>
           </div>
+          <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
         </div>
-        <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
       </div>
     </template>
   </BaseDialog>
@@ -93,17 +95,30 @@ const extractFolderFromPublicId = (publicId: string): string => {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 24px;
   width: 100vw;
   height: 100vh;
   padding: 16px;
   box-sizing: border-box;
 }
 
+/* Même mécanisme que .photo-content dans ModalOpenPhoto.vue (modal d'affichage "classique") :
+   `align-items: stretch` étire .photo-info à la même hauteur que .photo-frame (déterminée par la
+   photo elle-même) plutôt que de le laisser centré avec un vide au-dessus/en-dessous. `max-height`
+   est nécessaire pour la même raison : sans elle, un panneau d'infos avec beaucoup de contenu
+   étirerait la photo à sa hauteur à lui plutôt que l'inverse. */
+.photo-content {
+  display: flex;
+  align-items: stretch;
+  gap: 24px;
+  max-height: 80vh;
+}
+
 .photo-frame {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  max-height: 80vh;
 }
 
 .photo-img {
@@ -116,8 +131,11 @@ const extractFolderFromPublicId = (publicId: string): string => {
 }
 
 .photo-img-vertical {
+  /* Plafonnée à 80vh (pas 90vh) : doit rester dans les clous de .photo-frame/.photo-content,
+     eux-mêmes plafonnés à 80vh pour le calcul de hauteur de .photo-info — un écart ferait déborder
+     la photo hors de son cadre sans que la hauteur du panneau ne suive. */
   max-width: 50vw !important;
-  max-height: 90vh !important;
+  max-height: 80vh !important;
   object-fit: contain;
   display: block;
   transition: transform 0.15s ease-in-out;
@@ -144,6 +162,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
 
 .photo-info {
   width: 300px;
+  height: 100%;
   flex-shrink: 0;
 }
 </style>

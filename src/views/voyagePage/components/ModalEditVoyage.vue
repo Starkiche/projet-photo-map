@@ -1,20 +1,21 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Modifier l'album" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl">
     <template #dialog-text>
-      <div style="max-height: 70vh; overflow-y: auto" class="pa-2">
-        <v-form>
-          <VoyageFormFields ref="formFieldsRef" v-model="form" />
-        </v-form>
+      <div class="pa-6">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Modifier l'album" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
+        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
+          <v-form>
+            <VoyageFormFields ref="formFieldsRef" v-model="form" />
+          </v-form>
+        </div>
+        <div class="d-flex justify-end ga-3 mt-6">
+          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
+          <BaseBtnPrimary text="Confirmer" :loading="isLoading" @click="submit" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Confirmer" :loading="isLoading" @click="submit" />
     </template>
   </BaseDialog>
 </template>
@@ -27,6 +28,7 @@ import { useModifyVoyage } from '@/composables/voyages/useModifyVoyage'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import { mdiClose } from '@mdi/js'
 import { ref } from 'vue'
 
 const props = defineProps<{ voyage: IVoyage; onModified?: (voyage: IVoyage) => void }>()

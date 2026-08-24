@@ -120,8 +120,10 @@ app.get('/api/photos/all', optionalAuth, voyagesRoutes.loadPhotosFromAllFolders)
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; linked_lieu_id: number | null; user_id: number | null; visibility: string }
-    const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folder])
+    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string }
+    const { rows } = await pool.query<PhotoRow>(
+      'SELECT * FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC', [folder]
+    )
     if (rows.length === 0) {
       // Un album sans aucune photo n'est pas une erreur (les photos sont optionnelles à la
       // création) : distinguer "album introuvable/invisible" de "album existant mais vide" en
@@ -146,7 +148,6 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
       cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
       sizeLevel: r.sizeLevel ?? undefined,
       linked_address_id: r.linked_address_id ?? undefined,
-      linked_lieu_id: r.linked_lieu_id ?? undefined,
       visibility: r.visibility
     })))
   } catch (error) {
@@ -155,9 +156,10 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
+app.put('/api/voyages/:folder/photos/order', verifyToken, voyagesRoutes.reorderPhotos)
 app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req: AuthRequest, res) => {
   const { folder, photoId } = req.params
-  const { linked_address_id, linked_lieu_id } = req.body
+  const { linked_address_id } = req.body
   try {
     const { rows } = await pool.query<{ id: number; user_id: number | null }>(
       'SELECT id, user_id FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, Number(photoId)]
@@ -165,8 +167,8 @@ app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req:
     if (!rows[0]) return res.status(404).json({ error: 'Photo not found' })
     if (!canMutate(rows[0], req)) return res.status(403).json({ error: 'Not allowed to modify this photo' })
     await pool.query(
-      'UPDATE photos SET linked_address_id = $1, linked_lieu_id = $2 WHERE voyage_folder = $3 AND photo_id = $4',
-      [linked_address_id ?? null, linked_lieu_id ?? null, folder, Number(photoId)]
+      'UPDATE photos SET linked_address_id = $1 WHERE voyage_folder = $2 AND photo_id = $3',
+      [linked_address_id ?? null, folder, Number(photoId)]
     )
     res.json({ success: true })
   } catch (error) {
@@ -201,6 +203,16 @@ app.put('/api/admin/notes', requireAdmin, settingsRoutes.putNotes)
 // ─── Inscriptions (interrupteur admin) ────────────────────────────────────────
 app.get('/api/settings/registrations-enabled', settingsRoutes.getRegistrationsEnabled)
 app.put('/api/admin/registrations-enabled', requireAdmin, settingsRoutes.putRegistrationsEnabled)
+
+// ─── Tutoriels de page (lecture publique, édition + upload d'images admin) ───────────────────
+// Variante mobile sur un segment d'URL à part (:variant, seule valeur acceptée : "mobile") plutôt
+// qu'un query param, pour rester cohérent avec :pageKey — mêmes handlers, `req.params.variant`
+// vaut `undefined` sur les routes sans variante (PC).
+app.get('/api/settings/tutorial/:pageKey', settingsRoutes.getTutorial)
+app.get('/api/settings/tutorial/:pageKey/:variant', settingsRoutes.getTutorial)
+app.put('/api/admin/tutorial/:pageKey', requireAdmin, settingsRoutes.putTutorial)
+app.put('/api/admin/tutorial/:pageKey/:variant', requireAdmin, settingsRoutes.putTutorial)
+app.post('/api/admin/tutorial/:pageKey/image', requireAdmin, upload.single('image'), settingsRoutes.uploadTutorialImage)
 
 // ─── Gestion des comptes (board admin) ────────────────────────────────────────
 app.get('/api/admin/users', requireAdmin, usersRoutes.adminListUsers)
@@ -254,6 +266,14 @@ async function initDb() {
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "aperture" DOUBLE PRECISION`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "shutterSpeed" DOUBLE PRECISION`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "focalLength" DOUBLE PRECISION`)
+  // Ordre d'affichage des photos d'un album, modifiable par son propriétaire (voir
+  // PUT /api/voyages/:folder/photos/order). Défaut 0 pour toutes les photos existantes : le tri
+  // `ORDER BY "displayOrder", id` retombe alors sur l'ordre actuel (par id), aucun backfill requis.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "displayOrder" INTEGER NOT NULL DEFAULT 0`)
+  // Fonctionnalité "Associer à un lieu" sur une photo abandonnée — la table `lieux` et son propre
+  // CRUD (routes/lieux.ts) restent inchangés, c'est une entité indépendante ; seul ce lien depuis
+  // une photo disparaît.
+  await pool.query(`ALTER TABLE photos DROP COLUMN IF EXISTS linked_lieu_id`)
   // "Top adresses" du profil : jusqu'à 6 adresses mises en avant par leur propriétaire, affichées
   // en cartes dédiées à la fin de la section adresses du profil. Plafond appliqué côté backend
   // (voir addresses.ts), pas de colonne d'ordre — affichées par id (ordre d'ajout).

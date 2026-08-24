@@ -22,7 +22,6 @@ export interface IPhoto {
   longueurPX: number
   duration?: number // en secondes pour les vidéos
   linked_address_id?: number
-  linked_lieu_id?: number
   // Toujours synchronisée avec la visibilité de l'album contenant (backend) — jamais éditée
   // indépendamment côté photo.
   visibility?: 'public' | 'followers' | 'private'

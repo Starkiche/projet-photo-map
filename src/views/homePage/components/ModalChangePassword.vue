@@ -1,11 +1,11 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Changer le mot de passe" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: min(420px, 92vw);">
     <template #dialog-text>
-      <div class="pa-4 d-flex flex-column ga-2" style="width: min(420px, 85vw)">
+      <div class="pa-6 d-flex flex-column ga-2">
+        <div class="d-flex align-center justify-space-between mb-2">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Changer le mot de passe" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
         <BaseInputTextFields
           v-model="currentPassword"
           type="password"
@@ -31,12 +31,11 @@
           :error-messages="errors.confirmPassword"
           @update:model-value="errors.confirmPassword = ''"
         />
+        <div class="d-flex justify-end ga-3 mt-2">
+          <BaseBtnPrimary variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
+          <BaseBtnPrimary text="Enregistrer" :loading="isLoading" @click="save()" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Enregistrer" :loading="isLoading" @click="save()" />
     </template>
   </BaseDialog>
 </template>
@@ -48,6 +47,7 @@ import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vu
 import { useChangePassword } from '@/composables/users/useChangePassword'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
+import { mdiClose } from '@mdi/js'
 import { ref } from 'vue'
 
 const { close } = useModalStore()

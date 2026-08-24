@@ -31,6 +31,13 @@
             />
           </template>
           <BaseMenuLink
+            v-if="!isAuthenticated"
+            :prepend-icon="mdiHomeOutline"
+            buttonText="Accueil"
+            class="mx-3"
+            @click="goToLanding()"
+          />
+          <BaseMenuLink
             :prepend-icon="mdiCompassOutline"
             buttonText="Explorer"
             class="mx-3"
@@ -115,6 +122,7 @@ import {
   mdiCog,
   mdiCompassOutline,
   mdiEarth,
+  mdiHomeOutline,
   mdiLogin,
   mdiLogout,
   mdiPanoramaVariantOutline,
@@ -172,6 +180,10 @@ const goToAdressesPage = async () => {
 
 const goToExplorePage = async () => {
   router.push({ name: RouteName.EXPLORE })
+}
+
+const goToLanding = async () => {
+  router.push({ name: RouteName.LANDING })
 }
 
 const goToAdminPage = async () => {

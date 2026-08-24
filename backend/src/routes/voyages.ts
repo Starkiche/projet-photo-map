@@ -10,6 +10,7 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
+import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())
@@ -19,6 +20,24 @@ const RESUME_MAX_LINES = 6
 const PHOTOS_MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
 const MAX_PHOTOS_PER_VOYAGE = 100
 const MAX_COUNTRIES = 10
+
+// Quota de 10 Go de photos d'albums par utilisateur (voir lib/storage.ts) — vérifié à chaque ajout
+// de photo, quel que soit le point d'entrée (création d'album, ajout à un album existant, ou
+// l'ancien flux `uploadPhotosAndGenerateDataPhotosJson`). Cible toujours le propriétaire réel de
+// l'album (`photos.user_id` à l'insertion), pas forcément la personne qui fait la requête — un
+// admin qui ajoute des photos à l'album de quelqu'un d'autre doit être plafonné par LE quota du
+// propriétaire de cet album, pas par le sien.
+async function checkUserStorageQuota(ownerId: number | null, newFilesBytes: number): Promise<{ error: string } | null> {
+  const usedMb = await getUserPhotosUsageMb(ownerId)
+  const newFilesMb = newFilesBytes / 1024 / 1024
+  if (usedMb + newFilesMb <= USER_STORAGE_QUOTA_MB) return null
+
+  const usedGb = (usedMb / 1024).toFixed(2)
+  const remainingGb = Math.max(0, USER_STORAGE_QUOTA_MB - usedMb) / 1024
+  return {
+    error: `Vous avez atteint votre quota de 10 Go de photos (${usedGb} Go déjà utilisés, ${remainingGb.toFixed(2)} Go restants). Supprimez des photos existantes pour libérer de la place.`
+  }
+}
 
 // Défense en profondeur : la même limite est déjà appliquée côté formulaire (BaseInputTextarea),
 // mais rien n'empêche un appel direct à l'API de la contourner.
@@ -318,14 +337,20 @@ async function insertPhotosToDb(
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
+    // Les nouvelles photos s'ajoutent à la fin de l'ordre d'affichage existant (jamais au début),
+    // pour ne pas bousculer un ordre déjà personnalisé par le propriétaire de l'album.
+    const { rows: maxOrderRows } = await client.query<{ max: number | null }>(
+      'SELECT MAX("displayOrder") AS max FROM photos WHERE voyage_folder = $1', [voyageFolder]
+    )
+    let nextOrder = (maxOrderRows[0]?.max ?? -1) + 1
     for (const p of photos) {
       await client.query(
         `INSERT INTO photos
           (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude,
            size, date, "publicId", "isDisplayedOnHomePage", "isMain",
            "cameraModel", "iso", "aperture", "shutterSpeed", "focalLength",
-           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)
+           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility, "displayOrder")
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
          ON CONFLICT (voyage_folder, photo_id) DO UPDATE SET
            title = EXCLUDED.title, url = EXCLUDED.url, thumb = EXCLUDED.thumb,
            "full" = EXCLUDED."full", latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
@@ -341,8 +366,9 @@ async function insertPhotosToDb(
          p.isDisplayedOnHomePage, p.isMain,
          p.cameraModel, p.iso ?? null, p.aperture ?? null, p.shutterSpeed ?? null, p.focalLength ?? null,
          p.largeurPX, p.longueurPX, p.sizeLevel ?? 1,
-         ownerId, visibility]
+         ownerId, visibility, nextOrder]
       )
+      nextOrder++
     }
     await client.query('COMMIT')
   } catch (e) {
@@ -391,6 +417,11 @@ export const voyagesRoutes = {
       const newFilesSizeBytes = files.reduce((sum, f) => sum + f.size, 0)
       if (existingSizeBytes + newFilesSizeBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
         res.status(400).json({ error: 'La taille totale des photos de l\'album ne peut pas dépasser 1 Go' })
+        return
+      }
+      const quotaError = await checkUserStorageQuota(voyageRows[0].user_id, newFilesSizeBytes)
+      if (quotaError) {
+        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
         return
       }
 
@@ -534,6 +565,58 @@ export const voyagesRoutes = {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error modifying photo: ${errorMessage}`)
       res.status(500).json({ error: `Failed to modify photo: ${errorMessage}` })
+    }
+  },
+
+  // Réordonnancement manuel des photos d'un album par son propriétaire (mode "Réorganiser" côté
+  // frontend) — `order` est le tableau des `photo_id` dans le nouvel ordre voulu, `"displayOrder"`
+  // devient simplement son index dans ce tableau.
+  reorderPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { folder } = req.params
+    const { order } = req.body as { order?: unknown }
+    if (!Array.isArray(order) || order.some((id) => typeof id !== 'number')) {
+      res.status(400).json({ error: 'Invalid order payload' })
+      return
+    }
+    try {
+      const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folder])
+      if (!rows[0]) {
+        res.status(404).json({ error: `No photos found for folder: ${folder}` })
+        return
+      }
+      if (!canMutate(rows[0], req)) {
+        res.status(403).json({ error: 'Not allowed to reorder photos in this album' })
+        return
+      }
+      // L'ensemble reçu doit correspondre exactement aux photos existantes de l'album — un payload
+      // client périmé (photo ajoutée/supprimée entretemps ailleurs) est rejeté plutôt qu'appliqué
+      // en partie.
+      const existingIds = new Set(rows.map((r) => r.photo_id))
+      const receivedIds = order as number[]
+      if (receivedIds.length !== existingIds.size || !receivedIds.every((id) => existingIds.has(id))) {
+        res.status(409).json({ error: "L'ordre reçu ne correspond plus aux photos actuelles de l'album" })
+        return
+      }
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        for (let i = 0; i < receivedIds.length; i++) {
+          await client.query(
+            'UPDATE photos SET "displayOrder" = $1 WHERE voyage_folder = $2 AND photo_id = $3',
+            [i, folder, receivedIds[i]]
+          )
+        }
+        await client.query('COMMIT')
+      } catch (e) {
+        await client.query('ROLLBACK')
+        throw e
+      } finally {
+        client.release()
+      }
+      res.json({ success: true })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      res.status(500).json({ error: `Failed to reorder photos: ${errorMessage}` })
     }
   },
 
@@ -787,6 +870,11 @@ export const voyagesRoutes = {
         res.status(403).json({ error: 'Not allowed to modify this voyage' })
         return
       }
+      const quotaError = await checkUserStorageQuota(voyageRows[0].user_id, files.reduce((sum, f) => sum + f.size, 0))
+      if (quotaError) {
+        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        return
+      }
 
       const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>(
         'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
@@ -913,8 +1001,15 @@ export const voyagesRoutes = {
       }
       // multer (upload.array('photos', 100)) plafonne déjà le nombre de fichiers ; ici on ajoute
       // une limite sur la taille totale, qu'aucune limite existante ne couvre (seulement 100 Mo/fichier).
-      if (files && files.reduce((sum, f) => sum + f.size, 0) > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
+      const newFilesSizeBytes = files ? files.reduce((sum, f) => sum + f.size, 0) : 0
+      if (newFilesSizeBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
         res.status(400).json({ error: 'La taille totale des photos ne peut pas dépasser 1 Go' })
+        return
+      }
+      const ownerId = currentUserId(req)
+      const quotaError = await checkUserStorageQuota(ownerId, newFilesSizeBytes)
+      if (quotaError) {
+        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
         return
       }
 
@@ -922,7 +1017,6 @@ export const voyagesRoutes = {
       // l'album) n'est plus saisi par l'utilisateur : généré ici, jamais accepté depuis le client.
       const folderName = await generateAlbumFolder(voyageData.title)
 
-      const ownerId = currentUserId(req)
       const visibility = normalizeVisibility(voyageData.visibility)
       const tags = sanitizeInterests(voyageData.tags ?? [])
       if (tags === null) {

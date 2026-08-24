@@ -44,9 +44,17 @@
           </v-col>
         </v-row>
 
-        <v-row v-if="canManageAlbum">
+        <v-row v-if="canManageAlbum && !isReordering">
           <v-col class="d-flex justify-center gap-3 flex-wrap">
             <BaseBtnPrimary :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
+            <BaseBtnPrimary
+              v-if="photos.length > 1"
+              :prepend-icon="mdiDrag"
+              text="Réorganiser les photos"
+              variant="outlined"
+              @click="startReorder()"
+              class="mx-3"
+            />
             <BaseBtnPrimary
               :prepend-icon="mdiNoteTextOutline"
               :text="hasNotes ? 'Modifier les notes' : 'Ajouter des notes'"
@@ -71,6 +79,25 @@
             />
           </v-col>
         </v-row>
+
+        <v-row v-if="isReordering">
+          <v-col class="d-flex flex-column align-center ga-2">
+            <BaseTypography
+              text="Glissez-déposez les photos pour changer leur ordre d'affichage."
+              :variant="ITypographyVariant.body2"
+              class="text-medium-emphasis"
+            />
+            <div class="d-flex ga-2">
+              <BaseBtnPrimary text="Annuler" variant="outlined" :disabled="isSavingOrder" @click="cancelReorder()" />
+              <BaseBtnPrimary
+                text="Valider l'ordre"
+                :prepend-icon="mdiCheck"
+                :loading="isSavingOrder"
+                @click="saveReorder()"
+              />
+            </div>
+          </v-col>
+        </v-row>
         <v-row v-if="voyageInfo">
           <v-col class="d-flex justify-center pt-0">
             <BaseTypography
@@ -81,7 +108,7 @@
           </v-col>
         </v-row>
         <!-- Barre de tabs (visible uniquement si le voyage a des notes) -->
-        <v-row v-if="hasNotes" class="pb-5">
+        <v-row v-if="hasNotes && !isReordering" class="pb-5">
           <v-col class="pa-0">
             <v-btn-toggle v-model="activeTab" mandatory color="primary" class="w-100 tabs-bar" rounded="0">
               <v-btn value="photos" class="flex-grow-1" height="48">
@@ -108,9 +135,32 @@
 
         <!-- Vue "Toutes les photos" -->
         <template v-if="activeTab === 'photos'">
+          <!-- Mode réorganisation : grille uniforme drag & drop, identique mobile/desktop (le
+               masonry normal n'est pas praticable pour du glisser-déposer entre colonnes de
+               hauteurs inégales). -->
+          <draggable
+            v-if="isReordering"
+            v-model="reorderedPhotos"
+            item-key="id"
+            class="mobile-photo-grid"
+            :style="{ gridTemplateColumns: `repeat(${reorderColumns}, 1fr)`, gap: '4px' }"
+            :animation="200"
+            ghost-class="reorder-ghost"
+            drag-class="reorder-dragging"
+          >
+            <template #item="{ element: photo }">
+              <div class="mobile-photo-item reorder-item">
+                <v-img :src="photo.url || photo.full" :alt="photo.title" cover :aspect-ratio="1" />
+                <div class="reorder-drag-handle">
+                  <v-icon :icon="mdiDrag" color="white" size="18" />
+                </div>
+              </div>
+            </template>
+          </draggable>
+
           <!-- Grille mobile style galerie téléphone -->
           <div
-            v-if="smAndDown"
+            v-else-if="smAndDown"
             class="mobile-photo-grid"
             :style="{ gridTemplateColumns: `repeat(${mobileColumns}, 1fr)`, gap: mobileColumns === 1 ? '12px' : '2px' }"
             @touchstart.passive="onGridTouchStart"
@@ -157,11 +207,18 @@
 
         <!-- Vue "Notes de voyage" -->
         <template v-else-if="activeTab === 'notes' && voyageInfo">
-          <VoyageNotes :photos="photos" :voyage-info="voyageInfo" :all-adresses="allAdresses" @open-photo="openPhotoFromNotes" />
+          <VoyageNotes
+            :photos="photos"
+            :voyage-info="voyageInfo"
+            :all-adresses="allAdresses"
+            :is-own-profile="isOwnAlbum"
+            @open-photo="openPhotoFromNotes"
+          />
         </template>
       </div>
     </v-container>
     <ScrollToTopButton />
+    <HelpButton v-if="isOwnAlbum" page-key="album" />
   </div>
 </template>
 
@@ -171,13 +228,17 @@ import {
   mdiImageMultipleOutline,
   mdiNoteTextOutline,
   mdiNoteRemoveOutline,
-  mdiCommentOutline
+  mdiCommentOutline,
+  mdiDrag,
+  mdiCheck
 } from '@mdi/js'
+import draggable from 'vuedraggable'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
+import HelpButton from '@/components/app/HelpButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { getPhotoDisplayWidth } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -203,6 +264,8 @@ import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useComments } from '@/composables/social/useComments'
+import { reorderVoyagePhotosEndpoint } from '@/services/voyageService'
+import useToast from '@/composables/utils/useToast'
 
 const route = useRoute()
 const { smAndDown, mdAndDown } = useDisplay()
@@ -235,8 +298,12 @@ const isOwnAlbum = computed(
 const canManageAlbum = computed(() => isOwnAlbum.value || authStore.isAdmin)
 
 const columnCount = computed(() => {
-  if (smAndDown.value) { return 1 }
-  if (mdAndDown.value) { return 2 }
+  if (smAndDown.value) {
+    return 1
+  }
+  if (mdAndDown.value) {
+    return 2
+  }
   return 3
 })
 
@@ -249,6 +316,48 @@ const masonryColumns = computed(() => {
 })
 
 const { getVoyagePhotos, getVoyageBannerInfos } = useConsultVoyage()
+const toast = useToast()
+
+// Mode réorganisation des photos (glisser-déposer) — grille uniforme dédiée (voir template),
+// `reorderedPhotos` est une copie de travail : `photos` (et donc l'affichage masonry normal) n'est
+// mis à jour qu'après confirmation par l'utilisateur, jamais pendant le glisser-déposer lui-même.
+const isReordering = ref(false)
+const reorderedPhotos = ref<IPhoto[]>([])
+const isSavingOrder = ref(false)
+const reorderColumns = computed(() => {
+  if (smAndDown.value) return mobileColumns.value
+  if (mdAndDown.value) return 4
+  return 6
+})
+
+const startReorder = () => {
+  activeTab.value = 'photos'
+  reorderedPhotos.value = [...photos.value]
+  isReordering.value = true
+}
+
+const cancelReorder = () => {
+  isReordering.value = false
+  reorderedPhotos.value = []
+}
+
+const saveReorder = async () => {
+  isSavingOrder.value = true
+  try {
+    await reorderVoyagePhotosEndpoint(
+      folder.value,
+      reorderedPhotos.value.map((p) => p.id)
+    )
+    photos.value = reorderedPhotos.value
+    isReordering.value = false
+    reorderedPhotos.value = []
+    toast.displaySuccess({ message: 'Nouvel ordre des photos enregistré.', hideCloseButton: true })
+  } catch (err) {
+    toast.displayError({ message: err instanceof Error ? err.message : "Erreur lors de l'enregistrement de l'ordre" })
+  } finally {
+    isSavingOrder.value = false
+  }
+}
 
 const openDeleteNotesModal = () => {
   if (!voyageInfo.value) {
@@ -341,7 +450,9 @@ const loadVoyageData = async (folderValue: string) => {
     startLoader(photos.value.length)
     // Compte affiché sur le bouton "Commentaires" avant même de déplier le fil (qui n'est monté,
     // et ne recharge donc ses propres commentaires, qu'une fois showComments passé à true).
-    listComments('voyage', voyageInfo.value.id).then((comments) => { commentsCount.value = comments.length })
+    listComments('voyage', voyageInfo.value.id).then((comments) => {
+      commentsCount.value = comments.length
+    })
   } catch {
     // N'importe quel échec de chargement (album privé, inexistant, erreur réseau...) doit
     // afficher l'écran d'erreur dédié — un filtre trop étroit sur le message d'erreur laissait
@@ -444,7 +555,11 @@ const tryOpenPendingPhoto = () => {
 }
 
 const onNotificationDeepLink = (payload: unknown) => {
-  const { folder: targetFolder, openPhotoDbId, showComments: shouldShowComments } = payload as {
+  const {
+    folder: targetFolder,
+    openPhotoDbId,
+    showComments: shouldShowComments
+  } = payload as {
     folder: string
     openPhotoDbId?: string | number
     showComments?: boolean
@@ -526,6 +641,39 @@ watch(folder, async (newFolder) => {
   cursor: pointer;
 }
 
+.reorder-item {
+  cursor: grab;
+  border-radius: 4px;
+}
+
+.reorder-item:active {
+  cursor: grabbing;
+}
+
+.reorder-drag-handle {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.reorder-ghost {
+  opacity: 0.3;
+}
+
+.reorder-dragging {
+  opacity: 0.9;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
 .masonry-container {
   display: flex;
   gap: 20px;
@@ -563,5 +711,4 @@ watch(folder, async (newFolder) => {
     height: 44px !important;
   }
 }
-
 </style>

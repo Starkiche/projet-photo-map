@@ -1,13 +1,14 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Modifier la photo" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: min(90vh, 900px); max-width: 95vw;">
     <template #dialog-text>
-      <div style="min-width: 90vh; max-height: 70vh; overflow-y: auto" class="pa-4">
+      <div class="pa-6">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Modifier la photo" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
+        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
         <BaseTypography
-          text="Plus vous renseignez d'informations sur cette photo — lieu, adresse, coordonnées — plus vous profiterez des fonctionnalités de l'application : localisation sur la carte, fiches de lieux et d'adresses enrichies, et une recherche facilitée dans vos souvenirs."
+          text="Plus vous renseignez d'informations sur cette photo — adresse, coordonnées — plus vous profiterez des fonctionnalités de l'application : localisation sur la carte, fiches d'adresses enrichies, et une recherche facilitée dans vos souvenirs."
           :variant="ITypographyVariant.body2"
           class="mb-5 font-italic"
         />
@@ -88,36 +89,16 @@
             text="Si vous avez pris votre photo dans une adresse en particulier, vous pouvez l'indiquer ici à partir de vos adresses existantes pour rattacher la photo à cette adresse. Elle apparaîtra alors sur la fiche de l'adresse."
             :variant="ITypographyVariant.caption"
             text-color="grey700"
-            class="font-italic mt-n2 mb-4"
-            style="font-size: 0.7rem"
-          />
-
-          <BaseTypography :variant="ITypographyVariant.body1" text="Associer à un lieu" class="font-weight-bold mb-2" />
-          <v-autocomplete
-            v-model="linkedLieuId"
-            :items="lieux"
-            item-title="nom"
-            item-value="id"
-            label="Lieu lié"
-            clearable
-            :loading="loadingLinks"
-            density="compact"
-            variant="outlined"
-          />
-          <BaseTypography
-            text="Si c'est par exemple une photo de Paris, vous pouvez y associer le lieu Paris."
-            :variant="ITypographyVariant.caption"
-            text-color="grey700"
             class="font-italic mt-n2"
             style="font-size: 0.7rem"
           />
         </v-form>
+        </div>
+        <div class="d-flex justify-end ga-3 mt-6">
+          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
+          <BaseBtnPrimary text="Confirmer" @click="confirm()" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Confirmer" @click="confirm()" />
     </template>
   </BaseDialog>
 </template>
@@ -130,9 +111,9 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { loadAddresses } from '@/services/adressesService'
-import { getAllLieux } from '@/services/lieuxService'
 import { updatePhotoLinks } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
+import { mdiClose } from '@mdi/js'
 import { onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{
@@ -145,20 +126,14 @@ const { modifyPhoto } = useModifyPhoto()
 const authStore = useAuthStore()
 
 const addresses = ref<{ id: number; title: string }[]>([])
-const lieux = ref<{ id: number; nom: string }[]>([])
 const loadingLinks = ref(false)
 const linkedAddressId = ref<number | null>(props.photo.linked_address_id ?? null)
-const linkedLieuId = ref<number | null>(props.photo.linked_lieu_id ?? null)
 
 onMounted(async () => {
   loadingLinks.value = true
-  // On ne doit pouvoir lier que ses propres adresses et lieux, pas ceux de tout le monde.
-  const [ads, lx] = await Promise.all([
-    loadAddresses(authStore.currentUsername ?? undefined),
-    getAllLieux(authStore.currentUsername ?? undefined)
-  ])
+  // On ne doit pouvoir lier que ses propres adresses, pas celles de tout le monde.
+  const ads = await loadAddresses(authStore.currentUsername ?? undefined)
   addresses.value = ads.map(a => ({ id: a.id, title: a.title })).sort((a, b) => a.title.localeCompare(b.title, 'fr'))
-  lieux.value = lx.map(l => ({ id: l.id, nom: l.nom })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   loadingLinks.value = false
 })
 
@@ -221,8 +196,8 @@ const confirm = async () => {
     return
   }
   await modifyPhoto(props.photo, props.folder, form.value)
-  await updatePhotoLinks(props.photo.id, props.folder, linkedAddressId.value, linkedLieuId.value)
-  props.onPhotoUpdated?.({ ...form.value, linked_address_id: linkedAddressId.value ?? undefined, linked_lieu_id: linkedLieuId.value ?? undefined })
+  await updatePhotoLinks(props.photo.id, props.folder, linkedAddressId.value)
+  props.onPhotoUpdated?.({ ...form.value, linked_address_id: linkedAddressId.value ?? undefined })
   close()
 }
 </script>

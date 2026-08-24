@@ -1,15 +1,16 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false" width="700px">
-    <template #dialog-title>
-      <BaseTypography
-        :variant="ITypographyVariant.h3"
-        :text="hasExistingNotes ? 'Modifier les notes de l\'album' : 'Ajouter des notes à l\'album'"
-        class="font-weight-bold"
-      />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 700px; max-width: 95vw;">
     <template #dialog-text>
-      <div style="max-height: 70vh; overflow-y: auto" class="pa-2">
+      <div class="pa-6">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <BaseTypography
+            :variant="ITypographyVariant.h3"
+            :text="hasExistingNotes ? 'Modifier les notes de l\'album' : 'Ajouter des notes à l\'album'"
+            class="font-weight-bold"
+          />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
+        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
         <div v-for="(_, index) in dayTexts" :key="index" class="mb-5">
           <div class="d-flex align-center mb-2">
             <div class="day-badge mr-3">{{ index + 1 }}</div>
@@ -52,12 +53,12 @@
             </div>
           </div>
         </div>
+        </div>
+        <div class="d-flex justify-end ga-3 mt-6">
+          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" :loading="isSaving" />
+          <BaseBtnPrimary text="Sauvegarder" @click="save()" :loading="isSaving" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" @click="close()" :loading="isSaving" />
-      <BaseBtnPrimary class="ma-2" text="Sauvegarder" @click="save()" :loading="isSaving" />
     </template>
   </BaseDialog>
 </template>
@@ -65,6 +66,7 @@
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
+import { mdiClose } from '@mdi/js'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
 import { loadAddresses } from '@/services/adressesService'
