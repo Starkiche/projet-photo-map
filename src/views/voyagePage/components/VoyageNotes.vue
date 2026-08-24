@@ -123,7 +123,7 @@
   </div>
 
   <!-- Sidebar adresse -->
-  <AdresseCardSidebar :adresse="selectedAdresse" @close="selectedAdresse = null" />
+  <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isOwnProfile" @close="selectedAdresse = null" />
 </template>
 
 <script setup lang="ts">
@@ -149,6 +149,7 @@ const props = defineProps<{
   photos: IPhoto[]
   voyageInfo: IVoyage
   allAdresses?: IAdresse[]
+  isOwnProfile?: boolean
 }>()
 
 defineEmits<{

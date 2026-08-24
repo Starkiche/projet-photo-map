@@ -126,17 +126,7 @@ export const lieuxRoutes = {
     }
     const { where, params } = await visibilityScope(req, targetUserId)
     const { rows } = await pool.query<LieuRow>(`SELECT * FROM lieux WHERE ${where}`, params)
-    const { rows: linkedPhotos } = await pool.query<{ linked_lieu_id: number; url: string }>(
-      `SELECT linked_lieu_id, url FROM photos WHERE linked_lieu_id IS NOT NULL AND url != ''`
-    )
-    const photosByLieu = linkedPhotos.reduce<Record<number, string[]>>((acc, p) => {
-      acc[p.linked_lieu_id] = [...(acc[p.linked_lieu_id] ?? []), p.url]
-      return acc
-    }, {})
-    res.json(rows.map(row => ({
-      ...rowToLieu(row),
-      linkedVoyagePhotos: photosByLieu[row.id] ?? [],
-    })))
+    res.json(rows.map(row => rowToLieu(row)))
   },
 
   getByNom: async (req: AuthRequest, res: Response): Promise<void> => {
@@ -146,10 +136,7 @@ export const lieuxRoutes = {
       res.status(404).json({ error: 'Lieu not found' })
       return
     }
-    const { rows: linked } = await pool.query<{ url: string }>(
-      `SELECT url FROM photos WHERE linked_lieu_id = $1 AND url != ''`, [rows[0].id]
-    )
-    res.json({ ...rowToLieu(rows[0]), linkedVoyagePhotos: linked.map(p => p.url) })
+    res.json(rowToLieu(rows[0]))
   },
 
   create: async (req: AuthRequest, res: Response): Promise<void> => {

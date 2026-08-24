@@ -9,8 +9,11 @@
         text="Photos à la une"
         :variant="ITypographyVariant.h1"
       />
+      <div v-if="isLoading" class="d-flex justify-center py-8">
+        <v-progress-circular indeterminate color="primary" />
+      </div>
       <EmptyState
-        v-if="!isLoading && !photos.length"
+        v-else-if="!photos.length"
         :icon="mdiImageOffOutline"
         title="Aucune photo à la une pour l'instant"
         :subtitle="
@@ -45,10 +48,12 @@
     </v-container>
   </div>
   <ScrollToTopButton />
+  <HelpButton v-if="isOwnProfile" page-key="mainPictures" />
 </template>
 
 <script setup lang="ts">
 import EmptyState from '@/components/app/EmptyState.vue'
+import HelpButton from '@/components/app/HelpButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useGetHomePagePhotos } from '@/composables/photos/useGetHomePagePhotos'

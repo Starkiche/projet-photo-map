@@ -58,12 +58,37 @@ export const modifyVoyageEndpoint = async (data: IVoyage): Promise<IVoyage> => {
 export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: FormData) => {
   const url = `${API_BASE_URL}/voyages/${voyageId}/photos/add`
   const token = localStorage.getItem('authToken')
-  await fetch(url, {
+  const response = await fetch(url, {
     method: 'PUT',
     body: formData,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined
     // Pas de Content-Type ici, le navigateur le gère pour FormData
   })
+  if (!response.ok) {
+    // Le fetch API ne rejette jamais sur un statut 4xx/5xx : sans cette vérification explicite,
+    // un rejet serveur (quota atteint, limite de 1 Go par album...) passait inaperçu et affichait
+    // quand même le toast de succès côté appelant.
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Erreur lors de l'ajout des photos: ${response.statusText}`)
+  }
+  return response.json()
+}
+
+export const reorderVoyagePhotosEndpoint = async (folder: string, order: number[]): Promise<void> => {
+  const url = `${API_BASE_URL}/voyages/${folder}/photos/order`
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ order })
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || "Erreur lors de l'enregistrement du nouvel ordre des photos")
+  }
 }
 
 export const deleteVoyageEndpoint = async (id: number): Promise<void> => {

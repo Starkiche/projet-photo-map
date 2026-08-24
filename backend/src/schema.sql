@@ -158,9 +158,9 @@ CREATE TABLE IF NOT EXISTS photos (
   "longueurPX" INTEGER NOT NULL DEFAULT 0,
   "sizeLevel" INTEGER DEFAULT 1,
   linked_address_id INTEGER REFERENCES addresses(id) ON DELETE SET NULL,
-  linked_lieu_id INTEGER REFERENCES lieux(id) ON DELETE SET NULL,
   user_id INTEGER REFERENCES users(id),
   visibility TEXT NOT NULL DEFAULT 'public',
+  "displayOrder" INTEGER NOT NULL DEFAULT 0,
   UNIQUE(voyage_folder, photo_id)
 );
 

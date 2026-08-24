@@ -34,20 +34,25 @@
     <div v-if="hasMore()" class="d-flex justify-center mt-6">
       <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoading" @click="loadMore()" />
     </div>
+    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="false" />
   </div>
 </template>
 
 <script setup lang="ts">
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import HelpButton from '@/components/app/HelpButton.vue'
 import { useExploreUsers } from '@/composables/users/useExploreUsers'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiMagnify } from '@mdi/js'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import ExploreUserCard from './components/ExploreUserCard.vue'
 
 const loaderStore = useLoaderStore()
+const authStore = useAuthStore()
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 const { isLoading, users, hasMore, search, loadMore } = useExploreUsers()
 
 const searchInput = ref('')

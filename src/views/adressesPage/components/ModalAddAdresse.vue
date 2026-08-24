@@ -1,11 +1,12 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false" card-style="width: 800px; max-width: 95vw;">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter une adresse" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 800px; max-width: 95vw;">
     <template #dialog-text>
-      <div style="max-height: 70vh; overflow-y: auto" class="pa-2">
+      <div class="pa-6">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter une adresse" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
+        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
         <!-- Étape recherche : tape le nom du lieu, on pré-remplit le formulaire depuis les résultats -->
         <template v-if="mode === 'search'">
           <BaseInputTextFields
@@ -333,18 +334,17 @@
           </v-row>
         </v-form>
         </template>
+        </div>
+        <div class="d-flex justify-end ga-3 mt-6">
+          <BaseBtnPrimary variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
+          <BaseBtnPrimary
+            v-if="mode === 'form'"
+            text="Ajouter l'adresse"
+            :loading="isLoading"
+            @click="add()"
+          />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="ma-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
-      <BaseBtnPrimary
-        v-if="mode === 'form'"
-        class="ma-2"
-        text="Ajouter l'adresse"
-        :loading="isLoading"
-        @click="add()"
-      />
     </template>
   </BaseDialog>
 </template>

@@ -177,25 +177,37 @@ onMounted(load)
 .follow-list-action {
   min-width: unset !important;
 }
+</style>
 
-/* Titre centré + bouton de fermeture en cercle sombre flottant, plutôt que le bouton texte plat
-   par défaut de BaseDialog (ciblé via :deep car rendu par ce composant partagé, pas ici). */
-:deep(.follow-list-title) {
+<!-- Non scopé, volontairement : VDialog téléporte son contenu (v-card-title compris) hors de
+     l'arbre DOM de ce composant, donc un `:deep()` en <style scoped> ne l'atteint jamais malgré
+     les apparences — le `:deep()` ci-dessus n'a en réalité jamais retiré la ligne de séparation
+     (même bug de fond que AuthModal.vue/HomeStats.vue, découvert en vérifiant plutôt qu'en
+     supposant que ça marchait). Noms de classes déjà suffisamment spécifiques (`follow-list-*`)
+     pour rester sans risque de fuite. -->
+<style>
+.follow-list-title {
   position: relative;
   justify-content: center;
   padding: 24px 24px 16px;
+  /* La classe `.border-b` de BaseDialog pose border-block-end-* (propriété logique), pas
+     border-bottom — les deux doivent être neutralisées pour retirer réellement la ligne. */
   border-bottom: none !important;
+  border-block-end-width: 0 !important;
 }
 
-:deep(.follow-list-title .v-btn) {
+.follow-list-title .v-btn {
+  /* `top`/`right` positifs, contrairement à l'ancienne version (-14px) : le cercle flottait alors
+     hors des bornes de la carte, qui a `overflow: hidden` (BaseDialog.vue) — il se retrouvait
+     rogné, ne laissant plus qu'un éclat à peine visible au lieu du cercle complet. */
   position: absolute;
-  top: -14px;
-  right: -14px;
+  top: 12px;
+  right: 12px;
   background: rgb(30, 41, 59);
   border-radius: 50%;
 }
 
-:deep(.follow-list-title .v-btn .v-icon) {
+.follow-list-title .v-btn .v-icon {
   color: white;
 }
 </style>

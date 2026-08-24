@@ -1,11 +1,12 @@
 <template>
-  <BaseDialog :fullscreen="false" :transparent="false">
-    <template #dialog-title>
-      <BaseTypography :variant="ITypographyVariant.h3" text="Modifier l'adresse" class="font-weight-bold" />
-    </template>
-
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 800px; max-width: 95vw;">
     <template #dialog-text>
-      <div style="max-height: 70vh; overflow-y: auto" class="pa-2">
+      <div class="pa-6">
+        <div class="d-flex align-center justify-space-between mb-4">
+          <BaseTypography :variant="ITypographyVariant.h3" text="Modifier l'adresse" class="font-weight-bold" />
+          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+        </div>
+        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
         <v-form>
           <v-row>
             <!-- Titre -->
@@ -308,12 +309,12 @@
             </v-col>
           </v-row>
         </v-form>
+        </div>
+        <div class="d-flex justify-end ga-3 mt-6">
+          <BaseBtnPrimary variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
+          <BaseBtnPrimary text="Enregistrer" :loading="isLoading" @click="save()" />
+        </div>
       </div>
-    </template>
-
-    <template #dialog-actions>
-      <BaseBtnPrimary class="my-2" variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
-      <BaseBtnPrimary class="ma-2" text="Enregistrer" :loading="isLoading" @click="save()" />
     </template>
   </BaseDialog>
 </template>
@@ -417,11 +418,6 @@ const validate = (): boolean => {
     errors.value.longitude = 'La longitude est requise'
     valid = false
   }
-  if (!form.value.currentMainPicSrc && !form.value.newMainPic) {
-    errors.value.mainPic = 'Une photo principale est requise'
-    valid = false
-  }
-
   return valid
 }
 

@@ -65,6 +65,7 @@
       class="filter-fab-mobile"
       @click="toggle_sidebar = true"
     />
+    <HelpButton v-if="isOwnProfile" page-key="adresses" :raised="false" />
   </template>
 </template>
 
@@ -73,6 +74,7 @@ import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
+import HelpButton from '@/components/app/HelpButton.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -82,7 +84,7 @@ import { mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiTun
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
@@ -97,6 +99,7 @@ const { username } = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
+const { resetAdressesFilter } = useFilterAdressesStore()
 const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
 const loaderStore = useLoaderStore()
 const modalStore = useModalStore()
@@ -369,6 +372,13 @@ onMounted(async () => {
 
 bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, () => {
   reloadList()
+})
+
+// Filtres remis à zéro en quittant la page : les garder persisterait sinon indéfiniment via le
+// store Pinia (partagé, pas réinitialisé par défaut entre deux navigations) — la prochaine visite,
+// même beaucoup plus tard, doit repartir d'une liste non filtrée.
+onUnmounted(() => {
+  resetAdressesFilter()
 })
 
 watch(

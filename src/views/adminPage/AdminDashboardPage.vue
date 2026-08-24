@@ -452,6 +452,71 @@
         </v-card>
       </div>
 
+      <!-- Tutoriels de page -->
+      <div class="mt-10">
+        <div class="d-flex align-center justify-space-between mb-3 flex-wrap ga-2">
+          <div class="d-flex align-center ga-3">
+            <BaseTypography :variant="ITypographyVariant.overline" text="Tutoriels" class="text-medium-emphasis" />
+            <v-select
+              v-model="tutorialPageKey"
+              :items="tutorialPageOptions"
+              item-title="label"
+              item-value="value"
+              density="compact"
+              variant="outlined"
+              hide-details
+              style="width: 200px"
+            />
+          </div>
+          <div class="d-flex align-center ga-2">
+            <BaseTypography
+              v-if="tutorialModified"
+              :variant="ITypographyVariant.caption"
+              text="Non sauvegardé"
+              class="text-warning"
+            />
+            <v-btn size="small" variant="text" :loading="tutorialImageUploading" @click="triggerTutorialImageInput">
+              Ajouter une capture
+            </v-btn>
+            <input ref="tutorialImageInputRef" type="file" accept="image/*" style="display: none" @change="onTutorialImageSelected" />
+            <v-btn v-if="tutorialModified" size="small" variant="text" @click="cancelTutorial">Annuler</v-btn>
+            <v-btn v-if="tutorialModified" size="small" color="primary" :loading="tutorialSaving" @click="saveTutorial">Sauvegarder</v-btn>
+          </div>
+        </div>
+
+        <div class="d-flex justify-space-between align-center mb-2 flex-wrap ga-2">
+          <v-btn-toggle v-model="tutorialVariant" mandatory density="compact" rounded="lg">
+            <v-btn value="pc" size="small" :prepend-icon="mdiMonitor">PC</v-btn>
+            <v-btn value="mobile" size="small" :prepend-icon="mdiCellphone">Mobile</v-btn>
+          </v-btn-toggle>
+          <v-btn-toggle v-model="tutorialTab" mandatory density="compact" rounded="lg">
+            <v-btn value="edit" size="small">Éditer</v-btn>
+            <v-btn value="preview" size="small">Aperçu</v-btn>
+          </v-btn-toggle>
+        </div>
+        <BaseTypography
+          v-if="tutorialVariant === 'mobile'"
+          :variant="ITypographyVariant.caption"
+          text="Tant qu'aucun contenu mobile n'est enregistré ici, les visiteurs sur mobile voient le contenu PC."
+          class="text-medium-emphasis d-block mb-2"
+        />
+
+        <v-card rounded="lg" flat border>
+          <v-textarea
+            v-if="tutorialTab === 'edit'"
+            v-model="tutorialContent"
+            variant="solo"
+            flat
+            hide-details
+            auto-grow
+            rows="10"
+            placeholder="## Titre de la première section&#10;Contenu en Markdown...&#10;&#10;## Titre de la deuxième section&#10;... (astuce : collez directement une image copiée, ex: capture d'écran)"
+            @paste="onTutorialPaste"
+          />
+          <div v-else class="markdown-content pa-4" v-html="tutorialPreviewHtml" />
+        </v-card>
+      </div>
+
       <!-- Documentation -->
       <div class="mt-10 mb-6">
         <BaseTypography
@@ -497,15 +562,19 @@ import {
   mdiArrowLeft,
   mdiBagSuitcaseOutline,
   mdiCamera,
+  mdiCellphone,
   mdiDeleteOutline,
   mdiDownload,
   mdiMagnify,
   mdiMapMarker,
+  mdiMonitor,
   mdiShieldAccount,
   mdiUpload
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useGetStats } from '@/composables/stats/useGetStats'
+import { tutorialsService, type TutorialVariant } from '@/services/tutorialsService'
+import useToast from '@/composables/utils/useToast'
 import { marked } from 'marked'
 import deploiementRaw from '@/../DEPLOIEMENT.md?raw'
 import setupRaw from '@/../SETUP_GUIDE.md?raw'
@@ -523,6 +592,7 @@ const currentDoc = computed(() => docs.find((d) => d.title === selectedDoc.value
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
 const modalStore = useModalStore()
+const toast = useToast()
 const { fetchStats, stats, isLoading } = useGetStats()
 const { homeRoute } = useHomeRoute()
 
@@ -601,6 +671,102 @@ function cancelNotes() {
   notesContent.value = notesSaved.value
 }
 
+// Une seule page équipée d'un tuto pour l'instant (voir TUTORIAL_PAGE_KEYS côté backend,
+// settings.ts) — le sélecteur reste prêt à en accueillir d'autres sans changement de structure.
+const tutorialPageOptions = [
+  { label: 'Profil', value: 'home' },
+  { label: 'Liste des albums', value: 'albums' },
+  { label: "Détail d'un album", value: 'album' },
+  { label: 'Adresses', value: 'adresses' },
+  { label: 'Globe', value: 'globe' },
+  { label: 'Explorer', value: 'explorer' },
+  { label: 'Photos à la une', value: 'mainPictures' }
+]
+const tutorialPageKey = ref('home')
+const tutorialVariant = ref<TutorialVariant>('pc')
+const tutorialContent = ref('')
+const tutorialSaved = ref('')
+const tutorialSaving = ref(false)
+const tutorialModified = computed(() => tutorialContent.value !== tutorialSaved.value)
+const tutorialTab = ref<'edit' | 'preview'>('edit')
+const tutorialPreviewHtml = computed(() => marked(tutorialContent.value || '_Rien à prévisualiser._') as string)
+const tutorialImageInputRef = ref<HTMLInputElement>()
+const tutorialImageUploading = ref(false)
+
+async function loadTutorial() {
+  // `raw: true` — l'éditeur doit voir le contenu mobile brut (vide si jamais rédigé), pas le
+  // contenu PC de secours utilisé côté affichage public.
+  const { content } = await tutorialsService.getTutorial(tutorialPageKey.value, tutorialVariant.value, true)
+  tutorialContent.value = content
+  tutorialSaved.value = content
+}
+
+async function saveTutorial() {
+  tutorialSaving.value = true
+  try {
+    await tutorialsService.putTutorial(tutorialPageKey.value, tutorialContent.value, tutorialVariant.value)
+    tutorialSaved.value = tutorialContent.value
+    toast.displaySuccess({ message: 'Tutoriel enregistré.', hideCloseButton: true })
+  } catch {
+    toast.displayError({ message: "Erreur lors de l'enregistrement du tutoriel" })
+  } finally {
+    tutorialSaving.value = false
+  }
+}
+
+function cancelTutorial() {
+  tutorialContent.value = tutorialSaved.value
+}
+
+// Rechargement à chaque changement de page ou de variante (PC/Mobile) sélectionnée — un
+// `tutorialModified` en attente est perdu volontairement (même logique simple que changer d'onglet
+// sans confirmation, cohérent avec le reste de cette page admin qui ne bloque nulle part la navigation).
+watch([tutorialPageKey, tutorialVariant], loadTutorial)
+
+function triggerTutorialImageInput() {
+  tutorialImageInputRef.value?.click()
+}
+
+// Point d'entrée commun au bouton "Ajouter une capture" et au collage direct (Ctrl+V) d'une image
+// copiée dans le presse-papier — même upload, même insertion du snippet Markdown à la fin du texte.
+async function uploadAndInsertTutorialImage(file: File, successMessage: string) {
+  tutorialImageUploading.value = true
+  try {
+    const { url } = await tutorialsService.uploadTutorialImage(tutorialPageKey.value, file)
+    const snippet = `![description](${url})`
+    tutorialContent.value = tutorialContent.value ? `${tutorialContent.value}\n${snippet}\n` : `${snippet}\n`
+    toast.displaySuccess({ message: successMessage, hideCloseButton: true })
+  } catch {
+    toast.displayError({ message: "Erreur lors de l'envoi de l'image" })
+  } finally {
+    tutorialImageUploading.value = false
+  }
+}
+
+async function onTutorialImageSelected(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  await uploadAndInsertTutorialImage(file, 'Image ajoutée à la fin du texte — déplacez-la où vous voulez.')
+}
+
+function onTutorialPaste(event: ClipboardEvent) {
+  const items = event.clipboardData?.items
+  if (!items) return
+
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      // Empêche le collage par défaut (qui insérerait par exemple le nom de fichier en texte
+      // brut) : on gère nous-mêmes l'insertion, sous forme de snippet Markdown après upload.
+      event.preventDefault()
+      const file = item.getAsFile()
+      if (file) uploadAndInsertTutorialImage(file, 'Image collée et ajoutée à la fin du texte — déplacez-la où vous voulez.')
+      break
+    }
+  }
+}
+
 const registrationsEnabled = ref(true)
 const registrationsToggleLoading = ref(false)
 
@@ -662,7 +828,7 @@ onMounted(async () => {
     return
   }
   loaderStore.show()
-  await Promise.all([fetchStats(), loadNotes(), loadRegistrationsEnabled(), loadManagedUsers()])
+  await Promise.all([fetchStats(), loadNotes(), loadRegistrationsEnabled(), loadManagedUsers(), loadTutorial()])
   loaderStore.hide()
 })
 </script>

@@ -1,4 +1,7 @@
-import { DeleteObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { randomUUID } from 'crypto'
+import sharp from 'sharp'
+import pool from '../db.js'
 
 const r2Client = new S3Client({
   region: 'auto',
@@ -8,6 +11,32 @@ const r2Client = new S3Client({
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!
   }
 })
+
+// Captures d'écran insérées dans le contenu Markdown des tutoriels de page (admin uniquement,
+// voir routes/settings.ts) — même esprit que `uploadProfileImageToR2` dans users.ts, mais pas de
+// ratio imposé (juste un plafond de largeur) puisque la capture peut être n'importe quelle forme.
+export async function uploadTutorialImageToR2(buffer: Buffer, pageKey: string): Promise<string> {
+  const resized = await sharp(buffer).rotate().resize(1600, undefined, { withoutEnlargement: true }).webp({ quality: 85 }).toBuffer()
+  const key = `photos/tutorials/${pageKey}/${randomUUID()}.webp`
+  await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: resized, ContentType: 'image/webp' }))
+  return `${process.env.R2_PUBLIC_URL}/${key}`
+}
+
+// Quota de stockage par utilisateur, en Mo (10 Go) — porte uniquement sur les photos d'albums
+// (`photos.size`), pas sur les images de profil (avatar/couverture/bio/couverture d'albums) ni
+// sur les adresses/lieux (stockés sur GitHub, pas R2). Source unique : `users.ts` (affichage,
+// `getMeStorage`) et `voyages.ts` (application réelle à chaque ajout de photo) l'utilisent tous
+// les deux d'ici pour ne jamais diverger.
+export const USER_STORAGE_QUOTA_MB = 10 * 1024
+
+export async function getUserPhotosUsageMb(userId: number | null): Promise<number> {
+  if (userId === null) return 0
+  const { rows } = await pool.query<{ total_mb: string }>(
+    'SELECT COALESCE(SUM(size), 0) AS total_mb FROM photos WHERE user_id = $1',
+    [userId]
+  )
+  return Number(rows[0]?.total_mb ?? 0)
+}
 
 export async function deleteR2Object(key: string): Promise<void> {
   await r2Client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
