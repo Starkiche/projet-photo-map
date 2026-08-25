@@ -8,7 +8,7 @@ import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityS
 // profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
 const MAX_TOP_ADDRESSES = 6
 
-interface Address {
+export interface Address {
   id: number
   typeOfAdress: string[]
   title: string
@@ -29,7 +29,7 @@ interface Address {
   isTopAddress?: boolean
 }
 
-interface AddressRow {
+export interface AddressRow {
   id: number
   typeOfAdress: string
   title: string
@@ -51,7 +51,7 @@ interface AddressRow {
   isTopAddress: boolean
 }
 
-function rowToAddress(row: AddressRow): Address {
+export function rowToAddress(row: AddressRow): Address {
   return {
     id: row.id,
     typeOfAdress: JSON.parse(row.typeOfAdress),

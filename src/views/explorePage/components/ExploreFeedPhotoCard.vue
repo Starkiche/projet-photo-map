@@ -1,0 +1,199 @@
+<template>
+  <div class="feed-post">
+    <div class="feed-post__inner">
+      <div class="feed-row">
+        <div class="feed-row__photo cursor-pointer" @click="openPhotoModal()">
+          <v-img :src="photo.url || photo.full" cover class="fill-height">
+            <template #placeholder>
+              <div class="d-flex align-center justify-center fill-height">
+                <v-progress-circular color="grey-lighten-4" indeterminate />
+              </div>
+            </template>
+          </v-img>
+        </div>
+
+        <div class="feed-row__side">
+          <div class="d-flex align-start justify-space-between">
+            <div class="d-flex align-center ga-2 cursor-pointer" @click="goToProfile()">
+              <v-avatar size="32" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
+                <v-img v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
+                <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
+              </v-avatar>
+              <div style="min-width: 0">
+                <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-truncate" />
+                <BaseTypography :text="relativeTime" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+              </div>
+            </div>
+            <v-btn
+              v-if="isOwn"
+              :icon="mdiClose"
+              variant="text"
+              size="small"
+              title="Supprimer ce post"
+              @click="openDeleteModal()"
+            />
+          </div>
+
+          <BaseTypography
+            v-if="photo.title"
+            :text="photo.title"
+            :variant="ITypographyVariant.body2"
+            class="mt-3"
+          />
+
+          <div v-if="photo.tags.length" class="d-flex flex-wrap ga-2 mt-3">
+            <v-chip v-for="tag in photo.tags" :key="tag" size="small" variant="outlined" color="primary">
+              {{ tag }}
+            </v-chip>
+          </div>
+
+          <BaseBtnPrimary
+            variant="outlined"
+            size="small"
+            class="feed-row__featured-link mt-2"
+            :text="`Voir les photos à la une de ${ownerName}`"
+            @click="goToOwnerFeaturedPhotos()"
+          />
+        </div>
+      </div>
+
+      <!-- Alignée à gauche, pile sous le début (bord gauche) de la photo — même conteneur que
+           .feed-row, donc même point de départ à gauche. -->
+      <div class="feed-post__social">
+        <LikeButton target-type="photo" :target-id="photo.dbId ?? photo.id" />
+        <v-btn variant="text" size="small" @click="showComments = !showComments">
+          <v-icon :icon="mdiCommentOutline" size="18" class="mr-1" />
+          <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
+        </v-btn>
+      </div>
+      <div v-if="showComments" class="feed-post__comments">
+        <CommentThread
+          target-type="photo"
+          :target-id="photo.dbId ?? photo.id"
+          :is-target-owner="isOwn"
+          @count-change="commentsCount = $event"
+        />
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import CommentThread from '@/components/app/social/CommentThread.vue'
+import LikeButton from '@/components/app/social/LikeButton.vue'
+import ModalDeleteFeedPost from './ModalDeleteFeedPost.vue'
+import { useComments } from '@/composables/social/useComments'
+import { useOpenFeedPhotoModal } from '@/composables/photos/useOpenFeedPhotoModal'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import type { IFeedPhoto } from '@/services/feedService'
+import { modifyPhotoEndpoint } from '@/services/photosService'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
+import { mdiClose, mdiCommentOutline } from '@mdi/js'
+import { formatDistanceToNow } from 'date-fns'
+import { fr } from 'date-fns/locale'
+import { computed, onMounted, ref } from 'vue'
+
+const props = defineProps<{ photo: IFeedPhoto }>()
+const emit = defineEmits<{ hidden: [] }>()
+
+const authStore = useAuthStore()
+const modalStore = useModalStore()
+const { openFeedPhotoModal } = useOpenFeedPhotoModal()
+const isOwn = computed(() => authStore.currentUsername === props.photo.ownerUsername)
+
+// Fil de commentaires replié par défaut — même parade que ExploreFeedAlbumCard.vue : CommentThread
+// n'est monté (et ne connaît le vrai compte) qu'à l'ouverture, on charge donc la liste une fois au
+// montage juste pour afficher son compte sur le bouton avant même de déplier.
+const { list: listComments } = useComments()
+const showComments = ref(false)
+const commentsCount = ref(0)
+
+onMounted(async () => {
+  commentsCount.value = (await listComments('photo', props.photo.dbId ?? props.photo.id)).length
+})
+
+const ownerName = computed(() => props.photo.ownerDisplayName || props.photo.ownerUsername)
+const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
+const relativeTime = computed(() => formatDistanceToNow(new Date(props.photo.displayedOnHomePageAt), { addSuffix: true, locale: fr }))
+
+const goToProfile = () => {
+  router.push({ name: RouteName.USER_PROFILE, params: { username: props.photo.ownerUsername } })
+}
+
+const goToOwnerFeaturedPhotos = () => {
+  router.push({ name: RouteName.MAIN_PICTURES, params: { username: props.photo.ownerUsername } })
+}
+
+const openPhotoModal = () => openFeedPhotoModal(props.photo, isOwn.value)
+
+// Masque uniquement l'apparition de cette photo dans le fil — la photo elle-même (mise à la une,
+// tags, visibilité...) n'est pas touchée, voir modifyPhotoMeta côté backend. Erreur laissée
+// remonter : ModalDeleteFeedPost.vue l'attrape et affiche le toast (modale gardée ouverte pour
+// réessayer).
+const hidePost = async () => {
+  await modifyPhotoEndpoint(props.photo.id, props.photo.folder, { hiddenFromFeed: true })
+  emit('hidden')
+}
+
+const openDeleteModal = () => {
+  modalStore.open({ component: ModalDeleteFeedPost, componentProps: { onConfirm: hidePost } })
+}
+</script>
+
+<style scoped>
+.feed-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+.feed-post {
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+/* Même largeur totale que le cluster d'un post album (ExploreFeedAlbumCard.vue), pour que les
+   deux types de post partagent le même bord gauche/droite dans un fil mélangé. */
+.feed-post__inner {
+  max-width: 826px;
+  margin: 0 auto;
+}
+
+.feed-post__social {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.feed-post__comments {
+  max-width: 600px;
+  margin-top: 8px;
+}
+
+/* Même taille que .feed-row__book dans ExploreFeedAlbumCard.vue — une publi photo occupe
+   exactement la même place qu'une publi album dans le fil. */
+.feed-row__photo {
+  flex: 0 0 378px;
+  width: 378px;
+  height: 438px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.feed-row__side {
+  flex: 0 1 420px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+}
+
+.feed-row__featured-link {
+  align-self: flex-start;
+}
+</style>

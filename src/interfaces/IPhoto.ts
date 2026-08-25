@@ -25,4 +25,9 @@ export interface IPhoto {
   // Toujours synchronisée avec la visibilité de l'album contenant (backend) — jamais éditée
   // indépendamment côté photo.
   visibility?: 'public' | 'followers' | 'private'
+  // Obligatoire (au moins 1) dès que isDisplayedOnHomePage est vrai — voir ModalPhotoTags.vue.
+  tags?: string[]
+  // Masque le post de cette photo dans le fil d'actualité, sans rien changer d'autre (visibilité,
+  // mise à la une...) — voir ExploreFeedPhotoCard.vue.
+  hiddenFromFeed?: boolean
 }

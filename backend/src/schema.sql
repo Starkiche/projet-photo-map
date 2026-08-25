@@ -130,7 +130,9 @@ CREATE TABLE IF NOT EXISTS voyages (
   spine_pattern TEXT,
   tags TEXT NOT NULL DEFAULT '[]',
   user_id INTEGER REFERENCES users(id),
-  visibility TEXT NOT NULL DEFAULT 'public'
+  visibility TEXT NOT NULL DEFAULT 'public',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 CREATE TABLE IF NOT EXISTS photos (
@@ -161,6 +163,9 @@ CREATE TABLE IF NOT EXISTS photos (
   user_id INTEGER REFERENCES users(id),
   visibility TEXT NOT NULL DEFAULT 'public',
   "displayOrder" INTEGER NOT NULL DEFAULT 0,
+  "displayedOnHomePageAt" TIMESTAMP,
+  tags TEXT NOT NULL DEFAULT '[]',
+  "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE,
   UNIQUE(voyage_folder, photo_id)
 );
 
@@ -185,6 +190,28 @@ CREATE TABLE IF NOT EXISTS comments (
   deleted_at TIMESTAMP
 );
 CREATE INDEX IF NOT EXISTS idx_comments_target ON comments(target_type, target_id);
+
+-- Listes d'adresses communautaires ("Adresses de la communauté", Explorer) — toujours visibles par
+-- tout le monde, contribution_scope restreint seulement le droit d'y ajouter une adresse.
+CREATE TABLE IF NOT EXISTS address_lists (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  contribution_scope TEXT NOT NULL DEFAULT 'everyone',
+  default_zoom INTEGER,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS address_list_items (
+  id SERIAL PRIMARY KEY,
+  list_id INTEGER NOT NULL REFERENCES address_lists(id) ON DELETE CASCADE,
+  address_id INTEGER NOT NULL REFERENCES addresses(id) ON DELETE CASCADE,
+  added_by INTEGER NOT NULL REFERENCES users(id),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE (list_id, address_id)
+);
+CREATE INDEX IF NOT EXISTS idx_address_list_items_list ON address_list_items(list_id);
 
 -- Table de référence en lecture seule (liste des pays du monde), utilisée pour l'autocomplete
 -- du champ "pays" des albums. Peuplée par un seed idempotent au démarrage (voir server.ts).

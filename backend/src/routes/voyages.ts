@@ -54,12 +54,12 @@ function validateResume(resume: string): string | null {
 console.log('[Voyages] __dirname:', __dirname)
 console.log('[Voyages] dataRoot:', dataRoot)
 
-interface Voyage {
+export interface Voyage {
   id: number
   [key: string]: unknown
 }
 
-interface VoyageRow {
+export interface VoyageRow {
   id: number
   folder: string
   title: string
@@ -78,6 +78,7 @@ interface VoyageRow {
   visibility: string
   owner_username?: string | null
   photo_count?: string | number
+  created_at?: string
 }
 
 interface PhotoData {
@@ -104,6 +105,8 @@ interface PhotoData {
   longueurPX: number
   sizeLevel?: number
   visibility?: string
+  tags: string[]
+  hiddenFromFeed?: boolean
 }
 
 interface PhotoRow {
@@ -132,6 +135,9 @@ interface PhotoRow {
   sizeLevel: number | null
   user_id: number | null
   visibility: string
+  displayedOnHomePageAt: string | null
+  tags: string
+  hiddenFromFeed: boolean
 }
 
 const r2Client = new S3Client({
@@ -168,7 +174,7 @@ async function generateAlbumFolder(title: string): Promise<string> {
   throw new Error('Failed to generate a unique album folder')
 }
 
-function rowToVoyage(row: VoyageRow): Voyage {
+export function rowToVoyage(row: VoyageRow): Voyage {
   return {
     id: row.id,
     folder: row.folder,
@@ -186,7 +192,8 @@ function rowToVoyage(row: VoyageRow): Voyage {
     tags: JSON.parse(row.tags),
     visibility: row.visibility,
     ...(row.owner_username && { ownerUsername: row.owner_username }),
-    ...(row.photo_count !== undefined && { photoCount: Number(row.photo_count) })
+    ...(row.photo_count !== undefined && { photoCount: Number(row.photo_count) }),
+    ...(row.created_at !== undefined && { createdAt: row.created_at })
   }
 }
 
@@ -214,7 +221,9 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     largeurPX: row.largeurPX,
     longueurPX: row.longueurPX,
     sizeLevel: row.sizeLevel ?? undefined,
-    visibility: row.visibility
+    visibility: row.visibility,
+    tags: JSON.parse(row.tags ?? '[]'),
+    hiddenFromFeed: row.hiddenFromFeed ?? false
   }
 }
 
@@ -450,7 +459,7 @@ export const voyagesRoutes = {
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
-          isDisplayedOnHomePage: false,
+          isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,
           shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
@@ -507,12 +516,38 @@ export const voyagesRoutes = {
           return
         }
       }
+      // Un appel partiel (ex: ModalPhotoTags.vue n'envoie que { tags, isDisplayedOnHomePage }, le
+      // bouton "Définir comme couverture" seulement { isMain: true }) ne doit pas écraser les
+      // coordonnées existantes : Number(undefined) vaut NaN, qui passait auparavant tel quel dans
+      // l'UPDATE ci-dessous (bug réel trouvé en testant — la mise en avant d'une photo lui faisait
+      // perdre ses coordonnées GPS). On ne recalcule latitude/longitude que si le body en fournit
+      // explicitement, sinon on garde la valeur déjà en base.
+      const existingPhoto = rowToPhotoData(rows[0])
       const updatedPhoto: PhotoData = {
-        ...rowToPhotoData(rows[0]),
+        ...existingPhoto,
         ...updatedFields,
-        latitude: Number(updatedFields.latitude),
-        longitude: Number(updatedFields.longitude)
+        latitude: updatedFields.latitude !== undefined ? Number(updatedFields.latitude) : existingPhoto.latitude,
+        longitude: updatedFields.longitude !== undefined ? Number(updatedFields.longitude) : existingPhoto.longitude
       }
+
+      // Une photo "à la une" doit toujours porter au moins un tag — imposé à la mise en avant
+      // initiale et maintenu ensuite (une édition qui viderait les tags d'une photo déjà à la une
+      // est refusée elle aussi), pour que le fil d'actualité et la future recherche par thème
+      // puissent toujours s'appuyer dessus.
+      if (updatedPhoto.isDisplayedOnHomePage === true && (!Array.isArray(updatedPhoto.tags) || updatedPhoto.tags.length === 0)) {
+        res.status(400).json({ error: 'Au moins un tag est requis pour une photo à la une' })
+        return
+      }
+
+      // Horodatage utilisé par le fil d'actualité (feed.ts) pour trier les "photos à la une" par
+      // récence — ne se met à jour que sur une vraie transition false -> true, jamais sur un simple
+      // ré-enregistrement d'une photo déjà affichée (édition du titre, des coordonnées...). Calculé
+      // en SQL via CASE (colonne réaffectée à elle-même dans le cas "pas de transition") plutôt
+      // qu'en relisant la valeur JS puis en la repassant en paramètre : "displayedOnHomePageAt" est
+      // un TIMESTAMP sans fuseau (comme tout ce schéma) — un aller-retour via un objet Date JS le
+      // fait dériver de l'offset du fuseau local à chaque ré-enregistrement (pg sérialise un Date en
+      // heure locale à l'écriture mais le lit tel quel, sans conversion, à la lecture).
+      const newlyDisplayedOnHomePage = updatedPhoto.isDisplayedOnHomePage === true && rows[0].isDisplayedOnHomePage !== true
 
       if (updatedFields.isMain === true) {
         const client = await pool.connect()
@@ -524,13 +559,17 @@ export const voyagesRoutes = {
                title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
                size=$7, date=$8, "publicId"=$9,
                "isDisplayedOnHomePage"=$10, "isMain"=TRUE,
-               "cameraModel"=$11, "largeurPX"=$12, "longueurPX"=$13, "sizeLevel"=$14
-             WHERE voyage_folder=$15 AND photo_id=$16`,
+               "cameraModel"=$11, "largeurPX"=$12, "longueurPX"=$13, "sizeLevel"=$14,
+               "displayedOnHomePageAt"=CASE WHEN $15 THEN NOW() ELSE "displayedOnHomePageAt" END,
+               tags=$16, "hiddenFromFeed"=$17
+             WHERE voyage_folder=$18 AND photo_id=$19`,
             [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
              updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
              updatedPhoto.publicId ?? null,
              updatedPhoto.isDisplayedOnHomePage, updatedPhoto.cameraModel,
              updatedPhoto.largeurPX, updatedPhoto.longueurPX, updatedPhoto.sizeLevel ?? null,
+             newlyDisplayedOnHomePage, JSON.stringify(updatedPhoto.tags ?? []),
+             updatedPhoto.hiddenFromFeed ?? false,
              folder, rows[0].photo_id]
           )
           await client.query('COMMIT')
@@ -548,14 +587,18 @@ export const voyagesRoutes = {
              title=$1, url=$2, thumb=$3, "full"=$4, latitude=$5, longitude=$6,
              size=$7, date=$8, "publicId"=$9,
              "isDisplayedOnHomePage"=$10, "isMain"=$11,
-             "cameraModel"=$12, "largeurPX"=$13, "longueurPX"=$14, "sizeLevel"=$15
-           WHERE voyage_folder=$16 AND photo_id=$17`,
+             "cameraModel"=$12, "largeurPX"=$13, "longueurPX"=$14, "sizeLevel"=$15,
+             "displayedOnHomePageAt"=CASE WHEN $16 THEN NOW() ELSE "displayedOnHomePageAt" END,
+             tags=$17, "hiddenFromFeed"=$18
+           WHERE voyage_folder=$19 AND photo_id=$20`,
           [updatedPhoto.title, updatedPhoto.url, updatedPhoto.thumb, updatedPhoto.full,
            updatedPhoto.latitude, updatedPhoto.longitude, updatedPhoto.size, updatedPhoto.date,
            updatedPhoto.publicId ?? null,
            updatedPhoto.isDisplayedOnHomePage, updatedPhoto.isMain,
            updatedPhoto.cameraModel, updatedPhoto.largeurPX, updatedPhoto.longueurPX,
-           updatedPhoto.sizeLevel ?? null, folder, rows[0].photo_id]
+           updatedPhoto.sizeLevel ?? null, newlyDisplayedOnHomePage, JSON.stringify(updatedPhoto.tags ?? []),
+           updatedPhoto.hiddenFromFeed ?? false,
+           folder, rows[0].photo_id]
         )
       }
 
@@ -566,6 +609,21 @@ export const voyagesRoutes = {
       console.error(`[Voyages] ❌ Error modifying photo: ${errorMessage}`)
       res.status(500).json({ error: `Failed to modify photo: ${errorMessage}` })
     }
+  },
+
+  // Tags les plus utilisés parmi les photos déjà à la une — suggestions proposées à la saisie
+  // (voir ModalPhotoTags.vue) pour limiter la fragmentation (ex: "mer" vs "la mer" vs "sea") sans
+  // imposer de liste fermée. Public : ces tags sont déjà visibles sur des photos publiques.
+  getPopularPhotoTags: async (_req: AuthRequest, res: Response): Promise<void> => {
+    const { rows } = await pool.query<{ tag: string }>(
+      `SELECT tag, COUNT(*) AS cnt
+       FROM photos, json_array_elements_text(tags::json) AS tag
+       WHERE "isDisplayedOnHomePage" = TRUE
+       GROUP BY tag
+       ORDER BY cnt DESC
+       LIMIT 30`
+    )
+    res.json(rows.map((r) => r.tag))
   },
 
   // Réordonnancement manuel des photos d'un album par son propriétaire (mode "Réorganiser" côté
@@ -907,7 +965,7 @@ export const voyagesRoutes = {
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
-          isDisplayedOnHomePage: false,
+          isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,
           shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,
@@ -966,6 +1024,29 @@ export const voyagesRoutes = {
     )
     const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     res.json(rowToVoyage(updatedRows[0]))
+  },
+
+  // Masque le post de cet album dans le fil d'actualité — l'album lui-même (visibilité, contenu...)
+  // n'est pas modifié, il disparaît juste de /api/feed pour tout le monde. Symétrique de
+  // modifyPhotoMeta's "hiddenFromFeed" pour les photos à la une.
+  setVoyageHiddenFromFeed: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { hidden } = req.body as { hidden?: unknown }
+    if (typeof hidden !== 'boolean') {
+      res.status(400).json({ error: 'hidden must be a boolean' })
+      return
+    }
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
+      res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this voyage' })
+      return
+    }
+    await pool.query('UPDATE voyages SET "hiddenFromFeed" = $1 WHERE id = $2', [hidden, parseInt(id)])
+    res.json({ success: true })
   },
 
   createVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
@@ -1067,7 +1148,7 @@ export const voyagesRoutes = {
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
-          isDisplayedOnHomePage: false,
+          isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,
           shutterSpeed: exifData.shutterSpeed, focalLength: exifData.focalLength,

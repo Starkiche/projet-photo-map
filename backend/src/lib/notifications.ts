@@ -6,7 +6,7 @@ interface WriteNotificationArgs {
   recipientId: number
   actorId: number
   type: NotificationType
-  targetType?: 'voyage' | 'photo' | 'user'
+  targetType?: 'voyage' | 'photo' | 'user' | 'address' | 'list'
   targetId?: number
 }
 

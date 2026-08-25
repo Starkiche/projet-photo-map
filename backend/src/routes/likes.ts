@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canView, currentUserId, getTargetOwnership, isLikeableTargetType } from '../lib/ownership.js'
+import { canView, currentUserId, getTargetOwnership, isLikeableTargetType, type LikeableTargetType } from '../lib/ownership.js'
 import { writeNotification } from '../lib/notifications.js'
 
 async function assertCanViewTarget(
@@ -9,7 +9,7 @@ async function assertCanViewTarget(
   targetId: unknown,
   req: AuthRequest
 ): Promise<
-  | { ok: true; targetType: 'voyage' | 'photo'; targetId: number; ownerId: number | null }
+  | { ok: true; targetType: LikeableTargetType; targetId: number; ownerId: number | null }
   | { ok: false; status: number; error: string }
 > {
   const id = Number(targetId)

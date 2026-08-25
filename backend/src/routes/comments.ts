@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canView, currentUserId, getTargetOwnership, isFollowing, isLikeableTargetType } from '../lib/ownership.js'
+import { canView, currentUserId, getTargetOwnership, isFollowing, isLikeableTargetType, type LikeableTargetType } from '../lib/ownership.js'
 import { writeNotification } from '../lib/notifications.js'
 
 const COMMENT_MAX_LENGTH = 500
@@ -24,6 +24,7 @@ interface CommentRow {
   user_id: number
   username: string
   display_name: string | null
+  avatar_url: string | null
   body: string
   created_at: string
   edited_at: string | null
@@ -35,6 +36,7 @@ function rowToComment(row: CommentRow) {
     userId: row.user_id,
     username: row.username,
     displayName: row.display_name ?? undefined,
+    avatarUrl: row.avatar_url ?? undefined,
     body: row.body,
     createdAt: row.created_at,
     editedAt: row.edited_at ?? undefined
@@ -46,7 +48,7 @@ async function assertCanViewTarget(
   targetId: unknown,
   req: AuthRequest
 ): Promise<
-  | { ok: true; targetType: 'voyage' | 'photo'; targetId: number; ownerId: number | null }
+  | { ok: true; targetType: LikeableTargetType; targetId: number; ownerId: number | null }
   | { ok: false; status: number; error: string }
 > {
   const id = Number(targetId)
@@ -94,8 +96,8 @@ export const commentsRoutes = {
        RETURNING id, user_id, target_type, target_id, body, created_at, edited_at`,
       [userId, check.targetType, check.targetId, body]
     )
-    const { rows: userRows } = await pool.query<{ username: string; display_name: string | null }>(
-      'SELECT username, display_name FROM users WHERE id = $1',
+    const { rows: userRows } = await pool.query<{ username: string; display_name: string | null; avatar_url: string | null }>(
+      'SELECT username, display_name, avatar_url FROM users WHERE id = $1',
       [userId]
     )
     if (check.ownerId !== null) {
@@ -104,7 +106,12 @@ export const commentsRoutes = {
         targetType: check.targetType, targetId: check.targetId
       })
     }
-    res.status(201).json(rowToComment({ ...rows[0]!, username: userRows[0]!.username, display_name: userRows[0]!.display_name }))
+    res.status(201).json(rowToComment({
+      ...rows[0]!,
+      username: userRows[0]!.username,
+      display_name: userRows[0]!.display_name,
+      avatar_url: userRows[0]!.avatar_url
+    }))
   },
 
   update: async (req: AuthRequest, res: Response): Promise<void> => {
@@ -139,7 +146,7 @@ export const commentsRoutes = {
   remove: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)!
     const { id } = req.params
-    const { rows } = await pool.query<{ user_id: number; target_type: 'voyage' | 'photo'; target_id: number }>(
+    const { rows } = await pool.query<{ user_id: number; target_type: LikeableTargetType; target_id: number }>(
       'SELECT user_id, target_type, target_id FROM comments WHERE id = $1 AND deleted_at IS NULL',
       [Number(id)]
     )
@@ -168,7 +175,7 @@ export const commentsRoutes = {
       return
     }
     const { rows } = await pool.query<CommentRow>(
-      `SELECT c.id, c.user_id, u.username, u.display_name, c.body, c.created_at, c.edited_at
+      `SELECT c.id, c.user_id, u.username, u.display_name, u.avatar_url, c.body, c.created_at, c.edited_at
        FROM comments c
        JOIN users u ON u.id = c.user_id
        WHERE c.target_type = $1 AND c.target_id = $2 AND c.deleted_at IS NULL

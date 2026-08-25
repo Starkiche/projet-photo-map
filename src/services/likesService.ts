@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-export type LikeTargetType = 'voyage' | 'photo'
+export type LikeTargetType = 'voyage' | 'photo' | 'address' | 'list'
 
 export interface LikeSummary {
   count: number

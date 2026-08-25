@@ -20,6 +20,16 @@ export const modifyPhotoEndpoint = async (
     },
     body: JSON.stringify(data)
   })
+  const body = await response.json()
+  if (!response.ok) {
+    throw new Error(body?.error || 'Failed to modify photo')
+  }
+  return body
+}
+
+export const getPopularPhotoTags = async (): Promise<string[]> => {
+  const response = await fetch(`${API_BASE_URL}/photos/popular-tags`)
+  if (!response.ok) return []
   return response.json()
 }
 /**

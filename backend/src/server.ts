@@ -9,6 +9,7 @@ import { invitesRoutes } from './routes/invites.js'
 import { settingsRoutes } from './routes/settings.js'
 import pool from './db.js'
 import { addressesRoutes } from './routes/addresses.js'
+import { addressListsRoutes } from './routes/addressLists.js'
 import { voyagesRoutes } from './routes/voyages.js'
 import { lieuxRoutes } from './routes/lieux.js'
 import { paysRoutes } from './routes/pays.js'
@@ -20,6 +21,7 @@ import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
 import { geocodeRoutes } from './routes/geocode.js'
+import { feedRoutes } from './routes/feed.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
@@ -101,6 +103,16 @@ app.put('/api/addresses/:id', verifyToken, upload.fields([{ name: 'newMainPic', 
 app.delete('/api/addresses/:id', verifyToken, addressesRoutes.delete)
 app.patch('/api/addresses/:id/top', verifyToken, addressesRoutes.toggleTopAddress)
 
+// ─── Listes d'adresses communautaires (Explorer) ────────────────────────────────
+app.post('/api/address-lists', verifyToken, addressListsRoutes.create)
+app.get('/api/address-lists', optionalAuth, addressListsRoutes.browse)
+app.get('/api/address-lists/:id', optionalAuth, addressListsRoutes.getById)
+app.patch('/api/address-lists/:id', verifyToken, addressListsRoutes.update)
+app.delete('/api/address-lists/:id', verifyToken, addressListsRoutes.remove)
+app.get('/api/address-lists/:id/items', optionalAuth, addressListsRoutes.listItems)
+app.post('/api/address-lists/:id/items', verifyToken, addressListsRoutes.addItem)
+app.delete('/api/address-lists/:id/items/:itemId', verifyToken, addressListsRoutes.removeItem)
+
 // ─── Recherche de lieu (autocomplete "Ajouter une adresse", proxy Nominatim) ─────────────────
 app.get('/api/geocode/search', verifyToken, geocodeRoutes.search)
 
@@ -112,15 +124,19 @@ app.post('/api/voyages/create', verifyToken, upload.array('photos', 100), voyage
 app.post('/api/voyages/photos', verifyToken, upload.array('photos', 100), voyagesRoutes.uploadPhotosAndGenerateDataPhotosJson)
 app.delete('/api/voyages/:id/notes', verifyToken, voyagesRoutes.deleteVoyageNotes)
 app.patch('/api/voyages/:id/notes', verifyToken, voyagesRoutes.updateVoyageNotes)
+app.patch('/api/voyages/:id/hidden-from-feed', verifyToken, voyagesRoutes.setVoyageHiddenFromFeed)
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
 app.get('/api/photos/all', optionalAuth, voyagesRoutes.loadPhotosFromAllFolders)
+app.get('/api/photos/popular-tags', voyagesRoutes.getPopularPhotoTags)
+app.get('/api/photos/by-tag', optionalAuth, feedRoutes.getByTag)
+app.get('/api/photos/community-points', optionalAuth, feedRoutes.getCommunityPhotoPoints)
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string }
+    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string }
     const { rows } = await pool.query<PhotoRow>(
       'SELECT * FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC', [folder]
     )
@@ -148,7 +164,8 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
       cameraModel: r.cameraModel, largeurPX: r.largeurPX, longueurPX: r.longueurPX,
       sizeLevel: r.sizeLevel ?? undefined,
       linked_address_id: r.linked_address_id ?? undefined,
-      visibility: r.visibility
+      visibility: r.visibility,
+      tags: JSON.parse(r.tags ?? '[]')
     })))
   } catch (error) {
     res.status(500).json({ error: 'Failed to load photos', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -176,6 +193,9 @@ app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req:
   }
 })
 app.delete('/api/voyages/:folder/photos/:photoId', verifyToken, voyagesRoutes.deletePhotoFromVoyage)
+
+// ─── Fil d'actualité (page Explorer) ──────────────────────────────────────────
+app.get('/api/feed', optionalAuth, feedRoutes.getFeed)
 
 // ─── Pays (table de référence en lecture seule) ───────────────────────────────
 app.get('/api/pays', paysRoutes.getAll)
@@ -274,10 +294,57 @@ async function initDb() {
   // CRUD (routes/lieux.ts) restent inchangés, c'est une entité indépendante ; seul ce lien depuis
   // une photo disparaît.
   await pool.query(`ALTER TABLE photos DROP COLUMN IF EXISTS linked_lieu_id`)
+  // Fil d'actualité (page Explorer) : horodatage de création des albums et d'ajout aux "photos à
+  // la une", nécessaires pour trier par récence — ni `startDate`/`endDate` (dates du voyage lui-
+  // même, choisies librement) ni `date` d'une photo (EXIF/manuelle) ne reflètent quand l'action a
+  // réellement eu lieu. Défaut `NOW()` pour les lignes existantes : au premier déploiement, tous
+  // les anciens albums apparaîtront avec la même date de création — `ORDER BY created_at DESC, id
+  // DESC` les départage alors par id, ordre stable et raisonnable, sans backfill approximatif.
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS created_at TIMESTAMP NOT NULL DEFAULT NOW()`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "displayedOnHomePageAt" TIMESTAMP`)
+  // Tags libres d'une photo (même convention de stockage que voyages.tags : texte JSON, pas un
+  // tableau Postgres natif) — obligatoires dès qu'une photo est mise "à la une" (voir
+  // modifyPhotoMeta), pour alimenter la recherche par thème envisagée plus tard sur Explorer.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
+  // Masquer un post du fil d'actualité sans toucher au contenu lui-même (album/photo restent
+  // inchangés — visibilité, mise à la une, etc.) : un simple drapeau lu uniquement par la requête du
+  // fil (feed.ts), jamais affiché ni réutilisé ailleurs.
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE`)
   // "Top adresses" du profil : jusqu'à 6 adresses mises en avant par leur propriétaire, affichées
   // en cartes dédiées à la fin de la section adresses du profil. Plafond appliqué côté backend
   // (voir addresses.ts), pas de colonne d'ordre — affichées par id (ordre d'ajout).
   await pool.query(`ALTER TABLE addresses ADD COLUMN IF NOT EXISTS "isTopAddress" BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Listes d'adresses communautaires ("Adresses de la communauté", Explorer) : chaque liste a un
+  // créateur et un mode de contribution ('everyone' = tout le monde peut ajouter des adresses,
+  // 'followers' = seuls les abonnés du créateur, en plus de lui-même). Pas de colonne "visibility" :
+  // contrairement aux albums/photos/adresses, une liste est toujours visible par tout le monde — seul
+  // le DROIT D'AJOUTER des adresses est restreint par contribution_scope, jamais le droit de voir.
+  await pool.query(`CREATE TABLE IF NOT EXISTS address_lists (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    contribution_scope TEXT NOT NULL DEFAULT 'everyone',
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  // Zoom par défaut de la carte, réglable par le créateur de la liste (bouton "Enregistrer ce zoom"
+  // dans AddressListDetailPage.vue) — NULL tant qu'il n'a jamais été réglé, la carte retombe alors
+  // sur un zoom calculé automatiquement (voir AddressesMap.vue).
+  await pool.query(`ALTER TABLE address_lists ADD COLUMN IF NOT EXISTS default_zoom INTEGER`)
+  // Une adresse ajoutée à une liste reste la propriété de qui l'a ajoutée (`added_by`) — les listes
+  // référencent des adresses existantes du répertoire personnel de chacun, elles n'en sont jamais
+  // propriétaires. ON DELETE CASCADE des deux côtés : supprimer la liste supprime ses items,
+  // supprimer une adresse la retire de toutes les listes où elle apparaît.
+  await pool.query(`CREATE TABLE IF NOT EXISTS address_list_items (
+    id SERIAL PRIMARY KEY,
+    list_id INTEGER NOT NULL REFERENCES address_lists(id) ON DELETE CASCADE,
+    address_id INTEGER NOT NULL REFERENCES addresses(id) ON DELETE CASCADE,
+    added_by INTEGER NOT NULL REFERENCES users(id),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (list_id, address_id)
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_address_list_items_list ON address_list_items(list_id)`)
   await migrateVoyageCountriesToArray()
   await pool.query(`CREATE TABLE IF NOT EXISTS invites (
     id SERIAL PRIMARY KEY,
