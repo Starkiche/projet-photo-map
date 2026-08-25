@@ -7,6 +7,7 @@ import useModalStore from '@/stores/modalStore'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { toastStore } from '@/stores/toastStore'
 import { addAlbumRoutes } from '@/views/addAlbumPage/router/addAlbumRoutes'
+import { addressListsPageRoutes } from '@/views/addressListsPage/router/addressListsPageRoutes'
 import { adminRoutes } from '@/views/adminPage/router/adminRoutes'
 import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
 import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
@@ -48,6 +49,7 @@ const routes: RouteRecordRaw[] = [
   ...adressesPageRoutes,
   ...mainPicturesRoutes,
   ...exploreRoutes,
+  ...addressListsPageRoutes,
   ...adminRoutes,
   ...registerRoutes,
   ...landingRoutes,

@@ -199,15 +199,13 @@ onMounted(load)
 .follow-list-title .v-btn {
   /* `top`/`right` positifs, contrairement à l'ancienne version (-14px) : le cercle flottait alors
      hors des bornes de la carte, qui a `overflow: hidden` (BaseDialog.vue) — il se retrouvait
-     rogné, ne laissant plus qu'un éclat à peine visible au lieu du cercle complet. */
+     rogné, ne laissant plus qu'un éclat à peine visible au lieu du cercle complet. Pas de fond ni
+     de border-radius : une simple croix, sans le fond ovale coloré que BaseDialog.vue ne pose déjà
+     pas par défaut (`color="black" variant="text"`) — ce bloc ne fait plus que positionner la
+     croix dans le coin, sans rien ajouter visuellement dessus.
+  */
   position: absolute;
   top: 12px;
   right: 12px;
-  background: rgb(30, 41, 59);
-  border-radius: 50%;
-}
-
-.follow-list-title .v-btn .v-icon {
-  color: white;
 }
 </style>

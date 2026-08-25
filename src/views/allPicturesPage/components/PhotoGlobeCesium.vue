@@ -5,7 +5,7 @@
       <v-btn :icon="mdiCrosshairsGps" size="small" variant="text" @click="resetView" title="Réinitialiser la vue" />
     </div>
     <EmptyState
-      v-if="photosLoaded && !photos.length"
+      v-if="photosLoaded && hasNoPoints"
       class="globe-empty-state"
       :icon="mdiEarthOff"
       title="Aucune photo géolocalisée pour l'instant"
@@ -45,7 +45,8 @@ import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { loadPhotosFromAllFolders } from '@/services/photosService'
+import { loadPhotosFromAllFolders, loadPhotosFromFolder } from '@/services/photosService'
+import { feedService, type ICommunityPhotoPoint } from '@/services/feedService'
 import ModalOpenPhotoGlobe from './ModalOpenPhotoGlobe.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -57,11 +58,17 @@ interface CesiumInstance {
   Cesium?: any
 }
 
-const props = defineProps<{ username?: string }>()
+// `communityMode` affiche les photos géolocalisées de TOUTE la communauté (Explorer) au lieu du
+// seul profil `username` — chargement allégé (coordonnées seulement, voir getCommunityPhotoPoints
+// côté backend), clustering Cesium activé (utile à l'échelle communautaire, pas nécessaire pour un
+// seul profil), détail complet d'une photo récupéré au clic seulement (voir onPointClicked).
+const props = defineProps<{ username?: string; communityMode?: boolean }>()
 
 const { mobile } = useDisplay()
 const cesium = ref<CesiumInstance>({})
 const photos = ref<IPhoto[]>([])
+const communityPoints = ref<ICommunityPhotoPoint[]>([])
+const hasNoPoints = computed(() => (props.communityMode ? communityPoints.value.length === 0 : photos.value.length === 0))
 const globeContainerId = `cesium-globe-${Math.random().toString(36).substring(2, 11)}`
 const initialView = ref<{ lat: number; lng: number; height: number } | null>(null)
 const isInitializing = ref(true)
@@ -93,6 +100,11 @@ const checkAllLoaded = () => {
 // Limites de zoom
 const ZOOM_MAX_HEIGHT = 20987959 // Hauteur maximale (zoom out max)
 const ZOOM_MIN_HEIGHT = 1934 // Hauteur minimale (zoom in max)
+// En dessous de cette hauteur (mode communauté), le clustering se désactive : on affiche les
+// photos individuelles présentes dans la zone visible plutôt que des bulles regroupées.
+const CLUSTER_DISABLE_HEIGHT = 5000
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let communityDataSource: any = null
 
 const resetView = () => {
   if (cesium.value.viewer && initialView.value) {
@@ -170,17 +182,36 @@ const generateUniqueId = (): number => {
   return Date.now() * 1000 + Math.floor(Math.random() * 1000)
 }
 
-const openPhotoModal = (photo: IPhoto) => {
+// `owner` renseigné uniquement en mode communauté (voir openCommunityPhotoModal) — sur le globe de
+// profil, on sait déjà à qui la photo appartient, ModalOpenPhotoGlobe n'affiche alors aucun badge.
+const openPhotoModal = (photo: IPhoto, owner?: { username: string; displayName?: string; avatarUrl?: string }) => {
   modalStore.open({
     component: ModalOpenPhotoGlobe,
     componentProps: {
-      photo: photo
+      photo: photo,
+      owner
     }
   })
 }
 
+// Mode communauté uniquement : la Map entité→donnée ne contient qu'un point léger (coordonnées +
+// dossier), pas le détail complet — on va le chercher seulement maintenant, au clic, via le même
+// mécanisme déjà utilisé par useOpenFeedPhotoModal.ts (loadPhotosFromFolder + recherche par id).
+const openCommunityPhotoModal = async (point: ICommunityPhotoPoint) => {
+  loaderStore.show()
+  try {
+    const folderPhotos = await loadPhotosFromFolder(point.folder)
+    const photo = folderPhotos.find((p) => p.dbId === point.dbId) ?? folderPhotos.find((p) => p.id === point.id)
+    if (photo) {
+      openPhotoModal(photo, { username: point.ownerUsername, displayName: point.ownerDisplayName, avatarUrl: point.ownerAvatarUrl })
+    }
+  } finally {
+    loaderStore.hide()
+  }
+}
+
 const initializeCesium = async () => {
-  const photoEntityMap = new Map<any, IPhoto>() // eslint-disable-line @typescript-eslint/no-explicit-any
+  const photoEntityMap = new Map<any, IPhoto | ICommunityPhotoPoint>() // eslint-disable-line @typescript-eslint/no-explicit-any
   const Cesium = (await import('cesium')).default || (await import('cesium'))
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -249,7 +280,12 @@ const initializeCesium = async () => {
 
   // Logger automatiquement chaque changement de zoom et enforcer les limites
   viewer.camera.changed.addEventListener(() => {
+    const height = getZoomHeight()
+    console.log('Zoom height:', height)
     enforceZoomLimits()
+    if (props.communityMode && communityDataSource) {
+      communityDataSource.clustering.enabled = height >= CLUSTER_DISABLE_HEIGHT
+    }
   })
 
   // Écouter le chargement des tuiles du globe
@@ -260,33 +296,47 @@ const initializeCesium = async () => {
     }
   })
 
-  // Charger les photos depuis tous les dossiers
-  let validPhotos: IPhoto[] = []
-  try {
-    const allPhotos: IPhoto[] = await loadPhotosFromAllFolders(props.username)
+  // Charger les photos (tout le profil) ou les points communautaires (coordonnées seulement,
+  // détail complet récupéré au clic — voir openCommunityPhotoModal) selon le mode.
+  let centerPoints: { latitude: number; longitude: number }[] = []
+  if (props.communityMode) {
+    try {
+      communityPoints.value = await feedService.getCommunityPhotoPoints()
+      console.log(`Chargé ${communityPoints.value.length} points communautaires`)
+    } catch (error) {
+      console.error('Erreur lors du chargement des points communautaires:', error)
+      communityPoints.value = []
+    }
+    centerPoints = communityPoints.value
+  } else {
+    let validPhotos: IPhoto[] = []
+    try {
+      const allPhotos: IPhoto[] = await loadPhotosFromAllFolders(props.username)
 
-    // Filtrer: uniquement les images (pas les vidéos) avec coordonnées valides (pas 0,0)
-    validPhotos = allPhotos.filter(
-      (p) => p.type === 'image' && (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude
-    )
+      // Filtrer: uniquement les images (pas les vidéos) avec coordonnées valides (pas 0,0)
+      validPhotos = allPhotos.filter(
+        (p) => p.type === 'image' && (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude
+      )
 
-    // Ajouter un ID unique à chaque photo si elle n'en a pas
-    validPhotos = validPhotos.map((photo) => ({
-      ...photo,
-      id: photo.id || generateUniqueId()
-    }))
+      // Ajouter un ID unique à chaque photo si elle n'en a pas
+      validPhotos = validPhotos.map((photo) => ({
+        ...photo,
+        id: photo.id || generateUniqueId()
+      }))
 
-    photos.value = validPhotos
-    console.log(`Chargé ${photos.value.length} photos valides sur ${allPhotos.length} total`)
-  } catch (error) {
-    console.error('Erreur lors du chargement des photos:', error)
-    photos.value = []
+      photos.value = validPhotos
+      console.log(`Chargé ${photos.value.length} photos valides sur ${allPhotos.length} total`)
+    } catch (error) {
+      console.error('Erreur lors du chargement des photos:', error)
+      photos.value = []
+    }
+    centerPoints = photos.value
   }
 
   photosLoaded.value = true
   checkAllLoaded()
 
-  if (photos.value.length === 0) {
+  if (centerPoints.length === 0) {
     // Position par défaut (Levant - Méditerranée)
     const defaultLat = 43.5
     const defaultLng = 6.5
@@ -302,8 +352,8 @@ const initializeCesium = async () => {
   }
 
   // Calculer le centre
-  const avgLat = photos.value.reduce((sum, p) => sum + p.latitude, 0) / photos.value.length
-  const avgLng = photos.value.reduce((sum, p) => sum + p.longitude, 0) / photos.value.length
+  const avgLat = centerPoints.reduce((sum, p) => sum + p.latitude, 0) / centerPoints.length
+  const avgLng = centerPoints.reduce((sum, p) => sum + p.longitude, 0) / centerPoints.length
 
   initialView.value = { lat: avgLat, lng: avgLng, height: ZOOM_MAX_HEIGHT }
 
@@ -313,32 +363,79 @@ const initializeCesium = async () => {
     duration: 1.5
   })
 
-  // Afficher les marqueurs pour toutes les photos
-  const photoesToDisplay = photos.value
-
-  photoesToDisplay.forEach((photo) => {
-    const entity = viewer.entities.add({
-      position: Cesium.Cartesian3.fromDegrees(photo.longitude, photo.latitude),
-      point: {
-        pixelSize: 8,
-        color: Cesium.Color.RED,
-        outlineColor: Cesium.Color.WHITE,
-        outlineWidth: 2
-      }
+  // Afficher les marqueurs. En mode communauté, les entités vont dans un CustomDataSource dédié
+  // avec le clustering natif de Cesium activé (regroupe les points proches en bulle avec un
+  // compteur, se dé-clusterise au zoom) — inutile pour un seul profil (bien moins de points),
+  // le chemin `viewer.entities.add` existant reste donc inchangé hors mode communauté.
+  if (props.communityMode) {
+    const dataSource = new Cesium.CustomDataSource('communityPhotos')
+    communityPoints.value.forEach((point) => {
+      const entity = dataSource.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(point.longitude, point.latitude),
+        point: {
+          pixelSize: 8,
+          color: Cesium.Color.RED,
+          outlineColor: Cesium.Color.WHITE,
+          outlineWidth: 2
+        }
+      })
+      photoEntityMap.set(entity, point)
     })
-    // Stocker la photo dans la Map
-    photoEntityMap.set(entity, photo)
-  })
+    dataSource.clustering.enabled = true
+    dataSource.clustering.pixelRange = 60
+    dataSource.clustering.minimumClusterSize = 3
+    // Style par défaut de Cesium pour un cluster = bulle/icône avec le nombre à l'intérieur.
+    // Remplacé ici par un simple point (cohérent avec les marqueurs individuels), coloré
+    // différemment pour le distinguer d'une photo seule, avec le nombre affiché au-dessus.
+    dataSource.clustering.clusterEvent.addEventListener((_entities, cluster) => {
+      cluster.billboard.show = false
+      cluster.point.show = true
+      cluster.point.pixelSize = 12
+      cluster.point.color = Cesium.Color.ORANGE
+      cluster.point.outlineColor = Cesium.Color.WHITE
+      cluster.point.outlineWidth = 2
+      cluster.label.show = true
+      cluster.label.verticalOrigin = Cesium.VerticalOrigin.BOTTOM
+      cluster.label.pixelOffset = new Cesium.Cartesian2(0, -14)
+      cluster.label.fillColor = Cesium.Color.WHITE
+      cluster.label.outlineColor = Cesium.Color.BLACK
+      cluster.label.outlineWidth = 2
+      cluster.label.style = Cesium.LabelStyle.FILL_AND_OUTLINE
+    })
+    communityDataSource = dataSource
+    await viewer.dataSources.add(dataSource)
+  } else {
+    photos.value.forEach((photo) => {
+      const entity = viewer.entities.add({
+        position: Cesium.Cartesian3.fromDegrees(photo.longitude, photo.latitude),
+        point: {
+          pixelSize: 8,
+          color: Cesium.Color.RED,
+          outlineColor: Cesium.Color.WHITE,
+          outlineWidth: 2
+        }
+      })
+      // Stocker la photo dans la Map
+      photoEntityMap.set(entity, photo)
+    })
+  }
 
-  // Ajouter un gestionnaire de clic sur les entités
+  // Ajouter un gestionnaire de clic sur les entités. Le clic sur une bulle de cluster (créée en
+  // interne par Cesium, jamais ajoutée à photoEntityMap) résout naturellement `undefined` ici —
+  // aucun effet, pas de crash, comportement volontairement simple pour ce premier jet (on pourrait
+  // plus tard écouter `dataSource.clustering.clusterEvent` pour zoomer sur clic de cluster).
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   handler.setInputAction((click: any) => {
     const pickedObject = viewer.scene.pick(click.position)
     if (Cesium.defined(pickedObject) && pickedObject.id) {
-      const photo = photoEntityMap.get(pickedObject.id)
-      if (photo) {
-        openPhotoModal(photo)
+      const data = photoEntityMap.get(pickedObject.id)
+      if (data) {
+        if (props.communityMode) {
+          openCommunityPhotoModal(data as ICommunityPhotoPoint)
+        } else {
+          openPhotoModal(data as IPhoto)
+        }
       }
     }
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
@@ -357,7 +454,7 @@ const initializeCesium = async () => {
     viewer.scene.canvas.style.cursor = 'default'
   }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
 
-  console.log(`Affiché ${photos.value.length} marqueurs sur la carte`)
+  console.log(`Affiché ${photoEntityMap.size} marqueurs sur la carte`)
 
   // Désactiver le flag d'initialisation après l'animation
   setTimeout(() => {
@@ -409,6 +506,7 @@ onBeforeUnmount(() => {
     cesium.value.viewer.destroy()
     cesium.value.viewer = null
   }
+  communityDataSource = null
   window.removeEventListener('resize', onWindowResize)
 })
 </script>

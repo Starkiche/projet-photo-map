@@ -16,4 +16,5 @@ export interface IVoyage {
   visibility?: 'public' | 'private' | 'followers'
   ownerUsername?: string
   photoCount?: number
+  createdAt?: string
 }

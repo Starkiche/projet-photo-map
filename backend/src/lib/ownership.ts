@@ -58,15 +58,29 @@ export async function resolveUserIdByUsername(username: string): Promise<number 
   return rows[0]?.id ?? null
 }
 
-export type LikeableTargetType = 'voyage' | 'photo'
+export type LikeableTargetType = 'voyage' | 'photo' | 'address' | 'list'
 
 export function isLikeableTargetType(value: unknown): value is LikeableTargetType {
-  return value === 'voyage' || value === 'photo'
+  return value === 'voyage' || value === 'photo' || value === 'address' || value === 'list'
 }
 
-// Résout le propriétaire/visibilité d'une cible likable/commentable (voyage ou photo),
-// pour réutiliser canView() et empêcher de liker/commenter un contenu qu'on ne peut pas voir.
+// Résout le propriétaire/visibilité d'une cible likable/commentable, pour réutiliser canView() et
+// empêcher de liker/commenter un contenu qu'on ne peut pas voir. Cas particulier "list" : une liste
+// d'adresses communautaire n'a pas de colonne de visibilité (toujours visible par tout le monde,
+// par construction — voir address_lists) — 'public' est renvoyé littéralement pour que canView()
+// passe trivialement, le seul champ qui compte vraiment ici est user_id (pour les notifications de
+// like/commentaire, adressées au créateur de la liste).
 export async function getTargetOwnership(targetType: LikeableTargetType, targetId: number): Promise<OwnedRow | null> {
+  if (targetType === 'address') {
+    const { rows } = await pool.query<OwnedRow>('SELECT user_id, visibility FROM addresses WHERE id = $1', [targetId])
+    return rows[0] ?? null
+  }
+  if (targetType === 'list') {
+    const { rows } = await pool.query<OwnedRow>(
+      `SELECT user_id, 'public' AS visibility FROM address_lists WHERE id = $1`, [targetId]
+    )
+    return rows[0] ?? null
+  }
   const table = targetType === 'voyage' ? 'voyages' : 'photos'
   const { rows } = await pool.query<OwnedRow>(`SELECT user_id, visibility FROM ${table} WHERE id = $1`, [targetId])
   return rows[0] ?? null
@@ -94,4 +108,20 @@ export async function visibilityScope(req: AuthRequest, targetUserId: number | n
   }
 
   return { where: "visibility = 'public' OR user_id = $1", params: [viewerId] }
+}
+
+// Comme visibilityScope() ci-dessus mais pour un flux global mêlant plusieurs propriétaires (fil
+// d'actualité Explorer) : en plus du contenu public et du sien propre, inclut le contenu
+// "followers" des comptes qu'on suit. Une sous-requête est nécessaire ici (contrairement à
+// visibilityScope(), qui cible toujours un seul profil à la fois) car le propriétaire à comparer
+// change d'une ligne à l'autre.
+export async function feedVisibilityScope(req: AuthRequest, tableAlias: string): Promise<{ where: string; params: unknown[] }> {
+  const viewerId = currentUserId(req)
+  if (viewerId === null) {
+    return { where: `${tableAlias}.visibility = 'public'`, params: [] }
+  }
+  return {
+    where: `(${tableAlias}.visibility = 'public' OR ${tableAlias}.user_id = $1 OR (${tableAlias}.visibility = 'followers' AND ${tableAlias}.user_id IN (SELECT followed_id FROM follows WHERE follower_id = $1)))`,
+    params: [viewerId]
+  }
 }

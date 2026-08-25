@@ -138,6 +138,24 @@ export const updateVoyageNotesEndpoint = async (
   })
 }
 
+export const setVoyageHiddenFromFeedEndpoint = async (id: number, hidden: boolean): Promise<void> => {
+  const url = `${API_BASE_URL}/voyages/${id}/hidden-from-feed`
+  const token = localStorage.getItem('authToken')
+
+  const response = await fetch(url, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ hidden })
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || 'Erreur lors du masquage du post')
+  }
+}
+
 export const createVoyageEndpoint = async (data: FormData) => {
   const url = `${API_BASE_URL}/voyages/create`
   const token = localStorage.getItem('authToken')

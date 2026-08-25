@@ -35,7 +35,12 @@
               <v-icon :icon="mdiClose" color="white" size="24" />
             </div>
           </div>
-          <PhotoInfo :photo="photo" :is-globe="true" class="photo-info" />
+          <!-- read-only : force l'affichage de "Accéder à l'album" (jusque-là réservé à la route
+               /u/:username/globe) même ouvert depuis le globe communautaire d'Explorer — sans
+               changement pour les actions de gestion, déjà invisibles ici faute d'is-own-content.
+               owner : affiché par PhotoInfo au-dessus de la date, uniquement renseigné depuis le
+               globe communautaire (voir PhotoGlobeCesium.vue). -->
+          <PhotoInfo :photo="photo" :is-globe="true" read-only :owner="owner" class="photo-info" />
         </div>
       </div>
     </template>
@@ -55,6 +60,10 @@ import router from '@/router'
 
 interface IProps {
   photo: IPhoto
+  // Renseigné uniquement depuis le globe de la communauté (Explorer) — transmis tel quel à
+  // PhotoInfo, qui l'affiche au-dessus de la date. Sur le globe de profil /u/:username/globe, on
+  // sait déjà à qui la photo appartient, pas besoin de ce bloc.
+  owner?: { username: string; displayName?: string; avatarUrl?: string }
 }
 
 const props = defineProps<IProps>()

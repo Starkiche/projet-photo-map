@@ -10,6 +10,13 @@
       <template #expansion-panel-text>
         <div class="photo-info-scroll">
           <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
+          <div v-if="owner" class="d-flex align-center justify-center ga-2 cursor-pointer mb-3" @click="goToOwnerProfile()">
+            <v-avatar size="32" :color="owner.avatarUrl ? undefined : 'primary'">
+              <v-img v-if="owner.avatarUrl" :src="owner.avatarUrl" cover />
+              <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
+            </v-avatar>
+            <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
+          </div>
           <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
           <InfoContainer
             v-if="photo?.cameraModel"
@@ -22,7 +29,7 @@
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
 
-          <div v-if="isGlobePage || isMainPicturesPage" class="d-flex justify-center w-100 mt-2">
+          <div v-if="isGlobePage || isMainPicturesPage || readOnly" class="d-flex justify-center w-100 mt-2">
             <BaseBtnPrimary
               class="text-decoration-underline"
               text="Accéder à l'album"
@@ -57,10 +64,9 @@
               <BaseBtnPrimary
                 class="flex-grow-1"
                 variant="outlined"
-                text="Mettre dans les photos à la une"
-                :loading="settingHomePage"
-                :disabled="localIsFeatured || isFeaturedUnavailable"
-                @click="setHomePagePhoto(props.photo)"
+                :text="localIsFeatured ? 'Modifier les tags' : 'Mettre dans les photos à la une'"
+                :disabled="!localIsFeatured && isFeaturedUnavailable"
+                @click="openFeatureModal(props.photo)"
               />
               <v-icon v-if="localIsFeatured" :icon="mdiCheckCircle" color="success" size="20" class="flex-shrink-0" />
             </div>
@@ -112,10 +118,12 @@ import EventBusName from '@/bus/EventBusName'
 import { useModalStore } from '@/stores/modalStore'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vue'
+import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import { modifyPhotoEndpoint } from '@/services/photosService'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/authStore'
 import { useDisplay } from 'vuetify'
+import useToast from '@/composables/utils/useToast'
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
@@ -126,10 +134,19 @@ interface IProps {
   // profils de tout le monde, être simplement authentifié ne suffit pas : sans ce prop, n'importe
   // quel visiteur connecté voyait les boutons sur les photos des autres.
   isOwnContent?: boolean
+  // Contexte de consultation externe (photo ouverte depuis le fil Explorer) : masque toutes les
+  // actions de gestion propriétaire même si `isOwnContent` est vrai (gérer la photo se fait depuis
+  // l'album lui-même, pas depuis un post du fil), et affiche toujours "Accéder à l'album".
+  readOnly?: boolean
+  // Renseigné uniquement depuis le globe de la communauté (Explorer) — sur le globe de profil
+  // /u/:username/globe ou toute autre page, on sait déjà à qui la photo appartient, pas besoin de
+  // ce bloc.
+  owner?: { username: string; displayName?: string; avatarUrl?: string }
 }
 
 const route = useRoute()
 const modalStore = useModalStore()
+const toast = useToast()
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)
 const { mobile } = useDisplay()
@@ -143,7 +160,7 @@ const isGlobePage = route.name === RouteName.ALL_PICTURES
 const isVoyageConsultPage = route.name === RouteName.VOYAGE_CONSULT
 // Propriétaire de la photo (transmis par la page appelante) ou admin — même règle que le backend
 // (canMutate dans ownership.ts).
-const canManagePhoto = computed(() => !!props.isOwnContent || authStore.isAdmin)
+const canManagePhoto = computed(() => !props.readOnly && (!!props.isOwnContent || authStore.isAdmin))
 
 // const COMMON_RATIOS = [
 //   { label: '1/1', value: 1 },
@@ -256,7 +273,6 @@ watch(
 const isFeaturedUnavailable = computed(() => photo.value?.visibility === 'private' || photo.value?.visibility === 'followers')
 
 const settingCover = ref(false)
-const settingHomePage = ref(false)
 
 const setCoverPhoto = async (p?: IPhoto) => {
   if (!p) return
@@ -266,22 +282,31 @@ const setCoverPhoto = async (p?: IPhoto) => {
     await modifyPhotoEndpoint(p.id, folder, { isMain: true })
     localIsMain.value = true
     bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isMain: true } })
+  } catch (err) {
+    toast.displayError({ message: err instanceof Error ? err.message : String(err) })
   } finally {
     settingCover.value = false
   }
 }
 
-const setHomePagePhoto = async (p?: IPhoto) => {
+// Mettre à la une (ou modifier les tags d'une photo déjà à la une) passe désormais par une modale
+// dédiée : au moins un tag est requis côté backend dès que isDisplayedOnHomePage est vrai.
+const openFeatureModal = (p?: IPhoto) => {
   if (!p) return
   const folder = extractFolderFromPublicId(p.publicId ?? '')
-  settingHomePage.value = true
-  try {
-    await modifyPhotoEndpoint(p.id, folder, { isDisplayedOnHomePage: true })
-    localIsFeatured.value = true
-    bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: true } })
-  } finally {
-    settingHomePage.value = false
-  }
+  modalStore.open({
+    component: ModalPhotoTags,
+    componentProps: {
+      photoId: p.id,
+      folder,
+      initialTags: p.tags ?? [],
+      isFeaturing: !localIsFeatured.value,
+      onConfirmed: (tags: string[]) => {
+        localIsFeatured.value = true
+        bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: true, tags } })
+      }
+    }
+  })
 }
 
 const removingFromFeatured = ref(false)
@@ -294,6 +319,8 @@ const removeFromFeatured = async (photo?: IPhoto) => {
     await modifyPhotoEndpoint(photo.id, folder, { isDisplayedOnHomePage: false })
     bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...photo, isDisplayedOnHomePage: false } })
     modalStore.close()
+  } catch (err) {
+    toast.displayError({ message: err instanceof Error ? err.message : String(err) })
   } finally {
     removingFromFeatured.value = false
   }
@@ -302,6 +329,15 @@ const removeFromFeatured = async (photo?: IPhoto) => {
 const getLocationLabel = computed(() => {
   return 'Prise de la photo depuis:'
 })
+
+const ownerName = computed(() => props.owner?.displayName || props.owner?.username || '')
+const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
+
+const goToOwnerProfile = () => {
+  if (!props.owner) return
+  modalStore.close()
+  router.push({ name: RouteName.USER_PROFILE, params: { username: props.owner.username } })
+}
 
 /**
  * Extrait le nom du dossier à partir d'un publicId R2 de type 'photos/voyages/<folder>/<uuid>.webp'

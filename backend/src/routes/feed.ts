@@ -1,0 +1,264 @@
+import type { Response } from 'express'
+import pool from '../db.js'
+import type { AuthRequest } from '../middleware/auth.js'
+import { feedVisibilityScope } from '../lib/ownership.js'
+import { rowToVoyage, type VoyageRow } from './voyages.js'
+
+const DEFAULT_LIMIT = 20
+const MAX_LIMIT = 50
+const FEED_WINDOW_DAYS = 30
+const PREVIEW_PHOTOS_LIMIT = 12 // 3 rangées de 4 sur la carte d'un post album (voir ExploreFeedAlbumCard.vue)
+
+function parsePagination(req: AuthRequest): { limit: number; offset: number } {
+  const limit = Math.min(Math.max(Number(req.query.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT)
+  const offset = Math.max(Number(req.query.offset) || 0, 0)
+  return { limit, offset }
+}
+
+interface FeedItemRef {
+  feed_type: 'album' | 'photo'
+  ref_id: number
+  sort_ts: string
+}
+
+interface FeedAlbumRow extends VoyageRow {
+  owner_display_name: string | null
+  owner_avatar_url: string | null
+}
+
+interface PreviewPhotoRow {
+  photo_id: number
+  url: string
+  thumb: string
+  full: string
+}
+
+interface FeedPhotoRow {
+  id: number
+  photo_id: number
+  voyage_folder: string
+  title: string
+  url: string
+  thumb: string
+  full: string
+  tags: string
+  displayedOnHomePageAt: string
+  owner_username: string
+  owner_display_name: string | null
+  owner_avatar_url: string | null
+}
+
+async function getPreviewPhotos(folder: string): Promise<PreviewPhotoRow[]> {
+  const { rows } = await pool.query<PreviewPhotoRow>(
+    `SELECT photo_id, url, thumb, "full" FROM photos
+     WHERE voyage_folder = $1
+     ORDER BY "displayOrder" ASC, id ASC
+     LIMIT ${PREVIEW_PHOTOS_LIMIT}`,
+    [folder]
+  )
+  return rows
+}
+
+function rowToFeedPhoto(r: FeedPhotoRow) {
+  return {
+    id: r.photo_id,
+    dbId: r.id,
+    folder: r.voyage_folder,
+    title: r.title,
+    url: r.url,
+    thumb: r.thumb,
+    full: r.full,
+    tags: JSON.parse(r.tags ?? '[]'),
+    displayedOnHomePageAt: r.displayedOnHomePageAt,
+    ownerUsername: r.owner_username,
+    ownerDisplayName: r.owner_display_name ?? undefined,
+    ownerAvatarUrl: r.owner_avatar_url ?? undefined
+  }
+}
+
+export const feedRoutes = {
+  // Fil d'actualité de la page Explorer : derniers albums publiés ET dernières photos mises à la
+  // une, tous propriétaires confondus, mélangés dans un seul flux trié par ordre chronologique pur
+  // (pas de regroupement par type — un album peut être suivi de plusieurs photos, puis d'un autre
+  // album...). Même règle de visibilité que partout ailleurs (public + son propre contenu +
+  // "followers" des comptes qu'on suit), voir feedVisibilityScope(). Fenêtre glissante de 30 jours.
+  //
+  // La pagination correcte d'un flux mêlant deux tables nécessite un tri fait en base sur
+  // l'ensemble combiné (impossible de paginer indépendamment deux listes puis les merger
+  // côté client au-delà de la première page, sous peine de trous/doublons) : on récupère d'abord,
+  // via UNION ALL, la page d'identifiants { type, id, date de tri } déjà triée/paginée, puis on
+  // va chercher le détail complet de chaque item (deux requêtes ciblées par lot d'ids plutôt
+  // qu'un JOIN complexe), et on ré-assemble dans l'ordre d'origine.
+  getFeed: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { limit, offset } = parsePagination(req)
+    try {
+      // feedVisibilityScope() renvoie soit une clause sans placeholder + params:[] (visiteur
+      // anonyme), soit une clause référençant $1 + params:[viewerId] (connecté) — les deux appels
+      // ci-dessous partagent le même req donc sont toujours dans le même cas l'un que l'autre :
+      // visibilityParams (0 ou 1 élément) s'applique aux deux clauses à la fois, LIMIT/OFFSET
+      // prennent la suite ($1/$2 ou $2/$3 selon le cas).
+      const { where: albumWhere, params: visibilityParams } = await feedVisibilityScope(req, 'v')
+      const { where: photoWhere } = await feedVisibilityScope(req, 'p')
+
+      const { rows: countRows } = await pool.query<{ total: string }>(
+        `SELECT (
+           (SELECT COUNT(*) FROM voyages v WHERE ${albumWhere} AND NOT v."hiddenFromFeed" AND v.created_at >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days')
+           +
+           (SELECT COUNT(*) FROM photos p WHERE p."isDisplayedOnHomePage" = TRUE AND NOT p."hiddenFromFeed" AND p."displayedOnHomePageAt" >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days' AND ${photoWhere})
+         ) AS total`,
+        visibilityParams
+      )
+      const total = Number(countRows[0]?.total ?? 0)
+
+      const limitPlaceholder = `$${visibilityParams.length + 1}`
+      const offsetPlaceholder = `$${visibilityParams.length + 2}`
+      const { rows: refs } = await pool.query<FeedItemRef>(
+        `(SELECT 'album' AS feed_type, v.id AS ref_id, v.created_at AS sort_ts
+          FROM voyages v
+          WHERE ${albumWhere} AND NOT v."hiddenFromFeed" AND v.created_at >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days')
+         UNION ALL
+         (SELECT 'photo' AS feed_type, p.id AS ref_id, p."displayedOnHomePageAt" AS sort_ts
+          FROM photos p
+          WHERE p."isDisplayedOnHomePage" = TRUE AND NOT p."hiddenFromFeed" AND p."displayedOnHomePageAt" >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days' AND ${photoWhere})
+         ORDER BY sort_ts DESC, ref_id DESC
+         LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
+        [...visibilityParams, limit, offset]
+      )
+
+      const albumIds = refs.filter((r) => r.feed_type === 'album').map((r) => r.ref_id)
+      const photoIds = refs.filter((r) => r.feed_type === 'photo').map((r) => r.ref_id)
+
+      const albumsById = new Map<number, unknown>()
+      const photosById = new Map<number, unknown>()
+
+      if (albumIds.length > 0) {
+        const { rows } = await pool.query<FeedAlbumRow>(
+          `SELECT v.*, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = v.folder) AS photo_count,
+                  u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url
+           FROM voyages v
+           JOIN users u ON u.id = v.user_id
+           WHERE v.id = ANY($1::int[])`,
+          [albumIds]
+        )
+        await Promise.all(
+          rows.map(async (r) => {
+            albumsById.set(r.id, {
+              ...rowToVoyage(r),
+              ownerUsername: r.owner_username,
+              ownerDisplayName: r.owner_display_name ?? undefined,
+              ownerAvatarUrl: r.owner_avatar_url ?? undefined,
+              previewPhotos: (await getPreviewPhotos(r.folder)).map((p) => ({ id: p.photo_id, url: p.url, thumb: p.thumb, full: p.full }))
+            })
+          })
+        )
+      }
+
+      if (photoIds.length > 0) {
+        const { rows } = await pool.query<FeedPhotoRow>(
+          `SELECT p.id, p.photo_id, p.voyage_folder, p.title, p.url, p.thumb, p."full", p.tags, p."displayedOnHomePageAt",
+                  u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url
+           FROM photos p
+           JOIN users u ON u.id = p.user_id
+           WHERE p.id = ANY($1::int[])`,
+          [photoIds]
+        )
+        for (const r of rows) {
+          photosById.set(r.id, rowToFeedPhoto(r))
+        }
+      }
+
+      const items = refs
+        .map((ref) => {
+          const data = ref.feed_type === 'album' ? albumsById.get(ref.ref_id) : photosById.get(ref.ref_id)
+          return data ? { feedType: ref.feed_type, ...data } : null
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null)
+
+      res.json({ items, total })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load feed', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Exploration par thème : toutes les photos publiques (tous propriétaires confondus, même règle
+  // de visibilité que le fil) portant TOUS les tags demandés (combinaison, pas juste un seul) — pas
+  // de fenêtre de 30 jours ici contrairement au fil, l'idée est de retrouver toutes les photos d'un
+  // thème, pas seulement les récentes. `tags` reçu en query en une seule chaîne séparée par des
+  // virgules (`?tags=mer,montagne`), chaque tag normalisé comme à la saisie (ModalPhotoTags.vue :
+  // trim + minuscule). Matché via l'opérateur de containment jsonb (`@>`) : comme tous les tags
+  // stockés sont déjà normalisés en minuscule à l'écriture, une seule comparaison de tableaux suffit
+  // — pas besoin d'un `EXISTS` par tag demandé.
+  getByTag: async (req: AuthRequest, res: Response): Promise<void> => {
+    const raw = typeof req.query.tags === 'string' ? req.query.tags : ''
+    const tags = [...new Set(raw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))]
+    if (tags.length === 0) {
+      res.json({ photos: [], total: 0 })
+      return
+    }
+    const { limit, offset } = parsePagination(req)
+    try {
+      const { where: photoWhere, params: visibilityParams } = await feedVisibilityScope(req, 'p')
+      const tagsPlaceholder = `$${visibilityParams.length + 1}`
+      const limitPlaceholder = `$${visibilityParams.length + 2}`
+      const offsetPlaceholder = `$${visibilityParams.length + 3}`
+      const { rows } = await pool.query<FeedPhotoRow & { total_count: string }>(
+        `SELECT p.id, p.photo_id, p.voyage_folder, p.title, p.url, p.thumb, p."full", p.tags, p."displayedOnHomePageAt",
+                u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url,
+                COUNT(*) OVER() AS total_count
+         FROM photos p
+         JOIN users u ON u.id = p.user_id
+         WHERE p."isDisplayedOnHomePage" = TRUE AND ${photoWhere}
+           AND p.tags::jsonb @> ${tagsPlaceholder}::jsonb
+         ORDER BY p."displayedOnHomePageAt" DESC, p.id DESC
+         LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
+        [...visibilityParams, JSON.stringify(tags), limit, offset]
+      )
+      res.json({ photos: rows.map(rowToFeedPhoto), total: rows[0] ? Number(rows[0].total_count) : 0 })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to search photos by tag', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Points légers pour le globe de la communauté (Explorer) : uniquement de quoi placer un
+  // marqueur (coordonnées + de quoi retrouver la photo au clic), pas le détail complet — celui-ci
+  // n'est récupéré qu'au clic sur un point (voir loadPhotosFromFolder côté frontend), pour ne
+  // jamais télécharger l'image ou l'EXIF de milliers de photos d'un coup. Pas de pagination
+  // (chargé en un seul appel), juste un plafond défensif.
+  getCommunityPhotoPoints: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const { where: photoWhere, params: visibilityParams } = await feedVisibilityScope(req, 'p')
+      const { rows } = await pool.query<{
+        id: number
+        db_id: number
+        folder: string
+        latitude: number
+        longitude: number
+        owner_username: string
+        owner_display_name: string | null
+        owner_avatar_url: string | null
+      }>(
+        `SELECT p.photo_id AS id, p.id AS db_id, p.voyage_folder AS folder, p.latitude, p.longitude,
+                u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url
+         FROM photos p
+         JOIN users u ON u.id = p.user_id
+         WHERE p.type = 'image' AND p.latitude != 0 AND p.longitude != 0 AND ${photoWhere}
+         LIMIT 20000`,
+        visibilityParams
+      )
+      res.json(
+        rows.map((r) => ({
+          id: r.id,
+          dbId: r.db_id,
+          folder: r.folder,
+          latitude: r.latitude,
+          longitude: r.longitude,
+          ownerUsername: r.owner_username,
+          ownerDisplayName: r.owner_display_name ?? undefined,
+          ownerAvatarUrl: r.owner_avatar_url ?? undefined
+        }))
+      )
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load community photo points', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  }
+}

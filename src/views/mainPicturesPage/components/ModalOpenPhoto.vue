@@ -42,7 +42,7 @@
               <v-icon :icon="mdiChevronDown" color="primary" size="20" />
             </div>
             <div class="sheet-body">
-              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" :read-only="props.readOnly" />
             </div>
           </div>
         </Transition>
@@ -77,7 +77,7 @@
               </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
-              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" class="photo-info" />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" :read-only="props.readOnly" class="photo-info" />
             </div>
           </div>
         </Transition>
@@ -114,6 +114,7 @@ interface IProps {
   hidePhotoInfo?: boolean
   startIndex?: number
   isOwnContent?: boolean
+  readOnly?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
 const photoInfoOpen = ref(false)

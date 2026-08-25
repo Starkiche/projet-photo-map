@@ -1,0 +1,297 @@
+import type { Response } from 'express'
+import pool from '../db.js'
+import type { AuthRequest } from '../middleware/auth.js'
+import { canMutate, currentUserId, isFollowing } from '../lib/ownership.js'
+import { rowToAddress, type AddressRow } from './addresses.js'
+
+const DEFAULT_LIMIT = 20
+const MAX_LIMIT = 50
+
+function parsePagination(req: AuthRequest): { limit: number; offset: number } {
+  const limit = Math.min(Math.max(Number(req.query.limit) || DEFAULT_LIMIT, 1), MAX_LIMIT)
+  const offset = Math.max(Number(req.query.offset) || 0, 0)
+  return { limit, offset }
+}
+
+function parseContributionScope(value: unknown): 'everyone' | 'followers' {
+  return value === 'followers' ? 'followers' : 'everyone'
+}
+
+interface AddressListRow {
+  id: number
+  user_id: number
+  title: string
+  description: string
+  contribution_scope: string
+  default_zoom: number | null
+  created_at: string
+  creator_username: string
+  creator_display_name: string | null
+  creator_avatar_url: string | null
+  item_count: string
+  like_count: string
+}
+
+interface AddressListBrowseRow extends AddressListRow {
+  total_count: string
+}
+
+function rowToBrowseItem(r: AddressListRow) {
+  return {
+    id: r.id,
+    title: r.title,
+    description: r.description,
+    contributionScope: r.contribution_scope,
+    defaultZoom: r.default_zoom ?? undefined,
+    creatorUsername: r.creator_username,
+    creatorDisplayName: r.creator_display_name ?? undefined,
+    creatorAvatarUrl: r.creator_avatar_url ?? undefined,
+    itemCount: Number(r.item_count),
+    likeCount: Number(r.like_count),
+    createdAt: r.created_at
+  }
+}
+
+interface AddressListItemRow extends AddressRow {
+  item_id: number
+  added_by_username: string
+  added_by_display_name: string | null
+  added_by_avatar_url: string | null
+  like_count: string
+}
+
+// Une adresse ajoutée à une liste garde son propriétaire d'origine (celui qui l'a ajoutée) — les
+// listes référencent des adresses existantes du répertoire personnel de chacun, elles n'en sont
+// jamais propriétaires. isOwnProfile côté frontend (AdresseCardSidebar.vue) doit donc être calculé
+// par adresse sélectionnée à partir de `addedByUsername`, pas une seule fois pour toute la page.
+export const addressListsRoutes = {
+  create: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)!
+    const { title, description, contributionScope } = req.body as { title?: unknown; description?: unknown; contributionScope?: unknown }
+    if (typeof title !== 'string' || !title.trim()) {
+      res.status(400).json({ error: 'Le titre est requis' })
+      return
+    }
+    const { rows } = await pool.query<{ id: number }>(
+      `INSERT INTO address_lists (title, description, user_id, contribution_scope)
+       VALUES ($1, $2, $3, $4) RETURNING id`,
+      [title.trim(), typeof description === 'string' ? description.trim() : '', userId, parseContributionScope(contributionScope)]
+    )
+    res.status(201).json({ id: rows[0]!.id })
+  },
+
+  // Toutes les listes, triées par nombre de likes décroissant (les plus populaires en premier) —
+  // pas de fenêtre temporelle contrairement au fil d'actualité, une liste utile reste utile.
+  // `search` (optionnel) filtre par titre, même motif ILIKE que la recherche d'utilisateurs (users.ts).
+  browse: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { limit, offset } = parsePagination(req)
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : ''
+    const where = search ? 'WHERE al.title ILIKE $1' : ''
+    const whereParams = search ? [`%${search}%`] : []
+    const { rows } = await pool.query<AddressListBrowseRow>(
+      `SELECT al.id, al.user_id, al.title, al.description, al.contribution_scope, al.default_zoom, al.created_at,
+              u.username AS creator_username, u.display_name AS creator_display_name, u.avatar_url AS creator_avatar_url,
+              (SELECT COUNT(*) FROM address_list_items WHERE list_id = al.id) AS item_count,
+              COALESCE(lc.like_count, 0) AS like_count,
+              COUNT(*) OVER() AS total_count
+       FROM address_lists al
+       JOIN users u ON u.id = al.user_id
+       LEFT JOIN (SELECT target_id, COUNT(*) AS like_count FROM likes WHERE target_type = 'list' GROUP BY target_id) lc
+         ON lc.target_id = al.id
+       ${where}
+       ORDER BY like_count DESC, al.id DESC
+       LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
+      [...whereParams, limit, offset]
+    )
+    res.json({ items: rows.map(rowToBrowseItem), total: rows[0] ? Number(rows[0].total_count) : 0 })
+  },
+
+  // Pas de canView() ici : une liste est toujours visible par tout le monde, par construction (pas
+  // de colonne visibility). canContribute reflète le droit d'AJOUTER une adresse (voir addItem).
+  getById: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { rows } = await pool.query<AddressListRow>(
+      `SELECT al.*, u.username AS creator_username, u.display_name AS creator_display_name, u.avatar_url AS creator_avatar_url,
+              (SELECT COUNT(*) FROM address_list_items WHERE list_id = al.id) AS item_count,
+              COALESCE((SELECT COUNT(*) FROM likes WHERE target_type = 'list' AND target_id = al.id), 0) AS like_count
+       FROM address_lists al
+       JOIN users u ON u.id = al.user_id
+       WHERE al.id = $1`,
+      [parseInt(id)]
+    )
+    const list = rows[0]
+    if (!list) {
+      res.status(404).json({ error: 'Liste introuvable' })
+      return
+    }
+    const userId = currentUserId(req)
+    const isOwner = userId !== null && userId === list.user_id
+    const canContribute =
+      isOwner ||
+      (userId !== null &&
+        (list.contribution_scope === 'everyone' || (list.contribution_scope === 'followers' && (await isFollowing(userId, list.user_id)))))
+    res.json({ ...rowToBrowseItem(list), isOwner, canContribute })
+  },
+
+  // PATCH générique pour les réglages d'une liste dont le créateur est propriétaire : description
+  // et/ou zoom par défaut de la carte. Chaque champ n'est mis à jour que s'il est fourni, pour
+  // permettre à l'appelant de n'en modifier qu'un seul sans écraser l'autre.
+  update: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { description, defaultZoom } = req.body as { description?: unknown; defaultZoom?: unknown }
+    if (description === undefined && defaultZoom === undefined) {
+      res.status(400).json({ error: 'Aucune modification fournie' })
+      return
+    }
+    if (description !== undefined && typeof description !== 'string') {
+      res.status(400).json({ error: 'description invalide' })
+      return
+    }
+    if (defaultZoom !== undefined && (typeof defaultZoom !== 'number' || !Number.isFinite(defaultZoom))) {
+      res.status(400).json({ error: 'defaultZoom invalide' })
+      return
+    }
+    const { rows } = await pool.query<{ user_id: number; description: string; default_zoom: number | null }>(
+      'SELECT user_id, description, default_zoom FROM address_lists WHERE id = $1',
+      [parseInt(id)]
+    )
+    if (!rows[0]) {
+      res.status(404).json({ error: 'Liste introuvable' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to modify this list' })
+      return
+    }
+    const nextDescription = typeof description === 'string' ? description.trim() : rows[0].description
+    const nextDefaultZoom = typeof defaultZoom === 'number' ? Math.round(defaultZoom) : rows[0].default_zoom
+    await pool.query('UPDATE address_lists SET description = $1, default_zoom = $2 WHERE id = $3', [nextDescription, nextDefaultZoom, parseInt(id)])
+    res.json({ success: true })
+  },
+
+  remove: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { rows } = await pool.query<{ user_id: number }>('SELECT user_id FROM address_lists WHERE id = $1', [parseInt(id)])
+    if (!rows[0]) {
+      res.status(404).json({ error: 'Liste introuvable' })
+      return
+    }
+    if (!canMutate(rows[0], req)) {
+      res.status(403).json({ error: 'Not allowed to delete this list' })
+      return
+    }
+    await pool.query('DELETE FROM address_lists WHERE id = $1', [parseInt(id)])
+    res.json({ success: true })
+  },
+
+  listItems: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { id } = req.params
+    const { rows: listRows } = await pool.query('SELECT 1 FROM address_lists WHERE id = $1', [parseInt(id)])
+    if (!listRows[0]) {
+      res.status(404).json({ error: 'Liste introuvable' })
+      return
+    }
+    const { rows } = await pool.query<AddressListItemRow>(
+      `SELECT ali.id AS item_id, a.*,
+              u.username AS added_by_username, u.display_name AS added_by_display_name, u.avatar_url AS added_by_avatar_url,
+              COALESCE(lc.like_count, 0) AS like_count
+       FROM address_list_items ali
+       JOIN addresses a ON a.id = ali.address_id
+       JOIN users u ON u.id = ali.added_by
+       LEFT JOIN (SELECT target_id, COUNT(*) AS like_count FROM likes WHERE target_type = 'address' GROUP BY target_id) lc
+         ON lc.target_id = a.id
+       WHERE ali.list_id = $1
+       ORDER BY like_count DESC, ali.id ASC`,
+      [parseInt(id)]
+    )
+    res.json(
+      rows.map((r) => ({
+        itemId: r.item_id,
+        address: rowToAddress(r),
+        addedByUsername: r.added_by_username,
+        addedByDisplayName: r.added_by_display_name ?? undefined,
+        addedByAvatarUrl: r.added_by_avatar_url ?? undefined,
+        likeCount: Number(r.like_count)
+      }))
+    )
+  },
+
+  // On ne peut ajouter que ses PROPRES adresses (répertoire personnel) — pas n'importe quelle
+  // adresse publique d'un autre utilisateur, pour éviter qu'une liste ne devienne un moyen
+  // détourné de republier le contenu de quelqu'un d'autre sans son accord.
+  addItem: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)!
+    const { id } = req.params
+    const listId = parseInt(id)
+    const addressId = Number((req.body as { addressId?: unknown }).addressId)
+    if (!Number.isFinite(addressId)) {
+      res.status(400).json({ error: 'addressId invalide' })
+      return
+    }
+
+    const { rows: listRows } = await pool.query<{ user_id: number; contribution_scope: string }>(
+      'SELECT user_id, contribution_scope FROM address_lists WHERE id = $1',
+      [listId]
+    )
+    const list = listRows[0]
+    if (!list) {
+      res.status(404).json({ error: 'Liste introuvable' })
+      return
+    }
+
+    const { rows: addressRows } = await pool.query<{ user_id: number | null }>('SELECT user_id FROM addresses WHERE id = $1', [addressId])
+    const address = addressRows[0]
+    if (!address) {
+      res.status(404).json({ error: 'Adresse introuvable' })
+      return
+    }
+    if (address.user_id !== userId) {
+      res.status(403).json({ error: 'Vous ne pouvez ajouter que vos propres adresses' })
+      return
+    }
+
+    const isOwner = list.user_id === userId
+    const canContribute =
+      isOwner || list.contribution_scope === 'everyone' || (list.contribution_scope === 'followers' && (await isFollowing(userId, list.user_id)))
+    if (!canContribute) {
+      res.status(403).json({ error: "Vous ne pouvez pas ajouter d'adresse à cette liste" })
+      return
+    }
+
+    const { rows: inserted } = await pool.query<{ id: number }>(
+      `INSERT INTO address_list_items (list_id, address_id, added_by) VALUES ($1, $2, $3)
+       ON CONFLICT (list_id, address_id) DO NOTHING RETURNING id`,
+      [listId, addressId, userId]
+    )
+    if (!inserted[0]) {
+      res.status(409).json({ error: 'Cette adresse est déjà dans la liste.' })
+      return
+    }
+    res.status(201).json({ itemId: inserted[0].id })
+  },
+
+  // Autorisé pour celui qui a ajouté l'adresse, OU le créateur de la liste (modération), OU un
+  // admin — règle validée explicitement avec l'utilisateur avant implémentation.
+  removeItem: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)!
+    const { id, itemId } = req.params
+    const { rows } = await pool.query<{ added_by: number; list_owner: number }>(
+      `SELECT ali.added_by, al.user_id AS list_owner
+       FROM address_list_items ali
+       JOIN address_lists al ON al.id = ali.list_id
+       WHERE ali.id = $1 AND ali.list_id = $2`,
+      [parseInt(itemId), parseInt(id)]
+    )
+    const item = rows[0]
+    if (!item) {
+      res.status(404).json({ error: 'Adresse introuvable dans cette liste' })
+      return
+    }
+    if (item.added_by !== userId && item.list_owner !== userId && !req.isAdmin) {
+      res.status(403).json({ error: 'Non autorisé à retirer cette adresse' })
+      return
+    }
+    await pool.query('DELETE FROM address_list_items WHERE id = $1', [parseInt(itemId)])
+    res.json({ success: true })
+  }
+}
