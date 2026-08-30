@@ -8,7 +8,7 @@
         </div>
 
         <BaseTypography
-          text="Au moins un tag est requis pour une photo à la une (ex : mer, montagne, ville...). Ils permettront bientôt de parcourir les photos par thème."
+          :text="description"
           :variant="ITypographyVariant.body2"
           class="mb-4 text-medium-emphasis"
         />
@@ -66,7 +66,14 @@ const props = defineProps<{
 const { close } = useModalStore()
 const toast = useToast()
 
-const title = props.isFeaturing ? 'Mettre dans les photos à la une' : 'Modifier les tags'
+const title = props.isFeaturing
+  ? 'Mettre dans les photos à la une'
+  : props.initialTags.length > 0
+    ? 'Modifier les tags'
+    : 'Ajouter des tags'
+const description = props.isFeaturing
+  ? 'Au moins un tag est requis pour une photo à la une (ex : mer, montagne, ville...). Ils permettent de la retrouver dans la recherche par thème.'
+  : 'Les tags permettent de retrouver cette photo dans la recherche par thème (ex : mer, montagne, ville...). Au moins un tag est requis.'
 const tags = ref<string[]>([...props.initialTags])
 const suggestions = ref<string[]>([])
 const error = ref('')

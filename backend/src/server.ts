@@ -136,7 +136,7 @@ app.get('/api/photos/community-points', optionalAuth, feedRoutes.getCommunityPho
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string }
+    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[] }
     const { rows } = await pool.query<PhotoRow>(
       'SELECT * FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC', [folder]
     )
@@ -165,7 +165,7 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
       sizeLevel: r.sizeLevel ?? undefined,
       linked_address_id: r.linked_address_id ?? undefined,
       visibility: r.visibility,
-      tags: JSON.parse(r.tags ?? '[]')
+      tags: r.tags ?? []
     })))
   } catch (error) {
     res.status(500).json({ error: 'Failed to load photos', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -302,10 +302,25 @@ async function initDb() {
   // DESC` les départage alors par id, ordre stable et raisonnable, sans backfill approximatif.
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS created_at TIMESTAMP NOT NULL DEFAULT NOW()`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "displayedOnHomePageAt" TIMESTAMP`)
-  // Tags libres d'une photo (même convention de stockage que voyages.tags : texte JSON, pas un
-  // tableau Postgres natif) — obligatoires dès qu'une photo est mise "à la une" (voir
-  // modifyPhotoMeta), pour alimenter la recherche par thème envisagée plus tard sur Explorer.
+  // Tags libres d'une photo — obligatoires dès qu'une photo est mise "à la une" (voir
+  // modifyPhotoMeta), et depuis la recherche par thème sur Explorer, réglables sur n'importe quelle
+  // photo. Colonne `jsonb` native (pas `voyages.tags`, resté en texte JSON) + index GIN ci-dessous :
+  // la recherche par thème fait un containment (`tags @> [...]`) sur potentiellement toute la
+  // table, pas juste les photos à la une comme avant — sans index ça deviendrait un des postes de
+  // coût Neon les plus lourds à mesure que la photothèque grossit (cf. l'audit de coûts mené plus
+  // tôt : `/api/photos/all` et la requête d'adresses liées avaient le même profil de risque).
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF (SELECT data_type FROM information_schema.columns WHERE table_name = 'photos' AND column_name = 'tags') <> 'jsonb' THEN
+        ALTER TABLE photos ALTER COLUMN tags DROP DEFAULT;
+        ALTER TABLE photos ALTER COLUMN tags TYPE JSONB USING tags::jsonb;
+        ALTER TABLE photos ALTER COLUMN tags SET DEFAULT '[]'::jsonb;
+      END IF;
+    END $$;
+  `)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_photos_tags_gin ON photos USING GIN (tags)`)
   // Masquer un post du fil d'actualité sans toucher au contenu lui-même (album/photo restent
   // inchangés — visibilité, mise à la une, etc.) : un simple drapeau lu uniquement par la requête du
   // fil (feed.ts), jamais affiché ni réutilisé ailleurs.

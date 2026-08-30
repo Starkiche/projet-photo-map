@@ -1,5 +1,70 @@
 <template>
   <div class="photo-info-root" :class="{ 'photo-info-root--desktop': !mobile }">
+    <!-- En dehors de BaseExpansionPanels (title-slot) exprès : ce panneau est ouvert en permanence
+         via `disabled`, et Vuetify rend alors le titre dans un <button disabled> natif — un
+         `disabled` HTML bloque tout événement de clic sur SES DESCENDANTS, y compris ce menu s'il
+         était placé dedans (repéré en testant réellement le clic, pas juste en relisant le code).
+         Positionné en overlay absolu par-dessus la zone de titre à la place. -->
+    <v-menu v-if="hasAnyPhotoAction" location="bottom end">
+      <template #activator="{ props: menuProps }">
+        <div
+          v-bind="menuProps"
+          class="photo-info-menu-btn d-flex align-center justify-center bg-white rounded-circle elevation-2"
+        >
+          <v-icon :icon="mdiDotsVertical" color="primary" size="20" />
+        </div>
+      </template>
+      <v-list min-width="260" density="comfortable">
+        <v-list-item v-if="canEditPhoto" :prepend-icon="mdiPencil" @click="editPhoto(props.photo)">
+          <v-list-item-title>Modifier la photo</v-list-item-title>
+        </v-list-item>
+
+        <v-list-item
+          v-if="canEditPhoto && isVoyageConsultPage"
+          :prepend-icon="mdiImageOutline"
+          :disabled="localIsMain || settingCover"
+          @click="setCoverPhoto(props.photo)"
+        >
+          <v-list-item-title>Définir comme couverture de l'album</v-list-item-title>
+          <template v-if="localIsMain" #append>
+            <v-icon :icon="mdiCheckCircle" color="success" size="18" />
+          </template>
+        </v-list-item>
+
+        <v-list-item v-if="canEditPhoto" :prepend-icon="mdiTagOutline" @click="openTagsModal(props.photo)">
+          <v-list-item-title>{{ localTags.length > 0 ? 'Modifier les tags' : 'Ajouter des tags' }}</v-list-item-title>
+        </v-list-item>
+
+        <v-list-item
+          v-if="canEditPhoto && !localIsFeatured"
+          :prepend-icon="mdiStarOutline"
+          :disabled="isFeaturedUnavailable"
+          @click="openFeatureModal(props.photo)"
+        >
+          <v-list-item-title>Mettre dans les photos à la une</v-list-item-title>
+          <v-list-item-subtitle v-if="isFeaturedUnavailable" class="text-wrap" style="font-size: 0.7rem">
+            Uniquement possible pour un album public.
+          </v-list-item-subtitle>
+        </v-list-item>
+
+        <v-list-item
+          v-if="isMainPicturesPage && canEditPhoto"
+          base-color="error"
+          :prepend-icon="mdiStarOffOutline"
+          :disabled="removingFromFeatured"
+          @click="removeFromFeatured(props.photo)"
+        >
+          <v-list-item-title>Retirer des photos à la une</v-list-item-title>
+        </v-list-item>
+
+        <v-divider v-if="canEditPhoto && canDeletePhoto" />
+
+        <v-list-item v-if="canDeletePhoto" base-color="error" :prepend-icon="mdiTrashCanOutline" @click="deletePhoto(props.photo)">
+          <v-list-item-title>Supprimer la photo</v-list-item-title>
+        </v-list-item>
+      </v-list>
+    </v-menu>
+
     <BaseExpansionPanels :open="true" disabled :hide-actions="true" color="primary" border-color="primary">
       <template #expansion-panel-title>
         <div class="d-flex justify-center align-center w-100">
@@ -29,6 +94,12 @@
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
 
+          <div v-if="localTags.length > 0" class="d-flex flex-wrap align-center ga-1 mt-2">
+            <v-chip v-for="tag in localTags" :key="tag" size="small" color="primary" variant="tonal">
+              {{ tag }}
+            </v-chip>
+          </div>
+
           <div v-if="isGlobePage || isMainPicturesPage || readOnly" class="d-flex justify-center w-100 mt-2">
             <BaseBtnPrimary
               class="text-decoration-underline"
@@ -37,60 +108,6 @@
               @click="goToVoyagePage()"
             />
           </div>
-          <div v-if="!isGlobePage && (canEditPhoto || canDeletePhoto)" class="d-flex justify-center ga-2 w-100 my-2">
-            <BaseBtnPrimary v-if="canEditPhoto" text="Modifier la photo" :append-icon="mdiPencil" @click="editPhoto(props.photo)" />
-            <BaseBtnPrimary
-              v-if="canDeletePhoto"
-              text="Supprimer la photo"
-              color="error"
-              variant="outlined"
-              :append-icon="mdiTrashCanOutline"
-              @click="deletePhoto(props.photo)"
-            />
-          </div>
-
-          <div v-if="!isGlobePage && canEditPhoto" class="d-flex flex-column ga-2 w-100 mb-2 mx-auto" style="max-width: 420px">
-            <div v-if="isVoyageConsultPage" class="d-flex align-center ga-2">
-              <BaseBtnPrimary
-                class="flex-grow-1"
-                variant="outlined"
-                text="Définir comme couverture de l'album"
-                :loading="settingCover"
-                :disabled="localIsMain"
-                @click="setCoverPhoto(props.photo)"
-              />
-              <v-icon v-if="localIsMain" :icon="mdiCheckCircle" color="success" size="20" class="flex-shrink-0" />
-            </div>
-            <div class="d-flex align-center ga-2">
-              <BaseBtnPrimary
-                class="flex-grow-1"
-                variant="outlined"
-                :text="localIsFeatured ? 'Modifier les tags' : 'Mettre dans les photos à la une'"
-                :disabled="!localIsFeatured && isFeaturedUnavailable"
-                @click="openFeatureModal(props.photo)"
-              />
-              <v-icon v-if="localIsFeatured" :icon="mdiCheckCircle" color="success" size="20" class="flex-shrink-0" />
-            </div>
-            <BaseTypography
-              v-if="isFeaturedUnavailable"
-              text="Uniquement possible pour un album public."
-              :variant="ITypographyVariant.caption"
-              text-color="grey700"
-              class="font-italic text-center"
-              style="font-size: 0.7rem"
-            />
-          </div>
-          <div v-if="isMainPicturesPage && canEditPhoto" class="d-flex justify-center w-100 mb-2">
-            <BaseBtnPrimary
-              text="Retirer des photos à la une"
-              color="error"
-              variant="outlined"
-              :append-icon="mdiStarOffOutline"
-              :loading="removingFromFeatured"
-              @click="removeFromFeatured(props.photo)"
-            />
-          </div>
-
           <div v-if="photo?.dbId" class="mt-3">
             <LikeButton target-type="photo" :target-id="photo.dbId" />
             <CommentThread :key="photo.dbId" target-type="photo" :target-id="photo.dbId" class="mt-2" />
@@ -111,7 +128,17 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import PhotoMap from '@/components/app/PhotoMap.vue'
 import { computed, ref, watch } from 'vue'
-import { mdiCheckCircle, mdiImageMultiple, mdiPencil, mdiStarOffOutline, mdiTrashCanOutline } from '@mdi/js'
+import {
+  mdiCheckCircle,
+  mdiDotsVertical,
+  mdiImageMultiple,
+  mdiImageOutline,
+  mdiPencil,
+  mdiStarOffOutline,
+  mdiStarOutline,
+  mdiTagOutline,
+  mdiTrashCanOutline
+} from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
 import bus from '@/bus/EventBus'
@@ -166,6 +193,9 @@ const canEditPhoto = computed(() => !props.readOnly && !!props.isOwnContent)
 // Supprimer reste une action de modération : propriétaire OU admin, cohérent avec canMutate() côté
 // backend pour cette action précise (contrairement à canEditPhoto ci-dessus).
 const canDeletePhoto = computed(() => !props.readOnly && (!!props.isOwnContent || authStore.isAdmin))
+// Affiche le bouton menu (⋮) à côté du titre — masqué sur le globe (photo en lecture seule, cf.
+// isGlobePage plus bas) ou si aucune action n'est disponible pour ce visiteur.
+const hasAnyPhotoAction = computed(() => !isGlobePage && (canEditPhoto.value || canDeletePhoto.value))
 
 // const COMMON_RATIOS = [
 //   { label: '1/1', value: 1 },
@@ -265,11 +295,13 @@ const deletePhoto = (photo?: IPhoto) => {
 // PHOTO_UPDATED, pas nécessairement avant le prochain rendu de ce panneau.
 const localIsMain = ref(props.photo?.isMain ?? false)
 const localIsFeatured = ref(props.photo?.isDisplayedOnHomePage ?? false)
+const localTags = ref<string[]>(props.photo?.tags ?? [])
 watch(
   () => props.photo,
   (p) => {
     localIsMain.value = p?.isMain ?? false
     localIsFeatured.value = p?.isDisplayedOnHomePage ?? false
+    localTags.value = p?.tags ?? []
   }
 )
 
@@ -294,8 +326,9 @@ const setCoverPhoto = async (p?: IPhoto) => {
   }
 }
 
-// Mettre à la une (ou modifier les tags d'une photo déjà à la une) passe désormais par une modale
-// dédiée : au moins un tag est requis côté backend dès que isDisplayedOnHomePage est vrai.
+// Mettre à la une passe par la modale de tags (au moins un est requis côté backend dès que
+// isDisplayedOnHomePage devient vrai) — seulement affiché tant que la photo n'est pas déjà à la
+// une (voir template), donc toujours en mode "featuring" ici.
 const openFeatureModal = (p?: IPhoto) => {
   if (!p) return
   const folder = extractFolderFromPublicId(p.publicId ?? '')
@@ -304,11 +337,32 @@ const openFeatureModal = (p?: IPhoto) => {
     componentProps: {
       photoId: p.id,
       folder,
-      initialTags: p.tags ?? [],
-      isFeaturing: !localIsFeatured.value,
+      initialTags: localTags.value,
+      isFeaturing: true,
       onConfirmed: (tags: string[]) => {
         localIsFeatured.value = true
+        localTags.value = tags
         bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: true, tags } })
+      }
+    }
+  })
+}
+
+// Gérer les tags indépendamment de la mise à la une — n'importe quelle photo peut désormais être
+// taguée pour ressortir dans la recherche par thème, pas seulement celles à la une.
+const openTagsModal = (p?: IPhoto) => {
+  if (!p) return
+  const folder = extractFolderFromPublicId(p.publicId ?? '')
+  modalStore.open({
+    component: ModalPhotoTags,
+    componentProps: {
+      photoId: p.id,
+      folder,
+      initialTags: localTags.value,
+      isFeaturing: false,
+      onConfirmed: (tags: string[]) => {
+        localTags.value = tags
+        bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, tags } })
       }
     }
   })
@@ -354,6 +408,21 @@ const extractFolderFromPublicId = (publicId: string): string => {
 </script>
 
 <style scoped>
+.photo-info-root {
+  position: relative;
+}
+
+.photo-info-menu-btn {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  z-index: 5;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
 /* Sur PC : la hauteur du panneau (titre + détails + likes/commentaires, tout en une colonne) est
    calée sur celle de la photo — `.photo-content` dans ModalOpenPhoto.vue étire ses deux enfants
    à la même hauteur (flex `align-items: stretch`). Cette chaîne de hauteurs à 100% doit être

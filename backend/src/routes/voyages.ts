@@ -136,7 +136,7 @@ interface PhotoRow {
   user_id: number | null
   visibility: string
   displayedOnHomePageAt: string | null
-  tags: string
+  tags: string[]
   hiddenFromFeed: boolean
 }
 
@@ -222,7 +222,7 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     longueurPX: row.longueurPX,
     sizeLevel: row.sizeLevel ?? undefined,
     visibility: row.visibility,
-    tags: JSON.parse(row.tags ?? '[]'),
+    tags: row.tags ?? [],
     hiddenFromFeed: row.hiddenFromFeed ?? false
   }
 }
@@ -613,14 +613,17 @@ export const voyagesRoutes = {
     }
   },
 
-  // Tags les plus utilisés parmi les photos déjà à la une — suggestions proposées à la saisie
-  // (voir ModalPhotoTags.vue) pour limiter la fragmentation (ex: "mer" vs "la mer" vs "sea") sans
-  // imposer de liste fermée. Public : ces tags sont déjà visibles sur des photos publiques.
+  // Tags les plus utilisés parmi les photos publiques (plus seulement celles à la une, depuis
+  // l'ouverture du tag à toute photo) — suggestions proposées à la saisie (voir ModalPhotoTags.vue)
+  // pour limiter la fragmentation (ex: "mer" vs "la mer" vs "sea") sans imposer de liste fermée.
+  // Endpoint public/non authentifié : filtré sur `visibility = 'public'` (pas sur
+  // isDisplayedOnHomePage) pour ne jamais faire fuiter un mot de tag d'une photo privée ou
+  // abonnés-seulement dans une liste de suggestions vue par n'importe qui.
   getPopularPhotoTags: async (_req: AuthRequest, res: Response): Promise<void> => {
     const { rows } = await pool.query<{ tag: string }>(
       `SELECT tag, COUNT(*) AS cnt
-       FROM photos, json_array_elements_text(tags::json) AS tag
-       WHERE "isDisplayedOnHomePage" = TRUE
+       FROM photos, jsonb_array_elements_text(tags) AS tag
+       WHERE visibility = 'public'
        GROUP BY tag
        ORDER BY cnt DESC
        LIMIT 30`
