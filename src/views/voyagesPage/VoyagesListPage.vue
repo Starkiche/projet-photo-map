@@ -13,51 +13,30 @@
         >
       </div>
 
-      <template v-if="isOwnProfile && !mobile">
+      <!-- Icônes seules, en haut à droite sur la photo — même traitement que HomeHero.vue (PC et
+           mobile identiques). L'ancien couple de boutons pleine largeur ("Modifier"/"Retirer la
+           couverture") avait besoin d'être déplacé hors bannière sur mobile pour ne pas chevaucher
+           le titre centré ; ces icônes compactes n'ont plus ce problème (vérifié). -->
+      <div v-if="isOwnProfile" class="hero-cover-actions">
         <BaseBtnPrimary
-          class="hero-cover-btn"
-          variant="elevated"
+          variant="text"
           size="small"
-          :prepend-icon="mdiCameraOutline"
-          text="Modifier la couverture"
+          :icon="mdiCameraOutline"
           :loading="isUploadingAlbumsCover"
+          aria-label="Modifier la couverture"
           @click="triggerCoverInput()"
         />
         <BaseBtnPrimary
           v-if="albumsCoverUrl"
-          class="hero-cover-remove-btn"
           variant="text"
           size="small"
-          text="Retirer la couverture"
+          :icon="mdiDeleteOutline"
           :loading="isUploadingAlbumsCover"
+          aria-label="Retirer la couverture"
           @click="onRemoveAlbumsCover"
         />
-      </template>
+      </div>
       <input ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
-    </div>
-
-    <!-- Équivalent mobile des deux boutons ci-dessus (masqués là-bas sur mobile) : sur un écran
-         étroit, le titre centré ("Mes Albums"/"Albums de {username}") est assez large pour chevaucher
-         les boutons ancrés à droite en position absolue, quelle que soit leur position verticale —
-         vérifié en mesurant les positions réellement rendues, pas en le devinant depuis le code. En
-         flux normal ici, ils ne peuvent chevaucher aucun texte. -->
-    <div v-if="isOwnProfile && mobile" class="d-flex justify-center flex-wrap ga-2 mb-2 px-4">
-      <BaseBtnPrimary
-        variant="elevated"
-        size="small"
-        :prepend-icon="mdiCameraOutline"
-        text="Modifier la couverture"
-        :loading="isUploadingAlbumsCover"
-        @click="triggerCoverInput()"
-      />
-      <BaseBtnPrimary
-        v-if="albumsCoverUrl"
-        variant="outlined"
-        size="small"
-        text="Retirer la couverture"
-        :loading="isUploadingAlbumsCover"
-        @click="onRemoveAlbumsCover"
-      />
     </div>
 
     <v-row class="align-start">
@@ -176,7 +155,7 @@ import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiCameraOutline, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiCameraOutline, mdiDeleteOutline, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -447,6 +426,7 @@ onUnmounted(() => {
   aspect-ratio: 3 / 1;
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
   position: relative;
 }
 
@@ -454,17 +434,18 @@ onUnmounted(() => {
   background-color: #9e9e9e;
 }
 
-.hero-cover-btn {
+/* Fond semi-opaque : contraste garanti quelle que soit la couleur de la photo sous ces icônes. */
+.hero-cover-actions {
   position: absolute;
   top: 16px;
   right: 16px;
+  display: flex;
+  gap: 8px;
 }
 
-.hero-cover-remove-btn {
-  position: absolute;
-  top: 16px;
-  right: 190px;
+.hero-cover-actions .v-btn {
   color: white !important;
+  background: rgba(0, 0, 0, 0.45) !important;
 }
 
 .hero-overlay {
@@ -482,6 +463,17 @@ onUnmounted(() => {
   color: #fff !important;
   font-weight: 700;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+/* Mobile uniquement : à la taille h1 normale, "Mes Albums" (titre centré) est assez large pour
+   passer sous les icônes de couverture ancrées en haut à droite (mesuré : le titre débordait
+   jusqu'à x=298 sur un écran de 390px, les icônes commençant à x=286). Réduit ici pour laisser
+   une marge de sécurité, plutôt que de repositionner les icônes (elles doivent rester dans le
+   coin, cf. demande explicite). */
+@media (max-width: 600px) {
+  .hero-title {
+    font-size: 24px !important;
+  }
 }
 
 .typewriter-text {

@@ -47,34 +47,30 @@
       </div>
     </div>
 
-    <template v-if="isOwnProfile">
+    <!-- Icônes seules (pas de texte), en haut à droite sur la photo — demande explicite, PC et
+         mobile identiques désormais. Le passage à un ratio plus haut sur mobile (cf. media query
+         plus bas) a libéré assez d'espace en haut à droite pour ces boutons compacts, contrairement
+         aux boutons texte pleine largeur d'avant (cf. historique : ils chevauchaient le nom ou la
+         barre de stats sur un écran étroit). -->
+    <div v-if="isOwnProfile" class="hero-cover-actions">
       <BaseBtnPrimary
-        class="hero-cover-btn"
-        variant="elevated"
-        size="small"
-        :prepend-icon="mdiCameraOutline"
-        text="Modifier la couverture"
-        :loading="isUploadingCover"
-        @click="triggerCoverInput()"
-      />
-      <!-- Masqué sur mobile : `.hero-overlay` (position absolute, sans clip) déborde largement au-delà
-           de `.hero-parallax` sur un écran étroit, l'avatar + le nom prenant déjà presque toute la
-           hauteur de la bannière (aspect-ratio 3/1) à eux seuls. Un bouton positionné en absolu
-           ici — qu'il vise l'espace "libre" en haut ou plus bas — finit toujours par chevaucher soit
-           le nom, soit la barre de stats qui suit juste après dans la page (les deux repérés en
-           mesurant les positions réelles rendues, pas en le devinant). L'équivalent mobile est rendu
-           par HomePage.vue en flux normal, entre HomeHero et HomeFollowBar, où il ne peut chevaucher
-           personne. -->
-      <BaseBtnPrimary
-        v-if="coverUrl && !mobile"
-        class="hero-cover-remove-btn"
         variant="text"
         size="small"
-        text="Retirer la couverture"
+        :icon="mdiCameraOutline"
         :loading="isUploadingCover"
+        aria-label="Modifier la couverture"
+        @click="triggerCoverInput()"
+      />
+      <BaseBtnPrimary
+        v-if="coverUrl"
+        variant="text"
+        size="small"
+        :icon="mdiDeleteOutline"
+        :loading="isUploadingCover"
+        aria-label="Retirer la couverture"
         @click="onRemoveCover"
       />
-    </template>
+    </div>
     <input ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
   </div>
 </template>
@@ -87,9 +83,8 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
-import { mdiCameraOutline, mdiClose, mdiCog } from '@mdi/js'
+import { mdiCameraOutline, mdiClose, mdiCog, mdiDeleteOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
-import { useDisplay } from 'vuetify'
 
 // Même ratio que le redimensionnement serveur existant pour la couverture (1920x640, aligné sur
 // celui déjà utilisé pour les couvertures d'albums) : le cadre du cropper correspond ainsi à la
@@ -110,7 +105,6 @@ const initial = computed(() => (props.displayName || '?').charAt(0).toUpperCase(
 
 const { isUploadingAvatar, isUploadingCover, uploadAvatar, removeAvatar, uploadCover, removeCover } = useProfileMedia()
 const modalStore = useModalStore()
-const { mobile } = useDisplay()
 
 const avatarInputRef = ref<HTMLInputElement>()
 const coverInputRef = ref<HTMLInputElement>()
@@ -182,11 +176,32 @@ defineExpose({ triggerAvatarInput, triggerCoverInput })
   aspect-ratio: 3 / 1;
   background-size: cover;
   background-position: center;
+  background-repeat: no-repeat;
   position: relative;
 }
 
 .hero-parallax--empty {
   background-color: #9e9e9e;
+}
+
+/* Mobile uniquement (demande explicite) : le ratio 3/1 rendait la bannière très courte (~130px de
+   haut sur un iPhone), la photo de couverture y paraissait minuscule alors qu'elle est pourtant
+   déjà à 100% de la largeur d'écran. Ratio plus haut ici — le cadrage choisi au moment de l'upload
+   (COVER_ASPECT_RATIO, 3/1) n'est alors plus exactement respecté, `background-size: cover` recadre
+   un peu plus sur les côtés, compromis accepté pour une bannière nettement plus présente.
+
+   `.hero-frame` (avatar + nom, centré verticalement dans `.hero-overlay`, position absolute/
+   inset:0) reste plus haut que la bannière et déborde donc encore un peu au-dessus/en-dessous
+   d'elle. En-dessous, ce débordement tombe simplement dans le flux normal de la page (avant
+   HomeFollowBar) et reste visible ; au-dessus, la bannière étant le tout premier élément de la
+   page, le débordement sort du haut du viewport et devient inatteignable, même au scroll. Cette
+   marge donne à ce débordement la place d'apparaître dans la page plutôt que d'être coupé (mesuré
+   à nouveau après le changement de ratio ci-dessus, pas la même valeur qu'avec 3/1). */
+@media (max-width: 600px) {
+  .hero-parallax {
+    aspect-ratio: 4 / 3;
+    margin-top: 60px;
+  }
 }
 
 .hero-overlay {
@@ -275,16 +290,18 @@ defineExpose({ triggerAvatarInput, triggerCoverInput })
   background: rgba(0, 0, 0, 0.45) !important;
 }
 
-.hero-cover-btn {
+/* Fond semi-opaque : même raison que .hero-edit-profile-btn ci-dessus, contraste garanti quelle
+   que soit la couleur de la photo sous ces icônes. */
+.hero-cover-actions {
   position: absolute;
   top: 16px;
   right: 16px;
+  display: flex;
+  gap: 8px;
 }
 
-.hero-cover-remove-btn {
-  position: absolute;
-  top: 16px;
-  right: 190px;
+.hero-cover-actions .v-btn {
   color: white !important;
+  background: rgba(0, 0, 0, 0.45) !important;
 }
 </style>

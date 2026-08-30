@@ -1,34 +1,35 @@
 <template>
   <div class="d-flex flex-column align-center ga-4 py-4">
-    <v-card
-      variant="tonal"
-      color="primary"
-      rounded="lg"
-      class="stats-card"
-      :class="mobile ? 'stats-card--grid' : 'd-flex align-stretch flex-wrap justify-center'"
-    >
-      <div class="stat-item">
-        <v-icon :icon="mdiPanoramaVariantOutline" size="20" color="primary" />
-        <BaseTypography :variant="ITypographyVariant.h4" :text="String(voyageCount)" class="stat-number" />
-        <BaseTypography :variant="ITypographyVariant.caption" :text="voyageCount === 1 ? 'album' : 'albums'" class="stat-label" />
-      </div>
-      <v-divider v-if="!mobile" vertical class="my-2" />
-      <div class="stat-item">
-        <v-icon :icon="mdiSilverwareForkKnife" size="20" color="primary" />
-        <BaseTypography :variant="ITypographyVariant.h4" :text="String(addressCount)" class="stat-number" />
-        <BaseTypography :variant="ITypographyVariant.caption" :text="addressCount === 1 ? 'adresse' : 'adresses'" class="stat-label" />
-      </div>
-      <v-divider v-if="!mobile" vertical class="my-2" />
-      <div class="stat-item stat-item--clickable" @click="$emit('open-followers')">
-        <v-icon :icon="mdiAccountGroup" size="20" color="primary" />
-        <BaseTypography :variant="ITypographyVariant.h4" :text="String(followerCount)" class="stat-number" />
-        <BaseTypography :variant="ITypographyVariant.caption" :text="followerCount === 1 ? 'abonné' : 'abonnés'" class="stat-label" />
-      </div>
-      <v-divider v-if="!mobile" vertical class="my-2" />
-      <div class="stat-item stat-item--clickable" @click="$emit('open-following')">
-        <v-icon :icon="mdiAccountArrowRightOutline" size="20" color="primary" />
-        <BaseTypography :variant="ITypographyVariant.h4" :text="String(followingCount)" class="stat-number" />
-        <BaseTypography :variant="ITypographyVariant.caption" :text="followingCount === 1 ? 'abonnement' : 'abonnements'" class="stat-label" />
+    <v-card variant="tonal" color="primary" rounded="lg" class="stats-card">
+      <!-- Wrapper dédié : v-card insère ses propres éléments internes (v-card__loader avant le
+           slot, v-card__underlay après) qui comptent comme frères dans le DOM. Les sélecteurs
+           nth-child/nth-last-child ci-dessous doivent porter sur ce wrapper (exactement 4 enfants
+           .stat-item, rien d'autre), sinon leur décompte est faussé par ces éléments injectés par
+           Vuetify — repéré en inspectant le DOM réel : le calcul de bordure devenait incohérent. -->
+      <div class="stats-inner" :class="mobile ? 'stats-inner--grid' : 'd-flex align-stretch flex-wrap justify-center'">
+        <div class="stat-item">
+          <v-icon :icon="mdiPanoramaVariantOutline" size="20" color="primary" />
+          <BaseTypography :variant="ITypographyVariant.h4" :text="String(voyageCount)" class="stat-number" />
+          <BaseTypography :variant="ITypographyVariant.caption" :text="voyageCount === 1 ? 'album' : 'albums'" class="stat-label" />
+        </div>
+        <v-divider v-if="!mobile" vertical class="my-2" />
+        <div class="stat-item">
+          <v-icon :icon="mdiSilverwareForkKnife" size="20" color="primary" />
+          <BaseTypography :variant="ITypographyVariant.h4" :text="String(addressCount)" class="stat-number" />
+          <BaseTypography :variant="ITypographyVariant.caption" :text="addressCount === 1 ? 'adresse' : 'adresses'" class="stat-label" />
+        </div>
+        <v-divider v-if="!mobile" vertical class="my-2" />
+        <div class="stat-item stat-item--clickable" @click="$emit('open-followers')">
+          <v-icon :icon="mdiAccountGroup" size="20" color="primary" />
+          <BaseTypography :variant="ITypographyVariant.h4" :text="String(followerCount)" class="stat-number" />
+          <BaseTypography :variant="ITypographyVariant.caption" :text="followerCount === 1 ? 'abonné' : 'abonnés'" class="stat-label" />
+        </div>
+        <v-divider v-if="!mobile" vertical class="my-2" />
+        <div class="stat-item stat-item--clickable" @click="$emit('open-following')">
+          <v-icon :icon="mdiAccountArrowRightOutline" size="20" color="primary" />
+          <BaseTypography :variant="ITypographyVariant.h4" :text="String(followingCount)" class="stat-number" />
+          <BaseTypography :variant="ITypographyVariant.caption" :text="followingCount === 1 ? 'abonnement' : 'abonnements'" class="stat-label" />
+        </div>
       </div>
     </v-card>
 
@@ -122,23 +123,22 @@ defineEmits<{
    entre les deux lignes réellement affichées. Grille 2×2 dédiée à la place (dividers masqués dans
    le template, remplacés par des bordures de cellule) : alignement garanti quel que soit le nombre
    d'éléments, plus besoin de deviner un point de rupture. */
-.stats-card--grid {
+.stats-inner--grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
 
-.stats-card--grid .stat-item {
+.stats-inner--grid .stat-item {
   min-width: 0;
   padding: 12px 8px;
   border-right: 1px solid rgba(var(--v-theme-primary), 0.2);
   border-bottom: 1px solid rgba(var(--v-theme-primary), 0.2);
 }
 
-.stats-card--grid .stat-item:nth-child(2n) {
+/* Colonne de droite (Adresses, Abonnements) : pas de bordure droite, elle est au bord de la
+   grille. Demande explicite : une bordure basse sous chaque item, y compris la dernière ligne
+   (Abonnés/Abonnements) — pas d'exception "dernière ligne" ici. */
+.stats-inner--grid .stat-item:nth-child(2n) {
   border-right: none;
-}
-
-.stats-card--grid .stat-item:nth-last-child(-n + 2) {
-  border-bottom: none;
 }
 </style>
