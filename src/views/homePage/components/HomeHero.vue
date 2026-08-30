@@ -57,8 +57,16 @@
         :loading="isUploadingCover"
         @click="triggerCoverInput()"
       />
+      <!-- Masqué sur mobile : `.hero-overlay` (position absolute, sans clip) déborde largement au-delà
+           de `.hero-parallax` sur un écran étroit, l'avatar + le nom prenant déjà presque toute la
+           hauteur de la bannière (aspect-ratio 3/1) à eux seuls. Un bouton positionné en absolu
+           ici — qu'il vise l'espace "libre" en haut ou plus bas — finit toujours par chevaucher soit
+           le nom, soit la barre de stats qui suit juste après dans la page (les deux repérés en
+           mesurant les positions réelles rendues, pas en le devinant). L'équivalent mobile est rendu
+           par HomePage.vue en flux normal, entre HomeHero et HomeFollowBar, où il ne peut chevaucher
+           personne. -->
       <BaseBtnPrimary
-        v-if="coverUrl"
+        v-if="coverUrl && !mobile"
         class="hero-cover-remove-btn"
         variant="text"
         size="small"
@@ -81,6 +89,7 @@ import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { mdiCameraOutline, mdiClose, mdiCog } from '@mdi/js'
 import { computed, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 
 // Même ratio que le redimensionnement serveur existant pour la couverture (1920x640, aligné sur
 // celui déjà utilisé pour les couvertures d'albums) : le cadre du cropper correspond ainsi à la
@@ -101,6 +110,7 @@ const initial = computed(() => (props.displayName || '?').charAt(0).toUpperCase(
 
 const { isUploadingAvatar, isUploadingCover, uploadAvatar, removeAvatar, uploadCover, removeCover } = useProfileMedia()
 const modalStore = useModalStore()
+const { mobile } = useDisplay()
 
 const avatarInputRef = ref<HTMLInputElement>()
 const coverInputRef = ref<HTMLInputElement>()
@@ -254,9 +264,15 @@ defineExpose({ triggerAvatarInput, triggerCoverInput })
   font-style: italic;
 }
 
+/* Fond semi-opaque (même esprit que .hero-avatar-badge/.hero-avatar-remove ci-dessus) : garantit
+   le contraste de l'icône blanche quel que soit l'arrière-plan. Nécessaire sur mobile, où
+   `.hero-frame` déborde largement de la bannière (cf. commentaire plus bas sur .hero-cover-remove-btn)
+   — ce bouton se retrouve alors sur le fond blanc de la page plutôt que sur la photo de couverture,
+   une icône blanche sans fond y devenait invisible (repéré visuellement, pas dans le code). */
 .hero-edit-profile-btn {
   color: white !important;
   border-color: white !important;
+  background: rgba(0, 0, 0, 0.45) !important;
 }
 
 .hero-cover-btn {
@@ -270,12 +286,5 @@ defineExpose({ triggerAvatarInput, triggerCoverInput })
   top: 16px;
   right: 190px;
   color: white !important;
-}
-
-@media (max-width: 600px) {
-  .hero-cover-remove-btn {
-    top: 60px;
-    right: 16px;
-  }
 }
 </style>

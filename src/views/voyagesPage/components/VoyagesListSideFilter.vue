@@ -99,7 +99,7 @@
                 class="date-input-multiline"
               />
             </div>
-            <div class="d-flex flex-column mb-2 ga-2 mt-3">
+            <div v-if="optionsYears.length > 1" class="d-flex flex-column mb-2 ga-2 mt-3">
               <BaseTypography
                 :variant="ITypographyVariant.body2"
                 text="Filtrer par année"

@@ -13,6 +13,20 @@
         @avatar-updated="onAvatarUpdated"
         @cover-updated="onCoverUpdated"
       />
+      <!-- Équivalent mobile du bouton "Retirer la couverture" de HomeHero.vue (masqué là-bas sur
+           mobile) : rendu ici, en flux normal entre les deux composants, précisément pour ne jamais
+           chevaucher ni le nom du profil ni cette barre de stats — voir le commentaire dans
+           HomeHero.vue pour le détail du problème (bannière bien plus courte que son contenu sur un
+           écran étroit, contenu qui déborde donc largement au-dessus ET en-dessous d'elle). -->
+      <div v-if="mobile && isOwnProfile && profile?.coverUrl" class="d-flex justify-center mb-2 remove-cover-mobile-row">
+        <BaseBtnPrimary
+          variant="text"
+          size="small"
+          text="Retirer la couverture"
+          :loading="isRemovingCoverMobile"
+          @click="onRemoveCoverMobile"
+        />
+      </div>
       <HomeFollowBar
         v-if="profile"
         :voyage-count="profile.voyageCount"
@@ -73,6 +87,7 @@
 <script setup lang="ts">
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import { useFollow } from '@/composables/users/useFollow'
+import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { usersService, type PublicProfile } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -82,6 +97,7 @@ import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import HelpButton from '@/components/app/HelpButton.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
@@ -110,6 +126,8 @@ const authStore = useAuthStore()
 const modalStore = useModalStore()
 const { getVoyagesList } = useGetVoyagesList()
 const { isLoading: followLoading, toggleFollow } = useFollow()
+const { mobile } = useDisplay()
+const { isUploadingCover: isRemovingCoverMobile, removeCover } = useProfileMedia()
 
 const profile = ref<PublicProfile | null>(null)
 const notFound = ref(false)
@@ -171,6 +189,14 @@ const onAvatarUpdated = (avatarUrl: string | undefined) => {
 
 const onCoverUpdated = (coverUrl: string | undefined) => {
   if (profile.value) profile.value.coverUrl = coverUrl
+}
+
+// Version mobile du bouton "Retirer la couverture" (voir le v-if plus haut, entre HomeHero et
+// HomeFollowBar) — même composable que HomeHero.vue, une nouvelle instance indépendante puisque
+// c'est une simple factory sans état partagé, pas un store.
+const onRemoveCoverMobile = async () => {
+  const result = await removeCover()
+  if (result) onCoverUpdated(result.coverUrl)
 }
 
 const onBioPhotoUpdated = (bioPhotoUrl: string | undefined) => {
@@ -280,6 +306,21 @@ onUnmounted(() => {
 </script>
 
 <style>
+/* `.hero-parallax` (HomeHero.vue) est en `position: relative` — même sans z-index explicite, un
+   élément positionné peint toujours par-dessus un élément statique voisin, quel que soit l'ordre
+   du DOM ; le z-index ci-dessous corrige ce point (vérifié via elementFromPoint : ce bouton capte
+   bien le clic en premier désormais). Mais un z-index ne résout qu'une priorité de clic, pas un
+   chevauchement visuel : notre bouton est en `variant="text"` (pas de fond opaque), donc même
+   "au-dessus", l'icône réglages en dessous reste visible à travers/autour du texte. Le vrai fix est
+   la marge : `.hero-frame` (avatar + nom + bouton réglages) déborde encore sous la bannière sur un
+   écran étroit, jusqu'à 28.5px sous son bord bas d'après la position réellement mesurée de l'icône
+   réglages (pas devinée) — la marge ci-dessous la dégage avec une marge de sécurité. */
+.remove-cover-mobile-row {
+  position: relative;
+  z-index: 999;
+  margin-top: 36px;
+}
+
 .v-card-title {
   width: 100%;
   text-align: center;

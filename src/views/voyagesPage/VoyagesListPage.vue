@@ -13,7 +13,7 @@
         >
       </div>
 
-      <template v-if="isOwnProfile">
+      <template v-if="isOwnProfile && !mobile">
         <BaseBtnPrimary
           class="hero-cover-btn"
           variant="elevated"
@@ -34,6 +34,30 @@
         />
       </template>
       <input ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
+    </div>
+
+    <!-- Équivalent mobile des deux boutons ci-dessus (masqués là-bas sur mobile) : sur un écran
+         étroit, le titre centré ("Mes Albums"/"Albums de {username}") est assez large pour chevaucher
+         les boutons ancrés à droite en position absolue, quelle que soit leur position verticale —
+         vérifié en mesurant les positions réellement rendues, pas en le devinant depuis le code. En
+         flux normal ici, ils ne peuvent chevaucher aucun texte. -->
+    <div v-if="isOwnProfile && mobile" class="d-flex justify-center flex-wrap ga-2 mb-2 px-4">
+      <BaseBtnPrimary
+        variant="elevated"
+        size="small"
+        :prepend-icon="mdiCameraOutline"
+        text="Modifier la couverture"
+        :loading="isUploadingAlbumsCover"
+        @click="triggerCoverInput()"
+      />
+      <BaseBtnPrimary
+        v-if="albumsCoverUrl"
+        variant="outlined"
+        size="small"
+        text="Retirer la couverture"
+        :loading="isUploadingAlbumsCover"
+        @click="onRemoveAlbumsCover"
+      />
     </div>
 
     <v-row class="align-start">
@@ -441,13 +465,6 @@ onUnmounted(() => {
   top: 16px;
   right: 190px;
   color: white !important;
-}
-
-@media (max-width: 600px) {
-  .hero-cover-remove-btn {
-    top: 60px;
-    right: 16px;
-  }
 }
 
 .hero-overlay {

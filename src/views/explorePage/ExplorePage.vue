@@ -10,7 +10,12 @@
     <!-- Sur PC : sidebar de sous-menus à gauche (même motif que SettingsPage.vue). Sur mobile,
          une sidebar pleine largeur pousserait tout le contenu vers le bas — le sélecteur compact
          en boutons reste plus adapté, conservé pour ce cas. -->
-    <div v-if="mobile" class="d-flex justify-center mb-6">
+    <!-- `overflow-x: auto` (classe .explore-tabs-scroll ci-dessous) : 5 onglets avec icône + libellé
+         complet ne tiennent sur aucune largeur de téléphone — repéré visuellement, le dernier onglet
+         se faisait purement et simplement couper ("Rechercher par thème" tronqué, "Adresses"/"Globe"/
+         "Utilisateurs" poussés hors écran, inatteignables). Défilement horizontal plutôt que
+         tronquer les libellés ou passer en icônes seules, pour rester lisible sans redesign. -->
+    <div v-if="mobile" class="d-flex mb-6 explore-tabs-scroll">
       <v-btn-toggle v-model="activeTab" mandatory color="primary" rounded="lg" density="comfortable">
         <v-btn value="feed" :prepend-icon="mdiNewspaperVariantOutline">Fil d'actualité</v-btn>
         <v-btn value="theme" :prepend-icon="mdiTagOutline">Rechercher par thème</v-btn>
@@ -259,6 +264,32 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.explore-tabs-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  /* Marge négative + padding égal : la barre peut défiler jusqu'au bord de l'écran (pas juste
+     jusqu'au padding de `.px-5` du conteneur parent) sans que le premier/dernier onglet ne soit
+     collé pile au bord. */
+  margin: 0 -20px;
+  padding: 0 20px;
+}
+
+/* !important nécessaire : les styles internes de Vuetify pour .v-btn-toggle/.v-btn (flex par
+   défaut, susceptible de rétrécir) l'emportaient sinon sur ces règles à spécificité égale — sans
+   ça le groupe se contentait de se comprimer pour tenir dans le conteneur au lieu de déborder,
+   d'où le texte tronqué au lieu d'un vrai défilement (vérifié : scrollWidth == clientWidth tant
+   que ces règles n'étaient pas forcées). */
+.explore-tabs-scroll :deep(.v-btn-toggle) {
+  flex: 0 0 auto !important;
+  width: max-content !important;
+  max-width: none !important;
+}
+
+.explore-tabs-scroll :deep(.v-btn) {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
+
 .explore-layout {
   display: flex;
   align-items: flex-start;

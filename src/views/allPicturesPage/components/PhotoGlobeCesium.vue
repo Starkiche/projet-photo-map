@@ -211,6 +211,18 @@ const openCommunityPhotoModal = async (point: ICommunityPhotoPoint) => {
 }
 
 const initializeCesium = async () => {
+  // Safari/WebKit plus anciens n'exposent pas `OffscreenCanvas` du tout — or Cesium (Material.js,
+  // pour typer les uniforms de texture) fait `x instanceof OffscreenCanvas` sans passer par un
+  // `typeof` avant, ce qui lève un ReferenceError ("Can't find variable: OffscreenCanvas") et fait
+  // planter toute la construction du CesiumWidget, écran noir garanti. Un simple constructeur factice
+  // suffit : sur ce navigateur, aucun objet réel ne sera jamais une instance d'`OffscreenCanvas`, donc
+  // le check retombe correctement sur `false` au lieu de crasher — comportement identique à un
+  // navigateur qui supporte `OffscreenCanvas` mais reçoit un `HTMLCanvasElement`/`ImageBitmap`.
+  if (typeof (window as any).OffscreenCanvas === 'undefined') {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;(window as any).OffscreenCanvas = class {}
+  }
+
   const photoEntityMap = new Map<any, IPhoto | ICommunityPhotoPoint>() // eslint-disable-line @typescript-eslint/no-explicit-any
   const Cesium = (await import('cesium')).default || (await import('cesium'))
 
