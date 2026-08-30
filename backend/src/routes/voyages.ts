@@ -8,7 +8,7 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 
@@ -403,7 +403,9 @@ export const voyagesRoutes = {
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
-      if (!canMutate(voyageRows[0], req)) {
+      // Ajouter des photos reste réservé au propriétaire, même pour un admin (cf. isOwner) — contrairement
+      // aux suppressions (canMutate), qui restent ouvertes à la modération admin ailleurs dans ce fichier.
+      if (!isOwner(voyageRows[0], req)) {
         res.status(403).json({ error: 'Not allowed to modify this voyage' })
         return
       }
@@ -495,7 +497,7 @@ export const voyagesRoutes = {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
-      if (!canMutate(rows[0], req)) {
+      if (!isOwner(rows[0], req)) {
         res.status(403).json({ error: 'Not allowed to modify this photo' })
         return
       }
@@ -642,7 +644,7 @@ export const voyagesRoutes = {
         res.status(404).json({ error: `No photos found for folder: ${folder}` })
         return
       }
-      if (!canMutate(rows[0], req)) {
+      if (!isOwner(rows[0], req)) {
         res.status(403).json({ error: 'Not allowed to reorder photos in this album' })
         return
       }
@@ -734,7 +736,13 @@ export const voyagesRoutes = {
       return
     }
     const { where, params } = await visibilityScope(req, targetUserId)
-    const { rows } = await pool.query<PhotoRow>(`SELECT * FROM photos WHERE ${where}`, params)
+    // `onHomePage=true` restreint aux photos épinglées (`isDisplayedOnHomePage`) : n'importe quel
+    // profil peut avoir des centaines/milliers de photos, mais la page d'accueil n'en affiche
+    // qu'une poignée — évite de faire transiter toute la photothèque juste pour un filtre côté
+    // client (voir useGetHomePagePhotos.ts, seul appelant à passer ce paramètre).
+    const onHomePageOnly = req.query.onHomePage === 'true'
+    const fullWhere = onHomePageOnly ? `(${where}) AND "isDisplayedOnHomePage" = true` : where
+    const { rows } = await pool.query<PhotoRow>(`SELECT * FROM photos WHERE ${fullWhere}`, params)
     res.json(rows.map(rowToPhotoData))
   },
 
@@ -783,7 +791,7 @@ export const voyagesRoutes = {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
-    if (!canMutate(rows[0], req)) {
+    if (!isOwner(rows[0], req)) {
       res.status(403).json({ error: 'Not allowed to modify this voyage' })
       return
     }
@@ -924,7 +932,7 @@ export const voyagesRoutes = {
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
-      if (!canMutate(voyageRows[0], req)) {
+      if (!isOwner(voyageRows[0], req)) {
         res.status(403).json({ error: 'Not allowed to modify this voyage' })
         return
       }
@@ -1013,7 +1021,7 @@ export const voyagesRoutes = {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
-    if (!canMutate(rows[0], req)) {
+    if (!isOwner(rows[0], req)) {
       res.status(403).json({ error: 'Not allowed to modify this voyage' })
       return
     }
@@ -1041,7 +1049,10 @@ export const voyagesRoutes = {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
-    if (!canMutate(rows[0], req)) {
+    // Masquer de son propre fil est une préférence perso, jamais exposée aux admins côté frontend
+    // (cf. ExploreFeedAlbumCard.vue, `v-if="isOwn"` sans bypass admin) — isOwner() aligne le backend
+    // sur ce que l'UI supposait déjà.
+    if (!isOwner(rows[0], req)) {
       res.status(403).json({ error: 'Not allowed to modify this voyage' })
       return
     }

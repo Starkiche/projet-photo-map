@@ -104,11 +104,11 @@ interface IProps {
 const props = defineProps<IProps>()
 const voyageInfo = toRef(props, 'voyageInfo')
 
-// Seuls le propriétaire de l'album et un admin peuvent le modifier — être simplement authentifié
-// ne suffit pas (un visiteur consultant l'album d'un autre utilisateur ne doit pas voir le
-// bouton). Même règle que le backend (cf. canMutate dans ownership.ts).
+// Modifier les infos de l'album est réservé au propriétaire, même un admin ne doit pas voir ce
+// bouton sur l'album de quelqu'un d'autre — un admin garde seulement le droit de le supprimer
+// (cf. ModalDeleteVoyage). Même règle que le backend (cf. isOwner dans ownership.ts).
 const canEditVoyage = computed(
-  () => authStore.isAdmin || (!!voyageInfo.value?.ownerUsername && voyageInfo.value.ownerUsername === authStore.currentUsername)
+  () => !!voyageInfo.value?.ownerUsername && voyageInfo.value.ownerUsername === authStore.currentUsername
 )
 
 const photosWithLoc = computed(() => {

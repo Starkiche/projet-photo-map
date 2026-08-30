@@ -1,48 +1,8 @@
 import type { Response } from 'express'
-import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
-
-async function uploadFileToGitHub(buffer: Buffer, folder: string): Promise<string> {
-  const owner = process.env.GITHUB_OWNER || ''
-  const repo = process.env.GITHUB_ASSETS_REPO || ''
-  const token = process.env.GITHUB_TOKEN || ''
-
-  const compressed = await sharp(buffer).rotate().jpeg({ quality: 80 }).toBuffer()
-  const filePath = `${folder}/${Date.now()}.jpg`
-
-  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
-    method: 'PUT',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: `Add lieu photo ${filePath}`, content: compressed.toString('base64') })
-  })
-
-  if (!response.ok) throw new Error(`GitHub upload failed: ${response.statusText}`)
-  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/${filePath}`
-}
-
-async function deleteFileFromGitHub(url: string): Promise<void> {
-  const owner = process.env.GITHUB_OWNER || ''
-  const repo = process.env.GITHUB_ASSETS_REPO || ''
-  const token = process.env.GITHUB_TOKEN || ''
-
-  const match = url.match(/cdn\.jsdelivr\.net\/gh\/[^/]+\/[^@]+@main\/(.+)/)
-  if (!match) return
-  const filePath = match[1]
-
-  const getResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
-    headers: { 'Authorization': `Bearer ${token}` }
-  })
-  if (!getResponse.ok) return
-  const { sha } = await getResponse.json() as { sha: string }
-
-  await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
-    method: 'DELETE',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: `Delete lieu photo ${filePath}`, sha })
-  })
-}
+import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 
 interface ILieuStats {
   population?: string
@@ -168,13 +128,13 @@ export const lieuxRoutes = {
       const newLieu: ILieu = { id: newId, ...body, nomNormalise, photo: '', additionalPics: [], visibility }
 
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
-      const githubFolder = `lieux/${newId}`
+      const r2Folder = `lieux/${newId}`
 
       if (files?.mainPic?.[0]) {
-        newLieu.photo = await uploadFileToGitHub(files.mainPic[0].buffer, githubFolder)
+        newLieu.photo = await uploadEntityPhotoToR2(files.mainPic[0].buffer, r2Folder)
       }
       for (const file of files?.additionalPics ?? []) {
-        newLieu.additionalPics!.push(await uploadFileToGitHub(file.buffer, githubFolder))
+        newLieu.additionalPics!.push(await uploadEntityPhotoToR2(file.buffer, r2Folder))
       }
 
       await pool.query('UPDATE lieux SET photo = $1, "additionalPics" = $2 WHERE id = $3',
@@ -211,25 +171,25 @@ export const lieuxRoutes = {
       const keepAdditionalPics: string[] = body.keepAdditionalPics ?? existing.additionalPics ?? []
 
       if (existing.photo && existing.photo !== keepPhoto) {
-        await deleteFileFromGitHub(existing.photo).catch(() => {})
+        await deleteR2ObjectByUrl(existing.photo).catch(() => {})
       }
       for (const url of existing.additionalPics ?? []) {
         if (!keepAdditionalPics.includes(url)) {
-          await deleteFileFromGitHub(url).catch(() => {})
+          await deleteR2ObjectByUrl(url).catch(() => {})
         }
       }
 
       const files = req.files as { newMainPic?: Express.Multer.File[]; newAdditionalPics?: Express.Multer.File[] } | undefined
-      const githubFolder = `lieux/${id}`
+      const r2Folder = `lieux/${id}`
 
       let finalPhoto = keepPhoto
       if (files?.newMainPic?.[0]) {
-        finalPhoto = await uploadFileToGitHub(files.newMainPic[0].buffer, githubFolder)
+        finalPhoto = await uploadEntityPhotoToR2(files.newMainPic[0].buffer, r2Folder)
       }
 
       const finalAdditionalPics = [...keepAdditionalPics]
       for (const file of files?.newAdditionalPics ?? []) {
-        finalAdditionalPics.push(await uploadFileToGitHub(file.buffer, githubFolder))
+        finalAdditionalPics.push(await uploadEntityPhotoToR2(file.buffer, r2Folder))
       }
 
       const updated: ILieu = {
@@ -273,6 +233,11 @@ export const lieuxRoutes = {
     if (!canMutate(rows[0], req)) {
       res.status(403).json({ error: 'Not allowed to delete this lieu' })
       return
+    }
+    try {
+      await deleteR2Folder(`lieux/${id}`)
+    } catch (err) {
+      console.warn(`[Lieux] ⚠️ Could not delete R2 folder for lieu ${id}:`, err)
     }
     await pool.query('DELETE FROM lieux WHERE id = $1', [parseInt(id)])
     console.log(`[Lieux] Deleted lieu id: ${id}`)

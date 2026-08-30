@@ -9,9 +9,12 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "migrate": "node --import tsx src/migrate.ts",
     "migrate:photos-github": "node --import tsx src/migrateAddressPhotosToGitHub.ts",
     "migrate:photos-r2": "node --import tsx src/migratePhotosToR2.ts",
+    "migrate:addresses-lieux-r2": "node --import tsx src/migrateAddressLieuxPhotosToR2.ts",
     "migrate:postgres": "node --import tsx src/migrateToPostgres.ts"
   },
   "keywords": [],
@@ -44,6 +47,7 @@
     "@types/sharp": "^0.31.1",
     "better-sqlite3": "^12.9.0",
     "tsx": "^4.7.0",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "vitest": "^4.1.11"
   }
 }

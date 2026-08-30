@@ -37,9 +37,10 @@
               @click="goToVoyagePage()"
             />
           </div>
-          <div v-if="!isGlobePage && canManagePhoto" class="d-flex justify-center ga-2 w-100 my-2">
-            <BaseBtnPrimary text="Modifier la photo" :append-icon="mdiPencil" @click="editPhoto(props.photo)" />
+          <div v-if="!isGlobePage && (canEditPhoto || canDeletePhoto)" class="d-flex justify-center ga-2 w-100 my-2">
+            <BaseBtnPrimary v-if="canEditPhoto" text="Modifier la photo" :append-icon="mdiPencil" @click="editPhoto(props.photo)" />
             <BaseBtnPrimary
+              v-if="canDeletePhoto"
               text="Supprimer la photo"
               color="error"
               variant="outlined"
@@ -48,7 +49,7 @@
             />
           </div>
 
-          <div v-if="!isGlobePage && canManagePhoto" class="d-flex flex-column ga-2 w-100 mb-2 mx-auto" style="max-width: 420px">
+          <div v-if="!isGlobePage && canEditPhoto" class="d-flex flex-column ga-2 w-100 mb-2 mx-auto" style="max-width: 420px">
             <div v-if="isVoyageConsultPage" class="d-flex align-center ga-2">
               <BaseBtnPrimary
                 class="flex-grow-1"
@@ -79,7 +80,7 @@
               style="font-size: 0.7rem"
             />
           </div>
-          <div v-if="isMainPicturesPage && canManagePhoto" class="d-flex justify-center w-100 mb-2">
+          <div v-if="isMainPicturesPage && canEditPhoto" class="d-flex justify-center w-100 mb-2">
             <BaseBtnPrimary
               text="Retirer des photos à la une"
               color="error"
@@ -158,9 +159,13 @@ const isGlobePage = route.name === RouteName.ALL_PICTURES
 // sur la page "Photos à la une", le bouton équivalent pour la mise en avant existe déjà
 // juste en dessous, pas besoin d'y dupliquer aussi l'action couverture.
 const isVoyageConsultPage = route.name === RouteName.VOYAGE_CONSULT
-// Propriétaire de la photo (transmis par la page appelante) ou admin — même règle que le backend
-// (canMutate dans ownership.ts).
-const canManagePhoto = computed(() => !props.readOnly && (!!props.isOwnContent || authStore.isAdmin))
+// Modifier/couverture/mise en avant : réservé au seul propriétaire de la photo (transmis par la
+// page appelante), même un admin ne doit pas pouvoir éditer à sa place — même règle que le backend
+// (isOwner dans ownership.ts).
+const canEditPhoto = computed(() => !props.readOnly && !!props.isOwnContent)
+// Supprimer reste une action de modération : propriétaire OU admin, cohérent avec canMutate() côté
+// backend pour cette action précise (contrairement à canEditPhoto ci-dessus).
+const canDeletePhoto = computed(() => !props.readOnly && (!!props.isOwnContent || authStore.isAdmin))
 
 // const COMMON_RATIOS = [
 //   { label: '1/1', value: 1 },

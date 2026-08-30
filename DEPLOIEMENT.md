@@ -12,8 +12,7 @@ Navigateur
     │         └──► Render              (le serveur, la logique)
     │                   │
     │                   ├──► Neon              (la base de données)
-    │                   ├──► Cloudflare R2     (les photos de voyages)
-    │                   └──► GitHub CDN        (les photos d'adresses et lieux)
+    │                   └──► Cloudflare R2     (toutes les photos)
     │
     └──► GitHub                (le code source)
 ```
@@ -57,10 +56,10 @@ Les photos elles-mêmes ne sont PAS stockées ici (trop lourd) — seulement leu
 
 ---
 
-### Cloudflare R2 — les photos de voyages
+### Cloudflare R2 — toutes les photos
 **Dashboard :** [dash.cloudflare.com](https://dash.cloudflare.com) → R2 Object Storage
 
-Stocke les fichiers image WebP des voyages. C'est l'équivalent d'Amazon S3, mais sans frais de sortie de données.
+Stocke les fichiers image WebP : voyages, adresses et lieux. C'est l'équivalent d'Amazon S3, mais sans frais de sortie de données.
 
 **Plan gratuit :** 10 GB de stockage, 1M opérations d'écriture/mois, 10M lectures/mois. Visible dans la page Profil.
 
@@ -82,7 +81,9 @@ Le beacon JS est déjà intégré dans `index.html`. Les données sont visibles 
 ### GitHub — le code source
 **Repo :** `github.com/Starkiche/projet-photo-map`
 
-Contient tout le code de l'application. C'est aussi le CDN pour les photos d'adresses et de lieux (via jsDelivr).
+Contient tout le code de l'application.
+
+> Le repo `photo-map-assets` (ancien stockage public des photos d'adresses/lieux via jsDelivr) n'est plus utilisé depuis la migration vers R2 — voir `V2_SPEC.md`. Ses fichiers n'ont pas encore été supprimés (nettoyage manuel à faire séparément).
 
 ---
 
@@ -104,9 +105,6 @@ Ces variables sont à configurer dans Dashboard → ton service → Environment 
 | `R2_SECRET_ACCESS_KEY` | Clé secrète R2 |
 | `R2_BUCKET_NAME` | Nom du bucket R2 |
 | `R2_PUBLIC_URL` | URL publique du bucket R2 |
-| `GITHUB_OWNER` | Ton username GitHub |
-| `GITHUB_ASSETS_REPO` | Nom du repo GitHub pour les assets |
-| `GITHUB_TOKEN` | Token GitHub avec accès en écriture |
 | `CF_API_TOKEN` | Token API Cloudflare (pour les stats R2) |
 | `CF_WEB_ANALYTICS_TAG` | Token du site Cloudflare Web Analytics (pour les stats de visites) |
 
