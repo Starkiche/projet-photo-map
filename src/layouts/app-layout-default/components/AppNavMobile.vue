@@ -15,14 +15,16 @@
       <BaseTypography text="Adresses" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn value="explorer" :to="{ name: RouteName.EXPLORE }">
+    <v-btn value="explorer" @click="explorerSheet = true">
       <v-icon :icon="mdiCompassOutline" />
       <BaseTypography text="Explorer" :variant="ITypographyVariant.body2" />
     </v-btn>
 
-    <v-btn value="reglages" @click="accountSheet = true">
-      <v-icon :icon="mdiCog" />
-      <BaseTypography text="Réglages" :variant="ITypographyVariant.body2" />
+    <v-btn v-if="isAuthenticated" value="notifications" @click="openNotifications()">
+      <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" overlap>
+        <v-icon :icon="mdiBellOutline" />
+      </v-badge>
+      <BaseTypography text="Notifications" :variant="ITypographyVariant.body2" />
     </v-btn>
   </v-bottom-navigation>
 
@@ -51,70 +53,48 @@
     </v-card>
   </v-bottom-sheet>
 
-  <v-bottom-sheet v-model="accountSheet" max-width="500">
+  <!-- Sous-menus d'Explorer directement dans la sheet (plutôt qu'une barre d'onglets en haut de la
+       page, retirée d'ExplorePage.vue) : cohérent avec le motif photosSheet ci-dessus, et évite le
+       défilement horizontal qu'imposaient 5 onglets sur un écran de téléphone. -->
+  <v-bottom-sheet v-model="explorerSheet" max-width="500">
     <v-card>
-      <v-card-title class="pa-4 pb-2">Réglages</v-card-title>
-
       <v-list>
-        <v-list-item>
-          <div class="d-flex align-center justify-space-between">
-            <BaseTypography text="Thème" :variant="ITypographyVariant.body1" />
-            <DarkModeToggle />
-          </div>
-        </v-list-item>
-
-        <v-divider />
-
         <v-list-item
-          v-if="isAuthenticated"
-          :to="{ name: RouteName.USER_PROFILE, params: profileParams }"
-          :prepend-icon="mdiAccount"
-          title="Mon profil"
-          @click="accountSheet = false"
+          :prepend-icon="mdiNewspaperVariantOutline"
+          title="Fil d'actualité"
+          :to="{ name: RouteName.EXPLORE, query: { tab: 'feed' } }"
+          :active="isExploreTabActive('feed')"
+          @click="explorerSheet = false"
         />
         <v-list-item
-          v-if="isAuthenticated"
-          :prepend-icon="mdiBellOutline"
-          title="Notifications"
-          @click="accountSheet = false; notificationsSheet = true"
-        >
-          <template v-if="notificationsStore.unreadCount > 0" #append>
-            <v-badge
-              :content="notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)"
-              color="error"
-              inline
-            />
-          </template>
-        </v-list-item>
-        <v-list-item
-          v-if="isAdmin"
-          :to="{ name: RouteName.ADMIN }"
-          :prepend-icon="mdiChartBar"
-          title="Administration"
-          @click="accountSheet = false"
+          :prepend-icon="mdiTagOutline"
+          title="Rechercher par thème"
+          :to="{ name: RouteName.EXPLORE, query: { tab: 'theme' } }"
+          :active="isExploreTabActive('theme')"
+          @click="explorerSheet = false"
         />
         <v-list-item
-          v-if="isAuthenticated"
-          @click="onLogout()"
-          :prepend-icon="mdiLogout"
-          title="Se déconnecter"
-          class="text-error"
+          :prepend-icon="mdiMapMarkerMultipleOutline"
+          title="Adresses de la communauté"
+          :to="{ name: RouteName.EXPLORE, query: { tab: 'addressLists' } }"
+          :active="isExploreTabActive('addressLists')"
+          @click="explorerSheet = false"
         />
-        <template v-else>
-          <v-list-item @click="openAuthModal()" :prepend-icon="mdiLogin" title="Connexion" />
-          <v-list-item @click="goToRegister()" :prepend-icon="mdiAccountPlusOutline" title="S'inscrire" />
-        </template>
-
-        <v-divider />
-
-        <v-list-item href="mailto:photomapdev@proton.me" :prepend-icon="mdiEmail" title="Email" />
-        <v-list-item href="https://mapstr.com" target="_blank" :prepend-icon="mdiPoundBoxOutline" title="Mapstr" />
-        <v-list-item href="https://www.instagram.com/" target="_blank" :prepend-icon="mdiInstagram" title="Instagram" />
+        <v-list-item
+          :prepend-icon="mdiEarth"
+          title="Globe de la communauté"
+          :to="{ name: RouteName.EXPLORE, query: { tab: 'communityGlobe' } }"
+          :active="isExploreTabActive('communityGlobe')"
+          @click="explorerSheet = false"
+        />
+        <v-list-item
+          :prepend-icon="mdiAccountSearchOutline"
+          title="Utilisateurs"
+          :to="{ name: RouteName.EXPLORE, query: { tab: 'users' } }"
+          :active="isExploreTabActive('users')"
+          @click="explorerSheet = false"
+        />
       </v-list>
-
-      <div class="pa-4">
-        <v-btn block variant="outlined" @click="accountSheet = false">Fermer</v-btn>
-      </div>
     </v-card>
   </v-bottom-sheet>
 
@@ -160,51 +140,41 @@
 </template>
 
 <script setup lang="ts">
-import AuthModal from '@/components/app/AuthModal.vue'
-import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
-import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
-import useModalStore from '@/stores/modalStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
-  mdiAccount,
   mdiAccountCircleOutline,
-  mdiAccountPlusOutline,
+  mdiAccountSearchOutline,
   mdiBellOutline,
   mdiCamera,
-  mdiChartBar,
-  mdiCog,
   mdiCompassOutline,
   mdiEarth,
-  mdiEmail,
   mdiHomeOutline,
-  mdiInstagram,
-  mdiLogin,
-  mdiLogout,
+  mdiMapMarkerMultipleOutline,
+  mdiNewspaperVariantOutline,
   mdiPanoramaVariantOutline,
-  mdiPoundBoxOutline,
-  mdiSilverwareForkKnife
+  mdiSilverwareForkKnife,
+  mdiTagOutline
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 
 const route = useRoute()
-const router = useRouter()
 const authStore = useAuthStore()
-const modalStore = useModalStore()
 const notificationsStore = useNotificationsStore()
 const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const isAdmin = computed(() => authStore.isAdmin)
 const profileParams = computed(() => (authStore.user ? { username: authStore.user.username } : undefined))
-const accountSheet = ref(false)
 const photosSheet = ref(false)
+const explorerSheet = ref(false)
 const notificationsSheet = ref(false)
+const notificationsBadgeVisible = computed(() => notificationsStore.unreadCount > 0 && !notificationsStore.badgeSeen)
+const notificationsBadgeContent = computed(() => (notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)))
 
 // Cf. AppNavDesktop.vue : le polling suit l'état de connexion, pas le cycle de vie du composant.
 watch(
@@ -216,6 +186,19 @@ watch(
 watch(notificationsSheet, (open) => {
   if (open) notificationsStore.fetchList()
 })
+
+const openNotifications = () => {
+  notificationsSheet.value = true
+  notificationsStore.dismissBadge()
+}
+
+// Les 5 items pointent tous vers le même nom de route (EXPLORE), seul le query `tab` change : la
+// détection "active" automatique de v-list-item (basée sur le matching de route, pas la query)
+// les considère donc tous actifs en même temps. `:active` explicite ci-dessus contourne ce
+// comportement — cf. VListItem.js, un booléen passé en prop prime sur le calcul via le router.
+type ExploreTab = 'feed' | 'theme' | 'addressLists' | 'communityGlobe' | 'users'
+const isExploreTabActive = (tab: ExploreTab): boolean =>
+  route.name === RouteName.EXPLORE && ((route.query.tab as ExploreTab) || 'feed') === tab
 
 // Ces onglets ciblent les pages de l'utilisateur connecté (mes photos, mes albums, mon profil...) :
 // on ne les affiche comme actifs que si on consulte bien ce contenu-là, pas celui de quelqu'un
@@ -234,29 +217,6 @@ const activeNavItem = computed({
   },
   set() {}
 })
-
-const openAuthModal = () => {
-  accountSheet.value = false
-  modalStore.open({ component: AuthModal })
-}
-
-const goToRegister = () => {
-  accountSheet.value = false
-  router.push({ name: RouteName.REGISTER })
-}
-
-const onLogout = () => {
-  accountSheet.value = false
-  modalStore.open({
-    component: ModalConfirmLogout,
-    componentProps: {
-      onConfirmed: () => {
-        authStore.logout()
-        router.push({ name: RouteName.LANDING })
-      }
-    }
-  })
-}
 </script>
 
 <style scoped lang="scss">

@@ -1,12 +1,13 @@
 <template>
   <div class="feed-post">
     <div class="feed-post__inner">
+      <!-- Grid (pas flex) exprès, même motif que ExploreFeedPhotoCard.vue : un seul balisage pour
+           les deux agencements (desktop : livre à gauche / mobile façon Instagram : user+date en
+           haut, livre, puis résumé+aperçu en bas), voir le media query plus bas. Corrige au passage
+           le débordement horizontal scrollable sur mobile (livre à largeur fixe 378px avant ce
+           changement, jamais atteignable sur téléphone). -->
       <div class="feed-row">
-        <div class="feed-row__book">
-          <VoyageCard :card-infos="album" :is-own-profile="isOwn" :max-width="360" :min-height="420" />
-        </div>
-
-        <div class="feed-row__side">
+        <div class="feed-row__userinfo">
           <div class="d-flex align-start justify-space-between">
             <div class="d-flex align-center ga-2 cursor-pointer" @click="goToProfile()">
               <v-avatar size="32" :color="album.ownerAvatarUrl ? undefined : 'primary'">
@@ -27,12 +28,18 @@
               @click="openDeleteModal()"
             />
           </div>
+        </div>
 
+        <div class="feed-row__book">
+          <VoyageCard :card-infos="album" :is-own-profile="isOwn" :max-width="360" :min-height="420" />
+        </div>
+
+        <div class="feed-row__content">
           <BaseTypography
             v-if="album.resume"
             :text="album.resume"
             :variant="ITypographyVariant.body2"
-            class="feed-row__resume mt-3"
+            class="feed-row__resume"
           />
 
           <div v-if="album.previewPhotos.length" class="feed-row__strip-wrapper mt-3 cursor-pointer" @click="goToAlbum()">
@@ -140,12 +147,18 @@ const openDeleteModal = () => {
 
 <style scoped>
 .feed-row {
-  display: flex;
-  /* flex-start, pas stretch : sinon le panneau photo (plus haut à cause des 3 rangées) forçait le
-     livre à s'étirer à sa hauteur via le flex interne de VoyageCard.vue, laissant un grand vide
-     couleur "pages" sous le vrai contenu de la carte — chaque colonne garde sa hauteur naturelle. */
-  align-items: flex-start;
-  gap: 28px;
+  display: grid;
+  grid-template-columns: 378px 1fr;
+  grid-template-areas:
+    'book userinfo'
+    'book content';
+  column-gap: 28px;
+  row-gap: 8px;
+  /* start, pas stretch (le défaut en grid) : sinon le panneau de droite (plus haut à cause des 3
+     rangées de contenu) forçait le livre à s'étirer à sa hauteur via le flex interne de
+     VoyageCard.vue, laissant un grand vide couleur "pages" sous le vrai contenu de la carte —
+     chaque zone garde sa hauteur naturelle. */
+  align-items: start;
 }
 
 .feed-post {
@@ -173,25 +186,28 @@ const openDeleteModal = () => {
   margin-top: 8px;
 }
 
+.feed-row__userinfo {
+  grid-area: userinfo;
+}
+
 /* Taille strictement fixe (pas juste max-width/min-height sur VoyageCard) : dans la liste
    d'albums, VoyageCard vit dans une colonne Vuetify block-level qui lui impose déjà une largeur
-   constante — ici, en enfant flex direct de .feed-row, un simple max-width ne suffit pas : sans
+   constante — ici, en enfant grid direct de .feed-row, un simple max-width ne suffit pas : sans
    largeur explicite, chaque livre se dimensionne sur son propre contenu (longueur du titre, nombre
    de tags...) et varie d'un album à l'autre. +18px de marge de chaque côté pour ne pas rogner
    l'effet d'ombre/pages de VoyageCard (padding-right/bottom internes de .book-wrapper). */
 .feed-row__book {
-  flex: 0 0 378px;
+  grid-area: book;
   width: 378px;
   height: 438px;
   overflow: hidden;
 }
 
-.feed-row__side {
-  flex: 0 1 420px;
+.feed-row__content {
+  grid-area: content;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding-top: 4px;
 }
 
 .feed-row__resume {
@@ -225,5 +241,35 @@ const openDeleteModal = () => {
   height: 33.34%;
   pointer-events: none;
   background: linear-gradient(to bottom, rgba(var(--v-theme-surface), 0), rgb(var(--v-theme-surface)));
+}
+
+/* Mobile façon Instagram (demande explicite) : une seule colonne, user+date au-dessus du livre,
+   résumé+aperçu des photos en dessous mais toujours au-dessus des likes/commentaires
+   (`.feed-post__social`, déjà un bloc séparé après `.feed-row` dans le balisage). */
+@media (max-width: 600px) {
+  .feed-row {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'userinfo' 'book' 'content';
+    row-gap: 12px;
+    justify-items: center;
+  }
+
+  .feed-post__inner {
+    max-width: 100%;
+  }
+
+  .feed-row__strip-wrapper {
+    max-width: 100%;
+  }
+
+  /* Le livre garde une largeur fixe (378px) en desktop pour un alignement prévisible avec le
+     panneau de droite — sur mobile, en colonne unique, il doit au contraire pouvoir rétrécir pour
+     ne jamais dépasser un écran étroit (VoyageCard.vue plafonne déjà lui-même à 360px via sa prop
+     `max-width`, ce `width:100%` permet juste de descendre en dessous sur les téléphones les plus
+     étroits). */
+  .feed-row__book {
+    width: 100%;
+    height: auto;
+  }
 }
 </style>

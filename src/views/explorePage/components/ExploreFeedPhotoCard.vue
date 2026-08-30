@@ -1,18 +1,14 @@
 <template>
   <div class="feed-post">
     <div class="feed-post__inner">
+      <!-- Grid (pas flex) exprès : `grid-template-areas` permet de garder un seul balisage pour les
+           deux agencements (desktop : photo à gauche, infos+contenu empilés à droite / mobile façon
+           Instagram : user+date en haut, photo, puis titre/tags/bouton en bas, empilés en une seule
+           colonne) — voir le media query plus bas. Repéré en testant sur mobile : l'ancien layout
+           flex (photo à largeur fixe 378px, `flex-shrink:0`) provoquait un débordement horizontal
+           scrollable sur tout écran plus étroit que ~826px, largeur jamais atteignable sur téléphone. -->
       <div class="feed-row">
-        <div class="feed-row__photo cursor-pointer" @click="openPhotoModal()">
-          <v-img :src="photo.url || photo.full" cover class="fill-height">
-            <template #placeholder>
-              <div class="d-flex align-center justify-center fill-height">
-                <v-progress-circular color="grey-lighten-4" indeterminate />
-              </div>
-            </template>
-          </v-img>
-        </div>
-
-        <div class="feed-row__side">
+        <div class="feed-row__userinfo">
           <div class="d-flex align-start justify-space-between">
             <div class="d-flex align-center ga-2 cursor-pointer" @click="goToProfile()">
               <v-avatar size="32" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
@@ -33,12 +29,23 @@
               @click="openDeleteModal()"
             />
           </div>
+        </div>
 
+        <div class="feed-row__photo cursor-pointer" @click="openPhotoModal()">
+          <v-img :src="photo.url || photo.full" cover class="fill-height">
+            <template #placeholder>
+              <div class="d-flex align-center justify-center fill-height">
+                <v-progress-circular color="grey-lighten-4" indeterminate />
+              </div>
+            </template>
+          </v-img>
+        </div>
+
+        <div class="feed-row__content">
           <BaseTypography
             v-if="photo.title"
             :text="photo.title"
             :variant="ITypographyVariant.body2"
-            class="mt-3"
           />
 
           <div v-if="photo.tags.length" class="d-flex flex-wrap ga-2 mt-3">
@@ -151,9 +158,13 @@ const openDeleteModal = () => {
 
 <style scoped>
 .feed-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 28px;
+  display: grid;
+  grid-template-columns: 378px 1fr;
+  grid-template-areas:
+    'photo userinfo'
+    'photo content';
+  column-gap: 28px;
+  row-gap: 8px;
 }
 
 .feed-post {
@@ -180,25 +191,49 @@ const openDeleteModal = () => {
   margin-top: 8px;
 }
 
+.feed-row__userinfo {
+  grid-area: userinfo;
+}
+
 /* Même taille que .feed-row__book dans ExploreFeedAlbumCard.vue — une publi photo occupe
    exactement la même place qu'une publi album dans le fil. */
 .feed-row__photo {
-  flex: 0 0 378px;
+  grid-area: photo;
   width: 378px;
   height: 438px;
   border-radius: 12px;
   overflow: hidden;
 }
 
-.feed-row__side {
-  flex: 0 1 420px;
+.feed-row__content {
+  grid-area: content;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding-top: 4px;
 }
 
 .feed-row__featured-link {
   align-self: flex-start;
+}
+
+/* Mobile façon Instagram (demande explicite) : une seule colonne, user+date au-dessus de la photo,
+   titre/tags/bouton en dessous mais toujours au-dessus des likes/commentaires (`.feed-post__social`
+   reste un bloc séparé, déjà positionné après `.feed-row` dans le balisage). */
+@media (max-width: 600px) {
+  .feed-row {
+    grid-template-columns: 1fr;
+    grid-template-areas: 'userinfo' 'photo' 'content';
+    row-gap: 12px;
+  }
+
+  .feed-row__photo {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .feed-post__inner {
+    max-width: 100%;
+  }
 }
 </style>

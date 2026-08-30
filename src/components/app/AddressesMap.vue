@@ -9,6 +9,7 @@ import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import { mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
 import { nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 
 interface IProps {
   addresses: IAdresse[]
@@ -22,6 +23,7 @@ interface IProps {
 
 const props = withDefaults(defineProps<IProps>(), { height: 420 })
 const emit = defineEmits<{ 'marker-click': [id: number] }>()
+const { mobile } = useDisplay()
 
 const addresses = toRef(props, 'addresses')
 const map = ref<L.Map | null>(null)
@@ -38,6 +40,15 @@ const RED = '#E53935'
 // Bien plus rapproché que le zoom de vue d'ensemble — au survol d'une adresse dans la liste, on
 // veut la voir clairement isolée, pas juste son marqueur en rouge au milieu des autres.
 const HOVER_ZOOM = 17
+
+const ADDRESS_LABEL_MAX_LENGTH = 15
+
+// Sur mobile, pas de survol possible : le nom doit rester affiché en permanence au-dessus du
+// marqueur (tronqué pour ne pas surcharger la carte), contrairement au tooltip au survol utilisé
+// sur PC.
+function truncateAddressLabel(title: string): string {
+  return title.length > ADDRESS_LABEL_MAX_LENGTH ? `${title.slice(0, ADDRESS_LABEL_MAX_LENGTH)}...` : title
+}
 
 function buildIcon(color: string): L.DivIcon {
   return L.divIcon({
@@ -86,9 +97,20 @@ const createMap = async () => {
       icon: buildIcon(address.id === props.hoveredAddressId ? RED : DEFAULT_COLOR)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     }).addTo(map.value as any)
-    // Nom de l'adresse au survol direct du marqueur sur la carte (indépendant du survol d'une
-    // ligne dans la liste, géré plus bas).
-    marker.bindTooltip(address.title, { direction: 'top', offset: [0, -22], opacity: 0.95 })
+    // Nom de l'adresse : permanent sur mobile (tronqué, pas de survol possible au doigt), au survol
+    // direct du marqueur sur PC (texte complet, indépendant du survol d'une ligne dans la liste,
+    // géré plus bas).
+    if (mobile.value) {
+      marker.bindTooltip(truncateAddressLabel(address.title), {
+        direction: 'top',
+        offset: [0, -22],
+        opacity: 0.95,
+        permanent: true,
+        className: 'address-label-permanent'
+      })
+    } else {
+      marker.bindTooltip(address.title, { direction: 'top', offset: [0, -22], opacity: 0.95 })
+    }
     // Le clic ouvre la sidebar classique d'adresse (côté appelant) plutôt qu'une popup Leaflet.
     marker.on('click', () => emit('marker-click', address.id))
     markers.set(address.id, marker)
@@ -145,5 +167,13 @@ defineExpose({
   border-radius: 4px;
   overflow: hidden;
   position: relative;
+}
+
+/* Étiquettes permanentes (mobile) : plus compactes que le tooltip par défaut de Leaflet, pour ne
+   pas surcharger la carte quand plusieurs marqueurs sont proches les uns des autres. */
+.addresses-map-container :deep(.address-label-permanent) {
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
 }
 </style>

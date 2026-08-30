@@ -1,5 +1,16 @@
 <template>
   <div class="d-flex flex-column ga-4" style="max-width: 480px">
+    <!-- Mobile uniquement : sur PC le bascule thème reste directement accessible dans la barre de
+         navigation (AppNavDesktop.vue) — le dupliquer ici y ferait doublon. Sur mobile, en
+         revanche, la barre de navigation n'a plus de menu "Réglages" (remplacé par un accès direct
+         aux notifications), donc cette page devient le seul endroit où basculer le thème. -->
+    <v-card v-if="mobile" class="pa-4">
+      <div class="d-flex align-center justify-space-between">
+        <BaseTypography text="Thème" :variant="ITypographyVariant.body1" class="font-weight-semiBold" />
+        <DarkModeToggle />
+      </div>
+    </v-card>
+
     <v-card class="pa-4">
       <div class="d-flex align-center justify-space-between">
         <div>
@@ -38,6 +49,7 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
 import ModalDeleteAccount from '@/components/app/ModalDeleteAccount.vue'
 import ModalFollowList from '@/views/homePage/components/ModalFollowList.vue'
 import { useUpdateProfile } from '@/composables/users/useUpdateProfile'
@@ -48,11 +60,13 @@ import useModalStore from '@/stores/modalStore'
 import useToast from '@/composables/utils/useToast'
 import { mdiAccountArrowRightOutline, mdiAccountGroup, mdiDeleteOutline } from '@mdi/js'
 import { onMounted, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 const toast = useToast()
 const { isLoading, updateProfile } = useUpdateProfile()
+const { mobile } = useDisplay()
 
 const isPrivate = ref(false)
 
