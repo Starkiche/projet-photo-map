@@ -28,7 +28,9 @@ export interface IFeedPhoto {
   thumb: string
   full: string
   tags: string[]
-  displayedOnHomePageAt: string
+  // Nul pour une photo taguée mais jamais mise "à la une" — la recherche par thème couvre
+  // désormais toute photo taguée, pas seulement celles à la une (voir feed.ts, getByTag).
+  displayedOnHomePageAt: string | null
   ownerUsername: string
   ownerDisplayName?: string
   ownerAvatarUrl?: string

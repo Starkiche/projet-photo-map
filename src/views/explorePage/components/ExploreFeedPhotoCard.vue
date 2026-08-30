@@ -118,7 +118,12 @@ onMounted(async () => {
 
 const ownerName = computed(() => props.photo.ownerDisplayName || props.photo.ownerUsername)
 const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
-const relativeTime = computed(() => formatDistanceToNow(new Date(props.photo.displayedOnHomePageAt), { addSuffix: true, locale: fr }))
+// `displayedOnHomePageAt` n'est nul que pour une photo taguée jamais mise à la une (recherche par
+// thème, cf. IFeedPhoto) — jamais le cas ici : cette card n'affiche que des photos du fil, donc
+// toujours "à la une". Repli sur l'instant présent uniquement pour satisfaire le typage.
+const relativeTime = computed(() =>
+  formatDistanceToNow(new Date(props.photo.displayedOnHomePageAt ?? Date.now()), { addSuffix: true, locale: fr })
+)
 
 const goToProfile = () => {
   router.push({ name: RouteName.USER_PROFILE, params: { username: props.photo.ownerUsername } })

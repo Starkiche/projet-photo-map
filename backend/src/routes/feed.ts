@@ -41,8 +41,8 @@ interface FeedPhotoRow {
   url: string
   thumb: string
   full: string
-  tags: string
-  displayedOnHomePageAt: string
+  tags: string[]
+  displayedOnHomePageAt: string | null
   owner_username: string
   owner_display_name: string | null
   owner_avatar_url: string | null
@@ -68,7 +68,7 @@ function rowToFeedPhoto(r: FeedPhotoRow) {
     url: r.url,
     thumb: r.thumb,
     full: r.full,
-    tags: JSON.parse(r.tags ?? '[]'),
+    tags: r.tags ?? [],
     displayedOnHomePageAt: r.displayedOnHomePageAt,
     ownerUsername: r.owner_username,
     ownerDisplayName: r.owner_display_name ?? undefined,
@@ -180,14 +180,16 @@ export const feedRoutes = {
     }
   },
 
-  // Exploration par thème : toutes les photos publiques (tous propriétaires confondus, même règle
-  // de visibilité que le fil) portant TOUS les tags demandés (combinaison, pas juste un seul) — pas
-  // de fenêtre de 30 jours ici contrairement au fil, l'idée est de retrouver toutes les photos d'un
-  // thème, pas seulement les récentes. `tags` reçu en query en une seule chaîne séparée par des
-  // virgules (`?tags=mer,montagne`), chaque tag normalisé comme à la saisie (ModalPhotoTags.vue :
-  // trim + minuscule). Matché via l'opérateur de containment jsonb (`@>`) : comme tous les tags
-  // stockés sont déjà normalisés en minuscule à l'écriture, une seule comparaison de tableaux suffit
-  // — pas besoin d'un `EXISTS` par tag demandé.
+  // Exploration par thème : TOUTE photo (plus seulement celles à la une, depuis l'ouverture du tag
+  // à toute photo) visible par le viewer (même règle de visibilité que le fil) portant TOUS les
+  // tags demandés (combinaison, pas juste un seul) — pas de fenêtre de 30 jours ici contrairement au
+  // fil, l'idée est de retrouver toutes les photos d'un thème, pas seulement les récentes. `tags`
+  // reçu en query en une seule chaîne séparée par des virgules (`?tags=mer,montagne`), chaque tag
+  // normalisé comme à la saisie (ModalPhotoTags.vue : trim + minuscule). Matché via l'opérateur de
+  // containment jsonb (`@>`) : comme tous les tags stockés sont déjà normalisés en minuscule à
+  // l'écriture, une seule comparaison de tableaux suffit — pas besoin d'un `EXISTS` par tag demandé.
+  // `tags` est une colonne `jsonb` native avec index GIN (voir initDb) : sans ça, ce containment
+  // tournerait en scan séquentiel sur toute la table à chaque recherche.
   getByTag: async (req: AuthRequest, res: Response): Promise<void> => {
     const raw = typeof req.query.tags === 'string' ? req.query.tags : ''
     const tags = [...new Set(raw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))]
@@ -207,9 +209,9 @@ export const feedRoutes = {
                 COUNT(*) OVER() AS total_count
          FROM photos p
          JOIN users u ON u.id = p.user_id
-         WHERE p."isDisplayedOnHomePage" = TRUE AND ${photoWhere}
-           AND p.tags::jsonb @> ${tagsPlaceholder}::jsonb
-         ORDER BY p."displayedOnHomePageAt" DESC, p.id DESC
+         WHERE ${photoWhere}
+           AND p.tags @> ${tagsPlaceholder}::jsonb
+         ORDER BY p."displayedOnHomePageAt" DESC NULLS LAST, p.id DESC
          LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
         [...visibilityParams, JSON.stringify(tags), limit, offset]
       )
