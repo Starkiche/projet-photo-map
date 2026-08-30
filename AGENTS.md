@@ -10,7 +10,7 @@ Photo Map : appli de cartographie de voyages et de photos (lieux, adresses, pays
 
 - **Frontend** : Vue 3 + TypeScript + Vite + Pinia + Vue Router + Vue I18n + Vuetify 4 (beta) + Leaflet (cartes) + Chart.js (stats) + Three.js/Cesium (3D).
 - **Backend** : `backend/` — Node.js + Express + TypeScript, PostgreSQL (Neon) via `pg`, upload avec `multer`, redimensionnement/WebP avec `sharp`, EXIF avec `exif-parser`, auth JWT.
-- **Stockage photos** : voyages → Cloudflare R2 ; adresses/lieux → GitHub (`Starkiche/photo-map-assets`) servi via jsDelivr.
+- **Stockage photos** : tout sur Cloudflare R2 (voyages, adresses, lieux).
 - **Déploiement** : frontend sur Cloudflare Pages, backend sur Render, DB sur Neon.
 - Un seul compte admin (credentials en variables d'env), pas de multi-utilisateurs.
 - Documentation détaillée : [DOCUMENTATION.md](DOCUMENTATION.md) (stack, schéma DB, routes API, flux) et [DEPLOIEMENT.md](DEPLOIEMENT.md) (architecture cloud, dépannage prod).

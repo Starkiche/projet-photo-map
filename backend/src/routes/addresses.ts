@@ -1,8 +1,8 @@
 import type { Response } from 'express'
-import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 
 // Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
 // profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
@@ -74,67 +74,6 @@ export function rowToAddress(row: AddressRow): Address {
   }
 }
 
-async function uploadFileToGitHub(buffer: Buffer, folder: string, _filename: string): Promise<string> {
-  const owner = process.env.GITHUB_OWNER || ''
-  const repo = process.env.GITHUB_ASSETS_REPO || ''
-  const token = process.env.GITHUB_TOKEN || ''
-
-  const compressed = await sharp(buffer).rotate().jpeg({ quality: 80 }).toBuffer()
-  const uniqueName = `${Date.now()}.jpg`
-  const filePath = `${folder}/${uniqueName}`
-
-  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
-    method: 'PUT',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: `Add address photo ${filePath}`, content: compressed.toString('base64') })
-  })
-
-  if (!response.ok) throw new Error(`GitHub upload failed: ${response.statusText}`)
-  return `https://cdn.jsdelivr.net/gh/${owner}/${repo}@main/${filePath}`
-}
-
-async function deleteFileFromGitHub(url: string): Promise<void> {
-  const owner = process.env.GITHUB_OWNER || ''
-  const repo = process.env.GITHUB_ASSETS_REPO || ''
-  const token = process.env.GITHUB_TOKEN || ''
-
-  const match = url.match(/cdn\.jsdelivr\.net\/gh\/[^/]+\/[^@]+@main\/(.+)/)
-  if (!match) return
-  const filePath = match[1]
-
-  const getResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
-    headers: { 'Authorization': `Bearer ${token}` }
-  })
-  if (!getResponse.ok) return
-  const { sha } = await getResponse.json() as { sha: string }
-
-  await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`, {
-    method: 'DELETE',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message: `Delete address photo ${filePath}`, sha })
-  })
-}
-
-async function deleteAddressFolderFromGitHub(folder: string): Promise<void> {
-  const owner = process.env.GITHUB_OWNER || ''
-  const repo = process.env.GITHUB_ASSETS_REPO || ''
-  const token = process.env.GITHUB_TOKEN || ''
-
-  const listResponse = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${folder}`, {
-    headers: { 'Authorization': `Bearer ${token}` }
-  })
-  if (!listResponse.ok) return
-  const files = await listResponse.json() as { path: string; sha: string }[]
-
-  for (const file of files) {
-    await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${file.path}`, {
-      method: 'DELETE',
-      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: `Delete address photo ${file.path}`, sha: file.sha })
-    })
-  }
-}
-
 export const addressesRoutes = {
   getAll: async (req: AuthRequest, res: Response): Promise<void> => {
     const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
@@ -145,13 +84,21 @@ export const addressesRoutes = {
     }
     const { where, params } = await visibilityScope(req, targetUserId)
     const { rows } = await pool.query<AddressRow>(`SELECT * FROM addresses WHERE ${where}`, params)
-    const { rows: linkedPhotos } = await pool.query<{ linked_address_id: number; url: string }>(
-      `SELECT linked_address_id, url FROM photos WHERE linked_address_id IS NOT NULL AND url != ''`
-    )
-    const photosByAddress = linkedPhotos.reduce<Record<number, string[]>>((acc, p) => {
-      acc[p.linked_address_id] = [...(acc[p.linked_address_id] ?? []), p.url]
-      return acc
-    }, {})
+
+    // Scopé aux adresses réellement renvoyées ci-dessus (pas une jointure globale sur toute la
+    // table `photos`) : sinon cette requête grossit avec CHAQUE photo liée de TOUS les
+    // utilisateurs, sur chaque appel de `/api/addresses`, sans rapport avec ce qui est affiché.
+    const addressIds = rows.map(row => row.id)
+    const photosByAddress: Record<number, string[]> = {}
+    if (addressIds.length > 0) {
+      const { rows: linkedPhotos } = await pool.query<{ linked_address_id: number; url: string }>(
+        `SELECT linked_address_id, url FROM photos WHERE linked_address_id = ANY($1) AND url != ''`,
+        [addressIds]
+      )
+      for (const p of linkedPhotos) {
+        photosByAddress[p.linked_address_id] = [...(photosByAddress[p.linked_address_id] ?? []), p.url]
+      }
+    }
     res.json(rows.map(row => ({
       ...rowToAddress(row),
       linkedVoyagePhotos: photosByAddress[row.id] ?? [],
@@ -232,17 +179,17 @@ export const addressesRoutes = {
 
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {
-        const githubFolder = `adresses/${newId}`
+        const r2Folder = `adresses/${newId}`
         if (files.mainPic?.[0]) {
           try {
-            newAddress.mainPicSrc = await uploadFileToGitHub(files.mainPic[0].buffer, githubFolder, files.mainPic[0].originalname)
+            newAddress.mainPicSrc = await uploadEntityPhotoToR2(files.mainPic[0].buffer, r2Folder)
           } catch (err) {
             console.error(`[Addresses] ⚠️ Error uploading mainPic:`, err)
           }
         }
         for (const file of files.additionalPics ?? []) {
           try {
-            newAddress.additionalPicsSrc.push(await uploadFileToGitHub(file.buffer, githubFolder, file.originalname))
+            newAddress.additionalPicsSrc.push(await uploadEntityPhotoToR2(file.buffer, r2Folder))
           } catch (err) {
             console.error(`[Addresses] ⚠️ Error uploading additionalPic:`, err)
           }
@@ -287,21 +234,21 @@ export const addressesRoutes = {
       const keepAdditionalPicsSrc: string[] = adresseData.keepAdditionalPicsSrc ?? existingAddress.additionalPicsSrc
 
       if (existingAddress.mainPicSrc && existingAddress.mainPicSrc !== keepMainPicSrc) {
-        await deleteFileFromGitHub(existingAddress.mainPicSrc).catch(err => console.warn('[Addresses] ⚠️ Could not delete old mainPic:', err))
+        await deleteR2ObjectByUrl(existingAddress.mainPicSrc).catch(err => console.warn('[Addresses] ⚠️ Could not delete old mainPic:', err))
       }
       for (const url of existingAddress.additionalPicsSrc) {
         if (!keepAdditionalPicsSrc.includes(url)) {
-          await deleteFileFromGitHub(url).catch(err => console.warn('[Addresses] ⚠️ Could not delete additional pic:', err))
+          await deleteR2ObjectByUrl(url).catch(err => console.warn('[Addresses] ⚠️ Could not delete additional pic:', err))
         }
       }
 
       const files = req.files as { newMainPic?: Express.Multer.File[]; newAdditionalPics?: Express.Multer.File[] } | undefined
-      const githubFolder = `adresses/${id}`
+      const r2Folder = `adresses/${id}`
 
       let finalMainPicSrc = keepMainPicSrc
       if (files?.newMainPic?.[0]) {
         try {
-          finalMainPicSrc = await uploadFileToGitHub(files.newMainPic[0].buffer, githubFolder, files.newMainPic[0].originalname)
+          finalMainPicSrc = await uploadEntityPhotoToR2(files.newMainPic[0].buffer, r2Folder)
         } catch (err) {
           console.error(`[Addresses] ⚠️ Error uploading new mainPic:`, err)
         }
@@ -310,7 +257,7 @@ export const addressesRoutes = {
       const finalAdditionalPicsSrc = [...keepAdditionalPicsSrc]
       for (const file of files?.newAdditionalPics ?? []) {
         try {
-          finalAdditionalPicsSrc.push(await uploadFileToGitHub(file.buffer, githubFolder, file.originalname))
+          finalAdditionalPicsSrc.push(await uploadEntityPhotoToR2(file.buffer, r2Folder))
         } catch (err) {
           console.error(`[Addresses] ⚠️ Error uploading additional pic:`, err)
         }
@@ -377,10 +324,10 @@ export const addressesRoutes = {
       return
     }
     try {
-      await deleteAddressFolderFromGitHub(`adresses/${id}`)
-      console.log(`[Addresses] ✅ Deleted GitHub folder for address ${id}`)
+      await deleteR2Folder(`adresses/${id}`)
+      console.log(`[Addresses] ✅ Deleted R2 folder for address ${id}`)
     } catch (err) {
-      console.warn(`[Addresses] ⚠️ Could not delete GitHub folder for address ${id}:`, err)
+      console.warn(`[Addresses] ⚠️ Could not delete R2 folder for address ${id}:`, err)
     }
     await pool.query('DELETE FROM addresses WHERE id = $1', [parseInt(id)])
     res.json({ message: 'Address deleted' })

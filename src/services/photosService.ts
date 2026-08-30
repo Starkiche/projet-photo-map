@@ -36,8 +36,12 @@ export const getPopularPhotoTags = async (): Promise<string[]> => {
  * Charge toutes les photos depuis tous les dossiers (dataPhotos.json)
  * @returns Toutes les photos
  */
-export async function loadPhotosFromAllFolders(username?: string): Promise<IPhoto[]> {
-  const url = `${API_BASE_URL}/photos/all${username ? `?username=${encodeURIComponent(username)}` : ''}`
+export async function loadPhotosFromAllFolders(username?: string, onHomePage?: boolean): Promise<IPhoto[]> {
+  const params = new URLSearchParams()
+  if (username) params.set('username', username)
+  if (onHomePage) params.set('onHomePage', 'true')
+  const query = params.toString()
+  const url = `${API_BASE_URL}/photos/all${query ? `?${query}` : ''}`
   const token = localStorage.getItem('authToken')
   const response = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   return response.json()

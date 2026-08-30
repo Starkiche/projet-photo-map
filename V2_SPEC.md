@@ -2165,3 +2165,26 @@ Ce document est une spec fonctionnelle + technique, pas encore un plan d'implém
 - découper la phase en tâches concrètes.
 
 La Phase 1 est le point de départ logique : sans vraie table `users` et vraie inscription, aucune des phases suivantes n'a de sens.
+
+---
+
+## Retour utilisateur : migration photos adresses/lieux GitHub → R2 + réduction de la consommation Neon
+
+> ✅ **Fait et testé** (type-check backend/frontend + `npm test` backend, migration réelle exécutée contre la prod : 1200/1200 photos migrées, 0 échec).
+
+**Déclenchement** : discussion sur les coûts d'infra à l'approche d'une vingtaine d'utilisateurs (chacun peut uploader ses propres photos, quota `USER_STORAGE_QUOTA_MB` = 10 Go/utilisateur). Deux constats distincts ont mené à deux chantiers dans la même session :
+
+**1. Stockage adresses/lieux** — jusqu'ici sur un repo GitHub public (`photo-map-assets`) servi via jsDelivr, hérité d'avant l'architecture multi-utilisateur. Problématique en soi (photos publiques sans notion de confidentialité, détournement de jsDelivr comme CDN photo, repo qui grossit avec l'historique Git) indépendamment des quotas.
+
+- `backend/src/lib/storage.ts` : nouveau `uploadEntityPhotoToR2()` (même traitement que les photos de voyages — resize 1400px + WebP 82%) et `deleteR2Folder()` (liste + suppression batch par préfixe), remplacent `uploadFileToGitHub`/`deleteFileFromGitHub`/`deleteGithubFolder` dans `addresses.ts`, `lieux.ts` et `accountDeletion.ts`.
+- **Bug corrigé au passage** : `lieuxRoutes.delete` ne nettoyait jamais le dossier de photos associé (contrairement à `addressesRoutes.delete`) — laissé tel quel aurait créé des orphelins R2 après la migration. Ajouté par cohérence.
+- Script `backend/src/migrateAddressLieuxPhotosToR2.ts` (`npm run migrate:addresses-lieux-r2`, idempotent) : télécharge chaque photo encore sur jsDelivr, la recompresse, l'uploade sur R2, met à jour la ligne DB. Ne supprime PAS les fichiers GitHub (étape de nettoyage volontairement séparée, pas encore faite).
+- Avant de migrer, vérifié par un script ponctuel qu'aucun fichier du repo n'était orphelin (les 1200 fichiers présents correspondaient exactement aux 1200 URLs référencées en DB) — pas de nettoyage à faire avant migration.
+- **Reste à faire, hors périmètre de cette session** : supprimer les fichiers du repo GitHub une fois la migration vérifiée en prod (confirmation explicite requise avant toute suppression).
+
+**2. Sur-fetching Neon** — deux endpoints ramenaient bien plus de données que nécessaire à chaque appel, contribuant au compute/network transfer (métrique la plus tendue du plan gratuit Neon avec la charge d'usage projetée) :
+
+- `GET /api/photos/all` (`voyagesRoutes.loadPhotosFromAllFolders`) : `useGetHomePagePhotos` récupérait TOUTE la photothèque visible puis filtrait `isDisplayedOnHomePage` côté client — alors que seule une poignée de photos est épinglée en accueil. Nouveau paramètre `onHomePage=true` qui ajoute le filtre en SQL ; `photosService.loadPhotosFromAllFolders()` et le composable mis à jour en conséquence. `PhotoGlobeCesium.vue` (qui a réellement besoin de tout le profil) n'est pas affecté, le paramètre reste optionnel.
+- `GET /api/addresses` (`addressesRoutes.getAll`) : la requête des photos liées (`linkedVoyagePhotos`) tournait sur toute la table `photos` sans filtre, indépendamment des adresses réellement renvoyées — grossit avec l'activité de TOUS les utilisateurs à chaque appel. Scopée à `linked_address_id = ANY($1)` sur les ids des adresses du résultat courant, et sautée entièrement si la liste est vide.
+
+**Tests** : pas d'infra de test backend avant cette session — ajout de `vitest` (`npm test` / `npm run test:watch`, config `backend/vitest.config.ts`, environnement `node`). Couverture ajoutée : `storage.test.ts` (resize/format/URL des uploads R2, garde de `deleteR2ObjectByUrl` contre les URLs externes, `deleteR2Folder`), `voyages.loadPhotosFromAllFolders.test.ts` (présence/absence du filtre `onHomePage`), `addresses.getAll.test.ts` (scoping de la requête photos liées, requête sautée si aucune adresse).

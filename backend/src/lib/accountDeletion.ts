@@ -1,7 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import pool from '../db.js'
-import { deleteGithubFolder, deleteR2Object, deleteR2ObjectByUrl } from './storage.js'
+import { deleteR2Folder, deleteR2Object, deleteR2ObjectByUrl } from './storage.js'
 
 const dataRoot = path.resolve(process.cwd())
 
@@ -87,10 +87,10 @@ export async function deleteUserAccount(userId: number): Promise<void> {
     await deleteR2ObjectByUrl(url).catch((e) => console.error('[AccountDeletion] ⚠️ Échec suppression image de profil R2:', url, e))
   }
   for (const id of addressIds) {
-    await deleteGithubFolder(`adresses/${id}`).catch((e) => console.error('[AccountDeletion] ⚠️ Échec suppression dossier adresse GitHub:', id, e))
+    await deleteR2Folder(`adresses/${id}`).catch((e) => console.error('[AccountDeletion] ⚠️ Échec suppression dossier adresse R2:', id, e))
   }
   for (const id of lieuIds) {
-    await deleteGithubFolder(`lieux/${id}`).catch((e) => console.error('[AccountDeletion] ⚠️ Échec suppression dossier lieu GitHub:', id, e))
+    await deleteR2Folder(`lieux/${id}`).catch((e) => console.error('[AccountDeletion] ⚠️ Échec suppression dossier lieu R2:', id, e))
   }
   for (const folder of voyageFolders) {
     const folderPath = path.join(dataRoot, `data/voyages/${folder}`)

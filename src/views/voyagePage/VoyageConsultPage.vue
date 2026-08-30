@@ -44,11 +44,11 @@
           </v-col>
         </v-row>
 
-        <v-row v-if="canManageAlbum && !isReordering">
+        <v-row v-if="(canEditAlbum || canDeleteFromAlbum) && !isReordering">
           <v-col class="d-flex justify-center gap-3 flex-wrap">
-            <BaseBtnPrimary :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
+            <BaseBtnPrimary v-if="canEditAlbum" :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
             <BaseBtnPrimary
-              v-if="photos.length > 1"
+              v-if="canEditAlbum && photos.length > 1"
               :prepend-icon="mdiDrag"
               text="Réorganiser les photos"
               variant="outlined"
@@ -56,13 +56,14 @@
               class="mx-3"
             />
             <BaseBtnPrimary
+              v-if="canEditAlbum"
               :prepend-icon="mdiNoteTextOutline"
               :text="hasNotes ? 'Modifier les notes' : 'Ajouter des notes'"
               @click="openNotesModal()"
               class="mx-3"
             />
             <BaseBtnPrimary
-              v-if="hasNotes"
+              v-if="canDeleteFromAlbum && hasNotes"
               :prepend-icon="mdiNoteRemoveOutline"
               text="Supprimer les notes"
               variant="outlined"
@@ -70,6 +71,7 @@
               @click="openDeleteNotesModal()"
             />
             <BaseBtnPrimary
+              v-if="canDeleteFromAlbum"
               :prepend-icon="mdiTrashCanOutline"
               text="Supprimer l'album"
               variant="outlined"
@@ -292,10 +294,14 @@ const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 const isOwnAlbum = computed(
   () => !!voyageInfo.value?.ownerUsername && voyageInfo.value.ownerUsername === authStore.currentUsername
 )
-// Ajouter des photos, gérer les notes, supprimer l'album : réservé au propriétaire (ou un admin),
-// pas juste "être connecté" — un visiteur authentifié ne doit pas voir ces actions sur l'album
-// d'un autre utilisateur.
-const canManageAlbum = computed(() => isOwnAlbum.value || authStore.isAdmin)
+// Ajouter des photos, réorganiser, ajouter/modifier des notes : réservé au seul propriétaire — même
+// un admin ne doit pas pouvoir créer ou modifier du contenu à la place d'un autre utilisateur
+// (cf. isOwner côté backend). Pas juste "être connecté" non plus : un visiteur authentifié ne doit
+// pas voir ces actions sur l'album d'un autre utilisateur.
+const canEditAlbum = computed(() => isOwnAlbum.value)
+// Supprimer les notes / l'album reste une action de modération : propriétaire OU admin, cohérent
+// avec canMutate() côté backend pour ces deux actions précises.
+const canDeleteFromAlbum = computed(() => isOwnAlbum.value || authStore.isAdmin)
 
 const columnCount = computed(() => {
   if (smAndDown.value) {

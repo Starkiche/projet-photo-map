@@ -53,6 +53,15 @@ export function canMutate(row: { user_id: number | null }, req: AuthRequest): bo
   return userId !== null && row.user_id === userId
 }
 
+// Comme canMutate() ci-dessus, mais SANS le bypass admin : réservé aux actions où un admin ne doit
+// avoir aucun droit de modération, seulement le propriétaire (ajouter/éditer/réorganiser du
+// contenu — un admin garde le droit de supprimer via canMutate, mais pas de créer ou modifier à la
+// place d'un autre utilisateur).
+export function isOwner(row: { user_id: number | null }, req: AuthRequest): boolean {
+  const userId = currentUserId(req)
+  return userId !== null && row.user_id === userId
+}
+
 export async function resolveUserIdByUsername(username: string): Promise<number | null> {
   const { rows } = await pool.query<{ id: number }>('SELECT id FROM users WHERE username = $1', [username])
   return rows[0]?.id ?? null

@@ -3,7 +3,7 @@
   <div class="book-wrapper mx-auto" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
     <!-- Spine -->
     <div class="book-spine">
-      <div v-if="canManageAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">
+      <div v-if="canEditAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">
         <v-icon :icon="mdiPalette" size="14" color="white" />
       </div>
     </div>
@@ -14,7 +14,7 @@
 
       <!-- Bouton supprimer -->
       <div
-        v-if="!isVoyageConsultPage && canManageAlbum"
+        v-if="!isVoyageConsultPage && canDeleteAlbum"
         class="voyage-card__delete d-flex align-center justify-center bg-white rounded-circle elevation-2"
         @click="openDeleteModal()"
       >
@@ -235,10 +235,14 @@ const { setSelectedVoyage } = useFilterVoyagesStore()
 const { open } = useModalStore()
 const route = useRoute()
 const authStore = useAuthStore()
-// Tranche personnalisable et suppression : réservées au propriétaire de l'album (ou un admin,
-// modération) — `isAuthenticated` seul ne suffit pas, n'importe quel visiteur connecté verrait
-// sinon ces actions sur les albums de tout le monde.
-const canManageAlbum = computed(() => authStore.isAdmin || !!props.isOwnProfile)
+// Personnaliser la tranche (couleur/motif) est une édition : réservée au seul propriétaire, même
+// un admin ne doit pas pouvoir la modifier à sa place — `isAuthenticated` seul ne suffit pas non
+// plus, n'importe quel visiteur connecté verrait sinon cette action sur les albums de tout le monde.
+const canEditAlbum = computed(() => !!props.isOwnProfile)
+// Supprimer reste une action de modération : propriétaire OU admin, cohérent avec canMutate()
+// côté backend pour cette même action (contrairement à canEditAlbum ci-dessus, qui n'a pas
+// d'équivalent bypass admin backend — voir isOwner() dans ownership.ts).
+const canDeleteAlbum = computed(() => authStore.isAdmin || !!props.isOwnProfile)
 
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
 

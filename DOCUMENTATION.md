@@ -34,8 +34,7 @@ Application de cartographie de voyages et de photos, avec gestion de lieux, adre
 | Service | Usage |
 |---------|-------|
 | Neon | Base de données PostgreSQL hébergée |
-| Cloudflare R2 | Stockage de toutes les photos de voyages |
-| GitHub + jsDelivr | CDN pour les photos d'adresses et de lieux |
+| Cloudflare R2 | Stockage de toutes les photos (voyages, adresses, lieux) |
 | Render | Hébergement du backend Node.js |
 | Cloudflare Pages | Hébergement du frontend (fichiers statiques) |
 
@@ -133,9 +132,11 @@ Stockage clé/valeur pour les préférences admin. Actuellement : `admin_notes`.
 - **Chemin** : `photos/voyages/{voyage_folder}/{uuid}.webp`
 - **Traitement** : max 1400×1400px, qualité WebP 82%, rotation EXIF automatique
 
-### Adresses et Lieux → GitHub + jsDelivr
-Poussées via l'API GitHub dans le repo `photo-map-assets`, servies via jsDelivr.
-- **URL** : `https://cdn.jsdelivr.net/gh/Starkiche/photo-map-assets@main/{path}`
+### Adresses et Lieux → Cloudflare R2
+- **Chemin** : `photos/adresses/{id}/{uuid}.webp` et `photos/lieux/{id}/{uuid}.webp`
+- **Traitement** : même pipeline que les voyages (max 1400×1400px, qualité WebP 82%)
+
+> Historiquement stockées sur un repo GitHub public (`photo-map-assets`) servi via jsDelivr — migré vers R2 pour éviter l'exposition publique forcée et l'usage détourné de jsDelivr comme CDN photo (voir `V2_SPEC.md`, section "migration photos adresses/lieux GitHub → R2").
 
 ---
 
@@ -216,10 +217,6 @@ R2_ACCESS_KEY_ID=...
 R2_SECRET_ACCESS_KEY=...
 R2_BUCKET_NAME=photomap-photos
 R2_PUBLIC_URL=https://pub-xxx.r2.dev
-
-GITHUB_OWNER=...
-GITHUB_ASSETS_REPO=photo-map-assets
-GITHUB_TOKEN=...
 
 CF_API_TOKEN=...        # Optionnel — stats R2 dans la page profil
 CF_ANALYTICS_SITE_TAG=... # Optionnel

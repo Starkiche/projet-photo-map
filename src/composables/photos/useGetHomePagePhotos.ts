@@ -6,8 +6,7 @@ export const useGetHomePagePhotos = () => {
 
   const getHomePagePhotos = async (username?: string) => {
     try {
-      const allPictures = await loadPhotosFromAllFolders(username)
-      return allPictures.filter((photo) => photo.isDisplayedOnHomePage)
+      return await loadPhotosFromAllFolders(username, true)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       toast.displayError({ message: `Erreur lors de la récupération des images: ${errorMessage}` })
