@@ -46,39 +46,68 @@
 
         <v-row v-if="(canEditAlbum || canDeleteFromAlbum) && !isReordering">
           <v-col class="d-flex justify-center gap-3 flex-wrap">
-            <BaseBtnPrimary v-if="canEditAlbum" :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
-            <BaseBtnPrimary
-              v-if="canEditAlbum && photos.length > 1"
-              :prepend-icon="mdiDrag"
-              text="Réorganiser les photos"
-              variant="outlined"
-              @click="startReorder()"
-              class="mx-3"
-            />
-            <BaseBtnPrimary
-              v-if="canEditAlbum"
-              :prepend-icon="mdiNoteTextOutline"
-              :text="hasNotes ? 'Modifier les notes' : 'Ajouter des notes'"
-              @click="openNotesModal()"
-              class="mx-3"
-            />
-            <BaseBtnPrimary
-              v-if="canDeleteFromAlbum && hasNotes"
-              :prepend-icon="mdiNoteRemoveOutline"
-              text="Supprimer les notes"
-              variant="outlined"
-              color="error"
-              @click="openDeleteNotesModal()"
-            />
-            <BaseBtnPrimary
-              v-if="canDeleteFromAlbum"
-              :prepend-icon="mdiTrashCanOutline"
-              text="Supprimer l'album"
-              variant="outlined"
-              color="error"
-              class="ml-3"
-              @click="openDeleteVoyageModal()"
-            />
+            <!-- Desktop : rangée de boutons, tient confortablement. Mobile : regroupés dans un seul
+                 bouton "Paramètres" à dropdown (voir plus bas) — la rangée complète, avec ses
+                 libellés longs, ne tient sur aucune largeur de téléphone. -->
+            <template v-if="!mobile">
+              <BaseBtnPrimary v-if="canEditAlbum" :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
+              <BaseBtnPrimary
+                v-if="canEditAlbum && photos.length > 1"
+                :prepend-icon="mdiDrag"
+                text="Réorganiser les photos"
+                variant="outlined"
+                @click="startReorder()"
+                class="mx-3"
+              />
+              <BaseBtnPrimary
+                v-if="canEditAlbum"
+                :prepend-icon="mdiNoteTextOutline"
+                :text="hasNotes ? 'Modifier les notes' : 'Ajouter des notes'"
+                @click="openNotesModal()"
+                class="mx-3"
+              />
+              <BaseBtnPrimary
+                v-if="canDeleteFromAlbum && hasNotes"
+                :prepend-icon="mdiNoteRemoveOutline"
+                text="Supprimer les notes"
+                variant="outlined"
+                color="error"
+                @click="openDeleteNotesModal()"
+              />
+              <BaseBtnPrimary
+                v-if="canDeleteFromAlbum"
+                :prepend-icon="mdiTrashCanOutline"
+                text="Supprimer l'album"
+                variant="outlined"
+                color="error"
+                class="ml-3"
+                @click="openDeleteVoyageModal()"
+              />
+            </template>
+
+            <v-menu v-else location="bottom">
+              <template #activator="{ props: menuProps }">
+                <BaseBtnPrimary v-bind="menuProps" :prepend-icon="mdiCog" text="Paramètres" />
+              </template>
+              <v-list min-width="260" density="comfortable">
+                <v-list-item v-if="canEditAlbum" :prepend-icon="mdiPlus" @click="addPhotos()">
+                  <v-list-item-title>Ajouter des photos</v-list-item-title>
+                </v-list-item>
+                <v-list-item v-if="canEditAlbum && photos.length > 1" :prepend-icon="mdiDrag" @click="startReorder()">
+                  <v-list-item-title>Réorganiser les photos</v-list-item-title>
+                </v-list-item>
+                <v-list-item v-if="canEditAlbum" :prepend-icon="mdiNoteTextOutline" @click="openNotesModal()">
+                  <v-list-item-title>{{ hasNotes ? 'Modifier les notes' : 'Ajouter des notes' }}</v-list-item-title>
+                </v-list-item>
+                <v-divider v-if="canEditAlbum && canDeleteFromAlbum" />
+                <v-list-item v-if="canDeleteFromAlbum && hasNotes" base-color="error" :prepend-icon="mdiNoteRemoveOutline" @click="openDeleteNotesModal()">
+                  <v-list-item-title>Supprimer les notes</v-list-item-title>
+                </v-list-item>
+                <v-list-item v-if="canDeleteFromAlbum" base-color="error" :prepend-icon="mdiTrashCanOutline" @click="openDeleteVoyageModal()">
+                  <v-list-item-title>Supprimer l'album</v-list-item-title>
+                </v-list-item>
+              </v-list>
+            </v-menu>
           </v-col>
         </v-row>
 
@@ -232,7 +261,8 @@ import {
   mdiNoteRemoveOutline,
   mdiCommentOutline,
   mdiDrag,
-  mdiCheck
+  mdiCheck,
+  mdiCog
 } from '@mdi/js'
 import draggable from 'vuedraggable'
 import bus from '@/bus/EventBus'
@@ -270,7 +300,7 @@ import { reorderVoyagePhotosEndpoint } from '@/services/voyageService'
 import useToast from '@/composables/utils/useToast'
 
 const route = useRoute()
-const { smAndDown, mdAndDown } = useDisplay()
+const { smAndDown, mdAndDown, mobile } = useDisplay()
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
 

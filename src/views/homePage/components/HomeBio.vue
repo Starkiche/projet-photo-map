@@ -4,7 +4,7 @@
       <v-row class="justify-center">
         <v-col cols="12" md="8">
           <div class="d-flex flex-column bg-primary pa-8">
-            <BaseTypography text="À propos" class="mb-5" text-color="wihte" :variant="ITypographyVariant.h1" />
+            <BaseTypography text="Bio" class="mb-5" text-color="wihte" :variant="ITypographyVariant.h1" />
             <div ref="bioTextRef" class="mx-8 bio-text" :class="{ 'bio-text--visible': isVisible }">
               <BaseTypography text-color="wihte" :text="bio" :variant="ITypographyVariant.body1" />
             </div>
@@ -12,7 +12,10 @@
         </v-col>
       </v-row>
     </div>
-    <div v-if="bioPhotoUrl || isOwnProfile" class="bio-photo-wrapper">
+    <!-- Masquée sur mobile à la demande — pas de repli en flux normal ici comme pour les autres
+         bannières (HomeHero.vue/VoyagesListPage.vue) : demande explicite de simplement la retirer,
+         pas de la déplacer. -->
+    <div v-if="!mobile && (bioPhotoUrl || isOwnProfile)" class="bio-photo-wrapper">
       <img v-if="bioPhotoUrl" :src="bioPhotoUrl" alt="" class="full-width-img" />
       <div v-else class="full-width-img full-width-img--empty" />
 
@@ -48,9 +51,11 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { mdiCameraOutline } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 
 defineProps<{ bio?: string; bioPhotoUrl?: string; isOwnProfile: boolean }>()
 const emit = defineEmits<{ 'bio-photo-updated': [bioPhotoUrl: string | undefined] }>()
+const { mobile } = useDisplay()
 
 // Même ratio que le cadre d'affichage (bannière pleine largeur, hauteur fixe 480px) pour une
 // résolution desktop courante : le cadre du cropper correspond ainsi à ce que l'utilisateur verra.
