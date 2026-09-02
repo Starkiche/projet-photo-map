@@ -17,6 +17,53 @@
         <BaseTypography text="Aucun tutoriel disponible pour cette page pour l'instant." :variant="ITypographyVariant.body1" class="text-medium-emphasis" />
       </div>
 
+      <!-- Mobile : la sidebar verticale (liste + contact) prenait jusqu'à 40vh rien que pour la
+           navigation entre sections, avant même d'arriver au contenu du tutoriel — pénible avec
+           6 sections sur un modal déjà contraint en hauteur. Navigation en deux écrans à la place :
+           liste plein écran pour choisir une section, puis contenu plein écran avec un bouton
+           retour pour revenir à cette liste — jamais les deux à la fois, donc jamais de partage
+           d'espace entre navigation et contenu. -->
+      <div v-else-if="mobile" class="page-tutorial-layout page-tutorial-layout--mobile">
+        <template v-if="mobileSelectedIndex === null">
+          <v-list class="page-tutorial-sidebar" nav>
+            <v-list-item
+              v-for="(section, index) in sections"
+              :key="section.title"
+              :title="section.title"
+              rounded="lg"
+              color="primary"
+              @click="mobileSelectedIndex = index"
+            />
+          </v-list>
+          <div class="page-tutorial-contact">
+            <BaseTypography
+              text="Une question, besoin d'aide ? Contactez-nous via photomapdev@proton.me"
+              :variant="ITypographyVariant.caption"
+              class="text-medium-emphasis font-italic"
+              style="font-size: 0.7rem"
+            />
+          </div>
+        </template>
+        <template v-else>
+          <div class="page-tutorial-mobile-header">
+            <v-btn
+              :icon="mdiArrowLeft"
+              color="primary"
+              variant="flat"
+              size="36"
+              aria-label="Retour à la liste"
+              @click="mobileSelectedIndex = null"
+            />
+            <BaseTypography
+              :text="sections[mobileSelectedIndex]?.title"
+              :variant="ITypographyVariant.body1"
+              class="font-weight-semiBold"
+            />
+          </div>
+          <div class="page-tutorial-content markdown-content" v-html="sections[mobileSelectedIndex]?.html" />
+        </template>
+      </div>
+
       <div v-else class="page-tutorial-layout">
         <div class="page-tutorial-sidebar-wrapper">
           <v-list class="page-tutorial-sidebar" nav>
@@ -50,7 +97,7 @@ import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { tutorialsService } from '@/services/tutorialsService'
-import { mdiHelpCircle } from '@mdi/js'
+import { mdiArrowLeft, mdiHelpCircle } from '@mdi/js'
 import { marked } from 'marked'
 import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -77,6 +124,10 @@ interface Section {
 const isLoading = ref(true)
 const sections = ref<Section[]>([])
 const activeIndex = ref(0)
+// Mobile uniquement : null = liste des sections affichée, sinon index de la section ouverte
+// (bouton retour pour repasser à null). Séparé de `activeIndex` (desktop, toujours une section
+// affichée à côté de la liste, jamais d'état "aucune sélection").
+const mobileSelectedIndex = ref<number | null>(null)
 
 // Une entrée de sous-menu par titre `## ` du Markdown — même convention que le lecteur de docs de
 // la page admin (marked + titres de niveau 2), pas de format dédié à inventer côté admin.
@@ -135,6 +186,21 @@ onMounted(async () => {
   display: flex;
   height: 100%;
   min-height: 0;
+}
+
+.page-tutorial-layout--mobile {
+  flex-direction: column;
+}
+
+/* Bouton retour bien visible (fond rond primary, cf. demande explicite) + titre de la section
+   ouverte, remplace la liste tant qu'une section est sélectionnée. */
+.page-tutorial-mobile-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
 .page-tutorial-sidebar-wrapper {
@@ -223,20 +289,8 @@ onMounted(async () => {
   color: rgb(var(--v-theme-primary));
 }
 
-@media (max-width: 800px) {
-  .page-tutorial-layout {
-    flex-direction: column;
-  }
-
-  .page-tutorial-sidebar-wrapper {
-    width: 100%;
-    max-height: 40vh;
-    border-right: none;
-    border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  }
-
-  .page-tutorial-content {
-    padding: 24px;
-  }
+/* Padding resserré (48px de marge horizontale n'a de sens que sur un large panneau desktop). */
+.page-tutorial-layout--mobile .page-tutorial-content {
+  padding: 20px;
 }
 </style>

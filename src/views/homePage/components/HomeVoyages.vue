@@ -31,7 +31,11 @@
         @cta-click="openAddVoyageModal"
       />
       <div v-else style="position: relative">
-        <div class="d-flex flex-wrap justify-center" style="gap: 16px">
+        <div
+          class="d-flex justify-center"
+          :class="mobile ? 'flex-column align-center' : 'flex-wrap'"
+          style="gap: 16px"
+        >
           <div v-for="voyage in lastVoyages" :key="voyage.id" style="width: 280px; max-width: 100%">
             <VoyageCard
               :card-infos="voyage"
@@ -78,7 +82,7 @@ const sortedVoyages = computed(() => {
   })
 })
 
-const lastVoyages = computed(() => sortedVoyages.value.slice(0, mobile.value ? 1 : sm.value ? 2 : 3))
+const lastVoyages = computed(() => sortedVoyages.value.slice(0, mobile.value ? 3 : sm.value ? 2 : 3))
 
 const settledCount = ref(0)
 

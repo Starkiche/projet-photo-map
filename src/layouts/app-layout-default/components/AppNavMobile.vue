@@ -1,30 +1,25 @@
 <template>
   <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
     <v-btn value="home" :to="homeRoute()">
-      <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" />
-      <BaseTypography :text="isAuthenticated ? 'Profil' : 'Accueil'" :variant="ITypographyVariant.body2" />
+      <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" size="24" />
     </v-btn>
 
     <v-btn v-if="isAuthenticated" value="photos" @click="photosSheet = true">
-      <v-icon :icon="mdiCamera" />
-      <BaseTypography text="Photos" :variant="ITypographyVariant.body2" />
+      <v-icon :icon="mdiCamera" size="24" />
     </v-btn>
 
     <v-btn v-if="isAuthenticated" value="adresses" :to="{ name: RouteName.ADRESSES, params: profileParams }">
-      <v-icon :icon="mdiSilverwareForkKnife" />
-      <BaseTypography text="Adresses" :variant="ITypographyVariant.body2" />
+      <v-icon :icon="mdiSilverwareForkKnife" size="24" />
     </v-btn>
 
     <v-btn value="explorer" @click="explorerSheet = true">
-      <v-icon :icon="mdiCompassOutline" />
-      <BaseTypography text="Explorer" :variant="ITypographyVariant.body2" />
+      <v-icon :icon="mdiCompassOutline" size="24" />
     </v-btn>
 
     <v-btn v-if="isAuthenticated" value="notifications" @click="openNotifications()">
       <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" overlap>
-        <v-icon :icon="mdiBellOutline" />
+        <v-icon :icon="mdiBellOutline" size="24" />
       </v-badge>
-      <BaseTypography text="Notifications" :variant="ITypographyVariant.body2" />
     </v-btn>
   </v-bottom-navigation>
 
@@ -33,19 +28,19 @@
       <v-list>
         <v-list-item
           :prepend-icon="mdiCamera"
-          title="Mes photos"
+          title="Mes photos à la une"
           :to="{ name: RouteName.MAIN_PICTURES, params: profileParams }"
           @click="photosSheet = false"
         />
         <v-list-item
           :prepend-icon="mdiPanoramaVariantOutline"
-          title="Albums"
+          title="Mes Albums"
           :to="{ name: RouteName.VOYAGES, params: profileParams }"
           @click="photosSheet = false"
         />
         <v-list-item
           :prepend-icon="mdiEarth"
-          title="Globe"
+          title="Mon Globe"
           :to="{ name: RouteName.ALL_PICTURES, params: profileParams }"
           @click="photosSheet = false"
         />
@@ -130,10 +125,6 @@
           :notif="notif"
           @close="notificationsSheet = false"
         />
-      </div>
-
-      <div class="pa-4">
-        <v-btn block variant="outlined" @click="notificationsSheet = false">Fermer</v-btn>
       </div>
     </v-card>
   </v-bottom-sheet>
@@ -222,7 +213,6 @@ const activeNavItem = computed({
 <style scoped lang="scss">
 .app-nav-mobile {
   :deep(.v-btn) {
-    font-size: 0.7rem;
     min-width: 0;
   }
 }

@@ -103,11 +103,5 @@ const goToCard = (route: string) => {
     flex-shrink: 0;
     overflow: hidden;
   }
-
-  .menu-card:last-child {
-    grid-column: 1 / -1;
-    width: 50% !important;
-    justify-self: center;
-  }
 }
 </style>

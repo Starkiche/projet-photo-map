@@ -1,10 +1,10 @@
 <template>
-  <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2" class="mx-5">
+  <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2" class="mx-5 mt-10">
     <v-avatar class="border border-primary border-opacity-100" :icon="mdiCamera" size="36" />
   </v-divider>
 
   <BaseTypography
-    class="d-flex justify-center mt-8 mb-2 text-black300 font-weight-bold"
+    class="d-flex justify-center mt-3 mb-2 text-black300 font-weight-bold"
     text="Photos à la une :"
     :variant="ITypographyVariant.h3"
   />

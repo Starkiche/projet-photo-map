@@ -1,21 +1,5 @@
 <template>
   <v-dialog :fullscreen="props.fullscreen" width="auto" scrim="rgba(0,0,0,0.5)">
-    <template v-slot:activator="{ props: activatorProps }">
-      <BaseBtnTertiary
-        v-if="!props.btnDialogLabel"
-        v-bind="activatorProps"
-        :icon="btnDialogIcon"
-        :color="props.color"
-      />
-      <BaseBtnPrimary
-        v-else
-        v-bind="activatorProps"
-        :prepend-icon="btnDialogIcon"
-        :text="props.btnDialogLabel"
-        :color="props.color"
-      />
-    </template>
-
     <template v-slot:default="{ isActive }">
       <v-card class="overflow-hidden" :class="[props.transparent ? 'bg-transparent' : '', props.cardClass ?? '']" :style="props.cardStyle">
         <v-card-title v-if="slots['dialog-title']" :class="[props.transparent ? '' : 'border-b', props.titleClass ?? '']">
@@ -45,13 +29,9 @@
 </template>
 
 <script setup lang="ts">
-import { mdiClose, mdiInformationVariantCircleOutline } from '@mdi/js'
+import { mdiClose } from '@mdi/js'
 
 interface IProps {
-  btnDialogIcon?: string
-  btnDialogLabel?: string
-  isCancelButton?: boolean
-  color?: string
   transparent?: boolean
   fullscreen?: boolean
   cardClass?: string
@@ -60,11 +40,23 @@ interface IProps {
 }
 
 const props = withDefaults(defineProps<IProps>(), {
-  btnDialogIcon: mdiInformationVariantCircleOutline,
-  isCancelButton: true,
-  transparent: false,
-  color: 'light'
+  transparent: false
 })
 
 const slots = defineSlots()
 </script>
+
+<style scoped>
+/* Filet de sécurité de largeur : `.v-overlay__content` (le conteneur Vuetify autour de la carte)
+   a sa propre marge (24px de chaque côté par défaut), donc sa largeur réellement disponible est
+   `100vw - 48px`, pas `100vw`. Les `card-style` des différents modals calculent leur `max-width`
+   en `vw` sur la largeur totale de l'écran (ex: 95vw) sans tenir compte de cette marge — sur un
+   écran étroit, la carte dépasse alors son propre conteneur et déborde visuellement à droite,
+   toujours du même côté puisque le conteneur est centré mais pas son contenu (mesuré : carte à
+   358.8px pour un conteneur de 342px de large sur un viewport de 390px). `!important` nécessaire
+   ici : un attribut `style` inline (le `card-style` de chaque modal) prime toujours sur une règle
+   de classe, ce filet doit donc pouvoir s'imposer par-dessus quel que soit le `max-width` demandé. */
+.v-card {
+  max-width: 100% !important;
+}
+</style>

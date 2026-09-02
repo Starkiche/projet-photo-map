@@ -1,5 +1,5 @@
 <template>
-  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 380px;">
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 380px; max-width: 92vw;">
     <template #dialog-text>
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">

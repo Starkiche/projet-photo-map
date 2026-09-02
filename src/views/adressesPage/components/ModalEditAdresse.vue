@@ -33,14 +33,27 @@
 
             <!-- Pays -->
             <v-col cols="12" sm="6">
-              <BaseInputSelect
+              <v-autocomplete
                 v-model="form.country"
-                :items="countryOptions"
-                label="Pays"
-                required
+                :items="paysOptions"
+                item-title="label"
+                item-value="value"
+                clearable
                 :error-messages="errors.country"
                 @update:model-value="errors.country = ''"
-              />
+              >
+                <template #label>
+                  <span class="text-body-2">Pays</span>
+                  <span class="text-red"><strong> *</strong></span>
+                </template>
+                <template #item="{ item, props: itemProps }">
+                  <v-list-item v-bind="itemProps" :title="item.label">
+                    <template #prepend>
+                      <img :src="getFlagUrl(item.code)" width="24" height="18" class="rounded-sm mr-2" alt="" />
+                    </template>
+                  </v-list-item>
+                </template>
+              </v-autocomplete>
             </v-col>
 
             <!-- Ville -->
@@ -321,7 +334,9 @@
 
 <script setup lang="ts">
 import { useModifyAdresse } from '@/composables/adresses/useModifyAdresse'
+import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { getAllPays } from '@/services/paysService'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiBankOutline,
@@ -345,10 +360,9 @@ import {
   mdiStar,
   mdiTree
 } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import type { IAdresse } from '../interfaces/IAdresse'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
-import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
 const props = defineProps<{ adresse: IAdresse }>()
@@ -515,11 +529,13 @@ const adresseTypeOptions = computed(() =>
   Object.values(ADRESSE_TYPE).map((type) => ({ value: type, title: type, icon: mapAdressTypeIcon(type) }))
 )
 const pointsFortsOptions = computed(() => Object.values(POINT_FORT).map((point) => ({ value: point, title: point })))
-const countryOptions = computed(() =>
-  Object.values(COUNTRY)
-    .map((country) => ({ title: country, value: country }))
-    .sort((a, b) => a.title.localeCompare(b.title, 'fr'))
-)
+
+const paysOptions = ref<{ label: string; value: string; code: string }[]>([])
+
+onMounted(async () => {
+  const pays = await getAllPays()
+  paysOptions.value = pays.map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
+})
 
 const save = async () => {
   if (!validate()) return
