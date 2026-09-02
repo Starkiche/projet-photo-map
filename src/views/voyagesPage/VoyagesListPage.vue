@@ -205,7 +205,8 @@ const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
-const pageTitle = computed(() => (isOwnProfile.value ? 'Mes Albums' : `Albums de ${props.username}`))
+const displayName = ref(props.username)
+const pageTitle = computed(() => (isOwnProfile.value ? 'Mes Albums' : `Albums de ${displayName.value}`))
 
 // Bannière plus courte que la couverture du profil : le ratio doit rester identique à celui
 // utilisé côté serveur (resize 1920x640) et dans le CSS (.hero-parallax) pour que le cadre du
@@ -394,6 +395,7 @@ onMounted(async () => {
   loaderStore.show()
   usersService.getByUsername(props.username).then((profile) => {
     albumsCoverUrl.value = profile.albumsCoverUrl
+    displayName.value = profile.displayName || profile.username
   })
   await reloadList()
   if (!displayedVoyages.value.length) {
