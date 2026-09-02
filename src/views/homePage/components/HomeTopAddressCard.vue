@@ -53,6 +53,17 @@ const locationLabel = computed(() => [props.adresse.city, props.adresse.country]
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
+/* Largeur en % (plus fixe en px) : 2 cartes par ligne quelle que soit la largeur de l'écran
+   mobile, au lieu d'1 seule (220px ne tenait pas à 2 sur un écran étroit). 8px = moitié du gap
+   de 16px entre les cartes (cf. .top-addresses-grid), pour que 2 cartes + le gap remplissent
+   exactement 100% de la ligne. Une dernière ligne incomplète (ex: 3 adresses) garde alors sa
+   carte seule centrée grâce au flex-wrap + justify-content déjà en place sur le conteneur. */
+@media (max-width: 600px) {
+  .top-address-card {
+    width: calc(50% - 8px);
+  }
+}
+
 .top-address-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);

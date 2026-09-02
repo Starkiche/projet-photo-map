@@ -1,9 +1,6 @@
 <template>
   <div class="photo-globe-container">
     <div :id="globeContainerId" class="cesium-container"></div>
-    <div class="cesium-controls">
-      <v-btn :icon="mdiCrosshairsGps" size="small" variant="text" @click="resetView" title="Réinitialiser la vue" />
-    </div>
     <EmptyState
       v-if="photosLoaded && hasNoPoints"
       class="globe-empty-state"
@@ -39,7 +36,7 @@
 <script setup lang="ts">
 import EmptyState from '@/components/app/EmptyState.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiCrosshairsGps, mdiEarthOff, mdiPlus } from '@mdi/js'
+import { mdiEarthOff, mdiPlus } from '@mdi/js'
 import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
@@ -70,7 +67,6 @@ const photos = ref<IPhoto[]>([])
 const communityPoints = ref<ICommunityPhotoPoint[]>([])
 const hasNoPoints = computed(() => (props.communityMode ? communityPoints.value.length === 0 : photos.value.length === 0))
 const globeContainerId = `cesium-globe-${Math.random().toString(36).substring(2, 11)}`
-const initialView = ref<{ lat: number; lng: number; height: number } | null>(null)
 const isInitializing = ref(true)
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
@@ -105,19 +101,6 @@ const ZOOM_MIN_HEIGHT = 1934 // Hauteur minimale (zoom in max)
 const CLUSTER_DISABLE_HEIGHT = 5000
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let communityDataSource: any = null
-
-const resetView = () => {
-  if (cesium.value.viewer && initialView.value) {
-    cesium.value.viewer.camera.flyTo({
-      destination: cesium.value.Cesium.Cartesian3.fromDegrees(
-        initialView.value.lng,
-        initialView.value.lat,
-        initialView.value.height
-      ),
-      duration: 1.5
-    })
-  }
-}
 
 const getZoomHeight = (): number => {
   if (!cesium.value.viewer || !cesium.value.Cesium) return 0
@@ -353,7 +336,6 @@ const initializeCesium = async () => {
     const defaultLat = 43.5
     const defaultLng = 6.5
     const defaultHeight = ZOOM_MAX_HEIGHT
-    initialView.value = { lat: defaultLat, lng: defaultLng, height: defaultHeight }
     viewer.camera.flyTo({
       destination: Cesium.Cartesian3.fromDegrees(defaultLng, defaultLat, defaultHeight),
       duration: 0
@@ -366,8 +348,6 @@ const initializeCesium = async () => {
   // Calculer le centre
   const avgLat = centerPoints.reduce((sum, p) => sum + p.latitude, 0) / centerPoints.length
   const avgLng = centerPoints.reduce((sum, p) => sum + p.longitude, 0) / centerPoints.length
-
-  initialView.value = { lat: avgLat, lng: avgLng, height: ZOOM_MAX_HEIGHT }
 
   // Centrer la vue initiale
   viewer.camera.flyTo({
@@ -544,20 +524,6 @@ onBeforeUnmount(() => {
 .cesium-container {
   width: 100%;
   height: 100%;
-}
-
-.cesium-controls {
-  position: absolute;
-  bottom: 20px;
-  right: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  z-index: 1000;
-  background-color: rgba(255, 255, 255, 0.1);
-  padding: 8px;
-  border-radius: 4px;
-  backdrop-filter: blur(4px);
 }
 
 .globe-empty-state {

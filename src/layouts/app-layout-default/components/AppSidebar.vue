@@ -1,7 +1,6 @@
 <template>
   <v-navigation-drawer
     id="appSidebar"
-    class="pb-15"
     v-model="toggle_sidebar"
     location="left"
     width="384"
@@ -25,6 +24,10 @@
           <component :is="route.meta.sidebar?.component || 'div'" v-bind="sidebarProps" :key="route.path" />
         </v-container>
       </div>
+
+      <div class="pa-3 border-t-thin border-t flex-shrink-0">
+        <v-btn block variant="outlined" @click="close">Fermer</v-btn>
+      </div>
     </div>
   </v-navigation-drawer>
 </template>
@@ -41,5 +44,9 @@ const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
 
 const toggle = () => {
   toggle_sidebar.value = !toggle_sidebar.value
+}
+
+const close = () => {
+  toggle_sidebar.value = false
 }
 </script>

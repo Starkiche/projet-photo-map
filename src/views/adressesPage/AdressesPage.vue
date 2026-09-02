@@ -19,15 +19,6 @@
         @cta-click="openAddAdresseModal"
       />
       <AdresseCardSidebar :adresse="selectedAdresse" hide-map :is-own-profile="isOwnProfile" @close="selectedAdresse = null" />
-      <BaseBtnPrimary
-        v-if="isOwnProfile"
-        :prepend-icon="mdiPlus"
-        text="Ajouter une adresse"
-        variant="elevated"
-        size="small"
-        class="add-adresse-btn"
-        @click="openAddAdresseModal"
-      />
       <v-btn
         v-if="mapInstance"
         :icon="mdiCrosshairsGps"
@@ -65,7 +56,26 @@
       class="filter-fab-mobile"
       @click="toggle_sidebar = true"
     />
-    <HelpButton v-if="isOwnProfile" page-key="adresses" :raised="false" />
+    <HelpButton v-if="isOwnProfile" page-key="adresses" />
+
+    <!-- Même gabarit que HelpButton.vue (anneau + bouton circulaire élevé), positionné juste en
+         dessous : HelpButton reprend donc sa position "raised" par défaut (empilée au-dessus de
+         ScrollToTopButton ailleurs) pour laisser sa place "base" habituelle à ce bouton. Couleurs
+         iso ScrollToTopButton.vue (primary) plutôt que HelpButton (grey900) — demande explicite. -->
+    <div v-if="isOwnProfile" class="add-adresse-fab-wrapper">
+      <svg class="add-adresse-fab-ring" width="56" height="56" viewBox="0 0 56 56">
+        <circle class="add-adresse-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
+      </svg>
+      <v-btn
+        :icon="mdiPlus"
+        class="add-adresse-fab"
+        size="44"
+        variant="elevated"
+        color="primary"
+        title="Ajouter une adresse"
+        @click="openAddAdresseModal"
+      />
+    </div>
   </template>
 </template>
 
@@ -432,18 +442,40 @@ watch(
   width: min(420px, 90vw);
 }
 
-.add-adresse-btn {
-  position: absolute;
-  top: 56px;
-  right: 8px;
+/* Copie de .help-btn-wrapper--base (HelpButton.vue) : même coin, même taille, pour que ce bouton
+   occupe exactement la position "base" laissée libre par HelpButton (repassé en position
+   "raised" par défaut sur cette page). */
+.add-adresse-fab-wrapper {
+  position: fixed !important;
+  bottom: 30px;
+  right: 30px;
+  width: 56px;
+  height: 56px;
   z-index: 1000;
 }
 
-@media (max-width: 600px) {
-  .add-adresse-btn {
-    top: auto;
-    bottom: 70px;
-    right: 16px;
+.add-adresse-fab-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Même gris que .scroll-progress-ring__track dans ScrollToTopButton.vue : c'est cette couleur-là
+   (piste vide, pas la couleur primary du trait de progression) qui est visible en haut de page,
+   quand la progression est à 0 — demande explicite. */
+.add-adresse-fab-ring__circle {
+  stroke: rgba(128, 128, 128, 0.25);
+}
+
+.add-adresse-fab {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+
+@media (max-width: 1023px) {
+  .add-adresse-fab-wrapper {
+    bottom: 86px;
   }
 }
 

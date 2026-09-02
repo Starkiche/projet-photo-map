@@ -6,7 +6,10 @@
           <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter une adresse" class="font-weight-bold" />
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
-        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
+        <!-- pt-2 : le champ "Rechercher un lieu" est le tout premier enfant scrollable — sans cette
+             marge, le label flottant (déplacé au-dessus du champ au focus) était rogné par le bord
+             haut de ce conteneur `overflow-y: auto`, pile là où il doit apparaître. -->
+        <div style="max-height: 65vh; overflow-y: auto" class="pr-1 pt-2">
         <!-- Étape recherche : tape le nom du lieu, on pré-remplit le formulaire depuis les résultats -->
         <template v-if="mode === 'search'">
           <BaseInputTextFields
@@ -80,14 +83,27 @@
 
             <!-- Pays -->
             <v-col cols="12" sm="6">
-              <BaseInputSelect
+              <v-autocomplete
                 v-model="form.country"
-                :items="countryOptions"
-                label="Pays"
-                required
+                :items="paysOptions"
+                item-title="label"
+                item-value="value"
+                clearable
                 :error-messages="errors.country"
                 @update:model-value="errors.country = ''"
-              />
+              >
+                <template #label>
+                  <span class="text-body-2">Pays</span>
+                  <span class="text-red"><strong> *</strong></span>
+                </template>
+                <template #item="{ item, props: itemProps }">
+                  <v-list-item v-bind="itemProps" :title="item.label">
+                    <template #prepend>
+                      <img :src="getFlagUrl(item.code)" width="24" height="18" class="rounded-sm mr-2" alt="" />
+                    </template>
+                  </v-list-item>
+                </template>
+              </v-autocomplete>
             </v-col>
 
             <!-- Ville -->
@@ -353,7 +369,9 @@
 import { useCreateAdresse } from '@/composables/adresses/useCreateAdresse'
 import { useSearchPlaces } from '@/composables/adresses/useSearchPlaces'
 import type { GeocodeResult } from '@/services/geocodeService'
+import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { getAllPays } from '@/services/paysService'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiArrowLeft,
@@ -381,7 +399,6 @@ import {
 } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
-import { COUNTRY } from '../interfaces/ICountry'
 import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
 // Pré-remplissage optionnel : soit une sélection de recherche (voir selectResult), soit une copie
@@ -555,11 +572,8 @@ const adresseTypeOptions = computed(() =>
   Object.values(ADRESSE_TYPE).map((type) => ({ value: type, title: type, icon: mapAdressTypeIcon(type) }))
 )
 const pointsFortsOptions = computed(() => Object.values(POINT_FORT).map((point) => ({ value: point, title: point })))
-const countryOptions = computed(() =>
-  Object.values(COUNTRY)
-    .map((country) => ({ title: country, value: country }))
-    .sort((a, b) => a.title.localeCompare(b.title, 'fr'))
-)
+
+const paysOptions = ref<{ label: string; value: string; code: string }[]>([])
 
 // Debounce (400ms) + jeton pour ignorer une réponse tardive si l'utilisateur a retapé entre-temps
 // (la requête précédente peut répondre après la suivante, réseau oblige).
@@ -592,7 +606,7 @@ const selectResult = (result: GeocodeResult) => {
   form.value.title = result.title
   form.value.locationName = result.locationName
   form.value.city = result.city ?? ''
-  form.value.country = countryOptions.value.some((o) => o.value === result.country) ? result.country : ''
+  form.value.country = paysOptions.value.some((o) => o.value === result.country) ? result.country : ''
   form.value.latitude = String(result.latitude)
   form.value.longitude = String(result.longitude)
   form.value.typeOfAdress = result.typeOfAdress.filter((t): t is IAdresseType =>
@@ -601,7 +615,9 @@ const selectResult = (result: GeocodeResult) => {
   mode.value = 'form'
 }
 
-onMounted(() => {
+onMounted(async () => {
+  const pays = await getAllPays()
+  paysOptions.value = pays.map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
   if (props.prefill) selectResult(props.prefill)
 })
 

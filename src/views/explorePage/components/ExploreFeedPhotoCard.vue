@@ -53,14 +53,6 @@
               {{ tag }}
             </v-chip>
           </div>
-
-          <BaseBtnPrimary
-            variant="outlined"
-            size="small"
-            class="feed-row__featured-link mt-2"
-            :text="`Voir les photos à la une de ${ownerName}`"
-            @click="goToOwnerFeaturedPhotos()"
-          />
         </div>
       </div>
 
@@ -136,10 +128,6 @@ const goToProfile = () => {
   router.push({ name: RouteName.USER_PROFILE, params: { username: props.photo.ownerUsername } })
 }
 
-const goToOwnerFeaturedPhotos = () => {
-  router.push({ name: RouteName.MAIN_PICTURES, params: { username: props.photo.ownerUsername } })
-}
-
 const openPhotoModal = () => openFeedPhotoModal(props.photo, isOwn.value)
 
 // Masque uniquement l'apparition de cette photo dans le fil — la photo elle-même (mise à la une,
@@ -210,10 +198,6 @@ const openDeleteModal = () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-}
-
-.feed-row__featured-link {
-  align-self: flex-start;
 }
 
 /* Mobile façon Instagram (demande explicite) : une seule colonne, user+date au-dessus de la photo,

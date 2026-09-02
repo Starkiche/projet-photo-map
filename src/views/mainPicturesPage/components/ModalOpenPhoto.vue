@@ -17,13 +17,13 @@
                 :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
               />
             </div>
-            <div v-if="!props.hidePhotoInfo && !photoInfoOpen" class="mobile-swipe-hint" @click.stop="photoInfoOpen = true">
-              <v-icon :icon="mdiChevronUp" color="white" size="20" />
-              <span>Swipe vers le haut pour afficher les détails</span>
-              <v-icon :icon="mdiChevronUp" color="white" size="20" />
-            </div>
           </div>
         </Transition>
+        <div v-if="!props.hidePhotoInfo && !photoInfoOpen" class="mobile-swipe-hint" @click.stop="photoInfoOpen = true">
+          <v-icon :icon="mdiChevronUp" color="white" size="20" />
+          <span>Swipe vers le haut pour afficher les détails</span>
+          <v-icon :icon="mdiChevronUp" color="white" size="20" />
+        </div>
         <v-btn v-show="hasNext && !photoInfoOpen" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
         <div class="mobile-close-btn" @click="close()">
           <v-icon :icon="mdiClose" color="primary" size="24" />
@@ -293,19 +293,42 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
+/* Overlay fixe (plus un élément du flux sous la photo) : sur une photo très haute (portrait,
+   proche des 100vh de .photo-img-mobile), le flux normal poussait ce texte sous la photo, donc
+   hors de l'écran puisque .photo-viewer ne scrolle pas. Un `position: fixed` en bas de l'écran le
+   garde toujours visible, avec un fond + une légère animation pour le mettre en avant. */
 .mobile-swipe-hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 15;
   display: flex;
   flex-direction: row;
   align-items: center;
   gap: 6px;
-  padding-top: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
   cursor: pointer;
+  animation: swipe-hint-bounce 1.8s ease-in-out infinite;
   span {
-    color: rgba(255, 255, 255, 0.85);
+    color: white;
     font-size: 0.75rem;
     font-weight: 700;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
     white-space: nowrap;
+  }
+}
+
+@keyframes swipe-hint-bounce {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-6px);
   }
 }
 

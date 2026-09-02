@@ -20,6 +20,7 @@
         :follower-count="profile.followerCount"
         :following-count="profile.followingCount"
         :follow-status="profile.followStatus"
+        :is-private="profile.isPrivate"
         :is-loading="followLoading"
         :show-follow-button="isAuthenticated && !isOwnProfile"
         @toggle-follow="onToggleFollow"

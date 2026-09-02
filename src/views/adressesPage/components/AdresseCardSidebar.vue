@@ -258,9 +258,16 @@ const onToggleTopAddress = async (adresse: IAdresse) => {
 }
 
 const mapInstance = ref<L.Map | null>(null)
+let touchStartHandler: ((e: TouchEvent) => void) | null = null
+let touchEndHandler: ((e: TouchEvent) => void) | null = null
 
 const destroyMap = () => {
   if (mapInstance.value) {
+    const container = mapInstance.value.getContainer()
+    if (touchStartHandler) container.removeEventListener('touchstart', touchStartHandler)
+    if (touchEndHandler) container.removeEventListener('touchend', touchEndHandler)
+    touchStartHandler = null
+    touchEndHandler = null
     mapInstance.value.remove()
     mapInstance.value = null
   }
@@ -273,6 +280,26 @@ const initMap = async (adresse: IAdresse) => {
   const container = document.getElementById(`sidebar-map-${adresse.id}`)
   if (!container) return
   mapInstance.value = L.map(`sidebar-map-${adresse.id}`).setView([adresse.latitude, adresse.longitude], 14)
+
+  // Comme sur PhotoMap.vue (même problème, même solution) : la fiche adresse est dans un panneau
+  // scrollable sur mobile, où la carte est intercalée entre d'autres sections. Un seul doigt sur
+  // la carte doit donc scroller le panneau, pas déplacer la carte — le drag Leaflet n'est activé
+  // que le temps où un 2e doigt est posé (pincer/déplacer volontairement la carte).
+  if (mobile.value) {
+    mapInstance.value.dragging.disable()
+    const mapContainer = mapInstance.value.getContainer()
+
+    touchStartHandler = (e: TouchEvent) => {
+      if (e.touches.length >= 2) mapInstance.value?.dragging.enable()
+    }
+    touchEndHandler = (e: TouchEvent) => {
+      if (e.touches.length < 2) mapInstance.value?.dragging.disable()
+    }
+
+    mapContainer.addEventListener('touchstart', touchStartHandler, { passive: true })
+    mapContainer.addEventListener('touchend', touchEndHandler, { passive: true })
+  }
+
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '© OpenStreetMap contributors',
     maxZoom: 19
