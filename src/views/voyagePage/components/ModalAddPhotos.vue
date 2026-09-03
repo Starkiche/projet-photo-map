@@ -8,6 +8,13 @@
         </div>
         <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
         <v-col cols="12">
+          <BaseTypography
+            text="Astuce mobile : si vos photos sont géolocalisées, choisissez « Fichiers » / « Parcourir » plutôt que « Photos » dans le sélecteur pour conserver leur localisation (certains sélecteurs « Photos » la retirent automatiquement)."
+            :variant="ITypographyVariant.caption"
+            text-color="grey700"
+            class="font-italic mb-2 d-block"
+            style="font-size: 0.7rem"
+          />
           <div
             v-if="isSelectionLimitReached"
             class="d-flex flex-column align-center text-center pa-4 rounded"
@@ -168,7 +175,11 @@ const handleFileSelect = (event: Event) => {
 
   // Une nouvelle sélection s'ajoute à celle déjà en cours (rouvrir le sélecteur ne doit pas
   // effacer ce qui a déjà été choisi) — les limites s'appliquent au total cumulé de l'album.
-  const newFiles = Array.from(files)
+  // `IMAGE_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
+  // Photo Picker d'Android : on filtre donc ici les fichiers réellement non-images qu'il laisse
+  // passer en conséquence.
+  const newFiles = Array.from(files).filter((file) => file.type.startsWith('image/'))
+  const rejectedCount = files.length - newFiles.length
   const startCount = photos.value.length
   let count = props.existingPhotosCount + photos.value.length
   let totalSize = props.existingTotalSizeBytes + newPhotosSizeBytes.value
@@ -193,6 +204,8 @@ const handleFileSelect = (event: Event) => {
     error.value = `Maximum ${MAX_PHOTOS} photos par album — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
   } else if (stoppedOnSize) {
     error.value = `Taille totale de l'album limitée à 1 Go — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
+  } else if (rejectedCount > 0) {
+    error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont pas des images`
   } else {
     error.value = ''
   }

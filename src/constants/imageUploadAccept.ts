@@ -1,9 +1,12 @@
 // Sur Android, Chrome ouvre le "Photo Picker" système (au lieu du sélecteur de fichiers classique)
-// dès que `accept` vaut littéralement le joker générique "image/*" (ou "video/*") — et ce picker
-// retire délibérément les métadonnées de localisation EXIF des photos avant de les transmettre à
-// la page, par souci de vie privée (aucune permission de localisation à accorder au site).
-// Lister des types MIME précis plutôt que le joker désactive ce picker et fait retomber Chrome sur
-// le sélecteur de fichiers standard, qui lui préserve l'EXIF (GPS inclus) — même mécanisme que
-// l'option "Fichiers" proposée par des apps comme Smash.
+// dès que `accept` ne référence QUE des types image/vidéo — quels qu'ils soient, y compris une
+// liste de types précis comme "image/jpeg,image/png..." (testé : lister des sous-types précis au
+// lieu du joker "image/*" ne suffit PAS, contrairement à ce qu'on pensait initialement). Et ce
+// picker retire délibérément les métadonnées de localisation EXIF avant de transmettre les photos
+// à la page, par souci de vie privée (le site n'a jamais la permission de localisation).
+// Cf. bug Chromium 428394446 : le seul déclencheur fiable pour désactiver ce picker et retomber
+// sur le sélecteur de fichiers standard (qui préserve l'EXIF, GPS inclus) est d'inclure dans
+// `accept` un type qui n'est NI image NI vidéo — d'où ce `application/pdf` volontairement ajouté,
+// qui ne sera jamais réellement accepté (voir le filtrage sur `file.type` dans handleFileSelect).
 export const IMAGE_UPLOAD_ACCEPT =
-  'image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,image/bmp,image/tiff'
+  'image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,image/bmp,image/tiff,application/pdf'
