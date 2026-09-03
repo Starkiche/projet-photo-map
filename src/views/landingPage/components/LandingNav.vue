@@ -2,8 +2,7 @@
   <div class="landing-nav-wrapper">
     <div class="landing-nav" :class="{ 'landing-nav--solid': isSolid }">
       <div class="landing-nav__logo" @click="scrollToTop">
-        <img :src="logoImage" alt="Photo Map" class="landing-nav__logo-img" />
-        <BaseTypography text="PhotoMap" :variant="ITypographyVariant.h4" class="font-weight-bold landing-nav__logo-text" />
+        <img :src="logoImage" alt="PhotoMap" class="landing-nav__logo-img" :class="{ 'landing-nav__logo-img--solid': isSolid }" />
       </div>
 
       <div class="d-flex align-center ga-2">
@@ -36,9 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import logoImage from '@/assets/images/logophotomapcolored.png'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
+import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
 import RouteName from '@/router/RouteName'
 import {
   mdiAccountPlusOutline,
@@ -48,13 +46,16 @@ import {
   mdiMenu,
   mdiScaleBalance
 } from '@mdi/js'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
 defineEmits<{ 'open-login': []; 'open-register': [] }>()
 
 const { mobile } = useDisplay()
 const isSolid = ref(false)
+// Pastille blanche une fois solide -> logo texte noir ; transparent sur la photo -> variante
+// texte blanc (même png que la navbar app en mode sombre, réutilisée ici pour son contraste).
+const logoImage = computed(() => (isSolid.value ? logoNameLightImage : logoNameDarkImage))
 
 // La nav flotte transparente sur la couverture tant qu'on est en haut de page (comme la
 // référence), puis devient une pastille blanche sticky dès qu'on scrolle en dessous — écoute
@@ -115,19 +116,15 @@ const scrollToTop = () => {
 }
 
 .landing-nav__logo-img {
-  height: 32px;
-  width: 32px;
+  /* Transparente sur la photo (texte blanc) : le fichier a plus de marge interne que la version
+     texte noir, donc une hauteur un peu plus grande pour un rendu visuel équivalent. */
+  height: 30px;
+  width: auto;
   object-fit: contain;
-  border-radius: 8px;
 }
 
-.landing-nav__logo-text {
-  color: white;
-  transition: color 0.25s ease;
-}
-
-.landing-nav--solid .landing-nav__logo-text {
-  color: rgb(var(--v-theme-black900));
+.landing-nav__logo-img--solid {
+  height: 27px;
 }
 
 .landing-nav__link {

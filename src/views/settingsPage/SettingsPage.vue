@@ -46,6 +46,20 @@
           color="primary"
           @click="goToAdmin"
         />
+
+        <template v-if="mobile">
+          <v-divider class="my-2" />
+          <v-list-item :prepend-icon="mdiCompassOutline" title="À propos" rounded="lg" color="primary" :to="{ name: RouteName.ABOUT }" />
+          <v-list-item :prepend-icon="mdiEmailOutline" title="Contact" rounded="lg" color="primary" :to="{ name: RouteName.CONTACT }" />
+          <v-list-item
+            :prepend-icon="mdiScaleBalance"
+            title="Mentions légales"
+            rounded="lg"
+            color="primary"
+            :to="{ name: RouteName.MENTIONS_LEGALES }"
+          />
+        </template>
+
         <v-divider class="my-2" />
         <v-list-item
           :prepend-icon="mdiLogout"
@@ -82,14 +96,26 @@ import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiAccountCogOutline, mdiArrowLeft, mdiChartBar, mdiLogout, mdiPencilOutline, mdiShieldAccountOutline } from '@mdi/js'
+import {
+  mdiAccountCogOutline,
+  mdiArrowLeft,
+  mdiChartBar,
+  mdiCompassOutline,
+  mdiEmailOutline,
+  mdiLogout,
+  mdiPencilOutline,
+  mdiScaleBalance,
+  mdiShieldAccountOutline
+} from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { useDisplay } from 'vuetify'
 
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 const route = useRoute()
 const { homeRoute } = useHomeRoute()
+const { mobile } = useDisplay()
 const isAdmin = computed(() => authStore.isAdmin)
 
 type SettingsSection = 'general' | 'profile' | 'account'

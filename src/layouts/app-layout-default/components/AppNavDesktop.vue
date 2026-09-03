@@ -2,13 +2,11 @@
   <nav>
     <v-app-bar :elevation="0" class="px-lg-10 px-md-2">
       <template v-slot:prepend>
-        <v-app-bar-nav-icon class="px-13 pt-2" id="nav_home">
-          <RouterLink :to="homeRoute()">
-            <img src="@/assets/images/logophotomapcolored.png" id="nav_home_logo" height="60px" alt="photo-map-logo" />
-          </RouterLink>
-        </v-app-bar-nav-icon>
+        <RouterLink :to="homeRoute()" id="nav_home" class="d-flex align-center px-4">
+          <img :src="logoNameImage" id="nav_home_logo" :height="logoNameHeight" alt="photo-map-logo" />
+        </RouterLink>
 
-        <div class="mx-4">
+        <div class="ms-8 me-4">
           <template v-if="isAuthenticated">
             <BaseMenuLink
               :prepend-icon="mdiAccountCircleOutline"
@@ -101,6 +99,8 @@
 </template>
 
 <script setup lang="ts">
+import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
+import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
 import AuthModal from '@/components/app/AuthModal.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
 import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
@@ -113,6 +113,7 @@ import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
+import { useThemeStore } from '@/stores/themeStore'
 import {
   mdiAccountCircleOutline,
   mdiAccountPlusOutline,
@@ -133,6 +134,12 @@ import { RouterLink } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 const authStore = useAuthStore()
+const themeStore = useThemeStore()
+const logoNameImage = computed(() => (themeStore.isDarkMode ? logoNameDarkImage : logoNameLightImage))
+// Les deux exports ont un cadrage différent (la version claire a moins de marge autour du
+// dessin) : à hauteur de fichier égale, elle paraît plus grande. On compense en ciblant la même
+// hauteur visible du dessin plutôt que la même hauteur de fichier.
+const logoNameHeight = computed(() => (themeStore.isDarkMode ? '40px' : '36px'))
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isAdmin = computed(() => authStore.isAdmin)
 const { homeRoute } = useHomeRoute()
