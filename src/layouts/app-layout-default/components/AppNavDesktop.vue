@@ -174,8 +174,8 @@ const onLogout = () => {
 }
 
 const goToAdressesPage = async () => {
-  if (!authStore.user) return
-  router.push({ name: RouteName.ADRESSES, params: { username: authStore.user.username } })
+  if (!authStore.currentUsername) return
+  router.push({ name: RouteName.ADRESSES, params: { username: authStore.currentUsername } })
 }
 
 const goToExplorePage = async () => {
@@ -191,12 +191,12 @@ const goToAdminPage = async () => {
 }
 
 const goToProfile = () => {
-  if (!authStore.user) return
-  router.push({ name: RouteName.USER_PROFILE, params: { username: authStore.user.username } })
+  if (!authStore.currentUsername) return
+  router.push({ name: RouteName.USER_PROFILE, params: { username: authStore.currentUsername } })
 }
 
 const photosItems = computed(() => {
-  const params = authStore.user ? { username: authStore.user.username } : undefined
+  const params = authStore.currentUsername ? { username: authStore.currentUsername } : undefined
   return [
     {
       id: 'nav_main',

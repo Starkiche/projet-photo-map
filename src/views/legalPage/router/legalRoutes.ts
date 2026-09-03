@@ -8,6 +8,7 @@ export const legalRoutes: RouteRecordRaw[] = [
     name: RouteName.CONTACT,
     component: () => import('@/views/legalPage/ContactPage.vue'),
     meta: {
+      public: true,
       layout: AppLayoutDefault
     }
   },
@@ -16,6 +17,16 @@ export const legalRoutes: RouteRecordRaw[] = [
     name: RouteName.MENTIONS_LEGALES,
     component: () => import('@/views/legalPage/MentionsLegalesPage.vue'),
     meta: {
+      public: true,
+      layout: AppLayoutDefault
+    }
+  },
+  {
+    path: '/a-propos',
+    name: RouteName.ABOUT,
+    component: () => import('@/views/legalPage/AboutPage.vue'),
+    meta: {
+      public: true,
       layout: AppLayoutDefault
     }
   }

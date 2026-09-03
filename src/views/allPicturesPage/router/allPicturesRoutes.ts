@@ -9,7 +9,6 @@ export const allPicturesRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/allPicturesPage/AllPicturesView.vue'),
     props: true,
     meta: {
-      requiresAuth: false,
       layout: AppLayoutDefault
     }
   }

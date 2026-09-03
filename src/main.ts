@@ -79,11 +79,15 @@ setVuetifyInstance(vuetify)
 const themeStore = useThemeStore()
 themeStore.loadTheme()
 
-// Restore authentication state (awaited: the router's initial "/" redirect
-// needs authStore.user to already be populated when it resolves)
+// Restore authentication state — volontairement PAS awaited avant le mount : `/api/auth/me`
+// peut prendre ~30s sur un cold start Render, et un serveur qui met ce temps à répondre est
+// justement le scénario où l'appli doit déjà être montée pour pouvoir l'afficher (loader, message
+// "Le serveur démarre...") plutôt que de laisser un écran blanc sans aucun retour tant que cet
+// appel n'a pas répondu. La redirection initiale de "/" et les liens du nav retombent sur le
+// username décodé du JWT (currentUsername) tant que le vrai profil n'est pas encore arrivé.
 const { useAuthStore } = await import('@/stores/authStore')
 const authStore = useAuthStore()
-await authStore.restoreUser()
+authStore.restoreUser()
 
 // Intercepteur fetch global pour détecter le cold start Render : une requête qui traîne au-delà
 // du délai du store est supposée réveiller un serveur endormi. Les uploads (FormData — création

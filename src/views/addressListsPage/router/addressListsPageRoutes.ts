@@ -9,7 +9,6 @@ export const addressListsPageRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/addressListsPage/AddressListDetailPage.vue'),
     props: true,
     meta: {
-      requiresAuth: false,
       layout: AppLayoutDefault
     }
   }

@@ -4,7 +4,8 @@
       <div style="width: min(500px, 100%)">
         <v-combobox
           v-model="selectedTags"
-          :items="popularTags"
+          v-model:search="tagSearchText"
+          :items="tagSuggestions"
           label="Rechercher des tags"
           hint="Combinaison en ET : les photos doivent avoir tous les tags saisis"
           persistent-hint
@@ -24,20 +25,6 @@
           style="font-size: 0.7rem"
         />
       </div>
-    </div>
-
-    <div v-if="popularTags.length" class="d-flex flex-wrap justify-center ga-2 mb-6">
-      <v-chip
-        v-for="tag in popularTags"
-        :key="tag"
-        size="small"
-        :variant="selectedTags.includes(tag) ? 'flat' : 'outlined'"
-        color="primary"
-        class="cursor-pointer"
-        @click="toggleTag(tag)"
-      >
-        {{ tag }}
-      </v-chip>
     </div>
 
     <div v-if="activeTags.length === 0" class="text-center py-8">
@@ -77,18 +64,21 @@ import ExploreThemePhotoCard from './ExploreThemePhotoCard.vue'
 const { isLoading, photos, popularTags, activeTags, hasMore, loadPopularTags, search, loadMore } = useTagSearch()
 
 const selectedTags = ref<string[]>([])
+const tagSearchText = ref('')
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null
+
+// Aucune proposition tant que rien n'est tapé (liste des 30 tags populaires jugée trop longue à
+// afficher d'un bloc) — dès 2 caractères, on ne propose que les tags qui matchent réellement.
+const tagSuggestions = computed(() => {
+  const query = tagSearchText.value.trim().toLowerCase()
+  if (query.length < 2) return []
+  return popularTags.value.filter((tag) => tag.toLowerCase().includes(query))
+})
 
 watch(selectedTags, (tags) => {
   if (debounceTimeout) clearTimeout(debounceTimeout)
   debounceTimeout = setTimeout(() => search(tags), 300)
 }, { deep: true })
-
-const toggleTag = (tag: string) => {
-  const index = selectedTags.value.indexOf(tag)
-  if (index === -1) selectedTags.value = [...selectedTags.value, tag]
-  else selectedTags.value = selectedTags.value.filter((t) => t !== tag)
-}
 
 const activeTagsLabel = computed(() =>
   activeTags.value.length === 1 ? `le tag « ${activeTags.value[0]} »` : `la combinaison ${activeTags.value.map((t) => `« ${t} »`).join(' + ')}`

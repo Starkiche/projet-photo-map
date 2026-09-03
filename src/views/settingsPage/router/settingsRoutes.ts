@@ -8,7 +8,6 @@ export const settingsRoutes: RouteRecordRaw[] = [
     name: RouteName.SETTINGS,
     component: () => import('@/views/settingsPage/SettingsPage.vue'),
     meta: {
-      requiresAuth: true,
       layout: AppLayoutDefault
     }
   }

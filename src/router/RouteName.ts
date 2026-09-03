@@ -3,6 +3,7 @@ const RouteName = {
   USER_PROFILE: 'user_profile',
   MENTIONS_LEGALES: 'mentions_legales',
   CONTACT: 'contact',
+  ABOUT: 'about',
   PERSONAL_DATA: 'personal_data',
   CGU: 'cgu',
   VOYAGE_CONSULT: 'voyage_consult',

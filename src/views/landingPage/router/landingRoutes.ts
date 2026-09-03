@@ -8,6 +8,7 @@ export const landingRoutes: RouteRecordRaw[] = [
     name: RouteName.LANDING,
     component: () => import('@/views/landingPage/LandingPage.vue'),
     meta: {
+      public: true,
       layout: AppLayoutDefault
     }
   }
