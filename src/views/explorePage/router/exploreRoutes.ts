@@ -8,7 +8,6 @@ export const exploreRoutes: RouteRecordRaw[] = [
     name: RouteName.EXPLORE,
     component: () => import('@/views/explorePage/ExplorePage.vue'),
     meta: {
-      requiresAuth: true,
       layout: AppLayoutDefault
     }
   }

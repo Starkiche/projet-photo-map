@@ -9,8 +9,7 @@ export const addAlbumRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/addAlbumPage/AddAlbumPage.vue'),
     props: true,
     meta: {
-      layout: AppLayoutDefault,
-      requiresAuth: true
+      layout: AppLayoutDefault
     }
   }
 ]

@@ -1,83 +1,143 @@
 <template>
   <div class="landing-page">
-    <!-- Hero : la vraie capture de la carte d'adresses en fond (seul visuel authentique dispo
-         pour l'instant) plutôt qu'un aplat de couleur — donne tout de suite une idée du produit
-         avant même la première section. -->
+    <LandingNav @open-login="openAuthModal" @open-register="goToRegister" />
+
+    <!-- Hero : photo de couverture fournie par l'utilisateur (assets/images/welcomePage) en fond,
+         plutôt qu'un aplat de couleur — donne tout de suite une idée du produit avant même la
+         première section. La nav (sticky, sibling au-dessus) chevauche ce bloc via
+         `margin-top` négatif : elle doit rester en dehors de `.landing-hero__frame` (qui a son
+         propre `overflow: hidden` pour le fond zoomé/arrondi) sans quoi `position: sticky` sur la
+         nav serait cassé par ce conteneur — un ancêtre `overflow: hidden` empêche un sticky
+         descendant de fonctionner. -->
     <div class="landing-hero">
-      <div class="landing-hero__bg" :style="{ backgroundImage: `url(${mapScreenshot})` }" />
-      <div class="landing-hero__overlay" />
-      <div class="landing-hero__content pa-6 pa-md-10 text-center">
-        <BaseTypography :variant="ITypographyVariant.h1" text="Photo Map" class="font-weight-bold d-block mb-4 landing-hero__title" />
-        <BaseTypography
-          :variant="ITypographyVariant.h2"
-          text="Cartographiez vos voyages, partagez vos photos et vos bonnes adresses."
-          class="d-block mb-8 landing-hero__subtitle"
-        />
-        <div class="d-flex justify-center ga-4 flex-wrap">
-          <BaseBtnPrimary text="Se connecter" size="large" @click="openAuthModal" />
-          <BaseBtnPrimary text="S'inscrire" variant="outlined" size="large" class="landing-hero__btn-outlined" @click="goToRegister" />
-        </div>
-      </div>
-    </div>
-
-    <!-- Fonctionnalités : une section par grand pilier de l'app, alternée gauche/droite pour
-         casser la monotonie d'une simple liste — capture réelle quand elle existe (adresses),
-         emplacement clairement marqué "à venir" sinon (cf. LandingFeatureShot). -->
-    <div class="landing-features pa-6 pa-md-10">
-      <div v-for="(feature, index) in features" :key="feature.title" class="feature-row" :class="{ 'feature-row--reverse': index % 2 === 1 }">
-        <div class="feature-row__text">
-          <div class="feature-row__icon">
-            <v-icon :icon="feature.icon" size="22" color="primary" />
-          </div>
-          <BaseTypography :variant="ITypographyVariant.h3" :text="feature.title" class="font-weight-bold d-block mb-3" />
-          <BaseTypography :variant="ITypographyVariant.body1" :text="feature.description" class="text-medium-emphasis" />
-        </div>
-        <div class="feature-row__shot">
-          <LandingFeatureShot
-            :icon="feature.icon"
-            :label="feature.title"
-            :image-src="feature.imageSrc"
-            :section-index="feature.sectionIndex"
+      <div class="landing-hero__frame">
+        <div class="landing-hero__bg" :style="{ backgroundImage: `url(${heroCoverImage})` }" />
+        <div class="landing-hero__overlay" />
+        <div class="landing-hero__content pa-6 pa-md-10 text-center">
+          <BaseTypography
+            :variant="ITypographyVariant.h1"
+            text="Photo Map"
+            class="font-weight-bold d-block mb-4 landing-hero__title"
           />
+          <BaseTypography
+            :variant="ITypographyVariant.h2"
+            text="Cartographiez vos voyages, partagez vos photos et vos bonnes adresses."
+            class="d-block mb-8 landing-hero__subtitle"
+          />
+          <div class="d-flex justify-center ga-4 flex-wrap">
+            <BaseBtnPrimary text="Se connecter" size="large" @click="openAuthModal" />
+            <BaseBtnPrimary
+              text="S'inscrire"
+              variant="outlined"
+              size="large"
+              class="landing-hero__btn-outlined"
+              @click="goToRegister"
+            />
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Récap en un coup d'œil (mêmes cartes que sur le profil) : pont visuel entre les
-         sections détaillées ci-dessus et l'appel à l'action final. -->
-    <HomeMenuCards disable-links title="Tout ce dont vous avez besoin, au même endroit" />
+    <!-- Fonctionnalités regroupées en 3 chapitres avec un onglet sticky par chapitre (mis en avant
+         au scroll via IntersectionObserver) — chaque chapitre garde le motif alterné gauche/droite
+         déjà en place. Capture réelle quand elle existe, emplacement "à venir" sinon (cf.
+         LandingFeatureShot). -->
+    <div class="landing-phases">
+      <div class="landing-phase-tabs-wrapper">
+        <div class="landing-phase-tabs">
+          <button
+            v-for="(phase, pi) in phases"
+            :key="phase.label"
+            type="button"
+            class="landing-phase-tabs__btn"
+            :class="{ 'landing-phase-tabs__btn--active': activePhase === pi }"
+            @click="scrollToPhase(pi)"
+          >
+            {{ phase.label }}
+          </button>
+        </div>
+      </div>
 
-    <div class="landing-cta pa-6 pa-md-10 text-center">
-      <BaseTypography :variant="ITypographyVariant.h3" text="Prêt à cartographier vos souvenirs ?" class="font-weight-bold d-block mb-2" />
-      <BaseTypography
-        :variant="ITypographyVariant.body2"
-        text="Gratuit, sans publicité. Créez votre compte en moins d'une minute."
-        class="text-medium-emphasis mb-5"
-      />
-      <BaseBtnPrimary text="Créer un compte" size="large" @click="goToRegister" />
+      <div v-for="(phase, pi) in phases" :key="phase.label" :ref="(el) => setPhaseRef(el, pi)" class="landing-features">
+        <div
+          v-for="(feature, index) in phase.features"
+          :key="feature.title"
+          class="feature-row"
+          :class="{ 'feature-row--reverse': index % 2 === 1 }"
+        >
+          <div class="feature-row__text">
+            <div class="feature-row__icon">
+              <v-icon :icon="feature.icon" size="22" color="primary" />
+            </div>
+            <BaseTypography
+              :variant="ITypographyVariant.h3"
+              :text="feature.title"
+              class="font-weight-bold d-block mb-3"
+            />
+            <BaseTypography
+              :variant="ITypographyVariant.body1"
+              :text="feature.description"
+              class="text-medium-emphasis"
+            />
+          </div>
+          <div class="feature-row__shot">
+            <LandingFeatureShot
+              :icon="feature.icon"
+              :label="feature.title"
+              :image-src="feature.imageSrc"
+              :section-index="feature.sectionIndex"
+            />
+          </div>
+        </div>
+      </div>
     </div>
+
+    <div class="pa-6 pa-md-10 d-flex flex-column ga-5">
+      <LandingStatCard
+        :icon="mdiLockOutline"
+        title="Confidentialité optimale"
+        subtitle="Vous choisissez qui a accès à chaque album : public, réservé à vos abonnés, ou entièrement privé. Album par album, le contrôle vous revient toujours."
+        :pills="privacyPills"
+      />
+      <LandingStatCard
+        :icon="mdiBagSuitcaseOutline"
+        tone="blue"
+        title="De la place pour toutes vos aventures"
+        subtitle="Créez autant d'albums que vous voulez, et stockez jusqu'à 10 Go de photos gratuitement — soit environ 30 000 photos, largement de quoi couvrir toute une vie de voyages."
+        :pills="storagePills"
+      />
+    </div>
+
+    <ScrollToTopButton />
   </div>
 </template>
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import HomeMenuCards from '@/views/homePage/components/HomeMenuCards.vue'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
+import LandingNav from './components/LandingNav.vue'
+import LandingStatCard from './components/LandingStatCard.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import mapScreenshot from '@/assets/images/map-adresses-short.png'
+import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
 import {
   mdiAccountGroup,
+  mdiBagSuitcaseOutline,
+  mdiCloudOutline,
   mdiEarth,
+  mdiImageMultipleOutline,
+  mdiInfinity,
+  mdiLockOutline,
   mdiMapMarkerMultipleOutline,
   mdiMapMarkerPath,
   mdiPanoramaVariantOutline,
   mdiSilverwareForkKnife
 } from '@mdi/js'
-import { onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 
 const modalStore = useModalStore()
 
@@ -99,56 +159,120 @@ const goToRegister = () => {
 // l'utilisateur, un dossier par capture ajoutée au fur et à mesure. `imageSrc` reste utilisable
 // pour une image statique unique (legacy, ex. la carte des adresses). Ni l'un ni l'autre = la
 // section affiche un emplacement "capture à venir".
-const features = [
+const phases = [
   {
-    icon: mdiPanoramaVariantOutline,
-    title: 'Créez facilement vos albums',
-    description:
-      "Un album par voyage, créé en quelques clics : retrouvez-y toutes vos photos automatiquement triées. Filtrez votre bibliothèque d'albums par date, destination ou mot-clé pour retomber en un instant sur le bon souvenir.",
-    imageSrc: undefined,
-    sectionIndex: 0
+    label: 'Créez',
+    features: [
+      {
+        icon: mdiPanoramaVariantOutline,
+        title: 'Créez facilement vos albums',
+        description:
+          "Créez un album en quelques clics : retrouvez-y toutes vos photos automatiquement triées. Filtrez votre bibliothèque d'albums par date, destination ou mot-clé pour retomber en un instant sur le bon souvenir.",
+        imageSrc: undefined,
+        sectionIndex: 0
+      },
+      {
+        icon: mdiMapMarkerPath,
+        title: 'Vos albums sur une carte',
+        description:
+          "Chaque album devient une carte interactive : lieux visités, photos géolocalisées, notes de route. Qu'il s'agisse d'un tour du monde ou d'une simple balade, revivez chaque souvenir comme si vous y étiez.",
+        imageSrc: undefined,
+        sectionIndex: 1
+      }
+    ]
   },
   {
-    icon: mdiMapMarkerPath,
-    title: 'Vos voyages sur une carte',
-    description:
-      "Chaque voyage devient un album illustré et une carte interactive : lieux visités, photos géolocalisées, notes de route. Revivez vos souvenirs comme si vous y étiez.",
-    imageSrc: undefined,
-    sectionIndex: 1
+    label: 'Explorez',
+    features: [
+      {
+        icon: mdiSilverwareForkKnife,
+        title: 'Vos bonnes adresses, toujours sous la main',
+        description:
+          'Restaurants, bars, spots secrets… gardez une trace de tous les lieux qui valent le détour, notés et localisés sur votre propre carte du monde.',
+        imageSrc: undefined,
+        sectionIndex: 2
+      },
+      {
+        icon: mdiEarth,
+        title: 'Explorez votre monde en 3D',
+        description:
+          'Toutes vos photos géolocalisées prennent vie sur un globe interactif. Zoomez, tournez, et retrouvez chaque cliché exactement là où il a été pris.',
+        imageSrc: undefined,
+        sectionIndex: 3
+      }
+    ]
   },
   {
-    icon: mdiSilverwareForkKnife,
-    title: 'Vos bonnes adresses, toujours sous la main',
-    description:
-      'Restaurants, bars, spots secrets… gardez une trace de tous les lieux qui valent le détour, notés et localisés sur votre propre carte du monde.',
-    imageSrc: undefined,
-    sectionIndex: 2
-  },
-  {
-    icon: mdiEarth,
-    title: 'Explorez votre monde en 3D',
-    description:
-      "Toutes vos photos géolocalisées prennent vie sur un globe interactif. Zoomez, tournez, et retrouvez chaque cliché exactement là où il a été pris.",
-    imageSrc: undefined,
-    sectionIndex: 3
-  },
-  {
-    icon: mdiAccountGroup,
-    title: 'Une communauté de voyageurs',
-    description:
-      "Suivez vos amis et d'autres voyageurs, likez et commentez leurs albums, et laissez-vous inspirer pour votre prochaine destination.",
-    imageSrc: undefined,
-    sectionIndex: undefined
-  },
-  {
-    icon: mdiMapMarkerMultipleOutline,
-    title: 'Des listes d\'adresses à partager',
-    description:
-      "Regroupez vos bonnes adresses par thème (bons petits restos, spots secrets, itinéraire clé en main...) et partagez-les avec la communauté — ou piochez dans celles des autres voyageurs pour préparer votre prochain séjour.",
-    imageSrc: undefined,
-    sectionIndex: undefined
+    label: 'Partagez',
+    features: [
+      {
+        icon: mdiAccountGroup,
+        title: 'Une communauté de voyageurs',
+        description:
+          "Suivez vos amis et d'autres voyageurs, likez et commentez leurs albums, et laissez-vous inspirer pour votre prochaine destination.",
+        imageSrc: undefined,
+        sectionIndex: 4
+      },
+      {
+        icon: mdiMapMarkerMultipleOutline,
+        title: "Des listes d'adresses à partager",
+        description:
+          'Regroupez vos bonnes adresses par thème (bons petits restos, spots secrets, itinéraire clé en main...) et partagez-les avec la communauté — ou piochez dans celles des autres voyageurs pour préparer votre prochain séjour.',
+        imageSrc: undefined,
+        sectionIndex: 5
+      }
+    ]
   }
 ]
+
+const privacyPills = [
+  { label: 'Public', icon: mdiEarth },
+  { label: 'Abonnés uniquement', icon: mdiAccountGroup },
+  { label: 'Privé (vous uniquement)', icon: mdiLockOutline, highlight: true }
+]
+
+// 10 Go de photos, resize max 1400px + compression WebP qualité 82 (cf. backend/src/lib/storage.ts)
+// : ~300 Ko par photo en moyenne à ce réglage, d'où l'estimation ~30 000 photos.
+const storagePills = [
+  { label: 'Albums illimités', icon: mdiInfinity },
+  { label: '10 Go offerts', icon: mdiCloudOutline },
+  { label: '~30 000 photos', icon: mdiImageMultipleOutline, highlight: true }
+]
+
+const activePhase = ref(0)
+const phaseEls: (Element | null)[] = []
+let observer: IntersectionObserver | null = null
+
+const setPhaseRef = (el: Element | ComponentPublicInstance | null, index: number) => {
+  phaseEls[index] = el as Element | null
+}
+
+const scrollToPhase = (index: number) => {
+  const el = phaseEls[index]
+  if (!el) return
+  const main = document.getElementById('main')
+  const top = (el as HTMLElement).getBoundingClientRect().top + (main?.scrollTop ?? window.scrollY) - 96
+  main?.scrollTo({ top, behavior: 'smooth' })
+}
+
+onMounted(() => {
+  const main = document.getElementById('main')
+  observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        const index = phaseEls.findIndex((el) => el === entry.target)
+        if (index !== -1) activePhase.value = index
+      })
+    },
+    { root: main, rootMargin: '-45% 0px -45% 0px', threshold: 0 }
+  )
+  phaseEls.forEach((el) => el && observer?.observe(el))
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+})
 </script>
 
 <style scoped>
@@ -159,8 +283,27 @@ const features = [
 
 .landing-hero {
   position: relative;
+  /* Plein écran (demande explicite), casse volontairement le `max-width: 1300px` de
+     `.landing-page` — seule la nav (propre max-width interne) reste dans la colonne de lecture. */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+}
+
+.landing-hero__frame {
+  position: relative;
   overflow: hidden;
   border-radius: 0 0 24px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* Plancher (pas une hauteur fixe) : grandit encore si le contenu (titre très long, etc.) en a
+     besoin, plutôt que de le laisser déborder. */
+  min-height: 720px;
+  /* Remonte sous la nav (sticky, sibling précédent hors de ce conteneur `overflow: hidden` — voir
+     commentaire template) pour qu'elle paraisse flotter sur la couverture plutôt que d'avoir un
+     bandeau vide au-dessus. Valeur = hauteur réelle mesurée de `.landing-nav-wrapper`. */
+  margin-top: -92px;
 }
 
 .landing-hero__bg {
@@ -172,20 +315,17 @@ const features = [
   filter: saturate(1.1);
 }
 
+/* Neutre (noir), pas teinté primary : la photo doit rester dans ses vraies couleurs — juste assez
+   sombre en haut/bas pour que le texte blanc et la nav restent lisibles par-dessus. */
 .landing-hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(var(--v-theme-primary), 0.88) 0%,
-    rgba(var(--v-theme-primary), 0.82) 55%,
-    rgba(var(--v-theme-primary), 0.92) 100%
-  );
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.15) 40%, rgba(0, 0, 0, 0.55) 100%);
 }
 
 .landing-hero__content {
   position: relative;
-  padding-top: 5rem;
+  padding-top: 7.5rem;
   padding-bottom: 4rem;
 }
 
@@ -205,6 +345,54 @@ const features = [
 .landing-hero__btn-outlined {
   color: white !important;
   border-color: white !important;
+}
+
+.landing-phase-tabs-wrapper {
+  position: sticky;
+  top: 88px;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  /* Espace avec la couverture juste au-dessus (demande explicite : les onglets étaient collés à
+     l'image) — en haut seulement, `margin-bottom` négatif conservé pour rapprocher la 1ère
+     section qui suit. */
+  margin-top: 28px;
+  margin-bottom: -8px;
+}
+
+.landing-phase-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  pointer-events: auto;
+}
+
+.landing-phase-tabs__btn {
+  border: none;
+  background: transparent;
+  padding: 8px 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: rgb(var(--v-theme-black700));
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.landing-phase-tabs__btn--active {
+  background: rgb(var(--v-theme-primary));
+  color: white;
+}
+
+.landing-features {
+  padding: 24px 24px 0;
 }
 
 .feature-row {
@@ -248,6 +436,19 @@ const features = [
 }
 
 @media (max-width: 900px) {
+  .landing-hero__frame {
+    margin-top: -76px;
+  }
+
+  .landing-phase-tabs-wrapper {
+    top: 72px;
+  }
+
+  .landing-phase-tabs__btn {
+    padding: 6px 14px;
+    font-size: 0.75rem;
+  }
+
   .feature-row,
   .feature-row--reverse {
     flex-direction: column;

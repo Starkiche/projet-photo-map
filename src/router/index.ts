@@ -91,14 +91,18 @@ router.beforeEach(async (to, from) => {
 
   loaderStore.show()
 
+  // Liste blanche explicite (demande utilisateur) : tout le reste exige une session, quelle que
+  // soit l'URL — inverse du comportement précédent où une route était publique par défaut sauf
+  // `requiresAuth: true` posé explicitement (oublié sur plusieurs routes, ex. profils publics,
+  // albums, adresses...). `meta.public` remplace `requiresAuth` ci-dessous.
+  if (!to.meta.public && !authStore.isAuthenticated) {
+    loaderStore.hide()
+    return { name: RouteName.LANDING }
+  }
+
   if (to.meta.requiresAdmin && !authStore.isAdmin) {
     loaderStore.hide()
     return { name: catchRouteName.ACCESS_DENIED }
-  }
-
-  if (to.meta.requiresAuth && !authStore.isAuthenticated) {
-    loaderStore.hide()
-    return { name: RouteName.LANDING }
   }
 
   resetPagination()

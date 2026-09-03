@@ -160,7 +160,7 @@ const notificationsStore = useNotificationsStore()
 const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const profileParams = computed(() => (authStore.user ? { username: authStore.user.username } : undefined))
+const profileParams = computed(() => (authStore.currentUsername ? { username: authStore.currentUsername } : undefined))
 const photosSheet = ref(false)
 const explorerSheet = ref(false)
 const notificationsSheet = ref(false)
