@@ -12,7 +12,7 @@ function isAxiosErrorWithResponse(err: unknown): err is { response: { data?: { e
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import axios from 'axios'
-import { authService, extractRetryAfterSeconds, translateAuthErrorReason } from '@/services/authService'
+import { authService, extractAuthErrorReason, extractRetryAfterSeconds, translateAuthErrorReason } from '@/services/authService'
 import type { AuthUser, RegisterPayload } from '@/services/authService'
 
 export type User = AuthUser
@@ -153,6 +153,50 @@ export const useAuthStore = defineStore('authStore', () => {
     }
   }
 
+  const forgotPassword = async (
+    identifier: string
+  ): Promise<{ success: true } | { success: false; error: string; retryAfterSeconds?: number }> => {
+    try {
+      await authService.forgotPassword(identifier)
+      return { success: true }
+    } catch (err: unknown) {
+      let errorMessage = "L'envoi de l'email a échoué"
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
+      }
+      return { success: false, error: errorMessage, retryAfterSeconds: extractRetryAfterSeconds(err) }
+    }
+  }
+
+  const resetPassword = async (
+    token_: string,
+    newPassword: string
+  ): Promise<{ success: true } | { success: false; error: string; reason?: string }> => {
+    isLoading.value = true
+    error.value = null
+
+    try {
+      const { token: newToken, user: newUser } = await authService.resetPassword(token_, newPassword)
+
+      token.value = newToken
+      user.value = newUser
+
+      localStorage.setItem('authToken', newToken)
+      axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
+
+      return { success: true }
+    } catch (err: unknown) {
+      let errorMessage = 'La réinitialisation a échoué'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
+      }
+      error.value = errorMessage
+      return { success: false, error: errorMessage, reason: extractAuthErrorReason(err) }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
   const logout = () => {
     token.value = null
     user.value = null
@@ -176,6 +220,8 @@ export const useAuthStore = defineStore('authStore', () => {
     register,
     confirmEmail,
     resendConfirmation,
+    forgotPassword,
+    resetPassword,
     logout,
     restoreUser,
     clearError

@@ -66,3 +66,74 @@ export async function sendConfirmationEmail(to: string, firstName: string, confi
     throw new Error(`Échec de l'envoi de l'email de confirmation : ${error.message}`)
   }
 }
+
+// Rappelle aussi le nom d'utilisateur dans le même email : c'est le seul identifiant que l'on
+// puisse renvoyer (pas de champ "email" séparé côté login), ça couvre donc à la fois "mot de passe
+// oublié" et "nom d'utilisateur oublié" en un seul envoi plutôt que deux flows distincts.
+function passwordResetEmailHtml(username: string, resetUrl: string): string {
+  return `
+<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:0;background-color:#f4f4f2;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f2;padding:32px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="background-color:${PRIMARY_COLOR};padding:28px 32px;text-align:center;">
+                <span style="color:#ffffff;font-size:20px;font-weight:bold;">Photo Map</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px;">
+                <p style="font-size:16px;color:#222222;margin:0 0 16px;">Bonjour,</p>
+                <p style="font-size:15px;color:#444444;line-height:1.5;margin:0 0 8px;">
+                  Votre nom d'utilisateur est <strong>${username}</strong>.
+                </p>
+                <p style="font-size:15px;color:#444444;line-height:1.5;margin:0 0 24px;">
+                  Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le bouton ci-dessous pour en choisir un nouveau.
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
+                  <tr>
+                    <td style="border-radius:8px;background-color:${PRIMARY_COLOR};">
+                      <a href="${resetUrl}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;border-radius:8px;">
+                        Réinitialiser mon mot de passe
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="font-size:13px;color:#888888;line-height:1.5;margin:24px 0 0;">
+                  Ce lien expire dans 1 heure. Si vous n'êtes pas à l'origine de cette demande, vous pouvez ignorer cet email.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`
+}
+
+export async function sendPasswordResetEmail(to: string, username: string, resetUrl: string): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY
+
+  if (!apiKey) {
+    console.log(`📧 [dev] Email de réinitialisation non envoyé (RESEND_API_KEY absente). Lien pour ${to} (${username}) :\n${resetUrl}`)
+    return
+  }
+
+  const resend = new Resend(apiKey)
+  const from = process.env.RESEND_FROM_EMAIL || 'Photo Map <onboarding@resend.dev>'
+
+  const { error } = await resend.emails.send({
+    from,
+    to,
+    subject: 'Réinitialisez votre mot de passe Photo Map',
+    html: passwordResetEmailHtml(username, resetUrl)
+  })
+
+  if (error) {
+    throw new Error(`Échec de l'envoi de l'email de réinitialisation : ${error.message}`)
+  }
+}

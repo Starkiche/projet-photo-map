@@ -4,7 +4,7 @@ import crypto from 'crypto'
 import pool from '../db.js'
 import { generateToken } from '../middleware/auth.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { sendConfirmationEmail } from '../lib/email.js'
+import { sendConfirmationEmail, sendPasswordResetEmail } from '../lib/email.js'
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -12,6 +12,7 @@ const MIN_PASSWORD_LENGTH = 8
 const MAX_PASSWORD_LENGTH = 128
 const UPPERCASE_PATTERN = /[A-Z]/
 const CONFIRMATION_COOLDOWN_SECONDS = 60
+const RESET_COOLDOWN_SECONDS = 60
 const REGISTRATIONS_ENABLED_KEY = 'registrations_enabled'
 
 interface UserRow {
@@ -19,6 +20,15 @@ interface UserRow {
   username: string
   password_hash: string
   is_admin: boolean
+}
+
+interface UserResetRow {
+  id: number
+  username: string
+  email: string | null
+  reset_token: string | null
+  reset_token_expires_at: string | null
+  reset_token_sent_at: string | null
 }
 
 interface PendingRegistrationRow {
@@ -79,6 +89,8 @@ async function isUsernameOrEmailTaken(username: string, email: string): Promise<
 
 export const authRoutes = {
   login: async (req: AuthRequest, res: Response): Promise<void> => {
+    // Le champ s'appelle `username` côté API pour ne pas casser le contrat existant, mais accepte
+    // aussi bien un nom d'utilisateur qu'une adresse email (cf. demande utilisateur).
     const { username, password } = req.body
 
     if (!username || !password) {
@@ -88,7 +100,7 @@ export const authRoutes = {
 
     try {
       const { rows } = await pool.query<UserRow>(
-        'SELECT id, username, password_hash, is_admin FROM users WHERE username = $1',
+        'SELECT id, username, password_hash, is_admin FROM users WHERE username = $1 OR lower(email) = lower($1)',
         [username]
       )
       const user = rows[0]
@@ -295,6 +307,106 @@ export const authRoutes = {
       res.json({ message: 'Confirmation email resent', email: normalizedEmail })
     } catch (error) {
       res.status(500).json({ error: 'Failed to resend confirmation', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  forgotPassword: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { identifier } = req.body
+
+    if (!identifier || typeof identifier !== 'string') {
+      res.status(400).json({ error: 'Username or email required', reason: 'missing_fields' })
+      return
+    }
+
+    try {
+      const { rows } = await pool.query<UserResetRow>(
+        'SELECT id, username, email, reset_token, reset_token_expires_at, reset_token_sent_at FROM users WHERE username = $1 OR lower(email) = lower($1)',
+        [identifier]
+      )
+      const user = rows[0]
+
+      if (!user) {
+        res.status(404).json({ error: 'No account found for this username or email', reason: 'identifier_not_found' })
+        return
+      }
+      if (!user.email) {
+        // Compte créé sans email (legacy / admin) : aucun moyen de lui envoyer un lien.
+        res.status(400).json({ error: 'No email on file for this account', reason: 'no_email_on_file' })
+        return
+      }
+
+      if (user.reset_token_sent_at) {
+        const elapsedSeconds = (Date.now() - new Date(user.reset_token_sent_at).getTime()) / 1000
+        if (elapsedSeconds < RESET_COOLDOWN_SECONDS) {
+          res.status(429).json({
+            error: 'Please wait before requesting another email',
+            reason: 'cooldown',
+            retryAfterSeconds: Math.ceil(RESET_COOLDOWN_SECONDS - elapsedSeconds)
+          })
+          return
+        }
+      }
+
+      const resetToken = crypto.randomBytes(32).toString('hex')
+      await pool.query(
+        `UPDATE users SET reset_token = $1, reset_token_expires_at = NOW() + INTERVAL '1 hour', reset_token_sent_at = NOW() WHERE id = $2`,
+        [resetToken, user.id]
+      )
+
+      const resetUrl = `${getFrontendUrl()}/reinitialiser-mot-de-passe?token=${resetToken}`
+      await sendPasswordResetEmail(user.email, user.username, resetUrl)
+
+      res.json({ message: 'Password reset email sent' })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to send password reset email', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  resetPassword: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { token, newPassword } = req.body
+
+    if (!token || typeof token !== 'string') {
+      res.status(400).json({ error: 'Token required', reason: 'invalid_reset_token' })
+      return
+    }
+    if (typeof newPassword !== 'string' || newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
+      res.status(400).json({ error: `Password must be ${MIN_PASSWORD_LENGTH}-${MAX_PASSWORD_LENGTH} characters`, reason: 'invalid_password' })
+      return
+    }
+    if (!UPPERCASE_PATTERN.test(newPassword)) {
+      res.status(400).json({ error: 'Password must contain an uppercase letter', reason: 'invalid_password' })
+      return
+    }
+
+    try {
+      const { rows } = await pool.query<UserRow & { reset_token_expires_at: string | null }>(
+        'SELECT id, username, password_hash, is_admin, reset_token_expires_at FROM users WHERE reset_token = $1',
+        [token]
+      )
+      const user = rows[0]
+
+      if (!user) {
+        res.status(400).json({ error: 'Invalid reset link', reason: 'invalid_reset_token' })
+        return
+      }
+      if (!user.reset_token_expires_at || new Date(user.reset_token_expires_at) < new Date()) {
+        res.status(400).json({ error: 'Reset link expired', reason: 'expired_reset_token' })
+        return
+      }
+
+      const passwordHash = await bcrypt.hash(newPassword, 10)
+      await pool.query(
+        `UPDATE users SET password_hash = $1, reset_token = NULL, reset_token_expires_at = NULL WHERE id = $2`,
+        [passwordHash, user.id]
+      )
+
+      const jwt = generateToken(String(user.id), user.username, user.is_admin)
+      res.json({
+        token: jwt,
+        user: { id: user.id, username: user.username, isAdmin: user.is_admin }
+      })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to reset password', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 

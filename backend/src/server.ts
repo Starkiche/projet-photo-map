@@ -43,6 +43,8 @@ app.post('/api/auth/login', authRoutes.login)
 app.post('/api/auth/register', authRoutes.register)
 app.post('/api/auth/confirm-email', authRoutes.confirmEmail)
 app.post('/api/auth/resend-confirmation', authRoutes.resendConfirmation)
+app.post('/api/auth/forgot-password', authRoutes.forgotPassword)
+app.post('/api/auth/reset-password', authRoutes.resetPassword)
 app.get('/api/auth/check-username', authRoutes.checkUsername)
 app.get('/api/auth/me', verifyToken, authRoutes.me)
 app.patch('/api/auth/password', verifyToken, authRoutes.changePassword)
@@ -271,6 +273,12 @@ async function initDb() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE`)
+  // Mot de passe oublié : token à usage unique + expiration courte (1h, plus sensible qu'un lien
+  // de confirmation d'inscription) et horodatage d'envoi pour le cooldown anti-spam (voir
+  // routes/auth.ts, forgotPassword/resetPassword) — même pattern que pending_registrations.
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token TEXT`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_expires_at TIMESTAMP`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_sent_at TIMESTAMP`)
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
   // Fonctionnalité "participants" retirée de l'app — colonne devenue inutile.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)

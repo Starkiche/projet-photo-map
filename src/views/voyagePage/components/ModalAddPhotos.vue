@@ -32,7 +32,7 @@
               ref="fileInputRef"
               type="file"
               multiple
-              accept="image/*"
+              :accept="IMAGE_UPLOAD_ACCEPT"
               style="display: none"
               @change="handleFileSelect"
             />
@@ -93,6 +93,7 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage'
+import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { mdiAlertCircleOutline, mdiClose, mdiCloudUploadOutline } from '@mdi/js'
