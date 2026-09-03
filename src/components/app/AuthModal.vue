@@ -23,7 +23,7 @@
         <v-form class="d-flex flex-column ga-4" @submit.prevent="handleSubmit">
           <BaseInputTextFields
             v-model="form.username"
-            label="Nom d'utilisateur"
+            label="Nom d'utilisateur ou email"
             variant="outlined"
             :prepend-inner-icon="mdiAccountOutline"
             required
@@ -42,6 +42,13 @@
             name="password"
             autocomplete="current-password"
             @keydown.enter="handleSubmit"
+          />
+
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Mot de passe oublié ?"
+            class="text-primary font-weight-semiBold text-right cursor-pointer"
+            @click="goToForgotPassword()"
           />
 
           <BaseBtnPrimary
@@ -116,6 +123,11 @@ const closeModal = () => {
 const goToRegister = () => {
   closeModal()
   router.push({ name: RouteName.REGISTER })
+}
+
+const goToForgotPassword = () => {
+  closeModal()
+  router.push({ name: RouteName.FORGOT_PASSWORD })
 }
 
 const handleSubmit = async () => {

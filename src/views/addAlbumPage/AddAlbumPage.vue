@@ -9,11 +9,20 @@
         />
         <BaseBtnPrimary variant="text" size="small" text="Annuler" :disabled="isLoading" @click="goBack" />
       </div>
-      <v-progress-linear :model-value="((currentStepIndex + 1) / steps.length) * 100" color="primary" height="6" rounded />
+      <v-progress-linear
+        :model-value="((currentStepIndex + 1) / steps.length) * 100"
+        color="primary"
+        height="6"
+        rounded
+      />
     </div>
 
     <v-form class="w-100" @submit.prevent="goNext">
-      <BaseTypography :text="currentStep.question" :variant="ITypographyVariant.h2" class="mb-6 text-center font-weight-bold" />
+      <BaseTypography
+        :text="currentStep.question"
+        :variant="ITypographyVariant.h2"
+        class="mb-6 text-center font-weight-bold"
+      />
 
       <!-- Titre -->
       <div v-if="currentStep.key === 'title'">
@@ -22,8 +31,8 @@
           label="Titre"
           placeholder="ex: Été 2025"
           autofocus
-          maxlength="20"
-          counter="20"
+          maxlength="30"
+          counter="30"
           :error-messages="error"
           @update:model-value="error = ''"
           @keyup.enter="goNext"
@@ -35,7 +44,8 @@
         <v-autocomplete
           v-model="form.countries"
           v-model:search="paysSearch"
-          :items="paysOptions"
+          :items="visiblePaysOptions"
+          :hide-no-data="hidePaysSuggestions"
           item-title="label"
           item-value="value"
           multiple
@@ -57,7 +67,24 @@
             </v-list-item>
           </template>
         </v-autocomplete>
-        <v-combobox v-model="form.locations" multiple chips closable-chips hide-no-data :error-messages="locationsErrorMessage" @update:model-value="error = ''">
+        <BaseTypography
+          text="Séparez les lieux par une virgule."
+          :variant="ITypographyVariant.caption"
+          text-color="grey700"
+          class="font-italic mb-1 d-block"
+          style="font-size: 0.7rem"
+        />
+        <v-combobox
+          v-model="form.locations"
+          v-model:search="locationSearch"
+          multiple
+          chips
+          closable-chips
+          hide-no-data
+          :error-messages="locationsErrorMessage"
+          @update:model-value="error = ''"
+          @keydown="onLocationKeydown"
+        >
           <template #label>
             <span class="text-body-2">Lieux</span>
           </template>
@@ -98,7 +125,11 @@
 
       <!-- Dates -->
       <div v-else-if="currentStep.key === 'dates'">
-        <BaseInputDate v-model:selected-dates="selectedDatesRange" :datepicker="{ multiple: 'range', max: new Date() }" label="Dates *" />
+        <BaseInputDate
+          v-model:selected-dates="selectedDatesRange"
+          :datepicker="{ multiple: 'range', max: new Date() }"
+          label="Dates *"
+        />
         <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red" />
       </div>
 
@@ -125,12 +156,16 @@
         <template v-if="isLoading">
           <div class="d-flex flex-column align-center text-center pa-6">
             <v-progress-circular indeterminate color="primary" size="40" class="mb-4" />
-            <BaseTypography text="Création de votre album en cours..." :variant="ITypographyVariant.body1" class="font-weight-semiBold mb-4" />
+            <BaseTypography
+              text="Création de votre album en cours..."
+              :variant="ITypographyVariant.body1"
+              class="font-weight-semiBold mb-4"
+            />
             <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 text-left">
               <div class="d-flex ga-3">
                 <v-icon :icon="mdiLightbulbOnOutline" color="primary" class="flex-shrink-0" />
                 <BaseTypography
-                  text="Le saviez-vous ? Une fois l'album créé, vous pourrez ajouter des notes qui décrivent jour par jour ce que vous avez fait, dans quel contexte vous avez pris ces photos, où vous êtes allé(e)... Vous pourrez aussi lier une adresse à chaque note."
+                  text="Le saviez-vous ? Une fois l'album créé, vous pourrez ajouter des notes qui décrivent jour par jour ce que vous avez fait, dans quel contexte vous avez pris ces photos, où vous êtes allé(e)... Vous pourrez aussi lier des adresses à chaque note."
                   :variant="ITypographyVariant.body2"
                 />
               </div>
@@ -158,7 +193,14 @@
             @click="triggerFileInput()"
             style="cursor: pointer; border-color: rgba(0, 0, 0, 0.1)"
           >
-            <input ref="fileInputRef" type="file" multiple accept="image/*" style="display: none" @change="handleFileSelect" />
+            <input
+              ref="fileInputRef"
+              type="file"
+              multiple
+              :accept="IMAGE_UPLOAD_ACCEPT"
+              style="display: none"
+              @change="handleFileSelect"
+            />
             <div class="text-center">
               <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
               <BaseTypography text="Cliquez ou glissez les photos ici" :variant="ITypographyVariant.body2" />
@@ -228,6 +270,7 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputSelect from '@/components/ui-kit/form/BaseInputSelect.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
+import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'
 import { useCreateVoyage } from '@/composables/voyages/useCreateVoyage'
 import { dateFormat } from '@/helpers/Date.helper'
@@ -239,8 +282,16 @@ import { getAllPays } from '@/services/paysService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
 import { ALBUM_VISIBILITY_OPTIONS } from '@/views/voyagesPage/constants/albumVisibilityOptions'
-import { mdiAlertCircleOutline, mdiArrowLeft, mdiArrowRight, mdiClose, mdiCloudUploadOutline, mdiLightbulbOnOutline } from '@mdi/js'
+import {
+  mdiAlertCircleOutline,
+  mdiArrowLeft,
+  mdiArrowRight,
+  mdiClose,
+  mdiCloudUploadOutline,
+  mdiLightbulbOnOutline
+} from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 
 const props = defineProps<{ username: string }>()
 
@@ -261,9 +312,17 @@ const form = ref<IVoyageCreateForm>({
   visibility: 'public'
 })
 
-
 const paysOptions = ref<{ label: string; value: string; code: string }[]>([])
 const paysSearch = ref('')
+
+const { mobile } = useDisplay()
+
+// Sur mobile, la liste des ~200 pays en entier avant toute saisie est illisible (le clavier
+// virtuel ne laisse quasiment plus de place à l'écran) — on masque les suggestions tant que
+// l'utilisateur n'a pas tapé au moins 2 caractères, le filtrage natif de v-autocomplete prenant
+// ensuite le relais sur la liste complète. Comportement inchangé sur desktop.
+const hidePaysSuggestions = computed(() => mobile.value && paysSearch.value.trim().length < 2)
+const visiblePaysOptions = computed(() => (hidePaysSuggestions.value ? [] : paysOptions.value))
 
 onMounted(async () => {
   // Le loader global est déclenché par le routeur à chaque navigation (router.beforeEach) et
@@ -279,7 +338,12 @@ const MAX_COUNTRIES = 10
 
 // Vuetify ne vide pas le texte de recherche après une sélection en mode multiple : sans ça,
 // le texte tapé pour trouver un premier pays reste et empêche de filtrer sur le pays suivant.
-watch(() => form.value.countries, () => { paysSearch.value = '' })
+watch(
+  () => form.value.countries,
+  () => {
+    paysSearch.value = ''
+  }
+)
 
 // Géré ici plutôt que dans un `watch` séparé qui écraserait le message "Maximum X pays" : le
 // `@update:model-value="error = ''"` initialement sur le champ s'exécutait après un watch sur
@@ -291,6 +355,25 @@ const onCountriesChange = (countries: string[]) => {
   } else {
     error.value = ''
   }
+}
+
+// La virgule valide le lieu en cours de saisie sans quitter le champ (sinon seul un blur/refocus
+// le faisait, cf. demande utilisateur) — Enter reste aussi utilisable, comportement natif de
+// v-combobox conservé en plus de celui-ci.
+const locationSearch = ref('')
+
+const onLocationKeydown = (event: KeyboardEvent) => {
+  if (event.key !== ',') return
+  event.preventDefault()
+
+  const value = locationSearch.value.trim()
+  if (!value) return
+
+  if (!form.value.locations.includes(value)) {
+    form.value.locations = [...form.value.locations, value]
+  }
+  locationSearch.value = ''
+  error.value = ''
 }
 
 const selectedDatesRange = ref<Date[]>([])
@@ -310,7 +393,11 @@ const toggleTag = (value: string) => {
 type StepKey = 'title' | 'countriesAndLocations' | 'resume' | 'visibility' | 'dates' | 'tags' | 'photos'
 
 const steps: { key: StepKey; question: string; validate?: () => string }[] = [
-  { key: 'title', question: 'Comment s\'appelle votre album ?', validate: () => (form.value.title.trim() ? '' : 'Le titre est requis') },
+  {
+    key: 'title',
+    question: "Comment s'appelle votre album ?",
+    validate: () => (form.value.title.trim() ? '' : 'Le titre est requis')
+  },
   {
     key: 'countriesAndLocations',
     question: 'Où était-ce ?',
@@ -320,11 +407,15 @@ const steps: { key: StepKey; question: string; validate?: () => string }[] = [
       return ''
     }
   },
-  { key: 'resume', question: 'Décrivez votre album en quelques mots', validate: () => (form.value.resume.trim() ? '' : 'Le résumé est requis') },
+  {
+    key: 'resume',
+    question: 'Décrivez votre album en quelques mots',
+    validate: () => (form.value.resume.trim() ? '' : 'Le résumé est requis')
+  },
   { key: 'visibility', question: 'Qui peut voir cet album ?' },
   {
     key: 'dates',
-    question: 'Quand y étiez-vous ?',
+    question: 'Votre album concerne quelle période ?',
     validate: () => (form.value.startDate && form.value.endDate ? '' : 'Les dates de début et de fin sont requises')
   },
   { key: 'tags', question: 'Quels thèmes correspondent à cet album ?' },
@@ -370,7 +461,7 @@ const limitReachedMessage = computed(() => {
   if (form.value.photos.length >= MAX_PHOTOS) {
     return `La limite de ${MAX_PHOTOS} photos est atteinte. Vous devez supprimer des photos pour pouvoir en ajouter d'autres.`
   }
-  return 'Vous avez atteint la limite de 1 Go. Pour ajouter d\'autres photos, vous devez en supprimer certaines.'
+  return "Vous avez atteint la limite de 1 Go. Pour ajouter d'autres photos, vous devez en supprimer certaines."
 })
 
 const formatBytes = (bytes: number): string => {

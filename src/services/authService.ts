@@ -23,7 +23,7 @@ export interface RegisterPayload {
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
-  invalid_credentials: "Nom d'utilisateur ou mot de passe incorrect",
+  invalid_credentials: "Nom d'utilisateur/email ou mot de passe incorrect",
   invalid_username: "Le nom d'utilisateur doit contenir entre 3 et 10 caractères (lettres, chiffres, - ou _)",
   invalid_password: 'Le mot de passe doit contenir au moins 8 caractères et une majuscule',
   invalid_email: 'Adresse email invalide',
@@ -37,7 +37,11 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_token: "Ce lien de confirmation n'est plus valide",
   expired_token: 'Ce lien de confirmation a expiré',
   not_found: 'Aucune inscription en attente trouvée pour cet email',
-  cooldown: "Merci de patienter avant de redemander un email"
+  cooldown: "Merci de patienter avant de redemander un email",
+  identifier_not_found: "Aucun compte ne correspond à ce nom d'utilisateur ou cet email",
+  no_email_on_file: "Aucune adresse email n'est associée à ce compte, contactez le support",
+  invalid_reset_token: "Ce lien de réinitialisation n'est plus valide",
+  expired_reset_token: 'Ce lien de réinitialisation a expiré'
 }
 
 export function translateAuthErrorReason(reason: string | undefined, fallback: string): string {
@@ -75,6 +79,16 @@ export const authService = {
 
   async resendConfirmation(email: string): Promise<{ message: string; email: string }> {
     const { data } = await axios.post<{ message: string; email: string }>(`${API_URL}/auth/resend-confirmation`, { email })
+    return data
+  },
+
+  async forgotPassword(identifier: string): Promise<{ message: string }> {
+    const { data } = await axios.post<{ message: string }>(`${API_URL}/auth/forgot-password`, { identifier })
+    return data
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<AuthResponse> {
+    const { data } = await axios.post<AuthResponse>(`${API_URL}/auth/reset-password`, { token, newPassword })
     return data
   },
 

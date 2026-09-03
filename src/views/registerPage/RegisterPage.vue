@@ -46,6 +46,13 @@
           @click="handleResend"
         />
         <BaseBtnPrimary text="Retour à l'accueil" variant="text" size="small" class="mt-3" @click="router.push(homeRoute())" />
+
+        <BaseTypography
+          :variant="ITypographyVariant.body2"
+          text="Vous avez confirmé votre compte ? Vous pouvez dès à présent vous connecter en cliquant ici :"
+          class="text-medium-emphasis mt-6 mb-3"
+        />
+        <BaseBtnPrimary text="Se connecter" variant="outlined" @click="openAuthModal" />
       </div>
     </template>
 
@@ -193,6 +200,7 @@ import router from '@/router'
 import { authService } from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
+import useModalStore from '@/stores/modalStore'
 import {
   mdiAccountLockOutline,
   mdiArrowLeft,
@@ -205,7 +213,13 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
+const modalStore = useModalStore()
 const { homeRoute } = useHomeRoute()
+
+const openAuthModal = async () => {
+  const AuthModal = (await import('@/components/app/AuthModal.vue')).default
+  modalStore.open({ component: AuthModal })
+}
 
 const checkingEnabled = ref(true)
 const registrationsEnabled = ref(true)
