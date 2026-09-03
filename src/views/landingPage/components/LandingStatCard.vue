@@ -1,16 +1,23 @@
 <template>
-  <div class="stat-card" :class="{ 'stat-card--blue': tone === 'blue' }">
+  <div
+    class="stat-card"
+    :class="[`stat-card--${tone}`, { 'stat-card--compact': compact }]"
+  >
     <div class="stat-card__text">
       <div class="d-flex align-center ga-3 mb-2">
         <div class="stat-card__icon">
-          <v-icon :icon="icon" size="22" color="white" />
+          <v-icon :icon="icon" :size="compact ? 18 : 22" color="white" />
         </div>
-        <BaseTypography :text="title" :variant="ITypographyVariant.h2" class="font-weight-bold stat-card__title" />
+        <BaseTypography
+          :text="title"
+          :variant="compact ? ITypographyVariant.h4 : ITypographyVariant.h2"
+          class="font-weight-bold stat-card__title"
+        />
       </div>
       <BaseTypography :text="subtitle" :variant="ITypographyVariant.body1" class="stat-card__subtitle" />
     </div>
 
-    <div class="stat-card__pills">
+    <div v-if="pills.length" class="stat-card__pills">
       <div v-for="pill in pills" :key="pill.label" class="stat-card__pill" :class="{ 'stat-card__pill--highlight': pill.highlight }">
         <v-icon :icon="pill.icon" size="16" />
         <span>{{ pill.label }}</span>
@@ -28,10 +35,13 @@ withDefaults(
     icon: string
     title: string
     subtitle: string
-    pills: { label: string; icon: string; highlight?: boolean }[]
-    tone?: 'green' | 'blue'
+    pills?: { label: string; icon: string; highlight?: boolean }[]
+    tone?: 'green' | 'blue' | 'red'
+    // Version réduite (padding/titre plus petits, pas de colonne de pastilles) pour deux cartes
+    // côte à côte sur une même ligne plutôt qu'une carte pleine largeur.
+    compact?: boolean
   }>(),
-  { tone: 'green' }
+  { tone: 'green', pills: () => [], compact: false }
 )
 </script>
 
@@ -95,14 +105,39 @@ withDefaults(
   color: white;
 }
 
-/* Variante bleu ciel (demande explicite, pour distinguer cette carte de celle de confidentialité
-   qui garde le vert primary) : même traitement sombre, teinte différente. */
+/* Variantes de couleur (demande explicite, pour distinguer les cartes entre elles) : même
+   traitement sombre, teinte différente à chaque fois. */
 .stat-card--blue {
   background: linear-gradient(135deg, #1a3a52 0%, #0a1826 100%);
 }
 
 .stat-card--blue .stat-card__pill--highlight {
   background: #38a1e8;
+}
+
+.stat-card--red {
+  background: linear-gradient(135deg, #c23838 0%, #8a1f1f 100%);
+}
+
+.stat-card--red .stat-card__pill--highlight {
+  background: #e35353;
+}
+
+/* Compact : deux cartes côte à côte (cf. `.landing-mini-row` dans LandingPage.vue) — padding et
+   titre réduits, pas de colonne de pastilles (elles ne tiendraient pas à moitié largeur). */
+.stat-card--compact {
+  align-items: flex-start;
+  padding: 28px 32px;
+}
+
+.stat-card--compact .stat-card__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.stat-card--compact .stat-card__text {
+  max-width: none;
 }
 
 @media (max-width: 900px) {

@@ -96,16 +96,33 @@
       <LandingStatCard
         :icon="mdiLockOutline"
         title="Confidentialité optimale"
-        subtitle="Vous choisissez qui a accès à chaque album : public, réservé à vos abonnés, ou entièrement privé. Album par album, le contrôle vous revient toujours."
+        subtitle="Vous choisissez qui a accès à chaque album : public, réservé à vos abonnés, ou entièrement privé. Album par album, le contrôle vous revient toujours"
         :pills="privacyPills"
       />
       <LandingStatCard
         :icon="mdiBagSuitcaseOutline"
         tone="blue"
         title="De la place pour toutes vos aventures"
-        subtitle="Créez autant d'albums que vous voulez, et stockez jusqu'à 10 Go de photos gratuitement — soit environ 30 000 photos, largement de quoi couvrir toute une vie de voyages."
+        subtitle="Créez autant d'albums que vous voulez, et stockez jusqu'à 10 Go de photos gratuitement — soit environ 30 000 photos"
         :pills="storagePills"
       />
+
+      <div class="landing-mini-row">
+        <LandingStatCard
+          :icon="mdiAdvertisementsOff"
+          tone="red"
+          compact
+          title="0 publicité"
+          subtitle="Ni bannière, ni pub sponsorisée, nulle part sur le site — vos souvenirs ne sont jamais interrompus par une pub"
+        />
+        <LandingStatCard
+          :icon="mdiDatabaseLockOutline"
+          tone="green"
+          compact
+          title="Vos données restent chez vous"
+          subtitle="Vos photos et vos informations ne sont ni revendues ni réutilisées par des tiers : tout reste sur PhotoMap"
+        />
+      </div>
     </div>
 
     <ScrollToTopButton />
@@ -126,8 +143,10 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
 import {
   mdiAccountGroup,
+  mdiAdvertisementsOff,
   mdiBagSuitcaseOutline,
   mdiCloudOutline,
+  mdiDatabaseLockOutline,
   mdiEarth,
   mdiImageMultipleOutline,
   mdiInfinity,
@@ -281,6 +300,22 @@ onBeforeUnmount(() => {
   margin: 0 auto;
 }
 
+.landing-mini-row {
+  display: flex;
+  gap: 20px;
+}
+
+.landing-mini-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .landing-mini-row {
+    flex-direction: column;
+  }
+}
+
 .landing-hero {
   position: relative;
   /* Plein écran (demande explicite), casse volontairement le `max-width: 1300px` de
@@ -306,13 +341,19 @@ onBeforeUnmount(() => {
   margin-top: -92px;
 }
 
+/* `background-attachment: fixed` (demande explicite, effet déjà utilisé par le passé sur la
+   couverture du profil) : l'image reste ancrée au viewport pendant que le reste du contenu défile
+   par-dessus, comme "avalée" au scroll — seule la fenêtre découpée par `.landing-hero__frame`
+   (overflow: hidden) en révèle une portion à la fois. Ni `transform` ni `filter` ici : l'un ou
+   l'autre sur CET élément (ou un ancêtre) créerait un nouveau contexte de positionnement et
+   casserait l'ancrage au viewport — annule alors le zoom léger et le boost de saturation qu'ils
+   apportaient. */
 .landing-hero__bg {
   position: absolute;
   inset: 0;
   background-size: cover;
   background-position: center;
-  transform: scale(1.05);
-  filter: saturate(1.1);
+  background-attachment: fixed;
 }
 
 /* Neutre (noir), pas teinté primary : la photo doit rester dans ses vraies couleurs — juste assez
