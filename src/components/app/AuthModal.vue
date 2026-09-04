@@ -1,8 +1,15 @@
 <template>
-  <BaseDialog card-class="auth-modal-card rounded-xl" card-style="width: min(420px, 92vw);" title-class="auth-modal-title" persistent>
+  <BaseDialog
+    card-class="auth-modal-card rounded-xl"
+    card-style="width: min(420px, 92vw);"
+    title-class="auth-modal-title"
+    persistent
+  >
     <template #dialog-title>
       <div class="auth-modal-header">
-        <img src="@/assets/images/logophotomapcolored.png" alt="Photo Map" class="auth-modal-logo" />
+        <v-col class="d-flex justify-center">
+          <img :src="logoImage" class="justify-center" id="nav_home_logo" height="110px" alt="photo-map-logo" />
+        </v-col>
         <BaseTypography :variant="ITypographyVariant.h2" text="Bon retour !" class="font-weight-bold mt-3" />
         <BaseTypography
           :variant="ITypographyVariant.body2"
@@ -90,6 +97,7 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiAccountOutline, mdiLockOutline } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import logoImage from '@/assets/images/app_logo/logo.png'
 
 // Gestion Escape globale pour fermer le modal
 const handleEscape = (e: KeyboardEvent) => {

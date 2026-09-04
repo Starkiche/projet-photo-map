@@ -46,46 +46,10 @@
 
         <v-row v-if="(canEditAlbum || canDeleteFromAlbum) && !isReordering">
           <v-col class="d-flex justify-center gap-3 flex-wrap">
-            <!-- Desktop : rangée de boutons, tient confortablement. Mobile : regroupés dans un seul
-                 bouton "Paramètres" à dropdown (voir plus bas) — la rangée complète, avec ses
-                 libellés longs, ne tient sur aucune largeur de téléphone. -->
-            <template v-if="!mobile">
-              <BaseBtnPrimary v-if="canEditAlbum" :prepend-icon="mdiPlus" text="Ajouter des photos" @click="addPhotos()" />
-              <BaseBtnPrimary
-                v-if="canEditAlbum && photos.length > 1"
-                :prepend-icon="mdiDrag"
-                text="Réorganiser les photos"
-                variant="outlined"
-                @click="startReorder()"
-                class="mx-3"
-              />
-              <BaseBtnPrimary
-                v-if="canEditAlbum"
-                :prepend-icon="mdiNoteTextOutline"
-                :text="hasNotes ? 'Modifier les notes' : 'Ajouter des notes'"
-                @click="openNotesModal()"
-                class="mx-3"
-              />
-              <BaseBtnPrimary
-                v-if="canDeleteFromAlbum && hasNotes"
-                :prepend-icon="mdiNoteRemoveOutline"
-                text="Supprimer les notes"
-                variant="outlined"
-                color="error"
-                @click="openDeleteNotesModal()"
-              />
-              <BaseBtnPrimary
-                v-if="canDeleteFromAlbum"
-                :prepend-icon="mdiTrashCanOutline"
-                text="Supprimer l'album"
-                variant="outlined"
-                color="error"
-                class="ml-3"
-                @click="openDeleteVoyageModal()"
-              />
-            </template>
-
-            <v-menu v-else location="bottom">
+            <!-- Regroupées dans un seul bouton "Paramètres" à dropdown, mobile comme desktop —
+                 la rangée complète de boutons (libellés longs) ne tenait pas sur mobile, et le
+                 regroupement a ensuite été gardé aussi sur desktop pour la cohérence. -->
+            <v-menu location="bottom">
               <template #activator="{ props: menuProps }">
                 <BaseBtnPrimary v-bind="menuProps" :prepend-icon="mdiCog" text="Paramètres" />
               </template>
@@ -300,7 +264,7 @@ import { reorderVoyagePhotosEndpoint } from '@/services/voyageService'
 import useToast from '@/composables/utils/useToast'
 
 const route = useRoute()
-const { smAndDown, mdAndDown, mobile } = useDisplay()
+const { smAndDown, mdAndDown } = useDisplay()
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
 

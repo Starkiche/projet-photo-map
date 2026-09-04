@@ -47,15 +47,9 @@
 
       <!-- Colonne contenu principal -->
       <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10">
-        <!-- Boutons : filtres (mobile seulement) + ajouter voyage -->
-        <v-col class="d-flex align-center justify-center ga-3 my-2">
-          <BaseBtnSecondary v-if="mobile" :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
-          <BaseBtnPrimary
-            v-if="isOwnProfile && allVoyages.length"
-            @click="openAddVoyageModal"
-            text="Ajouter un album"
-            :append-icon="mdiPlus"
-          />
+        <!-- Bouton filtres (mobile seulement) — "Ajouter un album" est un bouton flottant, voir plus bas -->
+        <v-col v-if="mobile" class="d-flex align-center justify-center ga-3 my-2">
+          <BaseBtnSecondary :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
         </v-col>
 
         <!-- Filtres actifs -->
@@ -132,7 +126,26 @@
       </v-col>
     </v-row>
     <ScrollToTopButton />
-    <HelpButton v-if="isOwnProfile" page-key="albums" />
+    <HelpButton v-if="isOwnProfile" page-key="albums" extra-raised />
+
+    <!-- Même gabarit que HelpButton.vue (anneau + bouton circulaire élevé), positionné entre lui et
+         ScrollToTopButton (position "raised" habituelle de HelpButton, repoussé à "extra-raised"
+         ci-dessus pour lui laisser la place) — demande explicite, même traitement que le bouton
+         "Ajouter une adresse" de AdressesPage.vue. -->
+    <div v-if="isOwnProfile && allVoyages.length" class="add-voyage-fab-wrapper">
+      <svg class="add-voyage-fab-ring" width="56" height="56" viewBox="0 0 56 56">
+        <circle class="add-voyage-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
+      </svg>
+      <v-btn
+        :icon="mdiPlus"
+        class="add-voyage-fab"
+        size="44"
+        variant="elevated"
+        color="primary"
+        title="Ajouter un album"
+        @click="openAddVoyageModal"
+      />
+    </div>
   </v-container>
 </template>
 
@@ -504,5 +517,38 @@ onUnmounted(() => {
   height: calc(100vh - 4rem);
   display: flex;
   flex-direction: column;
+}
+
+/* Occupe la position "raised" habituelle de HelpButton (repoussé à "extra-raised" ci-dessus) —
+   mêmes dimensions/construction que .help-btn-wrapper / .add-adresse-fab-wrapper (AdressesPage.vue). */
+.add-voyage-fab-wrapper {
+  position: fixed !important;
+  bottom: 96px;
+  right: 30px;
+  width: 56px;
+  height: 56px;
+  z-index: 1000;
+}
+
+.add-voyage-fab-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.add-voyage-fab-ring__circle {
+  stroke: rgba(128, 128, 128, 0.25);
+}
+
+.add-voyage-fab {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+}
+
+@media (max-width: 1023px) {
+  .add-voyage-fab-wrapper {
+    bottom: 152px;
+  }
 }
 </style>
