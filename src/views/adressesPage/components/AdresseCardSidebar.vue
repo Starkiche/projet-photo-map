@@ -12,14 +12,32 @@
         :class="{ 'sidebar-hero--no-pic': !adresse.mainPicSrc }"
       >
         <div class="sidebar-hero-overlay">
-          <v-btn
-            :icon="mdiClose"
-            size="small"
-            variant="text"
-            color="white"
-            class="sidebar-close-btn"
-            @click="emit('close')"
-          />
+          <div class="sidebar-hero-top-actions">
+            <v-menu v-if="isOwnProfile" location="bottom end">
+              <template #activator="{ props: menuProps }">
+                <v-btn v-bind="menuProps" :icon="mdiCog" size="small" variant="text" color="white" />
+              </template>
+              <v-list min-width="260" density="comfortable">
+                <v-list-item :prepend-icon="mdiPencil" @click="editAdresse(adresse)">
+                  <v-list-item-title>Modifier</v-list-item-title>
+                </v-list-item>
+                <v-list-item base-color="error" :prepend-icon="mdiDelete" @click="deleteAdresse(adresse)">
+                  <v-list-item-title>Supprimer</v-list-item-title>
+                </v-list-item>
+                <v-divider />
+                <v-list-item
+                  :prepend-icon="adresse.isTopAddress ? mdiStarOff : mdiStar"
+                  :disabled="isTogglingTop"
+                  @click="onToggleTopAddress(adresse)"
+                >
+                  <v-list-item-title>
+                    {{ adresse.isTopAddress ? 'Retirer des top adresses' : 'Ajouter comme top adresse sur le profil' }}
+                  </v-list-item-title>
+                </v-list-item>
+              </v-list>
+            </v-menu>
+            <v-btn :icon="mdiClose" size="small" variant="text" color="white" @click="emit('close')" />
+          </div>
           <div class="sidebar-hero-content">
             <BaseTypography
               :text="adresse.title"
@@ -162,30 +180,24 @@
             class="text-grey-darken-1 sidebar-address-text"
           />
         </div>
-        <div class="d-flex justify-space-between align-center gap-2">
-          <div class="d-flex gap-2">
-            <BaseBtnPrimary
-              v-if="adresse.webSiteLink"
-              class="mr-1"
-              text="Site web"
-              :href="adresse.webSiteLink"
-              target="_blank"
-              :prepend-icon="mdiWeb"
-              size="small"
-            />
-            <BaseBtnPrimary
-              v-if="adresse.googleMapsLink"
-              text="Google Maps"
-              :href="adresse.googleMapsLink"
-              target="_blank"
-              :prepend-icon="mdiGoogleMaps"
-              size="small"
-            />
-          </div>
-          <div v-if="isOwnProfile" class="d-flex gap-2">
-            <BaseBtnPrimary :icon="mdiPencil" size="small" class="mr-1" @click="editAdresse(adresse)" />
-            <BaseBtnPrimary :icon="mdiDelete" size="small" @click="deleteAdresse(adresse)" />
-          </div>
+        <div class="d-flex gap-2">
+          <BaseBtnPrimary
+            v-if="adresse.webSiteLink"
+            class="mr-1"
+            text="Site web"
+            :href="adresse.webSiteLink"
+            target="_blank"
+            :prepend-icon="mdiWeb"
+            size="small"
+          />
+          <BaseBtnPrimary
+            v-if="adresse.googleMapsLink"
+            text="Google Maps"
+            :href="adresse.googleMapsLink"
+            target="_blank"
+            :prepend-icon="mdiGoogleMaps"
+            size="small"
+          />
         </div>
 
         <div v-if="!isOwnProfile && isAuthenticated" class="mt-2">
@@ -196,18 +208,6 @@
             size="small"
             block
             @click="addToMyAddresses(adresse)"
-          />
-        </div>
-
-        <div v-if="isOwnProfile" class="mt-2">
-          <BaseBtnPrimary
-            :text="adresse.isTopAddress ? 'Retirer des top adresses' : 'Ajouter comme top adresse sur le profil'"
-            :prepend-icon="adresse.isTopAddress ? mdiStarOff : mdiStar"
-            variant="outlined"
-            size="small"
-            block
-            :loading="isTogglingTop"
-            @click="onToggleTopAddress(adresse)"
           />
         </div>
       </div>
@@ -223,7 +223,7 @@
 </template>
 
 <script setup lang="ts">
-import { mdiClose, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiPlus, mdiStar, mdiStarOff, mdiWeb } from '@mdi/js'
+import { mdiClose, mdiCog, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiPlus, mdiStar, mdiStarOff, mdiWeb } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -388,7 +388,7 @@ const getNoteColor = (note: number): string => {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.25);
-  z-index: 1001;
+  z-index: 1899;
 }
 
 .adresse-map-sidebar {
@@ -398,7 +398,13 @@ const getNoteColor = (note: number): string => {
   width: 380px;
   height: 100vh;
   background: white;
-  z-index: 1002;
+  /* Ce panneau démarre à `top: 0`, donc chevauche la zone de la barre de navigation desktop
+     (v-app-bar, z-index Vuetify par défaut 1005) — sans passer au-dessus d'elle, le bouton roue
+     crantée (et l'ancien bouton fermer) se retrouvait rendu MAIS caché dessous sur PC, invisible
+     et jamais cliquable, alors que le mobile (nav en bas d'écran, pas de chevauchement) n'a jamais
+     ce problème. Reste sous 2000 (z-index par défaut des overlays Vuetify, dont le menu de la roue
+     crantée) pour que CE menu continue de s'afficher par-dessus la fiche, pas dessous. */
+  z-index: 1900;
   display: flex;
   flex-direction: column;
   box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
@@ -428,8 +434,11 @@ const getNoteColor = (note: number): string => {
   padding: 8px 12px 14px;
 }
 
-.sidebar-close-btn {
+.sidebar-hero-top-actions {
   align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .sidebar-hero-content {

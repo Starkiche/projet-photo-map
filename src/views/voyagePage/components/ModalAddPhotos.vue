@@ -8,13 +8,7 @@
         </div>
         <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
         <v-col cols="12">
-          <BaseTypography
-            text="Astuce mobile : si vos photos sont géolocalisées, choisissez « Fichiers » / « Parcourir » plutôt que « Photos » dans le sélecteur pour conserver leur localisation (certains sélecteurs « Photos » la retirent automatiquement)."
-            :variant="ITypographyVariant.caption"
-            text-color="grey700"
-            class="font-italic mb-2 d-block"
-            style="font-size: 0.7rem"
-          />
+          <PhotoGeoTipAlert />
           <div
             v-if="isSelectionLimitReached"
             class="d-flex flex-column align-center text-center pa-4 rounded"
@@ -97,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage'

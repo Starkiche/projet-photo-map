@@ -11,7 +11,7 @@
           v-bind="menuProps"
           class="photo-info-menu-btn d-flex align-center justify-center bg-white rounded-circle elevation-2"
         >
-          <v-icon :icon="mdiDotsVertical" color="primary" size="20" />
+          <v-icon :icon="mdiPencil" color="primary" size="20" />
         </div>
       </template>
       <v-list min-width="260" density="comfortable">
@@ -130,7 +130,6 @@ import PhotoMap from '@/components/app/PhotoMap.vue'
 import { computed, ref, watch } from 'vue'
 import {
   mdiCheckCircle,
-  mdiDotsVertical,
   mdiImageMultiple,
   mdiImageOutline,
   mdiPencil,
@@ -414,7 +413,11 @@ const extractFolderFromPublicId = (publicId: string): string => {
 
 .photo-info-menu-btn {
   position: absolute;
-  top: 14px;
+  /* Le bandeau de titre (BaseExpansionPanels, `v-expansion-panel max-height="3rem"`) fait 48px de
+     haut — (48 - 32) / 2 pour centrer verticalement ce bouton de 32px dedans. Un `top` en dur
+     plutôt que `top: 50%; transform: translateY(-50%)` car le parent positionné (`.photo-info-root`)
+     englobe tout le panneau (titre + contenu déplié), pas seulement ce bandeau. */
+  top: 8px;
   right: 12px;
   z-index: 5;
   width: 32px;

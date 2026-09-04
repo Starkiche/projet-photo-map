@@ -1,5 +1,8 @@
 <template>
-  <div class="help-btn-wrapper" :class="{ 'help-btn-wrapper--base': !raised }">
+  <div
+    class="help-btn-wrapper"
+    :class="{ 'help-btn-wrapper--base': !raised, 'help-btn-wrapper--extra-raised': raised && extraRaised }"
+  >
     <svg class="help-ring" width="56" height="56" viewBox="0 0 56 56">
       <circle class="help-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
     </svg>
@@ -15,7 +18,13 @@ import { mdiHelp } from '@mdi/js'
 // `raised` (par défaut) empile le bouton juste au-dessus de ScrollToTopButton (même page).
 // Sur une page sans bouton de scroll (adresses, globe, explorer), `raised: false` le ramène à la
 // position basse habituelle du bouton de scroll, pour ne pas laisser un vide sous lui.
-const props = withDefaults(defineProps<{ pageKey: string; raised?: boolean }>(), { raised: true })
+// `extraRaised` ajoute un cran supplémentaire au-dessus de la position "raised" — pour les pages où
+// un 3e bouton flottant (ex: "Ajouter un album") vient s'insérer entre celui-ci et ScrollToTopButton
+// (voir VoyagesListPage.vue).
+const props = withDefaults(defineProps<{ pageKey: string; raised?: boolean; extraRaised?: boolean }>(), {
+  raised: true,
+  extraRaised: false
+})
 const { open } = useModalStore()
 
 const openTutorial = () => {
@@ -60,6 +69,10 @@ const openTutorial = () => {
   bottom: 30px;
 }
 
+.help-btn-wrapper--extra-raised {
+  bottom: 162px;
+}
+
 @media (max-width: 1023px) {
   .help-btn-wrapper {
     bottom: 152px;
@@ -67,6 +80,10 @@ const openTutorial = () => {
 
   .help-btn-wrapper--base {
     bottom: 86px;
+  }
+
+  .help-btn-wrapper--extra-raised {
+    bottom: 218px;
   }
 }
 </style>
