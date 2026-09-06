@@ -1,5 +1,5 @@
 <template>
-  <div class="scroll-to-top-wrapper">
+  <div class="scroll-to-top-wrapper" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
     <svg class="scroll-progress-ring" width="56" height="56" viewBox="0 0 56 56">
       <circle class="scroll-progress-ring__track" cx="28" cy="28" :r="radius" fill="none" stroke-width="3" />
       <circle
@@ -19,9 +19,11 @@
 </template>
 
 <script setup lang="ts">
+import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { mdiChevronUp } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
+const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const radius = 26
 const circumference = 2 * Math.PI * radius
 const progress = ref(0)
@@ -54,7 +56,10 @@ onBeforeUnmount(() => {
 <style scoped>
 .scroll-to-top-wrapper {
   position: fixed !important;
-  bottom: 30px;
+  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
+     AppProfileMobileTabs.vue quand elle est affichée (pages profil, mobile) — sinon il se
+     retrouverait caché derrière (cf. useMobileProfileTabsOffset). Nulle partout ailleurs. */
+  bottom: calc(30px + var(--mobile-profile-tabs-offset, 0px));
   right: 30px;
   width: 56px;
   height: 56px;
@@ -85,7 +90,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1023px) {
   .scroll-to-top-wrapper {
-    bottom: 86px;
+    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
   }
 }
 </style>

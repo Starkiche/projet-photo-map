@@ -10,13 +10,13 @@
       <div class="feed-row">
         <div class="feed-row__userinfo">
           <div class="d-flex align-start justify-space-between">
-            <div class="d-flex align-center ga-2 cursor-pointer" @click="goToProfile()">
+            <div class="d-flex align-center ga-2 cursor-pointer feed-owner-link" @click="goToProfile()">
               <v-avatar size="32" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
                 <v-img v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
                 <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
               </v-avatar>
               <div style="min-width: 0">
-                <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-truncate" />
+                <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-truncate feed-owner-name" />
                 <BaseTypography :text="relativeTime" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
               </div>
             </div>
@@ -198,6 +198,14 @@ const openDeleteModal = () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+.feed-owner-name {
+  transition: text-decoration-color 0.15s ease;
+}
+
+.feed-owner-link:hover .feed-owner-name {
+  text-decoration: underline;
 }
 
 /* Mobile façon Instagram (demande explicite) : une seule colonne, user+date au-dessus de la photo,

@@ -70,6 +70,12 @@ const notificationText = computed(() => {
       return props.notif.targetType === 'photo'
         ? `${name} a commenté votre photo.`
         : `${name} a commenté votre album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'new_voyage':
+      return `${name} a publié un nouvel album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'new_address_list':
+      return `${name} a créé une nouvelle liste d'adresses${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'new_address':
+      return `${name} a ajouté une nouvelle adresse${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     default:
       return name
   }
@@ -82,6 +88,21 @@ const onClick = async () => {
     if (props.notif.actor) {
       emit('close')
       router.push({ name: RouteName.USER_PROFILE, params: { username: props.notif.actor.username } })
+    }
+    return
+  }
+  // Pas de "folder" pour une liste d'adresses ou une adresse (pas de notion d'album) — le CASE
+  // backend (notifications.ts) ne résout donc jamais targetFolder pour ces deux types, il faut
+  // naviguer directement plutôt que de passer par la branche générique ci-dessous.
+  if (props.notif.type === 'new_address_list' && props.notif.targetId) {
+    emit('close')
+    router.push({ name: RouteName.ADDRESS_LIST_DETAIL, params: { id: props.notif.targetId } })
+    return
+  }
+  if (props.notif.type === 'new_address') {
+    if (props.notif.actor) {
+      emit('close')
+      router.push({ name: RouteName.ADRESSES, params: { username: props.notif.actor.username } })
     }
     return
   }

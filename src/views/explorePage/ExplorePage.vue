@@ -11,48 +11,50 @@
          sous-menu se choisit désormais depuis le menu "Explorer" de la barre de navigation
          (AppNavMobile.vue) plutôt que dans la page elle-même. -->
     <div class="explore-layout">
-      <v-list v-if="!mobile" class="explore-sidebar" nav>
-        <v-list-item
-          :active="activeTab === 'feed'"
-          :prepend-icon="mdiNewspaperVariantOutline"
-          title="Fil d'actualité"
-          rounded="lg"
-          color="primary"
-          @click="activeTab = 'feed'"
-        />
-        <v-list-item
-          :active="activeTab === 'theme'"
-          :prepend-icon="mdiTagOutline"
-          title="Rechercher par thème"
-          rounded="lg"
-          color="primary"
-          @click="activeTab = 'theme'"
-        />
-        <v-list-item
-          :active="activeTab === 'addressLists'"
-          :prepend-icon="mdiMapMarkerMultipleOutline"
-          title="Adresses de la communauté"
-          rounded="lg"
-          color="primary"
-          @click="activeTab = 'addressLists'"
-        />
-        <v-list-item
-          :active="activeTab === 'communityGlobe'"
-          :prepend-icon="mdiEarth"
-          title="Globe de la communauté"
-          rounded="lg"
-          color="primary"
-          @click="activeTab = 'communityGlobe'"
-        />
-        <v-list-item
-          :active="activeTab === 'users'"
-          :prepend-icon="mdiAccountSearchOutline"
-          title="Utilisateurs"
-          rounded="lg"
-          color="primary"
-          @click="activeTab = 'users'"
-        />
-      </v-list>
+      <div v-if="!mobile" class="explore-sidebar-rail border-e border-e-thin">
+        <v-list class="explore-sidebar" nav>
+          <v-list-item
+            :active="activeTab === 'feed'"
+            :prepend-icon="mdiNewspaperVariantOutline"
+            title="Fil d'actualité"
+            rounded="lg"
+            color="primary"
+            @click="activeTab = 'feed'"
+          />
+          <v-list-item
+            :active="activeTab === 'theme'"
+            :prepend-icon="mdiTagOutline"
+            title="Rechercher par thème"
+            rounded="lg"
+            color="primary"
+            @click="activeTab = 'theme'"
+          />
+          <v-list-item
+            :active="activeTab === 'addressLists'"
+            :prepend-icon="mdiMapMarkerMultipleOutline"
+            title="Adresses de la communauté"
+            rounded="lg"
+            color="primary"
+            @click="activeTab = 'addressLists'"
+          />
+          <v-list-item
+            :active="activeTab === 'communityGlobe'"
+            :prepend-icon="mdiEarth"
+            title="Globe de la communauté"
+            rounded="lg"
+            color="primary"
+            @click="activeTab = 'communityGlobe'"
+          />
+          <v-list-item
+            :active="activeTab === 'users'"
+            :prepend-icon="mdiAccountSearchOutline"
+            title="Utilisateurs"
+            rounded="lg"
+            color="primary"
+            @click="activeTab = 'users'"
+          />
+        </v-list>
+      </div>
 
       <div class="explore-content">
         <!-- Fil d'actualité : derniers albums et dernières photos à la une, mélangés dans un seul
@@ -141,7 +143,15 @@
       </div>
     </div>
 
-    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="false" />
+    <!-- Uniquement sur les onglets à contenu scrollable classique — pas sur les adresses/le globe
+         de la communauté (carte/globe plein cadre, pas de scroll vertical de page à proprement
+         parler). Toujours affiché sur ces 3 onglets (pas de masquage conditionnel selon le scroll
+         réellement possible, cf. ScrollToTopButton.vue — demande explicite). -->
+    <ScrollToTopButton v-if="hasScrollButton" />
+    <!-- `raised` doit suivre la présence de ScrollToTopButton ci-dessus : sinon HelpButton
+         (position basse par défaut, "pas de bouton de scroll sur Explorer") se superpose
+         exactement dessus sur ces 3 onglets et le cache entièrement (même position, rendu après). -->
+    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="hasScrollButton" />
   </div>
 </template>
 
@@ -149,6 +159,7 @@
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import HelpButton from '@/components/app/HelpButton.vue'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { useExploreUsers } from '@/composables/users/useExploreUsers'
 import { useFeed } from '@/composables/feed/useFeed'
 import useToast from '@/composables/utils/useToast'
@@ -196,6 +207,7 @@ const TAB_SUBTITLES: Record<ExploreTab, string> = {
 }
 const pageTitle = computed(() => TAB_TITLES[activeTab.value])
 const pageSubtitle = computed(() => TAB_SUBTITLES[activeTab.value])
+const hasScrollButton = computed(() => activeTab.value === 'feed' || activeTab.value === 'theme' || activeTab.value === 'users')
 
 // Synchronise l'onglet actif avec l'URL (query `tab`) dans les deux sens : un lien direct vers
 // /explorer?tab=addressLists ouvre bien cet onglet, un changement d'onglet met à jour l'URL
@@ -251,13 +263,22 @@ onMounted(async () => {
 <style scoped>
 .explore-layout {
   display: flex;
-  align-items: flex-start;
+  /* `stretch` : .explore-sidebar-rail (border-e) doit courir sur toute la hauteur de la page, pas
+     seulement sur celle des boutons. */
+  align-items: stretch;
   gap: 32px;
 }
 
-.explore-sidebar {
+/* Étiré par le flex parent (border visible sur toute la hauteur) — élément SÉPARÉ du v-list
+   sticky ci-dessous : appliquer `position: sticky` directement à un élément qu'on étire par
+   ailleurs a fait disparaître les boutons au scroll (repéré visuellement) — sticky reste sur un
+   élément à hauteur intrinsèque, ordinaire, non stretché. */
+.explore-sidebar-rail {
   width: 240px;
   flex-shrink: 0;
+}
+
+.explore-sidebar {
   position: sticky;
   top: 24px;
 }

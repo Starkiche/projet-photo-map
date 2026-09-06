@@ -5,7 +5,7 @@ import type { Request, Response } from 'express'
 import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { currentUserId, isFollowing, visibilityScope } from '../lib/ownership.js'
+import { currentUserId, isFollowing, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { writeNotification } from '../lib/notifications.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
@@ -138,7 +138,7 @@ export const usersRoutes = {
       const viewerId = currentUserId(req)
       const isOwnProfile = viewerId === user.id
       const { where, params } = await visibilityScope(req, user.id)
-      const [followers, following, followRow, pendingRow, voyageCount, addressCount] = await Promise.all([
+      const [followers, following, followRow, pendingRow, voyageCount, addressCount, photoCount] = await Promise.all([
         pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE followed_id = $1', [user.id]),
         pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE follower_id = $1', [user.id]),
         viewerId && !isOwnProfile
@@ -148,7 +148,8 @@ export const usersRoutes = {
           ? pool.query('SELECT 1 FROM follow_requests WHERE follower_id = $1 AND followed_id = $2', [viewerId, user.id])
           : Promise.resolve({ rows: [] as unknown[] }),
         pool.query<{ count: string }>(`SELECT COUNT(*) FROM voyages WHERE ${where}`, params),
-        pool.query<{ count: string }>(`SELECT COUNT(*) FROM addresses WHERE ${where}`, params)
+        pool.query<{ count: string }>(`SELECT COUNT(*) FROM addresses WHERE ${where}`, params),
+        pool.query<{ count: string }>(`SELECT COUNT(*) FROM photos WHERE ${where}`, params)
       ])
 
       const followStatus: 'none' | 'pending' | 'following' =
@@ -170,7 +171,8 @@ export const usersRoutes = {
         followingCount: Number(following.rows[0]?.count ?? 0),
         followStatus,
         voyageCount: Number(voyageCount.rows[0]?.count ?? 0),
-        addressCount: Number(addressCount.rows[0]?.count ?? 0)
+        addressCount: Number(addressCount.rows[0]?.count ?? 0),
+        photoCount: Number(photoCount.rows[0]?.count ?? 0)
       })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load user', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -341,6 +343,53 @@ export const usersRoutes = {
     }
   },
 
+  // Réordonnancement manuel des photos "à la une" du profil (mode "Réorganiser" côté frontend,
+  // HomeFeaturedPhotos.vue) — même principe que reorderPhotos (voyages.ts) mais sur une colonne
+  // dédiée ("featuredOrder") plutôt que "displayOrder" : cette grille mélange des photos de
+  // plusieurs albums différents, réordonner "displayOrder" changerait aussi silencieusement
+  // l'ordre de la photo dans son album d'origine. `order` est le tableau des `id` (clé technique
+  // globale — `photo_id` n'est unique que par album, donc ambigu ici) dans le nouvel ordre voulu.
+  reorderFeaturedPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    const { order } = req.body as { order?: unknown }
+    if (!Array.isArray(order) || order.some((id) => typeof id !== 'number')) {
+      res.status(400).json({ error: 'Invalid order payload' })
+      return
+    }
+    try {
+      const { rows } = await pool.query<{ id: number }>(
+        'SELECT id FROM photos WHERE user_id = $1 AND "isDisplayedOnHomePage" = true',
+        [userId]
+      )
+      // L'ensemble reçu doit correspondre exactement aux photos à la une actuelles — un payload
+      // client périmé (photo retirée/ajoutée entretemps ailleurs) est rejeté plutôt qu'appliqué
+      // en partie.
+      const existingIds = new Set(rows.map((r) => r.id))
+      const receivedIds = order as number[]
+      if (receivedIds.length !== existingIds.size || !receivedIds.every((id) => existingIds.has(id))) {
+        res.status(409).json({ error: "L'ordre reçu ne correspond plus aux photos à la une actuelles" })
+        return
+      }
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        for (let i = 0; i < receivedIds.length; i++) {
+          await client.query('UPDATE photos SET "featuredOrder" = $1 WHERE id = $2 AND user_id = $3', [i, receivedIds[i], userId])
+        }
+        await client.query('COMMIT')
+      } catch (e) {
+        await client.query('ROLLBACK')
+        throw e
+      } finally {
+        client.release()
+      }
+      res.json({ success: true })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      res.status(500).json({ error: `Failed to reorder featured photos: ${errorMessage}` })
+    }
+  },
+
   uploadAvatar: async (req: AuthRequest & { file?: Express.Multer.File }, res: Response): Promise<void> => {
     const userId = currentUserId(req)
     if (!req.file) {
@@ -457,6 +506,77 @@ export const usersRoutes = {
     }
   },
 
+  // Préférences de notification pour un abonnement donné (bouton cloche sur le profil suivi) —
+  // 404 si je ne suis pas (encore) cette personne, la préférence n'a de sens que dans ce cas.
+  getFollowNotificationPrefs: async (req: AuthRequest, res: Response): Promise<void> => {
+    const followerId = currentUserId(req)
+    const { username } = req.params
+    try {
+      const followedId = await resolveUserIdByUsername(username)
+      if (followedId === null) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+      const { rows } = await pool.query<{
+        notifyNewVoyage: boolean
+        notifyNewAddressList: boolean
+        notifyNewAddress: boolean
+      }>(
+        'SELECT "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress" FROM follows WHERE follower_id = $1 AND followed_id = $2',
+        [followerId, followedId]
+      )
+      if (!rows[0]) {
+        res.status(404).json({ error: 'Not following this user' })
+        return
+      }
+      res.json(rows[0])
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load notification preferences', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  updateFollowNotificationPrefs: async (req: AuthRequest, res: Response): Promise<void> => {
+    const followerId = currentUserId(req)
+    const { username } = req.params
+    const { notifyNewVoyage, notifyNewAddressList, notifyNewAddress } = req.body as {
+      notifyNewVoyage?: unknown
+      notifyNewAddressList?: unknown
+      notifyNewAddress?: unknown
+    }
+    try {
+      const followedId = await resolveUserIdByUsername(username)
+      if (followedId === null) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+      const { rows } = await pool.query<{
+        notifyNewVoyage: boolean
+        notifyNewAddressList: boolean
+        notifyNewAddress: boolean
+      }>(
+        `UPDATE follows SET
+           "notifyNewVoyage" = COALESCE($1, "notifyNewVoyage"),
+           "notifyNewAddressList" = COALESCE($2, "notifyNewAddressList"),
+           "notifyNewAddress" = COALESCE($3, "notifyNewAddress")
+         WHERE follower_id = $4 AND followed_id = $5
+         RETURNING "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress"`,
+        [
+          typeof notifyNewVoyage === 'boolean' ? notifyNewVoyage : null,
+          typeof notifyNewAddressList === 'boolean' ? notifyNewAddressList : null,
+          typeof notifyNewAddress === 'boolean' ? notifyNewAddress : null,
+          followerId, followedId
+        ]
+      )
+      if (!rows[0]) {
+        res.status(404).json({ error: 'Not following this user' })
+        return
+      }
+      res.json(rows[0])
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to update notification preferences', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
   meStats: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = req.userId
     try {
@@ -506,8 +626,11 @@ export const usersRoutes = {
         return
       }
 
+      // Les 3 préférences de notification démarrent activées (opt-out plutôt qu'opt-in à
+      // l'abonnement) — cf. bouton cloche, FollowNotificationBell.vue.
       await pool.query(
-        'INSERT INTO follows (follower_id, followed_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        `INSERT INTO follows (follower_id, followed_id, "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress")
+         VALUES ($1, $2, true, true, true) ON CONFLICT DO NOTHING`,
         [followerId, target.id]
       )
       await writeNotification({ recipientId: target.id, actorId: followerId!, type: 'follow' })
@@ -581,7 +704,8 @@ export const usersRoutes = {
       )
       if (status === 'accepted') {
         await pool.query(
-          'INSERT INTO follows (follower_id, followed_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+          `INSERT INTO follows (follower_id, followed_id, "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress")
+           VALUES ($1, $2, true, true, true) ON CONFLICT DO NOTHING`,
           [requester.id, followedId]
         )
         await writeNotification({ recipientId: requester.id, actorId: followedId!, type: 'follow' })

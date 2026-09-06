@@ -1,0 +1,117 @@
+<template>
+  <v-navigation-drawer
+    permanent
+    :rail="collapsed"
+    :width="PROFILE_SIDEBAR_WIDTH"
+    :rail-width="PROFILE_SIDEBAR_RAIL_WIDTH"
+    location="left"
+    class="app-profile-sidebar"
+  >
+    <v-btn
+      :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
+      size="x-small"
+      variant="flat"
+      color="surface"
+      class="sidebar-collapse-btn"
+      :aria-label="collapsed ? 'Agrandir le menu' : 'Réduire le menu'"
+      @click="collapsed = !collapsed"
+    />
+
+    <div class="d-flex flex-column" style="height: 100%">
+      <div v-if="profile" class="d-flex flex-column align-center text-center py-4 border-b-thin border-b" :class="collapsed ? 'px-1' : 'px-4'">
+        <v-avatar :size="collapsed ? 32 : 64" color="primary">
+          <v-img v-if="profile.avatarUrl" :src="profile.avatarUrl" :alt="displayName" cover />
+          <span v-else class="font-weight-bold text-white" :class="collapsed ? 'text-caption' : 'text-h6'">{{ initial }}</span>
+        </v-avatar>
+        <BaseTypography v-if="!collapsed" :text="displayName" :variant="ITypographyVariant.body1" class="font-weight-semiBold mt-2" />
+      </div>
+
+      <v-list nav density="comfortable" class="flex-grow-1">
+        <v-list-item
+          v-for="item in items"
+          :key="item.value"
+          :to="item.to"
+          :prepend-icon="item.icon"
+          :title="item.label"
+          rounded="lg"
+          class="mx-2"
+        />
+      </v-list>
+
+      <!-- Toujours le stockage du compte connecté (pas celui du profil consulté) : même donnée
+           qu'aux réglages (SettingsStorageBar.vue, réutilisé tel quel), il n'existe pas de notion
+           de stockage pour un profil qui n'est pas le sien — masqué quand on visite quelqu'un
+           d'autre, ou quand le menu est réduit. -->
+      <div v-if="isOwnProfile && !collapsed" class="px-4 py-3 border-t-thin border-t">
+        <SettingsStorageBar hide-quota-hint />
+      </div>
+    </div>
+  </v-navigation-drawer>
+</template>
+
+<script setup lang="ts">
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import SettingsStorageBar from '@/views/settingsPage/components/SettingsStorageBar.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { usersService, type PublicProfile } from '@/services/usersService'
+import { useAuthStore } from '@/stores/authStore'
+import { PROFILE_SIDEBAR_RAIL_WIDTH, PROFILE_SIDEBAR_WIDTH, useProfileSidebarCollapsed } from '@/composables/utils/useProfileSidebarCollapsed'
+import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
+import { mdiChevronDoubleLeft, mdiChevronDoubleRight } from '@mdi/js'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+const authStore = useAuthStore()
+const collapsed = useProfileSidebarCollapsed()
+
+// Cible toujours le username de la route courante (profil consulté), pas forcément l'utilisateur
+// connecté — la sidebar est affichée à l'identique qu'on soit sur son propre profil ou celui de
+// quelqu'un d'autre, seul le stockage en bas change (cf. isOwnProfile).
+const username = computed(() => route.params.username as string)
+const isOwnProfile = computed(() => authStore.currentUsername === username.value)
+
+const profile = ref<PublicProfile | null>(null)
+const displayName = computed(() => profile.value?.displayName || profile.value?.username || username.value)
+const initial = computed(() => (displayName.value || '?').charAt(0).toUpperCase())
+
+const loadProfile = async () => {
+  if (!username.value) return
+  try {
+    profile.value = await usersService.getByUsername(username.value)
+  } catch {
+    profile.value = null
+  }
+}
+
+onMounted(loadProfile)
+watch(username, loadProfile)
+
+const items = useProfileNavItems(username)
+</script>
+
+<style scoped>
+.app-profile-sidebar {
+  top: 64px !important;
+  height: calc(100% - 64px) !important;
+}
+
+.sidebar-collapse-btn {
+  position: absolute;
+  top: 12px;
+  right: -14px;
+  z-index: 10;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+/* Visible seulement au survol de la sidebar (ou du bouton lui-même — nécessaire en plus du premier
+   sélecteur car il déborde légèrement de la sidebar via `right: -14px`, ce morceau ne compte donc
+   pas comme un survol de `.app-profile-sidebar` au sens CSS). */
+.app-profile-sidebar:hover .sidebar-collapse-btn,
+.sidebar-collapse-btn:hover {
+  opacity: 1;
+}
+</style>

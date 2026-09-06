@@ -2,6 +2,7 @@
   <div
     class="help-btn-wrapper"
     :class="{ 'help-btn-wrapper--base': !raised, 'help-btn-wrapper--extra-raised': raised && extraRaised }"
+    :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
   >
     <svg class="help-ring" width="56" height="56" viewBox="0 0 56 56">
       <circle class="help-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
@@ -12,8 +13,11 @@
 
 <script setup lang="ts">
 import ModalPageTutorial from './ModalPageTutorial.vue'
+import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import useModalStore from '@/stores/modalStore'
 import { mdiHelp } from '@mdi/js'
+
+const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 
 // `raised` (par défaut) empile le bouton juste au-dessus de ScrollToTopButton (même page).
 // Sur une page sans bouton de scroll (adresses, globe, explorer), `raised: false` le ramène à la
@@ -74,16 +78,19 @@ const openTutorial = () => {
 }
 
 @media (max-width: 1023px) {
+  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
+     AppProfileMobileTabs.vue quand elle est affichée (pages profil, mobile) — sinon il se
+     retrouverait caché derrière (cf. useMobileProfileTabsOffset). Nulle partout ailleurs. */
   .help-btn-wrapper {
-    bottom: 152px;
+    bottom: calc(152px + var(--mobile-profile-tabs-offset, 0px));
   }
 
   .help-btn-wrapper--base {
-    bottom: 86px;
+    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
   }
 
   .help-btn-wrapper--extra-raised {
-    bottom: 218px;
+    bottom: calc(218px + var(--mobile-profile-tabs-offset, 0px));
   }
 }
 </style>

@@ -9,13 +9,13 @@
       <div class="feed-row">
         <div class="feed-row__userinfo">
           <div class="d-flex align-start justify-space-between">
-            <div class="d-flex align-center ga-2 cursor-pointer" @click="goToProfile()">
+            <div class="d-flex align-center ga-2 cursor-pointer feed-owner-link" @click="goToProfile()">
               <v-avatar size="32" :color="album.ownerAvatarUrl ? undefined : 'primary'">
                 <v-img v-if="album.ownerAvatarUrl" :src="album.ownerAvatarUrl" cover />
                 <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
               </v-avatar>
               <div style="min-width: 0">
-                <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-truncate" />
+                <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-truncate feed-owner-name" />
                 <BaseTypography :text="relativeTime" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
               </div>
             </div>
@@ -228,6 +228,21 @@ const openDeleteModal = () => {
 
 .feed-row__strip-photo {
   border-radius: 8px;
+  transition: filter 0.15s ease;
+}
+
+/* Assombrit TOUTES les vignettes ensemble au survol de n'importe laquelle (pas juste celle
+   pointée) : signale que l'aperçu forme une seule cible cliquable menant à l'album complet. */
+.feed-row__strip-wrapper:hover .feed-row__strip-photo {
+  filter: brightness(0.85);
+}
+
+.feed-owner-name {
+  transition: text-decoration-color 0.15s ease;
+}
+
+.feed-owner-link:hover .feed-owner-name {
+  text-decoration: underline;
 }
 
 /* Couvre uniquement la dernière rangée (1/3 de la hauteur totale, 3 rangées de même taille) —

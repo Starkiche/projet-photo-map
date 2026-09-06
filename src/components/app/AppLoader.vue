@@ -2,7 +2,7 @@
   <Transition name="loader">
     <div v-if="loaderStore.isLoading" class="app-loader">
       <div class="loader-content">
-        <img src="@/assets/images/logophotomapcolored.png" alt="Photo Map" class="loader-logo" />
+        <img src="@/assets/images/app_logo/logo.png" alt="Photo Map" class="loader-logo" />
         <div class="loader-dots">
           <span></span>
           <span></span>

@@ -8,14 +8,18 @@ export interface MeStats {
 
 export type FollowStatus = 'none' | 'pending' | 'following'
 
+export interface FollowNotificationPrefs {
+  notifyNewVoyage: boolean
+  notifyNewAddressList: boolean
+  notifyNewAddress: boolean
+}
+
 export interface PublicProfile {
   id: number
   username: string
   displayName?: string
   avatarUrl?: string
   coverUrl?: string
-  bioPhotoUrl?: string
-  albumsCoverUrl?: string
   bio?: string
   interests: string[]
   isAdmin: boolean
@@ -25,6 +29,7 @@ export interface PublicProfile {
   followStatus: FollowStatus
   voyageCount: number
   addressCount: number
+  photoCount: number
 }
 
 export interface FollowSummary {
@@ -131,6 +136,23 @@ export const usersService = {
     return data
   },
 
+  async reorderFeaturedPhotos(order: number[]): Promise<void> {
+    await axios.put(`${API_URL}/users/me/featured-photos/order`, { order })
+  },
+
+  async getFollowNotificationPrefs(username: string): Promise<FollowNotificationPrefs> {
+    const { data } = await axios.get<FollowNotificationPrefs>(`${API_URL}/users/${encodeURIComponent(username)}/follow-notifications`)
+    return data
+  },
+
+  async updateFollowNotificationPrefs(username: string, prefs: Partial<FollowNotificationPrefs>): Promise<FollowNotificationPrefs> {
+    const { data } = await axios.patch<FollowNotificationPrefs>(
+      `${API_URL}/users/${encodeURIComponent(username)}/follow-notifications`,
+      prefs
+    )
+    return data
+  },
+
   async uploadAvatar(file: Blob): Promise<{ avatarUrl?: string }> {
     const formData = new FormData()
     formData.append('avatar', file)
@@ -152,30 +174,6 @@ export const usersService = {
 
   async removeCover(): Promise<{ coverUrl?: string }> {
     const { data } = await axios.delete(`${API_URL}/users/me/cover`)
-    return data
-  },
-
-  async uploadBioPhoto(file: Blob): Promise<{ bioPhotoUrl?: string }> {
-    const formData = new FormData()
-    formData.append('bioPhoto', file)
-    const { data } = await axios.patch(`${API_URL}/users/me/bio-photo`, formData)
-    return data
-  },
-
-  async removeBioPhoto(): Promise<{ bioPhotoUrl?: string }> {
-    const { data } = await axios.delete(`${API_URL}/users/me/bio-photo`)
-    return data
-  },
-
-  async uploadAlbumsCover(file: Blob): Promise<{ albumsCoverUrl?: string }> {
-    const formData = new FormData()
-    formData.append('albumsCover', file)
-    const { data } = await axios.patch(`${API_URL}/users/me/albums-cover`, formData)
-    return data
-  },
-
-  async removeAlbumsCover(): Promise<{ albumsCoverUrl?: string }> {
-    const { data } = await axios.delete(`${API_URL}/users/me/albums-cover`)
     return data
   },
 

@@ -1,45 +1,6 @@
 <template>
   <v-container fluid class="pa-0 mb-5">
-    <!-- Couverture -->
-    <div
-      class="hero-parallax"
-      :class="{ 'hero-parallax--empty': !albumsCoverUrl }"
-      :style="albumsCoverUrl ? { backgroundImage: `url('${albumsCoverUrl}')` } : {}"
-    >
-      <div class="hero-overlay">
-        <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="hero-title" />
-        <span class="hero-subtitle typewriter-text font-italic"
-          >{{ typewriterDisplay }}<span class="typewriter-cursor" :class="{ visible: cursorVisible }">|</span></span
-        >
-      </div>
-
-      <!-- Icônes seules, en haut à droite sur la photo — même traitement que HomeHero.vue (PC et
-           mobile identiques). L'ancien couple de boutons pleine largeur ("Modifier"/"Retirer la
-           couverture") avait besoin d'être déplacé hors bannière sur mobile pour ne pas chevaucher
-           le titre centré ; ces icônes compactes n'ont plus ce problème (vérifié). -->
-      <div v-if="isOwnProfile" class="hero-cover-actions">
-        <BaseBtnPrimary
-          variant="text"
-          size="small"
-          :icon="mdiCameraOutline"
-          :loading="isUploadingAlbumsCover"
-          aria-label="Modifier la couverture"
-          @click="triggerCoverInput()"
-        />
-        <BaseBtnPrimary
-          v-if="albumsCoverUrl"
-          variant="text"
-          size="small"
-          :icon="mdiDeleteOutline"
-          :loading="isUploadingAlbumsCover"
-          aria-label="Retirer la couverture"
-          @click="onRemoveAlbumsCover"
-        />
-      </div>
-      <input ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
-    </div>
-
-    <v-row class="align-start">
+    <v-row class="align-start mt-4">
       <!-- Colonne filtres (desktop uniquement) -->
       <v-col v-if="!mobile" cols="3" xl="2" class="filters-col">
         <VoyagesListSideFilter :username="username" />
@@ -132,7 +93,11 @@
          ScrollToTopButton (position "raised" habituelle de HelpButton, repoussé à "extra-raised"
          ci-dessus pour lui laisser la place) — demande explicite, même traitement que le bouton
          "Ajouter une adresse" de AdressesPage.vue. -->
-    <div v-if="isOwnProfile && allVoyages.length" class="add-voyage-fab-wrapper">
+    <div
+      v-if="isOwnProfile && allVoyages.length"
+      class="add-voyage-fab-wrapper"
+      :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
+    >
       <svg class="add-voyage-fab-ring" width="56" height="56" viewBox="0 0 56 56">
         <circle class="add-voyage-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
       </svg>
@@ -154,21 +119,18 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
 import HelpButton from '@/components/app/HelpButton.vue'
-import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { getInterestByValue } from '@/constants/photographyInterests'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
-import { useProfileMedia } from '@/composables/users/useProfileMedia'
+import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { usersService } from '@/services/usersService'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
-import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiCameraOutline, mdiDeleteOutline, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -180,6 +142,7 @@ import { useAuthStore } from '@/stores/authStore'
 const props = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
+const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
 const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
@@ -213,46 +176,10 @@ const removeFilter = (key: string) => {
   } else if (key.startsWith('tag:')) f.tags = f.tags.filter((t) => `tag:${t}` !== key)
   setVoyageListFilter(f)
 }
-const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
-const displayName = ref(props.username)
-const pageTitle = computed(() => (isOwnProfile.value ? 'Mes Albums' : `Albums de ${displayName.value}`))
-
-// Bannière plus courte que la couverture du profil : le ratio doit rester identique à celui
-// utilisé côté serveur (resize 1920x640) et dans le CSS (.hero-parallax) pour que le cadre du
-// cropper corresponde exactement à ce qui s'affiche.
-const ALBUMS_COVER_ASPECT_RATIO = 1920 / 640
-
-const { isUploadingAlbumsCover, uploadAlbumsCover, removeAlbumsCover } = useProfileMedia()
-const albumsCoverUrl = ref<string | undefined>()
-const coverInputRef = ref<HTMLInputElement>()
-
-const triggerCoverInput = () => coverInputRef.value?.click()
-
-const onCoverSelected = (event: Event) => {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  ;(event.target as HTMLInputElement).value = ''
-  if (!file) return
-  modalStore.open({
-    component: ModalCropImage,
-    componentProps: {
-      file,
-      aspectRatio: ALBUMS_COVER_ASPECT_RATIO,
-      onCropped: async (blob: Blob) => {
-        const result = await uploadAlbumsCover(blob)
-        if (result) albumsCoverUrl.value = result.albumsCoverUrl
-      }
-    }
-  })
-}
-
-const onRemoveAlbumsCover = async () => {
-  const result = await removeAlbumsCover()
-  if (result) albumsCoverUrl.value = result.albumsCoverUrl
-}
 
 const openFilters = () => {
   toggle_sidebar.value = true
@@ -260,38 +187,6 @@ const openFilters = () => {
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
-
-// Typewriter
-const typewriterDisplay = ref('')
-const cursorVisible = ref(true)
-let typewriterInterval: ReturnType<typeof setInterval> | null = null
-let cursorInterval: ReturnType<typeof setInterval> | null = null
-
-const buildTypewriterText = (voyages: IVoyage[]): string => {
-  const voyageCount = voyages.length
-  const countryCount = new Set(voyages.flatMap((v) => v.countries ?? [])).size
-  const locationCount = new Set(voyages.flatMap((v) => v.locations ?? [])).size
-  return `${voyageCount} albums, ${countryCount} pays, ${locationCount} lieux...`
-}
-
-const startTypewriter = (text: string) => {
-  typewriterDisplay.value = ''
-  let index = 0
-  cursorInterval = setInterval(() => {
-    cursorVisible.value = !cursorVisible.value
-  }, 500)
-  typewriterInterval = setInterval(() => {
-    if (index < text.length) {
-      typewriterDisplay.value += text[index]
-      index++
-    } else {
-      if (typewriterInterval) {
-        clearInterval(typewriterInterval)
-        typewriterInterval = null
-      }
-    }
-  }, 75)
-}
 
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
@@ -338,7 +233,6 @@ bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
 
 const reloadList = async () => {
   allVoyages.value = await getVoyagesList(props.username)
-  startTypewriter(buildTypewriterText(allVoyages.value))
   // `displayedVoyages` (ce qui est réellement affiché) n'est peuplé que par updateFilters() — sans
   // cet appel, un album supprimé reste visible tant que allVoyages a changé mais pas les filtres.
   await updateFilters()
@@ -406,10 +300,6 @@ watch(voyageListFilter, () => updateFilters(), { deep: true })
 
 onMounted(async () => {
   loaderStore.show()
-  usersService.getByUsername(props.username).then((profile) => {
-    albumsCoverUrl.value = profile.albumsCoverUrl
-    displayName.value = profile.displayName || profile.username
-  })
   await reloadList()
   if (!displayedVoyages.value.length) {
     loaderStore.hide()
@@ -422,95 +312,10 @@ onUnmounted(() => {
   if (loaderTimeout) {
     clearTimeout(loaderTimeout)
   }
-  if (typewriterInterval) {
-    clearInterval(typewriterInterval)
-  }
-  if (cursorInterval) {
-    clearInterval(cursorInterval)
-  }
 })
 </script>
 
 <style scoped lang="scss">
-.hero-parallax {
-  width: 100%;
-  /* Même contrainte que la couverture du profil (HomeHero.vue) : le ratio doit être fixe et
-     identique à celui du cropper (ALBUMS_COVER_ASPECT_RATIO, 1920/640) pour que le cadre
-     affiché corresponde exactement au cadre recadré, quel que soit l'écran. Pas de
-     `background-attachment: fixed` non plus, pour ne pas faire défiler l'image au scroll. */
-  aspect-ratio: 3 / 1;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  position: relative;
-}
-
-.hero-parallax--empty {
-  background-color: #9e9e9e;
-}
-
-/* Fond semi-opaque : contraste garanti quelle que soit la couleur de la photo sous ces icônes. */
-.hero-cover-actions {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: flex;
-  gap: 8px;
-}
-
-.hero-cover-actions .v-btn {
-  color: white !important;
-  background: rgba(0, 0, 0, 0.45) !important;
-}
-
-.hero-overlay {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.hero-title {
-  color: #fff !important;
-  font-weight: 700;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
-}
-
-/* Mobile uniquement : à la taille h1 normale, "Mes Albums" (titre centré) est assez large pour
-   passer sous les icônes de couverture ancrées en haut à droite (mesuré : le titre débordait
-   jusqu'à x=298 sur un écran de 390px, les icônes commençant à x=286). Réduit ici pour laisser
-   une marge de sécurité, plutôt que de repositionner les icônes (elles doivent rester dans le
-   coin, cf. demande explicite). */
-@media (max-width: 600px) {
-  .hero-title {
-    font-size: 24px !important;
-  }
-}
-
-.typewriter-text {
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
-  font-size: 1.5rem;
-  font-weight: 400;
-  font-family: 'Courier New', monospace;
-  text-align: center;
-  width: 100%;
-  display: block;
-}
-
-.typewriter-cursor {
-  opacity: 0;
-  transition: opacity 0.1s;
-
-  &.visible {
-    opacity: 1;
-  }
-}
-
 .filters-col {
   position: sticky;
   top: 0;
@@ -547,8 +352,11 @@ onUnmounted(() => {
 }
 
 @media (max-width: 1023px) {
+  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
+     AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav sur les pages profil,
+     toujours affichée ici puisque VOYAGES en fait partie), sinon il se retrouve caché derrière. */
   .add-voyage-fab-wrapper {
-    bottom: 152px;
+    bottom: calc(152px + var(--mobile-profile-tabs-offset, 0px));
   }
 }
 </style>

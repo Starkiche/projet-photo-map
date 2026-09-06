@@ -1,6 +1,13 @@
 import axios from 'axios'
 
-export type NotificationType = 'follow' | 'follow_request' | 'like' | 'comment'
+export type NotificationType =
+  | 'follow'
+  | 'follow_request'
+  | 'like'
+  | 'comment'
+  | 'new_voyage'
+  | 'new_address_list'
+  | 'new_address'
 
 export interface NotificationActor {
   username: string
@@ -12,7 +19,7 @@ export interface Notification {
   id: number
   actor?: NotificationActor
   type: NotificationType
-  targetType?: 'voyage' | 'photo'
+  targetType?: 'voyage' | 'photo' | 'list' | 'address'
   targetId?: number
   targetTitle?: string
   targetFolder?: string

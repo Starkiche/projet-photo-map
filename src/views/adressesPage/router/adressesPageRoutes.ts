@@ -11,6 +11,7 @@ export const adressesPageRoutes: RouteRecordRaw[] = [
     props: true,
     meta: {
       layout: AppLayoutDefault,
+      showProfileSidebar: true,
       sidebar: {
         component: AdressesSideFilter,
         title: 'Filtres'

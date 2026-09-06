@@ -11,5 +11,8 @@ declare module 'vue-router' {
     // session (cf. router/index.ts) — tout le reste exige une connexion par défaut.
     public?: boolean
     requiresAdmin?: boolean
+    // Affiche AppProfileSidebar (nav persistante entre les pages d'un profil, cf.
+    // AppLayoutDefault.vue) tant que la route consultée porte ce flag.
+    showProfileSidebar?: boolean
   }
 }
