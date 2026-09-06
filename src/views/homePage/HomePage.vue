@@ -4,29 +4,30 @@
   </template>
   <template v-else>
     <div class="mb-5">
-      <HomeHero
-        ref="homeHeroRef"
-        :display-name="displayName"
-        :avatar-url="profile?.avatarUrl"
-        :cover-url="profile?.coverUrl"
-        :is-own-profile="isOwnProfile"
-        @avatar-updated="onAvatarUpdated"
-        @cover-updated="onCoverUpdated"
-      />
-      <HomeFollowBar
-        v-if="profile"
-        :voyage-count="profile.voyageCount"
-        :address-count="profile.addressCount"
-        :follower-count="profile.followerCount"
-        :following-count="profile.followingCount"
-        :follow-status="profile.followStatus"
-        :is-private="profile.isPrivate"
-        :is-loading="followLoading"
-        :show-follow-button="isAuthenticated && !isOwnProfile"
-        @toggle-follow="onToggleFollow"
-        @open-followers="openFollowList('followers')"
-        @open-following="openFollowList('following')"
-      />
+      <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
+      <v-card v-if="profile" variant="outlined" rounded="lg" class="profile-card mx-auto">
+        <HomeProfileHeader
+          ref="profileHeaderRef"
+          :display-name="displayName"
+          :avatar-url="profile.avatarUrl"
+          :is-own-profile="isOwnProfile"
+          @avatar-updated="onAvatarUpdated"
+        />
+        <HomeFollowBar
+          :username="username"
+          :photo-count="profile.photoCount"
+          :address-count="profile.addressCount"
+          :follower-count="profile.followerCount"
+          :following-count="profile.followingCount"
+          :follow-status="profile.followStatus"
+          :is-private="profile.isPrivate"
+          :is-loading="followLoading"
+          :show-follow-button="isAuthenticated && !isOwnProfile"
+          @toggle-follow="onToggleFollow"
+          @open-followers="openFollowList('followers')"
+          @open-following="openFollowList('following')"
+        />
+      </v-card>
       <v-divider
         v-if="profile && isOwnProfile && !isProfileComplete(profile)"
         color="primary"
@@ -34,37 +35,19 @@
         thickness="2"
         class="mx-5"
       />
-      <HomeMenuCards
-        v-if="profile && !isOwnProfile"
-        :username="username"
-        :title="`Consulter les photos & adresses de ${displayName}`"
-      />
       <HomeProfileCompletion
         v-if="isOwnProfile && profile"
         :profile="profile"
-        @trigger-avatar="homeHeroRef?.triggerAvatarInput()"
+        @trigger-avatar="profileHeaderRef?.triggerAvatarInput()"
         @trigger-cover="homeHeroRef?.triggerCoverInput()"
         @add-album="openAddAlbumModal"
         @add-address="openAddAdresseModal"
       />
       <div class="px-5">
         <HomeInterests :interests="profile?.interests ?? []" />
-        <HomeBio
-          :bio="profile?.bio"
-          :bio-photo-url="profile?.bioPhotoUrl"
-          :is-own-profile="isOwnProfile"
-          @bio-photo-updated="onBioPhotoUpdated"
-        />
-        <HomeVoyages
-          :voyages="allVoyages"
-          :username="username"
-          :is-own-profile="isOwnProfile"
-          @loaded="onVoyagesLoaded"
-        />
-        <HomeCarousel :username="username" :is-own-profile="isOwnProfile" />
-        <HomeAdresses :username="username" :is-own-profile="isOwnProfile" :address-count="profile?.addressCount" />
-        <HomeStats v-if="profile" :username="username" :is-own-profile="isOwnProfile" />
+        <HomeBio :bio="profile?.bio" />
       </div>
+      <HomeFeaturedPhotos v-if="profile" :username="username" :is-own-profile="isOwnProfile" />
     </div>
     <ScrollToTopButton />
     <HelpButton v-if="isAuthenticated && isOwnProfile" page-key="home" />
@@ -72,7 +55,6 @@
 </template>
 
 <script setup lang="ts">
-import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import { useFollow } from '@/composables/users/useFollow'
 import { usersService, type PublicProfile } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
@@ -83,18 +65,14 @@ import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import HelpButton from '@/components/app/HelpButton.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
+import HomeProfileHeader from './components/HomeProfileHeader.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
-import HomeMenuCards from './components/HomeMenuCards.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
-import HomeCarousel from './components/HomeCarousel.vue'
 import HomeBio from './components/HomeBio.vue'
-import HomeStats from './components/HomeStats.vue'
+import HomeFeaturedPhotos from './components/HomeFeaturedPhotos.vue'
 import HomeInterests from './components/HomeInterests.vue'
-import HomeVoyages from './components/HomeVoyages.vue'
-import HomeAdresses from './components/HomeAdresses.vue'
 import ModalFollowList from './components/ModalFollowList.vue'
 import ModalAddAdresse from '../adressesPage/components/ModalAddAdresse.vue'
 import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
@@ -105,18 +83,16 @@ import RouteName from '@/router/RouteName'
 const props = defineProps<{ username: string }>()
 
 const homeHeroRef = ref<InstanceType<typeof HomeHero>>()
+const profileHeaderRef = ref<InstanceType<typeof HomeProfileHeader>>()
 
 const loaderStore = useLoaderStore()
 const authStore = useAuthStore()
 const modalStore = useModalStore()
-const { getVoyagesList } = useGetVoyagesList()
 const { isLoading: followLoading, toggleFollow } = useFollow()
 
 const profile = ref<PublicProfile | null>(null)
 const notFound = ref(false)
 const displayName = ref('')
-const allVoyages = ref<IVoyage[]>([])
-let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
@@ -174,15 +150,6 @@ const onCoverUpdated = (coverUrl: string | undefined) => {
   if (profile.value) profile.value.coverUrl = coverUrl
 }
 
-const onBioPhotoUpdated = (bioPhotoUrl: string | undefined) => {
-  if (profile.value) profile.value.bioPhotoUrl = bioPhotoUrl
-}
-
-const onVoyagesLoaded = () => {
-  if (loaderTimeout) clearTimeout(loaderTimeout)
-  loaderStore.hide()
-}
-
 const openAddAlbumModal = () => {
   router.push({ name: RouteName.ADD_ALBUM, params: { username: props.username } })
 }
@@ -190,14 +157,6 @@ const openAddAlbumModal = () => {
 const openAddAdresseModal = () => {
   modalStore.open({ component: ModalAddAdresse })
 }
-
-// La création d'un album se fait via un modal générique qui ne connaît pas cette page :
-// on écoute l'event bus (émis par useCreateVoyage) pour rafraîchir la liste et le compteur
-// affichés ici, sinon "Ajoutez un album" resterait coché comme non fait après création.
-bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
-  allVoyages.value = await getVoyagesList(props.username)
-  if (profile.value) profile.value.voyageCount = allVoyages.value.length
-})
 
 // Accepter une demande de follow depuis la cloche de notifications (n'importe quelle page) change
 // MON nombre d'abonnés — sans ça, le compteur affiché ici restait figé jusqu'à un rechargement
@@ -228,7 +187,6 @@ const fetchData = async (): Promise<boolean> => {
   try {
     profile.value = await usersService.getByUsername(props.username)
     displayName.value = profile.value.displayName ?? profile.value.username
-    allVoyages.value = await getVoyagesList(props.username)
     return true
   } catch (err) {
     if (isNotFoundError(err)) {
@@ -262,25 +220,30 @@ const load = async () => {
     attempts++
   }
 
-  if (notFound.value || !allVoyages.value.length) {
-    loaderStore.hide()
-    return
-  }
-  loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
-  scrollToTop()
+  loaderStore.hide()
+  if (!notFound.value) scrollToTop()
 }
 
 onMounted(load)
 watch(() => props.username, load)
 
 onUnmounted(() => {
-  if (loaderTimeout) clearTimeout(loaderTimeout)
   bus.off(EventBusName.FOLLOWERS_CHANGED, onFollowersChanged)
   bus.off(EventBusName.TRIGGER_RELOAD_ADRESSES, onAdresseCreated)
 })
 </script>
 
 <style>
+/* Chevauchement avatar/bannière (cf. .profile-header-avatar-wrapper dans HomeProfileHeader.vue,
+   qui remonte l'avatar via une margin-top négative) : nécessite overflow visible ici, Vuetify
+   mettant `overflow: hidden` par défaut sur v-card pour respecter les coins arrondis. */
+.profile-card {
+  max-width: 720px;
+  overflow: visible !important;
+  margin-top: -1px;
+  padding-top: 4px;
+}
+
 .v-card-title {
   width: 100%;
   text-align: center;

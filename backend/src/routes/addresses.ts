@@ -3,6 +3,7 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
+import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 
 // Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
 // profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
@@ -176,6 +177,7 @@ export const addressesRoutes = {
       }
 
       console.log(`[Addresses] ✅ Created address: ${newId}`)
+      await notifyFollowersOfNewContent(ownerId!, 'new_address', 'address', newId, 'notifyNewAddress')
 
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {

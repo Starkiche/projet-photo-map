@@ -6,8 +6,6 @@ export const useProfileMedia = () => {
   const toast = useToast()
   const isUploadingAvatar = ref(false)
   const isUploadingCover = ref(false)
-  const isUploadingBioPhoto = ref(false)
-  const isUploadingAlbumsCover = ref(false)
 
   const uploadAvatar = async (file: Blob) => {
     isUploadingAvatar.value = true
@@ -57,66 +55,12 @@ export const useProfileMedia = () => {
     }
   }
 
-  const uploadBioPhoto = async (file: Blob) => {
-    isUploadingBioPhoto.value = true
-    try {
-      return await usersService.uploadBioPhoto(file)
-    } catch (err) {
-      toast.displayError({ message: `Erreur lors de l'envoi de la photo de bio: ${err instanceof Error ? err.message : String(err)}` })
-      return null
-    } finally {
-      isUploadingBioPhoto.value = false
-    }
-  }
-
-  const removeBioPhoto = async () => {
-    isUploadingBioPhoto.value = true
-    try {
-      return await usersService.removeBioPhoto()
-    } catch (err) {
-      toast.displayError({ message: `Erreur lors de la suppression de la photo de bio: ${err instanceof Error ? err.message : String(err)}` })
-      return null
-    } finally {
-      isUploadingBioPhoto.value = false
-    }
-  }
-
-  const uploadAlbumsCover = async (file: Blob) => {
-    isUploadingAlbumsCover.value = true
-    try {
-      return await usersService.uploadAlbumsCover(file)
-    } catch (err) {
-      toast.displayError({ message: `Erreur lors de l'envoi de la couverture des albums: ${err instanceof Error ? err.message : String(err)}` })
-      return null
-    } finally {
-      isUploadingAlbumsCover.value = false
-    }
-  }
-
-  const removeAlbumsCover = async () => {
-    isUploadingAlbumsCover.value = true
-    try {
-      return await usersService.removeAlbumsCover()
-    } catch (err) {
-      toast.displayError({ message: `Erreur lors de la suppression de la couverture des albums: ${err instanceof Error ? err.message : String(err)}` })
-      return null
-    } finally {
-      isUploadingAlbumsCover.value = false
-    }
-  }
-
   return {
     isUploadingAvatar,
     isUploadingCover,
-    isUploadingBioPhoto,
-    isUploadingAlbumsCover,
     uploadAvatar,
     removeAvatar,
     uploadCover,
-    removeCover,
-    uploadBioPhoto,
-    removeBioPhoto,
-    uploadAlbumsCover,
-    removeAlbumsCover
+    removeCover
   }
 }

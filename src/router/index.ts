@@ -18,7 +18,6 @@ import { homePageRoutes } from '@/views/homePage/router/homePageRoutes'
 import { landingRoutes } from '@/views/landingPage/router/landingRoutes'
 import { legalRoutes } from '@/views/legalPage/router/legalRoutes'
 import { settingsRoutes } from '@/views/settingsPage/router/settingsRoutes'
-import { mainPicturesRoutes } from '@/views/mainPicturesPage/router/mainPicturesRoutes'
 import { registerRoutes } from '@/views/registerPage/router/registerRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
@@ -48,7 +47,6 @@ const routes: RouteRecordRaw[] = [
   ...voyagePageRoutes,
   ...allPicturesRoutes,
   ...adressesPageRoutes,
-  ...mainPicturesRoutes,
   ...exploreRoutes,
   ...addressListsPageRoutes,
   ...adminRoutes,

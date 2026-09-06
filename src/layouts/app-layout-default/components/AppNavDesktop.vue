@@ -10,22 +10,9 @@
           <template v-if="isAuthenticated">
             <BaseMenuLink
               :prepend-icon="mdiAccountCircleOutline"
-              buttonText="Profil"
+              buttonText="Mon profil"
               class="mx-3"
               @click="goToProfile()"
-            />
-            <BaseMenuLink
-              :prepend-icon="mdiCamera"
-              :append-icon="mdiChevronDown"
-              :items="photosItems"
-              buttonText="Mes Photos"
-              class="mx-3"
-            />
-            <BaseMenuLink
-              :prepend-icon="mdiSilverwareForkKnife"
-              buttonText="Mes Adresses"
-              class="mx-3"
-              @click="goToAdressesPage()"
             />
           </template>
           <BaseMenuLink
@@ -117,17 +104,12 @@ import { useThemeStore } from '@/stores/themeStore'
 import {
   mdiAccountCircleOutline,
   mdiAccountPlusOutline,
-  mdiCamera,
   mdiChartBar,
-  mdiChevronDown,
   mdiCog,
   mdiCompassOutline,
-  mdiEarth,
   mdiHomeOutline,
   mdiLogin,
-  mdiLogout,
-  mdiPanoramaVariantOutline,
-  mdiSilverwareForkKnife
+  mdiLogout
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -180,13 +162,8 @@ const onLogout = () => {
   })
 }
 
-const goToAdressesPage = async () => {
-  if (!authStore.currentUsername) return
-  router.push({ name: RouteName.ADRESSES, params: { username: authStore.currentUsername } })
-}
-
 const goToExplorePage = async () => {
-  router.push({ name: RouteName.EXPLORE })
+  router.push({ name: RouteName.EXPLORE, query: { tab: 'feed' } })
 }
 
 const goToLanding = async () => {
@@ -201,31 +178,4 @@ const goToProfile = () => {
   if (!authStore.currentUsername) return
   router.push({ name: RouteName.USER_PROFILE, params: { username: authStore.currentUsername } })
 }
-
-const photosItems = computed(() => {
-  const params = authStore.currentUsername ? { username: authStore.currentUsername } : undefined
-  return [
-    {
-      id: 'nav_main',
-      title: 'PHOTOS A LA UNE',
-      name: RouteName.MAIN_PICTURES,
-      params,
-      icon: mdiCamera
-    },
-    {
-      id: 'nav_voyages',
-      title: 'MES ALBUMS',
-      name: RouteName.VOYAGES,
-      params,
-      icon: mdiPanoramaVariantOutline
-    },
-    {
-      id: 'nav_envelope_request_list',
-      title: 'MON GLOBE',
-      name: RouteName.ALL_PICTURES,
-      params,
-      icon: mdiEarth
-    }
-  ]
-})
 </script>

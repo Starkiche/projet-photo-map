@@ -40,7 +40,11 @@
     </div>
 
     <!-- Filtres overlay (desktop uniquement) -->
-    <div v-if="!mobile" class="adresses-filters-overlay">
+    <div
+      v-if="!mobile"
+      class="adresses-filters-overlay"
+      :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
+    >
       <AdressesSideFilter :all-adresses="allAdresses" />
     </div>
 
@@ -54,6 +58,7 @@
       elevation="4"
       rounded="lg"
       class="filter-fab-mobile"
+      :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
       @click="toggle_sidebar = true"
     />
     <HelpButton v-if="isOwnProfile" page-key="adresses" />
@@ -62,7 +67,11 @@
          dessous : HelpButton reprend donc sa position "raised" par défaut (empilée au-dessus de
          ScrollToTopButton ailleurs) pour laisser sa place "base" habituelle à ce bouton. Couleurs
          iso ScrollToTopButton.vue (primary) plutôt que HelpButton (grey900) — demande explicite. -->
-    <div v-if="isOwnProfile" class="add-adresse-fab-wrapper">
+    <div
+      v-if="isOwnProfile"
+      class="add-adresse-fab-wrapper"
+      :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
+    >
       <svg class="add-adresse-fab-ring" width="56" height="56" viewBox="0 0 56 56">
         <circle class="add-adresse-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
       </svg>
@@ -81,6 +90,12 @@
 
 <script setup lang="ts">
 import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
+import {
+  PROFILE_SIDEBAR_RAIL_WIDTH,
+  PROFILE_SIDEBAR_WIDTH,
+  useProfileSidebarCollapsed
+} from '@/composables/utils/useProfileSidebarCollapsed'
+import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -108,6 +123,8 @@ import type { IAdresseType } from './interfaces/IAdresseType'
 const { username } = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
+const profileSidebarCollapsed = useProfileSidebarCollapsed()
+const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { resetAdressesFilter } = useFilterAdressesStore()
 const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
@@ -474,14 +491,20 @@ watch(
 }
 
 @media (max-width: 1023px) {
+  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
+     AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav sur les pages profil,
+     toujours affichée ici puisque ADRESSES en fait partie), sinon il se retrouve caché derrière. */
   .add-adresse-fab-wrapper {
-    bottom: 86px;
+    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
   }
 }
 
 .adresses-filters-overlay {
   position: fixed;
-  left: 0;
+  /* `left` posé en inline style (cf. template) : doit s'ancrer juste après AppProfileSidebar.vue,
+     sidebar persistante affichée à gauche sur toutes les pages profil (desktop), pas au vrai bord
+     de l'écran (qu'elle occupe déjà) sans quoi ce panneau se retrouve caché derrière — et rester
+     synchro avec elle quand elle est réduite en mode rail. */
   top: 64px;
   bottom: 0;
   width: 280px;
@@ -496,9 +519,12 @@ watch(
   }
 }
 
+/* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
+   AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav), sinon il se retrouve
+   caché/superposé derrière — ce bouton n'existe de toute façon que sur mobile (v-if="mobile"). */
 .filter-fab-mobile {
   position: fixed !important;
-  bottom: 70px !important;
+  bottom: calc(70px + var(--mobile-profile-tabs-offset, 0px)) !important;
   left: 16px !important;
   z-index: 1000 !important;
 }

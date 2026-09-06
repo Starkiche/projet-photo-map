@@ -11,6 +11,7 @@ export const voyagesListRoutes: RouteRecordRaw[] = [
     props: true,
     meta: {
       layout: AppLayoutDefault,
+      showProfileSidebar: true,
       sidebar: {
         component: VoyagesListSideFilter,
         title: 'Filtres'

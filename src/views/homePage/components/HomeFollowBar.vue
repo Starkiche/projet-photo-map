@@ -1,9 +1,9 @@
 <template>
-  <div class="d-flex flex-column align-center ga-4 py-4">
+  <div class="d-flex flex-column align-center ga-4 pt-2 pb-4">
     <div class="stats-row">
       <div class="stat-item">
-        <BaseTypography :variant="ITypographyVariant.h4" :text="String(voyageCount)" class="stat-number" />
-        <BaseTypography :variant="ITypographyVariant.caption" :text="voyageCount === 1 ? 'album' : 'albums'" class="stat-label" />
+        <BaseTypography :variant="ITypographyVariant.h4" :text="String(photoCount)" class="stat-number" />
+        <BaseTypography :variant="ITypographyVariant.caption" :text="photoCount === 1 ? 'photo' : 'photos'" class="stat-label" />
       </div>
       <div class="stat-item">
         <BaseTypography :variant="ITypographyVariant.h4" :text="String(addressCount)" class="stat-number" />
@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <div v-if="showFollowButton" class="follow-btn-wrapper">
+    <div v-if="showFollowButton" class="follow-btn-wrapper d-flex ga-2">
       <BaseBtnPrimary
         v-if="followStatus === 'none'"
         :text="isPrivate ? 'Demander à suivre' : 'Suivre'"
@@ -38,26 +38,32 @@
         size="small"
         @click="$emit('toggle-follow')"
       />
-      <BaseBtnPrimary
-        v-else
-        text="Ne plus suivre"
-        variant="outlined"
-        block
-        :loading="isLoading"
-        size="small"
-        @click="$emit('toggle-follow')"
-      />
+      <template v-else>
+        <div class="flex-grow-1">
+          <BaseBtnPrimary
+            text="Ne plus suivre"
+            variant="outlined"
+            block
+            :loading="isLoading"
+            size="small"
+            @click="$emit('toggle-follow')"
+          />
+        </div>
+        <FollowNotificationBell :username="username" />
+      </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import FollowNotificationBell from './FollowNotificationBell.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { FollowStatus } from '@/services/usersService'
 
 defineProps<{
-  voyageCount: number
+  username: string
+  photoCount: number
   addressCount: number
   followerCount: number
   followingCount: number

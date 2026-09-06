@@ -2,6 +2,7 @@ import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, currentUserId, isFollowing } from '../lib/ownership.js'
+import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { rowToAddress, type AddressRow } from './addresses.js'
 
 const DEFAULT_LIMIT = 20
@@ -77,7 +78,9 @@ export const addressListsRoutes = {
        VALUES ($1, $2, $3, $4) RETURNING id`,
       [title.trim(), typeof description === 'string' ? description.trim() : '', userId, parseContributionScope(contributionScope)]
     )
-    res.status(201).json({ id: rows[0]!.id })
+    const newId = rows[0]!.id
+    await notifyFollowersOfNewContent(userId, 'new_address_list', 'list', newId, 'notifyNewAddressList')
+    res.status(201).json({ id: newId })
   },
 
   // Toutes les listes, triées par nombre de likes décroissant (les plus populaires en premier) —

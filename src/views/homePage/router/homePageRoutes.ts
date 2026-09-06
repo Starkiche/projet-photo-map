@@ -9,7 +9,18 @@ export const homePageRoutes: RouteRecordRaw[] = [
     component: () => import('@/views/homePage/HomePage.vue'),
     props: true,
     meta: {
-      layout: AppLayoutDefault
+      layout: AppLayoutDefault,
+      showProfileSidebar: true
+    }
+  },
+  {
+    path: '/u/:username/stats',
+    name: RouteName.PROFILE_STATS,
+    component: () => import('@/views/homePage/components/HomeStats.vue'),
+    props: true,
+    meta: {
+      layout: AppLayoutDefault,
+      showProfileSidebar: true
     }
   }
 ]

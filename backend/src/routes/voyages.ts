@@ -11,6 +11,7 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
+import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())
@@ -745,7 +746,14 @@ export const voyagesRoutes = {
     // client (voir useGetHomePagePhotos.ts, seul appelant à passer ce paramètre).
     const onHomePageOnly = req.query.onHomePage === 'true'
     const fullWhere = onHomePageOnly ? `(${where}) AND "isDisplayedOnHomePage" = true` : where
-    const { rows } = await pool.query<PhotoRow>(`SELECT * FROM photos WHERE ${fullWhere}`, params)
+    // `ORDER BY` explicite : sans lui Postgres ne garantit aucun ordre stable d'un chargement à
+    // l'autre. "featuredOrder" (réordonnancement manuel, voir PUT /api/users/me/featured-photos/order)
+    // n'a de sens que pour le sous-ensemble "à la une", mais rester triés dessus ne change rien
+    // pour le reste (valeur par défaut 0 partout, id prend alors le relais).
+    const { rows } = await pool.query<PhotoRow>(
+      `SELECT * FROM photos WHERE ${fullWhere} ORDER BY "featuredOrder" ASC, id ASC`,
+      params
+    )
     res.json(rows.map(rowToPhotoData))
   },
 
@@ -1134,6 +1142,9 @@ export const voyagesRoutes = {
 
       if (!files || files.length === 0) {
         const { rows: newVoyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [newId])
+        if (visibility !== 'private') {
+          await notifyFollowersOfNewContent(ownerId!, 'new_voyage', 'voyage', newId, 'notifyNewVoyage')
+        }
         res.status(201).json({ message: 'Voyage created successfully without pictures', voyage: rowToVoyage(newVoyageRows[0]), photos: [] })
         return
       }
@@ -1187,6 +1198,9 @@ export const voyagesRoutes = {
       }
 
       const { rows: newVoyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [newId])
+      if (visibility !== 'private') {
+        await notifyFollowersOfNewContent(ownerId!, 'new_voyage', 'voyage', newId, 'notifyNewVoyage')
+      }
       res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)

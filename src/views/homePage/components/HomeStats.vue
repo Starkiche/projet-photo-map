@@ -1,8 +1,6 @@
 <template>
-  <div>
-    <v-divider color="primary" :content-offset="[12, 2.5]" opacity="1" thickness="2">
-      <v-avatar class="border border-primary border-opacity-100" :icon="mdiChartBox" size="36" />
-    </v-divider>
+  <div class="px-5 pb-10">
+    <HomeSectionHeader :icon="mdiChartBox" title="Statistiques" />
 
     <div class="d-flex align-center justify-center ga-2 mt-8 mb-4">
       <v-icon :icon="mdiBookOpenVariant" color="primary" size="28" />
@@ -317,6 +315,7 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseProgressLinear from '@/components/ui-kit/containment/BaseProgressLinear.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
+import HomeSectionHeader from './HomeSectionHeader.vue'
 import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { getAllPays } from '@/services/paysService'
@@ -336,9 +335,13 @@ import {
   mdiInformationOutline,
   mdiSilverwareForkKnife
 } from '@mdi/js'
+import { useAuthStore } from '@/stores/authStore'
 import { computed, onMounted, ref } from 'vue'
 
-const { username, isOwnProfile } = defineProps<{ username: string; isOwnProfile: boolean }>()
+const { username } = defineProps<{ username: string }>()
+
+const authStore = useAuthStore()
+const isOwnProfile = computed(() => authStore.currentUsername === username)
 
 const isLoading = ref(true)
 const stats = ref<ProfileStats>()

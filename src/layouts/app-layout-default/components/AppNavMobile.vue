@@ -4,14 +4,6 @@
       <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" size="24" />
     </v-btn>
 
-    <v-btn v-if="isAuthenticated" value="photos" @click="photosSheet = true">
-      <v-icon :icon="mdiCamera" size="24" />
-    </v-btn>
-
-    <v-btn v-if="isAuthenticated" value="adresses" :to="{ name: RouteName.ADRESSES, params: profileParams }">
-      <v-icon :icon="mdiSilverwareForkKnife" size="24" />
-    </v-btn>
-
     <v-btn value="explorer" @click="explorerSheet = true">
       <v-icon :icon="mdiCompassOutline" size="24" />
     </v-btn>
@@ -22,31 +14,6 @@
       </v-badge>
     </v-btn>
   </v-bottom-navigation>
-
-  <v-bottom-sheet v-model="photosSheet" max-width="500">
-    <v-card>
-      <v-list>
-        <v-list-item
-          :prepend-icon="mdiCamera"
-          title="Mes photos à la une"
-          :to="{ name: RouteName.MAIN_PICTURES, params: profileParams }"
-          @click="photosSheet = false"
-        />
-        <v-list-item
-          :prepend-icon="mdiPanoramaVariantOutline"
-          title="Mes Albums"
-          :to="{ name: RouteName.VOYAGES, params: profileParams }"
-          @click="photosSheet = false"
-        />
-        <v-list-item
-          :prepend-icon="mdiEarth"
-          title="Mon Globe"
-          :to="{ name: RouteName.ALL_PICTURES, params: profileParams }"
-          @click="photosSheet = false"
-        />
-      </v-list>
-    </v-card>
-  </v-bottom-sheet>
 
   <!-- Sous-menus d'Explorer directement dans la sheet (plutôt qu'une barre d'onglets en haut de la
        page, retirée d'ExplorePage.vue) : cohérent avec le motif photosSheet ci-dessus, et évite le
@@ -141,14 +108,11 @@ import {
   mdiAccountCircleOutline,
   mdiAccountSearchOutline,
   mdiBellOutline,
-  mdiCamera,
   mdiCompassOutline,
   mdiEarth,
   mdiHomeOutline,
   mdiMapMarkerMultipleOutline,
   mdiNewspaperVariantOutline,
-  mdiPanoramaVariantOutline,
-  mdiSilverwareForkKnife,
   mdiTagOutline
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
@@ -160,8 +124,6 @@ const notificationsStore = useNotificationsStore()
 const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const profileParams = computed(() => (authStore.currentUsername ? { username: authStore.currentUsername } : undefined))
-const photosSheet = ref(false)
 const explorerSheet = ref(false)
 const notificationsSheet = ref(false)
 const notificationsBadgeVisible = computed(() => notificationsStore.unreadCount > 0 && !notificationsStore.badgeSeen)
@@ -191,19 +153,22 @@ type ExploreTab = 'feed' | 'theme' | 'addressLists' | 'communityGlobe' | 'users'
 const isExploreTabActive = (tab: ExploreTab): boolean =>
   route.name === RouteName.EXPLORE && ((route.query.tab as ExploreTab) || 'feed') === tab
 
-// Ces onglets ciblent les pages de l'utilisateur connecté (mes photos, mes albums, mon profil...) :
-// on ne les affiche comme actifs que si on consulte bien ce contenu-là, pas celui de quelqu'un
-// d'autre atteint via la même route (ex: la page "photos" de quelqu'un d'autre).
+// Ces routes sont les onglets de la page profil de l'utilisateur connecté (albums, photos à la
+// une, globe, adresses, stats) : le bouton "Profil" ne doit rester actif que si c'est bien ce
+// profil-là qui est consulté, pas celui de quelqu'un d'autre atteint via la même route (ex: la
+// page "adresses" de quelqu'un d'autre).
 const isOwnScopedPage = computed(() => !route.params.username || route.params.username === authStore.currentUsername)
 
 const activeNavItem = computed({
   get() {
     const name = route.name as string
-    if ([RouteName.MAIN_PICTURES, RouteName.VOYAGES, RouteName.ALL_PICTURES].includes(name) && isOwnScopedPage.value)
-      return 'photos'
-    if (name === RouteName.ADRESSES && isOwnScopedPage.value) return 'adresses'
+    if (
+      [RouteName.USER_PROFILE, RouteName.ALL_PICTURES, RouteName.ADRESSES, RouteName.PROFILE_STATS].includes(name) &&
+      isOwnScopedPage.value
+    )
+      return 'home'
     if (name === RouteName.EXPLORE) return 'explorer'
-    if ((name === RouteName.USER_PROFILE && isOwnScopedPage.value) || name === RouteName.LANDING) return 'home'
+    if (name === RouteName.LANDING) return 'home'
     return undefined
   },
   set() {}

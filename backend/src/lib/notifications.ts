@@ -1,6 +1,13 @@
 import pool from '../db.js'
 
-export type NotificationType = 'follow' | 'follow_request' | 'like' | 'comment'
+export type NotificationType =
+  | 'follow'
+  | 'follow_request'
+  | 'like'
+  | 'comment'
+  | 'new_voyage'
+  | 'new_address_list'
+  | 'new_address'
 
 interface WriteNotificationArgs {
   recipientId: number

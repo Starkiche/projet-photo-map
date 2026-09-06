@@ -3,7 +3,7 @@
     <div class="storage-bar-wrapper">
       <div class="d-flex justify-space-between align-baseline mb-1">
         <BaseTypography text="Stockage utilisé" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
-        <BaseTypography :text="`${usedGb} Go / ${quotaGb} Go`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+        <BaseTypography :text="`${usedGb} Go / ${quotaGb} Go`" :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
       </div>
       <div class="storage-track">
         <div class="storage-gradient" />
@@ -11,6 +11,7 @@
       </div>
     </div>
     <BaseTypography
+      v-if="!hideQuotaHint"
       :text="`Vous avez droit à ${quotaGb}Go de stockage de photo`"
       :variant="ITypographyVariant.caption"
       class="font-italic text-medium-emphasis"
@@ -23,6 +24,8 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { usersService, type StorageUsage } from '@/services/usersService'
 import { computed, onMounted, ref } from 'vue'
+
+defineProps<{ hideQuotaHint?: boolean }>()
 
 const usage = ref<StorageUsage>()
 

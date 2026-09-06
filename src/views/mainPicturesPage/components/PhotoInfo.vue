@@ -48,7 +48,7 @@
         </v-list-item>
 
         <v-list-item
-          v-if="isMainPicturesPage && canEditPhoto"
+          v-if="isFeaturedPhotosPage && canEditPhoto"
           base-color="error"
           :prepend-icon="mdiStarOffOutline"
           :disabled="removingFromFeatured"
@@ -100,7 +100,7 @@
             </v-chip>
           </div>
 
-          <div v-if="isGlobePage || isMainPicturesPage || readOnly" class="d-flex justify-center w-100 mt-2">
+          <div v-if="isGlobePage || isFeaturedPhotosPage || readOnly" class="d-flex justify-center w-100 mt-2">
             <BaseBtnPrimary
               class="text-decoration-underline"
               text="Accéder à l'album"
@@ -179,10 +179,12 @@ const photo = computed(() => props.photo)
 const { mobile } = useDisplay()
 const authStore = useAuthStore()
 
-const isMainPicturesPage = route.name === RouteName.MAIN_PICTURES
+// Les photos "à la une" sont désormais parcourues depuis la grille de la page profil elle-même
+// (plus de page dédiée "Photos à la une") — ce nom reflète maintenant ce contexte précis.
+const isFeaturedPhotosPage = route.name === RouteName.USER_PROFILE
 const isGlobePage = route.name === RouteName.ALL_PICTURES
 // "Définir comme couverture de l'album" n'a de sens que depuis le détail de l'album lui-même —
-// sur la page "Photos à la une", le bouton équivalent pour la mise en avant existe déjà
+// sur la grille "Photos à la une" du profil, le bouton équivalent pour la mise en avant existe déjà
 // juste en dessous, pas besoin d'y dupliquer aussi l'action couverture.
 const isVoyageConsultPage = route.name === RouteName.VOYAGE_CONSULT
 // Modifier/couverture/mise en avant : réservé au seul propriétaire de la photo (transmis par la

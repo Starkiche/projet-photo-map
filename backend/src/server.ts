@@ -67,6 +67,9 @@ app.patch('/api/users/me/bio-photo', verifyToken, upload.single('bioPhoto'), use
 app.delete('/api/users/me/bio-photo', verifyToken, usersRoutes.removeBioPhoto)
 app.patch('/api/users/me/albums-cover', verifyToken, upload.single('albumsCover'), usersRoutes.uploadAlbumsCover)
 app.delete('/api/users/me/albums-cover', verifyToken, usersRoutes.removeAlbumsCover)
+app.put('/api/users/me/featured-photos/order', verifyToken, usersRoutes.reorderFeaturedPhotos)
+app.get('/api/users/:username/follow-notifications', verifyToken, usersRoutes.getFollowNotificationPrefs)
+app.patch('/api/users/:username/follow-notifications', verifyToken, usersRoutes.updateFollowNotificationPrefs)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
 app.get('/api/users/:username', optionalAuth, usersRoutes.getByUsername)
 app.get('/api/users/:username/stats', optionalAuth, usersRoutes.getStats)
@@ -298,6 +301,11 @@ async function initDb() {
   // PUT /api/voyages/:folder/photos/order). Défaut 0 pour toutes les photos existantes : le tri
   // `ORDER BY "displayOrder", id` retombe alors sur l'ordre actuel (par id), aucun backfill requis.
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "displayOrder" INTEGER NOT NULL DEFAULT 0`)
+  // Même principe que "displayOrder" ci-dessus, mais pour la grille "photos à la une" du profil
+  // (voir PUT /api/users/me/featured-photos/order) — une colonne dédiée, pas "displayOrder", car
+  // cette grille mélange des photos de plusieurs albums différents : réordonner "displayOrder"
+  // changerait aussi, par effet de bord, l'ordre de la photo dans son album d'origine.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "featuredOrder" INTEGER NOT NULL DEFAULT 0`)
   // Fonctionnalité "Associer à un lieu" sur une photo abandonnée — la table `lieux` et son propre
   // CRUD (routes/lieux.ts) restent inchangés, c'est une entité indépendante ; seul ce lien depuis
   // une photo disparaît.
@@ -401,6 +409,12 @@ async function initDb() {
     PRIMARY KEY (follower_id, followed_id),
     CHECK (follower_id <> followed_id)
   )`)
+  // Préférences de notification par abonnement (bouton cloche sur le profil suivi, cf.
+  // FollowNotificationBell.vue) : ce que LE FOLLOWER veut recevoir sur LE FOLLOWED. Défaut FALSE
+  // partout — comportement actuel (aucune notification de ce type) tant que non activé explicitement.
+  await pool.query(`ALTER TABLE follows ADD COLUMN IF NOT EXISTS "notifyNewVoyage" BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE follows ADD COLUMN IF NOT EXISTS "notifyNewAddressList" BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE follows ADD COLUMN IF NOT EXISTS "notifyNewAddress" BOOLEAN NOT NULL DEFAULT FALSE`)
   // Le système d'amis (bidirectionnel, demande/acceptation) a été remplacé par le follow
   // (unidirectionnel, table `follows` déjà existante) — table conservée à ce stade en base
   // pour ne rien perdre silencieusement, mais plus aucune route/UI ne l'utilise.
