@@ -54,7 +54,10 @@
 
     <AdresseCardSidebar :adresse="selectedAdresse" hide-map :is-own-profile="selectedIsOwnAddress" @close="selectedAdresse = null" />
 
-    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="false" />
+    <!-- Uniquement sur mobile : sur PC, la carte "sticky" reste toujours visible à côté du panneau,
+         un scroll de page significatif n'a lieu qu'en colonne unique (mobile). -->
+    <ScrollToTopButton v-if="mobile" />
+    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="mobile" />
   </div>
 </template>
 
@@ -62,6 +65,7 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import AddressesMap from '@/components/app/AddressesMap.vue'
 import HelpButton from '@/components/app/HelpButton.vue'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { useAddressListDetail } from '@/composables/addressLists/useAddressListDetail'
 import { useRemoveAddressListItem } from '@/composables/addressLists/useRemoveAddressListItem'
 import { useUpdateAddressListZoom } from '@/composables/addressLists/useUpdateAddressListZoom'

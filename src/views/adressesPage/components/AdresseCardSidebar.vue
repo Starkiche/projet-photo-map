@@ -4,7 +4,14 @@
   </Transition>
 
   <Transition :name="mobile ? 'slide-up' : 'slide'">
-    <div v-if="adresse" class="adresse-map-sidebar" :class="{ 'adresse-map-sidebar--mobile': mobile }">
+    <!-- `v-theme--lightTheme` (cf. vuetify.ts) : ce panneau a un fond blanc fixe (voir .adresse-map-sidebar
+         ci-dessous) quel que soit le thème de l'appli, mais son texte (BaseTypography, couleur par défaut
+         "black900") suit lui le thème global via `--v-theme-black900` — en mode sombre cette variable
+         devient un gris très clair (pensée pour un fond sombre), quasi invisible sur ce fond resté blanc.
+         Cette classe force la résolution de TOUTES les variables --v-theme-* de ce sous-arbre sur le
+         thème clair, peu importe le thème choisi par l'utilisateur (demande explicite : "h24 en mode
+         clair"). -->
+    <div v-if="adresse" class="adresse-map-sidebar v-theme--lightTheme" :class="{ 'adresse-map-sidebar--mobile': mobile }">
       <!-- Hero image -->
       <div
         class="sidebar-hero"
@@ -52,7 +59,7 @@
                 :key="type"
                 size="small"
                 variant="outlined"
-                class="text-white font-weight-semiBold text-uppercase border-white"
+                class="font-weight-semiBold text-uppercase adresse-type-chip"
               >
                 {{ type }}
               </v-chip>
@@ -452,6 +459,22 @@ const getNoteColor = (note: number): string => {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
+/* Contraste garanti quelle que soit la couleur de la photo de couverture derrière : le variant
+   "outlined" de Vuetify n'a aucun fond par défaut (transparent), donc le texte pouvait devenir
+   difficile à lire sur une image sombre malgré le dégradé de .sidebar-hero-overlay. Fond flouté
+   plutôt qu'un simple assombrissement : reste lisible sans complètement masquer la photo derrière
+   les tags. Couleurs fixes (pas `text-white`/`border-white`) : "white" est à la fois une couleur de
+   thème custom (vuetify.ts) et une couleur Material standard de Vuetify — la résolution de ces deux
+   utilitaires devenait imprévisible (texte parfois rendu noir), d'où ces valeurs codées en dur,
+   indépendantes du thème. */
+.adresse-type-chip {
+  color: #1a1a1a !important;
+  border-color: rgba(0, 0, 0, 0.2) !important;
+  background: rgba(255, 255, 255, 0.6) !important;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
 .sidebar-body {
   flex: 1;
   overflow-y: auto;
@@ -511,11 +534,17 @@ const getNoteColor = (note: number): string => {
 
 .adresse-map-sidebar--mobile {
   top: auto;
-  bottom: 56px;
+  /* `bottom: 0` (pas 56px) : ce panneau doit couvrir tout l'écran jusqu'en bas, y compris
+     AppNavMobile.vue (56px) et, sur cette page (ADRESSES fait partie des pages profil),
+     AppProfileMobileTabs.vue (48px de plus, juste au-dessus) — laisser un `bottom` positif
+     dessinait un trou par lequel ces barres restaient visibles/cliquables derrière la fiche. Hauteur
+     repassée à 75vh (au lieu de `75vh - 56px`) pour garder le même bord supérieur qu'avant : seul le
+     bas s'étend désormais jusqu'au vrai bord de l'écran. */
+  bottom: 0;
   left: 0;
   right: 0;
   width: 100%;
-  height: calc(75vh - 56px);
+  height: 75vh;
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
 

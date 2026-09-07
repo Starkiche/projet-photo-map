@@ -120,8 +120,8 @@ export const usersService = {
   },
 
   async updateMe(
-    data: { displayName?: string; bio?: string; interests?: string[]; isPrivate?: boolean }
-  ): Promise<{ displayName?: string; bio?: string; interests?: string[]; isPrivate?: boolean }> {
+    data: { displayName?: string; bio?: string; interests?: string[]; isPrivate?: boolean; hideTutorials?: boolean }
+  ): Promise<{ displayName?: string; bio?: string; interests?: string[]; isPrivate?: boolean; hideTutorials?: boolean }> {
     const { data: result } = await axios.patch(`${API_URL}/users/me`, data)
     return result
   },

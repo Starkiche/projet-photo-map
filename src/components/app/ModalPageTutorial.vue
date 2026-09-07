@@ -42,6 +42,12 @@
               class="text-medium-emphasis font-italic"
               style="font-size: 0.7rem"
             />
+            <BaseTypography
+              text="Vous pouvez masquer ces boutons tutoriel depuis vos paramètres."
+              :variant="ITypographyVariant.caption"
+              class="text-medium-emphasis font-italic"
+              style="font-size: 0.7rem"
+            />
           </div>
         </template>
         <template v-else>
@@ -80,6 +86,12 @@
           <div class="page-tutorial-contact">
             <BaseTypography
               text="Une question, besoin d'aide ? Contactez-nous via photomapdev@proton.me"
+              :variant="ITypographyVariant.caption"
+              class="text-medium-emphasis font-italic"
+              style="font-size: 0.7rem"
+            />
+            <BaseTypography
+              text="Vous pouvez masquer ces boutons tutoriel depuis vos paramètres."
               :variant="ITypographyVariant.caption"
               class="text-medium-emphasis font-italic"
               style="font-size: 0.7rem"

@@ -1,5 +1,5 @@
 <template>
-  <div class="photo-globe-container">
+  <div class="photo-globe-container" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
     <div :id="globeContainerId" class="cesium-container"></div>
     <EmptyState
       v-if="photosLoaded && hasNoPoints"
@@ -18,7 +18,8 @@
     <div v-else class="cesium-instructions">
       <div class="instructions-content">
         <template v-if="mobile">
-          <div class="instructions-title">Appuyer sur un point rouge pour afficher la photo</div>
+          <div v-if="props.communityMode" class="instructions-heading">Globe de la communauté</div>
+          <div class="instructions-title instructions-title--last">Appuyer sur un point rouge pour afficher la photo</div>
         </template>
         <template v-else>
           <div class="instructions-title">🎮 Contrôles de la souris</div>
@@ -35,6 +36,7 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/app/EmptyState.vue'
+import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiEarthOff, mdiPlus } from '@mdi/js'
 import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
@@ -62,6 +64,7 @@ interface CesiumInstance {
 const props = defineProps<{ username?: string; communityMode?: boolean }>()
 
 const { mobile } = useDisplay()
+const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const cesium = ref<CesiumInstance>({})
 const photos = ref<IPhoto[]>([])
 const communityPoints = ref<ICommunityPhotoPoint[]>([])
@@ -374,7 +377,11 @@ const initializeCesium = async () => {
       photoEntityMap.set(entity, point)
     })
     dataSource.clustering.enabled = true
-    dataSource.clustering.pixelRange = 60
+    // pixelRange = rayon en pixels écran dans lequel les points sont fusionnés en une seule bulle :
+    // 60 fusionnait quasiment tout un pays en 1-2 bulles à fort dézoom (ex: 800 photos "au-dessus
+    // de la France" réduites à une poignée de points) — 30 laisse apparaître la répartition
+    // géographique réelle (plusieurs bulles par pays/région) tout en gardant un clustering utile.
+    dataSource.clustering.pixelRange = 30
     dataSource.clustering.minimumClusterSize = 3
     // Style par défaut de Cesium pour un cluster = bulle/icône avec le nombre à l'intérieur.
     // Remplacé ici par un simple point (cohérent avec les marqueurs individuels), coloré
@@ -516,7 +523,11 @@ onBeforeUnmount(() => {
 @media (max-width: 1023px) {
   .photo-globe-container {
     width: 100%;
-    height: calc(100dvh - 56px);
+    /* `--mobile-profile-tabs-offset` (posée en inline style, cf. script) : cette valeur figée ne
+       tenait pas compte de AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav sur
+       les pages profil — le globe en fait partie), débordait donc de sa hauteur (48px), et
+       provoquait justement un scroll de page — exactement ce qu'on veut éviter ici. */
+    height: calc(100dvh - 56px - var(--mobile-profile-tabs-offset, 0px));
     border-radius: 0;
   }
 }
@@ -524,6 +535,9 @@ onBeforeUnmount(() => {
 .cesium-container {
   width: 100%;
   height: 100%;
+  /* Empêche le navigateur d'interpréter un glisser sur le globe comme un geste de scroll de page
+     (mobile) — Cesium gère lui-même le pan/zoom via ses propres écouteurs, indépendamment de ça. */
+  touch-action: none;
 }
 
 .globe-empty-state {
@@ -567,6 +581,9 @@ onBeforeUnmount(() => {
     left: 12px;
     right: 12px;
     max-width: none;
+    /* Moins de padding vertical que le desktop (16px) : sur mobile la légende ne contient qu'une
+       ou deux lignes de texte, un padding identique laisse un vide disproportionné sous le texte. */
+    padding: 10px 14px;
   }
 }
 
@@ -576,12 +593,26 @@ onBeforeUnmount(() => {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
+.instructions-heading {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 4px;
+  color: #fff;
+  text-align: center;
+}
+
 .instructions-title {
   font-weight: 600;
   font-size: 14px;
   margin-bottom: 10px;
   color: #fff;
   text-align: center;
+}
+
+/* Dernière ligne du bloc mobile (pas de liste en-dessous, contrairement au desktop) : pas besoin
+   de la marge normalement réservée à l'élément suivant. */
+.instructions-title--last {
+  margin-bottom: 0;
 }
 
 .instructions-list {

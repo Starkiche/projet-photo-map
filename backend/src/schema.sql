@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   interests TEXT NOT NULL DEFAULT '[]',
   is_admin BOOLEAN NOT NULL DEFAULT FALSE,
   is_private BOOLEAN NOT NULL DEFAULT FALSE,
+  hide_tutorials BOOLEAN NOT NULL DEFAULT FALSE,
   reset_token TEXT,
   reset_token_expires_at TIMESTAMP,
   reset_token_sent_at TIMESTAMP,

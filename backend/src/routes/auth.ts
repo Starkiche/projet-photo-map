@@ -436,8 +436,8 @@ export const authRoutes = {
 
   me: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-      const { rows } = await pool.query<{ id: number; username: string; is_admin: boolean }>(
-        'SELECT id, username, is_admin FROM users WHERE id = $1',
+      const { rows } = await pool.query<{ id: number; username: string; is_admin: boolean; hide_tutorials: boolean }>(
+        'SELECT id, username, is_admin, hide_tutorials FROM users WHERE id = $1',
         [req.userId]
       )
       const user = rows[0]
@@ -447,7 +447,7 @@ export const authRoutes = {
         return
       }
 
-      res.json({ id: user.id, username: user.username, isAdmin: user.is_admin })
+      res.json({ id: user.id, username: user.username, isAdmin: user.is_admin, hideTutorials: user.hide_tutorials })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load user', details: error instanceof Error ? error.message : 'Unknown error' })
     }

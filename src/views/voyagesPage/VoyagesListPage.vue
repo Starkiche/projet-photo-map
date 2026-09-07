@@ -123,7 +123,7 @@ import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { getInterestByValue } from '@/constants/photographyInterests'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
+import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -142,7 +142,11 @@ import { useAuthStore } from '@/stores/authStore'
 const props = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
-const mobileProfileTabsOffset = useMobileProfileTabsOffset()
+// Variante "bouton flottant" (cf. useProfileNavItems.ts) : ScrollToTopButton/HelpButton juste
+// au-dessus utilisent ce même offset réduit — un offset différent ici aurait décalé ce bouton "+"
+// par rapport aux deux autres et cassé l'espacement régulier de la pile (bug déjà repéré : tuto et
+// "+" se chevauchaient).
+const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
 const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
@@ -329,7 +333,7 @@ onUnmounted(() => {
 .add-voyage-fab-wrapper {
   position: fixed !important;
   bottom: 96px;
-  right: 30px;
+  right: 16px;
   width: 56px;
   height: 56px;
   z-index: 1000;

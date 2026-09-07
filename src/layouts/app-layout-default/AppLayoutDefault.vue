@@ -14,11 +14,16 @@
          latérale sur un écran étroit. -->
     <AppProfileSidebar v-if="!mobile && isAuthenticated && showProfileSidebar" />
     <AppProfileMobileTabs v-if="mobile && isAuthenticated && showProfileSidebar" />
+    <!-- Explorer (mobile) : même barre que AppProfileMobileTabs.vue ci-dessus, pour naviguer entre
+         les sous-menus (fil d'actualité, thème, adresses, globe, utilisateurs) sans passer par une
+         bottom-sheet (ancien comportement, retiré d'AppNavMobile.vue) — le bouton "Explorer" du
+         bottom nav ouvre directement le fil d'actualité. -->
+    <AppExploreMobileTabs v-if="mobile && isAuthenticated && isExplorePage" />
 
     <v-main
       id="main"
       class="position-relative d-flex flex-column scrollable pt-0 mr-0 overflow-y-auto"
-      :style="{ marginTop: mainMarginTop }"
+      :style="{ marginTop: mainMarginTop, overflowY: mobileNoScroll ? 'hidden' : undefined }"
       :max-height="mainMaxHeight"
     >
       <div id="content" class="flex-grow-1">
@@ -51,21 +56,36 @@ import { useDisplay } from 'vuetify'
 import AppFooter from './components/app-footer/AppFooter.vue'
 import AppNavDesktop from './components/AppNavDesktop.vue'
 import AppNavMobile from './components/AppNavMobile.vue'
+import AppExploreMobileTabs from './components/AppExploreMobileTabs.vue'
 import AppProfileMobileTabs from './components/AppProfileMobileTabs.vue'
 import AppProfileSidebar from './components/AppProfileSidebar.vue'
 import AppSidebar from './components/AppSidebar.vue'
 import { PROFILE_MOBILE_TABS_HEIGHT } from '@/composables/utils/useProfileNavItems'
+import RouteName from '@/router/RouteName'
 
 const { mobile } = useDisplay()
 const authStore = useAuthStore()
 const route = useRoute()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const showProfileSidebar = computed(() => !!route.meta.showProfileSidebar)
+// Explorer n'a pas de meta.showProfileSidebar (pas une page profil) mais affiche désormais, sur
+// mobile, sa propre barre de sous-menus au même emplacement (AppExploreMobileTabs.vue) — cf. plus
+// bas, `mobileProfileTabsOffset` doit réserver la même hauteur dans ce cas aussi.
+const isExplorePage = computed(() => route.name === RouteName.EXPLORE)
+// Le globe (page profil) laisse la navigation tactile (pan/zoom Cesium) faire aussi scroller la
+// page sur mobile si #main reste scrollable — cf. meta.mobileNoScroll (allPicturesRoutes.ts).
+// Le globe de la communauté (onglet d'Explorer, même souci) n'a pas de route dédiée — un seul
+// meta statique pour toute la page Explorer ne peut donc pas le couvrir, d'où ce cas particulier
+// basé sur la query `tab`, même contournement déjà utilisé par AppNavMobile.vue pour savoir quel
+// sous-menu Explorer est actif.
+const mobileNoScroll = computed(
+  () => mobile.value && (!!route.meta.mobileNoScroll || (isExplorePage.value && route.query.tab === 'communityGlobe'))
+)
 
-// AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav, mobile uniquement) réserve
-// sa propre hauteur en plus de celle du bottom nav — sans ça le bas de la page se retrouverait
-// caché derrière les deux barres empilées.
-const mobileProfileTabsOffset = computed(() => (mobile.value && showProfileSidebar.value ? PROFILE_MOBILE_TABS_HEIGHT : 0))
+// AppProfileMobileTabs.vue / AppExploreMobileTabs.vue (barre fixe juste au-dessus du bottom nav,
+// mobile uniquement) réservent leur propre hauteur en plus de celle du bottom nav — sans ça le bas
+// de la page se retrouverait caché derrière les deux barres empilées.
+const mobileProfileTabsOffset = computed(() => (mobile.value && (showProfileSidebar.value || isExplorePage.value) ? PROFILE_MOBILE_TABS_HEIGHT : 0))
 
 const mainMarginTop = computed(() => {
   if (!isAuthenticated.value) return '0px'
