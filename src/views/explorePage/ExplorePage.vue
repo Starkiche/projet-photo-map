@@ -1,16 +1,21 @@
 <template>
-  <div class="px-5 py-6">
-    <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="text-center mb-2" />
-    <BaseTypography
-      :text="pageSubtitle"
-      :variant="ITypographyVariant.body1"
-      class="text-center text-medium-emphasis mb-6"
-    />
+  <!-- Globe de la communauté sur mobile : même traitement que le globe de profil
+       (AllPicturesView.vue) — plein cadre, pas de titre/sous-titre ni de padding qui grignoterait
+       la hauteur disponible (le globe calcule la sienne en dur via 100dvh, cf. PhotoGlobeCesium.vue). -->
+  <div class="explore-page" :class="isMobileGlobeTab ? 'explore-page--globe-mobile' : 'px-5 py-6'">
+    <template v-if="!isMobileGlobeTab">
+      <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="text-center mb-2" />
+      <BaseTypography
+        :text="pageSubtitle"
+        :variant="ITypographyVariant.body1"
+        class="text-center text-medium-emphasis mb-6"
+      />
+    </template>
 
     <!-- Sur PC : sidebar de sous-menus à gauche (même motif que SettingsPage.vue). Sur mobile, le
          sous-menu se choisit désormais depuis le menu "Explorer" de la barre de navigation
          (AppNavMobile.vue) plutôt que dans la page elle-même. -->
-    <div class="explore-layout">
+    <div class="explore-layout" :class="{ 'explore-layout--globe-mobile': isMobileGlobeTab }">
       <div v-if="!mobile" class="explore-sidebar-rail border-e border-e-thin">
         <v-list class="explore-sidebar" nav>
           <v-list-item
@@ -56,7 +61,7 @@
         </v-list>
       </div>
 
-      <div class="explore-content">
+      <div class="explore-content" :class="{ 'explore-content--globe-mobile': isMobileGlobeTab }">
         <!-- Fil d'actualité : derniers albums et dernières photos à la une, mélangés dans un seul
              flux trié par ordre chronologique pur (voir feed.ts côté backend) — pas de
              regroupement par type, un album peut être suivi de plusieurs photos puis d'un autre
@@ -101,7 +106,7 @@
 
         <!-- Globe de la communauté : photos géolocalisées de tout le monde sur un globe 3D -->
         <template v-else-if="activeTab === 'communityGlobe'">
-          <div class="d-flex justify-center">
+          <div class="d-flex justify-center" :class="{ 'globe-mobile-wrapper': isMobileGlobeTab }">
             <ExploreCommunityGlobe />
           </div>
         </template>
@@ -208,6 +213,10 @@ const TAB_SUBTITLES: Record<ExploreTab, string> = {
 const pageTitle = computed(() => TAB_TITLES[activeTab.value])
 const pageSubtitle = computed(() => TAB_SUBTITLES[activeTab.value])
 const hasScrollButton = computed(() => activeTab.value === 'feed' || activeTab.value === 'theme' || activeTab.value === 'users')
+// Même traitement que /u/:username/globe (AllPicturesView.vue) : plein cadre, pas de padding ni de
+// titre au-dessus qui grignoterait la hauteur dispo — cf. meta.mobileNoScroll géré au cas par cas
+// pour cet onglet dans AppLayoutDefault.vue (une seule route pour tous les onglets Explorer).
+const isMobileGlobeTab = computed(() => mobile.value && activeTab.value === 'communityGlobe')
 
 // Synchronise l'onglet actif avec l'URL (query `tab`) dans les deux sens : un lien direct vers
 // /explorer?tab=addressLists ouvre bien cet onglet, un changement d'onglet met à jour l'URL
@@ -261,6 +270,20 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.explore-page--globe-mobile {
+  height: 100%;
+}
+
+.explore-layout--globe-mobile,
+.explore-content--globe-mobile {
+  height: 100%;
+}
+
+.globe-mobile-wrapper {
+  width: 100%;
+  height: 100%;
+}
+
 .explore-layout {
   display: flex;
   /* `stretch` : .explore-sidebar-rail (border-e) doit courir sur toute la hauteur de la page, pas

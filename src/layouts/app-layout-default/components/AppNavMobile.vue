@@ -1,64 +1,25 @@
 <template>
+  <!-- `size="x-small"` : seule taille "stacked" de Vuetify dont --v-btn-height (56px) correspond
+       exactement à la hauteur fixe de v-bottom-navigation — icône + libellé tiennent donc sans
+       faire grandir la barre (tous les calculs de mise en page ailleurs supposent 56px en dur). -->
   <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
-    <v-btn value="home" :to="homeRoute()">
-      <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" size="24" />
+    <v-btn value="home" size="x-small" :to="homeRoute()">
+      <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" size="22" />
+      <span class="text-uppercase">Mon profil</span>
     </v-btn>
 
-    <v-btn value="explorer" @click="explorerSheet = true">
-      <v-icon :icon="mdiCompassOutline" size="24" />
+    <v-btn value="explorer" size="x-small" :to="{ name: RouteName.EXPLORE, query: { tab: 'feed' } }">
+      <v-icon :icon="mdiCompassOutline" size="22" />
+      <span class="text-uppercase">Explorer</span>
     </v-btn>
 
-    <v-btn v-if="isAuthenticated" value="notifications" @click="openNotifications()">
+    <v-btn v-if="isAuthenticated" value="notifications" size="x-small" @click="openNotifications()">
       <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" overlap>
-        <v-icon :icon="mdiBellOutline" size="24" />
+        <v-icon :icon="mdiBellOutline" size="22" />
       </v-badge>
+      <span class="text-uppercase">Notifications</span>
     </v-btn>
   </v-bottom-navigation>
-
-  <!-- Sous-menus d'Explorer directement dans la sheet (plutôt qu'une barre d'onglets en haut de la
-       page, retirée d'ExplorePage.vue) : cohérent avec le motif photosSheet ci-dessus, et évite le
-       défilement horizontal qu'imposaient 5 onglets sur un écran de téléphone. -->
-  <v-bottom-sheet v-model="explorerSheet" max-width="500">
-    <v-card>
-      <v-list>
-        <v-list-item
-          :prepend-icon="mdiNewspaperVariantOutline"
-          title="Fil d'actualité"
-          :to="{ name: RouteName.EXPLORE, query: { tab: 'feed' } }"
-          :active="isExploreTabActive('feed')"
-          @click="explorerSheet = false"
-        />
-        <v-list-item
-          :prepend-icon="mdiTagOutline"
-          title="Rechercher par thème"
-          :to="{ name: RouteName.EXPLORE, query: { tab: 'theme' } }"
-          :active="isExploreTabActive('theme')"
-          @click="explorerSheet = false"
-        />
-        <v-list-item
-          :prepend-icon="mdiMapMarkerMultipleOutline"
-          title="Adresses de la communauté"
-          :to="{ name: RouteName.EXPLORE, query: { tab: 'addressLists' } }"
-          :active="isExploreTabActive('addressLists')"
-          @click="explorerSheet = false"
-        />
-        <v-list-item
-          :prepend-icon="mdiEarth"
-          title="Globe de la communauté"
-          :to="{ name: RouteName.EXPLORE, query: { tab: 'communityGlobe' } }"
-          :active="isExploreTabActive('communityGlobe')"
-          @click="explorerSheet = false"
-        />
-        <v-list-item
-          :prepend-icon="mdiAccountSearchOutline"
-          title="Utilisateurs"
-          :to="{ name: RouteName.EXPLORE, query: { tab: 'users' } }"
-          :active="isExploreTabActive('users')"
-          @click="explorerSheet = false"
-        />
-      </v-list>
-    </v-card>
-  </v-bottom-sheet>
 
   <v-bottom-sheet v-model="notificationsSheet" max-width="500">
     <v-card>
@@ -104,17 +65,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
-import {
-  mdiAccountCircleOutline,
-  mdiAccountSearchOutline,
-  mdiBellOutline,
-  mdiCompassOutline,
-  mdiEarth,
-  mdiHomeOutline,
-  mdiMapMarkerMultipleOutline,
-  mdiNewspaperVariantOutline,
-  mdiTagOutline
-} from '@mdi/js'
+import { mdiAccountCircleOutline, mdiBellOutline, mdiCompassOutline, mdiHomeOutline } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -124,7 +75,6 @@ const notificationsStore = useNotificationsStore()
 const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const explorerSheet = ref(false)
 const notificationsSheet = ref(false)
 const notificationsBadgeVisible = computed(() => notificationsStore.unreadCount > 0 && !notificationsStore.badgeSeen)
 const notificationsBadgeContent = computed(() => (notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)))
@@ -144,14 +94,6 @@ const openNotifications = () => {
   notificationsSheet.value = true
   notificationsStore.dismissBadge()
 }
-
-// Les 5 items pointent tous vers le même nom de route (EXPLORE), seul le query `tab` change : la
-// détection "active" automatique de v-list-item (basée sur le matching de route, pas la query)
-// les considère donc tous actifs en même temps. `:active` explicite ci-dessus contourne ce
-// comportement — cf. VListItem.js, un booléen passé en prop prime sur le calcul via le router.
-type ExploreTab = 'feed' | 'theme' | 'addressLists' | 'communityGlobe' | 'users'
-const isExploreTabActive = (tab: ExploreTab): boolean =>
-  route.name === RouteName.EXPLORE && ((route.query.tab as ExploreTab) || 'feed') === tab
 
 // Ces routes sont les onglets de la page profil de l'utilisateur connecté (albums, photos à la
 // une, globe, adresses, stats) : le bouton "Profil" ne doit rester actif que si c'est bien ce

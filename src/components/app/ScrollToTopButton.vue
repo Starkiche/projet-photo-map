@@ -19,11 +19,11 @@
 </template>
 
 <script setup lang="ts">
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
+import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import { mdiChevronUp } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-const mobileProfileTabsOffset = useMobileProfileTabsOffset()
+const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 const radius = 26
 const circumference = 2 * Math.PI * radius
 const progress = ref(0)
@@ -60,7 +60,7 @@ onBeforeUnmount(() => {
      AppProfileMobileTabs.vue quand elle est affichée (pages profil, mobile) — sinon il se
      retrouverait caché derrière (cf. useMobileProfileTabsOffset). Nulle partout ailleurs. */
   bottom: calc(30px + var(--mobile-profile-tabs-offset, 0px));
-  right: 30px;
+  right: 16px;
   width: 56px;
   height: 56px;
   z-index: 1000;

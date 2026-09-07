@@ -213,11 +213,12 @@ export const usersRoutes = {
     // L'email n'est volontairement pas modifiable ici : identifiant de connexion/récupération de
     // compte, un changement non vérifié ouvrirait la voie à un vol de compte si quelqu'un d'autre
     // a accès à l'appareil/session — aucun flux de vérification par email n'existe pour ce cas.
-    const { displayName, bio, interests, isPrivate } = req.body as {
+    const { displayName, bio, interests, isPrivate, hideTutorials } = req.body as {
       displayName?: unknown
       bio?: unknown
       interests?: unknown
       isPrivate?: unknown
+      hideTutorials?: unknown
     }
 
     if (displayName !== undefined && (typeof displayName !== 'string' || displayName.length > MAX_DISPLAY_NAME_LENGTH)) {
@@ -256,31 +257,37 @@ export const usersRoutes = {
       params.push(Boolean(isPrivate))
       setClauses.push(`is_private = $${params.length}`)
     }
+    if (hideTutorials !== undefined) {
+      params.push(Boolean(hideTutorials))
+      setClauses.push(`hide_tutorials = $${params.length}`)
+    }
 
     try {
       if (setClauses.length === 0) {
-        const { rows } = await pool.query<{ display_name: string | null; bio: string | null; interests: string; is_private: boolean }>(
-          'SELECT display_name, bio, interests, is_private FROM users WHERE id = $1',
+        const { rows } = await pool.query<{ display_name: string | null; bio: string | null; interests: string; is_private: boolean; hide_tutorials: boolean }>(
+          'SELECT display_name, bio, interests, is_private, hide_tutorials FROM users WHERE id = $1',
           [userId]
         )
         res.json({
           displayName: rows[0]?.display_name ?? undefined,
           bio: rows[0]?.bio ?? undefined,
           interests: rows[0] ? JSON.parse(rows[0].interests) : [],
-          isPrivate: rows[0]?.is_private ?? false
+          isPrivate: rows[0]?.is_private ?? false,
+          hideTutorials: rows[0]?.hide_tutorials ?? false
         })
         return
       }
       params.push(String(userId))
-      const { rows } = await pool.query<{ display_name: string | null; bio: string | null; interests: string; is_private: boolean }>(
-        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING display_name, bio, interests, is_private`,
+      const { rows } = await pool.query<{ display_name: string | null; bio: string | null; interests: string; is_private: boolean; hide_tutorials: boolean }>(
+        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING display_name, bio, interests, is_private, hide_tutorials`,
         params
       )
       res.json({
         displayName: rows[0]?.display_name ?? undefined,
         bio: rows[0]?.bio ?? undefined,
         interests: rows[0] ? JSON.parse(rows[0].interests) : [],
-        isPrivate: rows[0]?.is_private ?? false
+        isPrivate: rows[0]?.is_private ?? false,
+        hideTutorials: rows[0]?.hide_tutorials ?? false
       })
     } catch (error) {
       res.status(500).json({ error: 'Failed to update profile', details: error instanceof Error ? error.message : 'Unknown error' })

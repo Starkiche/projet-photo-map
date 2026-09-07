@@ -1,5 +1,6 @@
 <template>
   <div
+    v-if="!authStore.user?.hideTutorials"
     class="help-btn-wrapper"
     :class="{ 'help-btn-wrapper--base': !raised, 'help-btn-wrapper--extra-raised': raised && extraRaised }"
     :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
@@ -13,11 +14,13 @@
 
 <script setup lang="ts">
 import ModalPageTutorial from './ModalPageTutorial.vue'
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
+import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
+import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiHelp } from '@mdi/js'
 
-const mobileProfileTabsOffset = useMobileProfileTabsOffset()
+const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
+const authStore = useAuthStore()
 
 // `raised` (par défaut) empile le bouton juste au-dessus de ScrollToTopButton (même page).
 // Sur une page sans bouton de scroll (adresses, globe, explorer), `raised: false` le ramène à la
@@ -42,7 +45,7 @@ const openTutorial = () => {
 .help-btn-wrapper {
   position: fixed !important;
   bottom: 96px;
-  right: 30px;
+  right: 16px;
   width: 56px;
   height: 56px;
   z-index: 1000;

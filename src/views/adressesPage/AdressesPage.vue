@@ -95,7 +95,7 @@ import {
   PROFILE_SIDEBAR_WIDTH,
   useProfileSidebarCollapsed
 } from '@/composables/utils/useProfileSidebarCollapsed'
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
+import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -124,7 +124,11 @@ const { username } = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
-const mobileProfileTabsOffset = useMobileProfileTabsOffset()
+// Variante "bouton flottant" (cf. useProfileNavItems.ts) : ScrollToTopButton/HelpButton utilisent
+// ce même offset réduit — un offset différent ici aurait décalé le bouton "+" (add-adresse) par
+// rapport à HelpButton et cassé l'espacement régulier de la pile (bug déjà repéré : tuto et "+" se
+// chevauchaient).
+const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { resetAdressesFilter } = useFilterAdressesStore()
 const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
@@ -465,7 +469,7 @@ watch(
 .add-adresse-fab-wrapper {
   position: fixed !important;
   bottom: 30px;
-  right: 30px;
+  right: 16px;
   width: 56px;
   height: 56px;
   z-index: 1000;

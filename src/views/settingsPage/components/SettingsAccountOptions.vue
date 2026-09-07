@@ -27,6 +27,27 @@
     </v-card>
 
     <v-card class="pa-4">
+      <div class="d-flex align-center justify-space-between">
+        <div>
+          <BaseTypography text="Masquer les boutons tutoriel" :variant="ITypographyVariant.body1" class="font-weight-semiBold" />
+          <BaseTypography
+            text="Le bouton d'aide (?) présent sur la plupart des pages ne s'affichera plus."
+            :variant="ITypographyVariant.caption"
+            class="font-italic text-medium-emphasis"
+            style="font-size: 0.7rem; max-width: 320px"
+          />
+        </div>
+        <v-switch
+          v-model="hideTutorials"
+          color="primary"
+          hide-details
+          :disabled="isLoading"
+          @update:model-value="onToggleHideTutorials"
+        />
+      </div>
+    </v-card>
+
+    <v-card class="pa-4">
       <BaseTypography text="Mon réseau" :variant="ITypographyVariant.body1" class="font-weight-semiBold mb-3" />
       <div class="d-flex ga-3 flex-wrap">
         <BaseBtnPrimary text="Voir mes abonnés" variant="outlined" :prepend-icon="mdiAccountGroup" @click="openFollowList('followers')" />
@@ -69,6 +90,10 @@ const { isLoading, updateProfile } = useUpdateProfile()
 const { mobile } = useDisplay()
 
 const isPrivate = ref(false)
+// Source de vérité déjà chargée par authStore.restoreUser() (/api/auth/me) au démarrage de
+// l'app — pas de fetch dédié, contrairement à `isPrivate` ci-dessus (qui relit la page profil
+// publique car aucune autre requête ne la portait déjà à ce moment-là).
+const hideTutorials = ref(authStore.user?.hideTutorials ?? false)
 
 onMounted(async () => {
   if (!authStore.currentUsername) return
@@ -86,6 +111,22 @@ const onTogglePrivate = async (value: boolean | null) => {
     return
   }
   toast.displaySuccess({ message: value ? 'Votre compte est maintenant privé.' : 'Votre compte est maintenant public.', hideCloseButton: true })
+}
+
+const onToggleHideTutorials = async (value: boolean | null) => {
+  const previous = !value
+  const result = await updateProfile({ hideTutorials: !!value })
+  if (!result) {
+    hideTutorials.value = previous
+    return
+  }
+  // Répercuté dans authStore.user pour que HelpButton.vue (lu partout ailleurs dans l'app) se
+  // mette à jour immédiatement, sans attendre un rechargement complet de la page.
+  if (authStore.user) authStore.user.hideTutorials = !!value
+  toast.displaySuccess({
+    message: value ? 'Les boutons tutoriel sont maintenant masqués.' : 'Les boutons tutoriel sont de nouveau affichés.',
+    hideCloseButton: true
+  })
 }
 
 const openFollowList = (mode: 'followers' | 'following') => {

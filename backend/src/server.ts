@@ -273,6 +273,10 @@ async function initDb() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_photo_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS albums_cover_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Préférence perso (masquer les boutons "Tutoriel" — HelpButton.vue — sur toutes les pages) :
+  // renvoyée par /api/auth/me (pas la page profil publique, `getByUsername`) — contrairement à
+  // is_private, aucune raison qu'un autre utilisateur voie ce réglage sur mon profil.
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_tutorials BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE`)

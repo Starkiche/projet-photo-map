@@ -4,6 +4,10 @@ export interface AuthUser {
   id: number
   username: string
   isAdmin: boolean
+  // Absent des réponses login/register/confirmEmail/resetPassword (elles ne relisent pas encore
+  // la colonne) — seul /api/auth/me (authStore.restoreUser) le renseigne. `?? false` partout où
+  // il est lu.
+  hideTutorials?: boolean
 }
 
 interface AuthResponse {

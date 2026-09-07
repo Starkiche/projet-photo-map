@@ -8,15 +8,34 @@ import { useDisplay } from 'vuetify'
 // place correspondante (margin-top / max-height de #main) tant que cette barre est affichée.
 export const PROFILE_MOBILE_TABS_HEIGHT = 48
 
-// Tous les boutons flottants (ScrollToTopButton, HelpButton, FAB "Ajouter une adresse/un album"...)
-// positionnés en `bottom: ...px` doivent remonter de cette hauteur sur les pages profil consultées
-// sur mobile, pour ne pas se retrouver sous/derrière AppProfileMobileTabs.vue (barre fixe juste
-// au-dessus du bottom nav, cf. AppLayoutDefault.vue). Composable plutôt que dupliquer ce calcul
-// (route + breakpoint) dans chacun de ces composants.
-export const useMobileProfileTabsOffset = () => {
+// Vrai tant qu'une barre secondaire (AppProfileMobileTabs.vue sur les pages profil, ou
+// AppExploreMobileTabs.vue sur Explorer) est affichée au-dessus du bottom nav, mobile uniquement —
+// Explorer n'a pas de meta.showProfileSidebar (ce n'est pas une page profil) mais affiche sa propre
+// barre au même emplacement depuis l'ajout d'AppExploreMobileTabs.vue.
+const useHasMobileSecondTabsBar = () => {
   const { mobile } = useDisplay()
   const route = useRoute()
-  return computed(() => (mobile.value && route.meta.showProfileSidebar ? PROFILE_MOBILE_TABS_HEIGHT : 0))
+  return computed(() => mobile.value && (!!route.meta.showProfileSidebar || route.name === RouteName.EXPLORE))
+}
+
+// Tous les boutons flottants (ScrollToTopButton, HelpButton, FAB "Ajouter une adresse/un album"...)
+// positionnés en `bottom: ...px` doivent remonter de cette hauteur quand une barre secondaire est
+// affichée sur mobile, pour ne pas se retrouver sous/derrière elle (cf. AppLayoutDefault.vue).
+// Composable plutôt que dupliquer ce calcul (route + breakpoint) dans chacun de ces composants.
+export const useMobileProfileTabsOffset = () => {
+  const hasBar = useHasMobileSecondTabsBar()
+  return computed(() => (hasBar.value ? PROFILE_MOBILE_TABS_HEIGHT : 0))
+}
+
+// Variante réservée à HelpButton.vue/ScrollToTopButton.vue : ces deux boutons ont, hors pages
+// profil/Explorer, un écart d'environ 30px au-dessus du bottom nav déjà intégré à leurs valeurs
+// `bottom`. Reprendre useMobileProfileTabsOffset() tel quel empilerait ce même écart de 30px
+// au-dessus de la barre secondaire, ce qui les éloigne trop d'elle ("quasiment collés" demandé par
+// l'utilisateur). -22 ramène cet écart à ~8px pour ces deux boutons uniquement, sans toucher à
+// PROFILE_MOBILE_TABS_HEIGHT (qui doit rester exact ailleurs, ex: dimensionnement de #main).
+export const useMobileProfileTabsButtonOffset = () => {
+  const hasBar = useHasMobileSecondTabsBar()
+  return computed(() => (hasBar.value ? PROFILE_MOBILE_TABS_HEIGHT - 22 : 0))
 }
 
 export interface ProfileNavItem {

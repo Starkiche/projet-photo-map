@@ -1,6 +1,13 @@
 <template>
   <!-- Wrapper livre -->
-  <div class="book-wrapper mx-auto" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
+  <!-- `v-theme--lightTheme` (cf. vuetify.ts) : cette carte a un fond blanc fixe (.voyage-card,
+       "#ffffff !important") quel que soit le thème de l'appli, mais son texte (BaseTypography,
+       couleur par défaut "black900", et le titre en "white" sur la photo de couverture) suit lui le
+       thème global — en mode sombre "black900"/"white" deviennent des couleurs claires/presque
+       noires (pensées pour un fond sombre), quasi invisibles ici. Force TOUTES les variables
+       --v-theme-* de cette carte sur le thème clair, peu importe le thème choisi (demande
+       explicite : "laisse comme si c'était en mode clair"). -->
+  <div class="book-wrapper mx-auto v-theme--lightTheme" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
     <!-- Spine -->
     <div class="book-spine">
       <div v-if="canEditAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">

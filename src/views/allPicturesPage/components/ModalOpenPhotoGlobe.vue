@@ -13,6 +13,16 @@
             <v-icon :icon="mdiClose" color="red" size="24"></v-icon>
           </div>
         </div>
+        <!-- Renseigné uniquement depuis le globe communautaire (Explorer) — même bloc que celui déjà
+             affiché côté desktop par PhotoInfo.vue, absent ici jusque-là (ce viewer mobile n'affiche
+             que la photo + le bouton album). -->
+        <div v-if="owner" class="d-flex align-center justify-center ga-2 cursor-pointer mt-3" @click="goToOwnerProfile()">
+          <v-avatar size="32" :color="owner.avatarUrl ? undefined : 'primary'">
+            <v-img v-if="owner.avatarUrl" :src="owner.avatarUrl" cover />
+            <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
+          </v-avatar>
+          <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-white" />
+        </div>
         <div class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
             text="Accéder à l'album correspondant"
@@ -49,8 +59,11 @@
 
 <script lang="ts" setup>
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
+import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import PhotoInfo from '@/views/mainPicturesPage/components/PhotoInfo.vue'
 import { mdiClose, mdiImageMultiple } from '@mdi/js'
@@ -70,6 +83,15 @@ const props = defineProps<IProps>()
 
 const { mobile } = useDisplay()
 const { close } = useModalStore()
+
+const ownerName = computed(() => props.owner?.displayName || props.owner?.username || '')
+const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
+
+const goToOwnerProfile = () => {
+  if (!props.owner) return
+  close()
+  router.push({ name: RouteName.USER_PROFILE, params: { username: props.owner.username } })
+}
 
 const goToVoyagePage = async () => {
   const voyageFolder = extractFolderFromPublicId(props.photo?.publicId || '')
