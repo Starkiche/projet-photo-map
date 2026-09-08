@@ -28,15 +28,20 @@
       <input ref="avatarInputRef" type="file" accept="image/*" class="d-none" @change="onAvatarSelected" />
     </div>
 
-    <div class="profile-header-name-row">
-      <BaseTypography :text="displayName" :variant="ITypographyVariant.h4" class="profile-header-name" />
-      <BaseBtnTertiary
-        v-if="isOwnProfile"
-        size="small"
-        :icon="mdiCog"
-        aria-label="Paramètres du profil"
-        @click="goToSettings"
-      />
+    <div class="profile-header-name-col">
+      <div class="profile-header-name-row">
+        <div class="profile-header-name-group">
+          <BaseTypography :text="displayName" :variant="ITypographyVariant.h4" class="profile-header-name" />
+          <ProfileBadges :catalog="props.badgeCatalog" class="profile-header-badges" />
+        </div>
+        <BaseBtnTertiary
+          v-if="isOwnProfile"
+          size="small"
+          :icon="mdiCog"
+          aria-label="Paramètres du profil"
+          @click="goToSettings"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -44,11 +49,13 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ModalCropImage from '@/components/app/ModalCropImage.vue'
+import ProfileBadges from '@/components/app/ProfileBadges.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
+import type { BadgeCatalogEntry } from '@/services/usersService'
 import { mdiCameraOutline, mdiClose, mdiCog } from '@mdi/js'
 import { computed, ref } from 'vue'
 
@@ -56,7 +63,7 @@ import { computed, ref } from 'vue'
 // carré garantit que ce masque ne recadre plus rien d'inattendu après coup.
 const AVATAR_ASPECT_RATIO = 1
 
-const props = defineProps<{ displayName: string; avatarUrl?: string; isOwnProfile: boolean }>()
+const props = defineProps<{ displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[] }>()
 
 const emit = defineEmits<{
   (e: 'avatar-updated', avatarUrl: string | undefined): void
@@ -155,14 +162,32 @@ defineExpose({ triggerAvatarInput })
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
+.profile-header-name-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+
 .profile-header-name-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex: 1 1 auto;
+}
+
+.profile-header-name-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
   min-width: 0;
-  padding-bottom: 8px;
+}
+
+.profile-header-badges {
+  justify-content: flex-start;
 }
 
 .profile-header-name {
@@ -188,10 +213,18 @@ defineExpose({ triggerAvatarInput })
     height: 96px !important;
   }
 
+  .profile-header-name-col {
+    padding-bottom: 0;
+    align-items: center;
+  }
+
   .profile-header-name-row {
     flex-direction: column;
     gap: 4px;
-    padding-bottom: 0;
+  }
+
+  .profile-header-badges {
+    justify-content: center;
   }
 }
 </style>

@@ -8,6 +8,21 @@ export interface MeStats {
 
 export type FollowStatus = 'none' | 'pending' | 'following'
 
+export type BadgeCategory = 'addresses' | 'voyages' | 'geoPhotos' | 'addressLists'
+export type BadgeTier = 'bronze' | 'silver' | 'gold'
+
+// Une entrée par (catégorie, palier) — 4 catégories x 3 paliers = 12 entrées toujours présentes,
+// `unlocked` distingue ce qui est déjà débloqué. Sert à la fois au badge compact affiché (le plus
+// haut débloqué par catégorie) et au détail complet de chaque palier (page Badges des paramètres).
+export interface BadgeCatalogEntry {
+  category: BadgeCategory
+  tier: BadgeTier
+  label: string
+  threshold: number
+  count: number
+  unlocked: boolean
+}
+
 export interface FollowNotificationPrefs {
   notifyNewVoyage: boolean
   notifyNewAddressList: boolean
@@ -30,6 +45,7 @@ export interface PublicProfile {
   voyageCount: number
   addressCount: number
   photoCount: number
+  badgeCatalog: BadgeCatalogEntry[]
 }
 
 export interface FollowSummary {
@@ -44,6 +60,10 @@ export interface UserSummary {
   avatarUrl?: string
   bio?: string
   interests: string[]
+  // Quelques photos "à la une" de ce profil, prises au hasard par le backend — pour le
+  // mini-carrousel de la carte utilisateur (ExploreUserCard.vue). Vide si le profil n'a aucune
+  // photo à la une (visible publiquement).
+  featuredPhotos: string[]
 }
 
 export interface UserSearchResult {

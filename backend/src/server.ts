@@ -22,6 +22,7 @@ import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
+import { tripPlansRoutes } from './routes/tripPlans.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
@@ -120,6 +121,25 @@ app.delete('/api/address-lists/:id/items/:itemId', verifyToken, addressListsRout
 
 // ─── Recherche de lieu (autocomplete "Ajouter une adresse", proxy Nominatim) ─────────────────
 app.get('/api/geocode/search', verifyToken, geocodeRoutes.search)
+
+// ─── Planificateur de voyage ("Planifier un voyage") ────────────────────────────
+app.post('/api/trip-plans', verifyToken, tripPlansRoutes.create)
+app.get('/api/trip-plans', verifyToken, tripPlansRoutes.browse)
+app.get('/api/trip-plans/:id', verifyToken, tripPlansRoutes.getById)
+app.patch('/api/trip-plans/:id', verifyToken, tripPlansRoutes.update)
+app.delete('/api/trip-plans/:id', verifyToken, tripPlansRoutes.remove)
+app.post('/api/trip-plans/:id/items', verifyToken, tripPlansRoutes.addItem)
+app.patch('/api/trip-plans/:id/items/reorder', verifyToken, tripPlansRoutes.reorderItems)
+app.patch('/api/trip-plans/:id/items/:itemId', verifyToken, tripPlansRoutes.updateItem)
+app.delete('/api/trip-plans/:id/items/:itemId', verifyToken, tripPlansRoutes.removeItem)
+app.get('/api/trip-plans/:id/items/:itemId/recommended', verifyToken, tripPlansRoutes.recommendedPlaces)
+app.post('/api/trip-plans/:id/items/:itemId/places', verifyToken, tripPlansRoutes.addPlace)
+app.patch('/api/trip-plans/:id/items/:itemId/places/reorder', verifyToken, tripPlansRoutes.reorderPlaces)
+app.patch('/api/trip-plans/:id/places/:placeId', verifyToken, tripPlansRoutes.updatePlace)
+app.delete('/api/trip-plans/:id/places/:placeId', verifyToken, tripPlansRoutes.removePlace)
+app.post('/api/trip-plans/:id/participants', verifyToken, tripPlansRoutes.addParticipant)
+app.delete('/api/trip-plans/:id/participants/:participantId', verifyToken, tripPlansRoutes.removeParticipant)
+app.patch('/api/trip-plans/:id/participants/:participantId/link', verifyToken, tripPlansRoutes.linkParticipant)
 
 // ─── Voyages (lecture publique, écriture protégée) ───────────────────────────
 app.get('/api/voyages', optionalAuth, voyagesRoutes.getAllVoyagesFromDataVoyages)
@@ -477,6 +497,84 @@ async function initDb() {
   await seedAdminUser()
   await seedAdminBio()
   await migrateOwnershipAndVisibility()
+
+  // Planificateur de voyage ("Planifier un voyage") : un plan appartient à son créateur, et se
+  // décompose en une liste ORDONNÉE d'éléments (`trip_items`) de deux types — 'block' (une
+  // ville/un lieu, avec ses propres lieux à visiter dans `trip_places`) ou 'note' (texte libre
+  // entre deux blocs, ex. "réserver le train telle date", éventuellement un billet de
+  // transport avec son propre coût). `position` (pas d'ordre implicite par id) permet le
+  // réordonnancement par glisser-déposer des blocs/notes entre eux.
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_plans (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    title TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    start_date TEXT,
+    end_date TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  // Un participant peut être un vrai compte (user_id renseigné — peut alors ouvrir/modifier le
+  // plan, selon `role`) ou une simple étiquette pour la répartition du budget (user_id NULL,
+  // "il existe mais il n'a pas accès" — demande explicite). Le créateur est inséré comme
+  // participant `role = 'owner'` dès la création du plan (voir tripPlans.ts).
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_participants (
+    id SERIAL PRIMARY KEY,
+    trip_plan_id INTEGER NOT NULL REFERENCES trip_plans(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id),
+    display_name TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'participant',
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_participants_plan ON trip_participants(trip_plan_id)`)
+  // `amount`/`currency`/`payer_participant_ids` sont portés directement par l'item (bloc OU note)
+  // plutôt que par une table de dépenses séparée : un item EST la dépense (ex. un billet de train
+  // en note, ou une nuit d'hôtel au niveau du bloc entier). `payer_participant_ids` est un tableau
+  // JSON d'ids de `trip_participants` (même convention que `interests` sur `users` : colonne TEXT
+  // contenant du JSON) — NULL ou vide = réparti entre TOUS les participants du plan.
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_items (
+    id SERIAL PRIMARY KEY,
+    trip_plan_id INTEGER NOT NULL REFERENCES trip_plans(id) ON DELETE CASCADE,
+    type TEXT NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    title TEXT,
+    start_date TEXT,
+    end_date TEXT,
+    note_text TEXT,
+    transport_type TEXT,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    amount NUMERIC(10, 2),
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    payer_participant_ids TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_items_plan ON trip_items(trip_plan_id)`)
+  // Un lieu dans un bloc peut référencer une adresse existante du répertoire personnel
+  // (`address_id`, pour hériter sa photo) ou être un point ajouté à la volée depuis la recherche
+  // de lieu (geocode.ts) sans jamais devenir une vraie "adresse" — d'où les champs dupliqués
+  // (title/latitude/longitude/photo_url) plutôt qu'une FK obligatoire.
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_places (
+    id SERIAL PRIMARY KEY,
+    trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL DEFAULT 0,
+    address_id INTEGER REFERENCES addresses(id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    photo_url TEXT,
+    note_text TEXT,
+    amount NUMERIC(10, 2),
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    payer_participant_ids TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_places_item ON trip_places(trip_item_id)`)
+  // Type(s) d'adresse (même format que "typeOfAdress" sur `addresses`/`GeocodeResult` — un tableau
+  // JSON en TEXT) : hérité de l'adresse liée si `address_id` est renseigné, ou deviné depuis la
+  // catégorie OSM (geocode.ts) pour un lieu ajouté à la volée. Affiché avec icône/couleur
+  // (adresseTypeConfig.ts) sur la carte du plan et sur la card du lieu.
+  await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS "typeOfAdress" TEXT NOT NULL DEFAULT '[]'`)
 }
 
 // Migration ponctuelle : l'ancienne table `pays` portait le contenu éditorial de la page

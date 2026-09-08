@@ -18,42 +18,39 @@
         />
       </div>
       <div v-else>
-        <v-row>
-          <v-col class="pa-3 justify-center align-center">
-            <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" @voyage-modified="voyageInfo = $event" />
-          </v-col>
-        </v-row>
+        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" />
 
-        <v-row v-if="voyageInfo">
-          <v-col class="d-flex align-center ga-2">
-            <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
-            <v-btn variant="text" @click="showComments = !showComments">
-              <v-icon :icon="mdiCommentOutline" size="20" class="mr-1" />
-              <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
-            </v-btn>
-          </v-col>
-        </v-row>
-        <v-row v-if="voyageInfo && showComments">
-          <v-col>
-            <CommentThread
-              target-type="voyage"
-              :target-id="voyageInfo.id"
-              :is-target-owner="isOwnAlbum"
-              @count-change="commentsCount = $event"
+        <!-- Bandeau d'actions cohérent (like/commentaires, compte de photos, réglages, tabs) —
+             remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
+             déconnectées les unes des autres plutôt qu'un seul bloc lisible. -->
+        <div v-if="voyageInfo" class="voyage-toolbar">
+          <div class="voyage-toolbar-main">
+            <div class="d-flex align-center ga-1">
+              <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
+              <v-btn variant="text" @click="showComments = !showComments">
+                <v-icon :icon="mdiCommentOutline" size="20" class="mr-1" />
+                <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
+              </v-btn>
+            </div>
+
+            <BaseTypography
+              v-if="!isReordering"
+              :text="photoCountLabel"
+              :variant="ITypographyVariant.body2"
+              class="voyage-toolbar-count"
             />
-          </v-col>
-        </v-row>
 
-        <v-row v-if="(canEditAlbum || canDeleteFromAlbum) && !isReordering">
-          <v-col class="d-flex justify-center gap-3 flex-wrap">
             <!-- Regroupées dans un seul bouton "Paramètres" à dropdown, mobile comme desktop —
                  la rangée complète de boutons (libellés longs) ne tenait pas sur mobile, et le
                  regroupement a ensuite été gardé aussi sur desktop pour la cohérence. -->
-            <v-menu location="bottom">
+            <v-menu v-if="(canEditAlbum || canDeleteFromAlbum) && !isReordering" location="bottom end">
               <template #activator="{ props: menuProps }">
-                <BaseBtnPrimary v-bind="menuProps" :prepend-icon="mdiCog" text="Paramètres" />
+                <v-btn v-bind="menuProps" variant="text" :prepend-icon="mdiCog" text="Paramètres" />
               </template>
               <v-list min-width="260" density="comfortable">
+                <v-list-item v-if="canEditAlbum" :prepend-icon="mdiPencil" @click="editVoyage()">
+                  <v-list-item-title>Modifier les informations de l'album</v-list-item-title>
+                </v-list-item>
                 <v-list-item v-if="canEditAlbum" :prepend-icon="mdiPlus" @click="addPhotos()">
                   <v-list-item-title>Ajouter des photos</v-list-item-title>
                 </v-list-item>
@@ -72,11 +69,18 @@
                 </v-list-item>
               </v-list>
             </v-menu>
-          </v-col>
-        </v-row>
+          </div>
 
-        <v-row v-if="isReordering">
-          <v-col class="d-flex flex-column align-center ga-2">
+          <CommentThread
+            v-if="showComments"
+            target-type="voyage"
+            :target-id="voyageInfo.id"
+            :is-target-owner="isOwnAlbum"
+            class="voyage-toolbar-comments"
+            @count-change="commentsCount = $event"
+          />
+
+          <div v-if="isReordering" class="voyage-toolbar-reorder">
             <BaseTypography
               text="Glissez-déposez les photos pour changer leur ordre d'affichage."
               :variant="ITypographyVariant.body2"
@@ -91,42 +95,36 @@
                 @click="saveReorder()"
               />
             </div>
-          </v-col>
-        </v-row>
-        <v-row v-if="voyageInfo">
-          <v-col class="d-flex justify-center pt-0">
-            <BaseTypography
-              :text="`— ${photoCountLabel} —`"
-              :variant="ITypographyVariant.h5"
-              class="font-weight-bold text-primary"
-            />
-          </v-col>
-        </v-row>
-        <!-- Barre de tabs (visible uniquement si le voyage a des notes) -->
-        <v-row v-if="hasNotes && !isReordering" class="pb-5">
-          <v-col class="pa-0">
-            <v-btn-toggle v-model="activeTab" mandatory color="primary" class="w-100 tabs-bar" rounded="0">
-              <v-btn value="photos" class="flex-grow-1" height="48">
-                <v-icon :icon="mdiImageMultipleOutline" class="mr-2" />
-                <BaseTypography
-                  text="TOUTES LES PHOTOS"
-                  class="font-weight-semiBold"
-                  :text-color="activeTab === 'photos' ? 'white' : 'black800'"
-                  :variant="ITypographyVariant.body2"
-                />
-              </v-btn>
-              <v-btn value="notes" class="flex-grow-1" height="48">
-                <v-icon :icon="mdiNoteTextOutline" class="mr-2" />
-                <BaseTypography
-                  text="NOTES DE VOYAGE"
-                  class="font-weight-semiBold"
-                  :text-color="activeTab === 'notes' ? 'white' : 'black800'"
-                  :variant="ITypographyVariant.body2"
-                />
-              </v-btn>
-            </v-btn-toggle>
-          </v-col>
-        </v-row>
+          </div>
+
+          <!-- Barre de tabs (visible uniquement si le voyage a des notes) -->
+          <v-btn-toggle
+            v-if="hasNotes && !isReordering"
+            v-model="activeTab"
+            mandatory
+            color="primary"
+            class="w-100 tabs-bar"
+          >
+            <v-btn value="photos" class="flex-grow-1" height="44">
+              <v-icon :icon="mdiImageMultipleOutline" class="mr-2" />
+              <BaseTypography
+                text="Toutes les photos"
+                class="font-weight-semiBold"
+                :text-color="activeTab === 'photos' ? 'white' : 'black800'"
+                :variant="ITypographyVariant.body2"
+              />
+            </v-btn>
+            <v-btn value="notes" class="flex-grow-1" height="44">
+              <v-icon :icon="mdiNoteTextOutline" class="mr-2" />
+              <BaseTypography
+                text="Notes de voyage"
+                class="font-weight-semiBold"
+                :text-color="activeTab === 'notes' ? 'white' : 'black800'"
+                :variant="ITypographyVariant.body2"
+              />
+            </v-btn>
+          </v-btn-toggle>
+        </div>
 
         <!-- Vue "Toutes les photos" -->
         <template v-if="activeTab === 'photos'">
@@ -183,7 +181,7 @@
           <div v-else class="masonry-container">
             <div v-for="(col, colIndex) in masonryColumns" :key="colIndex" class="masonry-col">
               <div v-for="photo in col" :key="photo.id" class="masonry-item position-relative">
-                <div :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '20px auto' }">
+                <div class="masonry-photo-frame" :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '0 auto' }">
                   <v-img
                     class="cursor-pointer"
                     @click="openPhoto(photo)"
@@ -226,7 +224,8 @@ import {
   mdiCommentOutline,
   mdiDrag,
   mdiCheck,
-  mdiCog
+  mdiCog,
+  mdiPencil
 } from '@mdi/js'
 import draggable from 'vuedraggable'
 import bus from '@/bus/EventBus'
@@ -247,6 +246,7 @@ import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import { usePhotoGrid } from '@/composables/utils/usePhotoGrid'
+import { setProfileSidebarFallbackUsername } from '@/composables/utils/useProfileSidebarUsername'
 import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
@@ -258,6 +258,7 @@ import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import ModalDeleteVoyage from '../voyagesPage/components/ModalDeleteVoyage.vue'
 import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
+import ModalEditVoyage from './components/ModalEditVoyage.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useComments } from '@/composables/social/useComments'
 import { reorderVoyagePhotosEndpoint } from '@/services/voyageService'
@@ -267,6 +268,11 @@ const route = useRoute()
 const { smAndDown, mdAndDown } = useDisplay()
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
+
+// Écart vertical réel entre deux photos d'une même colonne (masonry desktop, cf. .masonry-item) —
+// pris en compte dans l'estimation de hauteur de colonne ci-dessous, sinon l'algorithme sous-estime
+// légèrement chaque colonne et déséquilibre la répartition sur un album avec beaucoup de photos.
+const MASONRY_GAP = 20
 
 const photos = ref<IPhoto[]>([])
 const allAdresses = ref<IAdresse[]>([])
@@ -307,10 +313,27 @@ const columnCount = computed(() => {
   return 3
 })
 
+// Hauteur affichée estimée d'une photo (largeur fixe par orientation, cf. getPhotoDisplayWidth,
+// mise à l'échelle selon son ratio EXIF réel) — sert uniquement à équilibrer les colonnes
+// ci-dessous, pas à contraindre l'affichage réel (le v-img garde son ratio naturel via `cover`).
+// Repli sur un carré si les dimensions EXIF sont absentes (anciennes photos, cf. schema.sql).
+const estimatePhotoHeight = (photo: IPhoto): number => {
+  const width = getPhotoDisplayWidth(photo)
+  if (!photo.largeurPX || !photo.longueurPX) return width
+  return width * (photo.longueurPX / photo.largeurPX)
+}
+
+// Répartition "plus courte colonne d'abord" (glouton) plutôt que round-robin : l'ancien
+// `i % columnCount` ignorait complètement la hauteur de chaque photo, une colonne pouvait donc
+// finir bien plus longue que les autres (ex: plusieurs verticales à la suite dans la même
+// colonne). Même principe qu'un layout Pinterest classique.
 const masonryColumns = computed(() => {
   const cols: IPhoto[][] = Array.from({ length: columnCount.value }, () => [])
-  photos.value.forEach((photo, i) => {
-    cols[i % columnCount.value]!.push(photo)
+  const colHeights: number[] = Array.from({ length: columnCount.value }, () => 0)
+  photos.value.forEach((photo) => {
+    const shortestIndex = colHeights.indexOf(Math.min(...colHeights))
+    cols[shortestIndex]!.push(photo)
+    colHeights[shortestIndex]! += estimatePhotoHeight(photo) + MASONRY_GAP
   })
   return cols
 })
@@ -401,6 +424,23 @@ const startLoader = (count: number) => {
   loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
 }
 
+// Modifier les infos de l'album (titre, résumé, pays, dates, tags...) — regroupé dans le menu
+// "Paramètres" comme les autres actions de gestion, plutôt qu'un bouton dédié sous la couverture
+// (VoyageConsultActionBar.vue, qui ne possède pas `voyageInfo` et ne peut donc pas le mettre à
+// jour lui-même après modification).
+const editVoyage = () => {
+  if (!voyageInfo.value) return
+  modalStore.open({
+    component: ModalEditVoyage,
+    componentProps: {
+      voyage: voyageInfo,
+      onModified: (updated: IVoyage) => {
+        voyageInfo.value = updated
+      }
+    }
+  })
+}
+
 // Ajout de photos
 const addPhotos = () => {
   modalStore.open({
@@ -446,6 +486,10 @@ const loadVoyageData = async (folderValue: string) => {
   activeTab.value = 'photos'
   try {
     voyageInfo.value = await getVoyageBannerInfos(folderValue)
+    // Cette route (/album/:folder) ne porte pas de paramètre `:username` — AppProfileSidebar.vue/
+    // AppProfileMobileTabs.vue (affichées ici, cf. meta.showProfileSidebar) ont besoin de connaître
+    // le propriétaire par un autre biais pour savoir vers quel profil pointer leurs liens.
+    setProfileSidebarFallbackUsername(voyageInfo.value.ownerUsername ?? '')
     photos.value = await getVoyagePhotos(folderValue)
     startLoader(photos.value.length)
     // Compte affiché sur le bouton "Commentaires" avant même de déplier le fil (qui n'est monté,
@@ -615,6 +659,7 @@ onUnmounted(() => {
   if (loaderTimeout) {
     clearTimeout(loaderTimeout)
   }
+  setProfileSidebarFallbackUsername('')
 })
 
 watch(folder, async (newFolder) => {
@@ -632,7 +677,7 @@ watch(folder, async (newFolder) => {
 
 .mobile-photo-grid {
   display: grid;
-  margin: 0 -20px;
+  margin: 20px -20px 0;
 }
 
 .mobile-photo-item {
@@ -678,6 +723,7 @@ watch(folder, async (newFolder) => {
   display: flex;
   gap: 20px;
   padding: 0 20px;
+  margin-top: 20px;
   align-items: flex-start;
 }
 
@@ -691,8 +737,68 @@ watch(folder, async (newFolder) => {
   margin-bottom: 20px;
 }
 
+/* Coins arrondis + ombre discrète au repos, accentuée + léger soulèvement au survol — les
+   vignettes n'avaient jusque-là aucun chrome (bord net, aucun retour visuel au survol). */
+.masonry-photo-frame {
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.masonry-photo-frame:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+/* Bandeau d'actions "carte élevée" — même langage que .voyage-header-card
+   (VoyageConsultActionBar.vue) : ombre douce + coins généreux plutôt qu'une bordure fine, pour
+   remplacer l'ancien empilement de v-row indépendants (like/commentaires, réglages, compte de
+   photos, tabs) qui donnait plusieurs bandes déconnectées les unes des autres. */
+.voyage-toolbar {
+  margin-top: 20px;
+  background: rgb(var(--v-theme-surface));
+  border-radius: 20px;
+  border: 1px solid rgba(var(--v-border-color), 0.08);
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.08);
+  padding: 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.voyage-toolbar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.voyage-toolbar-count {
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  font-weight: 600;
+}
+
+.voyage-toolbar-comments {
+  border-top: 1px solid rgba(var(--v-border-color), 0.1);
+  padding-top: 12px;
+}
+
+.voyage-toolbar-reorder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+/* Bordure épaisse conservée (accent volontaire déjà en place), coins arrondis en plus pour rester
+   cohérent avec le reste de la carte plutôt que des angles droits tranchés. */
 .tabs-bar {
   border: 3px solid rgb(var(--v-theme-primary)) !important;
+  border-radius: 12px !important;
+  overflow: hidden;
 }
 
 .tabs-bar .v-btn {

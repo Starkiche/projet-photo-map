@@ -4,14 +4,18 @@
   </Transition>
 
   <Transition :name="mobile ? 'slide-up' : 'slide'">
-    <!-- `v-theme--lightTheme` (cf. vuetify.ts) : ce panneau a un fond blanc fixe (voir .adresse-map-sidebar
-         ci-dessous) quel que soit le thème de l'appli, mais son texte (BaseTypography, couleur par défaut
-         "black900") suit lui le thème global via `--v-theme-black900` — en mode sombre cette variable
-         devient un gris très clair (pensée pour un fond sombre), quasi invisible sur ce fond resté blanc.
-         Cette classe force la résolution de TOUTES les variables --v-theme-* de ce sous-arbre sur le
-         thème clair, peu importe le thème choisi par l'utilisateur (demande explicite : "h24 en mode
-         clair"). -->
-    <div v-if="adresse" class="adresse-map-sidebar v-theme--lightTheme" :class="{ 'adresse-map-sidebar--mobile': mobile }">
+    <!-- `<v-theme-provider>` (pas juste une classe CSS) : ce panneau a un fond blanc fixe (voir
+         .adresse-map-sidebar ci-dessous) quel que soit le thème de l'appli, mais son texte suit lui le
+         thème global — en mode sombre il devient clair (pensé pour un fond sombre), quasi invisible sur
+         ce fond resté blanc. Un simple `class="v-theme--lightTheme"` ne suffit PAS : chaque composant
+         Vuetify imbriqué (v-btn, v-menu, v-progress-linear...) applique SA PROPRE classe de thème sur
+         lui-même en lisant le contexte de thème ambiant (injecté), ce qui réécrase silencieusement
+         n'importe quelle classe posée plus haut dans le DOM. `<v-theme-provider>` (sans
+         `with-background`, donc sans élément DOM propre — seul le div ci-dessous reste l'élément
+         stylé) remplace ce contexte injecté pour tous les descendants (demande explicite : "h24 en
+         mode clair"). -->
+    <v-theme-provider v-if="adresse" theme="lightTheme">
+      <div class="adresse-map-sidebar" :class="{ 'adresse-map-sidebar--mobile': mobile }">
       <!-- Hero image -->
       <div
         class="sidebar-hero"
@@ -219,6 +223,7 @@
         </div>
       </div>
     </div>
+    </v-theme-provider>
   </Transition>
 
   <AdressePhotoViewerDialog

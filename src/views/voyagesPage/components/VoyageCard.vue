@@ -1,190 +1,203 @@
 <template>
-  <!-- Wrapper livre -->
-  <!-- `v-theme--lightTheme` (cf. vuetify.ts) : cette carte a un fond blanc fixe (.voyage-card,
-       "#ffffff !important") quel que soit le thème de l'appli, mais son texte (BaseTypography,
-       couleur par défaut "black900", et le titre en "white" sur la photo de couverture) suit lui le
-       thème global — en mode sombre "black900"/"white" deviennent des couleurs claires/presque
-       noires (pensées pour un fond sombre), quasi invisibles ici. Force TOUTES les variables
-       --v-theme-* de cette carte sur le thème clair, peu importe le thème choisi (demande
-       explicite : "laisse comme si c'était en mode clair"). -->
-  <div class="book-wrapper mx-auto v-theme--lightTheme" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
-    <!-- Spine -->
-    <div class="book-spine">
-      <div v-if="canEditAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">
-        <v-icon :icon="mdiPalette" size="14" color="white" />
-      </div>
-    </div>
-
-    <!-- Corps du livre -->
-    <div class="book-body">
-      <div class="book-page3" />
-
-      <!-- Bouton supprimer -->
-      <div
-        v-if="!isVoyageConsultPage && canDeleteAlbum"
-        class="voyage-card__delete d-flex align-center justify-center bg-white rounded-circle elevation-2"
-        @click="openDeleteModal()"
-      >
-        <v-icon :icon="mdiClose" color="primary" size="20" />
+  <!-- `<v-theme-provider theme="lightTheme">` (pas juste une classe CSS) : cette carte a un fond
+       blanc fixe (.voyage-card, "#ffffff !important") quel que soit le thème de l'appli, mais son
+       texte suit lui le thème global — en mode sombre il devient clair (pensé pour un fond sombre),
+       quasi invisible ici. Un simple `class="v-theme--lightTheme"` ne suffit PAS : chaque composant
+       Vuetify imbriqué (v-card, v-chip, v-btn...) applique SA PROPRE classe de thème sur lui-même en
+       lisant le contexte de thème ambiant (injecté), ce qui réécrase silencieusement n'importe quelle
+       classe posée plus haut dans le DOM. `<v-theme-provider>` remplace ce contexte injecté pour tous
+       les descendants (demande explicite : "laisse comme si c'était en mode clair"). -->
+  <v-theme-provider theme="lightTheme">
+    <!-- Wrapper livre -->
+    <div class="book-wrapper mx-auto" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
+      <!-- Spine -->
+      <div class="book-spine">
+        <div v-if="canEditAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">
+          <v-icon :icon="mdiPalette" size="14" color="white" />
+        </div>
       </div>
 
-      <v-card
-        class="voyage-card d-flex flex-column"
-        :class="{ border: !isVoyageConsultPage }"
-        :style="props.minHeight ? { minHeight: props.minHeight + 'px' } : {}"
-      >
-        <!-- Hero image avec overlay -->
-        <div v-if="!props.hidePicture" class="voyage-card__hero" :style="{ height: (props.imageHeight ?? 220) + 'px' }">
-          <v-img
-            :src="imageSrc"
-            cover
-            height="100%"
-            class="voyage-card__img"
-            eager
-            @load="emit('image-settled')"
-            @error="handleImageError"
-          />
-          <div class="voyage-card__overlay">
-            <!-- Pays en haut à gauche -->
-            <v-chip size="x-small" color="white" variant="elevated" class="voyage-card__country font-weight-semiBold">
-              {{ props.cardInfos.countries.join(', ') }}
-            </v-chip>
-            <!-- Titre + dates en bas -->
-            <div class="voyage-card__overlay-bottom">
-              <div class="d-flex align-center flex-wrap ga-2">
+      <!-- Corps du livre -->
+      <div class="book-body">
+        <div class="book-page3" />
+
+        <!-- Bouton modifier -->
+        <div
+          v-if="!isVoyageConsultPage && canEditAlbum"
+          class="voyage-card__edit d-flex align-center justify-center bg-white rounded-circle elevation-2"
+          @click="openEditModal()"
+        >
+          <v-icon :icon="mdiPencil" color="primary" size="18" />
+        </div>
+
+        <!-- Bouton supprimer -->
+        <div
+          v-if="!isVoyageConsultPage && canDeleteAlbum"
+          class="voyage-card__delete d-flex align-center justify-center bg-white rounded-circle elevation-2"
+          @click="openDeleteModal()"
+        >
+          <v-icon :icon="mdiClose" color="primary" size="20" />
+        </div>
+
+        <v-card
+          class="voyage-card d-flex flex-column"
+          :class="{ border: !isVoyageConsultPage }"
+          :style="props.minHeight ? { minHeight: props.minHeight + 'px' } : {}"
+        >
+          <!-- Hero image avec overlay -->
+          <div v-if="!props.hidePicture" class="voyage-card__hero" :style="{ height: (props.imageHeight ?? 220) + 'px' }">
+            <v-img
+              :src="imageSrc"
+              cover
+              height="100%"
+              class="voyage-card__img"
+              eager
+              @load="emit('image-settled')"
+              @error="handleImageError"
+            />
+            <div class="voyage-card__overlay">
+              <!-- Pays en haut à gauche -->
+              <v-chip size="x-small" color="white" variant="elevated" class="voyage-card__country font-weight-semiBold">
+                {{ props.cardInfos.countries.join(', ') }}
+              </v-chip>
+              <!-- Titre + dates en bas -->
+              <div class="voyage-card__overlay-bottom">
+                <div class="d-flex align-center flex-wrap ga-2">
+                  <BaseTypography
+                    :text="props.cardInfos.title"
+                    :variant="ITypographyVariant.h3"
+                    text-color="white"
+                    class="font-weight-bold voyage-card__title"
+                  />
+                  <v-chip
+                    size="small"
+                    variant="text"
+                    :color="visibilityBadge.color"
+                    class="voyage-card__visibility-badge font-weight-semiBold flex-shrink-0"
+                  >
+                    <v-icon :icon="visibilityBadge.icon" size="14" start />
+                    {{ visibilityBadge.label }}
+                  </v-chip>
+                </div>
                 <BaseTypography
-                  :text="props.cardInfos.title"
-                  :variant="ITypographyVariant.h3"
+                  :text="getDatesRange()"
+                  :variant="ITypographyVariant.body2"
                   text-color="white"
-                  class="font-weight-bold voyage-card__title"
+                  class="voyage-card__dates"
                 />
-                <v-chip
-                  size="small"
-                  variant="text"
-                  :color="visibilityBadge.color"
-                  class="voyage-card__visibility-badge font-weight-semiBold flex-shrink-0"
-                >
-                  <v-icon :icon="visibilityBadge.icon" size="14" start />
-                  {{ visibilityBadge.label }}
-                </v-chip>
               </div>
-              <BaseTypography
-                :text="getDatesRange()"
-                :variant="ITypographyVariant.body2"
-                text-color="white"
-                class="voyage-card__dates"
-              />
             </div>
           </div>
-        </div>
 
-        <!-- Corps -->
-        <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
-          <!-- Lieux (limités aux 3 premiers) -->
-          <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
-            <v-chip
-              v-for="loc in visibleLocations"
-              :key="loc"
-              size="small"
-              color="primary"
-              variant="tonal"
-              class="font-weight-semiBold mr-1"
+          <!-- Corps -->
+          <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
+            <!-- Lieux (limités aux 3 premiers) -->
+            <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
+              <v-chip
+                v-for="loc in visibleLocations"
+                :key="loc"
+                size="small"
+                color="primary"
+                variant="tonal"
+                class="font-weight-semiBold mr-1"
+              >
+                {{ loc }}
+              </v-chip>
+              <BaseTypography
+                v-if="hasMoreLocations"
+                text="..."
+                :variant="ITypographyVariant.body2"
+                class="text-medium-emphasis"
+              />
+            </div>
+
+            <!-- Tags (limités aux 3 premiers) -->
+            <div v-if="props.cardInfos.tags?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
+              <v-chip
+                v-for="tagValue in visibleTags"
+                :key="tagValue"
+                :prepend-icon="getInterestByValue(tagValue)?.icon"
+                size="small"
+                variant="outlined"
+                color="primary"
+                class="mr-1"
+              >
+                {{ getInterestByValue(tagValue)?.label ?? tagValue }}
+              </v-chip>
+              <BaseTypography
+                v-if="hasMoreTags"
+                text="..."
+                :variant="ITypographyVariant.body2"
+                class="text-medium-emphasis"
+              />
+            </div>
+
+            <!-- Résumé (tronqué à 100 caractères) -->
+            <div v-if="props.cardInfos.resume && !isVoyageConsultPage" class="mt-auto">
+              <v-divider class="mb-2" />
+              <BaseTypography :text="truncatedResume" :variant="ITypographyVariant.body2" class="text-grey-darken-2" />
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="pa-3 pt-0 d-flex flex-column ga-2">
+            <v-btn
+              v-if="!isVoyageConsultPage"
+              :color="localSpineColor || 'primary'"
+              variant="flat"
+              block
+              rounded="lg"
+              @click="goToVoyagePage"
             >
-              {{ loc }}
-            </v-chip>
-            <BaseTypography
-              v-if="hasMoreLocations"
-              text="..."
-              :variant="ITypographyVariant.body2"
-              class="text-medium-emphasis"
+              <span class="d-flex align-center ga-2">
+                <BaseTypography
+                  text="Ouvrir l'album"
+                  :variant="ITypographyVariant.body2"
+                  text-color="white"
+                  class="font-weight-semiBold"
+                />
+                <BaseTypography
+                  v-if="props.cardInfos.photoCount !== undefined"
+                  :text="`(${photoCountLabel})`"
+                  :variant="ITypographyVariant.body2"
+                  text-color="white"
+                  class="opacity-80"
+                />
+              </span>
+            </v-btn>
+
+            <BookOpenOverlay
+              v-if="showBookOverlay"
+              :picture="imageSrc"
+              :title="props.cardInfos.title"
+              :country="props.cardInfos.countries.join(', ')"
+              :dates="getDatesRange()"
+              :spine-color="localSpineColor"
+              @done="onBookAnimationDone"
+            />
+
+            <BaseBtnPrimary
+              v-if="isVoyageConsultPage"
+              class="justify-center"
+              :color="localSpineColor || 'primary'"
+              :prepend-icon="mdiKeyboardReturn"
+              text="Retourner à la liste des albums"
+              @click="goToVoyagesList()"
             />
           </div>
-
-          <!-- Tags (limités aux 3 premiers) -->
-          <div v-if="props.cardInfos.tags?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
-            <v-chip
-              v-for="tagValue in visibleTags"
-              :key="tagValue"
-              :prepend-icon="getInterestByValue(tagValue)?.icon"
-              size="small"
-              variant="outlined"
-              color="primary"
-              class="mr-1"
-            >
-              {{ getInterestByValue(tagValue)?.label ?? tagValue }}
-            </v-chip>
-            <BaseTypography
-              v-if="hasMoreTags"
-              text="..."
-              :variant="ITypographyVariant.body2"
-              class="text-medium-emphasis"
-            />
-          </div>
-
-          <!-- Résumé (tronqué à 100 caractères) -->
-          <div v-if="props.cardInfos.resume && !isVoyageConsultPage" class="mt-auto">
-            <v-divider class="mb-2" />
-            <BaseTypography :text="truncatedResume" :variant="ITypographyVariant.body2" class="text-grey-darken-2" />
-          </div>
-        </div>
-
-        <!-- Actions -->
-        <div class="pa-3 pt-0 d-flex flex-column ga-2">
-          <v-btn
-            v-if="!isVoyageConsultPage"
-            :color="localSpineColor || 'primary'"
-            variant="flat"
-            block
-            rounded="lg"
-            @click="goToVoyagePage"
-          >
-            <span class="d-flex align-center ga-2">
-              <BaseTypography
-                text="Ouvrir l'album"
-                :variant="ITypographyVariant.body2"
-                text-color="white"
-                class="font-weight-semiBold"
-              />
-              <BaseTypography
-                v-if="props.cardInfos.photoCount !== undefined"
-                :text="`(${photoCountLabel})`"
-                :variant="ITypographyVariant.body2"
-                text-color="white"
-                class="opacity-80"
-              />
-            </span>
-          </v-btn>
-
-          <BookOpenOverlay
-            v-if="showBookOverlay"
-            :picture="imageSrc"
-            :title="props.cardInfos.title"
-            :country="props.cardInfos.countries.join(', ')"
-            :dates="getDatesRange()"
-            :spine-color="localSpineColor"
-            @done="onBookAnimationDone"
-          />
-
-          <BaseBtnPrimary
-            v-if="isVoyageConsultPage"
-            class="justify-center"
-            :color="localSpineColor || 'primary'"
-            :prepend-icon="mdiKeyboardReturn"
-            text="Retourner à la liste des albums"
-            @click="goToVoyagesList()"
-          />
-        </div>
-      </v-card>
+        </v-card>
+      </div>
+      <!-- book-body -->
     </div>
-    <!-- book-body -->
-  </div>
-  <!-- book-wrapper -->
+    <!-- book-wrapper -->
+  </v-theme-provider>
 </template>
 
 <script setup lang="ts">
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
 import ModalDeleteVoyage from './ModalDeleteVoyage.vue'
+import ModalEditVoyage from '@/views/voyagePage/components/ModalEditVoyage.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
 import { getInterestByValue } from '@/constants/photographyInterests'
@@ -200,7 +213,8 @@ import {
   mdiLockOpenOutline,
   mdiLockOpenVariantOutline,
   mdiLockOutline,
-  mdiPalette
+  mdiPalette,
+  mdiPencil
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -298,6 +312,18 @@ const openDeleteModal = () => {
     componentProps: {
       voyageId: props.cardInfos.id,
       voyageTitle: props.cardInfos.title
+    }
+  })
+}
+
+// Même modal que "Modifier les informations de l'album" depuis le détail (VoyageConsultPage.vue) —
+// accessible aussi directement depuis la carte, sans avoir à ouvrir l'album.
+const openEditModal = () => {
+  open({
+    component: ModalEditVoyage,
+    componentProps: {
+      voyage: props.cardInfos,
+      onModified: (updated: IVoyage) => emit('voyage-updated', updated)
     }
   })
 }
@@ -510,6 +536,17 @@ const handleImageError = () => {
   position: absolute;
   top: 10px;
   right: 10px;
+  z-index: 10;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+}
+
+.voyage-card__edit {
+  position: absolute;
+  top: 10px;
+  /* À gauche du bouton supprimer (34px + 6px d'écart). */
+  right: 50px;
   z-index: 10;
   width: 34px;
   height: 34px;

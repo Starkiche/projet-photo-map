@@ -24,9 +24,23 @@
           <span v-else class="font-weight-bold text-white" :class="collapsed ? 'text-caption' : 'text-h6'">{{ initial }}</span>
         </v-avatar>
         <BaseTypography v-if="!collapsed" :text="displayName" :variant="ITypographyVariant.body1" class="font-weight-semiBold mt-2" />
+        <ProfileBadges v-if="!collapsed" :catalog="profile.badgeCatalog" class="mt-2" />
       </div>
 
       <v-list nav density="comfortable" class="flex-grow-1">
+        <!-- Uniquement en visite chez quelqu'un d'autre — pas de sens sur son propre profil. -->
+        <template v-if="!isOwnProfile && authStore.currentUsername">
+          <v-list-item
+            :to="{ name: RouteName.USER_PROFILE, params: { username: authStore.currentUsername } }"
+            :prepend-icon="mdiArrowLeft"
+            title="Retour à mon profil"
+            rounded="lg"
+            color="primary"
+            class="mx-2 mb-2"
+          />
+          <v-divider class="mb-2 mx-2" />
+        </template>
+
         <v-list-item
           v-for="item in items"
           :key="item.value"
@@ -51,24 +65,27 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import ProfileBadges from '@/components/app/ProfileBadges.vue'
 import SettingsStorageBar from '@/views/settingsPage/components/SettingsStorageBar.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { usersService, type PublicProfile } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { PROFILE_SIDEBAR_RAIL_WIDTH, PROFILE_SIDEBAR_WIDTH, useProfileSidebarCollapsed } from '@/composables/utils/useProfileSidebarCollapsed'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
-import { mdiChevronDoubleLeft, mdiChevronDoubleRight } from '@mdi/js'
+import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
+import RouteName from '@/router/RouteName'
+import { mdiArrowLeft, mdiChevronDoubleLeft, mdiChevronDoubleRight } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
 
-const route = useRoute()
 const authStore = useAuthStore()
 const collapsed = useProfileSidebarCollapsed()
 
-// Cible toujours le username de la route courante (profil consulté), pas forcément l'utilisateur
-// connecté — la sidebar est affichée à l'identique qu'on soit sur son propre profil ou celui de
-// quelqu'un d'autre, seul le stockage en bas change (cf. isOwnProfile).
-const username = computed(() => route.params.username as string)
+// Cible le username de la route courante (profil consulté), pas forcément l'utilisateur connecté —
+// la sidebar est affichée à l'identique qu'on soit sur son propre profil ou celui de quelqu'un
+// d'autre, seul le stockage en bas change (cf. isOwnProfile). Repli via useProfileSidebarUsername()
+// pour /album/:folder (VOYAGE_CONSULT), seule route à afficher cette sidebar sans porter elle-même
+// de paramètre `:username`.
+const username = useProfileSidebarUsername()
 const isOwnProfile = computed(() => authStore.currentUsername === username.value)
 
 const profile = ref<PublicProfile | null>(null)

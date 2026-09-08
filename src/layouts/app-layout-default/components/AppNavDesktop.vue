@@ -28,6 +28,13 @@
             class="mx-3"
             @click="goToExplorePage()"
           />
+          <BaseMenuLink
+            v-if="isAuthenticated"
+            :prepend-icon="mdiMapMarkerPath"
+            buttonText="Planifier un voyage"
+            class="mx-3"
+            @click="goToTripPlans()"
+          />
         </div>
       </template>
 
@@ -109,7 +116,8 @@ import {
   mdiCompassOutline,
   mdiHomeOutline,
   mdiLogin,
-  mdiLogout
+  mdiLogout,
+  mdiMapMarkerPath
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -164,6 +172,10 @@ const onLogout = () => {
 
 const goToExplorePage = async () => {
   router.push({ name: RouteName.EXPLORE, query: { tab: 'feed' } })
+}
+
+const goToTripPlans = async () => {
+  router.push({ name: RouteName.TRIP_PLANS })
 }
 
 const goToLanding = async () => {

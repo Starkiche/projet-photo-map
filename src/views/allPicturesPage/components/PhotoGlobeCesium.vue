@@ -1,5 +1,9 @@
 <template>
-  <div class="photo-globe-container" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
+  <div
+    class="photo-globe-container"
+    :class="{ 'photo-globe-container--full': props.communityMode }"
+    :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
+  >
     <div :id="globeContainerId" class="cesium-container"></div>
     <EmptyState
       v-if="photosLoaded && hasNoPoints"
@@ -15,10 +19,10 @@
       :cta-icon="mdiPlus"
       @cta-click="openAddVoyageModal"
     />
-    <div v-else class="cesium-instructions">
+    <!-- Pas de légende sur le globe communautaire (Explorer) — demande explicite, juste le globe. -->
+    <div v-else-if="!props.communityMode" class="cesium-instructions">
       <div class="instructions-content">
         <template v-if="mobile">
-          <div v-if="props.communityMode" class="instructions-heading">Globe de la communauté</div>
           <div class="instructions-title instructions-title--last">Appuyer sur un point rouge pour afficher la photo</div>
         </template>
         <template v-else>
@@ -520,6 +524,16 @@ onBeforeUnmount(() => {
   background-color: #000;
 }
 
+/* Globe communautaire (Explorer) : plein cadre y compris sur desktop (contrairement au globe de
+   profil ci-dessus, resté centré à 80%/80vh) — demande explicite, juste le globe, toute la place
+   disponible. `.explore-page`/`.explore-content` (ExplorePage.vue) doivent alors former une chaîne
+   de height:100% jusqu'ici pour que ce 100% ait un sens. */
+.photo-globe-container--full {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
 @media (max-width: 1023px) {
   .photo-globe-container {
     width: 100%;
@@ -591,14 +605,6 @@ onBeforeUnmount(() => {
   color: rgba(255, 255, 255, 0.95);
   font-size: 13px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-}
-
-.instructions-heading {
-  font-weight: 700;
-  font-size: 16px;
-  margin-bottom: 4px;
-  color: #fff;
-  text-align: center;
 }
 
 .instructions-title {

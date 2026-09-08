@@ -1,94 +1,65 @@
 <template>
-  <div class="dark-mode-toggle">
-    <v-icon :icon="mdiWhiteBalanceSunny" size="small" class="icon" />
-    <BaseInputSwitch v-model="darkMode" color="primary" class="toggle-switch" hide-details density="compact" />
-    <v-icon :icon="mdiBrightness2" size="small" class="icon" />
-  </div>
+  <button
+    type="button"
+    class="theme-toggle"
+    :aria-label="isDarkMode ? 'Thème : sombre. Cliquer pour passer en mode clair.' : 'Thème : clair. Cliquer pour passer en mode sombre.'"
+    :title="isDarkMode ? 'Thème : sombre' : 'Thème : clair'"
+    @click="toggleTheme"
+  >
+    <!-- Lune (mode sombre actif) -->
+    <svg v-if="isDarkMode" class="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+      <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a7 7 0 1 0 11.5 11.5z" />
+    </svg>
+    <!-- Soleil (mode clair actif) -->
+    <svg v-else class="theme-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+      <circle cx="12" cy="12" r="4.5" />
+      <path
+        d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+      />
+    </svg>
+  </button>
 </template>
 
 <script setup lang="ts">
 import { useThemeStore } from '@/stores/themeStore'
-import { mdiBrightness2, mdiWhiteBalanceSunny } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { ref, watch } from 'vue'
 
 const { isDarkMode } = storeToRefs(useThemeStore())
 const { toggleTheme } = useThemeStore()
-
-const darkMode = ref(isDarkMode.value)
-
-watch(
-  () => darkMode.value,
-  (newVal) => {
-    if (newVal !== isDarkMode.value) {
-      toggleTheme()
-    }
-  }
-)
 </script>
 
-<style scoped lang="scss">
-.dark-mode-toggle {
-  display: flex;
+<style scoped>
+/* Bouton icône rond (pas de switch/slider) — une seule icône affichée à la fois, celle du thème
+   actuellement actif (pas celui vers lequel on bascule), avec un contour discret et un survol
+   accentué en couleur primary. */
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
   align-items: center;
-  gap: 16px;
-  padding: 1px 1px;
-  // border: 1px solid rgba(0, 0, 0, 0.2);
-  // border-radius: 24px;
-  // background-color: rgba(255, 255, 255, 0.05);
+  justify-content: center;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  background: transparent;
+  color: rgb(var(--v-theme-black700));
+  cursor: pointer;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
 
-  .icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    height: 20px;
-    flex-shrink: 0;
-  }
+.theme-toggle:hover {
+  color: rgb(var(--v-theme-primary));
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.08);
+}
 
-  :deep(.v-switch) {
-    height: auto;
-    min-height: auto;
-    width: auto;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  :deep(.v-input) {
-    height: auto;
-    min-height: auto;
-  }
-
-  :deep(.v-input__control) {
-    height: auto;
-    min-height: auto;
-  }
-
-  :deep(.v-selection-control) {
-    min-height: auto;
-  }
-
-  :deep(.v-selection-control__wrapper) {
-    height: auto;
-    min-height: auto;
-  }
-
-  :deep(.v-switch__control) {
-    height: 20px;
-    width: 36px;
-  }
-
-  :deep(.v-switch__track) {
-    opacity: 0.7;
-    height: 14px;
-  }
-
-  :deep(.v-switch__thumb) {
-    width: 12px;
-    height: 12px;
-  }
-
-  :deep(.v-icon) {
-    font-size: 18px;
-  }
+.theme-toggle-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 </style>

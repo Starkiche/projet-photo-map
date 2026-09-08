@@ -1,0 +1,66 @@
+<template>
+  <div v-if="unlockedBadges.length" class="profile-badges">
+    <v-tooltip v-for="badge in unlockedBadges" :key="badge.category" location="bottom">
+      <template #activator="{ props: tooltipProps }">
+        <div v-bind="tooltipProps" class="profile-badge" :style="{ '--badge-color': BADGE_TIER_COLORS[badge.tier] }">
+          <v-icon :icon="BADGE_CATEGORY_ICONS[badge.category]" size="16" color="white" />
+        </div>
+      </template>
+      <div class="profile-badge-tooltip">
+        <div class="font-weight-bold">{{ badge.label }} ({{ BADGE_TIER_LABELS[badge.tier] }})</div>
+        <div class="text-caption">
+          {{ badge.count }} {{ BADGE_CATEGORY_UNIT_LABELS[badge.category] }}{{
+            nextThresholdFor(badge) ? ` — prochain palier : ${nextThresholdFor(badge)}` : ' — palier maximum atteint'
+          }}
+        </div>
+      </div>
+    </v-tooltip>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { BADGE_CATEGORY_ICONS, BADGE_CATEGORY_UNIT_LABELS, BADGE_TIER_COLORS, BADGE_TIER_LABELS } from '@/constants/badgeDisplay'
+import type { BadgeCatalogEntry } from '@/services/usersService'
+import { computed } from 'vue'
+
+const props = defineProps<{ catalog: BadgeCatalogEntry[] }>()
+
+// Un seul badge affiché par catégorie : le palier le plus haut débloqué (pas un badge par palier
+// franchi) — dérivé du catalogue complet plutôt que renvoyé séparément par le backend.
+const unlockedBadges = computed(() => {
+  const highestByCategory = new Map<string, BadgeCatalogEntry>()
+  for (const entry of props.catalog) {
+    if (!entry.unlocked) continue
+    const current = highestByCategory.get(entry.category)
+    if (!current || entry.threshold > current.threshold) highestByCategory.set(entry.category, entry)
+  }
+  return [...highestByCategory.values()]
+})
+
+const nextThresholdFor = (badge: BadgeCatalogEntry): number | null => {
+  const higher = props.catalog.filter((e) => e.category === badge.category && e.threshold > badge.threshold)
+  return higher.length ? Math.min(...higher.map((e) => e.threshold)) : null
+}
+</script>
+
+<style scoped>
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.profile-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--badge-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: default;
+}
+</style>

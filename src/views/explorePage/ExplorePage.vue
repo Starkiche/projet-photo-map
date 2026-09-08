@@ -1,9 +1,9 @@
 <template>
-  <!-- Globe de la communauté sur mobile : même traitement que le globe de profil
-       (AllPicturesView.vue) — plein cadre, pas de titre/sous-titre ni de padding qui grignoterait
-       la hauteur disponible (le globe calcule la sienne en dur via 100dvh, cf. PhotoGlobeCesium.vue). -->
-  <div class="explore-page" :class="isMobileGlobeTab ? 'explore-page--globe-mobile' : 'px-5 py-6'">
-    <template v-if="!isMobileGlobeTab">
+  <!-- Globe de la communauté : plein cadre sur PC comme sur mobile — pas de titre/sous-titre, pas de
+       padding, pas de scroll de page (cf. AppLayoutDefault.vue) qui grignoterait la place ou
+       laisserait deviner qu'autre chose que le globe existe sur cette page (demande explicite). -->
+  <div class="explore-page" :class="isGlobeTab ? 'explore-page--globe' : 'px-5 py-6'">
+    <template v-if="!isGlobeTab">
       <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="text-center mb-2" />
       <BaseTypography
         :text="pageSubtitle"
@@ -12,140 +12,94 @@
       />
     </template>
 
-    <!-- Sur PC : sidebar de sous-menus à gauche (même motif que SettingsPage.vue). Sur mobile, le
-         sous-menu se choisit désormais depuis le menu "Explorer" de la barre de navigation
-         (AppNavMobile.vue) plutôt que dans la page elle-même. -->
-    <div class="explore-layout" :class="{ 'explore-layout--globe-mobile': isMobileGlobeTab }">
-      <div v-if="!mobile" class="explore-sidebar-rail border-e border-e-thin">
-        <v-list class="explore-sidebar" nav>
-          <v-list-item
-            :active="activeTab === 'feed'"
-            :prepend-icon="mdiNewspaperVariantOutline"
-            title="Fil d'actualité"
-            rounded="lg"
-            color="primary"
-            @click="activeTab = 'feed'"
-          />
-          <v-list-item
-            :active="activeTab === 'theme'"
-            :prepend-icon="mdiTagOutline"
-            title="Rechercher par thème"
-            rounded="lg"
-            color="primary"
-            @click="activeTab = 'theme'"
-          />
-          <v-list-item
-            :active="activeTab === 'addressLists'"
-            :prepend-icon="mdiMapMarkerMultipleOutline"
-            title="Adresses de la communauté"
-            rounded="lg"
-            color="primary"
-            @click="activeTab = 'addressLists'"
-          />
-          <v-list-item
-            :active="activeTab === 'communityGlobe'"
-            :prepend-icon="mdiEarth"
-            title="Globe de la communauté"
-            rounded="lg"
-            color="primary"
-            @click="activeTab = 'communityGlobe'"
-          />
-          <v-list-item
-            :active="activeTab === 'users'"
-            :prepend-icon="mdiAccountSearchOutline"
-            title="Utilisateurs"
-            rounded="lg"
-            color="primary"
-            @click="activeTab = 'users'"
-          />
-        </v-list>
-      </div>
-
-      <div class="explore-content" :class="{ 'explore-content--globe-mobile': isMobileGlobeTab }">
-        <!-- Fil d'actualité : derniers albums et dernières photos à la une, mélangés dans un seul
-             flux trié par ordre chronologique pur (voir feed.ts côté backend) — pas de
-             regroupement par type, un album peut être suivi de plusieurs photos puis d'un autre
-             album. -->
-        <template v-if="activeTab === 'feed'">
-          <div class="feed-content">
-            <div v-if="isLoadingFeed && items.length === 0" class="d-flex justify-center py-8">
-              <v-progress-circular indeterminate color="primary" />
-            </div>
-            <div v-else-if="items.length === 0" class="text-center py-4">
-              <BaseTypography
-                text="Aucune publication pour l'instant"
-                :variant="ITypographyVariant.body2"
-                class="text-medium-emphasis"
-              />
-            </div>
-            <div v-else class="feed-list">
-              <template
-                v-for="item in items"
-                :key="`${item.feedType}-${item.feedType === 'album' ? item.id : (item.dbId ?? item.id)}`"
-              >
-                <ExploreFeedAlbumCard v-if="item.feedType === 'album'" :album="item" @hidden="removeFeedItem(item)" />
-                <ExploreFeedPhotoCard v-else :photo="item" @hidden="removeFeedItem(item)" />
-              </template>
-            </div>
-
-            <div v-if="hasMoreFeed()" class="d-flex justify-center mt-4">
-              <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoadingFeed" @click="loadMoreFeed()" />
-            </div>
-          </div>
-        </template>
-
-        <!-- Exploration par thème : recherche libre + tags les plus utilisés en suggestion -->
-        <template v-else-if="activeTab === 'theme'">
-          <ExploreThemeSearch />
-        </template>
-
-        <!-- Adresses de la communauté : listes d'adresses collaboratives -->
-        <template v-else-if="activeTab === 'addressLists'">
-          <ExploreCommunityAddressLists />
-        </template>
-
-        <!-- Globe de la communauté : photos géolocalisées de tout le monde sur un globe 3D -->
-        <template v-else-if="activeTab === 'communityGlobe'">
-          <div class="d-flex justify-center" :class="{ 'globe-mobile-wrapper': isMobileGlobeTab }">
-            <ExploreCommunityGlobe />
-          </div>
-        </template>
-
-        <!-- Utilisateurs -->
-        <template v-else>
-          <div class="d-flex justify-center mb-6">
-            <div style="width: min(500px, 100%)">
-              <BaseInputTextFields
-                v-model="searchInput"
-                label="Rechercher un utilisateur"
-                placeholder="Nom d'utilisateur ou nom affiché..."
-                :prepend-inner-icon="mdiMagnify"
-                clearable
-              />
-            </div>
-          </div>
-
-          <div v-if="isLoadingUsers && users.length === 0" class="d-flex justify-center py-8">
+    <!-- Sous-menu : sidebar persistante desktop (AppExploreSidebar.vue) ou barre mobile
+         (AppExploreMobileTabs.vue), toutes deux rendues au niveau du layout (AppLayoutDefault.vue) —
+         plus de sous-menu propre à cette page. -->
+    <div class="explore-content" :class="{ 'explore-content--globe': isGlobeTab }">
+      <!-- Fil d'actualité : derniers albums et dernières photos à la une, mélangés dans un seul
+           flux trié par ordre chronologique pur (voir feed.ts côté backend) — pas de
+           regroupement par type, un album peut être suivi de plusieurs photos puis d'un autre
+           album. -->
+      <template v-if="activeTab === 'feed'">
+        <div class="feed-content">
+          <div v-if="isLoadingFeed && items.length === 0" class="d-flex justify-center py-8">
             <v-progress-circular indeterminate color="primary" />
           </div>
-
-          <div v-else-if="users.length === 0" class="text-center py-8">
+          <div v-else-if="items.length === 0" class="text-center py-4">
             <BaseTypography
-              text="Aucun utilisateur trouvé"
-              :variant="ITypographyVariant.body1"
+              text="Aucune publication pour l'instant"
+              :variant="ITypographyVariant.body2"
               class="text-medium-emphasis"
             />
           </div>
-
-          <div v-else class="explore-grid">
-            <ExploreUserCard v-for="user in users" :key="user.username" :user="user" />
+          <div v-else class="feed-list">
+            <template
+              v-for="item in items"
+              :key="`${item.feedType}-${item.feedType === 'album' ? item.id : (item.dbId ?? item.id)}`"
+            >
+              <ExploreFeedAlbumCard v-if="item.feedType === 'album'" :album="item" @hidden="removeFeedItem(item)" />
+              <ExploreFeedPhotoCard v-else :photo="item" @hidden="removeFeedItem(item)" />
+            </template>
           </div>
 
-          <div v-if="hasMoreUsers()" class="d-flex justify-center mt-6">
-            <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoadingUsers" @click="loadMoreUsers()" />
+          <div v-if="hasMoreFeed()" class="d-flex justify-center mt-4">
+            <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoadingFeed" @click="loadMoreFeed()" />
           </div>
-        </template>
-      </div>
+        </div>
+      </template>
+
+      <!-- Exploration par thème : recherche libre + tags les plus utilisés en suggestion -->
+      <template v-else-if="activeTab === 'theme'">
+        <ExploreThemeSearch />
+      </template>
+
+      <!-- Adresses de la communauté : listes d'adresses collaboratives -->
+      <template v-else-if="activeTab === 'addressLists'">
+        <ExploreCommunityAddressLists />
+      </template>
+
+      <!-- Globe de la communauté : photos géolocalisées de tout le monde sur un globe 3D -->
+      <template v-else-if="activeTab === 'communityGlobe'">
+        <div class="d-flex justify-center" :class="{ 'globe-wrapper': isGlobeTab }">
+          <ExploreCommunityGlobe />
+        </div>
+      </template>
+
+      <!-- Utilisateurs -->
+      <template v-else>
+        <div class="d-flex justify-center mb-6">
+          <div style="width: min(500px, 100%)">
+            <BaseInputTextFields
+              v-model="searchInput"
+              label="Rechercher un utilisateur"
+              placeholder="Nom d'utilisateur ou nom affiché..."
+              :prepend-inner-icon="mdiMagnify"
+              clearable
+              rounded
+            />
+          </div>
+        </div>
+
+        <div v-if="isLoadingUsers && users.length === 0" class="d-flex justify-center py-8">
+          <v-progress-circular indeterminate color="primary" />
+        </div>
+
+        <div v-else-if="users.length === 0" class="text-center py-8">
+          <BaseTypography
+            text="Aucun utilisateur trouvé"
+            :variant="ITypographyVariant.body1"
+            class="text-medium-emphasis"
+          />
+        </div>
+
+        <div v-else class="explore-grid">
+          <ExploreUserCard v-for="user in users" :key="user.username" :user="user" />
+        </div>
+
+        <div v-if="hasMoreUsers()" class="d-flex justify-center mt-6">
+          <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoadingUsers" @click="loadMoreUsers()" />
+        </div>
+      </template>
     </div>
 
     <!-- Uniquement sur les onglets à contenu scrollable classique — pas sur les adresses/le globe
@@ -155,8 +109,11 @@
     <ScrollToTopButton v-if="hasScrollButton" />
     <!-- `raised` doit suivre la présence de ScrollToTopButton ci-dessus : sinon HelpButton
          (position basse par défaut, "pas de bouton de scroll sur Explorer") se superpose
-         exactement dessus sur ces 3 onglets et le cache entièrement (même position, rendu après). -->
-    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="hasScrollButton" />
+         exactement dessus sur ces 3 onglets et le cache entièrement (même position, rendu après).
+         Idem sur l'onglet adresses de la communauté : "raised" laisse sa position "base" libre pour
+         le bouton "+" (ExploreCommunityAddressLists.vue), même schéma que HelpButton/"+" sur
+         AdressesPage.vue. -->
+    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="hasScrollButton || activeTab === 'addressLists'" />
   </div>
 </template>
 
@@ -172,11 +129,10 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IFeedItem } from '@/services/feedService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAccountSearchOutline, mdiEarth, mdiMagnify, mdiMapMarkerMultipleOutline, mdiNewspaperVariantOutline, mdiTagOutline } from '@mdi/js'
+import { mdiMagnify } from '@mdi/js'
 import router from '@/router'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useDisplay } from 'vuetify'
 import ExploreUserCard from './components/ExploreUserCard.vue'
 import ExploreFeedAlbumCard from './components/ExploreFeedAlbumCard.vue'
 import ExploreFeedPhotoCard from './components/ExploreFeedPhotoCard.vue'
@@ -188,7 +144,6 @@ const loaderStore = useLoaderStore()
 const authStore = useAuthStore()
 const toast = useToast()
 const route = useRoute()
-const { mobile } = useDisplay()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 type ExploreTab = 'feed' | 'theme' | 'addressLists' | 'communityGlobe' | 'users'
@@ -213,10 +168,10 @@ const TAB_SUBTITLES: Record<ExploreTab, string> = {
 const pageTitle = computed(() => TAB_TITLES[activeTab.value])
 const pageSubtitle = computed(() => TAB_SUBTITLES[activeTab.value])
 const hasScrollButton = computed(() => activeTab.value === 'feed' || activeTab.value === 'theme' || activeTab.value === 'users')
-// Même traitement que /u/:username/globe (AllPicturesView.vue) : plein cadre, pas de padding ni de
-// titre au-dessus qui grignoterait la hauteur dispo — cf. meta.mobileNoScroll géré au cas par cas
-// pour cet onglet dans AppLayoutDefault.vue (une seule route pour tous les onglets Explorer).
-const isMobileGlobeTab = computed(() => mobile.value && activeTab.value === 'communityGlobe')
+// Plein cadre (PC et mobile) : pas de padding ni de titre au-dessus qui grignoterait la hauteur
+// dispo — cf. meta géré au cas par cas pour cet onglet dans AppLayoutDefault.vue (une seule route
+// pour tous les onglets Explorer, pas de meta statique possible ici).
+const isGlobeTab = computed(() => activeTab.value === 'communityGlobe')
 
 // Synchronise l'onglet actif avec l'URL (query `tab`) dans les deux sens : un lien direct vers
 // /explorer?tab=addressLists ouvre bien cet onglet, un changement d'onglet met à jour l'URL
@@ -270,45 +225,17 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.explore-page--globe-mobile {
+.explore-page--globe {
   height: 100%;
 }
 
-.explore-layout--globe-mobile,
-.explore-content--globe-mobile {
+.explore-content--globe {
   height: 100%;
 }
 
-.globe-mobile-wrapper {
+.globe-wrapper {
   width: 100%;
   height: 100%;
-}
-
-.explore-layout {
-  display: flex;
-  /* `stretch` : .explore-sidebar-rail (border-e) doit courir sur toute la hauteur de la page, pas
-     seulement sur celle des boutons. */
-  align-items: stretch;
-  gap: 32px;
-}
-
-/* Étiré par le flex parent (border visible sur toute la hauteur) — élément SÉPARÉ du v-list
-   sticky ci-dessous : appliquer `position: sticky` directement à un élément qu'on étire par
-   ailleurs a fait disparaître les boutons au scroll (repéré visuellement) — sticky reste sur un
-   élément à hauteur intrinsèque, ordinaire, non stretché. */
-.explore-sidebar-rail {
-  width: 240px;
-  flex-shrink: 0;
-}
-
-.explore-sidebar {
-  position: sticky;
-  top: 24px;
-}
-
-.explore-content {
-  flex: 1 1 auto;
-  min-width: 0;
 }
 
 .feed-content {

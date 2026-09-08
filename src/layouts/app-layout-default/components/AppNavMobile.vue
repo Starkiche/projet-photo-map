@@ -13,6 +13,11 @@
       <span class="text-uppercase">Explorer</span>
     </v-btn>
 
+    <v-btn v-if="isAuthenticated" value="trip_plans" size="x-small" :to="{ name: RouteName.TRIP_PLANS }">
+      <v-icon :icon="mdiMapMarkerPath" size="22" />
+      <span class="text-uppercase">Voyage</span>
+    </v-btn>
+
     <v-btn v-if="isAuthenticated" value="notifications" size="x-small" @click="openNotifications()">
       <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" overlap>
         <v-icon :icon="mdiBellOutline" size="22" />
@@ -65,7 +70,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
-import { mdiAccountCircleOutline, mdiBellOutline, mdiCompassOutline, mdiHomeOutline } from '@mdi/js'
+import { mdiAccountCircleOutline, mdiBellOutline, mdiCompassOutline, mdiHomeOutline, mdiMapMarkerPath } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -110,6 +115,7 @@ const activeNavItem = computed({
     )
       return 'home'
     if (name === RouteName.EXPLORE) return 'explorer'
+    if (name === RouteName.TRIP_PLANS || name === RouteName.TRIP_PLAN_DETAIL) return 'trip_plans'
     if (name === RouteName.LANDING) return 'home'
     return undefined
   },
