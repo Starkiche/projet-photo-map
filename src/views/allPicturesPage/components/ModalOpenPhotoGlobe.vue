@@ -5,12 +5,8 @@
       <div v-if="mobile" class="photo-viewer-mobile" @click.self="close()">
         <div style="position: relative; width: 100%; display: flex; justify-content: center; align-items: center">
           <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
-          <div
-            class="d-flex align-center justify-center bg-white rounded-circle elevation-2"
-            style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
-            @click="close()"
-          >
-            <v-icon :icon="mdiClose" color="red" size="24"></v-icon>
+          <div class="modal-close-btn" @click="close()">
+            <v-icon :icon="mdiClose" color="white" size="22"></v-icon>
           </div>
         </div>
         <!-- Renseigné uniquement depuis le globe communautaire (Explorer) — même bloc que celui déjà
@@ -37,12 +33,8 @@
         <div class="photo-content">
           <div class="photo-frame">
             <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
-            <div
-              class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
-              style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
-              @click="close()"
-            >
-              <v-icon :icon="mdiClose" color="white" size="24" />
+            <div class="modal-close-btn" @click="close()">
+              <v-icon :icon="mdiClose" color="white" size="22" />
             </div>
           </div>
           <!-- read-only : force l'affichage de "Accéder à l'album" (jusque-là réservé à la route
@@ -152,13 +144,42 @@ const extractFolderFromPublicId = (publicId: string): string => {
   max-height: 80vh;
 }
 
+/* Bouton "verre" (fond translucide + flou) — même traitement que ModalOpenPhoto.vue, remplace
+   l'ancien cercle blanc/rouge plein pour rester cohérent dans tout le viewer photo de l'app. */
+.modal-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(20, 20, 20, 0.75);
+  transform: scale(1.05);
+}
+
 .photo-img {
   max-width: 70vw;
   max-height: 80vh;
   object-fit: contain;
   display: block;
   transition: transform 0.15s ease-in-out;
-  border-radius: 4px;
+  border-radius: 12px;
+  /* Même mise en valeur "photo flottante" que ModalOpenPhoto.vue, pour rester cohérent. */
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
 }
 
 .photo-img-vertical {

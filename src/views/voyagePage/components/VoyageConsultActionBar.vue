@@ -1,100 +1,69 @@
 <template>
   <!-- Layout mobile -->
-  <div v-if="mobile" class="d-flex flex-column pa-3 ga-3">
+  <div v-if="mobile" class="voyage-header-card voyage-header-card--mobile">
     <VoyageCard :card-infos="voyageInfo" />
-    <div v-if="voyageInfo?.resume">
-      <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
-      <div class="d-flex flex-wrap ga-3 mt-1">
-        <div v-if="voyageInfo?.countries.length" class="d-flex align-center ga-1">
-          <v-icon :icon="mdiEarth" size="16" color="grey" />
-          <BaseTypography :text="voyageInfo.countries.join(', ')" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-        </div>
-        <div v-if="voyageInfo?.locations.length" class="d-flex align-center ga-1">
-          <v-icon :icon="mdiMapMarkerOutline" size="16" color="grey" />
-          <BaseTypography :text="voyageInfo.locations.join(', ')" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-        </div>
+    <div v-if="voyageInfo?.resume" class="voyage-header-info">
+      <BaseTypography class="voyage-header-label" text="Résumé" :variant="ITypographyVariant.caption" />
+      <div v-if="voyageInfo?.countries.length || voyageInfo?.locations.length" class="d-flex flex-wrap ga-2 mt-2">
+        <v-chip v-if="voyageInfo?.countries.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiEarth">
+          {{ voyageInfo.countries.join(', ') }}
+        </v-chip>
+        <v-chip v-if="voyageInfo?.locations.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiMapMarkerOutline">
+          {{ voyageInfo.locations.join(', ') }}
+        </v-chip>
       </div>
-      <BaseTypography
-        class="font-weight-semiBold text-black800 mt-2"
-        :text="voyageInfo?.resume"
-        :variant="ITypographyVariant.body2"
-      />
+      <BaseTypography class="voyage-header-resume mt-3" :text="voyageInfo?.resume" :variant="ITypographyVariant.body2" />
     </div>
-    <div v-if="photosWithLoc.length" style="height: 450px; overflow: hidden; margin: 0 -12px">
-      <PhotoMap
-        :key="`map-consult-mobile`"
-        :photos="photosWithLoc"
-        :height="450"
-      />
+    <div v-if="photosWithLoc.length" class="voyage-header-map voyage-header-map--mobile">
+      <PhotoMap :key="`map-consult-mobile`" :photos="photosWithLoc" :height="320" />
+      <button type="button" class="voyage-header-map-expand" aria-label="Agrandir la carte" @click="openMapModal">
+        <v-icon :icon="mdiFullscreen" size="20" color="white" />
+      </button>
     </div>
-    <BaseBtnPrimary v-if="canEditVoyage" text="Modifier les informations de l'album" @click="editVoyage()" />
   </div>
 
   <!-- Layout desktop -->
-  <AppLayoutActionBar v-else>
-    <template #left-side>
-      <div class="d-flex flex-column" style="max-width: 300px">
-        <VoyageCard :card-infos="voyageInfo" />
-        <BaseBtnPrimary
-          v-if="canEditVoyage"
-          class="mt-2"
-          text="Modifier les informations de l'album"
-          @click="editVoyage()"
-        />
-      </div>
-      <BaseDivider vertical class="mx-4" style="align-self: stretch" />
+  <div v-else class="voyage-header-card voyage-header-card--desktop">
+    <div class="voyage-header-cover">
+      <VoyageCard :card-infos="voyageInfo" />
+    </div>
 
-      <div class="d-flex flex-column mt-5" style="flex: 1; min-width: 0">
-        <BaseTypography class="font-weight-semiBold text-black800" text="RÉSUMÉ" :variant="ITypographyVariant.body1" />
-        <div class="d-flex flex-wrap ga-3 mt-1">
-          <div v-if="voyageInfo?.countries.length" class="d-flex align-center ga-1">
-            <v-icon :icon="mdiEarth" size="16" color="grey" />
-            <BaseTypography :text="voyageInfo.countries.join(', ')" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-          </div>
-          <div v-if="voyageInfo?.locations.length" class="d-flex align-center ga-1">
-            <v-icon :icon="mdiMapMarkerOutline" size="16" color="grey" />
-            <BaseTypography :text="voyageInfo.locations.join(', ')" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-          </div>
-        </div>
-        <BaseTypography
-          class="font-weight-semiBold text-black800 mt-2"
-          :text="voyageInfo?.resume"
-          :variant="ITypographyVariant.body2"
-        />
+    <div class="voyage-header-info">
+      <BaseTypography class="voyage-header-label" text="Résumé" :variant="ITypographyVariant.caption" />
+      <div v-if="voyageInfo?.countries.length || voyageInfo?.locations.length" class="d-flex flex-wrap ga-2 mt-2">
+        <v-chip v-if="voyageInfo?.countries.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiEarth">
+          {{ voyageInfo.countries.join(', ') }}
+        </v-chip>
+        <v-chip v-if="voyageInfo?.locations.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiMapMarkerOutline">
+          {{ voyageInfo.locations.join(', ') }}
+        </v-chip>
       </div>
-    </template>
+      <BaseTypography class="voyage-header-resume mt-3" :text="voyageInfo?.resume" :variant="ITypographyVariant.body2" />
+    </div>
 
-    <template #right-side>
-      <BaseDivider vertical class="mx-4" style="align-self: stretch" />
-
-      <div
-        v-if="photosWithLoc.length && !lgAndDown"
-        class="d-flex flex-column align-center justify-center"
-        style="width: 500px; max-width: 500px"
-      >
-        <PhotoMap :key="`map-consult`" :photos="photosWithLoc" />
-      </div>
-    </template>
-  </AppLayoutActionBar>
+    <div v-if="photosWithLoc.length && !lgAndDown" class="voyage-header-map">
+      <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :height="340" />
+      <button type="button" class="voyage-header-map-expand" aria-label="Agrandir la carte" @click="openMapModal">
+        <v-icon :icon="mdiFullscreen" size="20" color="white" />
+      </button>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
-import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import PhotoMap from '@/components/app/PhotoMap.vue'
+import ModalVoyageMap from './ModalVoyageMap.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiEarth, mdiMapMarkerOutline } from '@mdi/js'
+import { mdiEarth, mdiFullscreen, mdiMapMarkerOutline } from '@mdi/js'
 import { computed, toRef } from 'vue'
 import { useDisplay } from 'vuetify'
-import ModalEditVoyage from './ModalEditVoyage.vue'
 
 const { lgAndDown, mobile } = useDisplay()
-const authStore = useAuthStore()
-const modalStore = useModalStore()
+const { open } = useModalStore()
 
 interface IProps {
   photos: IPhoto[]
@@ -103,13 +72,6 @@ interface IProps {
 
 const props = defineProps<IProps>()
 const voyageInfo = toRef(props, 'voyageInfo')
-
-// Modifier les infos de l'album est réservé au propriétaire, même un admin ne doit pas voir ce
-// bouton sur l'album de quelqu'un d'autre — un admin garde seulement le droit de le supprimer
-// (cf. ModalDeleteVoyage). Même règle que le backend (cf. isOwner dans ownership.ts).
-const canEditVoyage = computed(
-  () => !!voyageInfo.value?.ownerUsername && voyageInfo.value.ownerUsername === authStore.currentUsername
-)
 
 const photosWithLoc = computed(() => {
   if (!props.photos) {
@@ -124,15 +86,117 @@ const photosWithLoc = computed(() => {
   return props.photos.filter((photo) => photo.latitude && photo.longitude)
 })
 
-const editVoyage = () => {
-  modalStore.open({
-    component: ModalEditVoyage,
-    componentProps: {
-      voyage: voyageInfo,
-      onModified: (updated: IVoyage) => emit('voyage-modified', updated)
-    }
-  })
+const openMapModal = () => {
+  open({ component: ModalVoyageMap, componentProps: { photos: photosWithLoc.value } })
+}
+</script>
+
+<style scoped>
+/* Carte "élevée" douce (ombre + coins généreux, pas de bordure dure) — remplace l'ancienne sheet
+   blanche plate à bordure fine (AppLayoutActionBar.vue), qui donnait un look très "Material par
+   défaut". Composant bespoke plutôt que réutiliser AppLayoutActionBar.vue : ce dernier reste
+   partagé avec AdressesActionBar.vue, une page hors du périmètre de cette refonte. */
+.voyage-header-card {
+  background: rgb(var(--v-theme-surface));
+  border-radius: 20px;
+  border: 1px solid rgba(var(--v-border-color), 0.08);
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.08);
 }
 
-const emit = defineEmits<{ (e: 'voyage-modified', voyage: IVoyage): void }>()
-</script>
+/* `flex-start` (pas `stretch`, le défaut) : .voyage-header-map a une hauteur fixe (340px, cf. prop
+   `:height` passée à PhotoMap plus bas) — étirée à la hauteur de la colonne la plus haute (la
+   couverture), elle laissait un vide blanc visible en bas de la carte, dans sa bordure arrondie
+   (bug réel repéré visuellement). Aucun des trois blocs n'a de raison d'être étiré ici, contrairement
+   au panneau photo+infos de ModalOpenPhoto.vue où `stretch` a un sens. */
+.voyage-header-card--desktop {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  padding: 28px;
+}
+
+.voyage-header-card--mobile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.voyage-header-cover {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+  max-width: 300px;
+}
+
+.voyage-header-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+}
+
+.voyage-header-label {
+  color: rgb(var(--v-theme-primary));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.voyage-header-resume {
+  line-height: 1.6;
+  color: rgba(var(--v-theme-on-surface), 0.85);
+}
+
+/* Même traitement que .modal-close-btn/.photo-info-panel (ModalOpenPhoto.vue/PhotoInfo.vue) :
+   coins arrondis + ombre plutôt que le radius de 4px habituel de PhotoMap.vue, pour rester dans le
+   même langage visuel "carte élevée" que le reste de cette carte. */
+.voyage-header-map {
+  position: relative;
+  flex-shrink: 0;
+  width: 340px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+/* Même bouton "verre" que les modals plein écran de l'app (ModalOpenPhoto.vue...) — ouvre la carte
+   en grand par-dessus tout le reste (ModalVoyageMap.vue). */
+.voyage-header-map-expand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 500;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.voyage-header-map-expand:hover {
+  background: rgba(20, 20, 20, 0.75);
+  transform: scale(1.05);
+}
+
+/* Plein-bleed (déborde du padding 16px de .voyage-header-card--mobile) : la carte occupe alors
+   tout le bord à bord de l'écran, cohérent avec le motif déjà utilisé ailleurs dans l'app
+   (ex: bande primary derrière la bio du profil). */
+.voyage-header-map--mobile {
+  width: calc(100% + 32px);
+  margin: 0 -16px;
+  border-radius: 0;
+}
+</style>

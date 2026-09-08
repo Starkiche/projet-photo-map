@@ -15,16 +15,19 @@
 
 <script setup lang="ts">
 import { PROFILE_MOBILE_TABS_HEIGHT, useProfileNavItems } from '@/composables/utils/useProfileNavItems'
+import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
 import RouteName from '@/router/RouteName'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
 
-// Cible toujours le username de la route courante (profil consulté), pas forcément l'utilisateur
-// connecté — mêmes 5 destinations que AppProfileSidebar.vue (pendant desktop), juste réorientées
-// en barre horizontale fixe juste au-dessus du bottom nav (AppNavMobile.vue).
-const username = computed(() => route.params.username as string)
+// Cible le username de la route courante (profil consulté), pas forcément l'utilisateur connecté —
+// mêmes 5 destinations que AppProfileSidebar.vue (pendant desktop), juste réorientées en barre
+// horizontale fixe juste au-dessus du bottom nav (AppNavMobile.vue). Repli via
+// useProfileSidebarUsername() pour /album/:folder (VOYAGE_CONSULT), seule route à afficher cette
+// barre sans porter elle-même de paramètre `:username`.
+const username = useProfileSidebarUsername()
 const items = useProfileNavItems(username)
 
 // Même logique que HomeProfileTabs.vue (retiré depuis) / activeNavItem dans AppNavMobile.vue :
@@ -34,6 +37,9 @@ const activeTab = computed(() => {
     case RouteName.USER_PROFILE:
       return 'profil'
     case RouteName.VOYAGES:
+    // Le détail d'un album fait partie de la section "albums" du point de vue de la navigation,
+    // même si ce n'est pas littéralement la page de liste.
+    case RouteName.VOYAGE_CONSULT:
       return 'albums'
     case RouteName.ADRESSES:
       return 'adresses'

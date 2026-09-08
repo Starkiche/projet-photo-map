@@ -8,7 +8,11 @@ export const voyagePageRoutes: RouteRecordRaw[] = [
     name: RouteName.VOYAGE_CONSULT,
     component: () => import('@/views/voyagePage/VoyageConsultPage.vue'),
     meta: {
-      layout: AppLayoutDefault
+      layout: AppLayoutDefault,
+      // Pas de paramètre `:username` dans cette route (l'album n'est identifié que par son
+      // dossier) — AppProfileSidebar.vue/AppProfileMobileTabs.vue résolvent le propriétaire via
+      // useProfileSidebarUsername(), rempli par VoyageConsultPage.vue une fois l'album chargé.
+      showProfileSidebar: true
     }
   }
 ]

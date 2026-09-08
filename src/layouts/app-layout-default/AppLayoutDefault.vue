@@ -14,16 +14,19 @@
          latérale sur un écran étroit. -->
     <AppProfileSidebar v-if="!mobile && isAuthenticated && showProfileSidebar" />
     <AppProfileMobileTabs v-if="mobile && isAuthenticated && showProfileSidebar" />
-    <!-- Explorer (mobile) : même barre que AppProfileMobileTabs.vue ci-dessus, pour naviguer entre
-         les sous-menus (fil d'actualité, thème, adresses, globe, utilisateurs) sans passer par une
-         bottom-sheet (ancien comportement, retiré d'AppNavMobile.vue) — le bouton "Explorer" du
-         bottom nav ouvre directement le fil d'actualité. -->
+    <!-- Explorer (desktop) : même sidebar persistante que AppProfileSidebar.vue ci-dessus (avatar +
+         nom remplacés par une icône boussole + "Explorer", pas de badges ni de stockage), pour
+         naviguer entre les sous-menus sans dépendre du sous-menu autrefois intégré à ExplorePage.vue
+         lui-même. Sur mobile, même barre équivalente qu'AppProfileMobileTabs.vue ci-dessus, pour
+         naviguer sans passer par une bottom-sheet (ancien comportement, retiré d'AppNavMobile.vue) —
+         le bouton "Explorer" du bottom nav ouvre directement le fil d'actualité. -->
+    <AppExploreSidebar v-if="!mobile && isAuthenticated && isExplorePage" />
     <AppExploreMobileTabs v-if="mobile && isAuthenticated && isExplorePage" />
 
     <v-main
       id="main"
       class="position-relative d-flex flex-column scrollable pt-0 mr-0 overflow-y-auto"
-      :style="{ marginTop: mainMarginTop, overflowY: mobileNoScroll ? 'hidden' : undefined }"
+      :style="{ marginTop: mainMarginTop, overflowY: mainNoScroll ? 'hidden' : undefined }"
       :max-height="mainMaxHeight"
     >
       <div id="content" class="flex-grow-1">
@@ -57,6 +60,7 @@ import AppFooter from './components/app-footer/AppFooter.vue'
 import AppNavDesktop from './components/AppNavDesktop.vue'
 import AppNavMobile from './components/AppNavMobile.vue'
 import AppExploreMobileTabs from './components/AppExploreMobileTabs.vue'
+import AppExploreSidebar from './components/AppExploreSidebar.vue'
 import AppProfileMobileTabs from './components/AppProfileMobileTabs.vue'
 import AppProfileSidebar from './components/AppProfileSidebar.vue'
 import AppSidebar from './components/AppSidebar.vue'
@@ -73,14 +77,15 @@ const showProfileSidebar = computed(() => !!route.meta.showProfileSidebar)
 // bas, `mobileProfileTabsOffset` doit réserver la même hauteur dans ce cas aussi.
 const isExplorePage = computed(() => route.name === RouteName.EXPLORE)
 // Le globe (page profil) laisse la navigation tactile (pan/zoom Cesium) faire aussi scroller la
-// page sur mobile si #main reste scrollable — cf. meta.mobileNoScroll (allPicturesRoutes.ts).
-// Le globe de la communauté (onglet d'Explorer, même souci) n'a pas de route dédiée — un seul
-// meta statique pour toute la page Explorer ne peut donc pas le couvrir, d'où ce cas particulier
-// basé sur la query `tab`, même contournement déjà utilisé par AppNavMobile.vue pour savoir quel
-// sous-menu Explorer est actif.
-const mobileNoScroll = computed(
-  () => mobile.value && (!!route.meta.mobileNoScroll || (isExplorePage.value && route.query.tab === 'communityGlobe'))
-)
+// page sur mobile si #main reste scrollable — cf. meta.mobileNoScroll (allPicturesRoutes.ts),
+// mobile uniquement (le globe de profil reste centré, pas plein cadre, sur PC).
+// Le globe de la communauté (onglet d'Explorer, même souci) n'a pas de route dédiée — un seul meta
+// statique pour toute la page Explorer ne peut donc pas le couvrir, d'où ce cas particulier basé
+// sur la query `tab`, même contournement déjà utilisé par AppNavMobile.vue pour savoir quel
+// sous-menu Explorer est actif. Contrairement au globe de profil, celui-ci est plein cadre sur PC
+// aussi (demande explicite) : pas de scroll possible quel que soit l'appareil.
+const isCommunityGlobeTab = computed(() => isExplorePage.value && route.query.tab === 'communityGlobe')
+const mainNoScroll = computed(() => (mobile.value && !!route.meta.mobileNoScroll) || isCommunityGlobeTab.value)
 
 // AppProfileMobileTabs.vue / AppExploreMobileTabs.vue (barre fixe juste au-dessus du bottom nav,
 // mobile uniquement) réservent leur propre hauteur en plus de celle du bottom nav — sans ça le bas

@@ -1,0 +1,115 @@
+<template>
+  <v-navigation-drawer
+    permanent
+    :rail="collapsed"
+    :width="PROFILE_SIDEBAR_WIDTH"
+    :rail-width="PROFILE_SIDEBAR_RAIL_WIDTH"
+    location="left"
+    class="app-explore-sidebar"
+  >
+    <v-btn
+      :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
+      size="x-small"
+      variant="flat"
+      color="surface"
+      class="sidebar-collapse-btn"
+      :aria-label="collapsed ? 'Agrandir le menu' : 'Réduire le menu'"
+      @click="collapsed = !collapsed"
+    />
+
+    <div class="d-flex flex-column" style="height: 100%">
+      <!-- Même en-tête que AppProfileSidebar.vue (avatar + nom), mais sans profil réel à afficher :
+           icône "boussole" (même que le bouton Explorer du bottom nav mobile) à la place de
+           l'avatar, "Explorer" à la place du nom — pas de badges ni de stockage, ça n'a pas de sens
+           hors d'un profil. -->
+      <div class="d-flex flex-column align-center text-center py-4 border-b-thin border-b" :class="collapsed ? 'px-1' : 'px-4'">
+        <v-avatar :size="collapsed ? 32 : 64" color="primary">
+          <v-icon :icon="mdiCompassOutline" :size="collapsed ? 18 : 32" color="white" />
+        </v-avatar>
+        <BaseTypography v-if="!collapsed" text="Explorer" :variant="ITypographyVariant.body1" class="font-weight-semiBold mt-2" />
+      </div>
+
+      <v-list nav density="comfortable" class="flex-grow-1">
+        <v-list-item
+          v-for="item in items"
+          :key="item.value"
+          :active="activeTab === item.value"
+          :prepend-icon="item.icon"
+          :title="item.label"
+          rounded="lg"
+          class="mx-2"
+          @click="goToTab(item.value)"
+        />
+      </v-list>
+    </div>
+  </v-navigation-drawer>
+</template>
+
+<script setup lang="ts">
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { PROFILE_SIDEBAR_RAIL_WIDTH, PROFILE_SIDEBAR_WIDTH, useProfileSidebarCollapsed } from '@/composables/utils/useProfileSidebarCollapsed'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import {
+  mdiAccountSearchOutline,
+  mdiChevronDoubleLeft,
+  mdiChevronDoubleRight,
+  mdiCompassOutline,
+  mdiEarth,
+  mdiMapMarkerMultipleOutline,
+  mdiNewspaperVariantOutline,
+  mdiTagOutline
+} from '@mdi/js'
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+const collapsed = useProfileSidebarCollapsed()
+
+// Mêmes 5 destinations que AppExploreMobileTabs.vue (barre équivalente sur mobile) — dupliqué
+// plutôt que partagé, même choix déjà fait entre ExplorePage.vue et cette dernière.
+const items = [
+  { value: 'feed', label: "Fil d'actualité", icon: mdiNewspaperVariantOutline },
+  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
+  { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
+  { value: 'communityGlobe', label: 'Globe de la communauté', icon: mdiEarth },
+  { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline }
+]
+
+const activeTab = computed(() => (route.query.tab as string) || 'feed')
+
+// Pas de `:to` sur les v-list-item (même raison qu'AppExploreMobileTabs.vue) : les 5 items pointent
+// vers la MÊME route nommée (EXPLORE), seule la query change — navigation pilotée manuellement,
+// `activeTab` (dérivé de la query) reste la seule source de vérité pour la sélection visible.
+const goToTab = (tab: string) => {
+  if (tab === activeTab.value) return
+  router.push({ name: RouteName.EXPLORE, query: { ...route.query, tab } })
+}
+</script>
+
+<style scoped>
+.app-explore-sidebar {
+  top: 64px !important;
+  height: calc(100% - 64px) !important;
+}
+
+.sidebar-collapse-btn {
+  position: absolute;
+  top: 12px;
+  right: -14px;
+  z-index: 10;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+/* Visible seulement au survol de la sidebar (ou du bouton lui-même — nécessaire en plus du premier
+   sélecteur car il déborde légèrement de la sidebar via `right: -14px`, ce morceau ne compte donc
+   pas comme un survol de `.app-explore-sidebar` au sens CSS). */
+.app-explore-sidebar:hover .sidebar-collapse-btn,
+.sidebar-collapse-btn:hover {
+  opacity: 1;
+}
+</style>

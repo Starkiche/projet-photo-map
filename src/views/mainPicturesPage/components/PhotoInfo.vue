@@ -7,11 +7,8 @@
          Positionné en overlay absolu par-dessus la zone de titre à la place. -->
     <v-menu v-if="hasAnyPhotoAction" location="bottom end">
       <template #activator="{ props: menuProps }">
-        <div
-          v-bind="menuProps"
-          class="photo-info-menu-btn d-flex align-center justify-center bg-white rounded-circle elevation-2"
-        >
-          <v-icon :icon="mdiPencil" color="primary" size="20" />
+        <div v-bind="menuProps" class="photo-info-menu-btn d-flex align-center justify-center rounded-circle">
+          <v-icon :icon="mdiPencil" size="18" color="white" />
         </div>
       </template>
       <v-list min-width="260" density="comfortable">
@@ -65,31 +62,32 @@
       </v-list>
     </v-menu>
 
-    <BaseExpansionPanels :open="true" disabled :hide-actions="true" color="primary" border-color="primary">
+    <BaseExpansionPanels :open="true" disabled :hide-actions="true" class="photo-info-panel">
       <template #expansion-panel-title>
         <div class="d-flex justify-center align-center w-100">
-          <BaseTypography :variant="ITypographyVariant.body1" :text="photo?.title" class="font-weight-semiBold" />
+          <BaseTypography :variant="ITypographyVariant.h4" :text="photo?.title" class="font-weight-bold photo-info-title" />
         </div>
       </template>
 
       <template #expansion-panel-text>
         <div class="photo-info-scroll">
           <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
-          <div v-if="owner" class="d-flex align-center justify-center ga-2 cursor-pointer mb-3" @click="goToOwnerProfile()">
+          <div v-if="owner" class="photo-info-owner cursor-pointer mb-3" @click="goToOwnerProfile()">
             <v-avatar size="32" :color="owner.avatarUrl ? undefined : 'primary'">
               <v-img v-if="owner.avatarUrl" :src="owner.avatarUrl" cover />
               <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
             </v-avatar>
             <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
           </div>
-          <InfoContainer v-if="photo?.date" divider label="Date:" :value="formatPhotoDate(photo.date)" />
+          <InfoContainer v-if="photo?.date" divider :icon="mdiCalendarBlankOutline" label="Date" :value="formatPhotoDate(photo.date)" />
           <InfoContainer
             v-if="photo?.cameraModel"
             divider
-            label="Modèle d'appareil photo:"
+            :icon="mdiCameraOutline"
+            label="Appareil"
             :value="photo?.cameraModel"
           />
-          <InfoContainer v-if="showMap(photo)" :label="getLocationLabel" />
+          <InfoContainer v-if="showMap(photo)" :icon="mdiMapMarkerOutline" :label="getLocationLabel" />
           <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
@@ -129,9 +127,12 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import PhotoMap from '@/components/app/PhotoMap.vue'
 import { computed, ref, watch } from 'vue'
 import {
+  mdiCalendarBlankOutline,
+  mdiCameraOutline,
   mdiCheckCircle,
   mdiImageMultiple,
   mdiImageOutline,
+  mdiMapMarkerOutline,
   mdiPencil,
   mdiStarOffOutline,
   mdiStarOutline,
@@ -426,6 +427,53 @@ const extractFolderFromPublicId = (publicId: string): string => {
   height: 32px;
   flex-shrink: 0;
   cursor: pointer;
+  /* Bouton "verre" fixe (pas theme-aware, contrairement au panneau ci-dessous) : cohérent avec les
+     boutons fermer/naviguer de ModalOpenPhoto.vue/ModalOpenPhotoGlobe.vue, même traitement partout
+     dans le viewer photo. */
+  background: rgba(20, 20, 20, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  transition: background 0.15s ease;
+}
+
+.photo-info-menu-btn:hover {
+  background: rgba(20, 20, 20, 0.75);
+}
+
+.photo-info-owner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Carte "verre dépoli" : fond translucide + flou, calé sur le thème courant (clair/sombre) plutôt
+   qu'une couleur fixe — LikeButton/CommentThread affichés plus bas gardent leurs propres couleurs
+   de texte habituelles (theme-aware elles aussi), il fallait donc rester dans le même thème pour
+   ne pas les rendre illisibles. Remplace l'ancien bandeau de titre "plein primary" + bordure
+   primary, jugés trop basiques. */
+.photo-info-panel {
+  background: rgba(var(--v-theme-surface), 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 16px !important;
+  border: 1px solid rgba(var(--v-border-color), 0.15) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+}
+
+.photo-info-panel :deep(.v-expansion-panel),
+.photo-info-panel :deep(.v-expansion-panel-title),
+.photo-info-panel :deep(.v-expansion-panel-text) {
+  background: transparent;
+}
+
+.photo-info-panel :deep(.v-expansion-panel-title) {
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+.photo-info-title {
+  letter-spacing: -0.01em;
 }
 
 /* Sur PC : la hauteur du panneau (titre + détails + likes/commentaires, tout en une colonne) est

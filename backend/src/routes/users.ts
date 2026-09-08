@@ -9,6 +9,7 @@ import { currentUserId, isFollowing, resolveUserIdByUsername, visibilityScope } 
 import { sanitizeInterests } from '../lib/interests.js'
 import { writeNotification } from '../lib/notifications.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
+import { computeBadgeCatalog } from '../lib/badges.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 
@@ -84,6 +85,9 @@ async function deleteOwnedProfileImage(url: string | null): Promise<void> {
 }
 
 const EXPLORE_PAGE_SIZE = 30
+// Nombre de photos "à la une" (au hasard) affichées dans le mini-carrousel de chaque carte
+// utilisateur de l'annuaire Explorer (ExploreUserCard.vue).
+const EXPLORE_CARD_PHOTOS_LIMIT = 15
 
 export const usersRoutes = {
   // Annuaire "Explorer" : liste paginée des utilisateurs, avec recherche optionnelle par
@@ -102,8 +106,8 @@ export const usersRoutes = {
         where = 'WHERE username ILIKE $1 OR display_name ILIKE $1'
       }
 
-      const { rows } = await pool.query<{ username: string; display_name: string | null; avatar_url: string | null; bio: string | null; interests: string }>(
-        `SELECT username, display_name, avatar_url, bio, interests FROM users
+      const { rows } = await pool.query<{ id: number; username: string; display_name: string | null; avatar_url: string | null; bio: string | null; interests: string }>(
+        `SELECT id, username, display_name, avatar_url, bio, interests FROM users
          ${where}
          ORDER BY ${search ? 'username ASC' : 'created_at DESC'}
          LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
@@ -111,13 +115,38 @@ export const usersRoutes = {
       )
       const { rows: countRows } = await pool.query<{ count: string }>(`SELECT COUNT(*) FROM users ${where}`, whereParams)
 
+      // Aperçu carrousel (annuaire Explorer) : quelques-unes des photos "à la une" de chaque
+      // profil de cette page, prises au hasard — une seule requête pour tous (ROW_NUMBER +
+      // PARTITION BY plutôt qu'une requête par utilisateur), re-mélangées à chaque chargement de
+      // page (ORDER BY random() sans graine fixe, demande explicite "au hasard").
+      const userIds = rows.map((r) => r.id)
+      const featuredPhotosByUser = new Map<number, string[]>()
+      if (userIds.length > 0) {
+        const { rows: photoRows } = await pool.query<{ user_id: number; thumb: string; url: string }>(
+          `SELECT user_id, thumb, url FROM (
+             SELECT user_id, thumb, url,
+               ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY random()) AS rn
+             FROM photos
+             WHERE user_id = ANY($1) AND "isDisplayedOnHomePage" = true AND visibility = 'public' AND type = 'image'
+           ) sub
+           WHERE rn <= $2`,
+          [userIds, EXPLORE_CARD_PHOTOS_LIMIT]
+        )
+        for (const row of photoRows) {
+          const list = featuredPhotosByUser.get(row.user_id) ?? []
+          list.push(row.thumb || row.url)
+          featuredPhotosByUser.set(row.user_id, list)
+        }
+      }
+
       res.json({
         users: rows.map((r) => ({
           username: r.username,
           displayName: r.display_name ?? undefined,
           avatarUrl: r.avatar_url ?? undefined,
           bio: r.bio ?? undefined,
-          interests: JSON.parse(r.interests)
+          interests: JSON.parse(r.interests),
+          featuredPhotos: featuredPhotosByUser.get(r.id) ?? []
         })),
         total: Number(countRows[0]?.count ?? 0)
       })
@@ -138,22 +167,39 @@ export const usersRoutes = {
       const viewerId = currentUserId(req)
       const isOwnProfile = viewerId === user.id
       const { where, params } = await visibilityScope(req, user.id)
-      const [followers, following, followRow, pendingRow, voyageCount, addressCount, photoCount] = await Promise.all([
-        pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE followed_id = $1', [user.id]),
-        pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE follower_id = $1', [user.id]),
-        viewerId && !isOwnProfile
-          ? pool.query('SELECT 1 FROM follows WHERE follower_id = $1 AND followed_id = $2', [viewerId, user.id])
-          : Promise.resolve({ rows: [] as unknown[] }),
-        viewerId && !isOwnProfile
-          ? pool.query('SELECT 1 FROM follow_requests WHERE follower_id = $1 AND followed_id = $2', [viewerId, user.id])
-          : Promise.resolve({ rows: [] as unknown[] }),
-        pool.query<{ count: string }>(`SELECT COUNT(*) FROM voyages WHERE ${where}`, params),
-        pool.query<{ count: string }>(`SELECT COUNT(*) FROM addresses WHERE ${where}`, params),
-        pool.query<{ count: string }>(`SELECT COUNT(*) FROM photos WHERE ${where}`, params)
-      ])
+      const [followers, following, followRow, pendingRow, voyageCount, addressCount, photoCount, geoPhotoCount, addressListItemCount] =
+        await Promise.all([
+          pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE followed_id = $1', [user.id]),
+          pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE follower_id = $1', [user.id]),
+          viewerId && !isOwnProfile
+            ? pool.query('SELECT 1 FROM follows WHERE follower_id = $1 AND followed_id = $2', [viewerId, user.id])
+            : Promise.resolve({ rows: [] as unknown[] }),
+          viewerId && !isOwnProfile
+            ? pool.query('SELECT 1 FROM follow_requests WHERE follower_id = $1 AND followed_id = $2', [viewerId, user.id])
+            : Promise.resolve({ rows: [] as unknown[] }),
+          pool.query<{ count: string }>(`SELECT COUNT(*) FROM voyages WHERE ${where}`, params),
+          pool.query<{ count: string }>(`SELECT COUNT(*) FROM addresses WHERE ${where}`, params),
+          pool.query<{ count: string }>(`SELECT COUNT(*) FROM photos WHERE ${where}`, params),
+          // Même filtre que le globe (PhotoGlobeCesium.vue) pour qu'une photo compte comme
+          // "géolocalisée" : image (pas vidéo) + coordonnées non nulles.
+          pool.query<{ count: string }>(`SELECT COUNT(*) FROM photos WHERE ${where} AND type = 'image' AND (latitude != 0 OR longitude != 0)`, params),
+          // Nombre d'adresses AJOUTÉES par ce profil dans des listes de la communauté (les
+          // siennes ou celles de quelqu'un d'autre, cf. address_list_items.added_by) — pas le
+          // nombre de listes créées : une seule liste existante à laquelle on contribue
+          // massivement doit compter, demande explicite. Pas de notion de visibilité sur les
+          // listes d'adresses (toujours "de la communauté"), contrairement aux requêtes ci-dessus.
+          pool.query<{ count: string }>('SELECT COUNT(*) FROM address_list_items WHERE added_by = $1', [user.id])
+        ])
 
       const followStatus: 'none' | 'pending' | 'following' =
         followRow.rows.length > 0 ? 'following' : pendingRow.rows.length > 0 ? 'pending' : 'none'
+
+      const badgeCatalog = computeBadgeCatalog({
+        addresses: Number(addressCount.rows[0]?.count ?? 0),
+        voyages: Number(voyageCount.rows[0]?.count ?? 0),
+        geoPhotos: Number(geoPhotoCount.rows[0]?.count ?? 0),
+        addressLists: Number(addressListItemCount.rows[0]?.count ?? 0)
+      })
 
       res.json({
         id: user.id,
@@ -172,7 +218,8 @@ export const usersRoutes = {
         followStatus,
         voyageCount: Number(voyageCount.rows[0]?.count ?? 0),
         addressCount: Number(addressCount.rows[0]?.count ?? 0),
-        photoCount: Number(photoCount.rows[0]?.count ?? 0)
+        photoCount: Number(photoCount.rows[0]?.count ?? 0),
+        badgeCatalog
       })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load user', details: error instanceof Error ? error.message : 'Unknown error' })

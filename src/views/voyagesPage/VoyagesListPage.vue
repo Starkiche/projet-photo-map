@@ -1,17 +1,16 @@
 <template>
   <v-container fluid class="pa-0 mb-5">
     <v-row class="align-start mt-4">
-      <!-- Colonne filtres (desktop uniquement) -->
-      <v-col v-if="!mobile" cols="3" xl="2" class="filters-col">
-        <VoyagesListSideFilter :username="username" />
-      </v-col>
-
-      <!-- Colonne contenu principal -->
-      <v-col :cols="mobile ? 12 : 9" :xl="mobile ? 12 : 10">
-        <!-- Bouton filtres (mobile seulement) — "Ajouter un album" est un bouton flottant, voir plus bas -->
-        <v-col v-if="mobile" class="d-flex align-center justify-center ga-3 my-2">
+      <!-- Colonne contenu principal (pleine largeur : les filtres vivent désormais dans une
+           sidebar masquée par défaut, cf. AppSidebar.vue, ouverte au clic sur "Filtres" ci-dessous
+           — plus de colonne dédiée toujours visible sur PC, demande explicite). -->
+      <v-col cols="12">
+        <!-- "Ajouter un album" est un bouton flottant, voir plus bas. Sur desktop, "Filtres" devient
+             un onglet vertical collé à la sidebar profil (cf. .voyages-filters-tab plus bas) — sur
+             mobile, pas de sidebar à laquelle se coller, on garde le bouton classique. -->
+        <div v-if="mobile" class="d-flex align-center justify-center ga-3 my-2">
           <BaseBtnSecondary :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
-        </v-col>
+        </div>
 
         <!-- Filtres actifs -->
         <div v-if="activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
@@ -86,6 +85,18 @@
         </v-row>
       </v-col>
     </v-row>
+    <!-- Onglet vertical "Filtres", collé au bord droit de la sidebar profil (repli sur son état
+         réduit/déployé, même logique que .adresses-filters-overlay dans AdressesPage.vue). -->
+    <div
+      v-if="!mobile"
+      class="voyages-filters-tab"
+      :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
+      @click="openFilters()"
+    >
+      <v-icon :icon="mdiTune" size="18" />
+      <span class="voyages-filters-tab__label">Filtres</span>
+    </div>
+
     <ScrollToTopButton />
     <HelpButton v-if="isOwnProfile" page-key="albums" extra-raised />
 
@@ -124,6 +135,11 @@ import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { getInterestByValue } from '@/constants/photographyInterests'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
 import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
+import {
+  PROFILE_SIDEBAR_RAIL_WIDTH,
+  PROFILE_SIDEBAR_WIDTH,
+  useProfileSidebarCollapsed
+} from '@/composables/utils/useProfileSidebarCollapsed'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -135,18 +151,18 @@ import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import VoyageCard from './components/VoyageCard.vue'
-import VoyagesListSideFilter from './components/VoyagesListSideFilter.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
 const props = defineProps<{ username: string }>()
 
-const { mobile } = useDisplay()
 // Variante "bouton flottant" (cf. useProfileNavItems.ts) : ScrollToTopButton/HelpButton juste
 // au-dessus utilisent ce même offset réduit — un offset différent ici aurait décalé ce bouton "+"
 // par rapport aux deux autres et cassé l'espacement régulier de la pile (bug déjà repéré : tuto et
 // "+" se chevauchaient).
 const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
+const { mobile } = useDisplay()
+const profileSidebarCollapsed = useProfileSidebarCollapsed()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
 const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
@@ -320,12 +336,38 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-.filters-col {
-  position: sticky;
-  top: 0;
-  height: calc(100vh - 4rem);
+/* Onglet vertical "Filtres", collé au bord droit de la sidebar profil (position gérée en inline
+   style ci-dessus, dépend de son état réduit/déployé) — centré verticalement dans le viewport,
+   indépendant du scroll de page. */
+.voyages-filters-tab {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 900;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border-radius: 0 10px 10px 0;
+  background: rgb(var(--v-theme-primary));
+  color: white;
+  cursor: pointer;
+  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.2);
+  transition:
+    left 0.2s ease,
+    padding 0.15s ease;
+}
+
+.voyages-filters-tab:hover {
+  padding-right: 12px;
+}
+
+.voyages-filters-tab__label {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+  font-size: 0.8rem;
 }
 
 /* Occupe la position "raised" habituelle de HelpButton (repoussé à "extra-raised" ci-dessus) —

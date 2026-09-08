@@ -1,0 +1,136 @@
+<template>
+  <Teleport to="body">
+    <div class="guided-tour-backdrop" @click="next" />
+    <div class="guided-tour-spotlight" :style="spotlightStyle" />
+    <div class="guided-tour-tooltip" :style="tooltipStyle">
+      <BaseTypography :text="currentStep.title" :variant="ITypographyVariant.h4" class="font-weight-bold mb-2" />
+      <BaseTypography :text="currentStep.text" :variant="ITypographyVariant.body2" class="mb-4" />
+      <div class="d-flex align-center justify-space-between">
+        <BaseTypography :text="`${currentIndex + 1} sur ${steps.length}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+        <div class="d-flex align-center ga-4">
+          <BaseTypography text="Passer" :variant="ITypographyVariant.body2" class="font-weight-semiBold cursor-pointer text-medium-emphasis" @click.stop="finish" />
+          <BaseTypography
+            :text="isLast ? 'Terminé' : 'Conseil suivant'"
+            :variant="ITypographyVariant.body2"
+            class="font-weight-bold cursor-pointer"
+            style="color: rgb(var(--v-theme-primary))"
+            @click.stop="next"
+          />
+        </div>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+
+export interface GuidedTourStep {
+  selector: string
+  title: string
+  text: string
+}
+
+const props = defineProps<{ steps: GuidedTourStep[] }>()
+const emit = defineEmits<{ done: [] }>()
+
+const currentIndex = ref(0)
+const currentStep = computed(() => props.steps[currentIndex.value]!)
+const isLast = computed(() => currentIndex.value === props.steps.length - 1)
+
+const rect = ref<DOMRect | null>(null)
+const SPOTLIGHT_PADDING = 8
+
+const updateRect = async () => {
+  await nextTick()
+  const el = document.querySelector(currentStep.value.selector)
+  rect.value = el ? el.getBoundingClientRect() : null
+  el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+const spotlightStyle = computed(() => {
+  if (!rect.value) return { display: 'none' }
+  return {
+    top: `${rect.value.top - SPOTLIGHT_PADDING}px`,
+    left: `${rect.value.left - SPOTLIGHT_PADDING}px`,
+    width: `${rect.value.width + SPOTLIGHT_PADDING * 2}px`,
+    height: `${rect.value.height + SPOTLIGHT_PADDING * 2}px`
+  }
+})
+
+// Positionné sous l'élément surligné s'il y a la place, sinon au-dessus — jamais hors écran
+// (clamp horizontal) : les éléments visés (barre de recherche, boutons d'action) sont proches des
+// bords sur mobile.
+const tooltipStyle = computed(() => {
+  if (!rect.value) return { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }
+  const TOOLTIP_WIDTH = 340
+  const spaceBelow = window.innerHeight - rect.value.bottom
+  const top = spaceBelow > 220 ? rect.value.bottom + 16 : Math.max(16, rect.value.top - 16 - 200)
+  const left = Math.min(Math.max(16, rect.value.left), window.innerWidth - TOOLTIP_WIDTH - 16)
+  return { top: `${top}px`, left: `${left}px`, width: `${TOOLTIP_WIDTH}px` }
+})
+
+const next = () => {
+  if (isLast.value) {
+    finish()
+    return
+  }
+  currentIndex.value++
+  updateRect()
+}
+
+const finish = () => emit('done')
+
+const onWindowChange = () => updateRect()
+
+onMounted(() => {
+  updateRect()
+  window.addEventListener('resize', onWindowChange)
+  window.addEventListener('scroll', onWindowChange, true)
+})
+onUnmounted(() => {
+  window.removeEventListener('resize', onWindowChange)
+  window.removeEventListener('scroll', onWindowChange, true)
+})
+</script>
+
+<style scoped>
+.guided-tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: transparent;
+}
+
+/* Technique du "spotlight" : une box-shadow qui s'étend à l'infini (9999px) assombrit tout l'écran
+   SAUF le rectangle de cet élément lui-même, qui reste transparent — pas besoin de découper un
+   masque SVG. `pointer-events: none` : ce n'est qu'un habillage visuel, les clics doivent traverser
+   jusqu'au vrai élément surligné en dessous (ex: taper dans la barre de recherche pendant le tuto).
+   */
+.guided-tour-spotlight {
+  position: fixed;
+  z-index: 3001;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  transition:
+    top 0.25s ease,
+    left 0.25s ease,
+    width 0.25s ease,
+    height 0.25s ease;
+  pointer-events: none;
+}
+
+.guided-tour-tooltip {
+  position: fixed;
+  z-index: 3002;
+  background: rgb(var(--v-theme-surface));
+  border-radius: 16px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  padding: 20px;
+  transition:
+    top 0.25s ease,
+    left 0.25s ease;
+}
+</style>

@@ -217,6 +217,66 @@ CREATE TABLE IF NOT EXISTS address_list_items (
 );
 CREATE INDEX IF NOT EXISTS idx_address_list_items_list ON address_list_items(list_id);
 
+-- Planificateur de voyage ("Planifier un voyage") : voir les commentaires détaillés dans
+-- server.ts (initDb) pour la logique de chaque colonne.
+CREATE TABLE IF NOT EXISTS trip_plans (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  title TEXT NOT NULL,
+  destination TEXT NOT NULL,
+  start_date TEXT,
+  end_date TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS trip_participants (
+  id SERIAL PRIMARY KEY,
+  trip_plan_id INTEGER NOT NULL REFERENCES trip_plans(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id),
+  display_name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'participant',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_trip_participants_plan ON trip_participants(trip_plan_id);
+
+CREATE TABLE IF NOT EXISTS trip_items (
+  id SERIAL PRIMARY KEY,
+  trip_plan_id INTEGER NOT NULL REFERENCES trip_plans(id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  title TEXT,
+  start_date TEXT,
+  end_date TEXT,
+  note_text TEXT,
+  transport_type TEXT,
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
+  amount NUMERIC(10, 2),
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  payer_participant_ids TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_trip_items_plan ON trip_items(trip_plan_id);
+
+CREATE TABLE IF NOT EXISTS trip_places (
+  id SERIAL PRIMARY KEY,
+  trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL DEFAULT 0,
+  address_id INTEGER REFERENCES addresses(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,
+  latitude DOUBLE PRECISION NOT NULL,
+  longitude DOUBLE PRECISION NOT NULL,
+  photo_url TEXT,
+  note_text TEXT,
+  amount NUMERIC(10, 2),
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  payer_participant_ids TEXT,
+  "typeOfAdress" TEXT NOT NULL DEFAULT '[]',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_trip_places_item ON trip_places(trip_item_id);
+
 -- Table de référence en lecture seule (liste des pays du monde), utilisée pour l'autocomplete
 -- du champ "pays" des albums. Peuplée par un seed idempotent au démarrage (voir server.ts).
 CREATE TABLE IF NOT EXISTS pays (

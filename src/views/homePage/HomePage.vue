@@ -11,6 +11,7 @@
           :display-name="displayName"
           :avatar-url="profile.avatarUrl"
           :is-own-profile="isOwnProfile"
+          :badge-catalog="profile.badgeCatalog"
           @avatar-updated="onAvatarUpdated"
         />
         <HomeFollowBar

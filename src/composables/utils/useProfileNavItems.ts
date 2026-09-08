@@ -48,11 +48,19 @@ export interface ProfileNavItem {
 // Partagé entre AppProfileSidebar.vue (colonne desktop) et AppProfileMobileTabs.vue (barre
 // horizontale mobile) — mêmes 5 destinations, mêmes libellés/icônes, pour ne pas les faire
 // diverger accidentellement d'un composant à l'autre.
+// Liste vide tant que `username` n'est pas connu (ex: /album/:folder, dont la route n'a pas de
+// paramètre `:username` — le propriétaire n'est résolu qu'une fois l'album chargé, cf.
+// useProfileSidebarUsername.ts) : générer des `:to` avec un username vide fait planter la
+// résolution de route de vue-router ("Missing required param") dès le montage de la sidebar, avant
+// même que l'utilisateur clique dessus.
 export const useProfileNavItems = (username: ComputedRef<string>) =>
-  computed<ProfileNavItem[]>(() => [
-    { value: 'profil', label: 'PROFIL', icon: mdiAccountCircleOutline, to: { name: RouteName.USER_PROFILE, params: { username: username.value } } },
-    { value: 'albums', label: 'ALBUMS', icon: mdiBagSuitcaseOutline, to: { name: RouteName.VOYAGES, params: { username: username.value } } },
-    { value: 'adresses', label: 'ADRESSES', icon: mdiSilverwareForkKnife, to: { name: RouteName.ADRESSES, params: { username: username.value } } },
-    { value: 'globe', label: 'GLOBE', icon: mdiEarth, to: { name: RouteName.ALL_PICTURES, params: { username: username.value } } },
-    { value: 'stats', label: 'STATISTIQUES', icon: mdiChartBox, to: { name: RouteName.PROFILE_STATS, params: { username: username.value } } }
-  ])
+  computed<ProfileNavItem[]>(() => {
+    if (!username.value) return []
+    return [
+      { value: 'profil', label: 'PROFIL', icon: mdiAccountCircleOutline, to: { name: RouteName.USER_PROFILE, params: { username: username.value } } },
+      { value: 'albums', label: 'ALBUMS', icon: mdiBagSuitcaseOutline, to: { name: RouteName.VOYAGES, params: { username: username.value } } },
+      { value: 'adresses', label: 'ADRESSES', icon: mdiSilverwareForkKnife, to: { name: RouteName.ADRESSES, params: { username: username.value } } },
+      { value: 'globe', label: 'GLOBE', icon: mdiEarth, to: { name: RouteName.ALL_PICTURES, params: { username: username.value } } },
+      { value: 'stats', label: 'STATISTIQUES', icon: mdiChartBox, to: { name: RouteName.PROFILE_STATS, params: { username: username.value } } }
+    ]
+  })

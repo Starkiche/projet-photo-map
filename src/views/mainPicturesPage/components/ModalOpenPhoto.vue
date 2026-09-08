@@ -3,7 +3,7 @@
     <template #dialog-text>
       <!-- Layout mobile -->
       <div v-if="mobile" class="photo-viewer" @click.self="close()">
-        <v-btn v-show="hasPrevious && !photoInfoOpen" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
+        <v-btn v-show="hasPrevious && !photoInfoOpen" :icon="mdiChevronLeft" variant="text" color="white" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentIndex" class="mobile-photo-col">
             <div
@@ -24,9 +24,9 @@
           <span>Swipe vers le haut pour afficher les détails</span>
           <v-icon :icon="mdiChevronUp" color="white" size="20" />
         </div>
-        <v-btn v-show="hasNext && !photoInfoOpen" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
-        <div class="mobile-close-btn" @click="close()">
-          <v-icon :icon="mdiClose" color="primary" size="24" />
+        <v-btn v-show="hasNext && !photoInfoOpen" :icon="mdiChevronRight" variant="text" color="white" class="nav-btn right" @click="next" />
+        <div class="modal-close-btn modal-close-btn--mobile" @click="close()">
+          <v-icon :icon="mdiClose" color="white" size="22" />
         </div>
         <Transition name="slide-up-sheet">
           <div v-if="photoInfoOpen" class="mobile-info-sheet"
@@ -50,7 +50,7 @@
 
       <!-- Layout desktop -->
       <div v-else class="photo-viewer" @click.self="closeOnMobile">
-        <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
+        <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" color="white" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentIndex" class="photo-content">
             <div class="photo-frame" style="position: relative">
@@ -68,12 +68,8 @@
                   :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
                 />
               </div>
-              <div
-                class="d-flex align-center justify-center bg-red rounded-circle elevation-2"
-                style="position: absolute; top: 0; right: 0; z-index: 10; width: 40px; height: 40px; cursor: pointer"
-                @click="close()"
-              >
-                <v-icon :icon="mdiClose" color="white" size="24" />
+              <div class="modal-close-btn modal-close-btn--desktop" @click="close()">
+                <v-icon :icon="mdiClose" color="white" size="22" />
               </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
@@ -81,7 +77,7 @@
             </div>
           </div>
         </Transition>
-        <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
+        <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" color="white" class="nav-btn right" @click="next" />
       </div>
     </template>
   </BaseDialog>
@@ -271,20 +267,41 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.mobile-close-btn {
+/* Bouton "verre" (fond translucide + flou) partagé mobile/desktop — remplace l'ancien mélange
+   cercle blanc (mobile) / cercle rouge plein (desktop), incohérent entre les deux et jugé banal. */
+.modal-close-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.modal-close-btn:hover {
+  background: rgba(20, 20, 20, 0.75);
+  transform: scale(1.05);
+}
+
+.modal-close-btn--mobile {
   position: absolute;
   top: 16px;
   right: 16px;
   z-index: 20;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+.modal-close-btn--desktop {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
 }
 
 .mobile-photo-col {
@@ -420,12 +437,11 @@ onBeforeUnmount(() => {
   max-height: 80vh;
 }
 
+/* Plus de cadre coloré plein (jugé banal) : la photo flotte directement sur le fond sombre du
+   modal, mise en valeur par une ombre douce sur .photo-wrapper ci-dessous plutôt qu'une bordure. */
 .photo-frame {
   display: flex;
   flex-direction: column;
-  padding: 12px;
-  background: rgb(var(--v-theme-primary));
-  border-radius: 6px;
   position: relative;
   max-height: 80vh;
 }
@@ -435,8 +451,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 12px;
   cursor: grab;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
 }
 
 .photo-wrapper:active {
@@ -499,11 +516,22 @@ onBeforeUnmount(() => {
   }
 }
 
+/* Même traitement "verre" que .modal-close-btn (fond translucide + flou) : ces flèches n'avaient
+   jusque-là aucun fond, juste une icône flottant sur le fond sombre — peu visible, aucune
+   affordance de bouton cliquable. */
 .nav-btn {
   position: fixed;
   top: 50%;
   transform: translateY(-50%);
   z-index: 10;
+  background: rgba(20, 20, 20, 0.55) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.nav-btn:hover {
+  background: rgba(20, 20, 20, 0.75) !important;
 }
 
 .nav-btn.left {
@@ -512,16 +540,6 @@ onBeforeUnmount(() => {
 
 .nav-btn.right {
   right: 16px;
-}
-
-.close-btn {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 10;
-  width: 40px;
-  height: 40px;
-  cursor: pointer;
 }
 
 .slide-next-enter-active,

@@ -39,6 +39,14 @@
           @click="activeSection = 'account'"
         />
         <v-list-item
+          :active="activeSection === 'badges'"
+          :prepend-icon="mdiTrophyOutline"
+          title="Badges"
+          rounded="lg"
+          color="primary"
+          @click="activeSection = 'badges'"
+        />
+        <v-list-item
           v-if="isAdmin"
           :prepend-icon="mdiChartBar"
           title="Administration"
@@ -73,6 +81,7 @@
       <div class="settings-content">
         <HomeAccountInfo v-if="activeSection === 'general'" />
         <SettingsProfileInfo v-else-if="activeSection === 'profile'" />
+        <SettingsBadges v-else-if="activeSection === 'badges'" />
         <SettingsAccountOptions v-else />
       </div>
     </div>
@@ -87,6 +96,7 @@ import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import HomeAccountInfo from '@/views/homePage/components/HomeAccountInfo.vue'
 import SettingsAccountOptions from './components/SettingsAccountOptions.vue'
+import SettingsBadges from './components/SettingsBadges.vue'
 import SettingsProfileInfo from './components/SettingsProfileInfo.vue'
 import SettingsStorageBar from './components/SettingsStorageBar.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
@@ -105,7 +115,8 @@ import {
   mdiLogout,
   mdiPencilOutline,
   mdiScaleBalance,
-  mdiShieldAccountOutline
+  mdiShieldAccountOutline,
+  mdiTrophyOutline
 } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -118,8 +129,8 @@ const { homeRoute } = useHomeRoute()
 const { mobile } = useDisplay()
 const isAdmin = computed(() => authStore.isAdmin)
 
-type SettingsSection = 'general' | 'profile' | 'account'
-const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account']
+type SettingsSection = 'general' | 'profile' | 'account' | 'badges'
+const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'badges']
 
 const activeSection = ref<SettingsSection>(
   VALID_SECTIONS.includes(route.query.section as SettingsSection) ? (route.query.section as SettingsSection) : 'general'

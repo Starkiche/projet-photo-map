@@ -3,7 +3,7 @@
     <BaseBtnPrimary
       variant="text"
       :prepend-icon="mdiArrowLeft"
-      text="Retour à Explorer"
+      text="Retour aux adresses"
       class="mb-4"
       @click="goBackToExplore()"
     />
