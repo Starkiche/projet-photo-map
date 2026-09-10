@@ -34,13 +34,16 @@
           <BaseTypography :text="displayName" :variant="ITypographyVariant.h4" class="profile-header-name" />
           <ProfileBadges :catalog="props.badgeCatalog" class="profile-header-badges" />
         </div>
-        <BaseBtnTertiary
-          v-if="isOwnProfile"
-          size="small"
-          :icon="mdiCog"
-          aria-label="Paramètres du profil"
-          @click="goToSettings"
-        />
+        <div class="profile-header-actions">
+          <BaseBtnTertiary
+            v-if="isOwnProfile"
+            size="small"
+            :icon="mdiCog"
+            aria-label="Paramètres du profil"
+            @click="goToSettings"
+          />
+          <BaseBtnTertiary size="small" :icon="mdiChartBox" aria-label="Statistiques" @click="goToStats" />
+        </div>
       </div>
     </div>
   </div>
@@ -50,20 +53,21 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import ProfileBadges from '@/components/app/ProfileBadges.vue'
+import ModalHomeStats from './ModalHomeStats.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import type { BadgeCatalogEntry } from '@/services/usersService'
-import { mdiCameraOutline, mdiClose, mdiCog } from '@mdi/js'
+import { mdiCameraOutline, mdiChartBox, mdiClose, mdiCog } from '@mdi/js'
 import { computed, ref } from 'vue'
 
 // Carré : l'avatar est ensuite masqué en cercle par le CSS (border-radius du v-avatar), un crop
 // carré garantit que ce masque ne recadre plus rien d'inattendu après coup.
 const AVATAR_ASPECT_RATIO = 1
 
-const props = defineProps<{ displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[] }>()
+const props = defineProps<{ username: string; displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[] }>()
 
 const emit = defineEmits<{
   (e: 'avatar-updated', avatarUrl: string | undefined): void
@@ -102,6 +106,10 @@ const onRemoveAvatar = async () => {
 
 const goToSettings = () => {
   router.push({ name: RouteName.SETTINGS })
+}
+
+const goToStats = () => {
+  modalStore.open({ component: ModalHomeStats, componentProps: { username: props.username } })
 }
 
 defineExpose({ triggerAvatarInput })
@@ -188,6 +196,13 @@ defineExpose({ triggerAvatarInput })
 
 .profile-header-badges {
   justify-content: flex-start;
+}
+
+.profile-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
 }
 
 .profile-header-name {

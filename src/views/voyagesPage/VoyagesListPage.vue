@@ -37,17 +37,14 @@
                 <BaseTypography :text="String(year)" :variant="ITypographyVariant.h1" class="font-weight-bold" />
               </v-col>
             </v-row>
-            <v-row>
-              <v-col
-                v-for="voyage in groupedByYear"
-                :key="voyage.id"
-                cols="12"
-                sm="6"
-                md="6"
-                lg="6"
-                xl="4"
-                class="px-4"
-              >
+            <!-- Grille flex à cartes de largeur fixe (360px, jamais réduite) plutôt qu'un v-row/
+                 v-col en pourcentage : avec des colonnes à %, une carte plafonnée à 360px flottait
+                 dans une colonne bien plus large dès que peu de colonnes tenaient sur la ligne (ex.
+                 2 colonnes à 50% sur un écran de 1300px), laissant un vide énorme de part et
+                 d'autre. Ici chaque carte garde toujours sa largeur maximale ; c'est le nombre de
+                 colonnes par ligne qui s'ajuste naturellement à la largeur disponible. -->
+            <div class="voyages-grid">
+              <div v-for="voyage in groupedByYear" :key="voyage.id" class="voyages-grid__item">
                 <VoyageCard
                   :card-infos="voyage"
                   :max-width="360"
@@ -55,8 +52,8 @@
                   :is-own-profile="isOwnProfile"
                   @image-settled="onImageSettled"
                 />
-              </v-col>
-            </v-row>
+              </div>
+            </div>
           </div>
         </template>
         <EmptyState
@@ -336,6 +333,23 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+.voyages-grid {
+  display: flex;
+  flex-wrap: wrap;
+  /* Les cartes ont déjà un padding-right/bottom interne (VoyageCard.vue), mais il est occupé par
+     les pseudo-éléments qui dessinent les pages du livre en profondeur — visuellement, deux cartes
+     adjacentes n'ont donc aucun vrai blanc entre elles. Ce gap ajoute un espace réellement visible. */
+  gap: 12px;
+  padding: 0 16px;
+}
+
+/* flex: 0 0 360px fige la largeur à son maximum (jamais étirée, jamais réduite) — max-width: 100%
+   ne sert qu'à éviter un dépassement horizontal sur un viewport plus étroit que 360px. */
+.voyages-grid__item {
+  flex: 0 0 360px;
+  max-width: 100%;
+}
+
 /* Onglet vertical "Filtres", collé au bord droit de la sidebar profil (position gérée en inline
    style ci-dessus, dépend de son état réduit/déployé) — centré verticalement dans le viewport,
    indépendant du scroll de page. */

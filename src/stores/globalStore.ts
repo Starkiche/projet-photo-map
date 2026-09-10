@@ -28,6 +28,17 @@ export const useGlobalStore = defineStore('globalStore', () => {
 
   const sidebarProps = ref<Record<string, unknown>>({})
 
+  // Permet au composant affiché dans la sidebar (via meta.sidebar.component) de signaler des
+  // changements en attente : AppSidebar.vue remplace alors son bouton "Fermer" par "Appliquer",
+  // qui déclenche cette action au lieu de simplement fermer la sidebar.
+  const sidebarPendingChanges = ref<boolean>(false)
+  const sidebarApplyAction = ref<(() => void) | null>(null)
+
+  // Même mécanisme pour le bouton "Réinitialiser les filtres" : visible dans le pied de la
+  // sidebar dès qu'un filtre est réellement appliqué (pas seulement en cours de saisie).
+  const sidebarShowReset = ref<boolean>(false)
+  const sidebarResetAction = ref<(() => void) | null>(null)
+
   return {
     is_loading,
     is_connection_not_allowed_exception,
@@ -41,6 +52,10 @@ export const useGlobalStore = defineStore('globalStore', () => {
     setPagination,
     resetPagination,
     resetSidebar,
-    sidebarProps
+    sidebarProps,
+    sidebarPendingChanges,
+    sidebarApplyAction,
+    sidebarShowReset,
+    sidebarResetAction
   }
 })

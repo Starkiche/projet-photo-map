@@ -8,6 +8,7 @@
       <v-card v-if="profile" variant="outlined" rounded="lg" class="profile-card mx-auto">
         <HomeProfileHeader
           ref="profileHeaderRef"
+          :username="username"
           :display-name="displayName"
           :avatar-url="profile.avatarUrl"
           :is-own-profile="isOwnProfile"

@@ -23,7 +23,7 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 
 // Cible le username de la route courante (profil consulté), pas forcément l'utilisateur connecté —
-// mêmes 5 destinations que AppProfileSidebar.vue (pendant desktop), juste réorientées en barre
+// mêmes 4 destinations que AppProfileSidebar.vue (pendant desktop), juste réorientées en barre
 // horizontale fixe juste au-dessus du bottom nav (AppNavMobile.vue). Repli via
 // useProfileSidebarUsername() pour /album/:folder (VOYAGE_CONSULT), seule route à afficher cette
 // barre sans porter elle-même de paramètre `:username`.
@@ -45,8 +45,6 @@ const activeTab = computed(() => {
       return 'adresses'
     case RouteName.ALL_PICTURES:
       return 'globe'
-    case RouteName.PROFILE_STATS:
-      return 'stats'
     default:
       return undefined
   }

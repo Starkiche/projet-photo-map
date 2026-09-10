@@ -25,8 +25,10 @@
         </v-container>
       </div>
 
-      <div class="pa-3 border-t-thin border-t flex-shrink-0">
-        <v-btn block variant="outlined" @click="close">Fermer</v-btn>
+      <div class="pa-3 border-t-thin border-t flex-shrink-0 d-flex flex-column ga-2">
+        <v-btn v-if="sidebarShowReset" block color="primary" @click="resetFilters">Réinitialiser les filtres</v-btn>
+        <v-btn v-if="sidebarPendingChanges" block color="primary" @click="apply">Appliquer</v-btn>
+        <v-btn v-else block variant="outlined" @click="close">Fermer</v-btn>
       </div>
     </div>
   </v-navigation-drawer>
@@ -40,7 +42,8 @@ import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
-const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
+const { toggle_sidebar, sidebarProps, sidebarPendingChanges, sidebarApplyAction, sidebarShowReset, sidebarResetAction } =
+  storeToRefs(useGlobalStore())
 
 const toggle = () => {
   toggle_sidebar.value = !toggle_sidebar.value
@@ -48,5 +51,13 @@ const toggle = () => {
 
 const close = () => {
   toggle_sidebar.value = false
+}
+
+const apply = () => {
+  sidebarApplyAction.value?.()
+}
+
+const resetFilters = () => {
+  sidebarResetAction.value?.()
 }
 </script>
