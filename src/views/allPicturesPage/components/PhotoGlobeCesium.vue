@@ -5,6 +5,13 @@
     :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
   >
     <div :id="globeContainerId" class="cesium-container"></div>
+    <div
+      v-if="clickLoaderPos"
+      class="photo-click-loader"
+      :style="{ left: `${clickLoaderPos.x}px`, top: `${clickLoaderPos.y}px` }"
+    >
+      <v-progress-circular indeterminate color="white" size="28" width="3" />
+    </div>
     <EmptyState
       v-if="photosLoaded && hasNoPoints"
       class="globe-empty-state"
@@ -89,6 +96,9 @@ const openAddVoyageModal = () => {
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 const photosLoaded = ref(false)
 const globeLoaded = ref(false)
+// Position écran (px, relative à .photo-globe-container) du petit loader affiché pendant le
+// chargement du détail d'une photo communautaire au clic — cf. openCommunityPhotoModal.
+const clickLoaderPos = ref<{ x: number; y: number } | null>(null)
 
 const checkAllLoaded = () => {
   if (photosLoaded.value && globeLoaded.value) {
@@ -187,8 +197,11 @@ const openPhotoModal = (photo: IPhoto, owner?: { username: string; displayName?:
 // Mode communauté uniquement : la Map entité→donnée ne contient qu'un point léger (coordonnées +
 // dossier), pas le détail complet — on va le chercher seulement maintenant, au clic, via le même
 // mécanisme déjà utilisé par useOpenFeedPhotoModal.ts (loadPhotosFromFolder + recherche par id).
-const openCommunityPhotoModal = async (point: ICommunityPhotoPoint) => {
-  loaderStore.show()
+// Pas de loaderStore.show() ici (demande explicite) : le loader plein écran serait hors contexte
+// pour un simple clic sur un point du globe — un petit indicateur local au point cliqué
+// (clickLoaderPos, cf. template) suffit, la modale photo s'ouvre directement une fois chargée.
+const openCommunityPhotoModal = async (point: ICommunityPhotoPoint, screenPosition?: { x: number; y: number }) => {
+  clickLoaderPos.value = screenPosition ?? null
   try {
     const folderPhotos = await loadPhotosFromFolder(point.folder)
     const photo = folderPhotos.find((p) => p.dbId === point.dbId) ?? folderPhotos.find((p) => p.id === point.id)
@@ -196,7 +209,7 @@ const openCommunityPhotoModal = async (point: ICommunityPhotoPoint) => {
       openPhotoModal(photo, { username: point.ownerUsername, displayName: point.ownerDisplayName, avatarUrl: point.ownerAvatarUrl })
     }
   } finally {
-    loaderStore.hide()
+    clickLoaderPos.value = null
   }
 }
 
@@ -435,7 +448,7 @@ const initializeCesium = async () => {
       const data = photoEntityMap.get(pickedObject.id)
       if (data) {
         if (props.communityMode) {
-          openCommunityPhotoModal(data as ICommunityPhotoPoint)
+          openCommunityPhotoModal(data as ICommunityPhotoPoint, { x: click.position.x, y: click.position.y })
         } else {
           openPhotoModal(data as IPhoto)
         }
@@ -552,6 +565,14 @@ onBeforeUnmount(() => {
   /* Empêche le navigateur d'interpréter un glisser sur le globe comme un geste de scroll de page
      (mobile) — Cesium gère lui-même le pan/zoom via ses propres écouteurs, indépendamment de ça. */
   touch-action: none;
+}
+
+.photo-click-loader {
+  position: absolute;
+  z-index: 500;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 
 .globe-empty-state {

@@ -1,6 +1,6 @@
 <template>
   <div class="px-5 pb-10">
-    <HomeSectionHeader :icon="mdiChartBox" title="Statistiques" />
+    <HomeSectionHeader v-if="!hideHeader" :icon="mdiChartBox" title="Statistiques" />
 
     <div class="d-flex align-center justify-center ga-2 mt-8 mb-4">
       <v-icon :icon="mdiBookOpenVariant" color="primary" size="28" />
@@ -338,7 +338,10 @@ import {
 import { useAuthStore } from '@/stores/authStore'
 import { computed, onMounted, ref } from 'vue'
 
-const { username } = defineProps<{ username: string }>()
+// hideHeader : utilisé par ModalHomeStats.vue, qui affiche déjà "Statistiques" en titre de la
+// modale — évite le doublon visuel avec l'en-tête de section ci-dessus quand HomeStats est ouvert
+// dans ce contexte plutôt qu'en page dédiée.
+const { username, hideHeader = false } = defineProps<{ username: string; hideHeader?: boolean }>()
 
 const authStore = useAuthStore()
 const isOwnProfile = computed(() => authStore.currentUsername === username)

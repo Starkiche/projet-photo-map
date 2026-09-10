@@ -11,10 +11,6 @@
           <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
         </div>
 
-        <div v-if="isAnyFilterActive" class="d-flex justify-center w-100">
-          <BaseBtnSecondary text="Réinitialiser les filtres" @click="resetAllFilters()" />
-        </div>
-
         <BaseExpansionPanels
           class="filter-panel"
           :open="true"
@@ -195,10 +191,6 @@
         </BaseExpansionPanels>
       </v-row>
     </div>
-
-    <div v-if="hasPendingChanges" class="apply-btn-sticky">
-      <BaseBtnPrimary block text="Appliquer" color="#1a3a5c" @click="applyFilters()" />
-    </div>
   </div>
 </template>
 
@@ -212,7 +204,7 @@ import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTagMultiple } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
 
 interface VoyageData {
@@ -230,7 +222,8 @@ interface VoyageData {
 const props = defineProps<{ username: string }>()
 
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
-const { toggle_sidebar } = storeToRefs(useGlobalStore())
+const { toggle_sidebar, sidebarPendingChanges, sidebarApplyAction, sidebarShowReset, sidebarResetAction } =
+  storeToRefs(useGlobalStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
 
 const emit = defineEmits(['update-filters'])
@@ -343,14 +336,13 @@ const clearLocationFilter = () => {
   tempVoyageListFilter.value.location = ''
 }
 
-const isAnyFilterActive = computed(() => {
-  return (
-    (tempVoyageListFilter.value.country && tempVoyageListFilter.value.country.length > 0) ||
-    (tempVoyageListFilter.value.location && tempVoyageListFilter.value.location.length > 0) ||
-    (tempVoyageListFilter.value.startDate && tempVoyageListFilter.value.startDate.length > 0) ||
-    (tempVoyageListFilter.value.endDate && tempVoyageListFilter.value.endDate.length > 0) ||
-    tempVoyageListFilter.value.tags.length > 0
-  )
+// Contrairement à hasPendingChanges (le brouillon en cours d'édition), reflète le filtre
+// réellement appliqué — c'est cette condition qui pilote le bouton "Réinitialiser les filtres"
+// du pied de la sidebar (cf. sidebarShowReset ci-dessous), pas le brouillon.
+const isAppliedFilterActive = computed(() => {
+  const f = voyageListFilter.value
+  if (!f) return false
+  return !!(f.country || f.location || f.startDate || f.endDate || f.tags.length)
 })
 
 const resetAllFilters = () => {
@@ -359,6 +351,7 @@ const resetAllFilters = () => {
   selectedYears.value = []
   setVoyageListFilter(defaultVoyageListFilter)
   emit('update-filters')
+  toggle_sidebar.value = false
 }
 
 const hasPendingChanges = computed(() => {
@@ -394,6 +387,21 @@ const prepareFilterDates = () => {
   tempVoyageListFilter.value.startDate = formatDateIfExists(selectedFinDates.value, 0)
   tempVoyageListFilter.value.endDate = formatDateIfExists(selectedFinDates.value, 1)
 }
+
+// AppSidebar.vue (générique) affiche le bouton "Appliquer" au lieu de "Fermer" quand
+// sidebarPendingChanges est vrai, et l'appelle via sidebarApplyAction — évite un second bouton
+// dupliqué dans ce composant.
+watch(hasPendingChanges, (value) => (sidebarPendingChanges.value = value), { immediate: true })
+watch(isAppliedFilterActive, (value) => (sidebarShowReset.value = value), { immediate: true })
+sidebarApplyAction.value = applyFilters
+sidebarResetAction.value = resetAllFilters
+
+onUnmounted(() => {
+  sidebarPendingChanges.value = false
+  sidebarApplyAction.value = null
+  sidebarShowReset.value = false
+  sidebarResetAction.value = null
+})
 
 onMounted(async () => {
   const apiBase = import.meta.env.VITE_API_URL || '/api'
@@ -532,20 +540,4 @@ watch(
   }
 }
 
-.apply-btn-sticky {
-  flex-shrink: 0;
-  padding: 12px 16px;
-  background: white;
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-@media (max-width: 600px) {
-  .apply-btn-sticky {
-    position: fixed;
-    bottom: 10px;
-    left: 0;
-    right: 0;
-    z-index: 1000;
-  }
-}
 </style>

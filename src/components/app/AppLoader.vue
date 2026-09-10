@@ -1,20 +1,23 @@
 <template>
   <Transition name="loader">
     <div v-if="loaderStore.isLoading" class="app-loader">
-      <div class="loader-content">
+      <div class="loader-brand">
         <img src="@/assets/images/app_logo/logo.png" alt="Photo Map" class="loader-logo" />
+        <span class="loader-title">PhotoMap</span>
         <div class="loader-dots">
           <span></span>
           <span></span>
           <span></span>
         </div>
       </div>
+      <AppLoaderMapBackground />
     </div>
   </Transition>
 </template>
 
 <script setup lang="ts">
 import { useLoaderStore } from '@/stores/loaderStore'
+import AppLoaderMapBackground from './AppLoaderMapBackground.vue'
 
 const loaderStore = useLoaderStore()
 </script>
@@ -26,25 +29,38 @@ const loaderStore = useLoaderStore()
   z-index: 9999;
   background-color: #ffffff;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1.5rem;
+  overflow: hidden;
+  padding: 2rem 1rem;
 }
 
-.loader-content {
+.loader-brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2rem;
+  gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 .loader-logo {
-  height: 100px;
+  height: 72px;
   object-fit: contain;
+}
+
+.loader-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: rgb(var(--v-theme-primary));
+  letter-spacing: 0.02em;
 }
 
 .loader-dots {
   display: flex;
   gap: 10px;
+  margin-top: 0.5rem;
 
   span {
     width: 10px;
