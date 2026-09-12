@@ -19,6 +19,8 @@ export interface ITripParticipant {
   hasAccount: boolean
 }
 
+export type ITripTimeOfDay = 'morning' | 'noon' | 'afternoon' | 'evening' | 'night'
+
 export interface ITripPlace {
   id: number
   tripItemId: number
@@ -35,6 +37,27 @@ export interface ITripPlace {
   // Mêmes valeurs que ADRESSE_TYPE (adresseTypeConfig.ts) — hérité de l'adresse liée ou deviné
   // depuis la catégorie OSM (geocode.ts) pour un lieu ajouté à la volée.
   typeOfAdress: string[]
+  // Découpage jour par jour d'un bloc (demande explicite) : jour ISO ("YYYY-MM-DD") et moment de la
+  // journée auxquels ce lieu est rattaché — absents pour un lieu créé avant cette fonctionnalité ou
+  // dans un bloc sans dates, regroupé dans un bucket "Non classé" côté UI (cf. tripDays.ts).
+  dayDate?: string
+  timeOfDay?: ITripTimeOfDay
+}
+
+export interface ITripTicket {
+  id: number
+  tripItemId: number
+  dayDate: string
+  position: number
+  transportType: ITripTransportType
+  departurePlace?: string
+  arrivalPlace?: string
+  departureTime?: string
+  arrivalTime?: string
+  noteText?: string
+  amount?: number
+  currency: string
+  payerParticipantIds?: number[]
 }
 
 export type ITripItemType = 'block' | 'note'
@@ -55,6 +78,7 @@ export interface ITripItem {
   currency: string
   payerParticipantIds?: number[]
   places: ITripPlace[]
+  tickets: ITripTicket[]
 }
 
 export interface ITripBudgetLine {
@@ -98,7 +122,7 @@ export interface ITripRecommendedPlace {
   longitude: number
   photoUrl?: string
   typeOfAdress: string[]
-  source: 'mine' | 'community'
+  source: 'mine' | 'other'
 }
 
 // Devises proposées pour une dépense — liste volontairement courte (destinations les plus

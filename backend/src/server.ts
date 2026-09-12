@@ -137,6 +137,10 @@ app.post('/api/trip-plans/:id/items/:itemId/places', verifyToken, tripPlansRoute
 app.patch('/api/trip-plans/:id/items/:itemId/places/reorder', verifyToken, tripPlansRoutes.reorderPlaces)
 app.patch('/api/trip-plans/:id/places/:placeId', verifyToken, tripPlansRoutes.updatePlace)
 app.delete('/api/trip-plans/:id/places/:placeId', verifyToken, tripPlansRoutes.removePlace)
+app.post('/api/trip-plans/:id/items/:itemId/tickets', verifyToken, tripPlansRoutes.addTicket)
+app.patch('/api/trip-plans/:id/items/:itemId/tickets/reorder', verifyToken, tripPlansRoutes.reorderTickets)
+app.patch('/api/trip-plans/:id/tickets/:ticketId', verifyToken, tripPlansRoutes.updateTicket)
+app.delete('/api/trip-plans/:id/tickets/:ticketId', verifyToken, tripPlansRoutes.removeTicket)
 app.post('/api/trip-plans/:id/participants', verifyToken, tripPlansRoutes.addParticipant)
 app.delete('/api/trip-plans/:id/participants/:participantId', verifyToken, tripPlansRoutes.removeParticipant)
 app.patch('/api/trip-plans/:id/participants/:participantId/link', verifyToken, tripPlansRoutes.linkParticipant)
@@ -575,6 +579,32 @@ async function initDb() {
   // catégorie OSM (geocode.ts) pour un lieu ajouté à la volée. Affiché avec icône/couleur
   // (adresseTypeConfig.ts) sur la carte du plan et sur la card du lieu.
   await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS "typeOfAdress" TEXT NOT NULL DEFAULT '[]'`)
+  // Découpage jour par jour d'un bloc (demande explicite) : un "jour" n'est jamais stocké tel quel
+  // (juste calculé entre start_date/end_date du bloc, cf. tripDays.ts côté front) — seules ces deux
+  // colonnes d'affectation le sont, NULL pour tout lieu créé avant cette migration (regroupé dans un
+  // bucket "Non classé" côté UI plutôt que deviné/backfillé).
+  await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS day_date DATE`)
+  await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS time_of_day TEXT`)
+  // Billets de transport (train/avion/voiture/bateau/autre) rattachés à un jour précis d'un bloc,
+  // avec heures + lieux de départ/arrivée en texte libre — même famille que trip_places (dupliqué
+  // plutôt que fusionné : un billet n'a ni coordonnées ni adresse liée, un lieu n'a pas d'horaires).
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_tickets (
+    id SERIAL PRIMARY KEY,
+    trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+    day_date DATE NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    transport_type TEXT NOT NULL DEFAULT 'train',
+    departure_place TEXT,
+    arrival_place TEXT,
+    departure_time TEXT,
+    arrival_time TEXT,
+    note_text TEXT,
+    amount NUMERIC(10, 2),
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    payer_participant_ids TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_tickets_item ON trip_tickets(trip_item_id)`)
 }
 
 // Migration ponctuelle : l'ancienne table `pays` portait le contenu éditorial de la page

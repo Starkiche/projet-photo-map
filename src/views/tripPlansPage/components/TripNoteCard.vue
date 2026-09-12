@@ -65,7 +65,8 @@ import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vu
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { TRIP_CURRENCY_OPTIONS, type ITripItem, type ITripParticipant, type ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
-import { mdiAirplane, mdiCar, mdiClose, mdiDrag, mdiFerry, mdiNoteText, mdiPencil, mdiTrain } from '@mdi/js'
+import { TRANSPORT_OPTIONS, getTransportIcon } from '@/views/tripPlansPage/tripTransportConfig'
+import { mdiClose, mdiDrag, mdiPencil } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 
 const NOTE_MAX_LENGTH = 150
@@ -77,21 +78,7 @@ const emit = defineEmits<{
   'remove-item': []
 }>()
 
-const transportOptions = [
-  { title: 'Note libre', value: '' },
-  { title: 'Avion', value: 'flight' },
-  { title: 'Train', value: 'train' },
-  { title: 'Voiture', value: 'car' },
-  { title: 'Bateau', value: 'boat' },
-  { title: 'Autre', value: 'other' }
-]
-
-const TRANSPORT_ICONS: Record<string, string> = {
-  flight: mdiAirplane,
-  train: mdiTrain,
-  car: mdiCar,
-  boat: mdiFerry
-}
+const transportOptions = [{ title: 'Note libre', value: '' }, ...TRANSPORT_OPTIONS]
 
 const isEditing = ref(false)
 const draftNoteText = ref(props.item.noteText ?? '')
@@ -100,7 +87,7 @@ const draftAmount = ref<number | null>(props.item.amount ?? null)
 const draftCurrency = ref(props.item.currency)
 const draftPayerIds = ref<number[]>(props.item.payerParticipantIds ?? [])
 
-const transportIcon = computed(() => TRANSPORT_ICONS[props.item.transportType ?? ''] ?? mdiNoteText)
+const transportIcon = computed(() => getTransportIcon(props.item.transportType))
 
 watch(
   () => props.item,

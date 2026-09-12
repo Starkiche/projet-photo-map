@@ -3,19 +3,48 @@
        exactement à la hauteur fixe de v-bottom-navigation — icône + libellé tiennent donc sans
        faire grandir la barre (tous les calculs de mise en page ailleurs supposent 56px en dur). -->
   <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
-    <v-btn value="home" size="x-small" :to="homeRoute()">
+    <v-btn value="home" size="x-small" :to="!isAuthenticated ? homeRoute() : undefined">
       <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" size="22" />
       <span class="text-uppercase">Mon profil</span>
+      <!-- Pas de navigation directe au clic quand connecté : ouvre un dropdown vers les 4 pages du
+           profil (même patron que le dropdown "Explorer" ci-dessous), plutôt qu'une barre de
+           sous-onglets séparée au-dessus du bottom nav (réservée au profil de quelqu'un d'autre,
+           cf. AppProfileMobileTabs.vue / useShowProfileMobileTabsBar). -->
+      <v-menu v-if="isAuthenticated" activator="parent" location="top" transition="scale-transition">
+        <v-list density="compact" nav>
+          <v-list-item
+            v-for="item in profileMenuItems"
+            :key="item.value"
+            :to="item.to"
+            :prepend-icon="item.icon"
+            :title="item.label"
+          />
+        </v-list>
+      </v-menu>
     </v-btn>
 
-    <v-btn value="explorer" size="x-small" :to="{ name: RouteName.EXPLORE, query: { tab: 'feed' } }">
+    <v-btn value="explorer" size="x-small">
       <v-icon :icon="mdiCompassOutline" size="22" />
       <span class="text-uppercase">Explorer</span>
+      <!-- Idem : dropdown vers les 5 sous-menus d'Explorer plutôt qu'une barre dédiée
+           (AppExploreMobileTabs.vue, retiré) — mêmes destinations que la sidebar desktop
+           équivalente (AppExploreSidebar.vue), dupliquées ici pour la même raison qu'elle. -->
+      <v-menu activator="parent" location="top" transition="scale-transition">
+        <v-list density="compact" nav>
+          <v-list-item
+            v-for="item in exploreMenuItems"
+            :key="item.value"
+            :prepend-icon="item.icon"
+            :title="item.label"
+            @click="goToExploreTab(item.value)"
+          />
+        </v-list>
+      </v-menu>
     </v-btn>
 
     <v-btn v-if="isAuthenticated" value="trip_plans" size="x-small" :to="{ name: RouteName.TRIP_PLANS }">
       <v-icon :icon="mdiMapMarkerPath" size="22" />
-      <span class="text-uppercase">Voyage</span>
+      <span class="text-uppercase">Voyage planner</span>
     </v-btn>
 
     <v-btn v-if="isAuthenticated" value="notifications" size="x-small" @click="openNotifications()">
@@ -66,11 +95,24 @@
 <script setup lang="ts">
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
+import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
-import { mdiAccountCircleOutline, mdiBellOutline, mdiCompassOutline, mdiHomeOutline, mdiMapMarkerPath } from '@mdi/js'
+import {
+  mdiAccountCircleOutline,
+  mdiAccountSearchOutline,
+  mdiBellOutline,
+  mdiCompassOutline,
+  mdiEarth,
+  mdiHomeOutline,
+  mdiMapMarkerMultipleOutline,
+  mdiMapMarkerPath,
+  mdiNewspaperVariantOutline,
+  mdiTagOutline
+} from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -81,6 +123,37 @@ const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const notificationsSheet = ref(false)
+
+// Dropdown "Mon profil" (bouton du bottom nav ci-dessus) : mêmes 4 destinations que
+// AppProfileSidebar.vue/AppProfileMobileTabs.vue, avec des libellés complets plutôt que les
+// libellés courts en majuscules de ces barres d'onglets (ex. "ALBUMS"), peu adaptés à un menu.
+const currentUsername = computed(() => authStore.currentUsername ?? '')
+const profileNavItems = useProfileNavItems(currentUsername)
+const PROFILE_MENU_LABELS: Record<string, string> = {
+  profil: 'Mon profil',
+  albums: 'Mes albums',
+  adresses: 'Mes adresses',
+  globe: 'Mon globe'
+}
+const profileMenuItems = computed(() =>
+  profileNavItems.value.map((item) => ({ ...item, label: PROFILE_MENU_LABELS[item.value] ?? item.label }))
+)
+
+// Dropdown "Explorer" (bouton du bottom nav ci-dessus) : mêmes 5 destinations que
+// AppExploreSidebar.vue (sidebar desktop équivalente) — dupliqué plutôt que partagé, même choix
+// déjà fait entre elle et ExplorePage.vue.
+const exploreMenuItems = [
+  { value: 'feed', label: "Fil d'actualité", icon: mdiNewspaperVariantOutline },
+  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
+  { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
+  { value: 'communityGlobe', label: 'Globe de la communauté', icon: mdiEarth },
+  { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline }
+]
+
+const goToExploreTab = (tab: string) => {
+  router.push({ name: RouteName.EXPLORE, query: { tab } })
+}
+
 const notificationsBadgeVisible = computed(() => notificationsStore.unreadCount > 0 && !notificationsStore.badgeSeen)
 const notificationsBadgeContent = computed(() => (notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)))
 
@@ -127,6 +200,13 @@ const activeNavItem = computed({
 .app-nav-mobile {
   :deep(.v-btn) {
     min-width: 0;
+  }
+
+  /* Vuetify étire ce libellé à la largeur du bouton (pour l'ellipsis sur les longs libellés) mais
+     garde `text-align: start` par défaut, ce qui le décale visuellement à gauche de l'icône
+     au-dessus (elle bien centrée dans le bouton). */
+  :deep(.v-btn__content > span.text-uppercase) {
+    text-align: center;
   }
 }
 </style>

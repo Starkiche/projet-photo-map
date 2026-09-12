@@ -21,4 +21,8 @@ export interface IAdresse {
   linkedVoyagePhotos?: string[]
   visibility?: 'public' | 'private' | 'friends'
   isTopAddress?: boolean
+  // Uniquement renseigné par adressesService.getById (jointure dédiée côté backend) — utilisé pour
+  // savoir si l'adresse consultée appartient à l'utilisateur connecté quand elle peut venir de
+  // n'importe qui (ex: fiche adresse ouverte depuis un plan de voyage).
+  ownerUsername?: string
 }

@@ -14,10 +14,16 @@ import { nextTick, onMounted, onUnmounted, toRef, watch } from 'vue'
 interface IProps {
   items: ITripItem[]
   height?: number
+  // Mode "Jour par jour" (demande explicite, cf. TripPlanDetailPage.vue) : quand renseigné, ne
+  // montre que les lieux de ce jour (YYYY-MM-DD) plutôt que tous les lieux du plan. `null`/absent =
+  // mode "Tout", comportement historique.
+  dayFilter?: string | null
 }
 
-const props = withDefaults(defineProps<IProps>(), { height: 600 })
+const props = withDefaults(defineProps<IProps>(), { height: 600, dayFilter: null })
 const items = toRef(props, 'items')
+const dayFilter = toRef(props, 'dayFilter')
+const emit = defineEmits<{ 'marker-click': [addressId: number] }>()
 
 let map: L.Map | null = null
 // Unique par instance (cf. PhotoMap.vue) : un montage précédent pas encore démonté sur le même id
@@ -32,20 +38,34 @@ interface RoutePoint {
   // Premier type de la liste (cf. TripPlaceRow.vue) — undefined pour le point de repli d'un bloc
   // sans lieu (pas encore de type connu), retombe alors sur l'icône par défaut.
   type?: string
+  // Absent pour un lieu ajouté via la recherche libre (geocode.ts, pas de fiche adresse à afficher)
+  // ou pour le point de repli d'un bloc sans lieu — le clic sur ces marqueurs reste alors sans effet
+  // (cf. `render` ci-dessous).
+  addressId?: number
 }
 
 // Un point par lieu réel (adresses des blocs, dans l'ordre) ; un bloc sans lieu retombe sur son
 // propre centre (ville recherchée à la création) pour rester visible sur la carte avant d'y avoir
-// ajouté quoi que ce soit. Les notes ne portent pas de coordonnées, ignorées ici.
+// ajouté quoi que ce soit. Les notes ne portent pas de coordonnées, ignorées ici. En mode "Jour par
+// jour" (dayFilter renseigné), seuls les lieux de ce jour sont gardés — le point de repli d'un bloc
+// sans lieu n'appartient à aucun jour précis, exclu dans ce mode.
 const buildRoutePoints = (): RoutePoint[] => {
   const points: RoutePoint[] = []
   for (const item of items.value) {
     if (item.type !== 'block') continue
     if (item.places.length) {
       for (const place of item.places) {
-        points.push({ lat: place.latitude, lng: place.longitude, label: place.title, note: place.noteText, type: place.typeOfAdress[0] })
+        if (dayFilter.value && place.dayDate !== dayFilter.value) continue
+        points.push({
+          lat: place.latitude,
+          lng: place.longitude,
+          label: place.title,
+          note: place.noteText,
+          type: place.typeOfAdress[0],
+          addressId: place.addressId
+        })
       }
-    } else if (item.latitude != null && item.longitude != null) {
+    } else if (!dayFilter.value && item.latitude != null && item.longitude != null) {
       points.push({ lat: item.latitude, lng: item.longitude, label: item.title ?? '', note: item.noteText })
     }
   }
@@ -116,6 +136,12 @@ const render = async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       marker.addTo(map as any)
       marker.bindTooltip(tooltipHtml(point), { direction: 'top', offset: [0, -14] })
+      // Cf. AddressesMap.vue (même patron) : seuls les lieux liés à une vraie adresse ont une fiche
+      // à afficher, cf. `addressId` sur RoutePoint ci-dessus.
+      if (point.addressId) {
+        const addressId = point.addressId
+        marker.on('click', () => emit('marker-click', addressId))
+      }
     })
     const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lng]))
     map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 })
@@ -135,6 +161,7 @@ defineExpose({ focusOn })
 
 onMounted(render)
 watch(items, render, { deep: true })
+watch(dayFilter, render)
 onUnmounted(() => {
   if (map) {
     map.remove()

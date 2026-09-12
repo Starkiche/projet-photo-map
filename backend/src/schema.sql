@@ -273,9 +273,32 @@ CREATE TABLE IF NOT EXISTS trip_places (
   currency TEXT NOT NULL DEFAULT 'EUR',
   payer_participant_ids TEXT,
   "typeOfAdress" TEXT NOT NULL DEFAULT '[]',
+  -- Découpage jour par jour d'un bloc : affectation jour/moment de ce lieu, NULL = non classé
+  -- (lieu créé avant cette colonne, ou bloc sans dates).
+  day_date DATE,
+  time_of_day TEXT,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_trip_places_item ON trip_places(trip_item_id);
+
+-- Billets de transport (train/avion/voiture/bateau/autre) rattachés à un jour précis d'un bloc.
+CREATE TABLE IF NOT EXISTS trip_tickets (
+  id SERIAL PRIMARY KEY,
+  trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+  day_date DATE NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  transport_type TEXT NOT NULL DEFAULT 'train',
+  departure_place TEXT,
+  arrival_place TEXT,
+  departure_time TEXT,
+  arrival_time TEXT,
+  note_text TEXT,
+  amount NUMERIC(10, 2),
+  currency TEXT NOT NULL DEFAULT 'EUR',
+  payer_participant_ids TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_trip_tickets_item ON trip_tickets(trip_item_id);
 
 -- Table de référence en lecture seule (liste des pays du monde), utilisée pour l'autocomplete
 -- du champ "pays" des albums. Peuplée par un seed idempotent au démarrage (voir server.ts).
