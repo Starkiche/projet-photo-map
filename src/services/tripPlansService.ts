@@ -4,6 +4,7 @@ import type {
   ITripPlanDetail,
   ITripPlanSummary,
   ITripRecommendedPlace,
+  ITripTimeOfDay,
   ITripTransportType
 } from '@/views/tripPlansPage/interfaces/ITripPlan'
 
@@ -79,7 +80,16 @@ export const tripPlansService = {
   async addPlace(
     planId: number,
     itemId: number,
-    data: { addressId?: number; title: string; latitude: number; longitude: number; photoUrl?: string; typeOfAdress?: string[] }
+    data: {
+      addressId?: number
+      title: string
+      latitude: number
+      longitude: number
+      photoUrl?: string
+      typeOfAdress?: string[]
+      dayDate?: string
+      timeOfDay?: ITripTimeOfDay
+    }
   ): Promise<{ id: number }> {
     const { data: result } = await axios.post<{ id: number }>(`${API_URL}/trip-plans/${planId}/items/${itemId}/places`, data)
     return result
@@ -88,7 +98,14 @@ export const tripPlansService = {
   async updatePlace(
     planId: number,
     placeId: number,
-    data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[] }
+    data: {
+      noteText?: string
+      amount?: number | null
+      currency?: string
+      payerParticipantIds?: number[]
+      dayDate?: string
+      timeOfDay?: ITripTimeOfDay
+    }
   ): Promise<void> {
     await axios.patch(`${API_URL}/trip-plans/${planId}/places/${placeId}`, data)
   },
@@ -99,6 +116,50 @@ export const tripPlansService = {
 
   async reorderPlaces(planId: number, itemId: number, orderedIds: number[]): Promise<void> {
     await axios.patch(`${API_URL}/trip-plans/${planId}/items/${itemId}/places/reorder`, { orderedIds })
+  },
+
+  async addTicket(
+    planId: number,
+    itemId: number,
+    data: {
+      dayDate: string
+      transportType?: ITripTransportType
+      departurePlace?: string
+      arrivalPlace?: string
+      departureTime?: string
+      arrivalTime?: string
+      noteText?: string
+    }
+  ): Promise<{ id: number }> {
+    const { data: result } = await axios.post<{ id: number }>(`${API_URL}/trip-plans/${planId}/items/${itemId}/tickets`, data)
+    return result
+  },
+
+  async updateTicket(
+    planId: number,
+    ticketId: number,
+    data: {
+      dayDate?: string
+      transportType?: ITripTransportType
+      departurePlace?: string
+      arrivalPlace?: string
+      departureTime?: string
+      arrivalTime?: string
+      noteText?: string
+      amount?: number | null
+      currency?: string
+      payerParticipantIds?: number[]
+    }
+  ): Promise<void> {
+    await axios.patch(`${API_URL}/trip-plans/${planId}/tickets/${ticketId}`, data)
+  },
+
+  async removeTicket(planId: number, ticketId: number): Promise<void> {
+    await axios.delete(`${API_URL}/trip-plans/${planId}/tickets/${ticketId}`)
+  },
+
+  async reorderTickets(planId: number, itemId: number, orderedIds: number[]): Promise<void> {
+    await axios.patch(`${API_URL}/trip-plans/${planId}/items/${itemId}/tickets/reorder`, { orderedIds })
   },
 
   async recommendedPlaces(planId: number, itemId: number): Promise<ITripRecommendedPlace[]> {

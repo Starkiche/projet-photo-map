@@ -12,9 +12,9 @@
       />
     </template>
 
-    <!-- Sous-menu : sidebar persistante desktop (AppExploreSidebar.vue) ou barre mobile
-         (AppExploreMobileTabs.vue), toutes deux rendues au niveau du layout (AppLayoutDefault.vue) —
-         plus de sous-menu propre à cette page. -->
+    <!-- Sous-menu : sidebar persistante desktop (AppExploreSidebar.vue, rendue au niveau du layout,
+         AppLayoutDefault.vue) ou dropdown du bouton "Explorer" du bottom nav sur mobile
+         (AppNavMobile.vue) — plus de sous-menu propre à cette page. -->
     <div class="explore-content" :class="{ 'explore-content--globe': isGlobeTab }">
       <!-- Fil d'actualité : derniers albums et dernières photos à la une, mélangés dans un seul
            flux trié par ordre chronologique pur (voir feed.ts côté backend) — pas de

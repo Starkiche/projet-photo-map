@@ -124,8 +124,8 @@ onMounted(() => {
 
 @media (max-width: 1023px) {
   /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus
-     d'AppExploreMobileTabs.vue (barre fixe juste au-dessus du bottom nav sur mobile, toujours
-     affichée sur Explorer), sinon il se retrouve caché derrière. */
+     d'AppProfileMobileTabs.vue quand elle est affichée (mobile, profil de quelqu'un d'autre) —
+     nulle sur Explorer, qui n'a pas de barre équivalente (cf. useProfileNavItems.ts). */
   .add-list-fab-wrapper {
     bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
   }

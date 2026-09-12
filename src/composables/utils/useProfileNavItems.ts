@@ -1,4 +1,6 @@
 import RouteName from '@/router/RouteName'
+import { useAuthStore } from '@/stores/authStore'
+import { useProfileSidebarUsername } from './useProfileSidebarUsername'
 import { mdiAccountCircleOutline, mdiBagSuitcaseOutline, mdiEarth, mdiSilverwareForkKnife } from '@mdi/js'
 import { computed, type ComputedRef } from 'vue'
 import { useRoute } from 'vue-router'
@@ -8,14 +10,21 @@ import { useDisplay } from 'vuetify'
 // place correspondante (margin-top / max-height de #main) tant que cette barre est affichée.
 export const PROFILE_MOBILE_TABS_HEIGHT = 48
 
-// Vrai tant qu'une barre secondaire (AppProfileMobileTabs.vue sur les pages profil, ou
-// AppExploreMobileTabs.vue sur Explorer) est affichée au-dessus du bottom nav, mobile uniquement —
-// Explorer n'a pas de meta.showProfileSidebar (ce n'est pas une page profil) mais affiche sa propre
-// barre au même emplacement depuis l'ajout d'AppExploreMobileTabs.vue.
-const useHasMobileSecondTabsBar = () => {
+// Vrai tant qu'AppProfileMobileTabs.vue (barre fixe au-dessus du bottom nav, mobile uniquement) est
+// affichée : uniquement en train de consulter le profil (ou l'une de ses pages : albums, adresses,
+// globe) de QUELQU'UN D'AUTRE. Sur son propre profil, la navigation passe par le dropdown du bouton
+// "Mon profil" du bottom nav (AppNavMobile.vue) — pas de barre secondaire. Explorer n'a plus non
+// plus de barre équivalente (AppExploreMobileTabs.vue, retiré) : son sous-menu est aussi devenu un
+// dropdown sur le bottom nav.
+export const useShowProfileMobileTabsBar = () => {
   const { mobile } = useDisplay()
   const route = useRoute()
-  return computed(() => mobile.value && (!!route.meta.showProfileSidebar || route.name === RouteName.EXPLORE))
+  const authStore = useAuthStore()
+  const username = useProfileSidebarUsername()
+  const isOtherProfile = computed(
+    () => !!route.meta.showProfileSidebar && !!username.value && username.value !== authStore.currentUsername
+  )
+  return computed(() => mobile.value && isOtherProfile.value)
 }
 
 // Tous les boutons flottants (ScrollToTopButton, HelpButton, FAB "Ajouter une adresse/un album"...)
@@ -23,18 +32,18 @@ const useHasMobileSecondTabsBar = () => {
 // affichée sur mobile, pour ne pas se retrouver sous/derrière elle (cf. AppLayoutDefault.vue).
 // Composable plutôt que dupliquer ce calcul (route + breakpoint) dans chacun de ces composants.
 export const useMobileProfileTabsOffset = () => {
-  const hasBar = useHasMobileSecondTabsBar()
+  const hasBar = useShowProfileMobileTabsBar()
   return computed(() => (hasBar.value ? PROFILE_MOBILE_TABS_HEIGHT : 0))
 }
 
 // Variante réservée à HelpButton.vue/ScrollToTopButton.vue : ces deux boutons ont, hors pages
-// profil/Explorer, un écart d'environ 30px au-dessus du bottom nav déjà intégré à leurs valeurs
+// profil de quelqu'un d'autre, un écart d'environ 30px au-dessus du bottom nav déjà intégré à leurs valeurs
 // `bottom`. Reprendre useMobileProfileTabsOffset() tel quel empilerait ce même écart de 30px
 // au-dessus de la barre secondaire, ce qui les éloigne trop d'elle ("quasiment collés" demandé par
 // l'utilisateur). -22 ramène cet écart à ~8px pour ces deux boutons uniquement, sans toucher à
 // PROFILE_MOBILE_TABS_HEIGHT (qui doit rester exact ailleurs, ex: dimensionnement de #main).
 export const useMobileProfileTabsButtonOffset = () => {
-  const hasBar = useHasMobileSecondTabsBar()
+  const hasBar = useShowProfileMobileTabsBar()
   return computed(() => (hasBar.value ? PROFILE_MOBILE_TABS_HEIGHT - 22 : 0))
 }
 

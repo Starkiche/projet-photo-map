@@ -27,6 +27,15 @@ export const loadAddresses = async (username?: string): Promise<IAdresse[]> => {
   return res.json()
 }
 
+// Utilisé pour afficher la fiche détail d'une adresse dont on n'a que l'id (ex: plan de voyage,
+// où l'adresse peut appartenir à n'importe qui) — renvoie aussi `ownerUsername`, absent de
+// `loadAddresses()` (getAll), pour savoir si l'adresse consultée est la sienne.
+export const getAddressById = async (id: number): Promise<IAdresse> => {
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(`${API_BASE_URL}/addresses/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  return res.json()
+}
+
 export const createAddressEndpoint = async (formData: FormData): Promise<Response> => {
   const token = localStorage.getItem('authToken')
   return fetch(`${API_BASE_URL}/addresses`, {

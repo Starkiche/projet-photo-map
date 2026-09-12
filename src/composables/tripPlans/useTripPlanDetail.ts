@@ -1,5 +1,5 @@
 import { tripPlansService } from '@/services/tripPlansService'
-import type { ITripItemType, ITripPlanDetail, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import type { ITripItemType, ITripPlanDetail, ITripTimeOfDay, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
 
@@ -76,17 +76,73 @@ export const useTripPlanDetail = () => {
   const addPlace = (
     id: number,
     itemId: number,
-    data: { addressId?: number; title: string; latitude: number; longitude: number; photoUrl?: string; typeOfAdress?: string[] }
+    data: {
+      addressId?: number
+      title: string
+      latitude: number
+      longitude: number
+      photoUrl?: string
+      typeOfAdress?: string[]
+      dayDate?: string
+      timeOfDay?: ITripTimeOfDay
+    }
   ) => withReload(id, async () => void (await tripPlansService.addPlace(id, itemId, data)), "Erreur lors de l'ajout du lieu")
 
-  const updatePlace = (id: number, placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[] }) =>
-    withReload(id, () => tripPlansService.updatePlace(id, placeId, data), 'Erreur lors de la modification du lieu')
+  const updatePlace = (
+    id: number,
+    placeId: number,
+    data: {
+      noteText?: string
+      amount?: number | null
+      currency?: string
+      payerParticipantIds?: number[]
+      dayDate?: string
+      timeOfDay?: ITripTimeOfDay
+    }
+  ) => withReload(id, () => tripPlansService.updatePlace(id, placeId, data), 'Erreur lors de la modification du lieu')
 
   const removePlace = (id: number, placeId: number) =>
     withReload(id, () => tripPlansService.removePlace(id, placeId), 'Erreur lors de la suppression du lieu')
 
   const reorderPlaces = (id: number, itemId: number, orderedIds: number[]) =>
     withReload(id, () => tripPlansService.reorderPlaces(id, itemId, orderedIds), 'Erreur lors du réordonnancement des lieux')
+
+  const addTicket = (
+    id: number,
+    itemId: number,
+    data: {
+      dayDate: string
+      transportType?: ITripTransportType
+      departurePlace?: string
+      arrivalPlace?: string
+      departureTime?: string
+      arrivalTime?: string
+      noteText?: string
+    }
+  ) => withReload(id, async () => void (await tripPlansService.addTicket(id, itemId, data)), "Erreur lors de l'ajout du billet")
+
+  const updateTicket = (
+    id: number,
+    ticketId: number,
+    data: {
+      dayDate?: string
+      transportType?: ITripTransportType
+      departurePlace?: string
+      arrivalPlace?: string
+      departureTime?: string
+      arrivalTime?: string
+      noteText?: string
+      amount?: number | null
+      currency?: string
+      payerParticipantIds?: number[]
+    }
+  ) => withReload(id, () => tripPlansService.updateTicket(id, ticketId, data), 'Erreur lors de la modification du billet')
+
+  const removeTicket = (id: number, ticketId: number) =>
+    withReload(id, () => tripPlansService.removeTicket(id, ticketId), 'Erreur lors de la suppression du billet')
+
+  const reorderTickets = (id: number, itemId: number, orderedIds: number[]) =>
+    withReload(id, () => tripPlansService.reorderTickets(id, itemId, orderedIds), 'Erreur lors du réordonnancement des billets')
 
   const addParticipant = (id: number, data: { displayName?: string; username?: string }) =>
     withReload(id, async () => void (await tripPlansService.addParticipant(id, data)), "Erreur lors de l'ajout du participant")
@@ -110,6 +166,10 @@ export const useTripPlanDetail = () => {
     updatePlace,
     removePlace,
     reorderPlaces,
+    addTicket,
+    updateTicket,
+    removeTicket,
+    reorderTickets,
     addParticipant,
     removeParticipant,
     linkParticipant

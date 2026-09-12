@@ -28,6 +28,10 @@ export interface Address {
   noteLieu?: number
   visibility?: string
   isTopAddress?: boolean
+  // Uniquement renseigné par getById (jointure dédiée) : utilisé pour savoir, côté frontend, si
+  // l'adresse consultée appartient à l'utilisateur connecté (ex: fiche adresse ouverte depuis un
+  // plan de voyage, où les adresses proposées peuvent appartenir à n'importe qui).
+  ownerUsername?: string
 }
 
 export interface AddressRow {
@@ -116,7 +120,10 @@ export const addressesRoutes = {
     const { rows: linked } = await pool.query<{ url: string }>(
       `SELECT url FROM photos WHERE linked_address_id = $1 AND url != ''`, [rows[0].id]
     )
-    res.json({ ...rowToAddress(rows[0]), linkedVoyagePhotos: linked.map(p => p.url) })
+    const { rows: ownerRows } = await pool.query<{ username: string }>(
+      'SELECT username FROM users WHERE id = $1', [rows[0].user_id]
+    )
+    res.json({ ...rowToAddress(rows[0]), linkedVoyagePhotos: linked.map(p => p.url), ownerUsername: ownerRows[0]?.username })
   },
 
   create: async (req: AuthRequest, res: Response): Promise<void> => {

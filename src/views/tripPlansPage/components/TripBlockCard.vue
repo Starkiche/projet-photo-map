@@ -77,71 +77,44 @@
       </div>
     </template>
 
-    <draggable
-      v-if="item.places.length"
-      :model-value="item.places"
-      item-key="id"
-      handle=".trip-place-drag-handle"
-      class="d-flex flex-column ga-2 mb-3"
-      :animation="200"
-      :disabled="!canEdit"
-      @update:model-value="onReorderPlaces"
-    >
-      <template #item="{ element: place }">
-        <TripPlaceRow
-          :place="place"
-          :participants="participants"
-          :can-edit="canEdit"
-          @update="(data) => emit('update-place', place.id, data)"
-          @remove="emit('remove-place', place.id)"
-          @focus="(lat, lng) => emit('focus-place', lat, lng)"
-        />
-      </template>
-    </draggable>
-
-    <template v-if="canEdit">
-      <BaseInputTextFields
-        v-model="placeSearchQuery"
-        data-tour="trip-plan-search"
-        label="Ajouter un lieu"
-        placeholder="Ex : Musée Égyptien"
-        :prepend-inner-icon="mdiMagnify"
-        density="compact"
-        class="mb-2"
-      />
-      <div v-if="isSearching" class="d-flex justify-center py-2">
-        <v-progress-circular indeterminate color="primary" size="20" />
-      </div>
-      <div v-else-if="placeSearchResults.length" class="d-flex flex-column ga-1 mb-3">
-        <v-card
-          v-for="result in placeSearchResults"
-          :key="`${result.latitude}-${result.longitude}`"
-          variant="outlined"
-          density="compact"
-          class="pa-2 cursor-pointer"
-          @click="selectSearchResult(result)"
-        >
-          <BaseTypography :text="result.title" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
-          <BaseTypography :text="result.locationName" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-        </v-card>
-      </div>
-
-      <div v-if="recommendedPlaces.length" class="mb-2">
-        <BaseTypography text="Lieux recommandés" :variant="ITypographyVariant.caption" class="font-weight-semiBold text-medium-emphasis mb-1" />
-        <div class="trip-block-card__recommended">
-          <div v-for="rec in recommendedPlaces" :key="rec.addressId" class="trip-recommended-card">
-            <v-img v-if="rec.photoUrl" :src="rec.photoUrl" height="64" cover class="rounded mb-1" />
-            <v-icon
-              :icon="getAdresseTypeConfig(rec.typeOfAdress[0] as IAdresseType | undefined).icon"
-              size="14"
-              :color="getAdresseTypeConfig(rec.typeOfAdress[0] as IAdresseType | undefined).vuetifyColor"
-            />
-            <BaseTypography :text="rec.title" :variant="ITypographyVariant.caption" class="font-weight-semiBold text-truncate" />
-            <v-btn :icon="mdiPlus" size="x-small" color="primary" variant="elevated" class="trip-recommended-card__add" @click="addRecommended(rec)" />
-          </div>
-        </div>
-      </div>
-    </template>
+    <!-- Découpage jour par jour (demande explicite) : un jour par date entre startDate/endDate, +
+         un bucket "Non classé" pour les lieux existants sans jour assigné (migration) ou si le bloc
+         n'a pas encore de dates. -->
+    <TripDayCard
+      v-if="unclassifiedPlaces.length || !days.length"
+      :day-date="null"
+      :places="unclassifiedPlaces"
+      :tickets="[]"
+      :participants="participants"
+      :can-edit="canEdit"
+      :recommended-places="recommendedPlaces"
+      @add-place="(data) => emit('add-place', data)"
+      @update-place="(placeId, data) => emit('update-place', placeId, data)"
+      @remove-place="(placeId) => emit('remove-place', placeId)"
+      @reorder-places="onReorderPlaces"
+      @focus-place="(lat, lng, dayDate) => emit('focus-place', lat, lng, dayDate)"
+      @detail="(addressId) => emit('detail', addressId)"
+    />
+    <TripDayCard
+      v-for="day in days"
+      :key="day"
+      :day-date="day"
+      :places="placesByDay[day] ?? []"
+      :tickets="ticketsByDay[day] ?? []"
+      :participants="participants"
+      :can-edit="canEdit"
+      :recommended-places="recommendedPlaces"
+      @add-place="(data) => emit('add-place', data)"
+      @update-place="(placeId, data) => emit('update-place', placeId, data)"
+      @remove-place="(placeId) => emit('remove-place', placeId)"
+      @reorder-places="onReorderPlaces"
+      @focus-place="(lat, lng, dayDate) => emit('focus-place', lat, lng, dayDate)"
+      @add-ticket="(dayDate) => emit('add-ticket', dayDate)"
+      @update-ticket="(ticketId, data) => emit('update-ticket', ticketId, data)"
+      @remove-ticket="(ticketId) => emit('remove-ticket', ticketId)"
+      @reorder-tickets="(orderedIds) => emit('reorder-tickets', orderedIds)"
+      @detail="(addressId) => emit('detail', addressId)"
+    />
   </div>
 </template>
 
@@ -150,18 +123,25 @@ import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInput
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import TripPlaceRow from './TripPlaceRow.vue'
-import { useSearchPlaces } from '@/composables/adresses/useSearchPlaces'
+import TripDayCard from './TripDayCard.vue'
+import ModalConfirmShrinkTripBlock from './ModalConfirmShrinkTripBlock.vue'
+import useModalStore from '@/stores/modalStore'
 import { dateFormat } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { tripPlansService } from '@/services/tripPlansService'
-import type { GeocodeResult } from '@/services/geocodeService'
-import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
-import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
-import { TRIP_CURRENCY_OPTIONS, type ITripItem, type ITripParticipant, type ITripRecommendedPlace } from '@/views/tripPlansPage/interfaces/ITripPlan'
-import { mdiCity, mdiClose, mdiDrag, mdiMagnify, mdiPencil, mdiPlus } from '@mdi/js'
-import { ref, watch } from 'vue'
-import draggable from 'vuedraggable'
+import { getDaysBetween, parseDashDate } from '@/views/tripPlansPage/tripDays'
+import {
+  TRIP_CURRENCY_OPTIONS,
+  type ITripItem,
+  type ITripParticipant,
+  type ITripPlace,
+  type ITripRecommendedPlace,
+  type ITripTicket,
+  type ITripTimeOfDay,
+  type ITripTransportType
+} from '@/views/tripPlansPage/interfaces/ITripPlan'
+import { mdiCity, mdiClose, mdiDrag, mdiPencil } from '@mdi/js'
+import { computed, ref, watch } from 'vue'
 
 const NOTE_MAX_LENGTH = 150
 const NOTE_MAX_LINES = 3
@@ -170,23 +150,36 @@ const props = defineProps<{ item: ITripItem; planId: number; participants: ITrip
 const emit = defineEmits<{
   'update-item': [data: Record<string, unknown>]
   'remove-item': []
-  'add-place': [data: { addressId?: number; title: string; latitude: number; longitude: number; photoUrl?: string; typeOfAdress?: string[] }]
-  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[] }]
+  'add-place': [
+    data: { addressId?: number; title: string; latitude: number; longitude: number; photoUrl?: string; typeOfAdress?: string[]; dayDate?: string; timeOfDay?: ITripTimeOfDay }
+  ]
+  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; timeOfDay?: ITripTimeOfDay }]
   'remove-place': [placeId: number]
   'reorder-places': [orderedIds: number[]]
-  'focus-place': [lat: number, lng: number]
+  'focus-place': [lat: number, lng: number, dayDate?: string]
+  'add-ticket': [dayDate: string]
+  'update-ticket': [
+    ticketId: number,
+    data: {
+      transportType?: ITripTransportType
+      departurePlace?: string
+      arrivalPlace?: string
+      departureTime?: string
+      arrivalTime?: string
+      noteText?: string
+      amount?: number | null
+      currency?: string
+      payerParticipantIds?: number[]
+    }
+  ]
+  'remove-ticket': [ticketId: number]
+  'reorder-tickets': [orderedIds: number[]]
+  detail: [addressId: number]
 }>()
 
+const { open } = useModalStore()
 const maxDate = new Date(new Date().setFullYear(new Date().getFullYear() + 3))
 
-const parseDashDate = (value?: string): Date | undefined => {
-  if (!value) return undefined
-  const parts = value.includes('/') ? value.split('/') : value.split('-')
-  if (parts.length !== 3) return undefined
-  const [day, month, year] = parts.map(Number)
-  if (!day || !month || !year) return undefined
-  return new Date(year, month - 1, day)
-}
 const datesFromItem = (item: ITripItem): Date[] => {
   const dates = [parseDashDate(item.startDate), parseDashDate(item.endDate)].filter((d): d is Date => d instanceof Date)
   return dates.length === 2 ? dates : []
@@ -227,12 +220,11 @@ const onCancel = () => {
   isEditing.value = false
 }
 
-const onValidate = () => {
-  const [start, end] = draftDatesRange.value
+const submitUpdate = (startDate?: string, endDate?: string) => {
   emit('update-item', {
     title: draftTitle.value.trim() || props.item.title,
-    startDate: start ? dateFormat(start) : undefined,
-    endDate: end ? dateFormat(end) : undefined,
+    startDate,
+    endDate,
     noteText: draftNoteText.value,
     amount: draftAmount.value !== null ? Math.max(0, draftAmount.value) : null,
     currency: draftCurrency.value,
@@ -241,36 +233,57 @@ const onValidate = () => {
   isEditing.value = false
 }
 
-const onReorderPlaces = (newOrder: ITripItem['places']) => {
-  emit(
-    'reorder-places',
-    newOrder.map((p) => p.id)
-  )
-}
+const onValidate = () => {
+  const [start, end] = draftDatesRange.value
+  const nextStartDate = start ? dateFormat(start) : undefined
+  const nextEndDate = end ? dateFormat(end) : undefined
 
-// ─── Recherche de lieu à ajouter (geocode, comme "Ajouter une adresse") ─────
-const { search, isLoading: isSearching } = useSearchPlaces()
-const placeSearchQuery = ref('')
-const placeSearchResults = ref<GeocodeResult[]>([])
-let searchDebounce: ReturnType<typeof setTimeout> | undefined
-watch(placeSearchQuery, (value) => {
-  if (searchDebounce) clearTimeout(searchDebounce)
-  const trimmed = value.trim()
-  if (trimmed.length < 3) {
-    placeSearchResults.value = []
-    return
+  // Réduction de la plage de dates (demande explicite) : avertir avant de supprimer les lieux/
+  // billets rattachés aux jours qui vont disparaître — calculé localement (jours déjà en mémoire
+  // dans props.item), le backend applique la suppression réelle au moment du PATCH (source de
+  // vérité, cf. tripPlans.ts::updateItem).
+  const nextDays = new Set(nextStartDate && nextEndDate ? getDaysBetween(nextStartDate, nextEndDate) : [])
+  const currentDays = getDaysBetween(props.item.startDate, props.item.endDate)
+  const isShrinking = currentDays.length > 0 && currentDays.some((d) => !nextDays.has(d))
+  if (isShrinking) {
+    const placesCount = props.item.places.filter((p) => p.dayDate && !nextDays.has(p.dayDate)).length
+    const ticketsCount = props.item.tickets.filter((t) => !nextDays.has(t.dayDate)).length
+    if (placesCount > 0 || ticketsCount > 0) {
+      open({
+        component: ModalConfirmShrinkTripBlock,
+        componentProps: { placesCount, ticketsCount, onConfirm: () => submitUpdate(nextStartDate, nextEndDate) }
+      })
+      return
+    }
   }
-  searchDebounce = setTimeout(async () => {
-    placeSearchResults.value = await search(trimmed)
-  }, 400)
-})
-const selectSearchResult = (result: GeocodeResult) => {
-  emit('add-place', { title: result.title, latitude: result.latitude, longitude: result.longitude, typeOfAdress: result.typeOfAdress })
-  placeSearchQuery.value = ''
-  placeSearchResults.value = []
+  submitUpdate(nextStartDate, nextEndDate)
 }
 
-// ─── Lieux recommandés (mes adresses + listes communautaires pour cette ville) ─────
+const onReorderPlaces = (orderedIds: number[]) => {
+  emit('reorder-places', orderedIds)
+}
+
+// ─── Découpage jour par jour (demande explicite) ─────
+const days = computed(() => getDaysBetween(props.item.startDate, props.item.endDate))
+const unclassifiedPlaces = computed(() => props.item.places.filter((p) => !p.dayDate))
+const placesByDay = computed(() => {
+  const byDay: Record<string, ITripPlace[]> = {}
+  for (const place of props.item.places) {
+    if (!place.dayDate) continue
+    ;(byDay[place.dayDate] ??= []).push(place)
+  }
+  return byDay
+})
+const ticketsByDay = computed(() => {
+  const byDay: Record<string, ITripTicket[]> = {}
+  for (const ticket of props.item.tickets) {
+    ;(byDay[ticket.dayDate] ??= []).push(ticket)
+  }
+  return byDay
+})
+// ─── Lieux recommandés (mes adresses + toutes les autres, cf. tripPlans.ts::recommendedPlaces) —
+// chargés une seule fois par bloc (pas par jour), transmis en prop à chaque TripDayCard pour ne pas
+// multiplier les appels réseau. ─────
 const recommendedPlaces = ref<ITripRecommendedPlace[]>([])
 const loadRecommended = async () => {
   try {
@@ -284,16 +297,6 @@ watch(
   loadRecommended,
   { immediate: true }
 )
-const addRecommended = (rec: ITripRecommendedPlace) => {
-  emit('add-place', {
-    addressId: rec.addressId,
-    title: rec.title,
-    latitude: rec.latitude,
-    longitude: rec.longitude,
-    photoUrl: rec.photoUrl,
-    typeOfAdress: rec.typeOfAdress
-  })
-}
 </script>
 
 <style scoped>
@@ -325,28 +328,5 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.trip-block-card__recommended {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.trip-recommended-card {
-  position: relative;
-  flex: 0 0 96px;
-  width: 96px;
-}
-
-/* `variant="elevated"` seul se fondait dans une photo claire (peu de contraste) — fond blanc
-   translucide + ombre pour rester lisible quelle que soit la photo derrière. */
-.trip-recommended-card__add {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  background: rgba(255, 255, 255, 0.85) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
 }
 </style>

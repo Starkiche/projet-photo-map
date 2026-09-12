@@ -13,13 +13,28 @@
 
       <div class="trip-plan-header mb-4">
         <div class="trip-plan-header__title">
-          <BaseTypography :text="plan.title" :variant="ITypographyVariant.h2" class="font-weight-bold" />
-          <BaseTypography
-            v-if="plan.startDate || plan.endDate"
-            :text="`${plan.startDate ?? '?'} → ${plan.endDate ?? '?'}`"
-            :variant="ITypographyVariant.body2"
-            class="text-medium-emphasis"
-          />
+          <template v-if="!isEditingPlan">
+            <div class="d-flex align-center ga-1">
+              <BaseTypography :text="plan.title" :variant="ITypographyVariant.h2" class="font-weight-bold" />
+              <!-- Indépendant du titre/dates du 1er bloc (demande explicite) : ne modifie que
+                   `trip_plans`, jamais les blocs (cf. useTripPlanDetail.ts::updatePlan). -->
+              <v-btn v-if="plan.canEdit" :icon="mdiPencil" size="x-small" variant="text" @click="onStartEditPlan()" />
+            </div>
+            <BaseTypography
+              v-if="plan.startDate || plan.endDate"
+              :text="`${plan.startDate ?? '?'} → ${plan.endDate ?? '?'}`"
+              :variant="ITypographyVariant.body2"
+              class="text-medium-emphasis"
+            />
+          </template>
+          <template v-else>
+            <BaseInputTextFields v-model="draftPlanTitle" density="compact" hide-details label="Nom du plan" class="trip-plan-header__title-input" />
+            <BaseInputDate v-model:selected-dates="draftPlanDatesRange" :datepicker="{ multiple: 'range', max: maxPlanDate }" label="Dates" class="mt-2" />
+            <div class="d-flex ga-2 mt-2">
+              <BaseBtnPrimary text="Annuler" variant="outlined" size="small" @click="isEditingPlan = false" />
+              <BaseBtnPrimary text="Valider" size="small" @click="onValidateEditPlan()" />
+            </div>
+          </template>
         </div>
         <div class="trip-plan-header__actions">
           <TripBudgetSummary :budget="plan.budget" />
@@ -62,7 +77,12 @@
                 @update-place="(placeId, data) => onUpdatePlace(placeId, data)"
                 @remove-place="(placeId) => onRemovePlace(placeId)"
                 @reorder-places="(orderedIds) => onReorderPlaces(item.id, orderedIds)"
-                @focus-place="(lat, lng) => mapRef?.focusOn(lat, lng)"
+                @focus-place="(lat, lng, dayDate) => onFocusPlace(lat, lng, dayDate)"
+                @add-ticket="(dayDate) => onAddTicket(item.id, dayDate)"
+                @update-ticket="(ticketId, data) => onUpdateTicket(ticketId, data)"
+                @remove-ticket="(ticketId) => onRemoveTicket(ticketId)"
+                @reorder-tickets="(orderedIds) => onReorderTickets(item.id, orderedIds)"
+                @detail="(addressId) => openAddressDetail(addressId)"
               />
               <TripNoteCard
                 v-else
@@ -81,10 +101,31 @@
           </div>
         </div>
         <div class="trip-plan-split__map">
-          <TripPlanMap ref="mapRef" :items="plan.items" :height="mapHeight" />
+          <div class="trip-map-header">
+            <BaseTypography
+              v-if="mapMode === 'byDay' && mapDayLabel"
+              :text="`Jour : ${mapDayLabel}`"
+              :variant="ITypographyVariant.body1"
+              class="font-weight-semiBold"
+            />
+            <v-spacer v-else />
+            <v-btn-toggle v-model="mapMode" density="compact" mandatory color="primary" variant="outlined">
+              <v-btn value="all" size="small">Tout</v-btn>
+              <v-btn value="byDay" size="small">Jour par jour</v-btn>
+            </v-btn-toggle>
+          </div>
+          <TripPlanMap
+            ref="mapRef"
+            :items="plan.items"
+            :height="mapHeight"
+            :day-filter="mapMode === 'byDay' ? mapDayDate : null"
+            @marker-click="(addressId) => openAddressDetail(addressId)"
+          />
         </div>
       </div>
     </template>
+
+    <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isSelectedAdresseOwnProfile" @close="selectedAdresse = null" />
 
     <GuidedTour v-if="showTour" :steps="tourSteps" @done="onTourDone" />
   </div>
@@ -92,6 +133,8 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
+import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import GuidedTour from '@/components/app/GuidedTour.vue'
 import TripBlockCard from './components/TripBlockCard.vue'
 import TripNoteCard from './components/TripNoteCard.vue'
@@ -99,20 +142,29 @@ import TripPlanMap from './components/TripPlanMap.vue'
 import TripBudgetSummary from './components/TripBudgetSummary.vue'
 import ModalManageParticipants from './components/ModalManageParticipants.vue'
 import ModalDeleteTripPlan from './components/ModalDeleteTripPlan.vue'
+import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
+import { getAddressById } from '@/services/adressesService'
+import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
+import { useAuthStore } from '@/stores/authStore'
 import { useTripPlanDetail } from '@/composables/tripPlans/useTripPlanDetail'
+import { dateFormat } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
-import type { ITripItem } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import { parseDashDate } from '@/views/tripPlansPage/tripDays'
+import type { ITripItem, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import {
   mdiAccountMultiplePlus,
   mdiArrowLeft,
   mdiCityVariantOutline,
   mdiDelete,
-  mdiNoteTextOutline
+  mdiNoteTextOutline,
+  mdiPencil
 } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { format } from 'date-fns'
+import { fr } from 'date-fns/locale'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import draggable from 'vuedraggable'
@@ -121,12 +173,14 @@ const props = defineProps<{ id: string }>()
 const route = useRoute()
 const { mobile } = useDisplay()
 const { open } = useModalStore()
+const authStore = useAuthStore()
 
 const planId = computed(() => parseInt(props.id))
 const {
   isLoading,
   plan,
   load,
+  updatePlan,
   updateItem,
   addItem,
   removeItem,
@@ -135,6 +189,10 @@ const {
   updatePlace,
   removePlace,
   reorderPlaces,
+  addTicket,
+  updateTicket,
+  removeTicket,
+  reorderTickets,
   addParticipant,
   removeParticipant,
   linkParticipant
@@ -142,6 +200,81 @@ const {
 
 const mapHeight = computed(() => (mobile.value ? 320 : 640))
 const mapRef = ref<InstanceType<typeof TripPlanMap> | null>(null)
+
+// ─── Affichage de la carte : "Tout" (par défaut, comportement historique) ou "Jour par jour"
+// (demande explicite) — dans ce 2e mode, cliquer sur une adresse d'un jour filtre la carte aux
+// adresses de CE jour et affiche son libellé au-dessus. ─────
+const mapMode = ref<'all' | 'byDay'>('all')
+const mapDayDate = ref<string | null>(null)
+const mapDayLabel = computed(() => {
+  if (!mapDayDate.value) return ''
+  const date = parseDashDate(mapDayDate.value.split('-').reverse().join('/'))
+  if (!date) return mapDayDate.value
+  const label = format(date, 'EEEE dd MMMM yyyy', { locale: fr })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+})
+
+// Tous les jours disponibles (toutes adresses de tous les blocs), triés — sert à préremplir un jour
+// dès le passage en mode "Jour par jour", pour ne pas laisser la carte vide avant le premier clic.
+const allPlaceDays = computed(() => {
+  const days = new Set<string>()
+  for (const item of plan.value?.items ?? []) {
+    for (const place of item.places) {
+      if (place.dayDate) days.add(place.dayDate)
+    }
+  }
+  return [...days].sort()
+})
+
+watch(mapMode, (mode) => {
+  if (mode === 'byDay' && !mapDayDate.value) {
+    mapDayDate.value = allPlaceDays.value[0] ?? null
+  }
+})
+
+const onFocusPlace = (lat: number, lng: number, dayDate?: string) => {
+  mapRef.value?.focusOn(lat, lng)
+  if (mapMode.value === 'byDay' && dayDate) mapDayDate.value = dayDate
+}
+
+// ─── Titre/dates du plan (indépendants des blocs, demande explicite) ─────
+const isEditingPlan = ref(false)
+const draftPlanTitle = ref('')
+const draftPlanDatesRange = ref<Date[]>([])
+const maxPlanDate = new Date(new Date().setFullYear(new Date().getFullYear() + 3))
+
+const onStartEditPlan = () => {
+  if (!plan.value) return
+  draftPlanTitle.value = plan.value.title
+  const dates = [parseDashDate(plan.value.startDate), parseDashDate(plan.value.endDate)].filter((d): d is Date => d instanceof Date)
+  draftPlanDatesRange.value = dates.length === 2 ? dates : []
+  isEditingPlan.value = true
+}
+
+const onValidateEditPlan = () => {
+  const [start, end] = draftPlanDatesRange.value
+  updatePlan(planId.value, {
+    title: draftPlanTitle.value.trim() || undefined,
+    startDate: start ? dateFormat(start) : null,
+    endDate: end ? dateFormat(end) : null
+  })
+  isEditingPlan.value = false
+}
+
+// ─── Fiche détail d'une adresse (panneau AdresseCardSidebar.vue, patron AdressesPage.vue) —
+// ouverte depuis "Lieux recommandés", le "?" d'un lieu déjà ajouté, ou un marqueur de la carte.
+// Une adresse consultée ici peut appartenir à n'importe qui (recommandations "toutes les
+// adresses"), d'où `ownerUsername` (getAddressById) pour dériver isOwnProfile plutôt que supposer
+// que c'est toujours la sienne. ─────
+const selectedAdresse = ref<IAdresse | null>(null)
+const isSelectedAdresseOwnProfile = computed(() => selectedAdresse.value?.ownerUsername === authStore.currentUsername)
+const openAddressDetail = async (addressId: number) => {
+  try {
+    selectedAdresse.value = await getAddressById(addressId)
+  } catch {
+    selectedAdresse.value = null
+  }
+}
 
 const onReorderItems = (newOrder: ITripItem[]) => {
   reorderItems(
@@ -158,12 +291,41 @@ const onAddNote = () => addItem(planId.value, { type: 'note', noteText: '' })
 
 const onAddPlace = (
   itemId: number,
-  data: { addressId?: number; title: string; latitude: number; longitude: number; photoUrl?: string; typeOfAdress?: string[] }
+  data: {
+    addressId?: number
+    title: string
+    latitude: number
+    longitude: number
+    photoUrl?: string
+    typeOfAdress?: string[]
+    dayDate?: string
+    timeOfDay?: ITripItem['places'][number]['timeOfDay']
+  }
 ) => addPlace(planId.value, itemId, data)
-const onUpdatePlace = (placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[] }) =>
-  updatePlace(planId.value, placeId, data)
+const onUpdatePlace = (
+  placeId: number,
+  data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; timeOfDay?: ITripItem['places'][number]['timeOfDay'] }
+) => updatePlace(planId.value, placeId, data)
 const onRemovePlace = (placeId: number) => removePlace(planId.value, placeId)
 const onReorderPlaces = (itemId: number, orderedIds: number[]) => reorderPlaces(planId.value, itemId, orderedIds)
+
+const onAddTicket = (itemId: number, dayDate: string) => addTicket(planId.value, itemId, { dayDate, transportType: 'train' })
+const onUpdateTicket = (
+  ticketId: number,
+  data: {
+    transportType?: ITripTransportType
+    departurePlace?: string
+    arrivalPlace?: string
+    departureTime?: string
+    arrivalTime?: string
+    noteText?: string
+    amount?: number | null
+    currency?: string
+    payerParticipantIds?: number[]
+  }
+) => updateTicket(planId.value, ticketId, data)
+const onRemoveTicket = (ticketId: number) => removeTicket(planId.value, ticketId)
+const onReorderTickets = (itemId: number, orderedIds: number[]) => reorderTickets(planId.value, itemId, orderedIds)
 
 const openParticipants = () => {
   if (!plan.value) return
@@ -241,6 +403,10 @@ onMounted(() => load(planId.value))
   gap: 12px;
 }
 
+.trip-plan-header__title-input {
+  max-width: 320px;
+}
+
 .trip-plan-header__actions {
   display: flex;
   align-items: center;
@@ -265,6 +431,15 @@ onMounted(() => load(planId.value))
   min-width: 0;
   position: sticky;
   top: 24px;
+}
+
+.trip-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  min-height: 32px;
 }
 
 @media (max-width: 900px) {

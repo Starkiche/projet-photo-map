@@ -61,6 +61,7 @@
               :prepend-icon="isSmartphoneModel(m.model) ? mdiCellphone : mdiCamera"
               variant="outlined"
               color="primary"
+              class="camera-chip"
             >
               {{ m.model }} · {{ m.count }}
             </v-chip>
@@ -74,7 +75,7 @@
             :variant="ITypographyVariant.body1"
             class="font-weight-semiBold mb-3"
           />
-          <div class="d-flex justify-space-around text-center">
+          <div class="d-flex justify-space-around text-center ga-2">
             <div>
               <v-icon :icon="mdiCropPortrait" color="primary" size="22" class="mb-1" />
               <BaseTypography
@@ -422,13 +423,18 @@ onMounted(async () => {
 
 .stats-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  /* `min(280px, 100%)` plutôt que `280px` : sur un conteneur plus étroit que 280px (modale
+     Statistiques sur petit mobile, ex. 320px de large), `minmax(280px, 1fr)` seul force quand
+     même une colonne de 280px et déborde du conteneur — jusqu'à être tronqué visuellement par le
+     `overflow-hidden` de BaseDialog. `min(280px, 100%)` laisse la colonne se réduire à la largeur
+     disponible dans ce cas. */
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 16px;
 }
 
 .exif-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 20px;
 }
 
@@ -447,10 +453,34 @@ onMounted(async () => {
   font-size: 0.7rem;
 }
 
+/* Un modèle d'appareil au nom long (ex. "Canon EOS 400D DIGITAL") peut dépasser la largeur de la
+   modale sur les mobiles les plus étroits (~320px) : les chips ne passent pas à la ligne par
+   défaut, ce qui les fait déborder de la carte (tronquées par le `overflow-hidden` du dialog). */
+.camera-chip {
+  max-width: 100%;
+  height: auto;
+}
+
+.camera-chip :deep(.v-chip__content) {
+  white-space: normal;
+  padding-block: 4px;
+}
+
 @media (max-width: 600px) {
   .stat-item {
     padding: 4px 16px;
     min-width: 72px;
+  }
+
+  /* Sur mobile, la carte "Style photographique" a bien moins de 240px de large (padding de la
+     modale + de la carte déduits) : les largeurs fixes ci-dessus (150px + 40px) ne laissaient
+     quasiment plus de place à la barre de progression elle-même, la rendant illisible. */
+  .exif-bucket-label {
+    width: 96px;
+  }
+
+  .exif-bucket-pct {
+    width: 34px;
   }
 }
 </style>

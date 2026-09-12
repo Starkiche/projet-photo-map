@@ -6,7 +6,7 @@
 
   <template v-if="!error">
     <!-- Carte plein écran -->
-    <div class="adresses-map-container">
+    <div class="adresses-map-container" :style="{ '--map-attribution-offset': `${mapAttributionOffset}px` }">
       <div id="map" class="adresses-map"></div>
       <EmptyState
         v-if="hasLoaded && !allAdresses.length"
@@ -95,7 +95,7 @@ import {
   PROFILE_SIDEBAR_WIDTH,
   useProfileSidebarCollapsed
 } from '@/composables/utils/useProfileSidebarCollapsed'
-import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
+import { useMobileProfileTabsButtonOffset, useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -129,6 +129,10 @@ const profileSidebarCollapsed = useProfileSidebarCollapsed()
 // rapport à HelpButton et cassé l'espacement régulier de la pile (bug déjà repéré : tuto et "+" se
 // chevauchaient).
 const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
+// Variante non réduite (cf. useProfileNavItems.ts) : le contrôle d'attribution Leaflet doit
+// dégager toute la hauteur de AppProfileMobileTabs.vue quand elle est affichée, pas seulement le
+// petit écart utilisé pour aligner les FAB entre eux ci-dessus.
+const mapAttributionOffset = useMobileProfileTabsOffset()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { resetAdressesFilter } = useFilterAdressesStore()
 const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
@@ -545,6 +549,17 @@ watch(
   top: 8px;
   right: 48px;
   z-index: 1000;
+}
+
+@media (max-width: 1023px) {
+  /* L'attribution Leaflet ("Leaflet | © OpenStreetMap contributors") est ancrée en bas à droite de
+     la carte, en `position: absolute` avec le même z-index (1000) que AppProfileMobileTabs.vue —
+     à égalité de z-index, elle se peint par-dessus (DOM plus tardif) plutôt que dessous. On la
+     remonte plutôt que de jouer sur le z-index : au-dessus du bottom nav (56px) et de
+     AppProfileMobileTabs.vue quand elle est affichée (mobile, profil de quelqu'un d'autre). */
+  :deep(.leaflet-bottom.leaflet-right) {
+    bottom: calc(56px + var(--map-attribution-offset, 0px)) !important;
+  }
 }
 
 .scroll-to-top {

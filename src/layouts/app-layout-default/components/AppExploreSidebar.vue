@@ -67,8 +67,8 @@ import { useRoute } from 'vue-router'
 const route = useRoute()
 const collapsed = useProfileSidebarCollapsed()
 
-// Mêmes 5 destinations que AppExploreMobileTabs.vue (barre équivalente sur mobile) — dupliqué
-// plutôt que partagé, même choix déjà fait entre ExplorePage.vue et cette dernière.
+// Mêmes 5 destinations que le dropdown "Explorer" du bottom nav mobile (AppNavMobile.vue) —
+// dupliqué plutôt que partagé, même choix déjà fait entre ExplorePage.vue et cette dernière.
 const items = [
   { value: 'feed', label: "Fil d'actualité", icon: mdiNewspaperVariantOutline },
   { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
@@ -79,7 +79,8 @@ const items = [
 
 const activeTab = computed(() => (route.query.tab as string) || 'feed')
 
-// Pas de `:to` sur les v-list-item (même raison qu'AppExploreMobileTabs.vue) : les 5 items pointent
+// Pas de `:to` sur les v-list-item (même raison que le dropdown "Explorer" d'AppNavMobile.vue) :
+// les 5 items pointent
 // vers la MÊME route nommée (EXPLORE), seule la query change — navigation pilotée manuellement,
 // `activeTab` (dérivé de la query) reste la seule source de vérité pour la sélection visible.
 const goToTab = (tab: string) => {
