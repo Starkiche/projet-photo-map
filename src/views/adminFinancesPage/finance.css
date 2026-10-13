@@ -1,0 +1,29 @@
+/* Typo de la page Finances. Les classes Vuetify ne conviennent pas ici : typography.scss force
+   text-body-2 à 12px et la typo Vuetify 4 rend text-caption plus grand que le corps de texte. */
+.fin-h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.fin-h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.fin-h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.fin-text {
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.fin-small {
+  font-size: 0.76rem;
+  line-height: 1.3;
+}

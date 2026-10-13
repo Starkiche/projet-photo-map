@@ -7,7 +7,7 @@
   <template v-if="!error">
     <!-- Carte plein écran -->
     <div class="adresses-map-container" :style="{ '--map-attribution-offset': `${mapAttributionOffset}px` }">
-      <div id="map" class="adresses-map"></div>
+      <div id="map" class="adresses-map adresses-map--bw" :class="{ 'adresses-map--dark': isDarkMode }"></div>
       <EmptyState
         v-if="hasLoaded && !allAdresses.length"
         class="adresses-empty-state"
@@ -18,25 +18,30 @@
         :cta-icon="mdiPlus"
         @cta-click="openAddAdresseModal"
       />
-      <AdresseCardSidebar :adresse="selectedAdresse" hide-map :is-own-profile="isOwnProfile" @close="selectedAdresse = null" />
-      <v-btn
-        v-if="mapInstance"
-        :icon="mdiCrosshairsGps"
-        size="small"
-        variant="text"
-        @click="resetView"
-        class="reset-btn"
-        title="Recentrer la carte"
+      <AdresseCardSidebar
+        :adresse="selectedAdresse"
+        hide-map
+        :is-own-profile="isOwnProfile"
+        @close="selectedAdresse = null"
       />
-      <v-btn
-        v-if="mapInstance"
-        :icon="mdiMapMarker"
-        size="small"
-        variant="text"
-        @click="locateUser"
-        class="locate-btn"
-        title="Centrer sur ma position"
-      />
+      <div v-if="mapInstance" class="map-controls d-flex flex-column ga-2">
+        <v-btn
+          :icon="mdiCrosshairsGps"
+          size="small"
+          variant="elevated"
+          color="surface"
+          title="Recentrer sur mes adresses"
+          @click="resetView"
+        />
+        <v-btn
+          :icon="mdiMapMarker"
+          size="small"
+          variant="elevated"
+          color="surface"
+          title="Centrer sur ma position"
+          @click="locateUser"
+        />
+      </div>
     </div>
 
     <!-- Filtres overlay (desktop uniquement) -->
@@ -45,7 +50,7 @@
       class="adresses-filters-overlay"
       :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
     >
-      <AdressesSideFilter :all-adresses="allAdresses" />
+      <AdressesSideFilter :all-adresses="allAdresses" :result-count="displayedAdresses.length" />
     </div>
 
     <!-- FAB Filtres (mobile uniquement) -->
@@ -105,11 +110,14 @@ import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiTune } from '@mdi/js'
+import { useThemeStore } from '@/stores/themeStore'
+import { mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiStar, mdiTune } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import 'leaflet.markercluster'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
@@ -121,6 +129,10 @@ import { getAdresseTypeConfig } from './adresseTypeConfig'
 import type { IAdresseType } from './interfaces/IAdresseType'
 
 const { username } = defineProps<{ username: string }>()
+
+const DEFAULT_VIEW = { lat: 46.2276, lng: 2.2137, zoom: 6 } // Centré sur la France
+const MARKER_TITLE_MAX_LENGTH = 10
+const FILTERS_OVERLAY_WIDTH = 300
 
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
@@ -139,6 +151,7 @@ const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
 const loaderStore = useLoaderStore()
 const modalStore = useModalStore()
 const authStore = useAuthStore()
+const { isDarkMode } = storeToRefs(useThemeStore())
 const { getAdressesList } = useGetAdressesList()
 const route = useRoute()
 const router = useRouter()
@@ -148,11 +161,13 @@ const isOwnProfile = computed(() => authStore.currentUsername === username)
 const displayedAdresses = ref<IAdresse[]>([])
 const allAdresses = ref<IAdresse[]>([])
 const selectedAdresse = ref<IAdresse | null>(null)
-const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
-const mapInstance = ref<L.Map | null>(null)
-const markers = ref<L.Marker[]>([])
-const userMarker = ref<L.Marker | null>(null)
-const userPosition = ref<{ lat: number; lng: number } | null>(null)
+// shallowRef + variables non réactives : Vue ne doit pas envelopper les objets Leaflet dans des
+// proxys (markercluster compare des instances par identité et casse sinon).
+const mapInstance = shallowRef<L.Map | null>(null)
+let clusterGroup: L.MarkerClusterGroup | null = null
+let tileLayer: L.TileLayer | null = null
+const markersById = new Map<number, L.Marker>()
+const userMarker = shallowRef<L.Marker | null>(null)
 const error = ref<string | null>(null)
 const hasLoaded = ref(false)
 
@@ -162,9 +177,7 @@ const openAddAdresseModal = () => {
 }
 
 const resetView = () => {
-  if (mapInstance.value && initialView.value) {
-    mapInstance.value.setView([initialView.value.lat, initialView.value.lng], initialView.value.zoom)
-  }
+  fitToAdresses()
 }
 
 const createUserMarker = (latitude: number, longitude: number) => {
@@ -191,10 +204,7 @@ const createUserMarker = (latitude: number, longitude: number) => {
     className: 'leaflet-user-marker'
   })
 
-  userMarker.value = L.marker([latitude, longitude], { icon: userIcon }).addTo(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    mapInstance.value as any
-  )
+  userMarker.value = L.marker([latitude, longitude], { icon: userIcon, zIndexOffset: 2000 }).addTo(mapInstance.value)
   userMarker.value.bindPopup('Vous êtes ici')
 
   // Afficher le popup au hover
@@ -215,7 +225,6 @@ const locateUser = () => {
   navigator.geolocation.getCurrentPosition(
     (position) => {
       const { latitude, longitude } = position.coords
-      userPosition.value = { lat: latitude, lng: longitude }
       if (mapInstance.value) {
         mapInstance.value.setView([latitude, longitude], 16)
         createUserMarker(latitude, longitude)
@@ -242,7 +251,6 @@ const locateUser = () => {
 const reloadList = async () => {
   const adressesData = await getAdressesList(username)
   allAdresses.value = adressesData
-  sidebarProps.value = { allAdresses: allAdresses.value }
   updateFilters()
 }
 
@@ -272,70 +280,120 @@ const updateFilters = () => {
     }
     return match
   })
+  sidebarProps.value = { allAdresses: allAdresses.value, resultCount: displayedAdresses.value.length }
 }
 
-const addMarkersToMap = () => {
-  if (!mapInstance.value) {
-    return
-  }
+// Pastille "à la Airbnb" : icône du type + début du titre. Le titre vient de l'utilisateur (et
+// potentiellement d'un autre compte) — échappé avant d'être injecté dans le HTML du divIcon.
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
 
-  displayedAdresses.value.forEach((adresse: IAdresse) => {
-    if (adresse.latitude && adresse.longitude && mapInstance.value) {
-      const typeConfig = getAdresseTypeConfig(adresse?.typeOfAdress[0])
+const truncateTitle = (title: string) =>
+  title.length > MARKER_TITLE_MAX_LENGTH ? `${title.slice(0, MARKER_TITLE_MAX_LENGTH)}...` : title
 
-      // Créer une icône personnalisée avec SVG de mdi
-      const customIcon = L.divIcon({
-        html: `
-          <div style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;">
-            <svg class="leaflet-marker-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-              style="width: 32px; height: 32px; fill: ${typeConfig.hexColor}; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));">
-              <path d="${typeConfig.icon}"></path>
-            </svg>
-          </div>
-        `,
-        iconSize: [32, 32],
-        iconAnchor: [16, 32],
-        popupAnchor: [0, -32],
-        className: 'leaflet-custom-icon'
-      })
+const buildAdresseIcon = (adresse: IAdresse, isActive: boolean) => {
+  const typeConfig = getAdresseTypeConfig(adresse.typeOfAdress?.[0])
+  const title = adresse.title ?? ''
+  return L.divIcon({
+    html: `
+      <div class="adr-pin${isActive ? ' adr-pin--active' : ''}" style="--pin-color: ${typeConfig.hexColor}" title="${escapeHtml(title)}">
+        <span class="adr-pin__icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${typeConfig.icon}"></path></svg>
+        </span>
+        <span class="adr-pin__label">${escapeHtml(truncateTitle(title))}</span>
+        ${adresse.isTopAddress ? `<span class="adr-pin__top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${mdiStar}"></path></svg></span>` : ''}
+      </div>
+    `,
+    // Taille nulle + ancre à l'origine : la pastille est positionnée en CSS (translate -50%/-100%)
+    // pour que sa pointe tombe pile sur les coordonnées, quelle que soit la longueur du titre.
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+    className: 'adr-pin-wrapper'
+  })
+}
 
-      // Créer le marqueur
-      const marker = L.marker([adresse.latitude, adresse.longitude], { icon: customIcon }).addTo(
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        mapInstance.value as any
-      )
-      markers.value.push(marker)
+const buildClusterIcon = (cluster: L.MarkerCluster) => {
+  const count = cluster.getChildCount()
+  const size = count < 10 ? 36 : count < 50 ? 42 : 50
+  return L.divIcon({
+    html: `<div class="adr-cluster" style="width:${size}px;height:${size}px">${count}</div>`,
+    iconSize: [size, size],
+    className: 'adr-cluster-wrapper'
+  })
+}
 
-      // Ajouter un popup avec les infos de l'adresse
-      const popupContent = `
-        <div style="text-align: center;">
-          <strong>${adresse.title}</strong><br>
-          <small>${adresse.typeOfAdress.join(', ')}</small>
-        </div>
-      `
-      marker.bindPopup(popupContent)
-
-      // Afficher le popup au hover
-      marker.on('mouseover', () => {
-        marker.openPopup()
-      })
-      marker.on('mouseout', () => {
-        marker.closePopup()
-      })
-
-      // Au clic sur le marqueur, ouvrir la sidebar
-      marker.on('click', () => {
-        selectedAdresse.value = adresse
-      })
+const refreshMarkerIcons = () => {
+  markersById.forEach((marker, id) => {
+    const adresse = displayedAdresses.value.find((a) => a.id === id)
+    if (adresse) {
+      marker.setIcon(buildAdresseIcon(adresse, selectedAdresse.value?.id === id))
+      marker.setZIndexOffset(selectedAdresse.value?.id === id ? 1000 : 0)
     }
   })
 }
 
-const clearMapMarkers = () => {
-  markers.value.forEach((marker) => {
-    marker.remove()
+const addMarkersToMap = () => {
+  if (!clusterGroup) {
+    return
+  }
+
+  const newMarkers: L.Marker[] = []
+  displayedAdresses.value.forEach((adresse: IAdresse) => {
+    if (adresse.latitude && adresse.longitude) {
+      const isActive = selectedAdresse.value?.id === adresse.id
+      const marker = L.marker([adresse.latitude, adresse.longitude], {
+        icon: buildAdresseIcon(adresse, isActive),
+        zIndexOffset: isActive ? 1000 : 0,
+        riseOnHover: true
+      })
+      // Au clic sur le marqueur, ouvrir la sidebar
+      marker.on('click', () => {
+        selectedAdresse.value = adresse
+      })
+      markersById.set(adresse.id, marker)
+      newMarkers.push(marker)
+    }
   })
-  markers.value = []
+  clusterGroup.addLayers(newMarkers)
+}
+
+const clearMapMarkers = () => {
+  clusterGroup?.clearLayers()
+  markersById.clear()
+}
+
+// Cadre la carte sur l'ensemble des adresses affichées. Sur desktop, le panneau de filtres
+// (.adresses-filters-overlay, 300px) recouvre le bord gauche de la carte : on le compte dans le
+// padding pour qu'aucune pastille ne finisse cachée dessous.
+const fitToAdresses = () => {
+  if (!mapInstance.value) {
+    return
+  }
+  const points = displayedAdresses.value
+    .filter((a) => a.latitude && a.longitude)
+    .map((a) => L.latLng(a.latitude, a.longitude))
+  if (!points.length) {
+    mapInstance.value.setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom)
+    return
+  }
+  mapInstance.value.fitBounds(L.latLngBounds(points), {
+    paddingTopLeft: [mobile.value ? 40 : FILTERS_OVERLAY_WIDTH + 40, 60],
+    paddingBottomRight: [40, 60],
+    maxZoom: 15
+  })
+}
+
+// Fond de carte "noir et blanc" : tuiles OSM classiques passées en niveaux de gris en CSS
+// (.adresses-map--bw), inversées en thème sombre. Les fonds N&B prêts à l'emploi (CARTO Positron,
+// Stadia Toner) exigent désormais une clé API — le filtre CSS évite tout compte tiers.
+const applyTileLayer = () => {
+  if (!mapInstance.value || tileLayer) {
+    return
+  }
+  tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(mapInstance.value)
 }
 
 const initializeMap = () => {
@@ -351,36 +409,25 @@ const initializeMap = () => {
 
   // Initialize new map
   setTimeout(() => {
-    const defaultLat = 46.2276
-    const defaultLng = 2.2137
-    const defaultZoom = 6
-    mapInstance.value = L.map('map').setView([defaultLat, defaultLng], defaultZoom) // Centré sur la France, zoom 6
-    initialView.value = { lat: defaultLat, lng: defaultLng, zoom: defaultZoom }
+    // Zoom déplacé en haut à droite (sous recentrer/localiser) : en haut à gauche, il se retrouvait
+    // sous le panneau de filtres desktop.
+    mapInstance.value = L.map('map', { zoomControl: false, minZoom: 2 }).setView(
+      [DEFAULT_VIEW.lat, DEFAULT_VIEW.lng],
+      DEFAULT_VIEW.zoom
+    )
+    L.control.zoom({ position: 'topright' }).addTo(mapInstance.value)
+    applyTileLayer()
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors',
-      maxZoom: 19
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }).addTo(mapInstance.value as any)
+    clusterGroup = L.markerClusterGroup({
+      showCoverageOnHover: false,
+      maxClusterRadius: 45,
+      spiderfyOnMaxZoom: true,
+      iconCreateFunction: buildClusterIcon
+    })
+    mapInstance.value.addLayer(clusterGroup)
 
-    // Ajouter les marqueurs
     addMarkersToMap()
-
-    // Faire disparaître les marqueurs lors du zoom/dézoom
-    mapInstance.value.on('zoomstart', () => {
-      clearMapMarkers()
-      if (userMarker.value) {
-        userMarker.value.remove()
-      }
-    })
-
-    // Recréer les marqueurs après le zoom/dézoom
-    mapInstance.value.on('zoomend', () => {
-      addMarkersToMap()
-      if (userPosition.value) {
-        createUserMarker(userPosition.value.lat, userPosition.value.lng)
-      }
-    })
+    fitToAdresses()
   }, 100)
 }
 
@@ -429,17 +476,15 @@ watch(
   () => {
     if (mapInstance.value) {
       clearMapMarkers()
-      if (displayedAdresses.value.length) {
-        // Délai pour laisser le temps à Leaflet de se rafraîchir
-        setTimeout(() => {
-          addMarkersToMap()
-          mapInstance.value?.invalidateSize()
-        }, 50)
-      }
+      addMarkersToMap()
     }
   },
   { deep: true }
 )
+
+watch(selectedAdresse, () => {
+  refreshMarkerIcons()
+})
 </script>
 
 <style scoped lang="scss">
@@ -453,6 +498,18 @@ watch(
   height: calc(100dvh - 64px);
   border: none;
   border-radius: 0;
+}
+
+.adresses-map--bw :deep(.leaflet-tile-pane) {
+  filter: grayscale(1) contrast(0.92) brightness(1.04);
+}
+
+.adresses-map--dark {
+  background: #1c1c1c;
+
+  :deep(.leaflet-tile-pane) {
+    filter: grayscale(1) invert(1) contrast(0.85) brightness(0.9);
+  }
 }
 
 .adresses-empty-state {
@@ -515,7 +572,7 @@ watch(
      synchro avec elle quand elle est réduite en mode rail. */
   top: 64px;
   bottom: 0;
-  width: 280px;
+  width: 300px;
   z-index: 1000;
   background: rgb(var(--v-theme-surface));
   overflow-y: auto;
@@ -537,18 +594,150 @@ watch(
   z-index: 1000 !important;
 }
 
-.reset-btn {
+.map-controls {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 12px;
+  right: 12px;
   z-index: 1000;
 }
 
-.locate-btn {
+/* Zoom Leaflet restylé (carte blanche arrondie) et placé sous les boutons recentrer/localiser. */
+:deep(.leaflet-top.leaflet-right) {
+  top: 96px;
+}
+
+:deep(.leaflet-control-zoom) {
+  border: none !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+
+  a {
+    width: 36px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    background: rgb(var(--v-theme-surface)) !important;
+    color: rgb(var(--v-theme-on-surface)) !important;
+    border-bottom-color: rgba(128, 128, 128, 0.2) !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  :deep(.leaflet-control-zoom) {
+    display: none;
+  }
+}
+
+/* Pastilles adresses "à la Airbnb" : HTML injecté par Leaflet (buildAdresseIcon), d'où :deep. */
+:deep(.adr-pin-wrapper) {
+  background: none;
+  border: none;
+}
+
+:deep(.adr-pin) {
   position: absolute;
-  top: 8px;
-  right: 48px;
-  z-index: 1000;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, calc(-100% - 6px));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 3px;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+
+  /* Pointe sous la pastille, qui tombe sur les coordonnées exactes */
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -5px;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    transform: translateX(-50%) rotate(45deg);
+    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.12);
+    z-index: -1;
+  }
+
+  &:hover {
+    transform: translate(-50%, calc(-100% - 6px)) scale(1.08);
+  }
+}
+
+:deep(.adr-pin__icon) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pin-color);
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: #fff;
+  }
+}
+
+:deep(.adr-pin__top) {
+  display: flex;
+  margin-left: -1px;
+
+  svg {
+    width: 13px;
+    height: 13px;
+    fill: #f5b400;
+  }
+}
+
+/* Adresse sélectionnée (fiche ouverte) : pastille inversée, comme le prix actif sur Airbnb */
+:deep(.adr-pin--active) {
+  background: rgb(var(--v-theme-on-surface));
+  color: rgb(var(--v-theme-surface));
+  transform: translate(-50%, calc(-100% - 6px)) scale(1.1);
+
+  .adr-pin__icon {
+    box-shadow: 0 0 0 2px rgb(var(--v-theme-surface));
+  }
+}
+
+:deep(.adr-cluster-wrapper) {
+  background: none;
+  border: none;
+}
+
+:deep(.adr-cluster) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-on-surface));
+  color: rgb(var(--v-theme-surface));
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow:
+    0 0 0 4px rgba(var(--v-theme-on-surface), 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s ease;
+
+  &:hover {
+    transform: scale(1.1);
+  }
 }
 
 @media (max-width: 1023px) {

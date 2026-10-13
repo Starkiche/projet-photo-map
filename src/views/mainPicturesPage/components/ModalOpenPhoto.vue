@@ -1,9 +1,9 @@
 <template>
   <BaseDialog fullscreen transparent>
     <template #dialog-text>
-      <!-- Layout mobile -->
+      <!-- Layout mobile : pas de flèches précédente/suivante, la navigation se fait au swipe
+           horizontal sur la photo (handleTouchEnd). -->
       <div v-if="mobile" class="photo-viewer" @click.self="close()">
-        <v-btn v-show="hasPrevious && !photoInfoOpen" :icon="mdiChevronLeft" variant="text" color="white" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentIndex" class="mobile-photo-col">
             <div
@@ -24,7 +24,6 @@
           <span>Swipe vers le haut pour afficher les détails</span>
           <v-icon :icon="mdiChevronUp" color="white" size="20" />
         </div>
-        <v-btn v-show="hasNext && !photoInfoOpen" :icon="mdiChevronRight" variant="text" color="white" class="nav-btn right" @click="next" />
         <div class="modal-close-btn modal-close-btn--mobile" @click="close()">
           <v-icon :icon="mdiClose" color="white" size="22" />
         </div>

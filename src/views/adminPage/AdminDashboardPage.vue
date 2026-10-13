@@ -11,14 +11,23 @@
           <BaseTypography :variant="ITypographyVariant.body2" :text="username" class="text-medium-emphasis" />
         </div>
       </div>
-      <BaseBtnPrimary
-        text="Retour au profil"
-        variant="outlined"
-        color="primary"
-        size="small"
-        :prepend-icon="mdiArrowLeft"
-        @click="router.push(homeRoute())"
-      />
+      <div class="d-flex flex-wrap ga-2">
+        <BaseBtnPrimary
+          text="Finances"
+          color="primary"
+          size="small"
+          :prepend-icon="mdiWalletOutline"
+          @click="router.push({ name: RouteName.ADMIN_FINANCES })"
+        />
+        <BaseBtnPrimary
+          text="Retour au profil"
+          variant="outlined"
+          color="primary"
+          size="small"
+          :prepend-icon="mdiArrowLeft"
+          @click="router.push(homeRoute())"
+        />
+      </div>
     </div>
 
     <template v-if="isLoading">
@@ -256,11 +265,7 @@
                     :text="formatNumber(stats.analytics.totalVisits)"
                     class="font-weight-bold"
                   />
-                  <BaseTypography
-                    :variant="ITypographyVariant.caption"
-                    text="ce mois"
-                    class="text-medium-emphasis"
-                  />
+                  <BaseTypography :variant="ITypographyVariant.caption" text="ce mois" class="text-medium-emphasis" />
                 </div>
                 <BaseTypography :variant="ITypographyVariant.caption" text="Pages vues" class="text-medium-emphasis" />
               </div>
@@ -270,13 +275,21 @@
                   :text="formatNumber(stats.analytics.totalPageViews)"
                   class="font-weight-bold"
                 />
-                <BaseTypography :variant="ITypographyVariant.caption" text="Pages vues au total" class="text-medium-emphasis" />
+                <BaseTypography
+                  :variant="ITypographyVariant.caption"
+                  text="Pages vues au total"
+                  class="text-medium-emphasis"
+                />
               </div>
 
               <v-divider class="mb-4" />
 
               <!-- Top pages -->
-              <BaseTypography :variant="ITypographyVariant.caption" text="TOP PAGES CE MOIS" class="text-medium-emphasis d-block mb-2" />
+              <BaseTypography
+                :variant="ITypographyVariant.caption"
+                text="TOP PAGES CE MOIS"
+                class="text-medium-emphasis d-block mb-2"
+              />
               <div class="d-flex flex-column ga-1">
                 <div
                   v-for="page in stats.analytics.topPages"
@@ -296,7 +309,11 @@
               <!-- Pays -->
               <template v-if="stats.analytics.topCountries?.length">
                 <v-divider class="my-4" />
-                <BaseTypography :variant="ITypographyVariant.caption" text="PAYS CE MOIS" class="text-medium-emphasis d-block mb-2" />
+                <BaseTypography
+                  :variant="ITypographyVariant.caption"
+                  text="PAYS CE MOIS"
+                  class="text-medium-emphasis d-block mb-2"
+                />
                 <div class="d-flex flex-column ga-1 mb-4">
                   <div
                     v-for="c in stats.analytics.topCountries"
@@ -311,14 +328,23 @@
 
               <!-- Villes -->
               <template v-if="stats.analytics.topCities?.length">
-                <BaseTypography :variant="ITypographyVariant.caption" text="VILLES CE MOIS" class="text-medium-emphasis d-block mb-2" />
+                <BaseTypography
+                  :variant="ITypographyVariant.caption"
+                  text="VILLES CE MOIS"
+                  class="text-medium-emphasis d-block mb-2"
+                />
                 <div class="d-flex flex-column ga-1">
                   <div
                     v-for="c in stats.analytics.topCities"
                     :key="`${c.city}-${c.country}`"
                     class="d-flex justify-space-between align-center"
                   >
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="`${c.city}, ${c.country}`" class="text-truncate mr-2" style="max-width: 140px" />
+                    <BaseTypography
+                      :variant="ITypographyVariant.body2"
+                      :text="`${c.city}, ${c.country}`"
+                      class="text-truncate mr-2"
+                      style="max-width: 140px"
+                    />
                     <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
                   </div>
                 </div>
@@ -353,7 +379,11 @@
         <v-card rounded="lg" flat border class="pa-6">
           <div class="d-flex align-center justify-space-between">
             <div>
-              <BaseTypography :variant="ITypographyVariant.body1" text="Inscriptions ouvertes" class="font-weight-semiBold" />
+              <BaseTypography
+                :variant="ITypographyVariant.body1"
+                text="Inscriptions ouvertes"
+                class="font-weight-semiBold"
+              />
               <BaseTypography
                 :variant="ITypographyVariant.body2"
                 text="Autorise n'importe qui à créer un compte (avec confirmation par email). Une fois fermées, aucune nouvelle inscription n'est acceptée, même via l'API."
@@ -394,29 +424,56 @@
             <v-progress-circular indeterminate color="primary" size="24" />
           </div>
           <div v-else-if="!managedUsers.length" class="py-4 text-center">
-            <BaseTypography text="Aucun utilisateur trouvé." :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
+            <BaseTypography
+              text="Aucun utilisateur trouvé."
+              :variant="ITypographyVariant.body2"
+              class="text-medium-emphasis"
+            />
           </div>
           <div v-else class="d-flex flex-column ga-1">
-            <div v-for="u in managedUsers" :key="u.username" class="d-flex align-center justify-space-between py-2 px-1 account-row">
+            <div
+              v-for="u in managedUsers"
+              :key="u.username"
+              class="d-flex align-center justify-space-between py-2 px-1 account-row"
+            >
               <div class="d-flex align-center ga-3">
                 <v-avatar size="36" color="grey300">
                   <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
                   <v-icon v-else :icon="mdiAccountCircleOutline" />
                 </v-avatar>
                 <div>
-                  <BaseTypography :text="u.displayName || u.username" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
-                  <BaseTypography :text="`@${u.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+                  <BaseTypography
+                    :text="u.displayName || u.username"
+                    :variant="ITypographyVariant.body2"
+                    class="font-weight-semiBold"
+                  />
+                  <BaseTypography
+                    :text="`@${u.username}`"
+                    :variant="ITypographyVariant.caption"
+                    class="text-medium-emphasis"
+                  />
                 </div>
                 <v-chip v-if="u.isAdmin" size="x-small" color="primary" variant="tonal">Admin</v-chip>
               </div>
-              <v-tooltip v-if="u.isAdmin" text="Les comptes admin ne peuvent pas être supprimés depuis ce panneau" location="left">
+              <v-tooltip
+                v-if="u.isAdmin"
+                text="Les comptes admin ne peuvent pas être supprimés depuis ce panneau"
+                location="left"
+              >
                 <template #activator="{ props: tooltipProps }">
                   <span v-bind="tooltipProps">
                     <v-btn :icon="mdiDeleteOutline" variant="text" color="error" size="small" disabled />
                   </span>
                 </template>
               </v-tooltip>
-              <v-btn v-else :icon="mdiDeleteOutline" variant="text" color="error" size="small" @click="confirmDeleteUser(u.username)" />
+              <v-btn
+                v-else
+                :icon="mdiDeleteOutline"
+                variant="text"
+                color="error"
+                size="small"
+                @click="confirmDeleteUser(u.username)"
+              />
             </div>
           </div>
         </v-card>
@@ -478,9 +535,17 @@
             <v-btn size="small" variant="text" :loading="tutorialImageUploading" @click="triggerTutorialImageInput">
               Ajouter une capture
             </v-btn>
-            <input ref="tutorialImageInputRef" type="file" accept="image/*" style="display: none" @change="onTutorialImageSelected" />
+            <input
+              ref="tutorialImageInputRef"
+              type="file"
+              accept="image/*"
+              style="display: none"
+              @change="onTutorialImageSelected"
+            />
             <v-btn v-if="tutorialModified" size="small" variant="text" @click="cancelTutorial">Annuler</v-btn>
-            <v-btn v-if="tutorialModified" size="small" color="primary" :loading="tutorialSaving" @click="saveTutorial">Sauvegarder</v-btn>
+            <v-btn v-if="tutorialModified" size="small" color="primary" :loading="tutorialSaving" @click="saveTutorial"
+              >Sauvegarder</v-btn
+            >
           </div>
         </div>
 
@@ -553,6 +618,7 @@ import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
+import RouteName from '@/router/RouteName'
 import { usersService, type AdminUserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -569,7 +635,8 @@ import {
   mdiMapMarker,
   mdiMonitor,
   mdiShieldAccount,
-  mdiUpload
+  mdiUpload,
+  mdiWalletOutline
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useGetStats } from '@/composables/stats/useGetStats'
@@ -596,9 +663,12 @@ const toast = useToast()
 const { fetchStats, stats, isLoading } = useGetStats()
 const { homeRoute } = useHomeRoute()
 
-watch(() => authStore.isAdmin, (isAdmin) => {
-  if (!isAdmin) router.push(homeRoute())
-})
+watch(
+  () => authStore.isAdmin,
+  (isAdmin) => {
+    if (!isAdmin) router.push(homeRoute())
+  }
+)
 
 const username = computed(() => authStore.user?.username ?? 'Administrateur')
 
@@ -761,7 +831,8 @@ function onTutorialPaste(event: ClipboardEvent) {
       // brut) : on gère nous-mêmes l'insertion, sous forme de snippet Markdown après upload.
       event.preventDefault()
       const file = item.getAsFile()
-      if (file) uploadAndInsertTutorialImage(file, 'Image collée et ajoutée à la fin du texte — déplacez-la où vous voulez.')
+      if (file)
+        uploadAndInsertTutorialImage(file, 'Image collée et ajoutée à la fin du texte — déplacez-la où vous voulez.')
       break
     }
   }

@@ -15,6 +15,7 @@ const RouteName = {
   EXPLORE: 'explore',
   ADDRESS_LIST_DETAIL: 'address_list_detail',
   ADMIN: 'admin',
+  ADMIN_FINANCES: 'admin_finances',
   SETTINGS: 'settings',
   REGISTER: 'register',
   CONFIRM_EMAIL: 'confirm_email',

@@ -11,5 +11,14 @@ export const adminRoutes: RouteRecordRaw[] = [
       requiresAdmin: true,
       layout: AppLayoutDefault
     }
+  },
+  {
+    path: '/admin/finances',
+    name: RouteName.ADMIN_FINANCES,
+    component: () => import('@/views/adminFinancesPage/AdminFinancesPage.vue'),
+    meta: {
+      requiresAdmin: true,
+      layout: AppLayoutDefault
+    }
   }
 ]

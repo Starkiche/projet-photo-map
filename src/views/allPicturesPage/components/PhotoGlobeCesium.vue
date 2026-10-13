@@ -5,6 +5,56 @@
     :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
   >
     <div :id="globeContainerId" class="cesium-container"></div>
+    <!-- Globe de profil : vignettes HTML superposées au canvas (voir updatePhotoMarkers) plutôt que
+         des billboards Cesium — les images R2 ne renvoient pas d'en-têtes CORS, donc inutilisables
+         comme textures WebGL, alors qu'un simple <img> n'en a pas besoin. -->
+    <div v-if="!props.communityMode" class="photo-markers-layer">
+      <button
+        v-for="marker in photoMarkers"
+        :key="marker.key"
+        type="button"
+        class="photo-marker"
+        :class="{
+          'photo-marker--group': marker.photos.length > 1,
+          'photo-marker--selected': selectedPile && selectedPile.key === marker.key
+        }"
+        :style="{ '--x': `${marker.x}px`, '--y': `${marker.y}px` }"
+        @click="onPhotoMarkerClick(marker)"
+      >
+        <span class="photo-marker__frame">
+          <img :src="getMarkerImage(marker.photos[0]!)" alt="" decoding="async" draggable="false" />
+        </span>
+        <span v-if="marker.photos.length > 1" class="photo-marker__count">{{ marker.photos.length }}</span>
+      </button>
+    </div>
+    <!-- Bandeau des photos d'une pile (comme la carte de la galerie du téléphone) : toutes les
+         photos de la pile en miniatures, défilables horizontalement (swipe / molette). -->
+    <transition name="photo-strip">
+      <div v-if="selectedPile" class="photo-strip">
+        <div class="photo-strip__header">
+          <span class="photo-strip__title">{{ selectedPile.photos.length }} photos</span>
+          <div class="d-flex ga-1">
+            <button v-if="canZoomOnPile" type="button" class="photo-strip__icon-btn" title="Zoomer ici" @click="zoomOnPile(selectedPile)">
+              <v-icon :icon="mdiMagnifyPlusOutline" size="20" color="white" />
+            </button>
+            <button type="button" class="photo-strip__icon-btn" title="Fermer" @click="selectedPile = null">
+              <v-icon :icon="mdiClose" size="20" color="white" />
+            </button>
+          </div>
+        </div>
+        <div class="photo-strip__list" @wheel="onStripWheel">
+          <button
+            v-for="photo in selectedPile.photos"
+            :key="photo.dbId ?? photo.id"
+            type="button"
+            class="photo-strip__item"
+            @click="openPhotoModal(photo, undefined, selectedPile.photos)"
+          >
+            <img :src="getMarkerImage(photo)" alt="" loading="lazy" decoding="async" draggable="false" />
+          </button>
+        </div>
+      </div>
+    </transition>
     <div
       v-if="clickLoaderPos"
       class="photo-click-loader"
@@ -30,14 +80,15 @@
     <div v-else-if="!props.communityMode" class="cesium-instructions">
       <div class="instructions-content">
         <template v-if="mobile">
-          <div class="instructions-title instructions-title--last">Appuyer sur un point rouge pour afficher la photo</div>
+          <div class="instructions-title instructions-title--last">Appuyer sur une photo pour l'afficher</div>
         </template>
         <template v-else>
           <div class="instructions-title">🎮 Contrôles de la souris</div>
           <ul class="instructions-list">
             <li><strong>Clic gauche + Glisser</strong> → Rotation du globe</li>
             <li><strong>Roulette souris</strong> → Zoom avant/arrière</li>
-            <li><strong>Clic gauche sur un point rouge</strong> → Afficher la photo</li>
+            <li><strong>Clic sur une photo</strong> → Afficher la photo</li>
+            <li><strong>Clic sur une pile</strong> → Voir toutes ses photos</li>
           </ul>
         </template>
       </div>
@@ -49,8 +100,8 @@
 import EmptyState from '@/components/app/EmptyState.vue'
 import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiEarthOff, mdiPlus } from '@mdi/js'
-import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue'
+import { mdiClose, mdiEarthOff, mdiMagnifyPlusOutline, mdiPlus } from '@mdi/js'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
@@ -66,6 +117,15 @@ interface CesiumInstance {
   viewer?: any
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   Cesium?: any
+}
+
+// Vignette affichée sur le globe de profil : une photo seule, ou une "pile" de photos trop
+// proches à l'écran pour être affichées séparément (la première sert de couverture).
+interface IPhotoMarker {
+  key: string
+  x: number
+  y: number
+  photos: IPhoto[]
 }
 
 // `communityMode` affiche les photos géolocalisées de TOUTE la communauté (Explorer) au lieu du
@@ -118,6 +178,102 @@ const ZOOM_MIN_HEIGHT = 1934 // Hauteur minimale (zoom in max)
 const CLUSTER_DISABLE_HEIGHT = 5000
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let communityDataSource: any = null
+
+// Distance écran (px) en dessous de laquelle deux photos sont fusionnées en une seule pile —
+// un peu plus que la largeur d'une vignette pour qu'elles ne se chevauchent jamais.
+const MARKER_GROUP_RADIUS = 48
+// Marge hors écran (px) dans laquelle on garde quand même les vignettes, pour éviter qu'elles
+// "poppent" au bord pendant une rotation.
+const MARKER_SCREEN_MARGIN = 60
+const photoMarkers = shallowRef<IPhotoMarker[]>([])
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let photoPositions: { photo: IPhoto; position: any }[] = []
+let lastCameraSignature = ''
+
+const getMarkerImage = (photo: IPhoto): string => photo.thumb || photo.url || photo.full
+
+// Appelé à chaque frame (scene.postRender) mais ne recalcule que si la caméra ou la taille du
+// canvas a bougé. Projette chaque photo en coordonnées écran, écarte celles cachées derrière la
+// Terre ou hors écran, puis regroupe en piles celles trop proches (grille de MARKER_GROUP_RADIUS
+// px, on ne compare qu'avec les cellules voisines). L'ordre de parcours est fixe, donc la photo
+// de couverture d'une pile (et la clé Vue) reste stable tant que la pile ne change pas.
+const updatePhotoMarkers = () => {
+  const { viewer, Cesium } = cesium.value
+  if (!viewer || !Cesium) return
+  const camera = viewer.camera
+  const canvas = viewer.scene.canvas
+  const pos = camera.positionWC
+  const dir = camera.directionWC
+  const signature = [pos.x, pos.y, pos.z, dir.x, dir.y, dir.z].map((v: number) => v.toFixed(3)).join(',') + `|${canvas.clientWidth}x${canvas.clientHeight}`
+  if (signature === lastCameraSignature) return
+  lastCameraSignature = signature
+  cameraHeight.value = getZoomHeight()
+
+  const occluder = new Cesium.EllipsoidalOccluder(Cesium.Ellipsoid.WGS84, pos)
+  const width = canvas.clientWidth
+  const height = canvas.clientHeight
+  const groups: IPhotoMarker[] = []
+  const grid = new Map<string, IPhotoMarker[]>()
+
+  for (const { photo, position } of photoPositions) {
+    if (!occluder.isPointVisible(position)) continue
+    const win = Cesium.SceneTransforms.worldToWindowCoordinates(viewer.scene, position)
+    if (!win) continue
+    if (win.x < -MARKER_SCREEN_MARGIN || win.y < -MARKER_SCREEN_MARGIN || win.x > width + MARKER_SCREEN_MARGIN || win.y > height + MARKER_SCREEN_MARGIN) continue
+
+    const cx = Math.floor(win.x / MARKER_GROUP_RADIUS)
+    const cy = Math.floor(win.y / MARKER_GROUP_RADIUS)
+    let target: IPhotoMarker | undefined
+    for (let dx = -1; dx <= 1 && !target; dx++) {
+      for (let dy = -1; dy <= 1 && !target; dy++) {
+        target = grid.get(`${cx + dx},${cy + dy}`)?.find((g) => Math.hypot(g.x - win.x, g.y - win.y) < MARKER_GROUP_RADIUS)
+      }
+    }
+    if (target) {
+      target.photos.push(photo)
+    } else {
+      const group: IPhotoMarker = { key: String(photo.dbId ?? photo.id), x: win.x, y: win.y, photos: [photo] }
+      groups.push(group)
+      const cellKey = `${cx},${cy}`
+      grid.set(cellKey, [...(grid.get(cellKey) ?? []), group])
+    }
+  }
+  photoMarkers.value = groups
+}
+
+// Pile ouverte dans le bandeau du bas. Copie figée au moment du clic : le contenu du bandeau ne
+// bouge pas quand la caméra recompose les piles (la vignette correspondante reste surlignée tant
+// que sa clé, celle de sa photo de couverture, existe).
+const selectedPile = shallowRef<IPhotoMarker | null>(null)
+const cameraHeight = ref(0)
+// Zoom divisé par 4 à chaque clic sur la loupe, inutile une fois au zoom minimum.
+const canZoomOnPile = computed(() => cameraHeight.value / 4 >= ZOOM_MIN_HEIGHT)
+
+// Photo seule → modale directement. Pile → bandeau avec toutes ses photos (re-clic = fermeture).
+const onPhotoMarkerClick = (marker: IPhotoMarker) => {
+  if (marker.photos.length === 1) {
+    selectedPile.value = null
+    openPhotoModal(marker.photos[0]!)
+    return
+  }
+  selectedPile.value = selectedPile.value?.key === marker.key ? null : { ...marker, photos: [...marker.photos] }
+}
+
+const zoomOnPile = (pile: IPhotoMarker) => {
+  const { viewer, Cesium } = cesium.value
+  if (!viewer || !Cesium) return
+  const lat = pile.photos.reduce((sum, p) => sum + p.latitude, 0) / pile.photos.length
+  const lng = pile.photos.reduce((sum, p) => sum + p.longitude, 0) / pile.photos.length
+  selectedPile.value = null
+  viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, getZoomHeight() / 4), duration: 1 })
+}
+
+// Molette verticale → défilement horizontal du bandeau (desktop, souris sans molette latérale).
+const onStripWheel = (e: WheelEvent) => {
+  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
+  e.preventDefault()
+  ;(e.currentTarget as HTMLElement).scrollLeft += e.deltaY
+}
 
 const getZoomHeight = (): number => {
   if (!cesium.value.viewer || !cesium.value.Cesium) return 0
@@ -184,12 +340,14 @@ const generateUniqueId = (): number => {
 
 // `owner` renseigné uniquement en mode communauté (voir openCommunityPhotoModal) — sur le globe de
 // profil, on sait déjà à qui la photo appartient, ModalOpenPhotoGlobe n'affiche alors aucun badge.
-const openPhotoModal = (photo: IPhoto, owner?: { username: string; displayName?: string; avatarUrl?: string }) => {
+// `photos` : photos de la pile d'où vient la photo, pour naviguer de l'une à l'autre dans la modale.
+const openPhotoModal = (photo: IPhoto, owner?: { username: string; displayName?: string; avatarUrl?: string }, photos?: IPhoto[]) => {
   modalStore.open({
     component: ModalOpenPhotoGlobe,
     componentProps: {
       photo: photo,
-      owner
+      owner,
+      photos
     }
   })
 }
@@ -421,19 +579,13 @@ const initializeCesium = async () => {
     communityDataSource = dataSource
     await viewer.dataSources.add(dataSource)
   } else {
-    photos.value.forEach((photo) => {
-      const entity = viewer.entities.add({
-        position: Cesium.Cartesian3.fromDegrees(photo.longitude, photo.latitude),
-        point: {
-          pixelSize: 8,
-          color: Cesium.Color.RED,
-          outlineColor: Cesium.Color.WHITE,
-          outlineWidth: 2
-        }
-      })
-      // Stocker la photo dans la Map
-      photoEntityMap.set(entity, photo)
-    })
+    // Pas d'entités Cesium ici : les vignettes sont des éléments HTML (cf. template), repositionnés
+    // après chaque rendu par updatePhotoMarkers.
+    photoPositions = photos.value.map((photo) => ({
+      photo,
+      position: Cesium.Cartesian3.fromDegrees(photo.longitude, photo.latitude)
+    }))
+    viewer.scene.postRender.addEventListener(updatePhotoMarkers)
   }
 
   // Ajouter un gestionnaire de clic sur les entités. Le clic sur une bulle de cluster (créée en
@@ -443,6 +595,9 @@ const initializeCesium = async () => {
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   handler.setInputAction((click: any) => {
+    // Clic sur le globe lui-même (les vignettes sont des éléments HTML au-dessus, elles ne
+    // déclenchent pas ce gestionnaire) : ferme le bandeau d'une pile éventuellement ouvert.
+    selectedPile.value = null
     const pickedObject = viewer.scene.pick(click.position)
     if (Cesium.defined(pickedObject) && pickedObject.id) {
       const data = photoEntityMap.get(pickedObject.id)
@@ -523,6 +678,8 @@ onBeforeUnmount(() => {
     cesium.value.viewer = null
   }
   communityDataSource = null
+  photoPositions = []
+  photoMarkers.value = []
   window.removeEventListener('resize', onWindowResize)
 })
 </script>
@@ -573,6 +730,233 @@ onBeforeUnmount(() => {
   transform: translate(-50%, -50%);
   pointer-events: none;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+/* Calque des vignettes : transparent aux clics (le globe reste manipulable partout), seules les
+   vignettes elles-mêmes captent le pointeur. */
+.photo-markers-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* --x/--y = point GPS projeté à l'écran ; la pointe sous le cadre vient se poser dessus. */
+.photo-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 100%));
+  transform-origin: 50% 100%;
+  animation: photo-marker-in 0.25s ease-out;
+}
+
+.photo-marker:hover,
+.photo-marker:focus-visible {
+  z-index: 1;
+  outline: none;
+}
+
+.photo-marker__frame {
+  position: relative;
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 7px;
+  border: 3px solid #fff;
+  border-radius: 9px;
+  background: #2a2a35;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s ease-out;
+  transform-origin: 50% calc(100% + 7px);
+}
+
+.photo-marker:hover .photo-marker__frame,
+.photo-marker:focus-visible .photo-marker__frame {
+  transform: scale(1.35);
+}
+
+.photo-marker__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+/* Pointe sous le cadre, qui désigne l'emplacement exact de la photo. */
+.photo-marker__frame::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #fff;
+  border-bottom-width: 0;
+}
+
+/* Pile : une carte décalée derrière la vignette de couverture. */
+.photo-marker--group .photo-marker__frame {
+  box-shadow:
+    4px -4px 0 -1px rgba(255, 255, 255, 0.85),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.photo-marker__count {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.photo-marker--selected {
+  z-index: 2;
+}
+
+.photo-marker--selected .photo-marker__frame {
+  border-color: rgb(var(--v-theme-primary));
+  transform: scale(1.2);
+}
+
+.photo-marker--selected .photo-marker__frame::after {
+  border-top-color: rgb(var(--v-theme-primary));
+}
+
+/* Bandeau des photos d'une pile, en bas du globe. Même fond "verre sombre" que la légende. */
+.photo-strip {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8px 0 10px;
+  background-color: rgba(20, 20, 30, 0.85);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.photo-strip__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 6px 14px;
+}
+
+.photo-strip__title {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.photo-strip__icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.photo-strip__icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.photo-strip__list {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 12px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.photo-strip__list::-webkit-scrollbar {
+  display: none;
+}
+
+.photo-strip__item {
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #2a2a35;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.photo-strip__item:hover,
+.photo-strip__item:focus-visible {
+  border-color: #fff;
+  outline: none;
+}
+
+.photo-strip__item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-strip-enter-active,
+.photo-strip-leave-active {
+  transition: transform 0.25s ease-out, opacity 0.25s ease-out;
+}
+
+.photo-strip-enter-from,
+.photo-strip-leave-to {
+  transform: translateY(24px);
+  opacity: 0;
+}
+
+@media (max-width: 1023px) {
+  .photo-strip {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .photo-strip__item {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+@keyframes photo-marker-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .globe-empty-state {

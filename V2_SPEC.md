@@ -2253,3 +2253,237 @@ La Phase 1 est le point de départ logique : sans vraie table `users` et vraie i
 
 **Question posée en cours de session (pas un changement de code) : comment fonctionne le lien entre un nouveau bloc (ex: "Florence") et ses lieux recommandés ?**
 Le rapprochement se fait uniquement par correspondance de TEXTE sur le titre du bloc (`recommendedPlaces` dans `tripPlans.ts`) : le titre du bloc ("Florence") est comparé en `ILIKE '%Florence%'` contre `city`, `locationName` et `title` de chaque adresse — parmi (a) mes propres adresses enregistrées et (b) celles des listes communautaires. Aucun lien géographique (rayon/coordonnées) n'entre en jeu, seulement le texte. Concrètement : si aucune adresse existante (la mienne ou dans une liste communautaire) n'a "Florence" quelque part dans sa ville/son lieu/son titre, la liste "Lieux recommandés" reste vide pour ce bloc — ce n'est pas un moteur de découverte externe (pas d'appel à une API de lieux), juste une mise en avant de contenu déjà présent dans l'app (cf. arbitrage produit du tout début : gratuit, valorise l'existant, mais vide pour une ville sans aucune adresse déjà saisie par quelqu'un).
+
+## Retour utilisateur : refonte de la carte des adresses (`/u/:username/adresses`)
+
+> ✅ **Fait et vérifié** (type-check/lint/prettier + test visuel Playwright sur le serveur dev local, compte admin : desktop clair/sombre, mobile, filtres combinés, clic sur pastille). Non poussé/déployé.
+
+Demande : sidebar de filtres plus moderne avec les logos avant le nom de chaque filtre ; carte "style Airbnb" avec clusters et, sur chaque adresse, l'icône + les 10 premières lettres du nom (`...` au-delà) ; carte noir et blanc ; "si t'as des idées go".
+
+**Carte (`AdressesPage.vue`)**
+- **Clusters** : nouvelle dépendance `leaflet.markercluster` (+ `@types/leaflet.markercluster`). Bulles rondes sombres avec le nombre d'adresses, taille selon le nombre (36/42/50px). Clic = zoom sur le groupe, spiderfy au zoom max.
+- **Pastilles "à la Airbnb"** (`buildAdresseIcon`) : pilule blanche (pastille ronde à la couleur du type + son icône, puis le titre tronqué à 10 caractères + `...`), avec une pointe qui tombe sur les coordonnées exactes. Le titre complet reste en infobulle native (`title`). Le titre est **échappé** avant injection dans le HTML du `divIcon` : l'ancien popup au survol injectait `adresse.title` brut, ce qui permettait une injection HTML via le titre d'une adresse appartenant à un autre compte. Le popup au survol est supprimé, devenu redondant avec le libellé.
+- **Idées ajoutées** : la pastille de l'adresse ouverte dans la fiche passe en inversé (fond sombre), comme le prix sélectionné sur Airbnb. Les adresses "top" (`isTopAddress`) ont une petite étoile dorée. La carte se cadre au chargement sur l'ensemble des adresses (`fitBounds`, en tenant compte des 300px du panneau de filtres desktop), au lieu de la vue fixe centrée sur la France. Le bouton "recentrer" refait ce cadrage.
+- **Noir et blanc** : tuiles OSM classiques passées en niveaux de gris en CSS (`grayscale`), **inversées en thème sombre** (fond quasi noir, très lisible avec les pastilles). Écartés : CARTO Positron/Dark Matter et Stadia Toner, qui exigent désormais une clé API (constaté en test : les tuiles CARTO affichent « API KEY REQUIRED »).
+- Contrôles : recentrer/localiser deviennent des boutons ronds blancs élevés, le zoom Leaflet est restylé (carte arrondie) et déplacé en haut à droite sous ces boutons (en haut à gauche, il était caché sous le panneau de filtres desktop). Masqué sur mobile (pinch). `minZoom: 2` évite le gris hors du monde sur mobile.
+- Technique : `mapInstance` passe en `shallowRef`, et le cluster et les marqueurs ne sont plus réactifs (markercluster compare les instances par identité, ce que les proxys Vue cassent). On supprime le hack qui effaçait puis recréait tous les marqueurs à chaque `zoomstart`/`zoomend`, incompatible avec les clusters.
+
+**Sidebar de filtres (`AdressesSideFilter.vue`)**, refaite en chips :
+- En-tête : « Filtres », compteur « X adresses sur Y » (nouvelle prop optionnelle `resultCount`, passée en desktop et via `sidebarProps` sur mobile) et un bouton « Effacer (n) » global. Le titre est masqué sur mobile, où le tiroir `AppSidebar` l'affiche déjà.
+- Recherche par titre : champ arrondi avec loupe, effaçable.
+- Types : chips **icône d'abord**, icône à la couleur du type. Une fois sélectionnée, la chip est remplie de cette couleur. Points forts : icônes ajoutées (Terrasse `mdiTableChair`, Point de vue `mdiBinoculars`, Rooftop `mdiHomeRoof`, Décoration `mdiSofaOutline`, Piscine `mdiPool`, Culture `mdiDramaMasks`).
+- Notes minimales : les 10 cases deviennent des paliers « Toutes / 7+ / 8+ / 9+ » (5+ et 6+ retirés à la demande de l’utilisateur après une première version).
+- Un « Effacer » par section active. Typo locale plutôt que `BaseTypography`, qui force une couleur inline `black900` cassant le thème sombre. `BaseInputCheckboxes`, partagé ailleurs, n'est pas touché.
+
+### Retour suivant : visionneuse des photos d'une adresse
+
+> ✅ Fait et vérifié (capture Playwright desktop, adresse « Mont Faron », 2 photos).
+
+- `AdressePhotoViewerDialog.vue` (ouverte au clic sur une photo dans la fiche `AdresseCardSidebar`), jugée « dégueulasse » : grosse bordure verte (cadre `primary` de 12px), fond trop clair (le `scrim` Vuetify 4 ne rendait pas l'opacité demandée), photo limitée à 80vw et flèches quasi invisibles.
+- Refaite façon lightbox : fond noir à 94 % posé par le composant lui-même (`:scrim="false"`), photo jusqu'à `100vw - 160px` × `100dvh - 120px` aux coins arrondis, boutons fermer/précédent/suivant ronds, translucides et floutés, compteur « 1 / N » en haut à gauche, bande de vignettes cliquables en bas quand il y a plusieurs photos. Un clic sur le fond ferme, comme Échap. Sur mobile, la photo est en pleine largeur, les flèches sont masquées et on navigue par swipe (déjà en place).
+
+## Nouvelle fonctionnalité : page « Finances » dans l'admin (`/admin/finances`)
+
+> ✅ **Fait et vérifié** : type-check, lint, 7 tests unitaires du parseur CSV, et un test E2E Playwright sur le serveur dev. Ce test importe un faux relevé BNP en Windows-1252 (ligne « compte » + en-tête), crée deux sections, glisse des lignes dessus une par une et via multi-sélection + « Classer dans… », ouvre le détail d'une section, ajoute un revenu à la main, puis vérifie le donut en clair et en sombre. Les données de test sont supprimées ensuite de la base (0 ligne, 0 section restantes). Rien n'est poussé ni déployé.
+
+Demande : une page admin sans rapport avec le reste de l'app pour importer ses relevés de compte, classer ses dépenses dans un tableau mensuel (avec ajout de dépenses/revenus à la main), créer des sections (ex. « Vacances Espagne ») dans lesquelles glisser des lignes du tableau principal avec leur total, et afficher un graphique rond du % de dépenses par section. Choix tranchés avec l'utilisateur : CSV, BNP, stockage dans la base Neon.
+
+**Backend** : `routes/finance.ts`, toutes les routes en `requireAdmin` et scopées par `user_id`. Deux tables créées dans `initDb()` : `finance_sections` et `finance_transactions`, avec une contrainte `UNIQUE (user_id, import_hash)`. L'import est envoyé déjà parsé par le client et passe en une transaction, avec `ON CONFLICT DO NOTHING` : réimporter un relevé, ou un relevé qui chevauche le précédent, n'ajoute que les nouvelles lignes. L'API renvoie le nombre de lignes insérées et de doublons ignorés. Supprimer une section repasse ses lignes en « non classé » (`ON DELETE SET NULL`), elles ne disparaissent pas.
+
+**Parseur CSV** (`adminFinancesPage/helpers/parseBankCsv.ts`, testé) : calé sur BNP mais tolérant, car BNP a connu plusieurs formats d'export.
+- Encodage : UTF-8 strict, sinon repli sur Windows-1252.
+- Séparateur `;`, `,` ou tabulation, détecté automatiquement.
+- Les lignes sans date sont écartées, comme la ligne « compte » en tête du fichier.
+- Colonnes : détectées par l'en-tête s'il existe. « Date opération » passe avant « Date valeur ». Pour le libellé, on garde la colonne au contenu le plus long, par exemple « Libellé opération » plutôt que « Libellé court ». Le montant vient soit d'une colonne unique signée, soit d'une paire débit/crédit, et le débit est forcé en négatif. Sans en-tête, les colonnes sont devinées par leur contenu.
+- Montants au format français : `1 234,56`, `1.234,56`, `€`.
+- Hash de dédoublonnage : `date|libellé|montant|rang d'occurrence`. Deux cafés identiques le même jour restent ainsi deux lignes, sans être dupliqués à la réimportation.
+- Le dialogue d'import affiche un aperçu (nombre de lignes, période, totaux) et permet de corriger les colonnes à la main si la détection se trompe.
+
+**Page** (`AdminFinancesPage.vue` + composable `useFinance.ts`), accessible via un bouton « Finances » dans l'en-tête du dashboard admin :
+- Sélecteur de période (mois précédent/suivant, liste des mois ayant des opérations, « Toutes les périodes »). Par défaut : le mois de la dernière opération. Trois tuiles : Dépenses, Revenus, Solde.
+- Tableau principal : recherche, filtre « Non classées », pagination par 50, une pastille de section par ligne (menu pour reclasser), modification et suppression de ligne, multi-sélection avec « Classer dans… ».
+- Glisser-déposer HTML5 : on glisse une ligne, ou toute la sélection, sur la carte d'une section. Pendant le glisser, toutes les cartes passent en pointillés et la carte survolée est surlignée. Le classement est optimiste, avec retour arrière si l'API échoue. La carte « Non classé » sert aussi de cible pour déclasser.
+- Sections : totaux toutes périodes confondues (dépenses, nombre de lignes, revenus éventuels). Un clic ouvre le détail : lignes, dépenses, remboursements, coût net, renommer, supprimer, retirer une ligne.
+- Donut SVG fait maison (pas de dépendance) : il montre la part de chaque section dans les dépenses, avec un bascule Tout/Période. La légende sert de vue tableau (nom, %, montant), et le survol met une part en avant et affiche son détail au centre. Palette catégorielle à 8 teintes validée pour le daltonisme en clair et en sombre (script de la skill dataviz). Chaque couleur suit la section via son rang de création, jamais son rang de tri. Au-delà de 8 sections, les suivantes sont regroupées dans « Autres », et « Non classé » est en gris.
+- Typo locale (`finance.css`) : `typography.scss` force `text-body-2` à 12px, et la typo Vuetify 4 rend `text-caption` plus grand que le corps de texte.
+
+### Retour suivant : le relevé BNP réel est un .xls, pas un CSV
+
+> ✅ Fait et vérifié avec le fichier réel fourni par l'utilisateur, en aperçu seulement, rien d'importé en base : 92 opérations détectées sur 95 lignes (la ligne « compte », la ligne vide et l'en-tête sont écartées), période du 01/09 au 30/09, colonnes reconnues automatiquement (Date operation / Libelle operation / Montant operation en euro), aucune entité HTML restante. 8 tests unitaires du parseur passent.
+
+- Constat : l'export « Excel » de BNP est un vrai classeur binaire (format BIFF `.xls`, signature `D0 CF 11 E0`), illisible comme du texte, d'où « ça ne détecte rien ». Structure : ligne « Compte de chèques… », ligne vide, en-tête **sans accents** (`Date operation`, `Libelle court`, `Type operation`, `Libelle operation`, `Montant operation en euro`), puis des dates Excel typées et des montants numériques. Le texte contient des entités HTML brutes (`ch&egrave;ques`, `&amp;`).
+- Lecture via SheetJS (`xlsx` 0.20.3, installé depuis le CDN officiel `cdn.sheetjs.com` : la version npm 0.18.5 est abandonnée et a des failles connues). Le module est chargé à la demande (`import()`), seulement à l'import d'un fichier Excel. Code : `helpers/parseBankSpreadsheet.ts`.
+- Parseur refactoré : `parseBankRows(rows)` est commun au CSV et à l'Excel, et `parseBankCsv` le réutilise. Les entités HTML sont décodées dans toutes les cellules. Les dates Excel arrivent à minuit heure locale : elles sont converties avec un décalage de 12h pour qu'un changement d'heure ne fasse jamais basculer sur la veille.
+- Le dialogue d'import accepte `.xls`, `.xlsx` et `.csv`.
+
+### Retour suivant : libellés d'opération coupés
+
+> ✅ Fait et vérifié (capture de l'aperçu d'import avec un faux relevé aux libellés de plus de 150 caractères).
+
+- Les libellés BNP détaillés (`Libelle operation`) dépassent souvent 100 caractères. Ils étaient tronqués avec « … » dans le tableau principal, le détail de section et l'aperçu d'import. Ils passent maintenant sur plusieurs lignes (`overflow-wrap: anywhere`). Dans le tableau principal, la colonne garde l'astuce `max-width: 0` + `width: 100%` : elle prend la place restante sans élargir le tableau.
+- Le sous-titre du dialogue d'import, lui aussi coupé, passe à la ligne (`text-wrap`).
+
+### Retour suivant : commentaire sur chaque opération
+
+- Nouvelle colonne `finance_transactions.comment` (TEXT, ajoutée par `ALTER TABLE … ADD COLUMN IF NOT EXISTS` dans `initDb()`). L'API la renvoie toujours sous forme de chaîne (`''` si vide), l'accepte à la création et en `PATCH`, la tronque à 1000 caractères, et stocke NULL si elle est vide.
+- Tableau principal : bouton bulle dans la colonne d'actions, en couleur quand un commentaire existe. Il ouvre un petit éditeur (Entrée pour valider, Échap ou clic à côté pour annuler, « Effacer » pour supprimer). Le commentaire s'affiche en italique sous le libellé, et la recherche porte aussi sur les commentaires.
+- Le commentaire est aussi éditable dans le dialogue Ajouter/Modifier une ligne, et visible dans le détail d'une section.
+
+### Retour suivant : réordonner les sections + les regrouper en « super sections »
+
+> ✅ Fait et vérifié (Playwright, sur les vraies données de l'utilisateur : 14 sections, 1 groupe). Une section de test glissée par sa poignée dans un groupe de test est bien enregistrée dans ce groupe. Une ligne de test glissée sur une section est toujours bien classée. Données de test supprimées ensuite (0 restante) et agencement d'origine restauré à l'identique (ordre et groupe de chaque section, vérifiés).
+>
+> **Deux bugs trouvés après le premier retour (« rien d'affiché » dans Sections)** :
+> 1. `FinanceSectionsPanel.vue` n'importait pas ses deux nouveaux sous-composants (`FinanceSectionCard`, `FinanceInlineCreate`). Vue les rendait comme des balises inconnues, donc un panneau vide. `vue-tsc` ne signale pas un composant non résolu dans un template : seul l'avertissement Vue au runtime le montrait.
+> 2. Le glisser des sections plantait (« Cannot read properties of null (reading 'element') »). `FinanceSectionCard` avait un commentaire HTML avant sa `<div>` racine, que Vue traite en dev comme un fragment (commentaire + div). vuedraggable attachait alors son contexte au mauvais nœud et ne retrouvait plus l'élément glissé. Le commentaire a été sorti du `<template>`, et un pseudo-élément CSS remplace le texte d'aide des listes vides (évite aussi le slot `#footer` + `v-if`).
+
+- **Modèle** : nouvelle table `finance_groups` (« super section » : `name`, `color_index`, `position`). `finance_sections` gagne `position` (ordre manuel) et `group_id` (`ON DELETE SET NULL` : supprimer un groupe garde ses sections, qui passent « sans groupe »). Un groupe ne porte pas d'opérations directement : ses totaux sont la somme de ses sections.
+- **API** : CRUD `/api/admin/finance/groups` et `PUT /api/admin/finance/layout`. Ce dernier enregistre en une seule transaction l'agencement complet après chaque glisser-déposer : l'ordre des groupes et la liste à plat des sections avec leur groupe, la position de chaque section étant son rang dans cette liste. Les mises à jour sont scopées par `user_id`, et un `groupId` qui n'appartient pas à l'utilisateur est refusé.
+- **Panneau Sections** (`FinanceSectionsPanel.vue`, découpé en `FinanceSectionCard.vue` et `FinanceInlineCreate.vue`) :
+  - Des blocs de groupe, avec poignée de déplacement, repli/dépli, total des dépenses et nombre de sections, et un menu renommer/supprimer.
+  - À l'intérieur de chaque groupe, la liste de ses sections. Ensuite la liste « Sans groupe », puis « Non classé » (non déplaçable).
+  - Boutons « Nouvelle section » et « Nouveau groupe ».
+  - Les sections se déplacent par leur poignée ⋮, dans un groupe ou d'un groupe à l'autre. Les groupes se réordonnent par leur poignée. Un groupe vide garde une zone de dépôt en pointillés.
+- **Cohabitation des deux glisser-déposer** : `vuedraggable` est en `force-fallback` (événements souris, pas le glisser-déposer natif HTML5). Ça évite le conflit avec le dépôt natif des lignes du tableau sur les cartes de section, qui fonctionne comme avant.
+- **Enregistrement optimiste** : l'ordre s'applique tout de suite à l'écran. Si l'API échoue, les sections et groupes sont rechargés.
+- **Donut** : bascule « Sections / Groupes », visible dès qu'un groupe existe. Chaque groupe a sa propre couleur (même palette, rang de création). Les sections sans groupe forment une part « Sans groupe ».
+
+### Retour suivant : choisir la couleur de chaque section (et groupe)
+
+> ⏳ Code écrit, type-check et lint OK. Sélecteur vérifié dans le navigateur : il s'ouvre au clic sur la pastille avec les 8 couleurs et la couleur actuelle cochée, sans ouvrir le détail de la section. L'enregistrement attend la relance du backend (l'ancien répond 400 « Invalid name » à un PATCH sans nom, constaté).
+
+- `color_index` devient modifiable. `PATCH /sections/:id` et `PATCH /groups/:id` acceptent `name` et/ou `colorIndex` (entier de 0 à 7, validé côté serveur). Le choix est limité aux 8 teintes de la palette validée, pas de couleur libre, à la demande de l'utilisateur (« entre ceux déjà possibles »). Deux sections peuvent avoir la même couleur : c'est le choix de l'utilisateur.
+- Nouveau composant `FinanceColorPicker.vue` (menu de 8 pastilles, celle en cours cochée). On l'ouvre en cliquant sur l'avatar coloré d'une carte de section (le clic n'ouvre pas le détail : `@click.stop`), sur l'avatar dans le détail d'une section, ou sur la pastille d'un groupe.
+- Effet de bord utile : les sections créées au-delà de la 8e (affichées en gris et réunies dans « Autres » du donut) peuvent maintenant recevoir une vraie couleur, et sortent alors de « Autres ».
+
+### Retour suivant : réorganisation de la page Finances
+
+> ✅ Fait et vérifié (captures desktop 1440px et mobile 390px sur les vraies données, montants floutés sur les captures).
+
+- Ordre de haut en bas : tuiles Dépenses/Revenus/Solde, puis **graphique « Répartition des dépenses » dans sa propre rangée, centré horizontalement** (`v-row justify="center"`, carte limitée à `lg=10`/`xl=8`, titre et filtres centrés), puis la rangée tableau principal (8/12) + colonne Sections (4/12).
+- Colonne Sections sur toute la longueur : le `max-height: 560px` + défilement interne est supprimé, et la carte remplit la hauteur de sa colonne (`h-100`).
+- `FinanceDonutChart` gagne une prop `horizontal` : donut à gauche et légende à droite (largeur max 460px), l'ensemble centré. Sur mobile, le donut et la légende sont empilés.
+- Le commentaire de tête de `FinanceDonutChart.vue` est sorti du `<template>` (même piège de fragment que pour `FinanceSectionCard`).
+
+### Retour suivant : totaux nets des sections et des groupes
+
+> ✅ Fait et vérifié (Playwright : section de test avec −100 € et +30 €, placée dans un groupe de test. La carte affiche « −70,00 € net » avec le détail « −100,00 € / +30,00 € », et le groupe « −70,00 € ». Données de test supprimées et agencement d'origine restauré, vérifiés.)
+
+- **Carte de section** : le total affiché est maintenant le **net** (revenus et remboursements de la section déduits des dépenses), avec le libellé « net » quand la section a des revenus, sinon « dépensés ». Le sous-titre détaille « dépenses / revenus ». Un net positif (section remboursée au-delà de ses dépenses) s'affiche en vert avec un « + ».
+- **Groupe** : le total est la somme des nets de ses sections, en vert s'il est positif.
+- **« Non classé »** garde ses seules dépenses. Ses revenus (salaire…) n'ont rien à voir avec les dépenses non classées et fausseraient le total.
+- **Donut** aligné sur les cartes : part de chaque section ou groupe = dépenses nettes. Une section ou un groupe net positif n'a pas de part. « Non classé » compte toujours ses dépenses seules.
+- Le détail d'une section affichait déjà dépenses / revenus / coût net : inchangé.
+
+### Retour suivant : vignettes photo à la place des points rouges sur le globe de profil
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement dans le navigateur.
+
+- Sur `/u/:username/globe`, chaque photo est maintenant une **mini-vignette de la photo** (cadre blanc arrondi, ombre, petite pointe qui désigne l'emplacement GPS) au lieu du point rouge Cesium. Elle grossit au survol.
+- **Piles** : les photos trop proches à l'écran (moins de 48px) sont réunies en une pile, avec une carte décalée derrière et un compteur. Le clic sur une pile est décrit dans le retour suivant (bandeau de miniatures).
+- **Pourquoi en HTML et pas en billboards Cesium** : les images R2 (`pub-….r2.dev`) ne renvoient aucun en-tête CORS, donc elles ne peuvent pas servir de textures WebGL. Les vignettes sont des `<img>` superposés au canvas, repositionnés après chaque rendu (`scene.postRender`) uniquement quand la caméra a bougé. Les photos cachées derrière la Terre (`EllipsoidalOccluder`) ou hors écran ne sont pas affichées.
+- Les images chargées sont les photos complètes (`url`, environ 200 Ko, car `thumb` est vide depuis l'upload R2), mais seulement pour les vignettes visibles (une par pile).
+- Globe communautaire (Explorer) inchangé : il reste en points et clustering Cesium.
+- Légende mise à jour (« Clic sur une photo », « Clic sur une pile → Voir toutes ses photos »).
+
+### Retour suivant : bandeau des photos d'une pile, comme la galerie du téléphone
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement dans le navigateur.
+
+Problème : 6 photos prises à quelques mètres les unes des autres formaient une pile, et seule la photo de couverture était accessible.
+
+- **Clic sur une pile** : un bandeau s'ouvre en bas du globe avec toutes les photos de la pile en miniatures (84px, 72px sur mobile). On les fait défiler au doigt ou à la molette (molette verticale convertie en défilement horizontal), avec un arrêt sur chaque miniature (scroll-snap). La pile sélectionnée est surlignée avec la couleur primaire. Le bandeau se ferme avec la croix, en recliquant sur la pile ou en cliquant ailleurs sur le globe. Une loupe zoome sur la pile (hauteur ÷ 4) et disparaît au zoom minimum.
+- Le contenu du bandeau est figé au moment du clic : il ne change pas si la caméra bouge et recompose les piles.
+- **Photo seule** : un clic ouvre directement la modale, comme avant.
+- **Navigation dans la modale** (`ModalOpenPhotoGlobe.vue`, nouvelle prop optionnelle `photos`) : ouverte depuis le bandeau, elle permet de passer d'une photo de la pile à l'autre avec les flèches de chaque côté ou les touches ← → sur desktop, et en balayant (swipe horizontal de plus de 50px) sur mobile. Un compteur « 3 / 6 » est affiché. « Accéder à l'album » et PhotoInfo suivent la photo affichée.
+- Mobile : le bandeau laisse 80px à droite pour ne pas passer sous le bouton d'aide (fixe, en bas à droite) quand on est sur son propre profil.
+
+### Retour suivant : plus de flèches précédente/suivante sur mobile dans la visionneuse photo
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement.
+
+Signalé depuis les « photos à la une » du profil de quelqu'un d'autre : sur mobile, on passe d'une photo à l'autre en balayant, les flèches sont inutiles. Les deux `v-btn` `.nav-btn` du layout mobile de `ModalOpenPhoto.vue` sont supprimés. Cette visionneuse est partagée (photos à la une, albums, photos…) et le swipe y fonctionne partout, donc les flèches disparaissent sur mobile dans tous ces écrans. Elles restent sur desktop. La visionneuse du globe (`ModalOpenPhotoGlobe.vue`) n'avait déjà pas de flèches sur mobile.
+
+### Retour suivant : recherche et pré-filtres sur la page Albums (mobile)
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement.
+
+Sur mobile seulement, en haut de `VoyagesListPage.vue`. Le bouton « Filtres » mobile a ensuite été retiré (demande explicite) : la recherche et les pré-filtres le remplacent. Les filtres lieu, dates et tags de la sidebar ne sont donc plus accessibles sur mobile. L'onglet « Filtres » desktop est inchangé.
+- **Barre de recherche** par nom d'album (insensible à la casse et aux accents).
+- **Pré-filtres pays** : un chip par pays présent dans les albums du profil, avec le drapeau (nom du pays → code ISO via `getAllPays`, puisque les albums ne stockent que le nom). Un tap sélectionne le pays, un second le désélectionne. Il passe par le même filtre `country` que la sidebar (store), donc les deux restent synchronisés. Le chip « filtre actif » du pays est masqué sur mobile pour éviter le doublon.
+- **Pré-filtres années** : un chip par année de début présente, la même que les intertitres de la liste. Un seul choix à la fois.
+- Une rangée n'apparaît que s'il y a au moins 2 choix (un seul pays ou une seule année ne filtrerait rien). Les rangées défilent horizontalement si elles débordent.
+- La recherche et l'année sont propres à la page (pas dans le store) et sont réinitialisées si l'écran passe en desktop, où elles n'ont pas d'interface.
+- Desktop inchangé.
+
+### Retour suivant : boutons d'aide (tutoriels) masqués partout
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement.
+
+- Le bouton « ? » flottant n'est plus affiché sur aucune page (profil, albums, album, adresses, globe, explorer, liste d'adresses). Le masquage est fait à un seul endroit : la constante `HELP_BUTTONS_ENABLED = false` dans `HelpButton.vue`. Les pages gardent leur `<HelpButton>`, et les tutoriels en base ainsi que leur gestion admin ne sont pas touchés : repasser la constante à `true` réaffiche tout.
+- Le bandeau des piles du globe ne réserve plus 80px à droite pour ce bouton sur mobile.
+- Les autres boutons flottants (« + », retour en haut) gardent leur position.
+
+### Retour suivant : libellé « Profil » dans la barre de navigation mobile
+
+> ✅ Fait (changement de texte seul).
+
+- Le bouton du bottom nav mobile (`AppNavMobile.vue`) passe de « Mon profil » à « Profil ». L'entrée « Mon profil » du menu déroulant qu'il ouvre et le bouton « Mon profil » de la navbar desktop sont inchangés.
+- Le bouton Notifications du même bottom nav n'affiche plus que l'icône cloche (avec son badge), sans libellé. Un `aria-label="Notifications"` le garde accessible aux lecteurs d'écran.
+
+### Retour suivant : panneau Notifications mobile (titre et actions groupées)
+
+> ⚠️ Fait, type-check frontend et backend OK, pas encore vérifié visuellement ni testé contre l'API.
+
+- Le bottom sheet ouvert par la cloche (`AppNavMobile.vue`) a un en-tête « Notifications » centré, en blanc sur fond primary.
+- Sous l'en-tête, au-dessus de la liste : « Tout marquer comme lu » à gauche (désactivé s'il n'y a rien de non lu) et « Tout supprimer » à droite, en rouge (désactivé si la liste est vide).
+- « Tout supprimer » se fait en deux taps : le premier transforme le bouton en « Confirmer ? » pendant 3 s, le second supprime. Une erreur s'affiche en toast.
+- **Nouvelle route backend** `DELETE /api/notifications` (`verifyToken`, `notificationsRoutes.removeAll`) : supprime toutes les notifications de l'utilisateur connecté. Côté frontend : `notificationsService.removeAll` et `notificationsStore.deleteAllNotifications`, qui vide la liste et remet le compteur de non-lus à 0.
+- Dropdown notifications desktop (`AppNavDesktop.vue`) inchangé.
+
+### Retour suivant : corrections du panneau Notifications
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement.
+
+- « Tout supprimer » était coupé : le bouton de gauche devient « Tout lire », et les deux boutons ne sont plus en majuscules forcées (`text-none`), pour que les deux tiennent en entier sur une ligne.
+- Le titre « Notifications » restait noir : `BaseTypography` applique sa couleur en style inline (noir par défaut), qui l'emporte sur la classe `text-white`, et son `text-color="white"` suit le thème (#1a1a1a en sombre). Le titre est maintenant un simple `div` en blanc fixe.
+- Date relative (« il y a … ») de `NotificationRow.vue` : variante `body-2`, la même taille que le texte de la notif (la variante `caption` s'affichait plus grande). Ce composant est partagé : le changement s'applique aussi au dropdown desktop.
+
+### Retour suivant : refonte du panneau Notifications mobile
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement.
+
+Jugé moche (le panneau, pas les lignes de notif) : refait dans `AppNavMobile.vue`, en gardant les demandes précédentes (titre centré blanc sur primary, « Tout lire » à gauche et « Tout supprimer » à droite au-dessus de la liste).
+- Bottom sheet aux coins supérieurs arrondis (20px).
+- **En-tête unique** en dégradé primary : poignée de glissement, titre « Notifications », sous-titre « N non lues » ou « Tout est lu », bouton de fermeture rond en haut à droite.
+- **Actions** intégrées en bas de l'en-tête, en pilules blanches translucides. Au premier tap, « Tout supprimer » devient une pilule rouge pleine « Confirmer ? ». Un spinner remplace l'icône pendant la suppression.
+- **Chargement** : 3 squelettes de ligne (avatar + deux lignes) au lieu d'un spinner, seulement si la liste est encore vide (pas de clignotement au rechargement).
+- **État vide** : pastille ronde avec une cloche cochée, « Vous êtes à jour » et « Vos nouvelles notifications apparaîtront ici. ».
+- Liste limitée à 65vh, avec la marge de la zone sécurisée iOS en bas.
+- `NotificationRow.vue` inchangé.
+- Ensuite : suppression du contour de focus et du surlignage au toucher (`-webkit-tap-highlight-color`) autour des pilules d'action et du bouton de fermeture, jugés disgracieux. Le retour visuel passe uniquement par le fond.
+
+### Retour suivant : pré-filtres pays en drapeaux seuls (page Albums, mobile)
+
+> ⚠️ Fait, type-check OK, correspondance vérifiée sur les 12 pays réels des albums, pas encore vérifié visuellement.
+
+- Les chips pays n'affichent plus que le drapeau (24×18). Le nom reste en `title` et `aria-label`, et ne s'affiche à la place du drapeau que si aucun drapeau n'est connu.
+- **Drapeaux manquants (Écosse, États-Unis)** : les albums écrivent « Ecosse » et « Etats-Unis » sans accent, alors que la table `pays` a « États-Unis » et pas d'Écosse (seulement « Royaume-Uni »). La correspondance nom → code se fait maintenant sans tenir compte des accents ni de la casse, et les nations britanniques (Écosse, Angleterre, Pays de Galles, Irlande du Nord) sont ajoutées en dur avec les codes flagcdn `gb-sct`, `gb-eng`, `gb-wls` et `gb-nir`.
+
+### Retour suivant : menus « Profil » et « Explorer » du bottom nav mobile en panneau à tuiles
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+Le dropdown (`v-menu` + liste) était jugé peu élégant. Trois propositions ont été faites (panneau en grille, éventail au-dessus du bouton, carte flottante en verre) : **panneau en grille** retenu.
+- Nouveau composant `NavMenuSheet.vue` (`layouts/app-layout-default/components/`), utilisé pour les deux menus.
+- Le panneau monte du bas avec un léger rebond (transition globale `nav-sheet-bounce`) et redescend plus sèchement. Coins supérieurs arrondis (24px), poignée et titre (« Mon profil » / « Explorer »).
+- **Tuiles en grille** : 2 colonnes pour Profil (4 tuiles), 3 pour Explorer (5 tuiles). Chaque tuile a une icône blanche dans une pastille primary et son libellé. Les tuiles apparaissent en cascade (décalage de 45ms) avec un petit rebond, et rétrécissent légèrement à l'appui.
+- **Tuile active** (bordure primary) : la page affichée (sur son propre profil seulement pour Profil ; l'onglet `?tab=` d'Explorer, « feed » par défaut).
+- Fermeture : tap à côté, glissé vers le bas (> 60px) ou après un choix.
+- Navbar desktop inchangée.
+
+### Retour suivant : libellé « Planifier » dans le bottom nav mobile
+
+> ✅ Fait (changement de texte seul).
+
+- « Voyage planner » était trop long dans le bottom nav mobile (`AppNavMobile.vue`). Choix proposés : Planifier, Projets, Itinéraires, Plan. **« Planifier »** retenu (même longueur qu'« Explorer »), cohérent avec « Planifier un voyage » déjà utilisé dans la navbar desktop et sur la page des plans.

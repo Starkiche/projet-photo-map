@@ -3,8 +3,16 @@
     <template #dialog-text>
       <!-- Mobile : photo uniquement -->
       <div v-if="mobile" class="photo-viewer-mobile" @click.self="close()">
-        <div style="position: relative; width: 100%; display: flex; justify-content: center; align-items: center">
-          <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
+        <div
+          style="position: relative; width: 100%; display: flex; justify-content: center; align-items: center"
+          @touchstart.passive="onTouchStart"
+          @touchend="onTouchEnd"
+        >
+          <img
+            :key="currentPhoto.url"
+            :src="currentPhoto.url || currentPhoto.full"
+            :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
+          />
           <div class="modal-close-btn" @click="close()">
             <v-icon :icon="mdiClose" color="white" size="22"></v-icon>
           </div>
@@ -30,20 +38,37 @@
 
       <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
       <div v-else class="photo-viewer-desktop">
+        <button v-if="hasNavigation" type="button" class="nav-btn" :disabled="currentIndex === 0" @click="goTo(currentIndex - 1)">
+          <v-icon :icon="mdiChevronLeft" color="white" size="30" />
+        </button>
         <div class="photo-content">
           <div class="photo-frame">
-            <img :src="photo?.url || photo?.full" :class="['photo-img', { 'photo-img-vertical': isPictureVertical(photo) }]" />
+            <img
+              :key="currentPhoto.url"
+              :src="currentPhoto.url || currentPhoto.full"
+              :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
+            />
             <div class="modal-close-btn" @click="close()">
               <v-icon :icon="mdiClose" color="white" size="22" />
             </div>
+            <div v-if="hasNavigation" class="photo-counter photo-counter--overlay">{{ currentIndex + 1 }} / {{ photos!.length }}</div>
           </div>
           <!-- read-only : force l'affichage de "Accéder à l'album" (jusque-là réservé à la route
                /u/:username/globe) même ouvert depuis le globe communautaire d'Explorer — sans
                changement pour les actions de gestion, déjà invisibles ici faute d'is-own-content.
                owner : affiché par PhotoInfo au-dessus de la date, uniquement renseigné depuis le
                globe communautaire (voir PhotoGlobeCesium.vue). -->
-          <PhotoInfo :photo="photo" :is-globe="true" read-only :owner="owner" class="photo-info" />
+          <PhotoInfo :photo="currentPhoto" :is-globe="true" read-only :owner="owner" class="photo-info" />
         </div>
+        <button
+          v-if="hasNavigation"
+          type="button"
+          class="nav-btn"
+          :disabled="currentIndex === photos!.length - 1"
+          @click="goTo(currentIndex + 1)"
+        >
+          <v-icon :icon="mdiChevronRight" color="white" size="30" />
+        </button>
       </div>
     </template>
   </BaseDialog>
@@ -55,10 +80,10 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import PhotoInfo from '@/views/mainPicturesPage/components/PhotoInfo.vue'
-import { mdiClose, mdiImageMultiple } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiImageMultiple } from '@mdi/js'
 import useModalStore from '@/stores/modalStore'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
@@ -69,12 +94,48 @@ interface IProps {
   // PhotoInfo, qui l'affiche au-dessus de la date. Sur le globe de profil /u/:username/globe, on
   // sait déjà à qui la photo appartient, pas besoin de ce bloc.
   owner?: { username: string; displayName?: string; avatarUrl?: string }
+  // Photos d'une pile du globe de profil (voir PhotoGlobeCesium.vue) : permet de passer de l'une
+  // à l'autre (flèches/clavier sur desktop, swipe sur mobile), en partant de `photo`.
+  photos?: IPhoto[]
 }
 
 const props = defineProps<IProps>()
 
 const { mobile } = useDisplay()
 const { close } = useModalStore()
+
+const currentIndex = ref(Math.max(0, props.photos?.findIndex((p) => (p.dbId ?? p.id) === (props.photo.dbId ?? props.photo.id)) ?? 0))
+const hasNavigation = computed(() => (props.photos?.length ?? 0) > 1)
+const currentPhoto = computed(() => (hasNavigation.value ? props.photos![currentIndex.value]! : props.photo))
+
+const goTo = (index: number) => {
+  if (!props.photos || index < 0 || index >= props.photos.length) return
+  currentIndex.value = index
+}
+
+const onKeydown = (e: KeyboardEvent) => {
+  if (!hasNavigation.value) return
+  if (e.key === 'ArrowLeft') goTo(currentIndex.value - 1)
+  else if (e.key === 'ArrowRight') goTo(currentIndex.value + 1)
+}
+
+// Swipe horizontal (mobile) : seuil de 50px, et plus horizontal que vertical pour ne pas réagir
+// à un simple tap ou à un geste vertical.
+let touchStartX = 0
+let touchStartY = 0
+const onTouchStart = (e: TouchEvent) => {
+  touchStartX = e.changedTouches[0]!.clientX
+  touchStartY = e.changedTouches[0]!.clientY
+}
+const onTouchEnd = (e: TouchEvent) => {
+  const dx = e.changedTouches[0]!.clientX - touchStartX
+  const dy = e.changedTouches[0]!.clientY - touchStartY
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return
+  goTo(currentIndex.value + (dx < 0 ? 1 : -1))
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 const ownerName = computed(() => props.owner?.displayName || props.owner?.username || '')
 const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
@@ -86,7 +147,7 @@ const goToOwnerProfile = () => {
 }
 
 const goToVoyagePage = async () => {
-  const voyageFolder = extractFolderFromPublicId(props.photo?.publicId || '')
+  const voyageFolder = extractFolderFromPublicId(currentPhoto.value?.publicId || '')
   close()
   await router.push({
     name: RouteName.VOYAGE_CONSULT,
@@ -210,6 +271,50 @@ const extractFolderFromPublicId = (publicId: string): string => {
     max-width: 85vw !important;
     max-height: 80vh !important;
   }
+}
+
+/* Flèches précédente/suivante (desktop), même traitement "verre" que .modal-close-btn. */
+.nav-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  margin: 0 16px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+
+.nav-btn:hover:not(:disabled) {
+  background: rgba(20, 20, 20, 0.75);
+}
+
+.nav-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.photo-counter {
+  padding: 2px 10px;
+  border-radius: 12px;
+  background: rgba(20, 20, 20, 0.55);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.photo-counter--overlay {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .photo-info {
