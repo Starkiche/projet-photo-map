@@ -1,6 +1,6 @@
 <template>
   <div
-    v-if="!authStore.user?.hideTutorials"
+    v-if="HELP_BUTTONS_ENABLED && !authStore.user?.hideTutorials"
     class="help-btn-wrapper"
     :class="{ 'help-btn-wrapper--base': !raised, 'help-btn-wrapper--extra-raised': raised && extraRaised }"
     :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
@@ -18,6 +18,10 @@ import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfile
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiHelp } from '@mdi/js'
+
+// Boutons d'aide masqués sur toutes les pages (demande explicite). Les pages gardent leur
+// <HelpButton> et les tutoriels restent en base : repasser à `true` suffit pour les réafficher.
+const HELP_BUTTONS_ENABLED = false
 
 const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 const authStore = useAuthStore()

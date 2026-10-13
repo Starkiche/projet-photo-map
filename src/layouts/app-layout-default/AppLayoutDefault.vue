@@ -11,7 +11,7 @@
          importe laquelle, contrairement à `AppSidebar` (drawer temporaire "Filtres" ci-dessous, un
          tout autre composant). Sur mobile, seulement pour le profil de QUELQU'UN D'AUTRE, réorientée
          en barre horizontale fixe juste au-dessus du bottom nav (AppProfileMobileTabs.vue) : sur son
-         propre profil, la navigation passe par le dropdown du bouton "Mon profil" du bottom nav
+         propre profil, la navigation passe par le dropdown du bouton "Profil" du bottom nav
          (AppNavMobile.vue), pas de barre en plus (cf. useShowProfileMobileTabsBar). -->
     <AppProfileSidebar v-if="!mobile && isAuthenticated && showProfileSidebar" />
     <AppProfileMobileTabs v-if="isAuthenticated && showProfileMobileTabsBar" />

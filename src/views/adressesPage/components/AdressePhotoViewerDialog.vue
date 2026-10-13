@@ -1,22 +1,61 @@
 <template>
-  <v-dialog :model-value="modelValue" fullscreen scrim="rgba(0,0,0,0.85)" @update:model-value="emit('update:modelValue', $event)">
+  <v-dialog
+    :model-value="modelValue"
+    fullscreen
+    :scrim="false"
+    transition="fade-transition"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <!-- Clic sur le fond (hors photo/boutons) = fermeture -->
     <div
       class="adresse-pic-viewer"
+      @click.self="close"
       @touchstart.passive="handleTouchStart"
       @touchend.passive="handleTouchEnd"
     >
-      <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" class="nav-btn left" @click="previous" />
+      <div class="viewer-topbar">
+        <span v-if="pics.length > 1" class="viewer-counter">{{ currentIndex + 1 }} / {{ pics.length }}</span>
+        <v-spacer />
+        <v-btn :icon="mdiClose" variant="flat" class="viewer-btn" title="Fermer" @click="close" />
+      </div>
+
+      <v-btn
+        v-show="hasPrevious"
+        :icon="mdiChevronLeft"
+        variant="flat"
+        size="large"
+        class="viewer-btn nav-btn left"
+        title="Photo précédente"
+        @click="previous"
+      />
       <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
-        <div :key="currentIndex" class="adresse-pic-content">
-          <div class="adresse-pic-frame position-relative">
-            <img :src="pics[currentIndex]" class="adresse-pic-img" />
-            <div class="close-icon" @click="emit('update:modelValue', false)">
-              <v-icon :icon="mdiClose" color="white" size="24" />
-            </div>
-          </div>
-        </div>
+        <img
+          :key="currentIndex"
+          :src="pics[currentIndex]"
+          class="adresse-pic-img"
+          :class="{ 'adresse-pic-img--with-thumbs': pics.length > 1 }"
+        />
       </Transition>
-      <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" class="nav-btn right" @click="next" />
+      <v-btn
+        v-show="hasNext"
+        :icon="mdiChevronRight"
+        variant="flat"
+        size="large"
+        class="viewer-btn nav-btn right"
+        title="Photo suivante"
+        @click="next"
+      />
+
+      <div v-if="pics.length > 1" class="viewer-thumbs">
+        <img
+          v-for="(pic, i) in pics"
+          :key="pic"
+          :src="pic"
+          class="viewer-thumb"
+          :class="{ 'viewer-thumb--active': i === currentIndex }"
+          @click="goTo(i)"
+        />
+      </div>
     </div>
   </v-dialog>
 </template>
@@ -36,17 +75,34 @@ const hasPrevious = computed(() => currentIndex.value > 0)
 const hasNext = computed(() => currentIndex.value < props.pics.length - 1)
 
 const previous = () => {
-  if (!hasPrevious.value) { return }
+  if (!hasPrevious.value) {
+    return
+  }
   isNavigating.value = true
   slideDirection.value = 'slide-prev'
   currentIndex.value--
 }
 
 const next = () => {
-  if (!hasNext.value) { return }
+  if (!hasNext.value) {
+    return
+  }
   isNavigating.value = true
   slideDirection.value = 'slide-next'
   currentIndex.value++
+}
+
+const goTo = (index: number) => {
+  if (index === currentIndex.value) {
+    return
+  }
+  isNavigating.value = true
+  slideDirection.value = index > currentIndex.value ? 'slide-next' : 'slide-prev'
+  currentIndex.value = index
+}
+
+const close = () => {
+  emit('update:modelValue', false)
 }
 
 const touchStartX = ref(0)
@@ -57,14 +113,26 @@ const handleTouchStart = (e: TouchEvent) => {
 
 const handleTouchEnd = (e: TouchEvent) => {
   const deltaX = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.value
-  if (deltaX < -50) { next() } else if (deltaX > 50) { previous() }
+  if (deltaX < -50) {
+    next()
+  } else if (deltaX > 50) {
+    previous()
+  }
 }
 
 const onKeydown = (e: KeyboardEvent) => {
-  if (!props.modelValue) { return }
-  if (e.key === 'ArrowRight') { next() }
-  if (e.key === 'ArrowLeft') { previous() }
-  if (e.key === 'Escape') { emit('update:modelValue', false) }
+  if (!props.modelValue) {
+    return
+  }
+  if (e.key === 'ArrowRight') {
+    next()
+  }
+  if (e.key === 'ArrowLeft') {
+    previous()
+  }
+  if (e.key === 'Escape') {
+    close()
+  }
 }
 
 watch(
@@ -90,63 +158,120 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 <style scoped>
 .adresse-pic-viewer {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100vw;
-  height: 100vh;
-}
-
-.adresse-pic-content {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.adresse-pic-frame {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  background: rgb(var(--v-theme-primary));
-  border-radius: 6px;
+  height: 100dvh;
+  background: rgba(0, 0, 0, 0.94);
 }
 
 .adresse-pic-img {
-  max-width: 80vw;
-  max-height: 85vh;
+  max-width: calc(100vw - 160px);
+  max-height: calc(100dvh - 120px);
   object-fit: contain;
   display: block;
+  border-radius: 8px;
+  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+  user-select: none;
 }
 
-.close-icon {
+/* Place réservée en bas pour la bande de vignettes */
+.adresse-pic-img--with-thumbs {
+  max-height: calc(100dvh - 200px);
+  margin-bottom: 70px;
+}
+
+.viewer-topbar {
   position: absolute;
   top: 0;
+  left: 0;
   right: 0;
-  z-index: 10;
-  width: 40px;
-  height: 40px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: rgb(var(--v-theme-error));
-  border-radius: 50%;
-  cursor: pointer;
+  padding: 16px 20px;
+  z-index: 10;
+}
+
+.viewer-counter {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.viewer-btn {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #fff !important;
+  backdrop-filter: blur(6px);
+  transition: background 0.15s ease;
+}
+
+.viewer-btn:hover {
+  background: rgba(255, 255, 255, 0.25) !important;
 }
 
 .nav-btn {
-  position: fixed;
+  position: absolute;
   top: 50%;
   transform: translateY(-50%);
   z-index: 10;
 }
 
 .nav-btn.left {
-  left: 16px;
+  left: 24px;
 }
 
 .nav-btn.right {
-  right: 16px;
+  right: 24px;
+}
+
+.viewer-thumbs {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  max-width: calc(100vw - 40px);
+  overflow-x: auto;
+  padding: 4px;
+  scrollbar-width: none;
+}
+
+.viewer-thumb {
+  width: 64px;
+  height: 48px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.5;
+  outline: 2px solid transparent;
+  transition:
+    opacity 0.15s ease,
+    outline-color 0.15s ease;
+}
+
+.viewer-thumb:hover {
+  opacity: 0.85;
+}
+
+.viewer-thumb--active {
+  opacity: 1;
+  outline-color: #fff;
+}
+
+@media (max-width: 1023px) {
+  .adresse-pic-img {
+    max-width: 100vw;
+    border-radius: 0;
+  }
+
+  .nav-btn {
+    display: none;
+  }
 }
 
 .slide-next-enter-active,

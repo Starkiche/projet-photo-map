@@ -50,5 +50,9 @@ export const notificationsService = {
 
   async remove(id: number): Promise<void> {
     await axios.delete(`${API_URL}/notifications/${id}`)
+  },
+
+  async removeAll(): Promise<void> {
+    await axios.delete(`${API_URL}/notifications`)
   }
 }

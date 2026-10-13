@@ -123,5 +123,15 @@ export const notificationsRoutes = {
     } catch (error) {
       res.status(500).json({ error: 'Failed to delete notification', details: error instanceof Error ? error.message : 'Unknown error' })
     }
+  },
+
+  removeAll: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    try {
+      await pool.query('DELETE FROM notifications WHERE recipient_id = $1', [userId])
+      res.json({ success: true })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to delete notifications', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
   }
 }

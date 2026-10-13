@@ -1,278 +1,200 @@
 <template>
-  <v-row class="d-flex flex-column ma-4 justify-center ga-1">
-    <div class="d-flex flex-column align-center mt-5">
-      <BaseTypography
-        :variant="ITypographyVariant.body1"
-        text="Filtrer les adresses"
-        class="my-1 ml-1 font-weight-semiBold text-black800"
+  <div class="d-flex flex-column pa-4 ga-5">
+    <!-- En-tête : compteur de résultats + remise à zéro globale -->
+    <div class="d-flex align-center justify-space-between">
+      <div class="d-flex flex-column">
+        <!-- Sur mobile, AppSidebar affiche déjà "Filtres" dans son en-tête -->
+        <span v-if="!mobile" class="filters-title">Filtres</span>
+        <span v-if="resultCount !== undefined" class="filters-count">
+          {{ resultCount }} adresse{{ resultCount > 1 ? 's' : '' }} sur {{ allAdresses.length }}
+        </span>
+      </div>
+      <v-btn
+        v-if="activeFiltersCount"
+        :prepend-icon="mdiFilterRemoveOutline"
+        :text="`Effacer (${activeFiltersCount})`"
+        size="small"
+        variant="tonal"
+        color="primary"
+        rounded="pill"
+        @click="clearAllFilters()"
       />
-      <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
     </div>
 
-    <BaseExpansionPanels
-      class="filter-panel"
-      :open="true"
-      disabled
-      color="primary"
-      border-color="primary"
-      :hide-actions="true"
-    >
-      <template #expansion-panel-title>
-        <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiTag" color="black800" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Type d'adresse"
-            class="ml-2 font-weight-semiBold text-black800"
-          />
-        </div>
-      </template>
+    <!-- Recherche par titre -->
+    <v-autocomplete
+      v-model="tempAdressesFilter.title"
+      :items="optionsTitle"
+      item-title="label"
+      item-value="value"
+      :prepend-inner-icon="mdiMagnify"
+      placeholder="Rechercher une adresse"
+      variant="solo-filled"
+      flat
+      rounded="pill"
+      density="comfortable"
+      hide-details
+      clearable
+      no-data-text="Aucune adresse trouvée"
+      @click:clear="clearTitleFilter()"
+    />
 
-      <template #expansion-panel-text>
-        <div class="d-flex flex-column ga-2">
-          <div v-for="group in typeGroups" :key="group.label">
-            <div class="d-flex align-center mb-1">
-              <v-icon :icon="group.icon" size="15" color="primary" class="mr-1" />
-              <BaseTypography
-                :text="group.label"
-                :variant="ITypographyVariant.caption"
-                class="font-weight-bold text-primary text-uppercase"
-              />
-            </div>
-            <BaseInputCheckboxes
-              v-for="option in group.types"
-              :id="`filter-type-adress-field-${option.label}`"
-              :key="`filter-type-adress-field-${option.label}`"
-              v-model="tempAdressesFilter.typeOfAdress"
-              :label="option.label"
-              :value="option.value"
-              :icon="option.icon"
-              :density="DENSITY.COMPACT"
-              color="primary"
-              hide-details="auto"
-            />
-          </div>
+    <!-- Type d'adresse -->
+    <section class="d-flex flex-column ga-3">
+      <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center ga-2">
+          <v-icon :icon="mdiTagOutline" size="20" color="primary" />
+          <span class="section-title">Type d'adresse</span>
         </div>
-        <div v-if="tempAdressesFilter.typeOfAdress.length" class="d-flex flex-column justify-center w-100 mt-2">
-          <BaseDivider class="mb-2" />
-          <BaseBtnSecondary
-            :prepend-icon="mdiClose"
-            text="Supprimer ce filtre"
-            density="compact"
-            color="transparent"
-            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-            style="background: transparent; border: none; box-shadow: none; min-width: unset"
-            @click="clearTypeFilter()"
-          />
+        <v-btn
+          v-if="tempAdressesFilter.typeOfAdress.length"
+          text="Effacer"
+          size="x-small"
+          variant="text"
+          class="text-decoration-underline"
+          @click="clearTypeFilter()"
+        />
+      </div>
+      <div v-for="group in typeGroups" :key="group.label" class="d-flex flex-column ga-1">
+        <div class="d-flex align-center ga-1 group-label">
+          <v-icon :icon="group.icon" size="14" />
+          <span>{{ group.label }}</span>
         </div>
-      </template>
-    </BaseExpansionPanels>
-
-    <BaseExpansionPanels
-      class="filter-panel"
-      :open="true"
-      disabled
-      color="primary"
-      border-color="primary"
-      :hide-actions="true"
-    >
-      <template #expansion-panel-title>
-        <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiStarHalfFull" color="black800" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Notes minimales"
-            class="ml-2 font-weight-semiBold text-black800"
-          />
-        </div>
-      </template>
-      <template #expansion-panel-text>
-        <div class="d-flex flex-column ga-3">
-          <div class="d-flex flex-column ga-1">
-            <BaseTypography
-              :variant="ITypographyVariant.body2"
-              text="Note du lieu"
-              class="font-weight-bold text-black800"
-            />
-            <div class="d-flex flex-row ga-1">
-              <div
-                v-for="n in 10"
-                :key="n"
-                class="note-cell"
-                :class="{
-                  'note-cell--active':
-                    tempAdressesFilter.minNoteLieu !== undefined && n <= tempAdressesFilter.minNoteLieu
-                }"
-                @click="setMinNoteLieu(n)"
-              >
-                {{ n }}
-              </div>
-            </div>
-          </div>
-          <BaseDivider />
-          <div class="d-flex flex-column ga-1">
-            <BaseTypography
-              :variant="ITypographyVariant.body2"
-              text="Note de la nourriture / des boissons"
-              class="font-weight-bold text-black800"
-            />
-            <div class="d-flex flex-row ga-1">
-              <div
-                v-for="n in 10"
-                :key="n"
-                class="note-cell"
-                :class="{
-                  'note-cell--active':
-                    tempAdressesFilter.minNoteConsomables !== undefined && n <= tempAdressesFilter.minNoteConsomables
-                }"
-                @click="setMinNoteConsomables(n)"
-              >
-                {{ n }}
-              </div>
-            </div>
-          </div>
-          <div
-            v-if="tempAdressesFilter.minNoteLieu !== undefined || tempAdressesFilter.minNoteConsomables !== undefined"
-            class="d-flex flex-column justify-center w-100"
+        <div class="d-flex flex-wrap ga-2">
+          <v-chip
+            v-for="option in group.types"
+            :key="option.value"
+            :color="isTypeSelected(option.value) ? option.hexColor : undefined"
+            :variant="isTypeSelected(option.value) ? 'flat' : 'outlined'"
+            size="small"
+            rounded="pill"
+            class="filter-chip"
+            @click="toggleType(option.value)"
           >
-            <BaseDivider class="mb-2" />
-            <BaseBtnSecondary
-              :prepend-icon="mdiClose"
-              text="Supprimer ce filtre"
-              density="compact"
-              color="transparent"
-              class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-              style="background: transparent; border: none; box-shadow: none; min-width: unset"
-              @click="clearNoteFilters()"
+            <v-icon
+              :icon="option.icon"
+              :color="isTypeSelected(option.value) ? undefined : option.hexColor"
+              size="16"
+              start
             />
-          </div>
+            {{ option.label }}
+          </v-chip>
         </div>
-      </template>
-    </BaseExpansionPanels>
+      </div>
+    </section>
 
-    <BaseExpansionPanels
-      class="filter-panel"
-      :open="true"
-      disabled
-      color="primary"
-      border-color="primary"
-      :hide-actions="true"
-    >
-      <template #expansion-panel-title>
-        <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiFileDocumentOutline" color="black800" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Titre"
-            class="ml-2 font-weight-semiBold text-black800"
-          />
-        </div>
-      </template>
+    <v-divider />
 
-      <template #expansion-panel-text>
-        <div class="d-flex flex-column mb-2 ga-3">
-          <BaseInputAutocomplete
-            v-model="tempAdressesFilter.title"
-            :items="optionsTitle"
-            label="Sélectionner un titre"
-            :density="DENSITY.COMFORTABLE"
-            hide-details="auto"
-            no-data-text="Aucune donnée disponible"
-          />
+    <!-- Notes minimales -->
+    <section class="d-flex flex-column ga-3">
+      <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center ga-2">
+          <v-icon :icon="mdiStarHalfFull" size="20" color="primary" />
+          <span class="section-title">Notes minimales</span>
         </div>
-        <div v-if="tempAdressesFilter.title?.length" class="d-flex justify-center w-100 mt-2">
-          <BaseBtnSecondary
-            :prepend-icon="mdiClose"
-            text="Supprimer ce filtre"
-            density="compact"
-            color="transparent"
-            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-            style="background: transparent; border: none; box-shadow: none; min-width: unset"
-            @click="clearTitleFilter()"
-          />
+        <v-btn
+          v-if="tempAdressesFilter.minNoteLieu !== undefined || tempAdressesFilter.minNoteConsomables !== undefined"
+          text="Effacer"
+          size="x-small"
+          variant="text"
+          class="text-decoration-underline"
+          @click="clearNoteFilters()"
+        />
+      </div>
+      <div v-for="noteFilter in noteFilters" :key="noteFilter.key" class="d-flex flex-column ga-1">
+        <div class="d-flex align-center ga-1">
+          <v-icon :icon="noteFilter.icon" size="16" class="text-medium-emphasis" />
+          <span class="note-label">{{ noteFilter.label }}</span>
         </div>
-      </template>
-    </BaseExpansionPanels>
+        <div class="d-flex flex-wrap ga-1">
+          <v-chip
+            v-for="option in NOTE_OPTIONS"
+            :key="`${noteFilter.key}-${option.label}`"
+            :color="tempAdressesFilter[noteFilter.key] === option.value ? 'primary' : undefined"
+            :variant="tempAdressesFilter[noteFilter.key] === option.value ? 'flat' : 'outlined'"
+            size="small"
+            rounded="pill"
+            class="filter-chip"
+            @click="tempAdressesFilter[noteFilter.key] = option.value"
+          >
+            {{ option.label }}
+          </v-chip>
+        </div>
+      </div>
+    </section>
 
-    <BaseExpansionPanels
-      class="filter-panel"
-      :open="true"
-      disabled
-      color="primary"
-      border-color="primary"
-      :hide-actions="true"
-    >
-      <template #expansion-panel-title>
-        <div class="d-flex align-center w-100">
-          <v-icon :icon="mdiStar" color="black800" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            text="Points forts"
-            class="ml-2 font-weight-semiBold text-black800"
-          />
-        </div>
-      </template>
+    <v-divider />
 
-      <template #expansion-panel-text>
-        <div class="d-flex flex-column">
-          <BaseInputCheckboxes
-            v-for="option in optionsPointsForts"
-            :id="`filter-points-forts-field-${option.label}`"
-            :key="`filter-points-forts-field-${option.label}`"
-            v-model="tempAdressesFilter.pointsForts"
-            :label="option.label"
-            :value="option.value"
-            :density="DENSITY.COMPACT"
-            color="primary"
-            hide-details="auto"
-          />
+    <!-- Points forts -->
+    <section class="d-flex flex-column ga-3">
+      <div class="d-flex align-center justify-space-between">
+        <div class="d-flex align-center ga-2">
+          <v-icon :icon="mdiStarFourPointsOutline" size="20" color="primary" />
+          <span class="section-title">Points forts</span>
         </div>
-        <div v-if="tempAdressesFilter.pointsForts.length" class="d-flex flex-column justify-center w-100 mt-2">
-          <BaseDivider class="mb-2" />
-          <BaseBtnSecondary
-            :prepend-icon="mdiClose"
-            text="Supprimer ce filtre"
-            density="compact"
-            color="transparent"
-            class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-            style="background: transparent; border: none; box-shadow: none; min-width: unset"
-            @click="clearPointsFortsFilter()"
-          />
-        </div>
-      </template>
-    </BaseExpansionPanels>
-  </v-row>
+        <v-btn
+          v-if="tempAdressesFilter.pointsForts.length"
+          text="Effacer"
+          size="x-small"
+          variant="text"
+          class="text-decoration-underline"
+          @click="clearPointsFortsFilter()"
+        />
+      </div>
+      <div class="d-flex flex-wrap ga-2">
+        <v-chip
+          v-for="option in optionsPointsForts"
+          :key="option.value"
+          :color="isPointFortSelected(option.value) ? 'primary' : undefined"
+          :variant="isPointFortSelected(option.value) ? 'flat' : 'outlined'"
+          size="small"
+          rounded="pill"
+          class="filter-chip"
+          @click="togglePointFort(option.value)"
+        >
+          <v-icon :icon="option.icon" size="16" start />
+          {{ option.label }}
+        </v-chip>
+      </div>
+    </section>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { DENSITY } from '@/interfaces/Density'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import {
-  mdiArrowDownThin,
   mdiBed,
+  mdiBinoculars,
   mdiCamera,
-  mdiClose,
   mdiCoffee,
-  mdiFileDocumentOutline,
+  mdiDramaMasks,
+  mdiFilterRemoveOutline,
   mdiGlassMugVariant,
+  mdiHomeRoof,
+  mdiMagnify,
+  mdiMapMarkerOutline,
+  mdiPool,
   mdiShopping,
   mdiSilverwareForkKnife,
+  mdiSofaOutline,
   mdiSpa,
-  mdiStar,
+  mdiStarFourPointsOutline,
   mdiStarHalfFull,
-  mdiTag
+  mdiTableChair,
+  mdiTagOutline
 } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import type { IAdresse } from '../interfaces/IAdresse'
 import type { IAdressesFilter } from '../interfaces/IAdressesFilter'
-import { ADRESSE_TYPE } from '../interfaces/IAdresseType'
-import { POINT_FORT } from '../interfaces/IPointsForts'
+import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
+import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { setAdressesFilter } = useFilterAdressesStore()
+const { mobile } = useDisplay()
 
 const emit = defineEmits(['update-filters'])
 
@@ -286,17 +208,16 @@ const defaultAdressesFilter: IAdressesFilter = {
 
 const tempAdressesFilter = ref<IAdressesFilter>({ ...defaultAdressesFilter })
 
-const clearNoteFilters = () => {
-  tempAdressesFilter.value.minNoteLieu = undefined
-  tempAdressesFilter.value.minNoteConsomables = undefined
-}
-
 interface IProps {
   allAdresses?: IAdresse[]
+  // Nombre d'adresses après filtrage — optionnel : l'instance mobile (AppSidebar, via
+  // globalStore.sidebarProps) le reçoit aussi, mais rien ne casse s'il manque.
+  resultCount?: number
 }
 
 const props = withDefaults(defineProps<IProps>(), {
-  allAdresses: () => []
+  allAdresses: () => [],
+  resultCount: undefined
 })
 
 const TYPE_GROUPS = [
@@ -337,6 +258,29 @@ const TYPE_GROUPS = [
   }
 ]
 
+const POINT_FORT_ICONS: Record<POINT_FORT, string> = {
+  [POINT_FORT.TERRASSE]: mdiTableChair,
+  [POINT_FORT.POINT_DE_VUE]: mdiBinoculars,
+  [POINT_FORT.ROOFTOP]: mdiHomeRoof,
+  [POINT_FORT.DECORATION]: mdiSofaOutline,
+  [POINT_FORT.PISCINE]: mdiPool,
+  [POINT_FORT.CULTURE]: mdiDramaMasks
+}
+
+// Paliers de note : seules les bonnes notes (7+) servent vraiment à filtrer (demande utilisateur), d'où ce choix réduit
+// plutôt que les 10 cases d'avant.
+const NOTE_OPTIONS: { label: string; value: number | undefined }[] = [
+  { label: 'Toutes', value: undefined },
+  { label: '7+', value: 7 },
+  { label: '8+', value: 8 },
+  { label: '9+', value: 9 }
+]
+
+const noteFilters: { key: 'minNoteLieu' | 'minNoteConsomables'; label: string; icon: string }[] = [
+  { key: 'minNoteLieu', label: 'Note du lieu', icon: mdiMapMarkerOutline },
+  { key: 'minNoteConsomables', label: 'Nourriture / boissons', icon: mdiSilverwareForkKnife }
+]
+
 const buildTitleOptions = () => {
   const titles = new Set<string>()
   props.allAdresses.forEach((adresse: IAdresse) => {
@@ -352,27 +296,51 @@ const buildTitleOptions = () => {
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 }
 
-const buildPointsFortsOptions = () => {
-  return Object.values(POINT_FORT)
-    .map((point) => ({
-      label: point,
-      value: point
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-}
-
 const typeGroups = computed(() =>
   TYPE_GROUPS.map((group) => ({
     ...group,
     types: group.types.map((type) => ({
       label: type,
       value: type,
-      icon: getAdresseTypeConfig(type).icon
+      icon: getAdresseTypeConfig(type).icon,
+      hexColor: getAdresseTypeConfig(type).hexColor
     }))
   }))
 )
 const optionsTitle = computed(() => buildTitleOptions())
-const optionsPointsForts = computed(() => buildPointsFortsOptions())
+const optionsPointsForts = computed(() =>
+  Object.values(POINT_FORT)
+    .map((point) => ({ label: point, value: point, icon: POINT_FORT_ICONS[point] }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+)
+
+const activeFiltersCount = computed(
+  () =>
+    tempAdressesFilter.value.typeOfAdress.length +
+    tempAdressesFilter.value.pointsForts.length +
+    (tempAdressesFilter.value.title ? 1 : 0) +
+    (tempAdressesFilter.value.minNoteLieu !== undefined ? 1 : 0) +
+    (tempAdressesFilter.value.minNoteConsomables !== undefined ? 1 : 0)
+)
+
+const isTypeSelected = (type: IAdresseType) => tempAdressesFilter.value.typeOfAdress.includes(type)
+
+const isPointFortSelected = (point: IPointsForts) => tempAdressesFilter.value.pointsForts.includes(point)
+
+// Nouveaux tableaux (pas de push/splice) : le watch ci-dessous observe les références.
+const toggleType = (type: IAdresseType) => {
+  const current = tempAdressesFilter.value.typeOfAdress
+  tempAdressesFilter.value.typeOfAdress = current.includes(type)
+    ? current.filter((t) => t !== type)
+    : [...current, type]
+}
+
+const togglePointFort = (point: IPointsForts) => {
+  const current = tempAdressesFilter.value.pointsForts
+  tempAdressesFilter.value.pointsForts = current.includes(point)
+    ? current.filter((p) => p !== point)
+    : [...current, point]
+}
 
 const clearTypeFilter = () => {
   tempAdressesFilter.value.typeOfAdress = []
@@ -386,12 +354,13 @@ const clearTitleFilter = () => {
   tempAdressesFilter.value.title = ''
 }
 
-const setMinNoteLieu = (n: number) => {
-  tempAdressesFilter.value.minNoteLieu = tempAdressesFilter.value.minNoteLieu === n ? undefined : n
+const clearNoteFilters = () => {
+  tempAdressesFilter.value.minNoteLieu = undefined
+  tempAdressesFilter.value.minNoteConsomables = undefined
 }
 
-const setMinNoteConsomables = (n: number) => {
-  tempAdressesFilter.value.minNoteConsomables = tempAdressesFilter.value.minNoteConsomables === n ? undefined : n
+const clearAllFilters = () => {
+  tempAdressesFilter.value = { ...defaultAdressesFilter, typeOfAdress: [], pointsForts: [] }
 }
 
 onMounted(() => {
@@ -407,42 +376,52 @@ watch(
     tempAdressesFilter.value.minNoteConsomables
   ],
   () => {
-    setAdressesFilter(tempAdressesFilter.value)
+    setAdressesFilter({ ...tempAdressesFilter.value, title: tempAdressesFilter.value.title ?? '' })
     emit('update-filters')
   }
 )
 </script>
 
 <style scoped>
-.filter-panel {
-  border-width: 3px !important;
-  border-color: rgb(var(--v-theme-primary)) !important;
+/* Typo locale plutôt que BaseTypography : celui-ci force une couleur inline (black900) qui casse le
+   thème sombre et les nuances d'emphase voulues ici. */
+.filters-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.note-cell {
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
+.filters-count {
+  white-space: nowrap;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+.section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.group-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.note-label {
+  font-size: 0.8rem;
   font-weight: 600;
-  border: 1.5px solid rgb(var(--v-theme-primary));
-  border-radius: 4px;
-  cursor: pointer;
-  color: rgb(var(--v-theme-primary));
+}
+
+.filter-chip {
   transition:
-    background 0.15s,
-    color 0.15s;
-  user-select: none;
+    background 0.15s ease,
+    transform 0.1s ease;
 }
 
-.note-cell--active {
-  background: rgb(var(--v-theme-primary));
-  color: white;
-}
-
-.note-cell:hover {
-  opacity: 0.75;
+.filter-chip:active {
+  transform: scale(0.96);
 }
 </style>

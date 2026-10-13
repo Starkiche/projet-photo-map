@@ -76,6 +76,13 @@ export const useNotificationsStore = defineStore('notificationsStore', () => {
     notifications.value = notifications.value.filter((n) => n.id !== id)
   }
 
+  // Même logique que deleteNotification : erreur propagée à l'appelant pour qu'il l'affiche.
+  const deleteAllNotifications = async (): Promise<void> => {
+    await notificationsService.removeAll()
+    notifications.value = []
+    unreadCount.value = 0
+  }
+
   const startPolling = (): void => {
     if (pollTimer) return
     refreshUnreadCount()
@@ -99,6 +106,7 @@ export const useNotificationsStore = defineStore('notificationsStore', () => {
     markRead,
     markAllRead,
     deleteNotification,
+    deleteAllNotifications,
     startPolling,
     stopPolling
   }

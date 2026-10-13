@@ -5,11 +5,57 @@
            sidebar masquée par défaut, cf. AppSidebar.vue, ouverte au clic sur "Filtres" ci-dessous
            — plus de colonne dédiée toujours visible sur PC, demande explicite). -->
       <v-col cols="12">
-        <!-- "Ajouter un album" est un bouton flottant, voir plus bas. Sur desktop, "Filtres" devient
-             un onglet vertical collé à la sidebar profil (cf. .voyages-filters-tab plus bas) — sur
-             mobile, pas de sidebar à laquelle se coller, on garde le bouton classique. -->
-        <div v-if="mobile" class="d-flex align-center justify-center ga-3 my-2">
-          <BaseBtnSecondary :prepend-icon="mdiTune" text="Filtres" @click="openFilters()" />
+        <!-- "Ajouter un album" est un bouton flottant, voir plus bas. Sur desktop, "Filtres" est un
+             onglet vertical collé à la sidebar profil (cf. .voyages-filters-tab plus bas). Sur
+             mobile, pas de bouton "Filtres" (demande explicite) : la recherche et les pré-filtres
+             ci-dessous le remplacent. -->
+
+        <!-- Mobile : recherche par nom + pré-filtres en un tap (pays et années réellement présents
+             dans les albums du profil). Le pays passe par le même filtre que la sidebar (store), la
+             recherche et l'année sont propres à cette page. -->
+        <div v-if="mobile && allVoyages.length" class="px-4 pt-2 pb-2">
+          <v-text-field
+            v-model="searchQuery"
+            :prepend-inner-icon="mdiMagnify"
+            placeholder="Rechercher un album"
+            density="compact"
+            variant="solo-filled"
+            rounded="pill"
+            flat
+            clearable
+            hide-details
+            class="mb-2"
+          />
+          <div v-if="countryPrefilters.length > 1" class="prefilters-row d-flex ga-2 mb-2">
+            <v-chip
+              v-for="country in countryPrefilters"
+              :key="country.value"
+              size="small"
+              color="primary"
+              :variant="selectedCountry === country.value ? 'flat' : 'outlined'"
+              class="flex-shrink-0"
+              :title="country.label"
+              :aria-label="country.label"
+              @click="toggleCountry(country.value)"
+            >
+              <!-- Drapeau seul ; le nom ne s'affiche qu'à défaut de drapeau connu. -->
+              <img v-if="country.code" :src="getFlagUrl(country.code)" width="24" height="18" class="rounded-sm" alt="" />
+              <template v-else>{{ country.label }}</template>
+            </v-chip>
+          </div>
+          <div v-if="yearPrefilters.length > 1" class="prefilters-row d-flex ga-2">
+            <v-chip
+              v-for="year in yearPrefilters"
+              :key="year"
+              size="small"
+              color="primary"
+              :variant="selectedYear === year ? 'flat' : 'outlined'"
+              class="flex-shrink-0"
+              @click="selectedYear = selectedYear === year ? null : year"
+            >
+              {{ year }}
+            </v-chip>
+          </div>
         </div>
 
         <!-- Filtres actifs -->
@@ -143,7 +189,9 @@ import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiPlus, mdiTune } from '@mdi/js'
+import { getFlagUrl } from '@/helpers/Flag.helper'
+import { getAllPays } from '@/services/paysService'
+import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -173,7 +221,8 @@ const activeFilterChips = computed(() => {
   const f = voyageListFilter.value
   if (!f) return []
   const chips: { key: string; label: string }[] = []
-  if (f.country) chips.push({ key: 'country', label: f.country })
+  // Sur mobile, le pays choisi est déjà mis en évidence dans les pré-filtres : pas de doublon.
+  if (f.country && !(mobile.value && countryPrefilters.value.length > 1)) chips.push({ key: 'country', label: f.country })
   if (f.location) chips.push({ key: 'location', label: f.location })
   if (f.startDate && f.endDate) chips.push({ key: 'dates', label: `${f.startDate} → ${f.endDate}` })
   else if (f.startDate) chips.push({ key: 'dates', label: `À partir du ${f.startDate}` })
@@ -204,6 +253,45 @@ const openFilters = () => {
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
+
+// Pré-filtres mobiles (cf. template). `paysCodes` : nom de pays normalisé (sans accents ni casse,
+// cf. normalizeText) → code ISO, pour afficher le drapeau. Les albums ne stockent que le nom, pas
+// toujours orthographié comme dans la table `pays` (ex. "Etats-Unis" vs "États-Unis").
+// Nations britanniques absentes de la table `pays` (seul "Royaume-Uni" y figure) : codes flagcdn.
+const UK_NATION_CODES: Record<string, string> = {
+  ecosse: 'gb-sct',
+  angleterre: 'gb-eng',
+  'pays de galles': 'gb-wls',
+  'irlande du nord': 'gb-nir'
+}
+const searchQuery = ref<string | null>('')
+const selectedYear = ref<number | null>(null)
+const paysCodes = ref<Record<string, string>>({ ...UK_NATION_CODES })
+const selectedCountry = computed(() => (voyageListFilter.value?.country ?? '').toUpperCase())
+
+const normalizeText = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+const getVoyageYear = (voyage: IVoyage) => Number(voyage.startDate?.split('-')[2]) || 0
+
+const countryPrefilters = computed(() => {
+  const names = new Map<string, string>()
+  allVoyages.value.forEach((v) => (v.countries ?? []).forEach((c) => names.set(c.toUpperCase(), c)))
+  return Array.from(names, ([value, label]) => ({ value, label, code: paysCodes.value[normalizeText(label).trim()] }))
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+})
+
+const yearPrefilters = computed(() =>
+  Array.from(new Set(allVoyages.value.map(getVoyageYear).filter(Boolean))).sort((a, b) => b - a)
+)
+
+const toggleCountry = (value: string) => {
+  const current = voyageListFilter.value ?? useFilterVoyagesStore().defaultVoyageListFilter
+  // Changer de pays invalide le lieu éventuellement choisi dans la sidebar (même règle que removeFilter).
+  setVoyageListFilter({ ...current, country: selectedCountry.value === value ? '' : value, location: '' })
+}
 
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
@@ -265,9 +353,18 @@ const updateFilters = async () => {
   const filterLocation = (voyageListFilter.value?.location ?? '').toUpperCase()
   const filterStartDate = voyageListFilter.value?.startDate ?? ''
   const filterEndDate = voyageListFilter.value?.endDate ?? ''
+  const filterSearch = normalizeText((searchQuery.value ?? '').trim())
 
   displayedVoyages.value = allVoyages.value.filter((voyage: IVoyage) => {
     let match = true
+    // Recherche par nom (pré-filtres mobiles) : insensible à la casse et aux accents
+    if (filterSearch) {
+      match = match && normalizeText(voyage.title ?? '').includes(filterSearch)
+    }
+    // Année de début (pré-filtres mobiles), la même que celle des intertitres de la liste
+    if (selectedYear.value) {
+      match = match && getVoyageYear(voyage) === selectedYear.value
+    }
     // Tags : l'album doit avoir au moins un des tags sélectionnés (élargit la recherche
     // plutôt que de restreindre à une intersection stricte)
     if (filterTags.length) {
@@ -314,8 +411,26 @@ const updateFilters = async () => {
 }
 
 watch(voyageListFilter, () => updateFilters(), { deep: true })
+watch([searchQuery, selectedYear], () => updateFilters())
+// Recherche et année n'ont d'interface que sur mobile : on les vide en passant en desktop, sinon
+// elles resteraient appliquées sans aucun moyen de les retirer.
+watch(mobile, (isMobile) => {
+  if (isMobile) return
+  searchQuery.value = ''
+  selectedYear.value = null
+})
 
 onMounted(async () => {
+  // Drapeaux des pré-filtres pays : sans incidence sur la liste si l'appel échoue (chips sans drapeau).
+  getAllPays()
+    .then(
+      (pays) =>
+        (paysCodes.value = {
+          ...Object.fromEntries(pays.map((p) => [normalizeText(p.nom).trim(), p.code])),
+          ...UK_NATION_CODES
+        })
+    )
+    .catch(() => {})
   loaderStore.show()
   await reloadList()
   if (!displayedVoyages.value.length) {
@@ -341,6 +456,16 @@ onUnmounted(() => {
      adjacentes n'ont donc aucun vrai blanc entre elles. Ce gap ajoute un espace réellement visible. */
   gap: 12px;
   padding: 0 16px;
+}
+
+/* Rangée de pré-filtres (mobile) : défile horizontalement si elle dépasse, sans barre visible. */
+.prefilters-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.prefilters-row::-webkit-scrollbar {
+  display: none;
 }
 
 /* flex: 0 0 360px fige la largeur à son maximum (jamais étirée, jamais réduite) — max-width: 100%

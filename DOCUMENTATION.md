@@ -16,6 +16,8 @@ Application de cartographie de voyages et de photos, avec gestion de lieux, adre
 | Vue Router | Navigation |
 | Vue I18n | Internationalisation |
 | Leaflet | Cartes interactives avec markers GPS |
+| leaflet.markercluster | Regroupement des marqueurs en clusters (carte des adresses) |
+| xlsx (SheetJS 0.20.3, installé depuis cdn.sheetjs.com) | Lecture des relevés Excel BNP (page admin Finances), chargé à la demande |
 | Three.js / Cesium.js | Visualisation 3D |
 | Chart.js | Statistiques |
 
@@ -123,6 +125,9 @@ Chaque visite enregistrée par le router frontend : `path` + `created_at`.
 ### Table `settings`
 Stockage clé/valeur pour les préférences admin. Actuellement : `admin_notes`.
 
+### Tables `finance_sections`, `finance_transactions`
+Suivi de dépenses perso de l'admin (page `/admin/finances`, sans lien avec le reste de l'app). `finance_transactions` : `date`, `label`, `amount` (NUMERIC, négatif = dépense), `section_id` (NULL = non classé, `ON DELETE SET NULL`), `source` (`import`/`manual`), `comment` (texte libre, NULL si vide), `import_hash` (unique par utilisateur, dédoublonne les réimports de relevés). `finance_sections` : `name`, `color_index` (rang de création figé → couleur stable), `position` (ordre manuel), `group_id` (→ `finance_groups`, `ON DELETE SET NULL`). `finance_groups` (« super sections ») : `name`, `color_index`, `position`.
+
 ---
 
 ## Stockage des photos
@@ -192,7 +197,23 @@ POST /api/analytics/visit    Enregistre une visite (public)
 ```
 GET /api/admin/notes    Récupère les notes admin (protégé)
 PUT /api/admin/notes    Sauvegarde les notes admin (protégé)
+
+GET    /api/admin/finance/transactions          Toutes les opérations
+POST   /api/admin/finance/transactions          Ajout manuel { date, label, amount, sectionId, comment? }
+POST   /api/admin/finance/transactions/import   Import d'un relevé parsé côté client { transactions: [{ date, label, amount, hash }] }
+PATCH  /api/admin/finance/transactions/:id      Modifie date/label/amount/sectionId/comment
+DELETE /api/admin/finance/transactions/:id
+GET    /api/admin/finance/sections
+POST   /api/admin/finance/sections              { name }
+PATCH  /api/admin/finance/sections/:id          { name?, colorIndex? (0-7) }
+DELETE /api/admin/finance/sections/:id          Les lignes redeviennent non classées
+PUT    /api/admin/finance/layout                Ordre des groupes + ordre et groupe de chaque section { groups: [id], sections: [{ id, groupId }] }
+GET    /api/admin/finance/groups
+POST   /api/admin/finance/groups                { name }
+PATCH  /api/admin/finance/groups/:id            { name?, colorIndex? (0-7) }
+DELETE /api/admin/finance/groups/:id            Les sections redeviennent sans groupe
 ```
+Routes `finance` : `requireAdmin` + scopées par `user_id`.
 
 > Toutes les routes de modification nécessitent `Authorization: Bearer <token>`.
 

@@ -10,7 +10,8 @@
     </v-avatar>
     <div class="flex-grow-1" style="min-width: 0">
       <BaseTypography :text="notificationText" :variant="ITypographyVariant.body2" />
-      <BaseTypography :text="relativeTime" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+      <!-- Même taille que le texte de la notif (la variante caption s'affichait plus grande). -->
+      <BaseTypography :text="relativeTime" :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
       <div v-if="notif.type === 'follow_request'" class="d-flex ga-2 mt-2" @click.stop>
         <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respond('accepted')" />
         <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :loading="isResponding" @click="respond('declined')" />

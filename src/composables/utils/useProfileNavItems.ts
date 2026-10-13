@@ -13,7 +13,7 @@ export const PROFILE_MOBILE_TABS_HEIGHT = 48
 // Vrai tant qu'AppProfileMobileTabs.vue (barre fixe au-dessus du bottom nav, mobile uniquement) est
 // affichée : uniquement en train de consulter le profil (ou l'une de ses pages : albums, adresses,
 // globe) de QUELQU'UN D'AUTRE. Sur son propre profil, la navigation passe par le dropdown du bouton
-// "Mon profil" du bottom nav (AppNavMobile.vue) — pas de barre secondaire. Explorer n'a plus non
+// "Profil" du bottom nav (AppNavMobile.vue) — pas de barre secondaire. Explorer n'a plus non
 // plus de barre équivalente (AppExploreMobileTabs.vue, retiré) : son sous-menu est aussi devenu un
 // dropdown sur le bottom nav.
 export const useShowProfileMobileTabsBar = () => {

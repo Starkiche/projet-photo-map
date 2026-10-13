@@ -23,6 +23,7 @@ import { notificationsRoutes } from './routes/notifications.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
 import { tripPlansRoutes } from './routes/tripPlans.js'
+import { financeRoutes } from './routes/finance.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
@@ -87,6 +88,7 @@ app.get('/api/notifications/unread-count', verifyToken, notificationsRoutes.unre
 app.patch('/api/notifications/:id/read', verifyToken, notificationsRoutes.markRead)
 app.patch('/api/notifications/read-all', verifyToken, notificationsRoutes.markAllRead)
 app.delete('/api/notifications/:id', verifyToken, notificationsRoutes.remove)
+app.delete('/api/notifications', verifyToken, notificationsRoutes.removeAll)
 
 // ─── Likes ───────────────────────────────────────────────────────────────────
 app.post('/api/likes', verifyToken, likesRoutes.create)
@@ -266,6 +268,22 @@ app.post('/api/admin/tutorial/:pageKey/image', requireAdmin, upload.single('imag
 // ─── Gestion des comptes (board admin) ────────────────────────────────────────
 app.get('/api/admin/users', requireAdmin, usersRoutes.adminListUsers)
 app.delete('/api/admin/users/:username', requireAdmin, usersRoutes.adminDeleteUser)
+
+// ─── Finances perso (relevés bancaires, admin uniquement) ─────────────────────
+app.get('/api/admin/finance/transactions', requireAdmin, financeRoutes.listTransactions)
+app.post('/api/admin/finance/transactions', requireAdmin, financeRoutes.createTransaction)
+app.post('/api/admin/finance/transactions/import', requireAdmin, financeRoutes.importTransactions)
+app.patch('/api/admin/finance/transactions/:id', requireAdmin, financeRoutes.updateTransaction)
+app.delete('/api/admin/finance/transactions/:id', requireAdmin, financeRoutes.deleteTransaction)
+app.get('/api/admin/finance/sections', requireAdmin, financeRoutes.listSections)
+app.post('/api/admin/finance/sections', requireAdmin, financeRoutes.createSection)
+app.patch('/api/admin/finance/sections/:id', requireAdmin, financeRoutes.updateSection)
+app.delete('/api/admin/finance/sections/:id', requireAdmin, financeRoutes.deleteSection)
+app.put('/api/admin/finance/layout', requireAdmin, financeRoutes.saveLayout)
+app.get('/api/admin/finance/groups', requireAdmin, financeRoutes.listGroups)
+app.post('/api/admin/finance/groups', requireAdmin, financeRoutes.createGroup)
+app.patch('/api/admin/finance/groups/:id', requireAdmin, financeRoutes.updateGroup)
+app.delete('/api/admin/finance/groups/:id', requireAdmin, financeRoutes.deleteGroup)
 
 async function initDb() {
   await pool.query(`CREATE TABLE IF NOT EXISTS settings (
@@ -605,6 +623,42 @@ async function initDb() {
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_tickets_item ON trip_tickets(trip_item_id)`)
+
+  // Finances perso (page admin, cf. routes/finance.ts)
+  await pool.query(`CREATE TABLE IF NOT EXISTS finance_sections (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color_index INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS finance_transactions (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date DATE NOT NULL,
+    label TEXT NOT NULL,
+    amount NUMERIC(12, 2) NOT NULL,
+    section_id INTEGER REFERENCES finance_sections(id) ON DELETE SET NULL,
+    source TEXT NOT NULL DEFAULT 'manual',
+    import_hash TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (user_id, import_hash)
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_finance_transactions_user_date ON finance_transactions(user_id, date)`)
+  await pool.query(`ALTER TABLE finance_transactions ADD COLUMN IF NOT EXISTS comment TEXT`)
+  // Groupes de sections ("super sections") + ordre manuel des sections et des groupes
+  await pool.query(`CREATE TABLE IF NOT EXISTS finance_groups (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color_index INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`ALTER TABLE finance_sections ADD COLUMN IF NOT EXISTS position INTEGER NOT NULL DEFAULT 0`)
+  await pool.query(
+    `ALTER TABLE finance_sections ADD COLUMN IF NOT EXISTS group_id INTEGER REFERENCES finance_groups(id) ON DELETE SET NULL`
+  )
 }
 
 // Migration ponctuelle : l'ancienne table `pays` portait le contenu éditorial de la page
