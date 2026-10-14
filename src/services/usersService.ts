@@ -64,6 +64,8 @@ export interface UserSummary {
   // mini-carrousel de la carte utilisateur (ExploreUserCard.vue). Vide si le profil n'a aucune
   // photo à la une (visible publiquement).
   featuredPhotos: string[]
+  // Badges du profil (même calcul que sur sa page), affichés à côté du nom sur la carte.
+  badgeCatalog: BadgeCatalogEntry[]
 }
 
 export interface UserSearchResult {

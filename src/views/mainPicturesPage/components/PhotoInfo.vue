@@ -1,66 +1,31 @@
 <template>
-  <div class="photo-info-root" :class="{ 'photo-info-root--desktop': !mobile }">
+  <div
+    class="photo-info-root"
+    :class="{ 'photo-info-root--desktop': !mobile }"
+    :style="actionsOpen ? { minHeight: `${actionsArcHeight}px` } : undefined"
+  >
     <!-- En dehors de BaseExpansionPanels (title-slot) exprès : ce panneau est ouvert en permanence
          via `disabled`, et Vuetify rend alors le titre dans un <button disabled> natif — un
          `disabled` HTML bloque tout événement de clic sur SES DESCENDANTS, y compris ce menu s'il
          était placé dedans (repéré en testant réellement le clic, pas juste en relisant le code).
-         Positionné en overlay absolu par-dessus la zone de titre à la place. -->
-    <v-menu v-if="hasAnyPhotoAction" location="bottom end">
-      <template #activator="{ props: menuProps }">
-        <div v-bind="menuProps" class="photo-info-menu-btn d-flex align-center justify-center rounded-circle">
-          <v-icon :icon="mdiPencil" size="18" color="white" />
-        </div>
-      </template>
-      <v-list min-width="260" density="comfortable">
-        <v-list-item v-if="canEditPhoto" :prepend-icon="mdiPencil" @click="editPhoto(props.photo)">
-          <v-list-item-title>Modifier la photo</v-list-item-title>
-        </v-list-item>
-
-        <v-list-item
-          v-if="canEditPhoto && isVoyageConsultPage"
-          :prepend-icon="mdiImageOutline"
-          :disabled="localIsMain || settingCover"
-          @click="setCoverPhoto(props.photo)"
-        >
-          <v-list-item-title>Définir comme couverture de l'album</v-list-item-title>
-          <template v-if="localIsMain" #append>
-            <v-icon :icon="mdiCheckCircle" color="success" size="18" />
-          </template>
-        </v-list-item>
-
-        <v-list-item v-if="canEditPhoto" :prepend-icon="mdiTagOutline" @click="openTagsModal(props.photo)">
-          <v-list-item-title>{{ localTags.length > 0 ? 'Modifier les tags' : 'Ajouter des tags' }}</v-list-item-title>
-        </v-list-item>
-
-        <v-list-item
-          v-if="canEditPhoto && !localIsFeatured"
-          :prepend-icon="mdiStarOutline"
-          :disabled="isFeaturedUnavailable"
-          @click="openFeatureModal(props.photo)"
-        >
-          <v-list-item-title>Mettre dans les photos à la une</v-list-item-title>
-          <v-list-item-subtitle v-if="isFeaturedUnavailable" class="text-wrap" style="font-size: 0.7rem">
-            Uniquement possible pour un album public.
-          </v-list-item-subtitle>
-        </v-list-item>
-
-        <v-list-item
-          v-if="isFeaturedPhotosPage && canEditPhoto"
-          base-color="error"
-          :prepend-icon="mdiStarOffOutline"
-          :disabled="removingFromFeatured"
-          @click="removeFromFeatured(props.photo)"
-        >
-          <v-list-item-title>Retirer des photos à la une</v-list-item-title>
-        </v-list-item>
-
-        <v-divider v-if="canEditPhoto && canDeletePhoto" />
-
-        <v-list-item v-if="canDeletePhoto" base-color="error" :prepend-icon="mdiTrashCanOutline" @click="deletePhoto(props.photo)">
-          <v-list-item-title>Supprimer la photo</v-list-item-title>
-        </v-list-item>
-      </v-list>
-    </v-menu>
+         Positionné en overlay absolu par-dessus la zone de titre à la place. Actions en arc vers
+         le bas avec libellés à gauche (ArcActionMenu.vue, même mécanisme que le bouton de réglages
+         de l'album). -->
+    <div v-if="hasAnyPhotoAction" class="photo-info-menu-btn">
+      <ArcActionMenu :actions="photoActions" @update:open="actionsOpen = $event" direction="down" :anchor-size="32">
+        <template #activator="{ open, toggle }">
+          <button
+            type="button"
+            class="photo-info-menu-btn__trigger"
+            :aria-label="open ? 'Fermer les actions' : 'Modifier la photo'"
+            :aria-expanded="open"
+            @click="toggle"
+          >
+            <v-icon :icon="open ? mdiClose : mdiPencil" size="18" color="white" />
+          </button>
+        </template>
+      </ArcActionMenu>
+    </div>
 
     <BaseExpansionPanels :open="true" disabled :hide-actions="true" class="photo-info-panel">
       <template #expansion-panel-title>
@@ -117,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
 import InfoContainer from '@/components/app/brand/InfoContainer.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
@@ -130,6 +96,7 @@ import {
   mdiCalendarBlankOutline,
   mdiCameraOutline,
   mdiCheckCircle,
+  mdiClose,
   mdiImageMultiple,
   mdiImageOutline,
   mdiMapMarkerOutline,
@@ -198,6 +165,60 @@ const canDeletePhoto = computed(() => !props.readOnly && (!!props.isOwnContent |
 // Affiche le bouton menu (⋮) à côté du titre — masqué sur le globe (photo en lecture seule, cf.
 // isGlobePage plus bas) ou si aucune action n'est disponible pour ce visiteur.
 const hasAnyPhotoAction = computed(() => !isGlobePage && (canEditPhoto.value || canDeletePhoto.value))
+
+// Arc ouvert : sur mobile, ce panneau est dans une zone qui défile (feuille du bas de
+// ModalOpenPhoto.vue) — sans hauteur suffisante, l'arc vers le bas y serait coupé. On réserve donc
+// sa hauteur : bouton (8 + 32) + écart (10) + une ligne de 54px par action + marge.
+const actionsOpen = ref(false)
+const actionsArcHeight = computed(() => 8 + 32 + 10 + photoActions.value.length * 54 + 16)
+
+// Actions du bouton modifier (ArcActionMenu), dans l'ordre de l'arc (du haut vers le bas), les
+// suppressions en dernier — mêmes conditions que l'ancien menu déroulant.
+const photoActions = computed<IArcAction[]>(() => {
+  const actions: IArcAction[] = []
+  if (canEditPhoto.value) {
+    actions.push({ key: 'edit', label: 'Modifier la photo', icon: mdiPencil, onClick: () => editPhoto(props.photo) })
+    if (isVoyageConsultPage) {
+      actions.push({
+        key: 'cover',
+        label: localIsMain.value ? "Couverture de l'album" : 'Définir comme couverture',
+        icon: localIsMain.value ? mdiCheckCircle : mdiImageOutline,
+        disabled: localIsMain.value || settingCover.value,
+        onClick: () => setCoverPhoto(props.photo)
+      })
+    }
+    actions.push({
+      key: 'tags',
+      label: localTags.value.length > 0 ? 'Modifier les tags' : 'Ajouter des tags',
+      icon: mdiTagOutline,
+      onClick: () => openTagsModal(props.photo)
+    })
+    if (!localIsFeatured.value) {
+      actions.push({
+        key: 'feature',
+        // Le libellé porte l'explication que donnait le sous-titre de l'ancien menu.
+        label: isFeaturedUnavailable.value ? 'À la une : album public uniquement' : 'Mettre à la une',
+        icon: mdiStarOutline,
+        disabled: isFeaturedUnavailable.value,
+        onClick: () => openFeatureModal(props.photo)
+      })
+    }
+    if (isFeaturedPhotosPage) {
+      actions.push({
+        key: 'unfeature',
+        label: 'Retirer de la une',
+        icon: mdiStarOffOutline,
+        danger: true,
+        disabled: removingFromFeatured.value,
+        onClick: () => removeFromFeatured(props.photo)
+      })
+    }
+  }
+  if (canDeletePhoto.value) {
+    actions.push({ key: 'delete', label: 'Supprimer la photo', icon: mdiTrashCanOutline, danger: true, onClick: () => deletePhoto(props.photo) })
+  }
+  return actions
+})
 
 // const COMMON_RATIOS = [
 //   { label: '1/1', value: 1 },
@@ -425,20 +446,33 @@ const extractFolderFromPublicId = (publicId: string): string => {
   z-index: 5;
   width: 32px;
   height: 32px;
-  flex-shrink: 0;
-  cursor: pointer;
-  /* Bouton "verre" fixe (pas theme-aware, contrairement au panneau ci-dessous) : cohérent avec les
-     boutons fermer/naviguer de ModalOpenPhoto.vue/ModalOpenPhotoGlobe.vue, même traitement partout
-     dans le viewer photo. */
-  background: rgba(20, 20, 20, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  transition: background 0.15s ease;
 }
 
-.photo-info-menu-btn:hover {
-  background: rgba(20, 20, 20, 0.75);
+/* Bouton rond plein primary (demande explicite, à la place de l'ancien bouton "verre"). */
+.photo-info-menu-btn__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: filter 0.15s ease;
+}
+
+.photo-info-menu-btn__trigger:hover {
+  filter: brightness(1.1);
+}
+
+.photo-info-menu-btn__trigger :deep(.v-icon) {
+  transition: transform 0.3s ease;
+}
+
+.photo-info-menu-btn__trigger[aria-expanded='true'] :deep(.v-icon) {
+  transform: rotate(90deg);
 }
 
 .photo-info-owner {

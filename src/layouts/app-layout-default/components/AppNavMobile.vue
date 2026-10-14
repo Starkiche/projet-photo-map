@@ -39,7 +39,9 @@
   </v-bottom-navigation>
 
   <NavMenuSheet v-model="profileSheet" title="Mon profil" :items="profileMenuItems" @select="onProfileSelect" />
-  <NavMenuSheet v-model="exploreSheet" title="Explorer" :items="exploreMenuItems" :columns="3" @select="(item) => goToExploreTab(item.value)" />
+  <!-- Fil d'actualité en tuile large (entrée principale), les 4 autres en grille 2×2 : 5 tuiles sur
+       3 colonnes laissaient une ligne incomplète, jugée désordonnée. -->
+  <NavMenuSheet v-model="exploreSheet" title="Explorer" :items="exploreMenuItems" :columns="2" tile-layout="horizontal" @select="(item) => goToExploreTab(item.value)" />
 
   <v-bottom-sheet v-model="notificationsSheet" max-width="500">
     <v-card class="notif-sheet">
@@ -174,9 +176,16 @@ const onProfileSelect = (item: INavMenuSheetItem) => {
 // AppExploreSidebar.vue (sidebar desktop équivalente) — dupliqué plutôt que partagé, même choix
 // déjà fait entre elle et ExplorePage.vue.
 const exploreMenuItems = [
-  { value: 'feed', label: "Fil d'actualité", icon: mdiNewspaperVariantOutline },
+  {
+    value: 'feed',
+    label: "Fil d'actualité",
+    icon: mdiNewspaperVariantOutline,
+    wide: true,
+    description: 'Les derniers albums et photos de la communauté'
+  },
   { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
-  { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
+  // Espaces insécables : « Adresses de la » reste sur la 1re ligne, « communauté » passe sur la 2e.
+  { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
   { value: 'communityGlobe', label: 'Globe de la communauté', icon: mdiEarth },
   { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline }
 ]

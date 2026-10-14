@@ -12,20 +12,28 @@
     <v-card class="nav-sheet" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
       <div class="nav-sheet__handle" />
       <div class="nav-sheet__title">{{ title }}</div>
-      <div v-if="modelValue" class="nav-sheet__grid" :style="{ gridTemplateColumns: `repeat(${columns}, 1fr)` }">
+      <div
+        v-if="modelValue"
+        class="nav-sheet__grid"
+        :class="{ 'nav-sheet__grid--horizontal': tileLayout === 'horizontal' }"
+        :style="{ gridTemplateColumns: `repeat(${columns}, 1fr)` }"
+      >
         <button
           v-for="(item, index) in items"
           :key="item.value"
           type="button"
           class="nav-sheet__tile"
-          :class="{ 'nav-sheet__tile--active': item.active }"
+          :class="{ 'nav-sheet__tile--active': item.active, 'nav-sheet__tile--wide': item.wide }"
           :style="{ animationDelay: `${80 + index * 45}ms` }"
           @click="onSelect(item)"
         >
           <span class="nav-sheet__icon">
             <v-icon :icon="item.icon" size="24" />
           </span>
-          <span class="nav-sheet__label">{{ item.label }}</span>
+          <span class="nav-sheet__text">
+            <span class="nav-sheet__label">{{ item.label }}</span>
+            <span v-if="item.wide && item.description" class="nav-sheet__description">{{ item.description }}</span>
+          </span>
         </button>
       </div>
     </v-card>
@@ -38,11 +46,24 @@ export interface INavMenuSheetItem {
   label: string
   icon: string
   active?: boolean
+  // Tuile pleine largeur (icône à gauche, libellé + `description` à droite) pour mettre en avant
+  // une entrée principale — ex : le Fil d'actualité dans le panneau Explorer.
+  wide?: boolean
+  description?: string
 }
 
-withDefaults(defineProps<{ modelValue: boolean; title: string; items: INavMenuSheetItem[]; columns?: number }>(), {
-  columns: 2
-})
+// `tileLayout` : 'vertical' (icône au-dessus du libellé, panneau "Mon profil") ou 'horizontal'
+// (icône à gauche, toutes les tuiles de la même hauteur que les tuiles larges — panneau Explorer).
+withDefaults(
+  defineProps<{
+    modelValue: boolean
+    title: string
+    items: INavMenuSheetItem[]
+    columns?: number
+    tileLayout?: 'vertical' | 'horizontal'
+  }>(),
+  { columns: 2, tileLayout: 'vertical' }
+)
 
 const emit = defineEmits<{
   'update:modelValue': [value: boolean]
@@ -131,6 +152,8 @@ const onTouchEnd = (e: TouchEvent) => {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Jamais compressée par le libellé dans une tuile horizontale (sinon le rond s'écrase). */
+  flex-shrink: 0;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -139,11 +162,71 @@ const onTouchEnd = (e: TouchEvent) => {
   box-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.35);
 }
 
+.nav-sheet__text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
 .nav-sheet__label {
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
+}
+
+/* Tuile large, et toutes les tuiles en disposition horizontale : contenu à l'horizontale, même
+   hauteur fixe (80px) pour que la grille soit parfaitement régulière. */
+.nav-sheet__tile--wide,
+.nav-sheet__grid--horizontal .nav-sheet__tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  height: 80px;
+  min-height: 0;
+  padding: 0 14px;
+}
+
+.nav-sheet__tile--wide {
+  grid-column: 1 / -1;
+  gap: 14px;
+  padding: 0 16px;
+}
+
+/* Petites tuiles horizontales : marges réduites pour laisser au libellé la largeur d'une ligne
+   comme « Adresses de la » (cf. espaces insécables dans AppNavMobile.vue). */
+.nav-sheet__grid--horizontal .nav-sheet__tile:not(.nav-sheet__tile--wide) {
+  gap: 10px;
+  padding: 0 10px;
+}
+
+.nav-sheet__tile--wide .nav-sheet__text,
+.nav-sheet__grid--horizontal .nav-sheet__text {
+  align-items: flex-start;
+}
+
+.nav-sheet__tile--wide .nav-sheet__label,
+.nav-sheet__grid--horizontal .nav-sheet__label {
+  text-align: left;
+}
+
+.nav-sheet__tile--wide .nav-sheet__label {
+  font-size: 0.9375rem;
+}
+
+/* Pastille d'icône un peu plus petite à l'horizontale, pour laisser la place au libellé. */
+.nav-sheet__grid--horizontal .nav-sheet__tile:not(.nav-sheet__tile--wide) .nav-sheet__icon {
+  width: 36px;
+  height: 36px;
+}
+
+.nav-sheet__description {
+  font-size: 0.75rem;
+  line-height: 1.3;
+  text-align: left;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 @keyframes nav-tile-in {

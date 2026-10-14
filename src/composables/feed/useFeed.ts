@@ -2,7 +2,8 @@ import { feedService, type IFeedItem } from '@/services/feedService'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
 
-const PAGE_SIZE = 15
+// Publications chargées par page : les suivantes arrivent au scroll (ExplorePage.vue).
+const PAGE_SIZE = 10
 
 export const useFeed = () => {
   const toast = useToast()

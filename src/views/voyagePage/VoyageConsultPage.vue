@@ -18,13 +18,7 @@
         />
       </div>
       <div v-else>
-        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos">
-          <!-- Mobile : bouton "Paramètres" centré au-dessus du résumé. Il ouvre le même menu que sur
-               desktop (v-menu de la barre d'actions plus bas, rattaché via son `activator`). -->
-          <template v-if="mobile && showSettingsMenu" #before-resume>
-            <v-btn id="album-settings-btn" variant="text" :prepend-icon="mdiCog" text="Paramètres" />
-          </template>
-        </VoyageConsultActionBar>
+        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" />
 
         <!-- Bandeau d'actions cohérent (like/commentaires, compte de photos, réglages, tabs) —
              remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
@@ -45,42 +39,6 @@
               :variant="ITypographyVariant.body2"
               class="voyage-toolbar-count"
             />
-
-            <!-- Regroupées dans un seul bouton "Paramètres" à dropdown, mobile comme desktop —
-                 la rangée complète de boutons (libellés longs) ne tenait pas sur mobile, et le
-                 regroupement a ensuite été gardé aussi sur desktop pour la cohérence. Sur mobile,
-                 le bouton est au-dessus du résumé (#album-settings-btn, cf. VoyageConsultActionBar
-                 plus haut) : le menu s'y rattache par sélecteur au lieu de son propre activateur. -->
-            <v-menu
-              v-if="showSettingsMenu"
-              :activator="mobile ? '#album-settings-btn' : undefined"
-              :location="mobile ? 'bottom center' : 'bottom end'"
-            >
-              <template v-if="!mobile" #activator="{ props: menuProps }">
-                <v-btn v-bind="menuProps" variant="text" :prepend-icon="mdiCog" text="Paramètres" />
-              </template>
-              <v-list min-width="260" density="comfortable">
-                <v-list-item v-if="canEditAlbum" :prepend-icon="mdiPencil" @click="editVoyage()">
-                  <v-list-item-title>Modifier les informations de l'album</v-list-item-title>
-                </v-list-item>
-                <v-list-item v-if="canEditAlbum" :prepend-icon="mdiPlus" @click="addPhotos()">
-                  <v-list-item-title>Ajouter des photos</v-list-item-title>
-                </v-list-item>
-                <v-list-item v-if="canEditAlbum && photos.length > 1" :prepend-icon="mdiDrag" @click="startReorder()">
-                  <v-list-item-title>Réorganiser les photos</v-list-item-title>
-                </v-list-item>
-                <v-list-item v-if="canEditAlbum" :prepend-icon="mdiNoteTextOutline" @click="openNotesModal()">
-                  <v-list-item-title>{{ hasNotes ? 'Modifier les notes' : 'Ajouter des notes' }}</v-list-item-title>
-                </v-list-item>
-                <v-divider v-if="canEditAlbum && canDeleteFromAlbum" />
-                <v-list-item v-if="canDeleteFromAlbum && hasNotes" base-color="error" :prepend-icon="mdiNoteRemoveOutline" @click="openDeleteNotesModal()">
-                  <v-list-item-title>Supprimer les notes</v-list-item-title>
-                </v-list-item>
-                <v-list-item v-if="canDeleteFromAlbum" base-color="error" :prepend-icon="mdiTrashCanOutline" @click="openDeleteVoyageModal()">
-                  <v-list-item-title>Supprimer l'album</v-list-item-title>
-                </v-list-item>
-              </v-list>
-            </v-menu>
           </div>
 
           <CommentThread
@@ -249,6 +207,14 @@
       </v-tab>
     </v-tabs>
     <ScrollToTopButton :mobile-extra-offset="showMobileTabsDock ? ALBUM_MOBILE_TABS_HEIGHT : 0" />
+    <!-- Réglages de l'album (propriétaire, ou admin pour les suppressions) : bouton flottant
+         au-dessus de ScrollToTopButton, actions en arc de cercle (remplace l'ancien bouton
+         "Paramètres" à menu déroulant). -->
+    <AlbumSettingsFab
+      v-if="showSettingsMenu"
+      :actions="settingsActions"
+      :mobile-extra-offset="showMobileTabsDock ? ALBUM_MOBILE_TABS_HEIGHT : 0"
+    />
     <HelpButton v-if="isOwnAlbum" page-key="album" />
   </div>
 </template>
@@ -262,7 +228,6 @@ import {
   mdiCommentOutline,
   mdiDrag,
   mdiCheck,
-  mdiCog,
   mdiPencil
 } from '@mdi/js'
 import draggable from 'vuedraggable'
@@ -287,6 +252,7 @@ import { usePhotoGrid } from '@/composables/utils/usePhotoGrid'
 import { setProfileSidebarFallbackUsername } from '@/composables/utils/useProfileSidebarUsername'
 import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
+import AlbumSettingsFab, { type IAlbumSettingsAction } from './components/AlbumSettingsFab.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
 import ModalVoyageNotes from './components/ModalVoyageNotes.vue'
 import { loadAddresses } from '@/services/adressesService'
@@ -392,6 +358,31 @@ const toast = useToast()
 // mis à jour qu'après confirmation par l'utilisateur, jamais pendant le glisser-déposer lui-même.
 const isReordering = ref(false)
 const showSettingsMenu = computed(() => (canEditAlbum.value || canDeleteFromAlbum.value) && !isReordering.value)
+// Actions du bouton de réglages (AlbumSettingsFab), dans l'ordre de l'arc : du haut vers la gauche,
+// les suppressions en dernier.
+const settingsActions = computed<IAlbumSettingsAction[]>(() => {
+  const actions: IAlbumSettingsAction[] = []
+  if (canEditAlbum.value) {
+    actions.push({ key: 'edit', label: "Modifier l'album", icon: mdiPencil, onClick: editVoyage })
+    actions.push({ key: 'add', label: 'Ajouter des photos', icon: mdiPlus, onClick: addPhotos })
+    if (photos.value.length > 1) {
+      actions.push({ key: 'reorder', label: 'Réorganiser les photos', icon: mdiDrag, onClick: startReorder })
+    }
+    actions.push({
+      key: 'notes',
+      label: hasNotes.value ? 'Modifier les notes' : 'Ajouter des notes',
+      icon: mdiNoteTextOutline,
+      onClick: openNotesModal
+    })
+  }
+  if (canDeleteFromAlbum.value && hasNotes.value) {
+    actions.push({ key: 'delete-notes', label: 'Supprimer les notes', icon: mdiNoteRemoveOutline, danger: true, onClick: openDeleteNotesModal })
+  }
+  if (canDeleteFromAlbum.value) {
+    actions.push({ key: 'delete', label: "Supprimer l'album", icon: mdiTrashCanOutline, danger: true, onClick: openDeleteVoyageModal })
+  }
+  return actions
+})
 const reorderedPhotos = ref<IPhoto[]>([])
 const isSavingOrder = ref(false)
 const reorderColumns = computed(() => {

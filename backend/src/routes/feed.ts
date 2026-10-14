@@ -7,6 +7,8 @@ import { rowToVoyage, type VoyageRow } from './voyages.js'
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
 const FEED_WINDOW_DAYS = 30
+// Nombre minimal de publications affichées au fil, même plus anciennes que FEED_WINDOW_DAYS.
+const FEED_MIN_ITEMS = 3
 const PREVIEW_PHOTOS_LIMIT = 12 // 3 rangées de 4 sur la carte d'un post album (voir ExploreFeedAlbumCard.vue)
 
 function parsePagination(req: AuthRequest): { limit: number; offset: number } {
@@ -81,7 +83,8 @@ export const feedRoutes = {
   // une, tous propriétaires confondus, mélangés dans un seul flux trié par ordre chronologique pur
   // (pas de regroupement par type — un album peut être suivi de plusieurs photos, puis d'un autre
   // album...). Même règle de visibilité que partout ailleurs (public + son propre contenu +
-  // "followers" des comptes qu'on suit), voir feedVisibilityScope(). Fenêtre glissante de 30 jours.
+  // "followers" des comptes qu'on suit), voir feedVisibilityScope(). Fenêtre glissante de 30 jours,
+  // élargie si besoin pour toujours montrer au moins les FEED_MIN_ITEMS dernières publications.
   //
   // La pagination correcte d'un flux mêlant deux tables nécessite un tri fait en base sur
   // l'ensemble combiné (impossible de paginer indépendamment deux listes puis les merger
@@ -100,12 +103,36 @@ export const feedRoutes = {
       const { where: albumWhere, params: visibilityParams } = await feedVisibilityScope(req, 'v')
       const { where: photoWhere } = await feedVisibilityScope(req, 'p')
 
+      // `eligible` : tout ce qui pourrait figurer au fil (sans limite de date). `cutoff` : début de
+      // la fenêtre, normalement il y a FEED_WINDOW_DAYS jours, mais reculé jusqu'à la date de la
+      // FEED_MIN_ITEMS-ième publication la plus récente si elle est plus ancienne — un fil sans
+      // activité récente montre ainsi quand même les dernières publications plutôt qu'être vide.
+      // Moins de FEED_MIN_ITEMS publications en tout : pas de limite (-infinity).
+      const feedCte = `
+        WITH eligible AS (
+          (SELECT 'album'::text AS feed_type, v.id AS ref_id, v.created_at AS sort_ts
+           FROM voyages v
+           WHERE ${albumWhere} AND NOT v."hiddenFromFeed")
+          UNION ALL
+          (SELECT 'photo'::text AS feed_type, p.id AS ref_id, p."displayedOnHomePageAt" AS sort_ts
+           FROM photos p
+           WHERE p."isDisplayedOnHomePage" = TRUE AND p."displayedOnHomePageAt" IS NOT NULL AND NOT p."hiddenFromFeed" AND ${photoWhere})
+        ),
+        cutoff AS (
+          SELECT LEAST(
+            NOW()::timestamp - INTERVAL '${FEED_WINDOW_DAYS} days',
+            COALESCE(
+              (SELECT sort_ts FROM eligible ORDER BY sort_ts DESC, ref_id DESC OFFSET ${FEED_MIN_ITEMS - 1} LIMIT 1),
+              '-infinity'::timestamp
+            )
+          ) AS ts
+        ),
+        feed AS (
+          SELECT * FROM eligible WHERE sort_ts >= (SELECT ts FROM cutoff)
+        )`
+
       const { rows: countRows } = await pool.query<{ total: string }>(
-        `SELECT (
-           (SELECT COUNT(*) FROM voyages v WHERE ${albumWhere} AND NOT v."hiddenFromFeed" AND v.created_at >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days')
-           +
-           (SELECT COUNT(*) FROM photos p WHERE p."isDisplayedOnHomePage" = TRUE AND NOT p."hiddenFromFeed" AND p."displayedOnHomePageAt" >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days' AND ${photoWhere})
-         ) AS total`,
+        `${feedCte} SELECT COUNT(*) AS total FROM feed`,
         visibilityParams
       )
       const total = Number(countRows[0]?.total ?? 0)
@@ -113,13 +140,8 @@ export const feedRoutes = {
       const limitPlaceholder = `$${visibilityParams.length + 1}`
       const offsetPlaceholder = `$${visibilityParams.length + 2}`
       const { rows: refs } = await pool.query<FeedItemRef>(
-        `(SELECT 'album' AS feed_type, v.id AS ref_id, v.created_at AS sort_ts
-          FROM voyages v
-          WHERE ${albumWhere} AND NOT v."hiddenFromFeed" AND v.created_at >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days')
-         UNION ALL
-         (SELECT 'photo' AS feed_type, p.id AS ref_id, p."displayedOnHomePageAt" AS sort_ts
-          FROM photos p
-          WHERE p."isDisplayedOnHomePage" = TRUE AND NOT p."hiddenFromFeed" AND p."displayedOnHomePageAt" >= NOW() - INTERVAL '${FEED_WINDOW_DAYS} days' AND ${photoWhere})
+        `${feedCte}
+         SELECT feed_type, ref_id, sort_ts FROM feed
          ORDER BY sort_ts DESC, ref_id DESC
          LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
         [...visibilityParams, limit, offset]
