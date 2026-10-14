@@ -36,6 +36,9 @@ import App from './App.vue'
 import BaseListLoader from './components/ui-kit/feedback/BaseListLoader.vue'
 import router from './router'
 import 'leaflet/dist/leaflet.css'
+// Écoute `beforeinstallprompt` dès le chargement (l'événement peut précéder le montage du bandeau
+// d'installation, cf. InstallAppBanner.vue).
+import '@/composables/utils/useInstallPrompt'
 
 const app = createApp(App)
 const pinia = createPinia()

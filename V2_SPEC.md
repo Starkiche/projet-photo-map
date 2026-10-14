@@ -2542,6 +2542,18 @@ L'onglet « Globe de la communauté » d'Explorer (`?tab=communityGlobe`, nom d'
 - Sur mobile, le bouton « Paramètres » quitte la barre d'actions (likes, commentaires, nombre de photos) et passe au-dessus du bloc « Résumé », centré horizontalement, juste sous la couverture de l'album.
 - `VoyageConsultActionBar.vue` gagne un slot `before-resume` (layout mobile). La page y place le bouton (`#album-settings-btn`), et le `v-menu` existant s'y rattache par son prop `activator` (sélecteur) au lieu de son propre activateur : la liste des actions n'est pas dupliquée. Menu ouvert sous le bouton, centré.
 - Mêmes conditions d'affichage qu'avant (`showSettingsMenu` : propriétaire ou admin, hors mode réorganisation). Desktop inchangé.
+
+### Retour suivant : proposer d'installer l'app (mobile)
+
+> ⚠️ Fait, type-check et lint OK. Non testé : ne peut être vérifié qu'une fois déployé en HTTPS, sur un vrai téléphone.
+
+- **Site rendu installable** : `public/manifest.json` n'avait aucune icône, donc Chrome ne le considérait pas comme installable. Ajout de `id`, `scope`, `description`, `lang` et de trois icônes générées depuis `logo.png` (fond blanc, logo centré) dans `public/icons/` : 192 et 512px (`any`), 512px `maskable` (logo réduit pour la zone sûre des icônes rondes Android). `index.html` : `apple-touch-icon` (180px, iOS n'utilise pas les icônes du manifest), `theme-color`, balises « web app capable ».
+- **Bandeau** `components/app/InstallAppBanner.vue`, monté dans `AppLayoutDefault.vue`, mobile uniquement. Carte qui monte du bas avec un léger rebond, 3 s après l'arrivée sur le site, au-dessus du bottom nav (et de la barre d'onglets du profil le cas échéant) : icône de l'app, « Installer Photo Map », « Accès direct depuis votre écran d'accueil, en plein écran. », bouton « Installer l'application », croix de fermeture.
+- **Android / Chrome, Edge, Samsung Internet** : `composables/utils/useInstallPrompt.ts` intercepte `beforeinstallprompt` dès le chargement (importé dans `main.ts`, l'événement pouvant précéder le montage du bandeau). Le bouton ouvre la vraie fenêtre d'installation du navigateur.
+- **iOS** : aucune API d'installation. Le bouton affiche les deux gestes à faire (« Partager », puis « Sur l'écran d'accueil »).
+- **Non affiché** : sur desktop, si l'app est déjà installée ou lancée depuis l'écran d'accueil (`display-mode: standalone`), ou sur un navigateur sans moyen d'installer (Firefox Android…).
+- **Après une fermeture** (croix, ou refus dans la fenêtre native) : plus proposé pendant 14 jours (`localStorage`, clé `photomap.installBanner.dismissedAt`).
+- Pas de service worker : Chrome ne l'exige plus pour l'installation. Si le bandeau n'apparaît pas sur Android une fois déployé, c'est la première piste à vérifier.
 - `ScrollToTopButton.vue` gagne une prop `mobileExtraOffset` (px, mobile uniquement) : le bouton remonte de 48px quand cette barre est affichée, pour ne pas passer dessous.
 - Un espace de 56px en bas du contenu évite que la barre masque les dernières photos ou notes.
 - Même condition d'affichage qu'avant (album avec notes, hors mode réorganisation). Desktop inchangé.
