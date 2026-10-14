@@ -43,12 +43,15 @@
     </Teleport>
 
     <AppLoader />
+    <!-- Mobile : proposition d'installer l'app sur l'écran d'accueil (s'affiche d'elle-même). -->
+    <InstallAppBanner />
   </v-app>
 </template>
 
 <script setup lang="ts">
 import AppLayoutModal from '@/components/app/AppLayoutModal.vue'
 import AppLoader from '@/components/app/AppLoader.vue'
+import InstallAppBanner from '@/components/app/InstallAppBanner.vue'
 import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { computed } from 'vue'
