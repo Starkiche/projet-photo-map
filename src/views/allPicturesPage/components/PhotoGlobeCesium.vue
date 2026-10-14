@@ -1,14 +1,10 @@
 <template>
-  <div
-    class="photo-globe-container"
-    :class="{ 'photo-globe-container--full': props.communityMode }"
-    :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
-  >
+  <div class="photo-globe-container" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
     <div :id="globeContainerId" class="cesium-container"></div>
-    <!-- Globe de profil : vignettes HTML superposées au canvas (voir updatePhotoMarkers) plutôt que
-         des billboards Cesium — les images R2 ne renvoient pas d'en-têtes CORS, donc inutilisables
-         comme textures WebGL, alors qu'un simple <img> n'en a pas besoin. -->
-    <div v-if="!props.communityMode" class="photo-markers-layer">
+    <!-- Vignettes HTML superposées au canvas (voir updatePhotoMarkers) plutôt que des billboards
+         Cesium — les images R2 ne renvoient pas d'en-têtes CORS, donc inutilisables comme textures
+         WebGL, alors qu'un simple <img> n'en a pas besoin. Styles partagés : photoPile.scss. -->
+    <div class="photo-markers-layer">
       <button
         v-for="marker in photoMarkers"
         :key="marker.key"
@@ -18,7 +14,7 @@
           'photo-marker--group': marker.photos.length > 1,
           'photo-marker--selected': selectedPile && selectedPile.key === marker.key
         }"
-        :style="{ '--x': `${marker.x}px`, '--y': `${marker.y}px` }"
+        :style="{ left: `${marker.x}px`, top: `${marker.y}px` }"
         @click="onPhotoMarkerClick(marker)"
       >
         <span class="photo-marker__frame">
@@ -27,41 +23,16 @@
         <span v-if="marker.photos.length > 1" class="photo-marker__count">{{ marker.photos.length }}</span>
       </button>
     </div>
-    <!-- Bandeau des photos d'une pile (comme la carte de la galerie du téléphone) : toutes les
-         photos de la pile en miniatures, défilables horizontalement (swipe / molette). -->
     <transition name="photo-strip">
-      <div v-if="selectedPile" class="photo-strip">
-        <div class="photo-strip__header">
-          <span class="photo-strip__title">{{ selectedPile.photos.length }} photos</span>
-          <div class="d-flex ga-1">
-            <button v-if="canZoomOnPile" type="button" class="photo-strip__icon-btn" title="Zoomer ici" @click="zoomOnPile(selectedPile)">
-              <v-icon :icon="mdiMagnifyPlusOutline" size="20" color="white" />
-            </button>
-            <button type="button" class="photo-strip__icon-btn" title="Fermer" @click="selectedPile = null">
-              <v-icon :icon="mdiClose" size="20" color="white" />
-            </button>
-          </div>
-        </div>
-        <div class="photo-strip__list" @wheel="onStripWheel">
-          <button
-            v-for="photo in selectedPile.photos"
-            :key="photo.dbId ?? photo.id"
-            type="button"
-            class="photo-strip__item"
-            @click="openPhotoModal(photo, undefined, selectedPile.photos)"
-          >
-            <img :src="getMarkerImage(photo)" alt="" loading="lazy" decoding="async" draggable="false" />
-          </button>
-        </div>
-      </div>
+      <PhotoPileStrip
+        v-if="selectedPile"
+        :items="selectedPile.photos.map((p) => ({ key: p.dbId ?? p.id, src: getMarkerImage(p) }))"
+        :can-zoom="canZoomOnPile"
+        @select="(index) => openPhotoModal(selectedPile!.photos[index]!, selectedPile!.photos)"
+        @zoom="zoomOnPile(selectedPile!)"
+        @close="selectedPile = null"
+      />
     </transition>
-    <div
-      v-if="clickLoaderPos"
-      class="photo-click-loader"
-      :style="{ left: `${clickLoaderPos.x}px`, top: `${clickLoaderPos.y}px` }"
-    >
-      <v-progress-circular indeterminate color="white" size="28" width="3" />
-    </div>
     <EmptyState
       v-if="photosLoaded && hasNoPoints"
       class="globe-empty-state"
@@ -76,11 +47,13 @@
       :cta-icon="mdiPlus"
       @cta-click="openAddVoyageModal"
     />
-    <!-- Pas de légende sur le globe communautaire (Explorer) — demande explicite, juste le globe. -->
-    <div v-else-if="!props.communityMode" class="cesium-instructions">
+    <div v-else class="cesium-instructions">
       <div class="instructions-content">
         <template v-if="mobile">
-          <div class="instructions-title instructions-title--last">Appuyer sur une photo pour l'afficher</div>
+          <!-- "vos" seulement sur son propre profil ; sur celui d'un autre, son nom. -->
+          <div class="instructions-title instructions-title--last">
+            {{ isOwnProfile ? 'Toutes vos photos géolocalisées' : `Toutes les photos géolocalisées de ${profileName}` }}
+          </div>
         </template>
         <template v-else>
           <div class="instructions-title">🎮 Contrôles de la souris</div>
@@ -98,16 +71,17 @@
 
 <script setup lang="ts">
 import EmptyState from '@/components/app/EmptyState.vue'
+import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
 import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiClose, mdiEarthOff, mdiMagnifyPlusOutline, mdiPlus } from '@mdi/js'
+import { mdiEarthOff, mdiPlus } from '@mdi/js'
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { loadPhotosFromAllFolders, loadPhotosFromFolder } from '@/services/photosService'
-import { feedService, type ICommunityPhotoPoint } from '@/services/feedService'
+import { loadPhotosFromAllFolders } from '@/services/photosService'
+import { usersService } from '@/services/usersService'
 import ModalOpenPhotoGlobe from './ModalOpenPhotoGlobe.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -128,18 +102,15 @@ interface IPhotoMarker {
   photos: IPhoto[]
 }
 
-// `communityMode` affiche les photos géolocalisées de TOUTE la communauté (Explorer) au lieu du
-// seul profil `username` — chargement allégé (coordonnées seulement, voir getCommunityPhotoPoints
-// côté backend), clustering Cesium activé (utile à l'échelle communautaire, pas nécessaire pour un
-// seul profil), détail complet d'une photo récupéré au clic seulement (voir onPointClicked).
-const props = defineProps<{ username?: string; communityMode?: boolean }>()
+// Globe 3D des photos géolocalisées d'un profil. (La carte de la communauté, dans Explorer, est une
+// carte 2D Leaflet à part : CommunityPhotoMap.vue.)
+const props = defineProps<{ username?: string }>()
 
 const { mobile } = useDisplay()
 const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const cesium = ref<CesiumInstance>({})
 const photos = ref<IPhoto[]>([])
-const communityPoints = ref<ICommunityPhotoPoint[]>([])
-const hasNoPoints = computed(() => (props.communityMode ? communityPoints.value.length === 0 : photos.value.length === 0))
+const hasNoPoints = computed(() => photos.value.length === 0)
 const globeContainerId = `cesium-globe-${Math.random().toString(36).substring(2, 11)}`
 const isInitializing = ref(true)
 const modalStore = useModalStore()
@@ -147,6 +118,10 @@ const loaderStore = useLoaderStore()
 const authStore = useAuthStore()
 
 const isOwnProfile = computed(() => !!props.username && authStore.currentUsername === props.username)
+// Nom affiché du profil consulté (légende mobile, profil de quelqu'un d'autre) : le pseudo en
+// attendant le chargement, ou si le compte n'a pas de nom affiché.
+const profileDisplayName = ref<string | undefined>()
+const profileName = computed(() => profileDisplayName.value || props.username || '')
 
 const openAddVoyageModal = () => {
   if (!isOwnProfile.value || !props.username) return
@@ -156,9 +131,6 @@ const openAddVoyageModal = () => {
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 const photosLoaded = ref(false)
 const globeLoaded = ref(false)
-// Position écran (px, relative à .photo-globe-container) du petit loader affiché pendant le
-// chargement du détail d'une photo communautaire au clic — cf. openCommunityPhotoModal.
-const clickLoaderPos = ref<{ x: number; y: number } | null>(null)
 
 const checkAllLoaded = () => {
   if (photosLoaded.value && globeLoaded.value) {
@@ -173,11 +145,6 @@ const checkAllLoaded = () => {
 // Limites de zoom
 const ZOOM_MAX_HEIGHT = 20987959 // Hauteur maximale (zoom out max)
 const ZOOM_MIN_HEIGHT = 1934 // Hauteur minimale (zoom in max)
-// En dessous de cette hauteur (mode communauté), le clustering se désactive : on affiche les
-// photos individuelles présentes dans la zone visible plutôt que des bulles regroupées.
-const CLUSTER_DISABLE_HEIGHT = 5000
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-let communityDataSource: any = null
 
 // Distance écran (px) en dessous de laquelle deux photos sont fusionnées en une seule pile —
 // un peu plus que la largeur d'une vignette pour qu'elles ne se chevauchent jamais.
@@ -268,13 +235,6 @@ const zoomOnPile = (pile: IPhotoMarker) => {
   viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, getZoomHeight() / 4), duration: 1 })
 }
 
-// Molette verticale → défilement horizontal du bandeau (desktop, souris sans molette latérale).
-const onStripWheel = (e: WheelEvent) => {
-  if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return
-  e.preventDefault()
-  ;(e.currentTarget as HTMLElement).scrollLeft += e.deltaY
-}
-
 const getZoomHeight = (): number => {
   if (!cesium.value.viewer || !cesium.value.Cesium) return 0
   const camera = cesium.value.viewer.camera
@@ -338,37 +298,13 @@ const generateUniqueId = (): number => {
   return Date.now() * 1000 + Math.floor(Math.random() * 1000)
 }
 
-// `owner` renseigné uniquement en mode communauté (voir openCommunityPhotoModal) — sur le globe de
-// profil, on sait déjà à qui la photo appartient, ModalOpenPhotoGlobe n'affiche alors aucun badge.
 // `photos` : photos de la pile d'où vient la photo, pour naviguer de l'une à l'autre dans la modale.
-const openPhotoModal = (photo: IPhoto, owner?: { username: string; displayName?: string; avatarUrl?: string }, photos?: IPhoto[]) => {
+// Pas d'`owner` ici : sur le globe de profil, on sait déjà à qui la photo appartient.
+const openPhotoModal = (photo: IPhoto, photos?: IPhoto[]) => {
   modalStore.open({
     component: ModalOpenPhotoGlobe,
-    componentProps: {
-      photo: photo,
-      owner,
-      photos
-    }
+    componentProps: { photo, photos }
   })
-}
-
-// Mode communauté uniquement : la Map entité→donnée ne contient qu'un point léger (coordonnées +
-// dossier), pas le détail complet — on va le chercher seulement maintenant, au clic, via le même
-// mécanisme déjà utilisé par useOpenFeedPhotoModal.ts (loadPhotosFromFolder + recherche par id).
-// Pas de loaderStore.show() ici (demande explicite) : le loader plein écran serait hors contexte
-// pour un simple clic sur un point du globe — un petit indicateur local au point cliqué
-// (clickLoaderPos, cf. template) suffit, la modale photo s'ouvre directement une fois chargée.
-const openCommunityPhotoModal = async (point: ICommunityPhotoPoint, screenPosition?: { x: number; y: number }) => {
-  clickLoaderPos.value = screenPosition ?? null
-  try {
-    const folderPhotos = await loadPhotosFromFolder(point.folder)
-    const photo = folderPhotos.find((p) => p.dbId === point.dbId) ?? folderPhotos.find((p) => p.id === point.id)
-    if (photo) {
-      openPhotoModal(photo, { username: point.ownerUsername, displayName: point.ownerDisplayName, avatarUrl: point.ownerAvatarUrl })
-    }
-  } finally {
-    clickLoaderPos.value = null
-  }
 }
 
 const initializeCesium = async () => {
@@ -384,7 +320,6 @@ const initializeCesium = async () => {
     ;(window as any).OffscreenCanvas = class {}
   }
 
-  const photoEntityMap = new Map<any, IPhoto | ICommunityPhotoPoint>() // eslint-disable-line @typescript-eslint/no-explicit-any
   const Cesium = (await import('cesium')).default || (await import('cesium'))
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -456,9 +391,6 @@ const initializeCesium = async () => {
     const height = getZoomHeight()
     console.log('Zoom height:', height)
     enforceZoomLimits()
-    if (props.communityMode && communityDataSource) {
-      communityDataSource.clustering.enabled = height >= CLUSTER_DISABLE_HEIGHT
-    }
   })
 
   // Écouter le chargement des tuiles du globe
@@ -469,42 +401,26 @@ const initializeCesium = async () => {
     }
   })
 
-  // Charger les photos (tout le profil) ou les points communautaires (coordonnées seulement,
-  // détail complet récupéré au clic — voir openCommunityPhotoModal) selon le mode.
-  let centerPoints: { latitude: number; longitude: number }[] = []
-  if (props.communityMode) {
-    try {
-      communityPoints.value = await feedService.getCommunityPhotoPoints()
-      console.log(`Chargé ${communityPoints.value.length} points communautaires`)
-    } catch (error) {
-      console.error('Erreur lors du chargement des points communautaires:', error)
-      communityPoints.value = []
-    }
-    centerPoints = communityPoints.value
-  } else {
-    let validPhotos: IPhoto[] = []
-    try {
-      const allPhotos: IPhoto[] = await loadPhotosFromAllFolders(props.username)
+  // Charger les photos du profil
+  try {
+    const allPhotos: IPhoto[] = await loadPhotosFromAllFolders(props.username)
 
-      // Filtrer: uniquement les images (pas les vidéos) avec coordonnées valides (pas 0,0)
-      validPhotos = allPhotos.filter(
-        (p) => p.type === 'image' && (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude
-      )
+    // Filtrer: uniquement les images (pas les vidéos) avec coordonnées valides (pas 0,0)
+    const validPhotos = allPhotos.filter(
+      (p) => p.type === 'image' && (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude
+    )
 
-      // Ajouter un ID unique à chaque photo si elle n'en a pas
-      validPhotos = validPhotos.map((photo) => ({
-        ...photo,
-        id: photo.id || generateUniqueId()
-      }))
-
-      photos.value = validPhotos
-      console.log(`Chargé ${photos.value.length} photos valides sur ${allPhotos.length} total`)
-    } catch (error) {
-      console.error('Erreur lors du chargement des photos:', error)
-      photos.value = []
-    }
-    centerPoints = photos.value
+    // Ajouter un ID unique à chaque photo si elle n'en a pas
+    photos.value = validPhotos.map((photo) => ({
+      ...photo,
+      id: photo.id || generateUniqueId()
+    }))
+    console.log(`Chargé ${photos.value.length} photos valides sur ${allPhotos.length} total`)
+  } catch (error) {
+    console.error('Erreur lors du chargement des photos:', error)
+    photos.value = []
   }
+  const centerPoints = photos.value
 
   photosLoaded.value = true
   checkAllLoaded()
@@ -533,99 +449,20 @@ const initializeCesium = async () => {
     duration: 1.5
   })
 
-  // Afficher les marqueurs. En mode communauté, les entités vont dans un CustomDataSource dédié
-  // avec le clustering natif de Cesium activé (regroupe les points proches en bulle avec un
-  // compteur, se dé-clusterise au zoom) — inutile pour un seul profil (bien moins de points),
-  // le chemin `viewer.entities.add` existant reste donc inchangé hors mode communauté.
-  if (props.communityMode) {
-    const dataSource = new Cesium.CustomDataSource('communityPhotos')
-    communityPoints.value.forEach((point) => {
-      const entity = dataSource.entities.add({
-        position: Cesium.Cartesian3.fromDegrees(point.longitude, point.latitude),
-        point: {
-          pixelSize: 8,
-          color: Cesium.Color.RED,
-          outlineColor: Cesium.Color.WHITE,
-          outlineWidth: 2
-        }
-      })
-      photoEntityMap.set(entity, point)
-    })
-    dataSource.clustering.enabled = true
-    // pixelRange = rayon en pixels écran dans lequel les points sont fusionnés en une seule bulle :
-    // 60 fusionnait quasiment tout un pays en 1-2 bulles à fort dézoom (ex: 800 photos "au-dessus
-    // de la France" réduites à une poignée de points) — 30 laisse apparaître la répartition
-    // géographique réelle (plusieurs bulles par pays/région) tout en gardant un clustering utile.
-    dataSource.clustering.pixelRange = 30
-    dataSource.clustering.minimumClusterSize = 3
-    // Style par défaut de Cesium pour un cluster = bulle/icône avec le nombre à l'intérieur.
-    // Remplacé ici par un simple point (cohérent avec les marqueurs individuels), coloré
-    // différemment pour le distinguer d'une photo seule, avec le nombre affiché au-dessus.
-    dataSource.clustering.clusterEvent.addEventListener((_entities, cluster) => {
-      cluster.billboard.show = false
-      cluster.point.show = true
-      cluster.point.pixelSize = 12
-      cluster.point.color = Cesium.Color.ORANGE
-      cluster.point.outlineColor = Cesium.Color.WHITE
-      cluster.point.outlineWidth = 2
-      cluster.label.show = true
-      cluster.label.verticalOrigin = Cesium.VerticalOrigin.BOTTOM
-      cluster.label.pixelOffset = new Cesium.Cartesian2(0, -14)
-      cluster.label.fillColor = Cesium.Color.WHITE
-      cluster.label.outlineColor = Cesium.Color.BLACK
-      cluster.label.outlineWidth = 2
-      cluster.label.style = Cesium.LabelStyle.FILL_AND_OUTLINE
-    })
-    communityDataSource = dataSource
-    await viewer.dataSources.add(dataSource)
-  } else {
-    // Pas d'entités Cesium ici : les vignettes sont des éléments HTML (cf. template), repositionnés
-    // après chaque rendu par updatePhotoMarkers.
-    photoPositions = photos.value.map((photo) => ({
-      photo,
-      position: Cesium.Cartesian3.fromDegrees(photo.longitude, photo.latitude)
-    }))
-    viewer.scene.postRender.addEventListener(updatePhotoMarkers)
-  }
+  // Pas d'entités Cesium : les vignettes sont des éléments HTML (cf. template), repositionnés après
+  // chaque rendu par updatePhotoMarkers.
+  photoPositions = photos.value.map((photo) => ({
+    photo,
+    position: Cesium.Cartesian3.fromDegrees(photo.longitude, photo.latitude)
+  }))
+  viewer.scene.postRender.addEventListener(updatePhotoMarkers)
 
-  // Ajouter un gestionnaire de clic sur les entités. Le clic sur une bulle de cluster (créée en
-  // interne par Cesium, jamais ajoutée à photoEntityMap) résout naturellement `undefined` ici —
-  // aucun effet, pas de crash, comportement volontairement simple pour ce premier jet (on pourrait
-  // plus tard écouter `dataSource.clustering.clusterEvent` pour zoomer sur clic de cluster).
+  // Clic sur le globe lui-même (les vignettes sont des éléments HTML au-dessus, elles ne
+  // déclenchent pas ce gestionnaire) : ferme le bandeau d'une pile éventuellement ouvert.
   const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  handler.setInputAction((click: any) => {
-    // Clic sur le globe lui-même (les vignettes sont des éléments HTML au-dessus, elles ne
-    // déclenchent pas ce gestionnaire) : ferme le bandeau d'une pile éventuellement ouvert.
+  handler.setInputAction(() => {
     selectedPile.value = null
-    const pickedObject = viewer.scene.pick(click.position)
-    if (Cesium.defined(pickedObject) && pickedObject.id) {
-      const data = photoEntityMap.get(pickedObject.id)
-      if (data) {
-        if (props.communityMode) {
-          openCommunityPhotoModal(data as ICommunityPhotoPoint, { x: click.position.x, y: click.position.y })
-        } else {
-          openPhotoModal(data as IPhoto)
-        }
-      }
-    }
   }, Cesium.ScreenSpaceEventType.LEFT_CLICK)
-
-  // Ajouter un gestionnaire pour le hover sur les marqueurs
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  handler.setInputAction((move: any) => {
-    const pickedObject = viewer.scene.pick(move.endPosition)
-    if (Cesium.defined(pickedObject) && pickedObject.id) {
-      const photo = photoEntityMap.get(pickedObject.id)
-      if (photo) {
-        viewer.scene.canvas.style.cursor = 'pointer'
-        return
-      }
-    }
-    viewer.scene.canvas.style.cursor = 'default'
-  }, Cesium.ScreenSpaceEventType.MOUSE_MOVE)
-
-  console.log(`Affiché ${photoEntityMap.size} marqueurs sur la carte`)
 
   // Désactiver le flag d'initialisation après l'animation
   setTimeout(() => {
@@ -644,6 +481,12 @@ const onWindowResize = () => {
 }
 
 onMounted(async () => {
+  if (props.username && !isOwnProfile.value) {
+    usersService
+      .getByUsername(props.username)
+      .then((profile) => (profileDisplayName.value = profile.displayName))
+      .catch(() => {}) // le pseudo reste affiché
+  }
   loaderStore.show()
   loaderTimeout = setTimeout(() => {
     loaderStore.hide()
@@ -677,7 +520,6 @@ onBeforeUnmount(() => {
     cesium.value.viewer.destroy()
     cesium.value.viewer = null
   }
-  communityDataSource = null
   photoPositions = []
   photoMarkers.value = []
   window.removeEventListener('resize', onWindowResize)
@@ -692,16 +534,6 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   overflow: hidden;
   background-color: #000;
-}
-
-/* Globe communautaire (Explorer) : plein cadre y compris sur desktop (contrairement au globe de
-   profil ci-dessus, resté centré à 80%/80vh) — demande explicite, juste le globe, toute la place
-   disponible. `.explore-page`/`.explore-content` (ExplorePage.vue) doivent alors former une chaîne
-   de height:100% jusqu'ici pour que ce 100% ait un sens. */
-.photo-globe-container--full {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
 }
 
 @media (max-width: 1023px) {
@@ -724,14 +556,6 @@ onBeforeUnmount(() => {
   touch-action: none;
 }
 
-.photo-click-loader {
-  position: absolute;
-  z-index: 500;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
-}
-
 /* Calque des vignettes : transparent aux clics (le globe reste manipulable partout), seules les
    vignettes elles-mêmes captent le pointeur. */
 .photo-markers-layer {
@@ -740,223 +564,6 @@ onBeforeUnmount(() => {
   z-index: 10;
   pointer-events: none;
   overflow: hidden;
-}
-
-/* --x/--y = point GPS projeté à l'écran ; la pointe sous le cadre vient se poser dessus. */
-.photo-marker {
-  position: absolute;
-  left: 0;
-  top: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  pointer-events: auto;
-  transform: translate(calc(var(--x) - 50%), calc(var(--y) - 100%));
-  transform-origin: 50% 100%;
-  animation: photo-marker-in 0.25s ease-out;
-}
-
-.photo-marker:hover,
-.photo-marker:focus-visible {
-  z-index: 1;
-  outline: none;
-}
-
-.photo-marker__frame {
-  position: relative;
-  display: block;
-  width: 40px;
-  height: 40px;
-  margin-bottom: 7px;
-  border: 3px solid #fff;
-  border-radius: 9px;
-  background: #2a2a35;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
-  transition: transform 0.15s ease-out;
-  transform-origin: 50% calc(100% + 7px);
-}
-
-.photo-marker:hover .photo-marker__frame,
-.photo-marker:focus-visible .photo-marker__frame {
-  transform: scale(1.35);
-}
-
-.photo-marker__frame img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 6px;
-}
-
-/* Pointe sous le cadre, qui désigne l'emplacement exact de la photo. */
-.photo-marker__frame::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: -10px;
-  transform: translateX(-50%);
-  border: 6px solid transparent;
-  border-top-color: #fff;
-  border-bottom-width: 0;
-}
-
-/* Pile : une carte décalée derrière la vignette de couverture. */
-.photo-marker--group .photo-marker__frame {
-  box-shadow:
-    4px -4px 0 -1px rgba(255, 255, 255, 0.85),
-    0 3px 10px rgba(0, 0, 0, 0.55);
-}
-
-.photo-marker__count {
-  position: absolute;
-  top: -8px;
-  right: -10px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: rgb(var(--v-theme-primary));
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-
-.photo-marker--selected {
-  z-index: 2;
-}
-
-.photo-marker--selected .photo-marker__frame {
-  border-color: rgb(var(--v-theme-primary));
-  transform: scale(1.2);
-}
-
-.photo-marker--selected .photo-marker__frame::after {
-  border-top-color: rgb(var(--v-theme-primary));
-}
-
-/* Bandeau des photos d'une pile, en bas du globe. Même fond "verre sombre" que la légende. */
-.photo-strip {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
-  z-index: 20;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 8px 0 10px;
-  background-color: rgba(20, 20, 30, 0.85);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-}
-
-.photo-strip__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px 6px 14px;
-}
-
-.photo-strip__title {
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.photo-strip__icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.photo-strip__icon-btn:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.photo-strip__list {
-  display: flex;
-  gap: 8px;
-  padding: 0 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding: 0 12px;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.photo-strip__list::-webkit-scrollbar {
-  display: none;
-}
-
-.photo-strip__item {
-  flex-shrink: 0;
-  width: 84px;
-  height: 84px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #2a2a35;
-  cursor: pointer;
-  scroll-snap-align: start;
-  transition: border-color 0.15s ease, transform 0.15s ease;
-}
-
-.photo-strip__item:hover,
-.photo-strip__item:focus-visible {
-  border-color: #fff;
-  outline: none;
-}
-
-.photo-strip__item img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.photo-strip-enter-active,
-.photo-strip-leave-active {
-  transition: transform 0.25s ease-out, opacity 0.25s ease-out;
-}
-
-.photo-strip-enter-from,
-.photo-strip-leave-to {
-  transform: translateY(24px);
-  opacity: 0;
-}
-
-@media (max-width: 1023px) {
-  .photo-strip {
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-  }
-
-  .photo-strip__item {
-    width: 72px;
-    height: 72px;
-  }
-}
-
-@keyframes photo-marker-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
 }
 
 .globe-empty-state {

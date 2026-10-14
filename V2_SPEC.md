@@ -2487,3 +2487,61 @@ Le dropdown (`v-menu` + liste) était jugé peu élégant. Trois propositions on
 > ✅ Fait (changement de texte seul).
 
 - « Voyage planner » était trop long dans le bottom nav mobile (`AppNavMobile.vue`). Choix proposés : Planifier, Projets, Itinéraires, Plan. **« Planifier »** retenu (même longueur qu'« Explorer »), cohérent avec « Planifier un voyage » déjà utilisé dans la navbar desktop et sur la page des plans.
+
+### Retour suivant : style Airbnb sur la carte d'une liste d'adresses
+
+> ⚠️ Fait, type-check OK, pas encore vérifié visuellement.
+
+Demande initiale : « le même design Airbnb que /adresses sur les adresses partagées ». Précisé : il s'agit de la carte de la page de détail d'une liste (`/address-lists/:id`), pas de l'onglet Explorer (qui garde sa grille de listes).
+- `AddressesMap.vue` (utilisé uniquement par `AddressListDetailPage.vue`) prend le style de /adresses : fond noir et blanc (inversé en thème sombre), pastilles icône du type + nom (+ étoile top adresse), regroupement en bulles (markercluster), zoom arrondi en haut à droite sous un nouveau bouton « Recentrer ». Coins arrondis (16px) et ombre.
+- Survol d'une adresse dans la liste : sa pastille s'inverse (au lieu du marqueur rouge), avec le même zoom sur l'adresse qu'avant.
+- Vue d'ensemble : le zoom enregistré par le créateur reste prioritaire. Sans zoom enregistré, cadrage automatique sur toutes les adresses (au lieu d'un zoom fixe 6 ou 14 centré sur leur moyenne).
+- **Code partagé** avec /adresses : `helpers/AdresseMapPin.helper.ts` (`buildAdresseIcon`, `buildAdresseClusterIcon`) et `assets/styles/scss/components/adresseMapPins.scss` (pastilles, bulles, fond N&B via `.adr-map--bw` / `.adr-map--dark`, zoom). `AdressesPage.vue` utilise maintenant ces fichiers au lieu de son propre code (comportement inchangé).
+
+### Retour suivant : la carte de la communauté remplace le globe Cesium
+
+> ⚠️ Fait, type-check frontend et backend OK, pas encore vérifié visuellement ni testé contre l'API.
+
+L'onglet « Globe de la communauté » d'Explorer (`?tab=communityGlobe`, nom d'onglet conservé pour ne pas casser les liens) passe d'un globe Cesium à une carte 2D Leaflet, avec le même principe de vignettes que le globe de profil.
+- Nouveau composant `explorePage/components/CommunityPhotoMap.vue`, monté par `ExploreCommunityGlobe.vue`.
+- Chaque photo est une vignette. Les photos proches forment une pile (vignette de la première photo + compteur), via `leaflet.markercluster`, qui n'insère dans le DOM que les vignettes visibles (jusqu'à 20 000 points, chargement découpé `chunkedLoading`).
+- **Clic sur une pile** : jusqu'à 50 photos (ou au zoom maximum), ouvre le bandeau de ses photos, comme sur /globe. Au-delà, zoome sur la pile. Loupe du bandeau : zoom sur les photos de la pile.
+- **Clic sur une photo** (vignette seule ou dans le bandeau) : le détail est chargé à la demande, par album (mis en cache), avec un petit loader sur place. Depuis le bandeau, la modale permet de naviguer entre toutes les photos de la pile, chacune avec son propriétaire (`ModalOpenPhotoGlobe.vue` : nouvelle prop `owners`).
+- **Backend** : `GET /api/photos/community-points` renvoie en plus `imageUrl` (`thumb`, sinon `url`) pour afficher les vignettes. À déployer avec le frontend.
+- **Code partagé** avec le globe de profil : bandeau `components/app/PhotoPileStrip.vue` et styles `assets/styles/scss/components/photoPile.scss` (vignettes, piles, bandeau). `PhotoGlobeCesium.vue` les utilise, et son `communityMode` est supprimé (globe de profil uniquement). Les vignettes du globe sont maintenant positionnées par `left`/`top`.
+- Description de l'onglet : « … sur une carte » au lieu de « … sur un globe 3D ».
+- Correctif : les photos paysage débordaient de leur vignette carrée sur cette carte. Cause : `leaflet.css` impose `width: auto` aux images des marqueurs (`.leaflet-container .leaflet-marker-pane img`, plus spécifique que la règle de `photoPile.scss`). Les dimensions de l'image de vignette sont maintenant forcées (`!important`), avec `object-fit: cover`.
+
+### Retour suivant : texte du bandeau mobile de /globe
+
+> ✅ Fait (changement de texte seul).
+
+- Sur mobile, le bandeau du haut de `PhotoGlobeCesium.vue` affiche « Toutes vos photos géolocalisées » au lieu de « Appuyer sur une photo pour l'afficher ». Sur le globe d'un autre compte : « Toutes les photos géolocalisées de {nom} », avec son nom affiché (`usersService.getByUsername`), ou son pseudo en attendant le chargement ou s'il n'a pas de nom affiché. La légende desktop (contrôles de la souris) est inchangée.
+
+### Retour suivant : propriétaire de la photo lisible (carte de la communauté, mobile)
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Dans la visionneuse mobile (`ModalOpenPhotoGlobe.vue`), le bloc avatar + nom sous la photo était posé sans fond sur l'arrière-plan sombre, et son texte était en réalité noir (`BaseTypography` impose sa couleur en style inline). Il devient une pastille blanc grisé (`rgba(245,245,245,0.92)`, ombre portée), avec avatar 28px et nom en gris très foncé, tronqué s'il est trop long. Toujours cliquable vers le profil. Couleurs fixes quel que soit le thème. Desktop (bloc dans `PhotoInfo`) inchangé.
+- Ensuite : le bouton « Accéder à l'album correspondant » est remplacé, sur cette carte uniquement, par une seconde pastille du même style, « Voir l'album », à droite de celle du propriétaire. Une pastille ronde primary avec l'icône `mdiImageMultiple` y remplace l'avatar. Les deux pastilles passent à la ligne si l'écran est trop étroit. Sur le globe de profil (pas de propriétaire affiché), le bouton d'origine est conservé.
+
+### Retour suivant : onglets Photos / Notes de l'album en bas d'écran (mobile)
+
+> ⚠️ Fait (deuxième version), type-check et lint OK, pas encore vérifié visuellement.
+
+- Sur mobile, la barre « Toutes les photos / Notes de voyage » en haut de la page d'un album (`VoyageConsultPage.vue`) est remplacée par une barre d'onglets fixe en bas, juste au-dessus du bottom nav.
+- Première version (pilule flottante « verre » avec pastille glissante) rejetée : la barre reprend maintenant **exactement le design de la barre d'onglets du profil d'un autre utilisateur** (`AppProfileMobileTabs.vue`) : `v-tabs` compacts de 48px pleine largeur, fond surface, trait en haut, couleur primary. Deux onglets « Photos » et « Notes » avec icône.
+- Sur l'album de quelqu'un d'autre, cette barre de profil est déjà affichée : la barre Photos / Notes s'empile juste au-dessus. Visiteur non connecté (pas de bottom nav) : collée au bas de l'écran.
+- Pas de soulignement sous l'onglet actif (`hide-slider`, demande explicite) : il se distingue par sa couleur primary.
+- Plus compacte que la barre du profil (demande explicite) : 36px de haut au lieu de 48 (`ALBUM_MOBILE_TABS_HEIGHT`), texte 0.75rem, icônes 16px. Le décalage du bouton retour en haut suit cette hauteur ; espace réservé en bas du contenu ramené à 44px.
+
+### Retour suivant : bouton « Paramètres » de l'album au-dessus du résumé (mobile)
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement (notamment l'ouverture du menu).
+
+- Sur mobile, le bouton « Paramètres » quitte la barre d'actions (likes, commentaires, nombre de photos) et passe au-dessus du bloc « Résumé », centré horizontalement, juste sous la couverture de l'album.
+- `VoyageConsultActionBar.vue` gagne un slot `before-resume` (layout mobile). La page y place le bouton (`#album-settings-btn`), et le `v-menu` existant s'y rattache par son prop `activator` (sélecteur) au lieu de son propre activateur : la liste des actions n'est pas dupliquée. Menu ouvert sous le bouton, centré.
+- Mêmes conditions d'affichage qu'avant (`showSettingsMenu` : propriétaire ou admin, hors mode réorganisation). Desktop inchangé.
+- `ScrollToTopButton.vue` gagne une prop `mobileExtraOffset` (px, mobile uniquement) : le bouton remonte de 48px quand cette barre est affichée, pour ne pas passer dessous.
+- Un espace de 56px en bas du contenu évite que la barre masque les dernières photos ou notes.
+- Même condition d'affichage qu'avant (album avec notes, hors mode réorganisation). Desktop inchangé.

@@ -17,17 +17,26 @@
             <v-icon :icon="mdiClose" color="white" size="22"></v-icon>
           </div>
         </div>
-        <!-- Renseigné uniquement depuis le globe communautaire (Explorer) — même bloc que celui déjà
-             affiché côté desktop par PhotoInfo.vue, absent ici jusque-là (ce viewer mobile n'affiche
-             que la photo + le bouton album). -->
-        <div v-if="owner" class="d-flex align-center justify-center ga-2 cursor-pointer mt-3" @click="goToOwnerProfile()">
-          <v-avatar size="32" :color="owner.avatarUrl ? undefined : 'primary'">
-            <v-img v-if="owner.avatarUrl" :src="owner.avatarUrl" cover />
-            <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
-          </v-avatar>
-          <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-white" />
+        <!-- Carte de la communauté (Explorer) : propriétaire + "Voir l'album" en deux pastilles blanc
+             grisé côte à côte (posé directement sur le fond sombre de la visionneuse, un bloc sans
+             fond était peu lisible). Même info que PhotoInfo.vue côté desktop. -->
+        <div v-if="currentOwner" class="d-flex justify-center flex-wrap ga-2 mt-3 px-3">
+          <button type="button" class="photo-pill" @click="goToOwnerProfile()">
+            <v-avatar size="28" :color="currentOwner.avatarUrl ? undefined : 'primary'">
+              <v-img v-if="currentOwner.avatarUrl" :src="currentOwner.avatarUrl" cover />
+              <span v-else class="text-caption font-weight-bold" style="color: #fff">{{ ownerInitial }}</span>
+            </v-avatar>
+            <span class="photo-pill__label">{{ ownerName }}</span>
+          </button>
+          <button type="button" class="photo-pill" @click="goToVoyagePage()">
+            <span class="photo-pill__icon">
+              <v-icon :icon="mdiImageMultiple" size="16" color="white" />
+            </span>
+            <span class="photo-pill__label">Voir l'album</span>
+          </button>
         </div>
-        <div class="d-flex justify-center w-100 mt-2">
+        <!-- Globe de profil : pas de propriétaire à afficher, bouton classique. -->
+        <div v-else class="d-flex justify-center w-100 mt-2">
           <BaseBtnPrimary
             text="Accéder à l'album correspondant"
             :append-icon="mdiImageMultiple"
@@ -58,7 +67,7 @@
                changement pour les actions de gestion, déjà invisibles ici faute d'is-own-content.
                owner : affiché par PhotoInfo au-dessus de la date, uniquement renseigné depuis le
                globe communautaire (voir PhotoGlobeCesium.vue). -->
-          <PhotoInfo :photo="currentPhoto" :is-globe="true" read-only :owner="owner" class="photo-info" />
+          <PhotoInfo :photo="currentPhoto" :is-globe="true" read-only :owner="currentOwner" class="photo-info" />
         </div>
         <button
           v-if="hasNavigation"
@@ -76,8 +85,6 @@
 
 <script lang="ts" setup>
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -90,13 +97,23 @@ import router from '@/router'
 
 interface IProps {
   photo: IPhoto
-  // Renseigné uniquement depuis le globe de la communauté (Explorer) — transmis tel quel à
+  // Renseigné uniquement depuis la carte de la communauté (Explorer) — transmis tel quel à
   // PhotoInfo, qui l'affiche au-dessus de la date. Sur le globe de profil /u/:username/globe, on
   // sait déjà à qui la photo appartient, pas besoin de ce bloc.
-  owner?: { username: string; displayName?: string; avatarUrl?: string }
-  // Photos d'une pile du globe de profil (voir PhotoGlobeCesium.vue) : permet de passer de l'une
-  // à l'autre (flèches/clavier sur desktop, swipe sur mobile), en partant de `photo`.
+  owner?: IPhotoOwner
+  // Photos d'une pile (globe de profil PhotoGlobeCesium.vue, carte de la communauté
+  // CommunityPhotoMap.vue) : permet de passer de l'une à l'autre (flèches/clavier sur desktop,
+  // swipe sur mobile), en partant de `photo`.
   photos?: IPhoto[]
+  // Propriétaire de chaque photo de `photos` (même ordre) : une pile de la carte de la communauté
+  // peut mélanger les photos de plusieurs comptes.
+  owners?: (IPhotoOwner | undefined)[]
+}
+
+interface IPhotoOwner {
+  username: string
+  displayName?: string
+  avatarUrl?: string
 }
 
 const props = defineProps<IProps>()
@@ -107,6 +124,7 @@ const { close } = useModalStore()
 const currentIndex = ref(Math.max(0, props.photos?.findIndex((p) => (p.dbId ?? p.id) === (props.photo.dbId ?? props.photo.id)) ?? 0))
 const hasNavigation = computed(() => (props.photos?.length ?? 0) > 1)
 const currentPhoto = computed(() => (hasNavigation.value ? props.photos![currentIndex.value]! : props.photo))
+const currentOwner = computed(() => (props.owners ? props.owners[currentIndex.value] : props.owner))
 
 const goTo = (index: number) => {
   if (!props.photos || index < 0 || index >= props.photos.length) return
@@ -137,13 +155,13 @@ const onTouchEnd = (e: TouchEvent) => {
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
-const ownerName = computed(() => props.owner?.displayName || props.owner?.username || '')
+const ownerName = computed(() => currentOwner.value?.displayName || currentOwner.value?.username || '')
 const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
 
 const goToOwnerProfile = () => {
-  if (!props.owner) return
+  if (!currentOwner.value) return
   close()
-  router.push({ name: RouteName.USER_PROFILE, params: { username: props.owner.username } })
+  router.push({ name: RouteName.USER_PROFILE, params: { username: currentOwner.value.username } })
 }
 
 const goToVoyagePage = async () => {
@@ -299,6 +317,48 @@ const extractFolderFromPublicId = (publicId: string): string => {
 .nav-btn:disabled {
   opacity: 0.3;
   cursor: default;
+}
+
+/* Pastilles sous la photo (mobile, carte de la communauté) : propriétaire et "Voir l'album".
+   Claires sur le fond sombre de la visionneuse, couleurs fixes quel que soit le thème. */
+.photo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 60vw;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  background: rgba(245, 245, 245, 0.92);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease;
+}
+
+.photo-pill:active {
+  transform: scale(0.96);
+}
+
+/* Pastille "Voir l'album" : pastille ronde primary à la place de l'avatar, même taille (28px). */
+.photo-pill__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+}
+
+.photo-pill__label {
+  overflow: hidden;
+  color: #1a1a1a;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .photo-counter {

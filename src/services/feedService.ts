@@ -49,6 +49,8 @@ export interface ICommunityPhotoPoint {
   ownerUsername: string
   ownerDisplayName?: string
   ownerAvatarUrl?: string
+  // Image de la vignette sur la carte de la communauté (CommunityPhotoMap.vue)
+  imageUrl?: string
 }
 
 export const feedService = {
