@@ -2,8 +2,12 @@
   <div v-if="unlockedBadges.length" class="profile-badges">
     <v-tooltip v-for="badge in unlockedBadges" :key="badge.category" location="bottom">
       <template #activator="{ props: tooltipProps }">
-        <div v-bind="tooltipProps" class="profile-badge" :style="{ '--badge-color': BADGE_TIER_COLORS[badge.tier] }">
-          <v-icon :icon="BADGE_CATEGORY_ICONS[badge.category]" size="16" color="white" />
+        <div
+          v-bind="tooltipProps"
+          class="profile-badge"
+          :style="{ '--badge-color': BADGE_TIER_COLORS[badge.tier], width: `${props.size}px`, height: `${props.size}px` }"
+        >
+          <v-icon :icon="BADGE_CATEGORY_ICONS[badge.category]" :size="Math.round(props.size * 0.57)" color="white" />
         </div>
       </template>
       <div class="profile-badge-tooltip">
@@ -23,7 +27,9 @@ import { BADGE_CATEGORY_ICONS, BADGE_CATEGORY_UNIT_LABELS, BADGE_TIER_COLORS, BA
 import type { BadgeCatalogEntry } from '@/services/usersService'
 import { computed } from 'vue'
 
-const props = defineProps<{ catalog: BadgeCatalogEntry[] }>()
+// `size` : diamètre d'un badge en px (28 par défaut ; plus petit sur les cartes de l'annuaire,
+// ExploreUserCard.vue).
+const props = withDefaults(defineProps<{ catalog: BadgeCatalogEntry[]; size?: number }>(), { size: 28 })
 
 // Un seul badge affiché par catégorie : le palier le plus haut débloqué (pas un badge par palier
 // franchi) — dérivé du catalogue complet plutôt que renvoyé séparément par le backend.
@@ -51,9 +57,8 @@ const nextThresholdFor = (badge: BadgeCatalogEntry): number | null => {
   gap: 6px;
 }
 
+/* Taille posée en inline style (prop `size`). */
 .profile-badge {
-  width: 28px;
-  height: 28px;
   border-radius: 50%;
   flex-shrink: 0;
   display: flex;

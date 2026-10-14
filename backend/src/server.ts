@@ -56,7 +56,7 @@ app.post('/api/invites', verifyToken, invitesRoutes.create)
 app.get('/api/invites/:code', invitesRoutes.validate)
 
 // ─── Utilisateurs ────────────────────────────────────────────────────────────
-app.get('/api/users', usersRoutes.list)
+app.get('/api/users', optionalAuth, usersRoutes.list)
 app.get('/api/users/me/account', verifyToken, usersRoutes.getMeAccount)
 app.get('/api/users/me/storage', verifyToken, usersRoutes.getMeStorage)
 app.patch('/api/users/me', verifyToken, usersRoutes.updateMe)

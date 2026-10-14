@@ -11,7 +11,12 @@
           <span v-else class="text-h6 font-weight-bold text-white">{{ initial }}</span>
         </v-avatar>
         <div class="explore-card-name-block">
-          <BaseTypography :text="displayName" :variant="ITypographyVariant.body1" class="font-weight-semiBold text-truncate" />
+          <!-- Nom + badges du profil à sa droite (le nom se tronque si la place manque, jamais les
+               badges). -->
+          <div class="d-flex align-center ga-2" style="min-width: 0">
+            <BaseTypography :text="displayName" :variant="ITypographyVariant.body1" class="font-weight-semiBold text-truncate" />
+            <ProfileBadges :catalog="user.badgeCatalog ?? []" :size="20" class="explore-card-badges" />
+          </div>
           <!-- Espace insécable plutôt qu'un `v-if` : garde la 2e ligne toujours réservée (même sans
                @username) pour que le bloc nom fasse la même hauteur sur toutes les cartes. -->
           <BaseTypography
@@ -37,12 +42,13 @@
     </div>
 
     <!-- Mini-carrousel des photos "à la une" du profil (tirées au hasard par le backend) : 3 photos
-         par page, aucun défilement automatique (uniquement au clic sur les flèches, visibles au
-         survol). Toujours rendu (même sans photo, cf. .explore-card-carousel-empty) pour que la
-         hauteur de la carte reste identique partout. -->
+         par page, aucun défilement automatique. Défilement natif (glisser au doigt sur mobile,
+         arrêt sur chaque page) ; flèches visibles au survol sur desktop uniquement. Toujours rendu
+         (même sans photo, cf. .explore-card-carousel-empty) pour que la hauteur de la carte reste
+         identique partout. -->
     <div class="explore-card-carousel">
       <template v-if="photoPages.length">
-        <div class="explore-card-carousel-track" :style="{ transform: `translateX(-${pageIndex * 100}%)` }">
+        <div ref="track" class="explore-card-carousel-track" @scroll.passive="onTrackScroll">
           <div
             v-for="(page, index) in photoPages"
             :key="index"
@@ -54,7 +60,7 @@
         </div>
         <template v-if="photoPages.length > 1">
           <button
-            v-if="pageIndex > 0"
+            v-if="!mobile && pageIndex > 0"
             type="button"
             class="explore-card-carousel-arrow explore-card-carousel-arrow--prev"
             aria-label="Photos précédentes"
@@ -63,7 +69,7 @@
             <v-icon :icon="mdiChevronLeft" size="20" color="white" />
           </button>
           <button
-            v-if="pageIndex < photoPages.length - 1"
+            v-if="!mobile && pageIndex < photoPages.length - 1"
             type="button"
             class="explore-card-carousel-arrow explore-card-carousel-arrow--next"
             aria-label="Photos suivantes"
@@ -97,6 +103,8 @@ import type { UserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { mdiChevronLeft, mdiChevronRight, mdiImageOffOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
+import { useDisplay } from 'vuetify'
+import ProfileBadges from '@/components/app/ProfileBadges.vue'
 
 const MAX_VISIBLE_INTERESTS = 3
 const PHOTOS_PER_PAGE = 3
@@ -104,6 +112,7 @@ const PHOTOS_PER_PAGE = 3
 const props = defineProps<{ user: UserSummary }>()
 
 const authStore = useAuthStore()
+const { mobile } = useDisplay()
 const isMe = computed(() => authStore.currentUsername === props.user.username)
 
 const displayName = computed(() => props.user.displayName || props.user.username)
@@ -115,8 +124,8 @@ const resolvedInterests = computed<IPhotographyInterest[]>(() =>
 const visibleInterests = computed(() => resolvedInterests.value.slice(0, MAX_VISIBLE_INTERESTS))
 const hiddenInterestsCount = computed(() => resolvedInterests.value.length - visibleInterests.value.length)
 
-// Groupes de 3 photos ("3 par 3", demande explicite) — une page = un écran du carrousel, on ne
-// glisse qu'au clic sur une flèche, jamais automatiquement.
+// Groupes de 3 photos ("3 par 3", demande explicite) — une page = un écran du carrousel, jamais de
+// défilement automatique.
 const photoPages = computed(() => {
   const pages: string[][] = []
   for (let i = 0; i < props.user.featuredPhotos.length; i += PHOTOS_PER_PAGE) {
@@ -125,12 +134,22 @@ const photoPages = computed(() => {
   return pages
 })
 
+// Le carrousel est un conteneur à défilement horizontal natif (scroll-snap) : la page courante se
+// déduit de sa position, et les flèches (desktop) le font simplement défiler d'une page.
+const track = ref<HTMLElement | null>(null)
 const pageIndex = ref(0)
+const onTrackScroll = () => {
+  if (!track.value) return
+  pageIndex.value = Math.round(track.value.scrollLeft / track.value.clientWidth)
+}
+const goToPage = (index: number) => {
+  track.value?.scrollTo({ left: index * track.value.clientWidth, behavior: 'smooth' })
+}
 const prevPage = () => {
-  if (pageIndex.value > 0) pageIndex.value--
+  if (pageIndex.value > 0) goToPage(pageIndex.value - 1)
 }
 const nextPage = () => {
-  if (pageIndex.value < photoPages.value.length - 1) pageIndex.value++
+  if (pageIndex.value < photoPages.value.length - 1) goToPage(pageIndex.value + 1)
 }
 </script>
 
@@ -210,10 +229,26 @@ const nextPage = () => {
   justify-content: center;
 }
 
+/* Défilement horizontal natif avec arrêt sur chaque page (glisser au doigt sur mobile), barre de
+   défilement masquée. */
 .explore-card-carousel-track {
   display: flex;
   height: 100%;
-  transition: transform 0.35s ease;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.explore-card-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Badges à droite du nom : ne rétrécissent jamais (c'est le nom qui se tronque). */
+.explore-card-badges {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: 4px;
 }
 
 .explore-card-carousel-page {
@@ -222,6 +257,7 @@ const nextPage = () => {
   width: 100%;
   height: 100%;
   flex-shrink: 0;
+  scroll-snap-align: start;
   /* Empêche tout débordement sub-pixel des colonnes `1fr` de déborder dans le padding ajouté à
      .explore-card-carousel (bug réel repéré : un léger dépassement, jusque-là masqué car clippé pile
      au bord du conteneur sans marge, redevenait visible dans cette marge — sous forme d'un bout de

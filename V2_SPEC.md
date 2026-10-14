@@ -2543,6 +2543,8 @@ L'onglet « Globe de la communauté » d'Explorer (`?tab=communityGlobe`, nom d'
 - `VoyageConsultActionBar.vue` gagne un slot `before-resume` (layout mobile). La page y place le bouton (`#album-settings-btn`), et le `v-menu` existant s'y rattache par son prop `activator` (sélecteur) au lieu de son propre activateur : la liste des actions n'est pas dupliquée. Menu ouvert sous le bouton, centré.
 - Mêmes conditions d'affichage qu'avant (`showSettingsMenu` : propriétaire ou admin, hors mode réorganisation). Desktop inchangé.
 
+> 🔁 **Remplacé** par le bouton flottant de réglages en arc de cercle (retour suivant plus bas) : le slot `before-resume` et le bouton « Paramètres » ont été retirés.
+
 ### Retour suivant : proposer d'installer l'app (mobile)
 
 > ⚠️ Fait, type-check et lint OK. Non testé : ne peut être vérifié qu'une fois déployé en HTTPS, sur un vrai téléphone.
@@ -2554,6 +2556,72 @@ L'onglet « Globe de la communauté » d'Explorer (`?tab=communityGlobe`, nom d'
 - **Non affiché** : sur desktop, si l'app est déjà installée ou lancée depuis l'écran d'accueil (`display-mode: standalone`), ou sur un navigateur sans moyen d'installer (Firefox Android…).
 - **Après une fermeture** (croix, ou refus dans la fenêtre native) : plus proposé pendant 14 jours (`localStorage`, clé `photomap.installBanner.dismissedAt`).
 - Pas de service worker : Chrome ne l'exige plus pour l'installation. Si le bandeau n'apparaît pas sur Android une fois déployé, c'est la première piste à vérifier.
+
+### Retour suivant : réglages de l'album en bouton flottant à actions en arc de cercle
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Sur la page d'un album (le sien, ou n'importe lequel pour un admin), le bouton « Paramètres » à menu déroulant est remplacé, mobile comme desktop, par un bouton flottant « Réglages » (`voyagePage/components/AlbumSettingsFab.vue`). Même gabarit que `ScrollToTopButton` (anneau 56px + bouton primary 44px, icône engrenage), empilé juste au-dessus de lui (position « raised » de l'ancien HelpButton), y compris au-dessus de la barre Photos / Notes sur mobile (`mobileExtraOffset`).
+- **À l'ouverture** : un voile sombre légèrement flouté couvre la page, l'engrenage devient une croix (rotation), et les actions jaillissent du bouton en cascade (35ms d'écart, léger rebond) pour se placer sur un quart de cercle, de « au-dessus » à « à gauche ». Le rayon grandit avec le nombre d'actions pour qu'elles ne se chevauchent pas (54px minimum entre deux voisines).
+- **Actions** (ronds blancs à icône, mêmes conditions qu'avant) : modifier les informations, ajouter des photos, réorganiser (plus d'une photo), ajouter / modifier les notes, puis en rouge : supprimer les notes, supprimer l'album (ces deux-là gardent leur fenêtre de confirmation).
+- ~~Libellés : bulle au survol sur desktop, `title` / `aria-label` sur mobile (pas de texte affiché à côté des icônes).~~ Ensuite (demande explicite) : **libellé de chaque action affiché à sa gauche**, dans une pastille blanche (rouge pour les suppressions). Pour que les libellés ne chevauchent aucun rond, l'arc n'est plus un quart de cercle mais une colonne d'une action par ligne (54px) au-dessus du bouton, incurvée vers la gauche (creux de 34px au milieu).
+- Retour au quart de cercle envisagé puis abandonné : un vrai quart de cercle avec libellés à gauche fait chevaucher libellés et ronds voisins. La colonne incurvée est conservée (choix de l'utilisateur). « Modifier les informations de l'album » est renommé « Modifier l'album ».
+- Fermeture : tap sur le voile, sur la croix, touche Échap, ou après le choix d'une action. Masqué pendant la réorganisation des photos.
+- Le slot `before-resume` de `VoyageConsultActionBar.vue` (bouton « Paramètres » au-dessus du résumé) est retiré.
 - `ScrollToTopButton.vue` gagne une prop `mobileExtraOffset` (px, mobile uniquement) : le bouton remonte de 48px quand cette barre est affichée, pour ne pas passer dessous.
 - Un espace de 56px en bas du contenu évite que la barre masque les dernières photos ou notes.
 - Même condition d'affichage qu'avant (album avec notes, hors mode réorganisation). Desktop inchangé.
+
+### Retour suivant : fil d'actualité jamais vide, et chargement au scroll
+
+> ⚠️ Fait, type-check et lint OK. Requête du fil vérifiée en lecture seule sur la base (55 publications publiques éligibles, aucune de moins de 30 jours : renvoie bien les 3 plus récentes). Défilement infini pas encore vérifié visuellement.
+
+- **Fil vide** : `GET /api/feed` (`backend/src/routes/feed.ts`) ne gardait que les publications des 30 derniers jours. Sans activité récente, le fil était vide. La fenêtre est maintenant reculée, si besoin, jusqu'à la date de la 3e publication la plus récente (`FEED_MIN_ITEMS = 3`) : on voit toujours au moins les 3 dernières publications, même anciennes. Avec de l'activité récente, rien ne change (tout ce qui a moins de 30 jours). Les deux requêtes (total et page) partagent une même base SQL (CTE `eligible` / `cutoff` / `feed`).
+- **Volume** : le fil n'a jamais tout chargé d'un coup. Il était déjà paginé (15 par page, bouton « Charger plus »). Il passe à 10 publications par page (`useFeed.ts`), chargées automatiquement quand on approche du bas (défilement infini) : un repère sous la dernière publication, observé avec une marge de 400px, déclenche la page suivante et affiche un petit loader. Le bouton « Charger plus » du fil est supprimé (celui de la recherche d'utilisateurs est inchangé).
+- **Backend à déployer** avec le frontend.
+
+### Retour suivant : bouton modifier d'une photo en arc d'actions
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Dans le détail d'une photo (`PhotoInfo.vue`, panneau d'infos du visualiseur), le bouton modifier reste à sa place (en haut à droite du titre), mais passe en **rond plein primary** (au lieu du bouton « verre » sombre). Son menu déroulant est remplacé par le même mécanisme que le bouton de réglages de l'album : voile, crayon qui tourne et devient une croix, actions qui jaillissent en cascade le long d'un arc incurvé vers la gauche, **vers le bas** cette fois (le bouton est en haut), avec chaque libellé à gauche de son rond.
+- **Composant partagé** `components/app/ArcActionMenu.vue` (actions, sens `up`/`down`, taille de l'ancre, déclencheur en slot) : `AlbumSettingsFab.vue` l'utilise aussi désormais (comportement inchangé).
+- **Actions** (mêmes conditions qu'avant) : modifier la photo, définir comme couverture (page album ; grisée avec « Couverture de l'album » si c'est déjà le cas), ajouter / modifier les tags, mettre à la une (grisée avec « À la une : album public uniquement » pour un album non public, à la place de l'ancien sous-titre), puis en rouge : retirer de la une (grille du profil), supprimer la photo. Nouveau : action `disabled` (grisée, sans effet).
+- Mobile : le panneau d'infos étant dans une zone qui défile (feuille du bas), il réserve la hauteur de l'arc pendant qu'il est ouvert, pour que les actions du bas ne soient pas coupées.
+
+### Retour suivant : annuaire des utilisateurs — carrousel au doigt et badges
+
+> ⚠️ Fait, type-check et lint OK. Requêtes de comptage des badges vérifiées en lecture seule sur la base. Pas encore vérifié visuellement.
+
+- **Carrousel des photos à la une** de chaque carte (`ExploreUserCard.vue`) : il ne défilait qu'avec les flèches. C'est maintenant un conteneur à défilement horizontal natif (`scroll-snap`, arrêt sur chaque page de 3 photos, barre masquée) : on glisse au doigt sur mobile. Les flèches n'existent plus que sur desktop (toujours au survol), où elles font défiler le même conteneur. Les points de pagination suivent la position.
+- **Badges à côté du nom** : `ProfileBadges` (taille 20px, nouvelle prop `size`, 28px par défaut ailleurs), à droite du nom, qui se tronque si la place manque.
+- **Backend** `GET /api/users` : renvoie `badgeCatalog` pour chaque profil, avec les mêmes compteurs et la même règle de visibilité (vue par le visiteur) que la page de profil. Calcul en 4 requêtes groupées (`GROUP BY user_id`) pour toute la page, pas 4 par profil. La route passe sous `optionalAuth` pour reconnaître le visiteur connecté (son propre contenu, contenu « abonnés »). À déployer avec le frontend.
+
+### Retour suivant : réglages et liens légaux dans le panneau « Mon profil » (mobile)
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- **Réglages plus visibles** : le bouton des paramètres était peu visible sur la page profil. Le panneau « Mon profil » (bouton Profil du bottom nav, `NavMenuSheet.vue`) a maintenant une icône engrenage (bouton rond tonal primary) à droite du titre, qui ouvre les paramètres. Le bouton de la page profil reste en place.
+- **À propos / Contact / Mentions légales** : le pied de page (`AppFooter.vue`) n'existe que sur desktop. Ses trois liens sont repris en bas de ce même panneau, en petit, séparés de la grille par un trait.
+- `NavMenuSheet.vue` gagne deux slots optionnels, `header-action` (à droite du titre, qui reste centré) et `footer` (sous la grille), qui reçoivent `close` pour refermer le panneau. Le panneau Explorer ne les utilise pas.
+- Limite : ce panneau n'existe que pour un utilisateur connecté. Un visiteur non connecté sur mobile n'a toujours pas accès à ces liens.
+- Ensuite : les liens À propos / Contact / Mentions légales en bas du panneau sont retirés (demande explicite : déjà accessibles depuis les paramètres). Le slot `footer` de `NavMenuSheet.vue` est supprimé ; l'engrenage à droite du titre reste.
+
+### Retour suivant : bouton flottant « Paramètres » sur son propre profil
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Sur sa propre page profil (`HomePage.vue`), nouveau bouton flottant `homePage/components/ProfileSettingsFab.vue` : même gabarit que `ScrollToTopButton` (anneau 56px + bouton primary 44px, icône engrenage), empilé juste au-dessus de lui (même position que le bouton de réglages d'un album). Un clic ouvre la page des paramètres. Mobile et desktop.
+- Le bouton engrenage en haut de la page profil (`HomeProfileHeader.vue`, à côté des statistiques) est supprimé. Le bouton statistiques reste.
+- Ensuite : l'engrenage à droite du titre du panneau « Mon profil » est retiré à son tour (demande explicite), les paramètres étant accessibles par le bouton flottant de la page profil. Le slot `header-action` de `NavMenuSheet.vue` est supprimé : le panneau revient à son titre centré seul.
+
+### Retour suivant : panneau « Explorer » (mobile) en tuile large + grille 2×2
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Les 5 tuiles sur 3 colonnes laissaient une 2e ligne incomplète, jugée désordonnée. Trois propositions (tuile large + grille 2×2, liste avec descriptions, rangée de pastilles) : **tuile large + grille 2×2** retenue.
+- Le Fil d'actualité, entrée principale, occupe toute la largeur en haut (icône à gauche, titre, et « Les derniers albums et photos de la communauté » en gris). Les 4 autres entrées (thème, adresses, carte, utilisateurs) sont en grille 2×2. Même style et même animation en cascade que le panneau « Mon profil ».
+- `NavMenuSheet.vue` : nouvelles propriétés d'entrée `wide` (tuile pleine largeur, contenu à l'horizontale) et `description` (affichée sous le libellé d'une tuile large).
+- Ensuite : les 4 tuiles sous le fil ont exactement la même hauteur que la tuile du fil (80px, demande explicite). Elles passent pour cela à l'horizontale (pastille d'icône 40px à gauche, libellé à droite). Nouvelle prop `tileLayout` de `NavMenuSheet.vue` (`vertical` par défaut, `horizontal` pour Explorer) ; le panneau « Mon profil » garde ses tuiles verticales.
+- Ensuite : la pastille d'icône du Fil d'actualité était écrasée (compressée par le libellé dans la tuile large) : `flex-shrink: 0` sur toutes les pastilles, elle reste ronde. Libellé « Adresses de la communauté » renommé « Liste d'adresses de la communauté » dans ce panneau.
+- Ensuite : libellé « Adresses de la communauté » rétabli, avec des espaces insécables entre « Adresses », « de » et « la » pour qu'il tienne sur deux lignes, « Adresses de la » puis « communauté ». Pour laisser assez de largeur à cette première ligne, les 4 petites tuiles ont des marges intérieures réduites (10px) et une pastille d'icône de 36px.

@@ -52,6 +52,7 @@
       <HomeFeaturedPhotos v-if="profile" :username="username" :is-own-profile="isOwnProfile" />
     </div>
     <ScrollToTopButton />
+    <ProfileSettingsFab v-if="isAuthenticated && isOwnProfile" />
     <HelpButton v-if="isAuthenticated && isOwnProfile" page-key="home" />
   </template>
 </template>
@@ -70,6 +71,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeProfileHeader from './components/HomeProfileHeader.vue'
+import ProfileSettingsFab from './components/ProfileSettingsFab.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'

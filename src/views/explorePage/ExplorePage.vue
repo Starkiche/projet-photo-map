@@ -42,8 +42,10 @@
             </template>
           </div>
 
-          <div v-if="hasMoreFeed()" class="d-flex justify-center mt-4">
-            <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoadingFeed" @click="loadMoreFeed()" />
+          <!-- Défilement infini : quand ce repère approche de l'écran, la page suivante se charge
+               (cf. feedSentinel plus bas). -->
+          <div v-if="hasMoreFeed()" ref="feedSentinel" class="d-flex justify-center py-6">
+            <v-progress-circular v-if="isLoadingFeed" indeterminate color="primary" size="28" />
           </div>
         </div>
       </template>
@@ -131,7 +133,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiMagnify } from '@mdi/js'
 import router from '@/router'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ExploreUserCard from './components/ExploreUserCard.vue'
 import ExploreFeedAlbumCard from './components/ExploreFeedAlbumCard.vue'
@@ -209,6 +211,36 @@ const removeFeedItem = (item: IFeedItem) => {
   feedTotal.value = Math.max(0, feedTotal.value - 1)
   toast.displaySuccess({ message: 'Post masqué du fil.', hideCloseButton: true })
 }
+
+// Défilement infini du fil : repère placé sous la dernière publication, observé par rapport à
+// l'écran (fonctionne aussi dans #main, le conteneur qui défile). Marge de 400px pour lancer le
+// chargement un peu avant d'atteindre réellement le bas.
+const feedSentinel = ref<HTMLElement | null>(null)
+let feedObserver: IntersectionObserver | null = null
+
+const observeFeedSentinel = () => {
+  feedObserver?.disconnect()
+  if (!feedSentinel.value) return
+  feedObserver ??= new IntersectionObserver(
+    async (entries) => {
+      if (!entries.some((e) => e.isIntersecting) || isLoadingFeed.value) return
+      await loadMoreFeed()
+      // Le repère peut être encore visible (page courte, grand écran) : le ré-observer déclenche
+      // une nouvelle vérification, sans quoi l'observateur ne se redéclencherait pas.
+      observeFeedSentinel()
+    },
+    { rootMargin: '400px 0px' }
+  )
+  feedObserver.observe(feedSentinel.value)
+}
+
+// Le repère apparaît / disparaît avec l'onglet fil et selon qu'il reste des pages à charger.
+watch(feedSentinel, () => observeFeedSentinel())
+
+onBeforeUnmount(() => {
+  feedObserver?.disconnect()
+  feedObserver = null
+})
 
 const searchInput = ref('')
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null

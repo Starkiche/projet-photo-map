@@ -2,10 +2,6 @@
   <!-- Layout mobile -->
   <div v-if="mobile" class="voyage-header-card voyage-header-card--mobile">
     <VoyageCard :card-infos="voyageInfo" />
-    <!-- Actions placées par la page au-dessus du résumé (bouton "Paramètres" de l'album, mobile). -->
-    <div v-if="$slots['before-resume']" class="d-flex justify-center mt-3">
-      <slot name="before-resume" />
-    </div>
     <div v-if="voyageInfo?.resume" class="voyage-header-info">
       <BaseTypography class="voyage-header-label" text="Résumé" :variant="ITypographyVariant.caption" />
       <div v-if="voyageInfo?.countries.length || voyageInfo?.locations.length" class="d-flex flex-wrap ga-2 mt-2">

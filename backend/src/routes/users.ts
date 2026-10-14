@@ -5,11 +5,11 @@ import type { Request, Response } from 'express'
 import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { currentUserId, isFollowing, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { currentUserId, feedVisibilityScope, isFollowing, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { writeNotification } from '../lib/notifications.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
-import { computeBadgeCatalog } from '../lib/badges.js'
+import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 
@@ -93,7 +93,7 @@ export const usersRoutes = {
   // Annuaire "Explorer" : liste paginée des utilisateurs, avec recherche optionnelle par
   // username/nom affiché. Les profils sont déjà publics (Phase 3), donc pas de filtrage
   // de visibilité ici — seul le contenu (voyages/photos/adresses) en a besoin.
-  list: async (req: Request, res: Response): Promise<void> => {
+  list: async (req: AuthRequest, res: Response): Promise<void> => {
     const search = typeof req.query.q === 'string' ? req.query.q.trim() : ''
     const limit = Math.min(Math.max(Number(req.query.limit) || EXPLORE_PAGE_SIZE, 1), 100)
     const offset = Math.max(Number(req.query.offset) || 0, 0)
@@ -139,6 +139,53 @@ export const usersRoutes = {
         }
       }
 
+      // Badges de chaque profil de la page (affichés à côté du nom sur la carte) : mêmes compteurs
+      // que getByUsername ci-dessous, avec la même règle de visibilité vue par le visiteur
+      // (feedVisibilityScope = visibilityScope appliquée à plusieurs propriétaires) — mais une
+      // requête groupée (GROUP BY user_id) par compteur pour toute la page, pas 4 par profil.
+      const badgeCountsByUser = new Map<number, BadgeCounts>()
+      if (userIds.length > 0) {
+        const { where: voyageWhere, params: visibilityParams } = await feedVisibilityScope(req, 'v')
+        const { where: addressWhere } = await feedVisibilityScope(req, 'a')
+        const { where: photoWhere } = await feedVisibilityScope(req, 'p')
+        // visibilityParams : 0 ou 1 élément ($1 = visiteur connecté), partagé par les trois clauses.
+        const idsPlaceholder = `$${visibilityParams.length + 1}`
+        const params = [...visibilityParams, userIds]
+        type CountRow = { user_id: number; count: string }
+        const [voyageCounts, addressCounts, geoPhotoCounts, listItemCounts] = await Promise.all([
+          pool.query<CountRow>(
+            `SELECT v.user_id, COUNT(*) FROM voyages v WHERE v.user_id = ANY(${idsPlaceholder}) AND ${voyageWhere} GROUP BY v.user_id`,
+            params
+          ),
+          pool.query<CountRow>(
+            `SELECT a.user_id, COUNT(*) FROM addresses a WHERE a.user_id = ANY(${idsPlaceholder}) AND ${addressWhere} GROUP BY a.user_id`,
+            params
+          ),
+          pool.query<CountRow>(
+            `SELECT p.user_id, COUNT(*) FROM photos p
+             WHERE p.user_id = ANY(${idsPlaceholder}) AND ${photoWhere} AND p.type = 'image' AND (p.latitude != 0 OR p.longitude != 0)
+             GROUP BY p.user_id`,
+            params
+          ),
+          pool.query<CountRow>(
+            'SELECT added_by AS user_id, COUNT(*) FROM address_list_items WHERE added_by = ANY($1) GROUP BY added_by',
+            [userIds]
+          )
+        ])
+        const countsFor = (id: number): BadgeCounts => {
+          let counts = badgeCountsByUser.get(id)
+          if (!counts) {
+            counts = { addresses: 0, voyages: 0, geoPhotos: 0, addressLists: 0 }
+            badgeCountsByUser.set(id, counts)
+          }
+          return counts
+        }
+        for (const r of voyageCounts.rows) countsFor(r.user_id).voyages = Number(r.count)
+        for (const r of addressCounts.rows) countsFor(r.user_id).addresses = Number(r.count)
+        for (const r of geoPhotoCounts.rows) countsFor(r.user_id).geoPhotos = Number(r.count)
+        for (const r of listItemCounts.rows) countsFor(r.user_id).addressLists = Number(r.count)
+      }
+
       res.json({
         users: rows.map((r) => ({
           username: r.username,
@@ -146,7 +193,10 @@ export const usersRoutes = {
           avatarUrl: r.avatar_url ?? undefined,
           bio: r.bio ?? undefined,
           interests: JSON.parse(r.interests),
-          featuredPhotos: featuredPhotosByUser.get(r.id) ?? []
+          featuredPhotos: featuredPhotosByUser.get(r.id) ?? [],
+          badgeCatalog: computeBadgeCatalog(
+            badgeCountsByUser.get(r.id) ?? { addresses: 0, voyages: 0, geoPhotos: 0, addressLists: 0 }
+          )
         })),
         total: Number(countRows[0]?.count ?? 0)
       })
