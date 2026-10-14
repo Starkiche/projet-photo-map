@@ -18,7 +18,13 @@
         />
       </div>
       <div v-else>
-        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" />
+        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos">
+          <!-- Mobile : bouton "Paramètres" centré au-dessus du résumé. Il ouvre le même menu que sur
+               desktop (v-menu de la barre d'actions plus bas, rattaché via son `activator`). -->
+          <template v-if="mobile && showSettingsMenu" #before-resume>
+            <v-btn id="album-settings-btn" variant="text" :prepend-icon="mdiCog" text="Paramètres" />
+          </template>
+        </VoyageConsultActionBar>
 
         <!-- Bandeau d'actions cohérent (like/commentaires, compte de photos, réglages, tabs) —
              remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
@@ -42,9 +48,15 @@
 
             <!-- Regroupées dans un seul bouton "Paramètres" à dropdown, mobile comme desktop —
                  la rangée complète de boutons (libellés longs) ne tenait pas sur mobile, et le
-                 regroupement a ensuite été gardé aussi sur desktop pour la cohérence. -->
-            <v-menu v-if="(canEditAlbum || canDeleteFromAlbum) && !isReordering" location="bottom end">
-              <template #activator="{ props: menuProps }">
+                 regroupement a ensuite été gardé aussi sur desktop pour la cohérence. Sur mobile,
+                 le bouton est au-dessus du résumé (#album-settings-btn, cf. VoyageConsultActionBar
+                 plus haut) : le menu s'y rattache par sélecteur au lieu de son propre activateur. -->
+            <v-menu
+              v-if="showSettingsMenu"
+              :activator="mobile ? '#album-settings-btn' : undefined"
+              :location="mobile ? 'bottom center' : 'bottom end'"
+            >
+              <template v-if="!mobile" #activator="{ props: menuProps }">
                 <v-btn v-bind="menuProps" variant="text" :prepend-icon="mdiCog" text="Paramètres" />
               </template>
               <v-list min-width="260" density="comfortable">
@@ -97,9 +109,10 @@
             </div>
           </div>
 
-          <!-- Barre de tabs (visible uniquement si le voyage a des notes) -->
+          <!-- Barre de tabs (visible uniquement si le voyage a des notes). Desktop seulement : sur
+               mobile, sélecteur flottant au-dessus du bottom nav (.album-tabs-dock, plus bas). -->
           <v-btn-toggle
-            v-if="hasNotes && !isReordering"
+            v-if="hasNotes && !isReordering && !mobile"
             v-model="activeTab"
             mandatory
             color="primary"
@@ -208,9 +221,34 @@
             @open-photo="openPhotoFromNotes"
           />
         </template>
+        <!-- Place réservée sous le contenu pour que le sélecteur flottant ne masque pas la fin. -->
+        <div v-if="showMobileTabsDock" class="album-tabs-dock-spacer" />
       </div>
     </v-container>
-    <ScrollToTopButton />
+    <!-- Mobile : onglets Photos / Notes en barre fixe juste au-dessus du bottom nav (et de la barre
+         d'onglets du profil, AppProfileMobileTabs.vue, quand elle est affichée) — même design
+         qu'elle (v-tabs compacts, fond surface, trait en haut). -->
+    <v-tabs
+      v-if="showMobileTabsDock"
+      v-model="activeTab"
+      grow
+      density="compact"
+      color="primary"
+      hide-slider
+      class="album-mobile-tabs"
+      :height="ALBUM_MOBILE_TABS_HEIGHT"
+      :style="{ bottom: mobileTabsDockBottom }"
+    >
+      <v-tab value="photos">
+        <v-icon :icon="mdiImageMultipleOutline" size="16" class="mr-1" />
+        Photos
+      </v-tab>
+      <v-tab value="notes">
+        <v-icon :icon="mdiNoteTextOutline" size="16" class="mr-1" />
+        Notes
+      </v-tab>
+    </v-tabs>
+    <ScrollToTopButton :mobile-extra-offset="showMobileTabsDock ? ALBUM_MOBILE_TABS_HEIGHT : 0" />
     <HelpButton v-if="isOwnAlbum" page-key="album" />
   </div>
 </template>
@@ -260,12 +298,16 @@ import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
 import ModalEditVoyage from './components/ModalEditVoyage.vue'
 import { useAuthStore } from '@/stores/authStore'
+import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { useComments } from '@/composables/social/useComments'
 import { reorderVoyagePhotosEndpoint } from '@/services/voyageService'
 import useToast from '@/composables/utils/useToast'
 
 const route = useRoute()
-const { smAndDown, mdAndDown } = useDisplay()
+const { smAndDown, mdAndDown, mobile } = useDisplay()
+const mobileProfileTabsOffset = useMobileProfileTabsOffset()
+// Hauteur des onglets Photos / Notes (mobile) : plus compacts que la barre du profil (48px).
+const ALBUM_MOBILE_TABS_HEIGHT = 36
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
 
@@ -289,6 +331,10 @@ const { list: listComments } = useComments()
 const photoCountLabel = computed(() => `${photos.value.length} ${photos.value.length === 1 ? 'photo' : 'photos'}`)
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
+const showMobileTabsDock = computed(() => mobile.value && hasNotes.value && !isReordering.value)
+// Juste au-dessus du bottom nav (56px) et de AppProfileMobileTabs.vue quand elle est affichée
+// (album de quelqu'un d'autre) — les deux n'existent que connecté ; sinon, collée au bas de l'écran.
+const mobileTabsDockBottom = computed(() => (authStore.isAuthenticated ? `${56 + mobileProfileTabsOffset.value}px` : '0px'))
 // Détermine si le visiteur consulte son propre album — permet, par exemple, de supprimer les
 // commentaires d'autrui sur ses propres albums (cf. CommentThread.vue, prop isTargetOwner).
 const isOwnAlbum = computed(
@@ -345,6 +391,7 @@ const toast = useToast()
 // `reorderedPhotos` est une copie de travail : `photos` (et donc l'affichage masonry normal) n'est
 // mis à jour qu'après confirmation par l'utilisateur, jamais pendant le glisser-déposer lui-même.
 const isReordering = ref(false)
+const showSettingsMenu = computed(() => (canEditAlbum.value || canDeleteFromAlbum.value) && !isReordering.value)
 const reorderedPhotos = ref<IPhoto[]>([])
 const isSavingOrder = ref(false)
 const reorderColumns = computed(() => {
@@ -668,6 +715,30 @@ watch(folder, async (newFolder) => {
 </script>
 
 <style>
+/* Onglets Photos / Notes (mobile) : copie du style de AppProfileMobileTabs.vue, `bottom` posé en
+   inline style (au-dessus du bottom nav et, le cas échéant, de la barre d'onglets du profil). */
+.album-mobile-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: rgb(var(--v-theme-surface));
+  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.album-mobile-tabs .v-tab {
+  min-width: 0;
+  flex: 1 1 0;
+  padding: 0 4px;
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+/* Place réservée sous le contenu pour que la barre fixe ne masque pas la fin de la page. */
+.album-tabs-dock-spacer {
+  height: 44px;
+}
+
 .v-card-title {
   width: 100%;
   text-align: center;

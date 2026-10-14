@@ -162,7 +162,7 @@ const TAB_SUBTITLES: Record<ExploreTab, string> = {
   feed: 'Découvrez les derniers albums et photos à la une de la communauté',
   theme: 'Recherchez des photos par thème grâce aux tags de la communauté',
   addressLists: 'Créez et découvrez des listes d\'adresses collaboratives avec la communauté',
-  communityGlobe: 'Toutes les photos géolocalisées de la communauté, sur un globe 3D',
+  communityGlobe: 'Toutes les photos géolocalisées de la communauté, sur une carte',
   users: 'Recherchez et suivez d\'autres voyageurs'
 }
 const pageTitle = computed(() => TAB_TITLES[activeTab.value])

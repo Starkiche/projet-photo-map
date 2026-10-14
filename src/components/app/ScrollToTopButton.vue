@@ -1,5 +1,11 @@
 <template>
-  <div class="scroll-to-top-wrapper" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
+  <div
+    class="scroll-to-top-wrapper"
+    :style="{
+      '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px`,
+      '--mobile-extra-offset': `${props.mobileExtraOffset}px`
+    }"
+  >
     <svg class="scroll-progress-ring" width="56" height="56" viewBox="0 0 56 56">
       <circle class="scroll-progress-ring__track" cx="28" cy="28" :r="radius" fill="none" stroke-width="3" />
       <circle
@@ -22,6 +28,10 @@
 import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import { mdiChevronUp } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+
+// `mobileExtraOffset` (px, mobile uniquement) : hauteur d'une barre fixe supplémentaire propre à la
+// page, au-dessus du bottom nav (ex : onglets Photos / Notes de VoyageConsultPage.vue).
+const props = withDefaults(defineProps<{ mobileExtraOffset?: number }>(), { mobileExtraOffset: 0 })
 
 const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 const radius = 26
@@ -90,7 +100,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1023px) {
   .scroll-to-top-wrapper {
-    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
+    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px) + var(--mobile-extra-offset, 0px));
   }
 }
 </style>

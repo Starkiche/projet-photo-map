@@ -7,7 +7,7 @@
   <template v-if="!error">
     <!-- Carte plein écran -->
     <div class="adresses-map-container" :style="{ '--map-attribution-offset': `${mapAttributionOffset}px` }">
-      <div id="map" class="adresses-map adresses-map--bw" :class="{ 'adresses-map--dark': isDarkMode }"></div>
+      <div id="map" class="adresses-map adr-map adr-map--bw" :class="{ 'adr-map--dark': isDarkMode }"></div>
       <EmptyState
         v-if="hasLoaded && !allAdresses.length"
         class="adresses-empty-state"
@@ -111,7 +111,8 @@ import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { useThemeStore } from '@/stores/themeStore'
-import { mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiStar, mdiTune } from '@mdi/js'
+import { buildAdresseClusterIcon, buildAdresseIcon } from '@/helpers/AdresseMapPin.helper'
+import { mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiTune } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
@@ -125,13 +126,11 @@ import AdresseCardSidebar from './components/AdresseCardSidebar.vue'
 import ModalAddAdresse from './components/ModalAddAdresse.vue'
 import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
-import { getAdresseTypeConfig } from './adresseTypeConfig'
 import type { IAdresseType } from './interfaces/IAdresseType'
 
 const { username } = defineProps<{ username: string }>()
 
 const DEFAULT_VIEW = { lat: 46.2276, lng: 2.2137, zoom: 6 } // Centré sur la France
-const MARKER_TITLE_MAX_LENGTH = 10
 const FILTERS_OVERLAY_WIDTH = 300
 
 const { mobile } = useDisplay()
@@ -283,45 +282,8 @@ const updateFilters = () => {
   sidebarProps.value = { allAdresses: allAdresses.value, resultCount: displayedAdresses.value.length }
 }
 
-// Pastille "à la Airbnb" : icône du type + début du titre. Le titre vient de l'utilisateur (et
-// potentiellement d'un autre compte) — échappé avant d'être injecté dans le HTML du divIcon.
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!)
-
-const truncateTitle = (title: string) =>
-  title.length > MARKER_TITLE_MAX_LENGTH ? `${title.slice(0, MARKER_TITLE_MAX_LENGTH)}...` : title
-
-const buildAdresseIcon = (adresse: IAdresse, isActive: boolean) => {
-  const typeConfig = getAdresseTypeConfig(adresse.typeOfAdress?.[0])
-  const title = adresse.title ?? ''
-  return L.divIcon({
-    html: `
-      <div class="adr-pin${isActive ? ' adr-pin--active' : ''}" style="--pin-color: ${typeConfig.hexColor}" title="${escapeHtml(title)}">
-        <span class="adr-pin__icon">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${typeConfig.icon}"></path></svg>
-        </span>
-        <span class="adr-pin__label">${escapeHtml(truncateTitle(title))}</span>
-        ${adresse.isTopAddress ? `<span class="adr-pin__top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${mdiStar}"></path></svg></span>` : ''}
-      </div>
-    `,
-    // Taille nulle + ancre à l'origine : la pastille est positionnée en CSS (translate -50%/-100%)
-    // pour que sa pointe tombe pile sur les coordonnées, quelle que soit la longueur du titre.
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
-    className: 'adr-pin-wrapper'
-  })
-}
-
-const buildClusterIcon = (cluster: L.MarkerCluster) => {
-  const count = cluster.getChildCount()
-  const size = count < 10 ? 36 : count < 50 ? 42 : 50
-  return L.divIcon({
-    html: `<div class="adr-cluster" style="width:${size}px;height:${size}px">${count}</div>`,
-    iconSize: [size, size],
-    className: 'adr-cluster-wrapper'
-  })
-}
-
+// Pastilles "à la Airbnb" et bulles de regroupement : cf. helpers/AdresseMapPin.helper.ts (partagé
+// avec AddressesMap.vue, carte d'une liste d'adresses).
 const refreshMarkerIcons = () => {
   markersById.forEach((marker, id) => {
     const adresse = displayedAdresses.value.find((a) => a.id === id)
@@ -384,8 +346,7 @@ const fitToAdresses = () => {
 }
 
 // Fond de carte "noir et blanc" : tuiles OSM classiques passées en niveaux de gris en CSS
-// (.adresses-map--bw), inversées en thème sombre. Les fonds N&B prêts à l'emploi (CARTO Positron,
-// Stadia Toner) exigent désormais une clé API — le filtre CSS évite tout compte tiers.
+// (.adr-map--bw, cf. adresseMapPins.scss), inversées en thème sombre.
 const applyTileLayer = () => {
   if (!mapInstance.value || tileLayer) {
     return
@@ -422,7 +383,7 @@ const initializeMap = () => {
       showCoverageOnHover: false,
       maxClusterRadius: 45,
       spiderfyOnMaxZoom: true,
-      iconCreateFunction: buildClusterIcon
+      iconCreateFunction: buildAdresseClusterIcon
     })
     mapInstance.value.addLayer(clusterGroup)
 
@@ -498,18 +459,6 @@ watch(selectedAdresse, () => {
   height: calc(100dvh - 64px);
   border: none;
   border-radius: 0;
-}
-
-.adresses-map--bw :deep(.leaflet-tile-pane) {
-  filter: grayscale(1) contrast(0.92) brightness(1.04);
-}
-
-.adresses-map--dark {
-  background: #1c1c1c;
-
-  :deep(.leaflet-tile-pane) {
-    filter: grayscale(1) invert(1) contrast(0.85) brightness(0.9);
-  }
 }
 
 .adresses-empty-state {
@@ -601,142 +550,14 @@ watch(selectedAdresse, () => {
   z-index: 1000;
 }
 
-/* Zoom Leaflet restylé (carte blanche arrondie) et placé sous les boutons recentrer/localiser. */
+/* Zoom Leaflet (restylé dans adresseMapPins.scss) placé sous les boutons recentrer/localiser. */
 :deep(.leaflet-top.leaflet-right) {
   top: 96px;
-}
-
-:deep(.leaflet-control-zoom) {
-  border: none !important;
-  border-radius: 12px !important;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
-
-  a {
-    width: 36px !important;
-    height: 36px !important;
-    line-height: 36px !important;
-    background: rgb(var(--v-theme-surface)) !important;
-    color: rgb(var(--v-theme-on-surface)) !important;
-    border-bottom-color: rgba(128, 128, 128, 0.2) !important;
-  }
 }
 
 @media (max-width: 1023px) {
   :deep(.leaflet-control-zoom) {
     display: none;
-  }
-}
-
-/* Pastilles adresses "à la Airbnb" : HTML injecté par Leaflet (buildAdresseIcon), d'où :deep. */
-:deep(.adr-pin-wrapper) {
-  background: none;
-  border: none;
-}
-
-:deep(.adr-pin) {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform: translate(-50%, calc(-100% - 6px));
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 9px 3px 3px;
-  border-radius: 999px;
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-on-surface));
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.22);
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    background 0.15s ease,
-    color 0.15s ease;
-
-  /* Pointe sous la pastille, qui tombe sur les coordonnées exactes */
-  &::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    bottom: -5px;
-    width: 10px;
-    height: 10px;
-    background: inherit;
-    transform: translateX(-50%) rotate(45deg);
-    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.12);
-    z-index: -1;
-  }
-
-  &:hover {
-    transform: translate(-50%, calc(-100% - 6px)) scale(1.08);
-  }
-}
-
-:deep(.adr-pin__icon) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--pin-color);
-
-  svg {
-    width: 14px;
-    height: 14px;
-    fill: #fff;
-  }
-}
-
-:deep(.adr-pin__top) {
-  display: flex;
-  margin-left: -1px;
-
-  svg {
-    width: 13px;
-    height: 13px;
-    fill: #f5b400;
-  }
-}
-
-/* Adresse sélectionnée (fiche ouverte) : pastille inversée, comme le prix actif sur Airbnb */
-:deep(.adr-pin--active) {
-  background: rgb(var(--v-theme-on-surface));
-  color: rgb(var(--v-theme-surface));
-  transform: translate(-50%, calc(-100% - 6px)) scale(1.1);
-
-  .adr-pin__icon {
-    box-shadow: 0 0 0 2px rgb(var(--v-theme-surface));
-  }
-}
-
-:deep(.adr-cluster-wrapper) {
-  background: none;
-  border: none;
-}
-
-:deep(.adr-cluster) {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-on-surface));
-  color: rgb(var(--v-theme-surface));
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow:
-    0 0 0 4px rgba(var(--v-theme-on-surface), 0.18),
-    0 2px 8px rgba(0, 0, 0, 0.3);
-  transition: transform 0.15s ease;
-
-  &:hover {
-    transform: scale(1.1);
   }
 }
 

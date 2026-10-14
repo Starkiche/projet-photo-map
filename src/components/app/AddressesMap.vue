@@ -1,67 +1,89 @@
 <template>
   <div class="addresses-map-container">
-    <div :id="mapContainerId" :style="`height: ${props.height}px; width: 100%`"></div>
+    <div
+      :id="mapContainerId"
+      class="adr-map adr-map--bw"
+      :class="{ 'adr-map--dark': isDarkMode }"
+      :style="`height: ${props.height}px; width: 100%`"
+    ></div>
+    <v-btn
+      v-if="map"
+      :icon="mdiCrosshairsGps"
+      size="small"
+      variant="elevated"
+      color="surface"
+      class="addresses-map-recenter"
+      title="Recentrer sur les adresses"
+      @click="goToOverview()"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
+// Carte d'une liste d'adresses (AddressListDetailPage.vue), même style "à la Airbnb" que la page
+// /adresses (AdressesPage.vue) : fond noir et blanc, pastilles icône + nom, regroupement en bulles.
+// Pastilles et styles partagés : helpers/AdresseMapPin.helper.ts, adresseMapPins.scss.
+import { buildAdresseClusterIcon, buildAdresseIcon } from '@/helpers/AdresseMapPin.helper'
+import { useThemeStore } from '@/stores/themeStore'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
-import { mdiMapMarker } from '@mdi/js'
+import { mdiCrosshairsGps } from '@mdi/js'
 import L from 'leaflet'
-import { nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
-import { useDisplay } from 'vuetify'
+import 'leaflet/dist/leaflet.css'
+import 'leaflet.markercluster'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
+import { storeToRefs } from 'pinia'
+import { nextTick, onMounted, onUnmounted, shallowRef, toRef, watch } from 'vue'
 
 interface IProps {
   addresses: IAdresse[]
   hoveredAddressId?: number | null
   height?: number
   // Zoom de la vue d'ensemble réglé par le créateur de la liste (bouton "Enregistrer ce zoom" côté
-  // appelant) — remplace le zoom calculé automatiquement (6 pour plusieurs adresses, 14 pour une
-  // seule) quand fourni.
+  // appelant) — remplace le cadrage automatique sur toutes les adresses quand fourni.
   defaultZoom?: number | null
 }
 
 const props = withDefaults(defineProps<IProps>(), { height: 420 })
 const emit = defineEmits<{ 'marker-click': [id: number] }>()
-const { mobile } = useDisplay()
+const { isDarkMode } = storeToRefs(useThemeStore())
 
 const addresses = toRef(props, 'addresses')
-const map = ref<L.Map | null>(null)
+// shallowRef + variables non réactives : Vue ne doit pas envelopper les objets Leaflet dans des
+// proxys (markercluster compare des instances par identité et casse sinon).
+const map = shallowRef<L.Map | null>(null)
+let clusterGroup: L.MarkerClusterGroup | null = null
 const markers = new Map<number, L.Marker>()
 // Doit être unique par instance (même raison que PhotoMap.vue) : deux montages successifs de cette
 // carte réutiliseraient sinon le même id de conteneur DOM, Leaflet lève "Map container is already
 // initialized." si le précédent n'a pas fini son démontage.
-const mapContainerId = ref<string>(`addresses-map-${crypto.randomUUID()}`)
-// Vue d'ensemble à laquelle revenir quand le survol d'une adresse de la liste s'arrête.
-const overview = ref<{ lat: number; lng: number; zoom: number } | null>(null)
+const mapContainerId = `addresses-map-${crypto.randomUUID()}`
 
-const DEFAULT_COLOR = '#000000'
-const RED = '#E53935'
-// Bien plus rapproché que le zoom de vue d'ensemble — au survol d'une adresse dans la liste, on
-// veut la voir clairement isolée, pas juste son marqueur en rouge au milieu des autres.
+const DEFAULT_VIEW = { lat: 46.6, lng: 2.5, zoom: 5 } // France par défaut
+// Bien plus rapproché que la vue d'ensemble : au survol d'une adresse dans la liste, on veut la
+// voir clairement isolée (et sortie de sa bulle de regroupement), pas juste sa pastille inversée.
 const HOVER_ZOOM = 17
 
-const ADDRESS_LABEL_MAX_LENGTH = 15
+const validAddresses = () => addresses.value.filter((a) => a.latitude && a.longitude)
 
-// Sur mobile, pas de survol possible : le nom doit rester affiché en permanence au-dessus du
-// marqueur (tronqué pour ne pas surcharger la carte), contrairement au tooltip au survol utilisé
-// sur PC.
-function truncateAddressLabel(title: string): string {
-  return title.length > ADDRESS_LABEL_MAX_LENGTH ? `${title.slice(0, ADDRESS_LABEL_MAX_LENGTH)}...` : title
-}
-
-function buildIcon(color: string): L.DivIcon {
-  return L.divIcon({
-    html: `<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-        style="width:24px;height:24px;fill:${color};filter:drop-shadow(0 1px 3px rgba(0,0,0,0.35));">
-        <path d="${mdiMapMarker}"></path>
-      </svg>
-    </div>`,
-    iconSize: [24, 24],
-    iconAnchor: [12, 24],
-    popupAnchor: [0, -24],
-    className: ''
+// Vue d'ensemble : zoom enregistré par le créateur (centré sur la moyenne des adresses), sinon
+// cadrage automatique sur toutes les adresses.
+const goToOverview = (animate = true) => {
+  if (!map.value) return
+  const points = validAddresses()
+  if (!points.length) {
+    map.value.setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom, { animate })
+    return
+  }
+  if (props.defaultZoom !== null && props.defaultZoom !== undefined) {
+    const lat = points.reduce((sum, a) => sum + a.latitude, 0) / points.length
+    const lng = points.reduce((sum, a) => sum + a.longitude, 0) / points.length
+    map.value.setView([lat, lng], props.defaultZoom, { animate })
+    return
+  }
+  map.value.fitBounds(L.latLngBounds(points.map((a) => L.latLng(a.latitude, a.longitude))), {
+    padding: [50, 50],
+    maxZoom: 15,
+    animate
   })
 }
 
@@ -73,48 +95,50 @@ const createMap = async () => {
   }
   markers.clear()
 
-  const validAddresses = addresses.value.filter((a) => a.latitude && a.longitude)
-
-  if (validAddresses.length === 0) {
-    overview.value = { lat: 46.6, lng: 2.5, zoom: 5 } // France par défaut
-  } else {
-    const avgLat = validAddresses.reduce((sum, a) => sum + a.latitude, 0) / validAddresses.length
-    const avgLng = validAddresses.reduce((sum, a) => sum + a.longitude, 0) / validAddresses.length
-    const autoZoom = validAddresses.length > 1 ? 6 : 14
-    overview.value = { lat: avgLat, lng: avgLng, zoom: props.defaultZoom ?? autoZoom }
-  }
-  map.value = L.map(mapContainerId.value).setView([overview.value.lat, overview.value.lng], overview.value.zoom)
-  map.value.invalidateSize()
-
+  const instance = L.map(mapContainerId, { zoomControl: false, minZoom: 2 }).setView(
+    [DEFAULT_VIEW.lat, DEFAULT_VIEW.lng],
+    DEFAULT_VIEW.zoom
+  )
+  L.control.zoom({ position: 'topright' }).addTo(instance)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  }).addTo(map.value as any)
+  }).addTo(instance)
 
-  for (const address of validAddresses) {
+  clusterGroup = L.markerClusterGroup({
+    showCoverageOnHover: false,
+    maxClusterRadius: 45,
+    spiderfyOnMaxZoom: true,
+    iconCreateFunction: buildAdresseClusterIcon
+  })
+  instance.addLayer(clusterGroup)
+
+  const newMarkers = validAddresses().map((address) => {
+    const isActive = address.id === props.hoveredAddressId
     const marker = L.marker([address.latitude, address.longitude], {
-      icon: buildIcon(address.id === props.hoveredAddressId ? RED : DEFAULT_COLOR)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }).addTo(map.value as any)
-    // Nom de l'adresse : permanent sur mobile (tronqué, pas de survol possible au doigt), au survol
-    // direct du marqueur sur PC (texte complet, indépendant du survol d'une ligne dans la liste,
-    // géré plus bas).
-    if (mobile.value) {
-      marker.bindTooltip(truncateAddressLabel(address.title), {
-        direction: 'top',
-        offset: [0, -22],
-        opacity: 0.95,
-        permanent: true,
-        className: 'address-label-permanent'
-      })
-    } else {
-      marker.bindTooltip(address.title, { direction: 'top', offset: [0, -22], opacity: 0.95 })
-    }
+      icon: buildAdresseIcon(address, isActive),
+      zIndexOffset: isActive ? 1000 : 0,
+      riseOnHover: true
+    })
     // Le clic ouvre la sidebar classique d'adresse (côté appelant) plutôt qu'une popup Leaflet.
     marker.on('click', () => emit('marker-click', address.id))
     markers.set(address.id, marker)
-  }
+    return marker
+  })
+  clusterGroup.addLayers(newMarkers)
+
+  map.value = instance
+  instance.invalidateSize()
+  goToOverview(false)
+}
+
+const setActive = (id: number | null | undefined, isActive: boolean) => {
+  if (id === null || id === undefined) return
+  const address = addresses.value.find((a) => a.id === id)
+  const marker = markers.get(id)
+  if (!address || !marker) return
+  marker.setIcon(buildAdresseIcon(address, isActive))
+  marker.setZIndexOffset(isActive ? 1000 : 0)
 }
 
 onMounted(() => {
@@ -128,21 +152,20 @@ watch(
   }
 )
 
-// Survol d'une ligne dans la liste (pas du marqueur lui-même) : recentre et zoome fortement sur
-// l'adresse concernée, puis revient à la vue d'ensemble à la fin du survol. Le changement d'icône
-// (gris/rouge) cible les deux seuls marqueurs concernés plutôt que de reconstruire toute la carte.
+// Survol d'une ligne dans la liste (pas du marqueur lui-même) : pastille inversée, recentrage et
+// fort zoom sur l'adresse, puis retour à la vue d'ensemble à la fin du survol.
 watch(
   () => props.hoveredAddressId,
   (newId, oldId) => {
-    if (oldId !== null && oldId !== undefined) markers.get(oldId)?.setIcon(buildIcon(DEFAULT_COLOR))
+    setActive(oldId, false)
     if (newId !== null && newId !== undefined) {
-      markers.get(newId)?.setIcon(buildIcon(RED))
+      setActive(newId, true)
       const address = addresses.value.find((a) => a.id === newId)
       if (address && address.latitude && address.longitude) {
         map.value?.setView([address.latitude, address.longitude], HOVER_ZOOM, { animate: true })
       }
-    } else if (overview.value) {
-      map.value?.setView([overview.value.lat, overview.value.lng], overview.value.zoom, { animate: true })
+    } else {
+      goToOverview()
     }
   }
 )
@@ -152,6 +175,7 @@ onUnmounted(() => {
     map.value.remove()
     map.value = null
   }
+  clusterGroup = null
 })
 
 // Permet au parent (propriétaire de la liste) de lire le niveau de zoom actuel — atteint par
@@ -164,16 +188,22 @@ defineExpose({
 <style scoped>
 .addresses-map-container {
   width: 100%;
-  border-radius: 4px;
+  border-radius: 16px;
   overflow: hidden;
   position: relative;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
 }
 
-/* Étiquettes permanentes (mobile) : plus compactes que le tooltip par défaut de Leaflet, pour ne
-   pas surcharger la carte quand plusieurs marqueurs sont proches les uns des autres. */
-.addresses-map-container :deep(.address-label-permanent) {
-  padding: 1px 6px;
-  font-size: 11px;
-  font-weight: 600;
+/* Bouton recentrer en haut à droite, zoom Leaflet (restylé dans adresseMapPins.scss) juste dessous
+   — même disposition que /adresses. */
+.addresses-map-recenter {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1000;
+}
+
+.addresses-map-container :deep(.leaflet-top.leaflet-right) {
+  top: 52px;
 }
 </style>

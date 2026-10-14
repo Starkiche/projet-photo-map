@@ -238,8 +238,10 @@ export const feedRoutes = {
         owner_username: string
         owner_display_name: string | null
         owner_avatar_url: string | null
+        thumb: string | null
+        url: string | null
       }>(
-        `SELECT p.photo_id AS id, p.id AS db_id, p.voyage_folder AS folder, p.latitude, p.longitude,
+        `SELECT p.photo_id AS id, p.id AS db_id, p.voyage_folder AS folder, p.latitude, p.longitude, p.thumb, p.url,
                 u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url
          FROM photos p
          JOIN users u ON u.id = p.user_id
@@ -256,7 +258,9 @@ export const feedRoutes = {
           longitude: r.longitude,
           ownerUsername: r.owner_username,
           ownerDisplayName: r.owner_display_name ?? undefined,
-          ownerAvatarUrl: r.owner_avatar_url ?? undefined
+          ownerAvatarUrl: r.owner_avatar_url ?? undefined,
+          // Image de la vignette sur la carte communautaire (thumb vide depuis l'upload R2 : url)
+          imageUrl: r.thumb || r.url || undefined
         }))
       )
     } catch (error) {
