@@ -1,5 +1,6 @@
 <template>
-  <HomeSectionHeader :icon="mdiCamera" title="Photos à la une" hide-divider />
+  <!-- Trait de séparation seulement si une section est affichée au-dessus (top adresses). -->
+  <HomeSectionHeader :icon="mdiCamera" title="Photos à la une" :hide-divider="!showDivider" />
 
   <div v-if="isLoading" class="d-flex justify-center py-8">
     <v-progress-circular indeterminate color="primary" />
@@ -88,7 +89,11 @@ import draggable from 'vuedraggable'
 import { mdiCamera, mdiCheck, mdiDrag, mdiImageOffOutline, mdiPlus } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const { username, isOwnProfile } = defineProps<{ username: string; isOwnProfile: boolean }>()
+const { username, isOwnProfile, showDivider = false } = defineProps<{
+  username: string
+  isOwnProfile: boolean
+  showDivider?: boolean
+}>()
 
 const PAGE_SIZE = 21
 

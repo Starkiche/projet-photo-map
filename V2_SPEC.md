@@ -2625,3 +2625,35 @@ L'onglet « Globe de la communauté » d'Explorer (`?tab=communityGlobe`, nom d'
 - Ensuite : les 4 tuiles sous le fil ont exactement la même hauteur que la tuile du fil (80px, demande explicite). Elles passent pour cela à l'horizontale (pastille d'icône 40px à gauche, libellé à droite). Nouvelle prop `tileLayout` de `NavMenuSheet.vue` (`vertical` par défaut, `horizontal` pour Explorer) ; le panneau « Mon profil » garde ses tuiles verticales.
 - Ensuite : la pastille d'icône du Fil d'actualité était écrasée (compressée par le libellé dans la tuile large) : `flex-shrink: 0` sur toutes les pastilles, elle reste ronde. Libellé « Adresses de la communauté » renommé « Liste d'adresses de la communauté » dans ce panneau.
 - Ensuite : libellé « Adresses de la communauté » rétabli, avec des espaces insécables entre « Adresses », « de » et « la » pour qu'il tienne sur deux lignes, « Adresses de la » puis « communauté ». Pour laisser assez de largeur à cette première ligne, les 4 petites tuiles ont des marges intérieures réduites (10px) et une pastille d'icône de 36px.
+
+### Retour suivant : actions d'une adresse en arc d'actions
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Dans la fiche d'une adresse (`AdresseCardSidebar.vue`, ouverte au clic sur une adresse), le bouton engrenage (texte blanc) et son menu déroulant sont remplacés par le même mécanisme que les réglages d'un album et le bouton modifier d'une photo (`ArcActionMenu.vue`) : bouton rond plein primary (36px) en haut à droite de la photo de la fiche, voile, engrenage qui tourne en croix, actions en arc vers le bas avec libellés à gauche.
+- Actions : « Modifier l'adresse », « Mettre en top adresse » / « Retirer des top adresses » (grisée pendant l'enregistrement), puis en rouge « Supprimer l'adresse ». Mêmes conditions qu'avant (propriétaire uniquement).
+- La fiche étant partagée, le changement s'applique partout où elle s'ouvre avec les droits de propriétaire : page adresses, détail d'une liste d'adresses, notes d'un album, plans de voyage.
+
+### Retour suivant : retour des top adresses sur le profil, avec emplacements « + »
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement ni testé contre l'API.
+
+- La section des top adresses du profil avait disparu : `HomeAdresses.vue` a été supprimé lors d'une refonte de la page profil. Le backend (colonne `isTopAddress`, `PATCH /api/addresses/:id/top`, 6 au maximum, publiques uniquement) et `useToggleTopAddress` étaient restés en place.
+- Nouvelle section `homePage/components/HomeTopAddresses.vue`, sur la page profil juste après les photos à la une, titre « Top adresses » (même en-tête que les autres sections). Grille de 3 colonnes sur desktop (2 lignes pour 6), 2 colonnes sur mobile.
+- **Cartes** : photo de l'adresse en fond (ou couleur de son type), dégradé sombre, nom et ville / pays en blanc, pastille du type en haut à gauche. Un clic ouvre la fiche complète de l'adresse (`AdresseCardSidebar`) par-dessus le profil, comme avant.
+- **Son propre profil** : les emplacements libres (jusqu'à 6) sont des cartes vides en pointillés avec un gros « + ». Un clic ouvre `ModalPickTopAddress.vue` : la liste de ses adresses publiques qui ne sont pas déjà en avant (miniature, nom, ville), avec recherche au-delà de 5 adresses. Un tap la met en top adresse et ferme le modal. Les adresses non publiques ne sont pas proposées, avec une mention qui explique pourquoi.
+- **Profil d'un autre** : la section n'apparaît que s'il a au moins une top adresse, sans cases « + ».
+- La section se recharge sur l'événement `TRIGGER_RELOAD_ADRESSES` (ajout / retrait d'une top adresse, modification ou suppression d'une adresse depuis la fiche).
+- Ensuite : section placée **au-dessus** des photos à la une (demande explicite). Elle devient la première section de la page, donc sans trait de séparation au-dessus de son titre ; les photos à la une prennent ce trait (nouvelle prop `showDivider` de `HomeFeaturedPhotos.vue`), sauf si la section des top adresses est masquée (profil d'un autre sans top adresse), cas remonté par l'événement `update:visible` de `HomeTopAddresses.vue`.
+- Ensuite : sur son propre profil, chaque carte a une croix en haut à gauche (rond sombre translucide, rouge au survol) qui **retire l'adresse des top adresses**, sans supprimer l'adresse elle-même et sans confirmation (action réversible). Spinner pendant l'enregistrement, puis la case redevient un emplacement « + ». La pastille du type passe en haut à droite. La carte devient un bloc cliquable (`role="button"`, Entrée au clavier) au lieu d'un `<button>`, pour pouvoir contenir la croix.
+
+### Bug prod : création d'un album de 25 photos en échec (« Failed to fetch »)
+
+> ⚠️ Corrigé, type-check OK, tests backend de `storage.ts` OK. Non reproduit ni re-testé sur la prod (nécessite un déploiement). Cause la plus probable déduite des données, pas confirmée par les logs Render.
+
+- **Symptôme** : sur la prod, créer un album avec 25 photos échouait avec « Failed to fetch » ; les mêmes photos passaient en local.
+- **Constat en base (lecture seule)** : chaque tentative a créé un album « Test » (id 171 et 172) **avec 0 photo**. La ligne de l'album est insérée avant le traitement des photos, et les photos ne sont enregistrées qu'à la fin. Ni l'enregistrement final ni le nettoyage prévu en cas d'échec de toutes les photos n'ont eu lieu : le processus s'est arrêté net en plein traitement, et la connexion a été coupée (d'où « Failed to fetch », sans réponse HTTP).
+- **Cause probable** : mémoire de l'instance Render. `POST /api/voyages/create` garde tous les fichiers de la requête en mémoire (multer `memoryStorage`), soit les 25 originaux, en plus du redimensionnement sharp. En local, la mémoire disponible est bien plus grande.
+- **Correctif frontend** : envoi des photos **par lots de 5** (`PHOTO_UPLOAD_BATCH_SIZE`, `useCreateVoyage.ts`). Le 1er lot part avec la création de l'album (couverture et notification des abonnés inchangées), les suivants via `PUT /api/voyages/:id/photos/add`, un par un. Un lot en échec n'arrête pas les suivants ; un message final indique combien de photos n'ont pas pu être ajoutées. Barre de progression « X / N photos envoyées » sur la page de création. Même envoi par lots pour « Ajouter des photos » sur un album existant (`useAddPhotosToVoyage.ts`).
+- **Correctif backend** : `sharp.cache(false)` et `sharp.concurrency(1)` (`lib/storage.ts`, réglage global) pour réduire la mémoire de chaque redimensionnement.
+- **À nettoyer** : les deux albums vides « Test » (171, 172) restent en prod. Des fichiers déjà envoyés sur R2 avant l'arrêt du serveur peuvent aussi y être orphelins.

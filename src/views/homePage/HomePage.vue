@@ -49,7 +49,18 @@
         <HomeInterests :interests="profile?.interests ?? []" />
         <HomeBio :bio="profile?.bio" />
       </div>
-      <HomeFeaturedPhotos v-if="profile" :username="username" :is-own-profile="isOwnProfile" />
+      <HomeTopAddresses
+        v-if="profile"
+        :username="username"
+        :is-own-profile="isOwnProfile"
+        @update:visible="topAddressesVisible = $event"
+      />
+      <HomeFeaturedPhotos
+        v-if="profile"
+        :username="username"
+        :is-own-profile="isOwnProfile"
+        :show-divider="topAddressesVisible"
+      />
     </div>
     <ScrollToTopButton />
     <ProfileSettingsFab v-if="isAuthenticated && isOwnProfile" />
@@ -72,6 +83,7 @@ import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeProfileHeader from './components/HomeProfileHeader.vue'
 import ProfileSettingsFab from './components/ProfileSettingsFab.vue'
+import HomeTopAddresses from './components/HomeTopAddresses.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'
@@ -100,6 +112,9 @@ const displayName = ref('')
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
+// Section "Top adresses" affichée (cf. HomeTopAddresses.vue) : la section suivante (photos à la
+// une) n'affiche son trait de séparation que dans ce cas.
+const topAddressesVisible = ref(false)
 
 // Le follow d'un compte privé passe en 'pending' (pas encore un vrai follower) : dans ce cas
 // le compteur d'abonnés ne bouge pas encore, seul le statut affiché change.

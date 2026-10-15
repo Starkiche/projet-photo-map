@@ -3,6 +3,13 @@ import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
 
+// Réglage global de sharp (vaut pour tout le processus) pour limiter la mémoire sur la petite
+// instance de prod : pas de cache d'images décodées (inutile ici, chaque photo n'est traitée
+// qu'une fois) et un seul fil de traitement par image. Un envoi de 25 photos d'un coup y faisait
+// tomber le serveur en plein redimensionnement ; le frontend envoie aussi désormais par lots.
+sharp.cache(false)
+sharp.concurrency(1)
+
 const r2Client = new S3Client({
   region: 'auto',
   endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
