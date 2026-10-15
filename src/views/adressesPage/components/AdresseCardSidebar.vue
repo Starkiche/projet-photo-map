@@ -15,7 +15,12 @@
          stylé) remplace ce contexte injecté pour tous les descendants (demande explicite : "h24 en
          mode clair"). -->
     <v-theme-provider v-if="adresse" theme="lightTheme">
-      <div class="adresse-map-sidebar" :class="{ 'adresse-map-sidebar--mobile': mobile }">
+      <!-- `v-theme--lightTheme` sur l'élément racine EN PLUS du provider : le provider ne fait que
+           transmettre le thème aux composants Vuetify ; les textes simples (BaseTypography, classes
+           text-*) lisent eux leurs couleurs dans les variables CSS du thème (--v-theme-*), qui
+           restaient celles du thème sombre — texte clair sur fond blanc, quasi illisible en mode
+           sombre. La classe pose les variables du thème clair pour tout le contenu. -->
+      <div class="adresse-map-sidebar v-theme--lightTheme" :class="{ 'adresse-map-sidebar--mobile': mobile }">
       <!-- Hero image -->
       <div
         class="sidebar-hero"
@@ -23,6 +28,16 @@
         :class="{ 'sidebar-hero--no-pic': !adresse.mainPicSrc }"
       >
         <div class="sidebar-hero-overlay">
+          <!-- Ligne du haut : catégorie(s) de l'adresse à gauche, actions à droite. Emplacement fixe :
+               sous le titre, les catégories débordaient de la photo (sur la description) dès que le
+               nom de l'adresse passait sur deux lignes. -->
+          <div class="sidebar-hero-top">
+          <div class="sidebar-hero-types">
+            <span v-for="type in adresse.typeOfAdress" :key="type" class="adresse-type-chip">
+              <v-icon :icon="getAdresseTypeConfig(type).icon" size="14" color="white" />
+              {{ type }}
+            </span>
+          </div>
           <div class="sidebar-hero-top-actions">
             <!-- Actions en arc vers le bas, libellés à gauche : même mécanisme que les réglages
                  d'un album et le bouton modifier d'une photo (ArcActionMenu.vue). -->
@@ -41,7 +56,9 @@
             </ArcActionMenu>
             <v-btn :icon="mdiClose" size="small" variant="text" color="white" @click="emit('close')" />
           </div>
+          </div>
           <div class="sidebar-hero-content">
+            <!-- Deux lignes au maximum ("…" au-delà) : le titre ne peut plus déborder de la photo. -->
             <BaseTypography
               :text="adresse.title"
               :variant="ITypographyVariant.h2"
@@ -49,17 +66,6 @@
               component="h2"
               class="font-weight-bold sidebar-title"
             />
-            <div class="d-flex flex-wrap gap-1 mt-1">
-              <v-chip
-                v-for="type in adresse.typeOfAdress"
-                :key="type"
-                size="small"
-                variant="outlined"
-                class="font-weight-semiBold text-uppercase adresse-type-chip"
-              >
-                {{ type }}
-              </v-chip>
-            </div>
           </div>
         </div>
       </div>
@@ -238,6 +244,7 @@ import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
 import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '../interfaces/IAdresse'
+import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
 import ModalDeleteAdresse from './ModalDeleteAdresse.vue'
 import ModalEditAdresse from './ModalEditAdresse.vue'
@@ -420,6 +427,8 @@ const getNoteColor = (note: number): string => {
   width: 380px;
   height: 100vh;
   background: white;
+  /* Couleur de texte de base du thème clair (sinon héritée de la page, claire en mode sombre). */
+  color: rgb(var(--v-theme-on-surface));
   /* Ce panneau démarre à `top: 0`, donc chevauche la zone de la barre de navigation desktop
      (v-app-bar, z-index Vuetify par défaut 1005) — sans passer au-dessus d'elle, le bouton roue
      crantée (et l'ancien bouton fermer) se retrouvait rendu MAIS caché dessous sur PC, invisible
@@ -457,7 +466,8 @@ const getNoteColor = (note: number): string => {
 }
 
 .sidebar-hero-top-actions {
-  align-self: flex-end;
+  flex-shrink: 0;
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -494,22 +504,50 @@ const getNoteColor = (note: number): string => {
   line-height: 1.2 !important;
   font-size: 1.4rem !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  /* Deux lignes au maximum, "…" au-delà : le titre reste toujours dans la photo. */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
-/* Contraste garanti quelle que soit la couleur de la photo de couverture derrière : le variant
-   "outlined" de Vuetify n'a aucun fond par défaut (transparent), donc le texte pouvait devenir
-   difficile à lire sur une image sombre malgré le dégradé de .sidebar-hero-overlay. Fond flouté
-   plutôt qu'un simple assombrissement : reste lisible sans complètement masquer la photo derrière
-   les tags. Couleurs fixes (pas `text-white`/`border-white`) : "white" est à la fois une couleur de
-   thème custom (vuetify.ts) et une couleur Material standard de Vuetify — la résolution de ces deux
-   utilitaires devenait imprévisible (texte parfois rendu noir), d'où ces valeurs codées en dur,
-   indépendantes du thème. */
+/* Ligne du haut de la photo : catégorie(s) à gauche (emplacement fixe), actions à droite. */
+.sidebar-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Catégories sur une seule ligne : celles qui ne tiennent pas sont coupées plutôt que de pousser
+   les actions ou de passer à la ligne. */
+.sidebar-hero-types {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Pastille "verre sombre" : lisible sur n'importe quelle photo de couverture. Couleurs fixes, pas
+   des couleurs de thème (la fiche est toujours en thème clair, mais posée sur une photo). */
 .adresse-type-chip {
-  color: #1a1a1a !important;
-  border-color: rgba(0, 0, 0, 0.2) !important;
-  background: rgba(255, 255, 255, 0.6) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .sidebar-body {

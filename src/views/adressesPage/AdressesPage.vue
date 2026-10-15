@@ -546,13 +546,13 @@ watch(selectedAdresse, () => {
 }
 
 @media (max-width: 1023px) {
-  /* L'attribution Leaflet ("Leaflet | © OpenStreetMap contributors") est ancrée en bas à droite de
-     la carte, en `position: absolute` avec le même z-index (1000) que AppProfileMobileTabs.vue —
-     à égalité de z-index, elle se peint par-dessus (DOM plus tardif) plutôt que dessous. On la
-     remonte plutôt que de jouer sur le z-index : au-dessus du bottom nav (56px) et de
-     AppProfileMobileTabs.vue quand elle est affichée (mobile, profil de quelqu'un d'autre). */
-  :deep(.leaflet-bottom.leaflet-right) {
-    bottom: calc(56px + var(--map-attribution-offset, 0px)) !important;
+  /* Mobile : la carte s'arrête exactement au-dessus du bottom nav (56px) et, le cas échéant, de
+     AppProfileMobileTabs.vue (`--map-attribution-offset`). Avec la hauteur desktop (100dvh − 64px,
+     barre du haut), il restait une bande vide de 8px au-dessus du bottom nav, et l'attribution
+     Leaflet devait être remontée de 56px pour rester visible — elle se retrouvait alors à hauteur
+     du bouton "+". Elle reste maintenant à sa place naturelle, en bas de la carte, sous le "+". */
+  .adresses-map {
+    height: calc(100dvh - 56px - var(--map-attribution-offset, 0px));
   }
 }
 
