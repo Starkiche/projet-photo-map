@@ -390,6 +390,52 @@ async function insertPhotosToDb(
 }
 
 export const voyagesRoutes = {
+  // Téléchargement d'une photo (bouton "Télécharger" du visualiseur). Les images sont servies par
+  // R2 sans en-têtes CORS : le navigateur ne peut ni les récupérer pour en faire un fichier, ni
+  // honorer un lien `download` vers une autre origine (il ouvrirait juste l'image). Cette route les
+  // relaie en pièce jointe, avec la même règle de visibilité que l'affichage (canView).
+  downloadPhoto: async (req: AuthRequest, res: Response): Promise<void> => {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid photo id' })
+      return
+    }
+    try {
+      const { rows } = await pool.query<{ url: string | null; full: string | null; title: string | null; visibility: string; user_id: number | null }>(
+        'SELECT url, "full", title, visibility, user_id FROM photos WHERE id = $1',
+        [id]
+      )
+      const row = rows[0]
+      // 404 aussi quand la photo existe mais n'est pas visible : ne pas révéler son existence.
+      if (!row || !(await canView(row, req))) {
+        res.status(404).json({ error: 'Photo not found' })
+        return
+      }
+      const sourceUrl = row.url || row.full
+      if (!sourceUrl) {
+        res.status(404).json({ error: 'Photo not found' })
+        return
+      }
+      const upstream = await fetch(sourceUrl)
+      if (!upstream.ok) {
+        res.status(502).json({ error: 'Failed to fetch photo' })
+        return
+      }
+      const contentType = upstream.headers.get('content-type') || 'image/webp'
+      const extension = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1]?.split(';')[0] || 'webp'
+      // Nom lisible tiré du titre (souvent le nom du fichier d'origine), extension remplacée par
+      // celle du fichier réellement stocké (webp après redimensionnement).
+      const baseName = (row.title || `photo-${id}`).replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120) || `photo-${id}`
+      const fileName = `${baseName}.${extension}`
+      const asciiName = fileName.replace(/[^\x20-\x7e]/g, '_')
+      res.setHeader('Content-Type', contentType)
+      res.setHeader('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`)
+      res.send(Buffer.from(await upstream.arrayBuffer()))
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to download photo', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
   addPhotosToVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { voyageId } = req.params

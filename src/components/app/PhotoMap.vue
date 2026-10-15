@@ -10,20 +10,42 @@
       class="reset-btn"
       title="Recentrer la carte"
     />
+    <!-- Mode vignettes : bandeau des photos d'une pile (même principe que la carte de la
+         communauté). -->
+    <transition name="photo-strip">
+      <PhotoPileStrip
+        v-if="props.thumbnails && selectedPile"
+        :items="selectedPile.map((p) => ({ key: p.dbId ?? p.id, src: photoImage(p) }))"
+        :can-zoom="canZoomOnPile"
+        @select="(index) => openPhoto(selectedPile![index]!)"
+        @zoom="zoomOnPile"
+        @close="selectedPile = null"
+      />
+    </transition>
   </div>
 </template>
 
 <script setup lang="ts">
+import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
+import { buildPhotoMarkerIcon } from '@/helpers/PhotoMapMarker.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiCrosshairsGps, mdiMapMarker } from '@mdi/js'
 import L from 'leaflet'
-import { nextTick, onMounted, onUnmounted, ref, toRef, watch } from 'vue'
+import 'leaflet.markercluster'
+import 'leaflet.markercluster/dist/MarkerCluster.css'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, toRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
 interface IProps {
   photos?: IPhoto[]
   disablePopup?: boolean
   height?: number
+  // Mode vignettes (carte d'un album) : chaque photo est une vignette, les photos proches forment
+  // une pile (vignette de couverture + compteur) — même principe que la carte de la communauté
+  // (CommunityPhotoMap.vue). Sans ce mode : simple repère bleu (+ popup).
+  thumbnails?: boolean
+  // Mode vignettes : appelé au clic sur une vignette ou sur une photo du bandeau d'une pile.
+  onPhotoClick?: (photo: IPhoto) => void
 }
 
 const props = withDefaults(defineProps<IProps>(), {
@@ -33,7 +55,9 @@ const props = withDefaults(defineProps<IProps>(), {
 
 const { mobile } = useDisplay()
 const photos = toRef(props, 'photos')
-const map = ref<L.Map | null>(null)
+// shallowRef : Vue ne doit pas envelopper la carte Leaflet dans un proxy (markercluster compare des
+// instances par identité et casse sinon, cf. AdressesPage.vue).
+const map = shallowRef<L.Map | null>(null)
 const photosOnMap = ref<IPhoto[]>([])
 // Doit être unique par INSTANCE de composant, pas dérivé des données affichées (ex: id de la
 // première photo) : deux montages successifs de la même photo/du même album (ex: rouvrir la même
@@ -45,6 +69,80 @@ const initialView = ref<{ lat: number; lng: number; zoom: number } | null>(null)
 
 let touchStartHandler: ((e: TouchEvent) => void) | null = null
 let touchEndHandler: ((e: TouchEvent) => void) | null = null
+
+// ---- Mode vignettes ----
+// Au-delà, un clic sur une pile zoome dessus plutôt que d'ouvrir le bandeau.
+const PILE_STRIP_MAX = 50
+const photoByMarker = new WeakMap<L.Marker, IPhoto>()
+const selectedPile = shallowRef<IPhoto[] | null>(null)
+const currentZoom = ref(0)
+const canZoomOnPile = computed(() => !!map.value && currentZoom.value < map.value.getMaxZoom())
+const photoImage = (photo: IPhoto) => photo.thumb || photo.url || photo.full
+
+const openPhoto = (photo: IPhoto) => {
+  props.onPhotoClick?.(photo)
+}
+
+const zoomOnPile = () => {
+  if (!map.value || !selectedPile.value?.length) return
+  const bounds = L.latLngBounds(selectedPile.value.map((p) => L.latLng(p.latitude, p.longitude)))
+  selectedPile.value = null
+  map.value.fitBounds(bounds, { padding: [40, 40], maxZoom: map.value.getMaxZoom() })
+}
+
+const addThumbnailMarkers = (instance: L.Map, validPhotos: IPhoto[]) => {
+  const clusterGroup = L.markerClusterGroup({
+    showCoverageOnHover: false,
+    zoomToBoundsOnClick: false,
+    spiderfyOnMaxZoom: false,
+    maxClusterRadius: 50,
+    // Pile = vignette de la première photo + nombre de photos.
+    iconCreateFunction: (cluster) => {
+      const first = cluster.getAllChildMarkers()[0]
+      const firstPhoto = first ? photoByMarker.get(first) : undefined
+      return buildPhotoMarkerIcon(firstPhoto ? photoImage(firstPhoto) : undefined, cluster.getChildCount())
+    }
+  })
+  clusterGroup.on('clusterclick', (e: L.LeafletEvent) => {
+    const cluster = (e as L.LeafletEvent & { layer: L.MarkerCluster }).layer
+    const children: L.Marker[] = cluster.getAllChildMarkers()
+    if (children.length > PILE_STRIP_MAX && instance.getZoom() < instance.getMaxZoom()) {
+      selectedPile.value = null
+      cluster.zoomToBounds({ padding: [40, 40] })
+      return
+    }
+    selectedPile.value = children
+      .map((m: L.Marker) => photoByMarker.get(m))
+      .filter((p: IPhoto | undefined): p is IPhoto => !!p)
+  })
+  clusterGroup.addLayers(
+    validPhotos.map((photo) => {
+      const marker = L.marker([photo.latitude, photo.longitude], { icon: buildPhotoMarkerIcon(photoImage(photo)) })
+      marker.on('click', () => {
+        selectedPile.value = null
+        openPhoto(photo)
+      })
+      photoByMarker.set(marker, photo)
+      return marker
+    })
+  )
+  instance.addLayer(clusterGroup)
+
+  // Clic sur la carte (hors vignette) : ferme le bandeau ; zoom suivi pour la loupe du bandeau.
+  instance.on('click', () => (selectedPile.value = null))
+  instance.on('zoomend', () => (currentZoom.value = instance.getZoom()))
+
+  // Cadrage sur toutes les photos (plutôt qu'un zoom fixe), mémorisé pour "Recentrer".
+  if (validPhotos.length > 1) {
+    instance.fitBounds(L.latLngBounds(validPhotos.map((p) => L.latLng(p.latitude, p.longitude))), {
+      padding: [40, 40],
+      maxZoom: 15
+    })
+    const center = instance.getCenter()
+    initialView.value = { lat: center.lat, lng: center.lng, zoom: instance.getZoom() }
+  }
+  currentZoom.value = instance.getZoom()
+}
 
 const resetView = () => {
   if (map.value && initialView.value) {
@@ -118,6 +216,16 @@ const createMap = async () => {
     maxZoom: 19
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   }).addTo(map.value as any)
+
+  // Mode vignettes : vignettes + piles au lieu des repères bleus.
+  if (props.thumbnails) {
+    selectedPile.value = null
+    addThumbnailMarkers(
+      map.value,
+      photosOnMap.value.filter((p) => p.latitude && p.longitude && !(p.latitude === 0 && p.longitude === 0))
+    )
+    return
+  }
 
   // Ajouter un marqueur pour chaque photo avec des coordonnées valides
   photosOnMap.value.forEach((photo) => {

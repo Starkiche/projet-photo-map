@@ -63,7 +63,6 @@
       elevation="4"
       rounded="lg"
       class="filter-fab-mobile"
-      :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
       @click="toggle_sidebar = true"
     />
     <HelpButton v-if="isOwnProfile" page-key="adresses" />
@@ -75,7 +74,6 @@
     <div
       v-if="isOwnProfile"
       class="add-adresse-fab-wrapper"
-      :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
     >
       <svg class="add-adresse-fab-ring" width="56" height="56" viewBox="0 0 56 56">
         <circle class="add-adresse-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
@@ -100,7 +98,7 @@ import {
   PROFILE_SIDEBAR_WIDTH,
   useProfileSidebarCollapsed
 } from '@/composables/utils/useProfileSidebarCollapsed'
-import { useMobileProfileTabsButtonOffset, useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
+import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -135,11 +133,6 @@ const FILTERS_OVERLAY_WIDTH = 300
 
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
-// Variante "bouton flottant" (cf. useProfileNavItems.ts) : ScrollToTopButton/HelpButton utilisent
-// ce même offset réduit — un offset différent ici aurait décalé le bouton "+" (add-adresse) par
-// rapport à HelpButton et cassé l'espacement régulier de la pile (bug déjà repéré : tuto et "+" se
-// chevauchaient).
-const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 // Variante non réduite (cf. useProfileNavItems.ts) : le contrôle d'attribution Leaflet doit
 // dégager toute la hauteur de AppProfileMobileTabs.vue quand elle est affichée, pas seulement le
 // petit écart utilisé pour aligner les FAB entre eux ci-dessus.
@@ -473,12 +466,11 @@ watch(selectedAdresse, () => {
   width: min(420px, 90vw);
 }
 
-/* Copie de .help-btn-wrapper--base (HelpButton.vue) : même coin, même taille, pour que ce bouton
-   occupe exactement la position "base" laissée libre par HelpButton (repassé en position
-   "raised" par défaut sur cette page). */
+/* 1er étage des boutons flottants (pas de ScrollToTopButton sur cette page) : juste au-dessus des
+   barres fixes du bas (`--fab-bottom`, calculé par AppLayoutDefault.vue). */
 .add-adresse-fab-wrapper {
   position: fixed !important;
-  bottom: 30px;
+  bottom: var(--fab-bottom, 24px);
   right: 16px;
   width: 56px;
   height: 56px;
@@ -504,14 +496,6 @@ watch(selectedAdresse, () => {
   left: 6px;
 }
 
-@media (max-width: 1023px) {
-  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
-     AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav sur les pages profil,
-     toujours affichée ici puisque ADRESSES en fait partie), sinon il se retrouve caché derrière. */
-  .add-adresse-fab-wrapper {
-    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
-  }
-}
 
 .adresses-filters-overlay {
   position: fixed;
@@ -533,12 +517,12 @@ watch(selectedAdresse, () => {
   }
 }
 
-/* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
-   AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav), sinon il se retrouve
-   caché/superposé derrière — ce bouton n'existe de toute façon que sur mobile (v-if="mobile"). */
+/* Bouton "Filtres" (mobile, à gauche) : même règle que les boutons ronds (`--fab-bottom`, juste
+   au-dessus des barres fixes du bas), décalé de 12px pour être centré verticalement sur le bouton
+   "+" de droite (56px de haut, lui ~32px). */
 .filter-fab-mobile {
   position: fixed !important;
-  bottom: calc(70px + var(--mobile-profile-tabs-offset, 0px)) !important;
+  bottom: calc(var(--fab-bottom, 24px) + 12px) !important;
   left: 16px !important;
   z-index: 1000 !important;
 }

@@ -67,12 +67,12 @@ const { close } = useModalStore()
 const toast = useToast()
 
 const title = props.isFeaturing
-  ? 'Mettre dans les photos à la une'
+  ? 'Afficher sur mon profil'
   : props.initialTags.length > 0
     ? 'Modifier les tags'
     : 'Ajouter des tags'
 const description = props.isFeaturing
-  ? 'Au moins un tag est requis pour une photo à la une (ex : mer, montagne, ville...). Ils permettent de la retrouver dans la recherche par thème.'
+  ? 'Au moins un tag est requis pour afficher une photo dans la vitrine de votre profil (ex : mer, montagne, ville...). Ils permettent de la retrouver dans la recherche par thème.'
   : 'Les tags permettent de retrouver cette photo dans la recherche par thème (ex : mer, montagne, ville...). Au moins un tag est requis.'
 const tags = ref<string[]>([...props.initialTags])
 const suggestions = ref<string[]>([])

@@ -5,7 +5,7 @@
         <div class="modal-close-btn" @click="close()">
           <v-icon :icon="mdiClose" color="white" size="22" />
         </div>
-        <PhotoMap :key="`map-consult-fullscreen`" :photos="props.photos" :height="mapHeight" />
+        <PhotoMap :key="`map-consult-fullscreen`" :photos="props.photos" :height="mapHeight" thumbnails :on-photo-click="props.onPhotoClick" />
       </div>
     </template>
   </BaseDialog>
@@ -20,7 +20,8 @@ import { mdiClose } from '@mdi/js'
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 
-const props = defineProps<{ photos: IPhoto[] }>()
+// `onPhotoClick` : ouverture d'une photo depuis une vignette (fournie par VoyageConsultActionBar.vue).
+const props = defineProps<{ photos: IPhoto[]; onPhotoClick?: (photo: IPhoto) => void }>()
 
 const { close } = useModalStore()
 // Réactif au redimensionnement de la fenêtre (Vuetify) — PhotoMap n'accepte qu'une hauteur en px,

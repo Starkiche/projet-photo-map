@@ -3,8 +3,10 @@
        toujours affichée, avec des cases vides "+" pour les emplacements libres (6 au maximum, même
        plafond que le backend, MAX_TOP_ADDRESSES). -->
   <template v-if="isVisible">
-    <!-- Première section de la page (au-dessus des photos à la une) : pas de trait au-dessus. -->
-    <HomeSectionHeader :icon="mdiSilverwareForkKnife" title="Top adresses" hide-divider />
+    <HomeSectionHeader
+      :icon="mdiSilverwareForkKnife"
+      :title="displayName ? `Meilleures adresses de ${displayName}` : 'Meilleures adresses'"
+    />
 
     <div v-if="isLoading && !loaded" class="d-flex justify-center py-6">
       <v-progress-circular indeterminate color="primary" />
@@ -86,7 +88,8 @@ import ModalPickTopAddress from './ModalPickTopAddress.vue'
 // qui avait supprimé l'ancienne (HomeAdresses.vue).
 const MAX_TOP_ADDRESSES = 6
 
-const props = defineProps<{ username: string; isOwnProfile: boolean }>()
+// `displayName` : nom affiché du profil consulté (ou son pseudo), pour le titre de la section.
+const props = defineProps<{ username: string; isOwnProfile: boolean; displayName?: string }>()
 
 const modalStore = useModalStore()
 const { getAdressesList, isLoading } = useGetAdressesList()
@@ -99,11 +102,8 @@ const topAddresses = computed(() => allAdresses.value.filter((a) => a.isTopAddre
 const emptySlots = computed(() => Math.max(0, MAX_TOP_ADDRESSES - topAddresses.value.length))
 
 // Section affichée : toujours sur son propre profil, sinon seulement avec au moins une top adresse.
-// Remontée au parent pour que la section suivante (photos à la une) sache si elle doit afficher
-// son trait de séparation.
+// (Chaque section du profil a son propre trait de séparation au-dessus de son titre.)
 const isVisible = computed(() => props.isOwnProfile || topAddresses.value.length > 0)
-const emit = defineEmits<{ 'update:visible': [value: boolean] }>()
-watch(isVisible, (value) => emit('update:visible', value), { immediate: true })
 
 const typeOf = (adresse: IAdresse) => getAdresseTypeConfig(adresse.typeOfAdress?.[0])
 

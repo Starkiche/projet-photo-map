@@ -150,7 +150,6 @@
     <div
       v-if="isOwnProfile && allVoyages.length"
       class="add-voyage-fab-wrapper"
-      :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
     >
       <svg class="add-voyage-fab-ring" width="56" height="56" viewBox="0 0 56 56">
         <circle class="add-voyage-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
@@ -177,7 +176,6 @@ import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { getInterestByValue } from '@/constants/photographyInterests'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
-import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import {
   PROFILE_SIDEBAR_RAIL_WIDTH,
   PROFILE_SIDEBAR_WIDTH,
@@ -201,11 +199,6 @@ import { useAuthStore } from '@/stores/authStore'
 
 const props = defineProps<{ username: string }>()
 
-// Variante "bouton flottant" (cf. useProfileNavItems.ts) : ScrollToTopButton/HelpButton juste
-// au-dessus utilisent ce même offset réduit — un offset différent ici aurait décalé ce bouton "+"
-// par rapport aux deux autres et cassé l'espacement régulier de la pile (bug déjà repéré : tuto et
-// "+" se chevauchaient).
-const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
@@ -509,11 +502,11 @@ onUnmounted(() => {
   font-size: 0.8rem;
 }
 
-/* Occupe la position "raised" habituelle de HelpButton (repoussé à "extra-raised" ci-dessus) —
-   mêmes dimensions/construction que .help-btn-wrapper / .add-adresse-fab-wrapper (AdressesPage.vue). */
+/* 2e étage des boutons flottants, juste au-dessus de ScrollToTopButton (`--fab-bottom` +
+   `--fab-step`, calculés par AppLayoutDefault.vue d'après les barres fixes du bas). */
 .add-voyage-fab-wrapper {
   position: fixed !important;
-  bottom: 96px;
+  bottom: calc(var(--fab-bottom, 24px) + var(--fab-step, 66px));
   right: 16px;
   width: 56px;
   height: 56px;
@@ -536,12 +529,4 @@ onUnmounted(() => {
   left: 6px;
 }
 
-@media (max-width: 1023px) {
-  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
-     AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav sur les pages profil,
-     toujours affichée ici puisque VOYAGES en fait partie), sinon il se retrouve caché derrière. */
-  .add-voyage-fab-wrapper {
-    bottom: calc(152px + var(--mobile-profile-tabs-offset, 0px));
-  }
-}
 </style>

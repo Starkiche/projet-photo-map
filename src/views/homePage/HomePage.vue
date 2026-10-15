@@ -52,14 +52,13 @@
       <HomeTopAddresses
         v-if="profile"
         :username="username"
+        :display-name="displayName"
         :is-own-profile="isOwnProfile"
-        @update:visible="topAddressesVisible = $event"
       />
       <HomeFeaturedPhotos
         v-if="profile"
         :username="username"
         :is-own-profile="isOwnProfile"
-        :show-divider="topAddressesVisible"
       />
     </div>
     <ScrollToTopButton />
@@ -112,9 +111,6 @@ const displayName = ref('')
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
-// Section "Top adresses" affichée (cf. HomeTopAddresses.vue) : la section suivante (photos à la
-// une) n'affiche son trait de séparation que dans ce cas.
-const topAddressesVisible = ref(false)
 
 // Le follow d'un compte privé passe en 'pending' (pas encore un vrai follower) : dans ce cas
 // le compteur d'abonnés ne bouge pas encore, seul le statut affiché change.
