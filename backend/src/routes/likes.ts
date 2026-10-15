@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canView, currentUserId, getTargetOwnership, isLikeableTargetType, type LikeableTargetType } from '../lib/ownership.js'
+import { canView, currentUserId, getInteractionSettings, getTargetOwnership, isLikeableTargetType, type LikeableTargetType } from '../lib/ownership.js'
 import { writeNotification } from '../lib/notifications.js'
 
 async function assertCanViewTarget(
@@ -29,6 +29,11 @@ export const likesRoutes = {
     const check = await assertCanViewTarget(req.body.target_type, req.body.target_id, req)
     if (!check.ok) {
       res.status(check.status).json({ error: check.error })
+      return
+    }
+    // Likes désactivés par le propriétaire de l'album (retirer son like reste possible).
+    if ((await getInteractionSettings(check.targetType, check.targetId)).likesDisabled) {
+      res.status(403).json({ error: 'Les likes sont désactivés sur cet album', reason: 'likes_disabled' })
       return
     }
     await pool.query(
@@ -86,6 +91,17 @@ export const likesRoutes = {
       liked = mine.length > 0
     }
     res.json({ count: Number(rows[0]?.count ?? 0), liked })
+  },
+
+  // Réglages d'interaction d'un contenu (likes / commentaires désactivés par le propriétaire de
+  // l'album), lus par LikeButton.vue / CommentThread.vue pour se masquer.
+  interactionSettings: async (req: AuthRequest, res: Response): Promise<void> => {
+    const check = await assertCanViewTarget(req.query.target_type, req.query.target_id, req)
+    if (!check.ok) {
+      res.status(check.status).json({ error: check.error })
+      return
+    }
+    res.json(await getInteractionSettings(check.targetType, check.targetId))
   },
 
   // Liste des personnes ayant liké — même contrôle de visibilité que `summary`, pour ne pas

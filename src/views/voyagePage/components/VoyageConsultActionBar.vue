@@ -1,73 +1,161 @@
 <template>
-  <!-- Layout mobile -->
-  <div v-if="mobile" class="voyage-header-card voyage-header-card--mobile">
-    <VoyageCard :card-infos="voyageInfo" />
-    <div v-if="voyageInfo?.resume" class="voyage-header-info">
-      <BaseTypography class="voyage-header-label" text="Résumé" :variant="ITypographyVariant.caption" />
-      <div v-if="voyageInfo?.countries.length || voyageInfo?.locations.length" class="d-flex flex-wrap ga-2 mt-2">
-        <v-chip v-if="voyageInfo?.countries.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiEarth">
-          {{ voyageInfo.countries.join(', ') }}
-        </v-chip>
-        <v-chip v-if="voyageInfo?.locations.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiMapMarkerOutline">
-          {{ voyageInfo.locations.join(', ') }}
-        </v-chip>
-      </div>
-      <BaseTypography class="voyage-header-resume mt-3" :text="voyageInfo?.resume" :variant="ITypographyVariant.body2" />
-    </div>
-    <div v-if="photosWithLoc.length" class="voyage-header-map voyage-header-map--mobile">
-      <PhotoMap :key="`map-consult-mobile`" :photos="photosWithLoc" :height="320" thumbnails :on-photo-click="onPhotoClick" />
-      <button type="button" class="voyage-header-map-expand" aria-label="Agrandir la carte" @click="openMapModal">
-        <v-icon :icon="mdiFullscreen" size="20" color="white" />
+  <!-- En-tête du détail d'un album : bannière immersive (couverture pleine largeur, titre, dates et
+       visibilité posés dessus, actions en haut à droite), chiffres clés, puis résumé + carte.
+       Remplace l'ancienne carte "livre" (VoyageCard), qui répétait pays et lieux déjà affichés ici. -->
+  <div v-if="voyageInfo" class="album-header" :class="{ 'album-header--mobile': mobile }">
+    <div class="album-hero">
+      <v-img :src="coverSrc" cover class="album-hero__img" eager @error="coverFailed = true" />
+      <div class="album-hero__shade" />
+
+      <!-- Mobile, propriétaire : appui sur la couverture = changer de photo de couverture. -->
+      <AlbumCoverOverlay v-if="canEditCover && mobile" :photos="photos" :folder="voyageInfo.folder" />
+
+      <!-- Retour à la liste des albums du propriétaire de l'album (le sien, ou celle de l'autre
+           utilisateur dont on consulte l'album). Masqué pour un visiteur sans compte (liste privée). -->
+      <button
+        v-if="isAuthenticated && albumsOwner"
+        type="button"
+        class="album-hero__btn album-hero__back"
+        :aria-label="backLabel"
+        :title="backLabel"
+        @click="goToAlbumsList()"
+      >
+        <v-icon :icon="mdiArrowLeft" size="20" color="white" />
       </button>
-    </div>
-  </div>
 
-  <!-- Layout desktop -->
-  <div v-else class="voyage-header-card voyage-header-card--desktop">
-    <div class="voyage-header-cover">
-      <VoyageCard :card-infos="voyageInfo" />
-    </div>
-
-    <div class="voyage-header-info">
-      <BaseTypography class="voyage-header-label" text="Résumé" :variant="ITypographyVariant.caption" />
-      <div v-if="voyageInfo?.countries.length || voyageInfo?.locations.length" class="d-flex flex-wrap ga-2 mt-2">
-        <v-chip v-if="voyageInfo?.countries.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiEarth">
-          {{ voyageInfo.countries.join(', ') }}
-        </v-chip>
-        <v-chip v-if="voyageInfo?.locations.length" size="small" color="primary" variant="tonal" :prepend-icon="mdiMapMarkerOutline">
-          {{ voyageInfo.locations.join(', ') }}
-        </v-chip>
+      <div v-if="canEditCover && !mobile" class="album-hero__actions">
+        <button
+          type="button"
+          class="album-hero__btn"
+          aria-label="Changer la couverture"
+          title="Changer la couverture"
+          @click="openCoverPicker()"
+        >
+          <v-icon :icon="mdiCameraOutline" size="20" color="white" />
+        </button>
       </div>
-      <BaseTypography class="voyage-header-resume mt-3" :text="voyageInfo?.resume" :variant="ITypographyVariant.body2" />
+
+      <div class="album-hero__content">
+        <div class="album-hero__text">
+          <h1 class="album-hero__title">{{ voyageInfo.title }}</h1>
+          <div class="album-hero__meta">
+            <span v-if="datesLabel" class="album-hero__dates">{{ datesLabel }}</span>
+            <span class="album-hero__visibility">
+              <v-icon :icon="visibility.icon" size="14" />
+              {{ visibility.label }}
+            </span>
+          </div>
+        </div>
+        <!-- Partager / télécharger : en bas à droite, alignés sur le titre. -->
+        <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-hero__bottom-actions">
+          <button
+            v-if="isAuthenticated"
+            type="button"
+            class="album-hero__btn"
+            aria-label="Partager l'album"
+            title="Partager l'album"
+            @click="openShare()"
+          >
+            <v-icon :icon="mdiShareVariantOutline" size="20" color="white" />
+          </button>
+          <!-- Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG. -->
+          <button
+            v-if="isOwner && photos.length"
+            type="button"
+            class="album-hero__btn"
+            :aria-label="`Télécharger les ${photos.length} photos (ZIP)`"
+            :title="`Télécharger les ${photos.length} photos (ZIP)`"
+            @click="openZipConfirm()"
+          >
+            <v-icon :icon="mdiTrayArrowDown" size="20" color="white" />
+          </button>
+        </div>
+      </div>
     </div>
 
-    <div v-if="photosWithLoc.length && !lgAndDown" class="voyage-header-map">
-      <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :height="340" thumbnails :on-photo-click="onPhotoClick" />
-      <button type="button" class="voyage-header-map-expand" aria-label="Agrandir la carte" @click="openMapModal">
-        <v-icon :icon="mdiFullscreen" size="20" color="white" />
-      </button>
+    <!-- Chiffres clés (le nombre de photos était auparavant dans la barre like / commentaires). -->
+    <div class="album-stats">
+      <span class="album-stats__item">
+        <v-icon :icon="mdiImageMultipleOutline" size="18" />
+        {{ photos.length }} photo{{ photos.length > 1 ? 's' : '' }}
+      </span>
+      <span v-if="dayCount" class="album-stats__item">
+        <v-icon :icon="mdiCalendarRange" size="18" />
+        {{ dayCount }} jour{{ dayCount > 1 ? 's' : '' }}
+      </span>
+      <span v-if="voyageInfo.countries.length" class="album-stats__item">
+        <v-icon :icon="mdiEarth" size="18" />
+        {{ voyageInfo.countries.join(', ') }}
+      </span>
+      <!-- Un chip par lieu. -->
+      <span v-for="location in voyageInfo.locations" :key="location" class="album-stats__item">
+        <v-icon :icon="mdiMapMarkerOutline" size="18" />
+        {{ location }}
+      </span>
+    </div>
+
+    <div class="album-body" :class="{ 'album-body--with-map': photosWithLoc.length && !mobile }">
+      <div class="album-body__resume">
+        <div class="album-body__label">Résumé</div>
+        <p v-if="voyageInfo.resume" class="album-body__text">{{ voyageInfo.resume }}</p>
+      </div>
+
+      <div v-if="photosWithLoc.length" class="album-map" :class="{ 'album-map--mobile': mobile }">
+        <PhotoMap
+          :key="mobile ? 'map-consult-mobile' : 'map-consult'"
+          :photos="photosWithLoc"
+          :height="mobile ? 320 : 340"
+          thumbnails
+          :on-photo-click="onPhotoClick"
+        />
+        <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
+          <v-icon :icon="mdiFullscreen" size="20" color="white" />
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import noPhotoImg from '@/assets/images/no-photo.png'
 import PhotoMap from '@/components/app/PhotoMap.vue'
-import ModalVoyageMap from './ModalVoyageMap.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiEarth, mdiFullscreen, mdiMapMarkerOutline } from '@mdi/js'
-import { computed, toRef } from 'vue'
+import {
+  mdiArrowLeft,
+  mdiCalendarRange,
+  mdiCameraOutline,
+  mdiEarth,
+  mdiFullscreen,
+  mdiImageMultipleOutline,
+  mdiLockOpenOutline,
+  mdiLockOpenVariantOutline,
+  mdiLockOutline,
+  mdiMapMarkerOutline,
+  mdiShareVariantOutline,
+  mdiTrayArrowDown
+} from '@mdi/js'
+import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
+import AlbumCoverOverlay from './AlbumCoverOverlay.vue'
+import ModalConfirmAlbumZip from './ModalConfirmAlbumZip.vue'
+import ModalPickAlbumCover from './ModalPickAlbumCover.vue'
+import ModalShareAlbum from './ModalShareAlbum.vue'
+import ModalVoyageMap from './ModalVoyageMap.vue'
 
-const { lgAndDown, mobile } = useDisplay()
+const { mobile } = useDisplay()
 const { open } = useModalStore()
+const authStore = useAuthStore()
 
 interface IProps {
   photos: IPhoto[]
   voyageInfo?: IVoyage
+  // Propriétaire de l'album : changer la couverture, télécharger le ZIP.
+  canEditCover?: boolean
 }
 
 const props = defineProps<IProps>()
@@ -75,100 +163,358 @@ const props = defineProps<IProps>()
 // dans le visualiseur (VoyageConsultPage.vue, qui connaît le propriétaire de l'album).
 const emit = defineEmits<{ 'open-photo': [photo: IPhoto] }>()
 const onPhotoClick = (photo: IPhoto) => emit('open-photo', photo)
-const voyageInfo = toRef(props, 'voyageInfo')
+
+const isAuthenticated = computed(() => authStore.isAuthenticated)
+const isOwner = computed(() => !!props.canEditCover)
+
+// Propriétaire de l'album (fourni par le backend au détail d'un album) : la liste vers laquelle
+// revenir est la sienne, pas forcément celle de l'utilisateur connecté.
+const albumsOwner = computed(() => props.voyageInfo?.ownerUsername ?? authStore.currentUsername ?? '')
+const backLabel = computed(() =>
+  albumsOwner.value === authStore.currentUsername ? 'Retour à mes albums' : `Retour aux albums de ${albumsOwner.value}`
+)
+const goToAlbumsList = () => {
+  if (albumsOwner.value) router.push({ name: RouteName.VOYAGES, params: { username: albumsOwner.value } })
+}
+
+const coverFailed = ref(false)
+watch(
+  () => props.voyageInfo?.picture,
+  () => (coverFailed.value = false)
+)
+const coverSrc = computed(() => {
+  const picture = props.voyageInfo?.picture
+  return coverFailed.value || !picture || picture === 'Photo' ? noPhotoImg : picture
+})
+
+// Dates au format "jj-mm-aaaa" (cf. ModalVoyageNotes.vue).
+const parseDMYDash = (s?: string): Date | null => {
+  const [dd, mm, yyyy] = (s ?? '').split('-')
+  const date = new Date(Number(yyyy), Number(mm) - 1, Number(dd))
+  return isNaN(date.getTime()) ? null : date
+}
+
+// Format court JJ/MM/AAAA : tient toujours sur une ligne dans la bannière.
+const toShortDate = (s?: string) => {
+  const date = parseDMYDash(s)
+  if (!date) return ''
+  return `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}/${date.getFullYear()}`
+}
+
+const datesLabel = computed(() => {
+  const start = toShortDate(props.voyageInfo?.startDate)
+  const end = toShortDate(props.voyageInfo?.endDate)
+  if (!start) return ''
+  return !end || start === end ? start : `${start} → ${end}`
+})
+
+const dayCount = computed(() => {
+  const start = parseDMYDash(props.voyageInfo?.startDate)
+  const end = parseDMYDash(props.voyageInfo?.endDate)
+  if (!start || !end) return 0
+  return Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1)
+})
+
+const VISIBILITY = {
+  public: { icon: mdiLockOpenVariantOutline, label: 'Public' },
+  followers: { icon: mdiLockOpenOutline, label: 'Abonnés seulement' },
+  private: { icon: mdiLockOutline, label: 'Privé' }
+} as const
+const visibility = computed(() => VISIBILITY[(props.voyageInfo?.visibility ?? 'public') as keyof typeof VISIBILITY] ?? VISIBILITY.public)
 
 const photosWithLoc = computed(() => {
   if (!props.photos) {
     return []
   }
-  // `!== 0` seul laissait passer une coordonnée invalide type NaN (`NaN !== 0` vaut `true`) —
-  // observé sur d'anciennes photos dont l'extraction GPS avait échoué avant le correctif côté
-  // backend (cf. extractExifData). Le bloc carte s'affichait alors (cette liste non vide),
-  // mais sans aucun marqueur puisque PhotoMap.vue, lui, filtre déjà correctement via un test de
-  // vérité (`p.latitude && p.longitude`, faux pour NaN) — d'où une carte grise vide. Même garde
-  // de vérité ajoutée ici pour que les deux filtrages restent cohérents.
+  // Test de vérité (et pas `!== 0`) : écarte aussi les coordonnées NaN d'anciennes photos dont
+  // l'extraction GPS avait échoué — même filtrage que PhotoMap.vue, sinon carte grise sans marqueur.
   return props.photos.filter((photo) => photo.latitude && photo.longitude)
 })
 
 const openMapModal = () => {
   open({ component: ModalVoyageMap, componentProps: { photos: photosWithLoc.value, onPhotoClick } })
 }
+
+const openShare = () => {
+  if (!props.voyageInfo) return
+  open({ component: ModalShareAlbum, componentProps: { voyage: props.voyageInfo } })
+}
+
+// Téléchargement du ZIP : confirmation d'abord (ce qui va se passer, taille, durée).
+const openZipConfirm = () => {
+  if (!props.voyageInfo) return
+  open({ component: ModalConfirmAlbumZip, componentProps: { voyage: props.voyageInfo, photos: props.photos } })
+}
+
+const openCoverPicker = () => {
+  if (!props.voyageInfo) return
+  open({ component: ModalPickAlbumCover, componentProps: { photos: props.photos, folder: props.voyageInfo.folder } })
+}
 </script>
 
 <style scoped>
-/* Carte "élevée" douce (ombre + coins généreux, pas de bordure dure) — remplace l'ancienne sheet
-   blanche plate à bordure fine (AppLayoutActionBar.vue), qui donnait un look très "Material par
-   défaut". Composant bespoke plutôt que réutiliser AppLayoutActionBar.vue : ce dernier reste
-   partagé avec AdressesActionBar.vue, une page hors du périmètre de cette refonte. */
-.voyage-header-card {
-  background: rgb(var(--v-theme-surface));
-  border-radius: 20px;
-  border: 1px solid rgba(var(--v-border-color), 0.08);
-  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.08);
-}
-
-/* `flex-start` (pas `stretch`, le défaut) : .voyage-header-map a une hauteur fixe (340px, cf. prop
-   `:height` passée à PhotoMap plus bas) — étirée à la hauteur de la colonne la plus haute (la
-   couverture), elle laissait un vide blanc visible en bas de la carte, dans sa bordure arrondie
-   (bug réel repéré visuellement). Aucun des trois blocs n'a de raison d'être étiré ici, contrairement
-   au panneau photo+infos de ModalOpenPhoto.vue où `stretch` a un sens. */
-.voyage-header-card--desktop {
-  display: flex;
-  align-items: flex-start;
-  gap: 32px;
-  padding: 28px;
-}
-
-.voyage-header-card--mobile {
+.album-header {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* --- Bannière --------------------------------------------------------------------------- */
+.album-hero {
+  position: relative;
+  height: 380px;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+}
+
+/* Mobile : bord à bord (déborde du padding horizontal de 20px de la page). */
+.album-header--mobile .album-hero {
+  height: auto;
+  aspect-ratio: 4 / 3;
+  margin: 0 -20px;
+  border-radius: 0 0 24px 24px;
+}
+
+.album-hero__img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+/* Dégradé : lisibilité du titre en bas et des icônes en haut, quelle que soit la photo. */
+.album-hero__shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.album-hero__back {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+}
+
+.album-hero__actions {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+
+/* Même bouton "verre" que l'agrandissement de la carte. */
+.album-hero__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(20, 20, 20, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  appearance: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.album-hero__btn:hover {
+  background: rgba(20, 20, 20, 0.7);
+}
+
+.album-hero__btn:active {
+  transform: scale(0.92);
+}
+
+.album-hero__btn:disabled {
+  cursor: default;
+}
+
+.album-hero__content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 24px 28px;
+  color: white;
+  pointer-events: none;
+}
+
+/* Titre / dates dans leur propre colonne (rétrécissable), boutons Partager / Télécharger à
+   droite, alignés en bas : le texte passe à la ligne dans sa colonne, sans jamais déborder sous
+   les boutons. */
+.album-hero__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.album-hero__bottom-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.album-hero__title {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.album-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  opacity: 0.95;
+}
+
+/* Dates toujours sur une seule ligne (le badge de visibilité passe à la ligne si besoin). */
+.album-hero__dates {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.album-hero__visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.album-header--mobile .album-hero__content {
+  padding: 16px 20px 14px;
+}
+
+
+.album-header--mobile .album-hero__title {
+  font-size: 1.6rem;
+}
+
+.album-header--mobile .album-hero__meta {
+  font-size: 0.8rem;
+}
+
+/* Mobile : boutons un peu plus petits pour laisser la largeur au titre et aux dates. */
+.album-header--mobile .album-hero__bottom-actions .album-hero__btn {
+  width: 36px;
+  height: 36px;
+}
+
+/* --- Chiffres clés ---------------------------------------------------------------------- */
+.album-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.album-stats__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: rgb(var(--v-theme-on-surface));
+  background: rgba(var(--v-theme-primary), 0.08);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.album-stats__item .v-icon {
+  color: rgb(var(--v-theme-primary));
+}
+
+/* --- Résumé + carte --------------------------------------------------------------------- */
+.album-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.album-body--with-map {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 24px;
+  align-items: start;
+}
+
+.album-body__resume {
+  min-width: 0;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.08);
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.06);
+}
+
+.album-header--mobile .album-body__resume {
   padding: 16px;
 }
 
-.voyage-header-cover {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex-shrink: 0;
-  max-width: 300px;
-}
-
-.voyage-header-info {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding-top: 4px;
-}
-
-.voyage-header-label {
-  color: rgb(var(--v-theme-primary));
+.album-body__label {
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  color: rgb(var(--v-theme-primary));
 }
 
-.voyage-header-resume {
+.album-body__text {
+  margin: 8px 0 0;
   line-height: 1.6;
+  white-space: pre-line;
   color: rgba(var(--v-theme-on-surface), 0.85);
 }
 
-/* Même traitement que .modal-close-btn/.photo-info-panel (ModalOpenPhoto.vue/PhotoInfo.vue) :
-   coins arrondis + ombre plutôt que le radius de 4px habituel de PhotoMap.vue, pour rester dans le
-   même langage visuel "carte élevée" que le reste de cette carte. */
-.voyage-header-map {
+.album-map {
   position: relative;
-  flex-shrink: 0;
-  width: 340px;
-  border-radius: 16px;
+  border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
 }
 
-/* Même bouton "verre" que les modals plein écran de l'app (ModalOpenPhoto.vue...) — ouvre la carte
-   en grand par-dessus tout le reste (ModalVoyageMap.vue). */
-.voyage-header-map-expand {
+/* Mobile : carte bord à bord, comme la bannière. */
+.album-map--mobile {
+  margin: 0 -20px;
+  border-radius: 0;
+}
+
+/* Ouvre la carte en grand (ModalVoyageMap.vue). */
+.album-map__expand {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,17 +536,14 @@ const openMapModal = () => {
     transform 0.15s ease;
 }
 
-.voyage-header-map-expand:hover {
+.album-map__expand:hover {
   background: rgba(20, 20, 20, 0.75);
   transform: scale(1.05);
 }
 
-/* Plein-bleed (déborde du padding 16px de .voyage-header-card--mobile) : la carte occupe alors
-   tout le bord à bord de l'écran, cohérent avec le motif déjà utilisé ailleurs dans l'app
-   (ex: bande primary derrière la bio du profil). */
-.voyage-header-map--mobile {
-  width: calc(100% + 32px);
-  margin: 0 -16px;
-  border-radius: 0;
+@media (max-width: 1100px) {
+  .album-body--with-map {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
 }
 </style>

@@ -2,17 +2,19 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import type { IArcAction } from '@/components/app/ArcActionMenu.vue'
 import useToast from '@/composables/utils/useToast'
+import { MAX_FEATURED_PHOTOS } from '@/constants/featuredPhotos'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import RouteName from '@/router/RouteName'
-import { downloadPhotoFile, modifyPhotoEndpoint } from '@/services/photosService'
+import { modifyPhotoEndpoint } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
+import ModalSharePhoto from '@/views/mainPicturesPage/components/ModalSharePhoto.vue'
 import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vue'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import {
-  mdiDownload,
   mdiPencil,
+  mdiShareVariantOutline,
   mdiStarOffOutline,
   mdiStarOutline,
   mdiTagOutline,
@@ -76,13 +78,16 @@ export const usePhotoActions = (
 
   // La visibilité de la photo est toujours synchronisée avec celle de son album (backend).
   const isFeaturedUnavailable = computed(() => photo.value?.visibility === 'private' || photo.value?.visibility === 'followers')
+  // Vitrine pleine (MAX_FEATURED_PHOTOS) : impossible d'y ajouter une photo de plus (le backend le
+  // refuse de toute façon, avec un message explicite si ce compteur local n'était pas à jour).
+  // Le bouton n'est pas grisé : un message s'affiche au clic (openFeatureModal).
+  const isVitrineFull = computed(() => authStore.featuredPhotoCount >= MAX_FEATURED_PHOTOS)
 
   // Les modales ouvertes depuis une photo s'empilent sur le visualiseur au lieu de le remplacer :
   // en les fermant, on revient sur la photo consultée (cf. modalStore, AppLayoutModal.vue).
   const STACKED = { stacked: true }
 
   const removingFromFeatured = ref(false)
-  const downloading = ref(false)
 
   const editPhoto = (p: IPhoto) => {
     const folder = extractFolderFromPublicId(p.publicId ?? '')
@@ -107,10 +112,12 @@ export const usePhotoActions = (
         photo: p,
         folder,
         onDeleted: () => {
+          // Une photo de sa propre vitrine supprimée libère une place (pas pour une suppression admin).
+          if (localIsFeatured.value && context.isOwnContent()) authStore.adjustFeaturedPhotoCount(-1)
+          // La modale de suppression (empilée) s'est déjà refermée en revenant sur le visualiseur.
+          // Celui-ci écoute cet événement (ModalOpenPhoto.vue) : il glisse vers la photo suivante
+          // (ou précédente), ou se ferme s'il n'y a plus de photo.
           bus.emit(EventBusName.PHOTO_DELETED, { folder, photoId: p.id })
-          // La modale de suppression (empilée) s'est déjà refermée en revenant sur le visualiseur :
-          // on referme aussi celui-ci, qui afficherait sinon la photo supprimée.
-          modalStore.close()
         }
       }
     }, STACKED)
@@ -119,6 +126,14 @@ export const usePhotoActions = (
   // Afficher en vitrine passe par la modale de tags (au moins un est requis côté backend dès que
   // isDisplayedOnHomePage devient vrai).
   const openFeatureModal = (p: IPhoto) => {
+    // Vitrine pleine : le bouton reste actif (demande explicite), mais on explique pourquoi on ne
+    // peut pas aller plus loin plutôt que d'ouvrir la modale de tags pour rien.
+    if (isVitrineFull.value) {
+      toast.displayInfo({
+        message: `Votre vitrine est pleine (${MAX_FEATURED_PHOTOS} photos maximum). Retirez-en une depuis votre profil pour en ajouter une autre.`
+      })
+      return
+    }
     const folder = extractFolderFromPublicId(p.publicId ?? '')
     modalStore.open({
       component: ModalPhotoTags,
@@ -129,6 +144,7 @@ export const usePhotoActions = (
         isFeaturing: true,
         onConfirmed: (tags: string[]) => {
           localIsFeatured.value = true
+          authStore.adjustFeaturedPhotoCount(1)
           localTags.value = tags
           bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: true, tags } })
         }
@@ -161,6 +177,7 @@ export const usePhotoActions = (
     try {
       await modifyPhotoEndpoint(p.id, folder, { isDisplayedOnHomePage: false })
       localIsFeatured.value = false
+      authStore.adjustFeaturedPhotoCount(-1)
       bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: false } })
       // Sur le profil, la photo quitte la vitrine qu'on est en train de parcourir : on referme.
       if (isFeaturedPhotosPage) modalStore.close()
@@ -171,16 +188,12 @@ export const usePhotoActions = (
     }
   }
 
-  const downloadPhoto = async (p: IPhoto) => {
-    if (!p.dbId) return
-    downloading.value = true
-    try {
-      await downloadPhotoFile(p.dbId, p.title)
-    } catch (err) {
-      toast.displayError({ message: `Téléchargement impossible : ${err instanceof Error ? err.message : String(err)}` })
-    } finally {
-      downloading.value = false
-    }
+  // Partager : envoi de la photo (partage natif), copie du lien ou téléchargement en JPEG.
+  const sharePhoto = (p: IPhoto) => {
+    modalStore.open({
+      component: ModalSharePhoto,
+      componentProps: { photo: p, folder: extractFolderFromPublicId(p.publicId ?? '') }
+    }, STACKED)
   }
 
   // Actions de gestion (propriétaire / admin), dans l'ordre d'affichage, suppressions en dernier.
@@ -225,21 +238,16 @@ export const usePhotoActions = (
     return list
   })
 
-  // Visualiseur : actions de gestion + téléchargement (pour tout visiteur qui voit la photo),
+  // Visualiseur : actions de gestion + partage (pour tout visiteur qui voit la photo),
   // placé avant la suppression.
   const viewerActions = computed<IPhotoAction[]>(() => {
     const p = photo.value
     if (!p) return []
     const list = actions.value.filter((a) => a.key !== 'delete')
-    if (p.dbId) {
-      list.push({
-        key: 'download',
-        label: 'Télécharger la photo',
-        shortLabel: 'Télécharger',
-        icon: mdiDownload,
-        disabled: downloading.value,
-        onClick: () => downloadPhoto(p)
-      })
+    // "Télécharger" est l'une des options du partage (barre limitée à 5 actions). Réservé aux
+    // utilisateurs connectés : un visiteur arrivé par un lien partagé n'a aucune action sur les photos.
+    if (p.dbId && authStore.isAuthenticated) {
+      list.push({ key: 'share', label: 'Partager la photo', shortLabel: 'Partager', icon: mdiShareVariantOutline, onClick: () => sharePhoto(p) })
     }
     const del = actions.value.find((a) => a.key === 'delete')
     if (del) list.push(del)

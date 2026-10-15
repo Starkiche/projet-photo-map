@@ -19,7 +19,8 @@
 // l'app est installée (dans un onglet, Chrome fait déjà la même chose nativement).
 //
 // La page défile dans #main (v-main), pas dans la fenêtre : le geste n'est pris en compte que si
-// #main est tout en haut, et pas quand le doigt part d'une carte, du globe ou d'un élément marqué
+// #main est tout en haut ET que le doigt part du haut de l'écran (START_ZONE_HEIGHT), et pas quand
+// il part d'une carte, du globe ou d'un élément marqué
 // `data-no-pull-refresh` (eux se déplacent au glissé). Un glissé surtout horizontal (carrousel)
 // est ignoré.
 import { mdiArrowDown } from '@mdi/js'
@@ -31,6 +32,9 @@ const MAX_PULL = 110
 // Le doigt va plus loin que l'indicateur : résistance progressive, comme le geste natif.
 const RESISTANCE = 0.5
 const IGNORED_TARGETS = '.leaflet-container, .cesium-container, canvas, [data-no-pull-refresh], .v-overlay'
+// Le geste doit commencer dans le haut de la zone qui défile (px depuis son bord supérieur) : un
+// glissé vers le bas parti du milieu ou du bas de l'écran ne recharge pas la page.
+const START_ZONE_HEIGHT = 160
 
 const pull = ref(0)
 const refreshing = ref(false)
@@ -45,6 +49,7 @@ const onTouchStart = (e: TouchEvent) => {
   if (refreshing.value || !main || main.scrollTop > 0 || e.touches.length !== 1) return
   const target = e.target as Element | null
   if (target?.closest(IGNORED_TARGETS)) return
+  if (e.touches[0]!.clientY - main.getBoundingClientRect().top > START_ZONE_HEIGHT) return
   tracking = true
   startX = e.touches[0]!.clientX
   startY = e.touches[0]!.clientY

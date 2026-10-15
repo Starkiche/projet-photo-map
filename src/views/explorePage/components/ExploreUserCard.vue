@@ -43,10 +43,9 @@
 
     <!-- Mini-carrousel des photos "à la une" du profil (tirées au hasard par le backend) : 3 photos
          par page, aucun défilement automatique. Défilement natif (glisser au doigt sur mobile,
-         arrêt sur chaque page) ; flèches visibles au survol sur desktop uniquement. Toujours rendu
-         (même sans photo, cf. .explore-card-carousel-empty) pour que la hauteur de la carte reste
-         identique partout. -->
-    <div class="explore-card-carousel">
+         arrêt sur chaque page) ; flèches visibles au survol sur desktop uniquement. Bloc absent si
+         l'utilisateur n'a aucune photo en vitrine (demande explicite). -->
+    <div v-if="photoPages.length" class="explore-card-carousel">
       <template v-if="photoPages.length">
         <div ref="track" class="explore-card-carousel-track" @scroll.passive="onTrackScroll">
           <div
@@ -87,9 +86,6 @@
           </div>
         </template>
       </template>
-      <div v-else class="explore-card-carousel-empty">
-        <v-icon :icon="mdiImageOffOutline" size="26" color="grey" />
-      </div>
     </div>
   </v-card>
 </template>
@@ -101,7 +97,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import type { UserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
-import { mdiChevronLeft, mdiChevronRight, mdiImageOffOutline } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import ProfileBadges from '@/components/app/ProfileBadges.vue'
@@ -220,13 +216,6 @@ const nextPage = () => {
   padding: 10px;
   background: rgba(0, 0, 0, 0.06);
   overflow: hidden;
-}
-
-.explore-card-carousel-empty {
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 /* Défilement horizontal natif avec arrêt sur chaque page (glisser au doigt sur mobile), barre de

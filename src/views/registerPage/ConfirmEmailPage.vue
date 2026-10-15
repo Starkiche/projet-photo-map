@@ -36,6 +36,7 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
+import { consumeReturnTo } from '@/composables/utils/useReturnTo'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import { useAuthStore } from '@/stores/authStore'
@@ -114,7 +115,9 @@ onMounted(async () => {
 
   if (result.success) {
     status.value = 'success'
-    setTimeout(() => router.push(homeRoute()), 2000)
+    // Inscription lancée depuis un lien partagé (VisitorBanner.vue) : retour à cette page.
+    const returnTo = consumeReturnTo()
+    setTimeout(() => router.push(returnTo ?? homeRoute()), 2000)
   } else {
     status.value = 'error'
     errorMessage.value = result.error ?? 'Ce lien de confirmation est invalide ou a expiré.'

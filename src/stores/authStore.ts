@@ -227,9 +227,21 @@ export const useAuthStore = defineStore('authStore', () => {
     error.value = null
   }
 
+  // Photos en vitrine de l'utilisateur connecté (cf. AuthUser.featuredPhotoCount) : chargé par
+  // /api/auth/me, puis ajusté localement à chaque mise en vitrine / retrait / suppression, ou
+  // recalé sur la vraie liste quand la vitrine du profil est affichée (HomeFeaturedPhotos.vue).
+  const featuredPhotoCount = computed(() => user.value?.featuredPhotoCount ?? 0)
+  const setFeaturedPhotoCount = (count: number) => {
+    if (user.value) user.value = { ...user.value, featuredPhotoCount: Math.max(0, count) }
+  }
+  const adjustFeaturedPhotoCount = (delta: number) => setFeaturedPhotoCount(featuredPhotoCount.value + delta)
+
   return {
     token,
     user,
+    featuredPhotoCount,
+    setFeaturedPhotoCount,
+    adjustFeaturedPhotoCount,
     isLoading,
     error,
     isAuthenticated,

@@ -39,7 +39,7 @@
     </Teleport>
 
     <Teleport to="#snackbar">
-      <BaseSnackbar />
+      <BaseSnackbar :bottom-offset="fabLayoutVars['--fab-bottom']" />
     </Teleport>
 
     <AppLoader />

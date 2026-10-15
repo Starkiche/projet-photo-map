@@ -1,5 +1,6 @@
 <template>
-  <div class="d-flex flex-column">
+  <!-- Masqué si le propriétaire de l'album a désactivé les commentaires (album et ses photos). -->
+  <div v-if="!settings.commentsDisabled" class="d-flex flex-column">
     <BaseTypography
       :variant="ITypographyVariant.body1"
       :text="`Commentaires (${comments.length})`"
@@ -79,6 +80,12 @@
         @click="onSubmit"
       />
     </div>
+    <BaseTypography
+      v-else
+      :variant="ITypographyVariant.body2"
+      text="Connectez-vous pour commenter."
+      class="text-medium-emphasis font-italic"
+    />
   </div>
 </template>
 
@@ -94,7 +101,8 @@ import type { LikeTargetType } from '@/services/likesService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiClose, mdiPencilOutline, mdiSend } from '@mdi/js'
-import { onMounted, ref, watch } from 'vue'
+import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 
 const props = defineProps<{
   targetType: LikeTargetType
@@ -104,8 +112,11 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'count-change': [count: number] }>()
 
+const { settings } = useInteractionSettings(toRef(props, 'targetType'), toRef(props, 'targetId'))
+
 const authStore = useAuthStore()
-const isAuthenticated = authStore.isAuthenticated
+// Réactif : un visiteur peut se connecter sans quitter la page (album partagé, VisitorBanner.vue).
+const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const { isLoading, list, create, update, remove } = useComments()
 const comments = ref<Comment[]>([])

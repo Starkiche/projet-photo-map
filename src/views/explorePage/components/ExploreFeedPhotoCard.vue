@@ -60,7 +60,7 @@
            .feed-row, donc même point de départ à gauche. -->
       <div class="feed-post__social">
         <LikeButton target-type="photo" :target-id="photo.dbId ?? photo.id" />
-        <v-btn variant="text" size="small" @click="showComments = !showComments">
+        <v-btn v-if="!interactions.commentsDisabled" variant="text" size="small" @click="showComments = !showComments">
           <v-icon :icon="mdiCommentOutline" size="18" class="mr-1" />
           <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
         </v-btn>
@@ -94,6 +94,7 @@ import useModalStore from '@/stores/modalStore'
 import { mdiClose, mdiCommentOutline } from '@mdi/js'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
 import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{ photo: IFeedPhoto }>()
@@ -109,6 +110,11 @@ const isOwn = computed(() => authStore.currentUsername === props.photo.ownerUser
 // montage juste pour afficher son compte sur le bouton avant même de déplier.
 const { list: listComments } = useComments()
 const showComments = ref(false)
+// Commentaires désactivés par le propriétaire de l'album : bouton "Commentaires" masqué.
+const { settings: interactions } = useInteractionSettings(
+  computed(() => 'photo' as const),
+  computed(() => props.photo.dbId ?? props.photo.id)
+)
 const commentsCount = ref(0)
 
 onMounted(async () => {

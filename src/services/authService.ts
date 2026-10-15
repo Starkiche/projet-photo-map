@@ -8,6 +8,10 @@ export interface AuthUser {
   // la colonne) — seul /api/auth/me (authStore.restoreUser) le renseigne. `?? false` partout où
   // il est lu.
   hideTutorials?: boolean
+  // Nombre de photos en vitrine (seul /api/auth/me le renseigne), tenu à jour localement par
+  // authStore.adjustFeaturedPhotoCount — sert à désactiver "Afficher sur mon profil" une fois la
+  // vitrine pleine (MAX_FEATURED_PHOTOS).
+  featuredPhotoCount?: number
 }
 
 interface AuthResponse {

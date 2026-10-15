@@ -2826,3 +2826,82 @@ Visualiseur `ModalOpenPhoto.vue` (détail d'un album, vitrine du profil…), **m
 
 - Cause commune (`AdressesPage.vue`) : sur mobile, la carte gardait la hauteur prévue pour le desktop (`100dvh − 64px`, barre du haut), alors que le bottom nav fait 56px : une bande vide de 8px restait au-dessus du menu. Pour compenser, l'attribution Leaflet (« Leaflet | © OpenStreetMap ») était remontée de 56px, ce qui la plaçait à hauteur du bouton « + ».
 - Correctif : sur mobile, la carte fait `100dvh − 56px − barre d'onglets du profil` (si affichée) et s'arrête donc exactement au-dessus du menu. L'attribution reprend sa place naturelle, en bas de la carte, sous le bouton « + » (remontée supprimée).
+
+### Retour suivant : supprimer la photo ouverte enchaîne sur la suivante
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié (ni testé contre l'API).
+
+- Avant : supprimer la photo affichée refermait le visualiseur. Maintenant (`ModalOpenPhoto.vue`), on enchaîne sur la photo **suivante** comme après un glissement (la **précédente** s'il n'y a pas de suivante) ; s'il n'en reste aucune, le visualiseur se ferme.
+- Le visualiseur garde sa propre liste (`viewerPhotos`, copie de `photos` figé à l'ouverture) et écoute `PHOTO_DELETED` (déjà émis par la suppression). Mobile : le carrousel glisse vers la voisine, puis la photo supprimée est retirée de la liste. Desktop : transition de glissement habituelle. Les éléments affichés sont désormais clés par photo (et non par index), pour qu'un retrait ne recrée pas les images.
+- `usePhotoActions` ne referme plus le visualiseur après une suppression (c'est lui qui décide).
+
+### Retour suivant : fermeture des détails d'une photo (visualiseur mobile)
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié sur téléphone.
+
+- Avant : glisser vers le bas n'importe où dans la feuille de détails la refermait (y compris en voulant faire défiler les détails), et un appui sur la photo au-dessus refermait tout le visualiseur.
+- Maintenant (`ModalOpenPhoto.vue`) : les détails se ferment seulement par un **glissé vers le bas depuis la poignée** (en haut de la feuille, zone de prise agrandie), par un **appui sur la poignée**, ou par un **appui sur la photo au-dessus des détails** (zone transparente `.mobile-info-dismiss` sous la feuille, qui ne ferme que les détails, pas le visualiseur). Faire défiler les détails ne les ferme plus.
+
+### Retour suivant : « tirer pour rafraîchir » seulement depuis le haut de l'écran
+
+> ⚠️ Fait, type-check OK, pas encore vérifié sur téléphone (app installée).
+
+- `PullToRefresh.vue` : le geste était pris en compte dès que la page était tout en haut, où que le doigt se pose, si bien qu'un glissé vers le bas parti du bas ou du milieu de l'écran rechargeait la page. Il ne démarre plus que si le doigt se pose dans les **160 premiers pixels** de la zone qui défile (`START_ZONE_HEIGHT`), en plus des conditions existantes (page tout en haut, pas sur une carte ni le globe, glissé vertical).
+
+### Vitrine du profil limitée à 50 photos
+- Backend (`modifyPhotoMeta`) : passer une photo en vitrine est refusé au-delà de `MAX_FEATURED_PHOTOS = 50` (400, reason `featured_limit_reached`, message affiché en toast). Une photo déjà en vitrine peut toujours être modifiée.
+- `/api/auth/me` renvoie `featuredPhotoCount` ; le store auth l'ajuste à chaque ajout, retrait ou suppression d'une photo en vitrine, et le recale sur la vraie liste à l'affichage de la vitrine de son profil.
+- Action « Afficher sur mon profil » (détails photo, barre du visualiseur) grisée quand la vitrine est pleine : « Vitrine pleine (50 max) » / « Pleine ».
+- Vitrine de son propre profil : compteur « x / 50 photos » sous le titre, en orange « Vitrine pleine · 50 / 50 photos » une fois la limite atteinte.
+
+### Retour suivant : vitrine pleine, toasts, JPEG, partage, couverture d'album, onglets Photos/Notes
+- **Vitrine pleine** : « Afficher sur mon profil » n'est plus jamais grisé ; vitrine à 50, un appui affiche un message (toast info) au lieu d'ouvrir la modale de tags.
+- **Toasts** (`BaseSnackbar.vue`) : fini les fonds pleins vert/rouge/orange. Carte aux couleurs du thème (clair/sombre), liseré gauche + pastille d'icône à la couleur du type (succès, info, avertissement, erreur), croix de fermeture. En bas, juste au-dessus des barres fixes du bas sur mobile (même hauteur que le 1er bouton flottant, `--fab-bottom`). Durées : succès 3,5 s, info 5 s, erreur 8 s (au lieu de 3 min), avertissement jusqu'à fermeture. Nouveau `displayInfo`.
+- **Téléchargement en JPEG** : la route `/api/photos/:id/download` convertit à la volée la photo stockée (WebP) en JPEG qualité 92 (sharp/mozjpeg), fichier `.jpg`. Même résolution que la version stockée (l'original n'est pas conservé).
+- **Partager** (visualiseur mobile) : action « Partager » à la place de « Télécharger » dans la barre (5 actions max). Ouvre `ModalSharePhoto.vue` :
+  - « Envoyer la photo » : le JPEG via la feuille de partage native (si le navigateur sait partager des fichiers), avec le lien de l'album dans le texte. Fichier préparé dès l'ouverture (Safari exige l'appel immédiatement après l'appui).
+  - « Copier le lien » : `/album/<dossier>?photo=<id>`, qui ouvre l'album directement sur la photo (paramètre lu puis retiré de l'URL par `VoyageConsultPage.vue`). Mention si l'album n'est pas public.
+  - « Télécharger » : le JPEG.
+  - ⚠️ Toute l'appli exige une session : un destinataire non connecté atterrit sur la page d'accueil.
+- **Couverture d'album** (détail d'un album, propriétaire) : même principe que la couverture du profil. Mobile : un appui assombrit la couverture et affiche un bouton appareil photo au centre ; ordinateur : icône en haut à droite. Le bouton ouvre `ModalPickAlbumCover.vue`, grille des photos de l'album (couverture actuelle cochée) ; un appui la définit comme couverture (`isMain`). Slot `hero-overlay` ajouté à `VoyageCard.vue`.
+- **Onglets Photos / Notes** (bas de l'écran, mobile) : l'onglet sélectionné a un fond vert (primaire) et un texte blanc, au lieu du seul texte vert.
+
+### Albums publics visibles sans compte (lien partagé, « option 1 », façon Polarsteps)
+- Route `/album/:folder` marquée `public: true` : un visiteur non connecté qui ouvre un lien partagé voit l'album (et la photo du lien, `?photo=<id>`) en lecture seule. Le backend acceptait déjà les lectures sans compte (`optionalAuth`) et ne renvoie que les albums publics.
+- `VisitorBanner.vue` : bandeau collant en haut (logo, « Racontez vos voyages en photos, sur la carte. », « Se connecter » / « Créer un compte »), à la place de la barre de navigation absente pour un visiteur.
+- Album réservé aux abonnés ou privé : « Cet album n'est pas public. Connectez-vous pour le voir si son auteur vous y a donné accès. » + bouton « Se connecter » (au lieu de « Retourner à la liste des albums »).
+- Visiteur : like désactivé, commentaires lisibles avec « Connectez-vous pour commenter. », bouton « Retourner à la liste des albums » de la carte d’album masqué. **Aucune action sur les photos** (ni partager ni télécharger) : la barre d’actions du visualiseur n’apparaît pas.
+- Retour au lien :
+  - « Se connecter » depuis l'album : on reste sur la page, qui se recharge (album abonnés devenu visible, actions de propriétaire…).
+  - « Créer un compte » : la page est retenue dans le navigateur 24 h (`useReturnTo.ts`) ; après confirmation de l'email, on y revient au lieu d'aller sur son profil (même navigateur). Idem si on se connecte finalement depuis l'accueil.
+- Plus de toast d'erreur au chargement d'un album (`useConsultVoyage.ts`) : la page affiche déjà son écran d'erreur, et un visiteur sur un album non public ne voit que l'invitation à se connecter (plus de « Voyage not found for folder… »).
+- **Explorer › Utilisateurs** : la carte d'un utilisateur sans photo en vitrine n'affiche plus le bloc de photos (auparavant un bloc gris avec une icône « pas de photo »).
+- **Liste des albums, aucun résultat** : bloc refait (lisible sur mobile) — image réduite (220px max), titre « Aucun album ne correspond à votre recherche » sur plusieurs lignes, texte « Essayez d'autres filtres, ou effacez-les pour revoir tous les albums. » et bouton « Effacer les filtres » (recherche, année et pays). Fini le titre h2 rouge et l'image de 400px qui débordaient.
+- **Panneaux Profil / Explorer (nav mobile), mode sombre** : tuiles éclaircies (blanc translucide 9 % + léger contour) au lieu du vert primaire à 6 % quasi invisible ; tuile de la page active soulignée en vert clair (green500 du thème sombre). Mode clair inchangé.
+
+### Partager un album, télécharger toutes ses photos, désactiver likes / commentaires
+- **Bouton « Partager »** dans la barre de l'album (à côté du like et de « Commentaires » ; icône seule sur mobile), pour les utilisateurs connectés uniquement. Le menu réglages (propriétaire) reste inchangé. Ouvre `ModalShareAlbum.vue` :
+  - « Envoyer le lien » (partage natif), « Copier le lien » (`/album/<dossier>`, visible sans compte si l'album est public) ; mention si l'album n'est pas public.
+  - **Propriétaire uniquement** : « Télécharger toutes les photos » (x photos en JPEG, dans un ZIP).
+- **ZIP de l'album** (backend) : `POST /api/voyages/:folder/download-token` (session + propriétaire) renvoie un jeton de 5 min, signé avec un secret dérivé propre à cet usage (jamais accepté comme session) ; `GET /api/voyages/:folder/download?token=…` construit le ZIP en flux, photo par photo (récupération R2 → JPEG qualité 92 → ajout au ZIP, sans compression), dans l'ordre de l'album, fichiers numérotés « 01 - titre.jpg ». Le navigateur télécharge par simple navigation (progression native, rien en mémoire dans la page). Photo illisible : ignorée. Dépendance ajoutée : `archiver` (+ `@types/archiver`).
+- **Likes / commentaires désactivables** par le propriétaire, dans « Modifier l'album » (section « Interactions » : « Autoriser les likes », « Autoriser les commentaires »). Colonnes `voyages."likesDisabled"` / `"commentsDisabled"`.
+  - S'applique à l'album **et à toutes ses photos**, partout (page album, visualiseur, fil Explorer) : bouton like, fil de commentaires et bouton « Commentaires (n) » masqués, pour tout le monde.
+  - Backend : like / commentaire refusés (403), liste des commentaires renvoyée vide. Les likes et commentaires existants sont conservés et réapparaissent si on réactive. Retirer son like reste possible.
+  - Nouvelle route `GET /api/interactions/settings?target_type&target_id` lue par `LikeButton.vue` / `CommentThread.vue` (composable `useInteractionSettings`, cache partagé vidé après modification de l'album).
+
+### Notes de l'album : modification bloc par bloc
+- Action « Modifier les notes » retirée du menu réglages de l'album. « Ajouter des notes » y reste, uniquement tant que l'album n'a pas de notes (sinon l'onglet Notes n'existe pas encore).
+- Onglet Notes (`VoyageNotes.vue`) : bouton crayon en haut à droite de chaque bloc jour (propriétaire, y compris les jours sans note). Au clic, le bloc passe en édition sur place : texte modifiable, adresses liées du jour (ajout via « Lier une adresse… », retrait via la croix des chips ; seulement ses propres adresses), boutons « Annuler » / « Enregistrer ». Un seul bloc en édition à la fois.
+- Enregistrement : seul le jour modifié change, l'ensemble des notes + adresses liées est renvoyé à la route existante (`PATCH /api/voyages/:id/notes`). Un texte vidé supprime la note du jour.
+
+### Nouvel en-tête du détail d'un album (bannière immersive)
+- La carte « livre » (`VoyageCard`) n'est plus affichée en haut du détail d'un album (doublon pays / lieux). Remplacée par `VoyageConsultActionBar.vue` :
+  - **Bannière** : photo de couverture (380px de haut sur PC, coins arrondis ; 4/3 bord à bord sur mobile), dégradé, titre en grand (2 lignes max), dates et badge de visibilité posés dessus.
+  - **Actions en haut à droite** (boutons ronds « verre ») : changer la couverture (propriétaire, PC — sur mobile, appui sur la couverture comme avant), Partager (utilisateurs connectés), Télécharger toutes les photos en ZIP (propriétaire).
+  - **Chiffres clés** sous la bannière : nombre de photos, nombre de jours, pays, puis un chip par lieu (plus de liste des lieux sous le résumé).
+  - **Résumé** et **carte** côte à côte sur PC, empilés sur mobile (carte bord à bord).
+- Le nombre de photos quitte la barre like / commentaires ; le bouton Partager aussi. La barre est masquée si likes et commentaires sont tous deux désactivés.
+- `ModalShareAlbum.vue` ne garde que le lien (envoyer / copier) ; le ZIP a sa propre icône (`useAlbumZipDownload`).
+- **Carte plein écran** (`ModalVoyageMap.vue`) sur mobile : déplacement à **un doigt** (prop `oneFingerDrag` de `PhotoMap.vue`). La carte intégrée à la page garde les 2 doigts (pour laisser défiler la page).
+- Retour suivant sur l'en-tête : **Partager / Télécharger en bas à droite** de la bannière, dans leur propre colonne à côté du titre (le texte passe à la ligne sans jamais passer dessous ; dates au format court JJ/MM/AAAA → JJ/MM/AAAA, sur une ligne) ; changer la couverture (PC) reste en haut à droite. **Bouton retour** en haut à gauche → liste des albums du **propriétaire de l'album** (« Retour à mes albums » ou « Retour aux albums de X »), masqué pour un visiteur sans compte. **Dates sur une seule ligne**.
+- **Confirmation avant le ZIP** (`ModalConfirmAlbumZip.vue`) : nombre de photos en JPEG dans un ZIP, taille estimée (poids stocké × 1,8), durée estimée (~0,5 s/photo), même qualité que l'affichage (originaux non conservés), et sur iPhone l'explication de l'app Fichiers. Boutons « Annuler » / « Télécharger ».

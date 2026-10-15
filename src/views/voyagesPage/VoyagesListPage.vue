@@ -112,20 +112,14 @@
           class="mb-3"
           @cta-click="openAddVoyageModal"
         />
-        <v-row class="d-flex flex-column align-center justify-center mb-3" v-else>
-          <v-icon :icon="mdiAlertCircleOutline" color="red500" size="large" />
-          <BaseTypography
-            class="text-red500 font-weight-bold"
-            text="Aucun album ne correspond aux critères de recherche"
-            :variant="ITypographyVariant.h2"
-          />
-          <BaseTypography
-            class="text-black700 font-weight-bold"
-            text="Si vous avez appliqué des filtres, essayez de les changer ou supprimez-les"
-            :variant="ITypographyVariant.h4"
-          />
-          <img src="@/assets/images/ileDeserte.png" id="no_result_voyage" height="400px" alt="photo-no-result" />
-        </v-row>
+        <!-- Aucun résultat avec les filtres : bloc compact (image réduite, textes qui passent à la
+             ligne) — l'ancien titre h2 rouge et l'image de 400px débordaient sur mobile. -->
+        <div v-else class="voyages-no-result">
+          <img src="@/assets/images/ileDeserte.png" alt="" class="voyages-no-result__img" />
+          <div class="voyages-no-result__title">Aucun album ne correspond à votre recherche</div>
+          <div class="voyages-no-result__text">Essayez d'autres filtres, ou effacez-les pour revoir tous les albums.</div>
+          <BaseBtnPrimary text="Effacer les filtres" variant="outlined" :prepend-icon="mdiFilterOffOutline" class="mt-2" @click="clearAllFilters()" />
+        </div>
       </v-col>
     </v-row>
     <!-- Onglet vertical "Filtres", collé au bord droit de la sidebar profil (repli sur son état
@@ -189,7 +183,7 @@ import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { getFlagUrl } from '@/helpers/Flag.helper'
 import { getAllPays } from '@/services/paysService'
-import { mdiAlertCircleOutline, mdiBagSuitcaseOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiBagSuitcaseOutline, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -202,7 +196,7 @@ const props = defineProps<{ username: string }>()
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
 const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
-const { setVoyageListFilter } = useFilterVoyagesStore()
+const { setVoyageListFilter, resetVoyageListFilter } = useFilterVoyagesStore()
 const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
 
 // Le sidebar mobile (drawer générique piloté par `meta.sidebar`) instancie
@@ -405,6 +399,12 @@ const updateFilters = async () => {
 
 watch(voyageListFilter, () => updateFilters(), { deep: true })
 watch([searchQuery, selectedYear], () => updateFilters())
+
+const clearAllFilters = () => {
+  searchQuery.value = ''
+  selectedYear.value = null
+  resetVoyageListFilter()
+}
 // Recherche et année n'ont d'interface que sur mobile : on les vide en passant en desktop, sinon
 // elles resteraient appliquées sans aucun moyen de les retirer.
 watch(mobile, (isMobile) => {
@@ -441,6 +441,35 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+.voyages-no-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  margin: 8px auto 24px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+.voyages-no-result__img {
+  width: min(220px, 60vw);
+  height: auto;
+  margin-bottom: 4px;
+}
+
+.voyages-no-result__title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.voyages-no-result__text {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
 .voyages-grid {
   display: flex;
   flex-wrap: wrap;

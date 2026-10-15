@@ -8,61 +8,55 @@ export const defaultToast: Record<TOAST_TYPE, IToast> = {
     showToast: false,
     message: i18n.global.t('base.toast.error'),
     keepWhenPageChange: false,
-    color: 'red'
+    type: TOAST_TYPE.ERROR
   },
   [TOAST_TYPE.SUCCESS]: {
     showToast: false,
     message: i18n.global.t('base.toast.success'),
     keepWhenPageChange: false,
-    color: 'green'
+    type: TOAST_TYPE.SUCCESS
+  },
+  [TOAST_TYPE.INFO]: {
+    showToast: false,
+    message: '',
+    keepWhenPageChange: false,
+    type: TOAST_TYPE.INFO
   },
   [TOAST_TYPE.WARNING]: {
     showToast: false,
     message: i18n.global.t('base.toast.warning'),
     keepWhenPageChange: false,
-    color: 'orange'
+    type: TOAST_TYPE.WARNING
   }
 }
+
+type ToastArg = { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }
 
 const useToast = () => {
   const store = toastStore()
   const { toast } = storeToRefs(store)
   const { setToast, hideToast } = store
 
-  const displayError = (arg?: { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }) => {
+  const display = (type: TOAST_TYPE, arg?: ToastArg) => {
     hideToast()
     setToast({
-      ...defaultToast[TOAST_TYPE.ERROR],
+      ...defaultToast[type],
       ...arg,
       keepWhenPageChange: arg?.keepWhenPageChange ?? false,
       hideCloseButton: arg?.hideCloseButton ?? false
     })
   }
 
-  const displaySuccess = (arg?: { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }) => {
-    hideToast()
-    setToast({
-      ...defaultToast[TOAST_TYPE.SUCCESS],
-      ...arg,
-      keepWhenPageChange: arg?.keepWhenPageChange ?? false,
-      hideCloseButton: arg?.hideCloseButton ?? false
-    })
-  }
-
-  const displayWarning = (arg?: { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }) => {
-    hideToast()
-    setToast({
-      ...defaultToast[TOAST_TYPE.WARNING],
-      ...arg,
-      keepWhenPageChange: arg?.keepWhenPageChange ?? false,
-      hideCloseButton: arg?.hideCloseButton ?? false
-    })
-  }
+  const displayError = (arg?: ToastArg) => display(TOAST_TYPE.ERROR, arg)
+  const displaySuccess = (arg?: ToastArg) => display(TOAST_TYPE.SUCCESS, arg)
+  const displayInfo = (arg?: ToastArg) => display(TOAST_TYPE.INFO, arg)
+  const displayWarning = (arg?: ToastArg) => display(TOAST_TYPE.WARNING, arg)
 
   return {
     toast,
     displayError,
     displaySuccess,
+    displayInfo,
     displayWarning
   }
 }

@@ -93,6 +93,7 @@ import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
+import { consumeReturnTo } from '@/composables/utils/useReturnTo'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiAccountOutline, mdiLockOutline } from '@mdi/js'
@@ -112,6 +113,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', handleEscape)
 })
+
+// `stayOnPage` : connexion depuis une page visible sans compte (album partagé, VisitorBanner.vue) —
+// on reste sur cette page au lieu d'aller sur son profil.
+const props = defineProps<{ stayOnPage?: boolean }>()
 
 const authStore = useAuthStore()
 const { close } = useModalStore()
@@ -149,9 +154,11 @@ const handleSubmit = async () => {
 
   if (result.success) {
     closeModal()
-    // RG : peu importe la page depuis laquelle on se connecte, on est toujours redirigé vers
-    // son profil une fois connecté (ex: rester sur /inscription après connexion n'a pas de sens).
-    router.push(homeRoute())
+    const returnTo = consumeReturnTo()
+    if (props.stayOnPage) return
+    // RG : on est redirigé vers son profil une fois connecté (ex: rester sur /inscription après
+    // connexion n'a pas de sens) — sauf si on venait d'une page partagée (cf. useReturnTo).
+    router.push(returnTo ?? homeRoute())
   }
 }
 

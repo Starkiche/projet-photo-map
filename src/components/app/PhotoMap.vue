@@ -46,6 +46,8 @@ interface IProps {
   thumbnails?: boolean
   // Mode vignettes : appelé au clic sur une vignette ou sur une photo du bandeau d'une pile.
   onPhotoClick?: (photo: IPhoto) => void
+  // Déplacement à un doigt sur mobile (carte plein écran) ; sinon 2 doigts.
+  oneFingerDrag?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {
@@ -195,7 +197,10 @@ const createMap = async () => {
 
   map.value.invalidateSize()
 
-  if (mobile.value) {
+  // Mobile : carte intégrée dans une page qui défile → il faut 2 doigts pour la déplacer (1 doigt
+  // fait défiler la page). Désactivé en plein écran (`oneFingerDrag`, ModalVoyageMap.vue) : rien
+  // à faire défiler autour, un doigt suffit.
+  if (mobile.value && !props.oneFingerDrag) {
     map.value.dragging.disable()
     const container = map.value.getContainer()
 
