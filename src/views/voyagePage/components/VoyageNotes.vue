@@ -13,7 +13,18 @@
         <BaseTypography
           :text="`Jour ${group.dayNum} — ${group.dateFormatted}`"
           :variant="ITypographyVariant.body1"
-          class="text-black600 font-weight-semiBold"
+          class="text-black600 font-weight-semiBold flex-grow-1"
+        />
+        <!-- Propriétaire : modification du bloc sur place (note + adresses liées du jour). -->
+        <v-btn
+          v-if="isOwnProfile && editingDay !== group.dayNum"
+          :icon="mdiPencilOutline"
+          variant="text"
+          size="small"
+          color="primary"
+          :aria-label="`Modifier la note du jour ${group.dayNum}`"
+          :disabled="editingDay !== null"
+          @click="startEdit(group)"
         />
       </div>
 
@@ -47,7 +58,44 @@
         </div>
 
         <!-- Colonne note -->
-        <div class="note-column">
+        <div v-if="editingDay === group.dayNum" class="note-column note-column--editing">
+          <BaseInputTextarea
+            v-model="editText"
+            :label="`Note du jour ${group.dayNum}`"
+            :rows="4"
+            auto-grow
+            autofocus
+          />
+          <BaseInputAutocomplete
+            :id="`note-adresse-day-${group.dayNum}`"
+            :model-value="null"
+            :items="adresseOptions"
+            label="Lier une adresse..."
+            density="compact"
+            hide-details="auto"
+            no-data-text="Aucune adresse trouvée"
+            class="mt-2"
+            @update:model-value="(val: number | null) => addEditAdresse(val)"
+          />
+          <div v-if="editAdresses.length" class="d-flex flex-wrap ga-2 mt-2">
+            <v-chip
+              v-for="adresseId in editAdresses"
+              :key="adresseId"
+              closable
+              size="small"
+              color="primary"
+              variant="tonal"
+              @click:close="editAdresses = editAdresses.filter((id) => id !== adresseId)"
+            >
+              {{ adresseName(adresseId) }}
+            </v-chip>
+          </div>
+          <div class="d-flex justify-end ga-2 mt-3">
+            <BaseBtnPrimary text="Annuler" variant="outlined" size="small" :disabled="isSaving" @click="cancelEdit()" />
+            <BaseBtnPrimary text="Enregistrer" size="small" :prepend-icon="mdiCheck" :loading="isSaving" @click="saveEdit()" />
+          </div>
+        </div>
+        <div v-else class="note-column">
           <div v-if="group.note" class="note-text mb-3">
             <BaseTypography :text="group.note" :variant="ITypographyVariant.body2" class="text-black800" />
           </div>
@@ -127,7 +175,11 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiMapMarkerOutline } from '@mdi/js'
+import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
+import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
+import { loadAddresses } from '@/services/adressesService'
+import { useAuthStore } from '@/stores/authStore'
+import { mdiCheck, mdiMapMarkerOutline, mdiPencilOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
@@ -147,8 +199,10 @@ const props = defineProps<{
   isOwnProfile?: boolean
 }>()
 
-defineEmits<{
+const emit = defineEmits<{
   'open-photo': [photos: IPhoto[], startIndex: number]
+  // Après modification d'un bloc : notes et adresses liées complètes, pour mettre à jour l'album.
+  'notes-updated': [notes: string[], dayAdresses: Record<number, number[]>]
 }>()
 
 const selectedAdresse = ref<IAdresse | null>(null)
@@ -232,7 +286,7 @@ const dayGroups = computed<DayGroup[]>(() => {
     const dayNum = i + 1
     const linkedIds = props.voyageInfo.dayAdresses?.[dayNum] ?? []
     const linkedAdresses = linkedIds
-      .map((id) => props.allAdresses?.find((a) => a.id === id))
+      .map((id) => props.allAdresses?.find((a) => a.id === id) ?? ownAdresses.value?.find((a) => a.id === id))
       .filter((a): a is IAdresse => !!a)
 
     groups.push({
@@ -246,6 +300,65 @@ const dayGroups = computed<DayGroup[]>(() => {
   }
   return groups
 })
+
+// --- Modification d'un bloc (un seul à la fois) -------------------------------------------
+// Les notes sont stockées en entier ("Jour N: texte" par jour + adresses liées par jour) : on
+// remplace uniquement le jour modifié et on renvoie l'ensemble (même route que l'ancienne modale).
+const authStore = useAuthStore()
+const { updateVoyageNotes, isLoading: isSaving } = useUpdateVoyageNotes()
+const editingDay = ref<number | null>(null)
+const editText = ref('')
+const editAdresses = ref<number[]>([])
+// On ne peut lier que ses propres adresses : chargées à la première modification.
+const ownAdresses = ref<IAdresse[] | null>(null)
+
+const adresseOptions = computed(() =>
+  (ownAdresses.value ?? []).filter((a) => !editAdresses.value.includes(a.id)).map((a) => ({ label: a.title, value: a.id }))
+)
+const adresseName = (id: number) =>
+  ownAdresses.value?.find((a) => a.id === id)?.title ?? props.allAdresses?.find((a) => a.id === id)?.title ?? String(id)
+
+const startEdit = async (group: DayGroup) => {
+  editingDay.value = group.dayNum
+  editText.value = group.note ?? ''
+  editAdresses.value = [...(props.voyageInfo.dayAdresses?.[group.dayNum] ?? [])]
+  if (ownAdresses.value === null) {
+    ownAdresses.value = await loadAddresses(authStore.currentUsername ?? undefined).catch(() => [])
+  }
+}
+
+const cancelEdit = () => {
+  editingDay.value = null
+}
+
+const addEditAdresse = (id: number | null) => {
+  if (id && !editAdresses.value.includes(id)) editAdresses.value = [...editAdresses.value, id]
+}
+
+const saveEdit = async () => {
+  const dayNum = editingDay.value
+  if (dayNum === null) return
+  const texts = new Map<number, string>()
+  for (const note of props.voyageInfo.notes ?? []) {
+    const match = note.match(/^Jour\s*(\d+)\s*:\s*([\s\S]*)$/)
+    if (match) texts.set(parseInt(match[1] ?? '0'), match[2] ?? '')
+  }
+  texts.set(dayNum, editText.value.trim())
+  const notes = [...texts.entries()]
+    .filter(([, text]) => text.trim().length > 0)
+    .sort(([a], [b]) => a - b)
+    .map(([day, text]) => `Jour ${day}: ${text}`)
+  const dayAdresses: Record<number, number[]> = { ...(props.voyageInfo.dayAdresses ?? {}) }
+  if (editAdresses.value.length) dayAdresses[dayNum] = editAdresses.value
+  else delete dayAdresses[dayNum]
+  try {
+    await updateVoyageNotes(props.voyageInfo.id, notes, dayAdresses)
+    emit('notes-updated', notes, dayAdresses)
+    editingDay.value = null
+  } catch {
+    // Erreur déjà affichée par le composable : on reste en mode édition.
+  }
+}
 
 const undatedPhotos = computed<IPhoto[]>(() => {
   const keySet = new Set(voyageDayKeys.value)
@@ -307,6 +420,17 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   min-width: 0;
 }
 
+/* Édition : toute la largeur disponible (étirée même quand les colonnes sont empilées, où
+   .day-content aligne ses enfants au début et les réduisait à la largeur de leur contenu). */
+.note-column--editing {
+  align-self: stretch;
+  width: 100%;
+}
+
+.note-column--editing :deep(.v-input) {
+  width: 100%;
+}
+
 .photos-grid {
   display: flex;
   flex-wrap: wrap;
@@ -349,6 +473,10 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   }
 
   .photos-column {
+    width: 100%;
+  }
+
+  .note-column {
     width: 100%;
   }
 }

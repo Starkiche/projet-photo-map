@@ -95,6 +95,26 @@ export async function getTargetOwnership(targetType: LikeableTargetType, targetI
   return rows[0] ?? null
 }
 
+export interface InteractionSettings {
+  likesDisabled: boolean
+  commentsDisabled: boolean
+}
+
+// Likes / commentaires désactivés par le propriétaire d'un album : réglage porté par l'album
+// (voyages."likesDisabled"/"commentsDisabled") et hérité par toutes ses photos. Adresses et
+// listes : toujours actifs.
+export async function getInteractionSettings(targetType: LikeableTargetType, targetId: number): Promise<InteractionSettings> {
+  if (targetType !== 'voyage' && targetType !== 'photo') return { likesDisabled: false, commentsDisabled: false }
+  const { rows } = await pool.query<InteractionSettings>(
+    targetType === 'voyage'
+      ? 'SELECT "likesDisabled", "commentsDisabled" FROM voyages WHERE id = $1'
+      : `SELECT v."likesDisabled", v."commentsDisabled" FROM photos p
+         JOIN voyages v ON v.folder = p.voyage_folder WHERE p.id = $1`,
+    [targetId]
+  )
+  return { likesDisabled: rows[0]?.likesDisabled === true, commentsDisabled: rows[0]?.commentsDisabled === true }
+}
+
 // Construit la clause WHERE de visibilité, éventuellement restreinte au contenu
 // d'un utilisateur précis (page de profil) plutôt qu'à tout le contenu public.
 // Le palier "followers" n'est résolu que dans le cas d'un profil ciblé (targetUserId) :

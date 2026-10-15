@@ -1,5 +1,7 @@
 <template>
   <div class="px-5 d-flex flex-column" style="min-height: calc(100vh - 64px)" ref="mainContainer">
+    <!-- Visiteur sans compte (lien partagé vers un album public) : remplace la barre de navigation. -->
+    <VisitorBanner v-if="!authStore.isAuthenticated" />
     <v-container fluid class="pa-0 mb-5">
       <div v-if="errorMessage" class="d-flex flex-column align-center justify-center my-12">
         <div class="d-flex flex-row align-center justify-center mb-3">
@@ -11,34 +13,43 @@
           />
         </div>
 
+        <!-- Visiteur : seuls les albums publics sont visibles sans compte. -->
+        <template v-if="!authStore.isAuthenticated">
+          <BaseTypography
+            class="text-medium-emphasis text-center mb-4"
+            text="Cet album n'est pas public. Connectez-vous pour le voir si son auteur vous y a donné accès."
+            :variant="ITypographyVariant.body1"
+          />
+          <BaseBtnPrimary :prepend-icon="mdiLoginVariant" text="Se connecter" @click="openVisitorLogin()" />
+        </template>
         <BaseBtnPrimary
+          v-else
           :prepend-icon="mdiKeyboardReturn"
           text="Retourner à la liste des albums"
           @click="goToVoyagesList()"
         />
       </div>
       <div v-else>
-        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" @open-photo="openPhotoFromMap" />
+        <VoyageConsultActionBar
+          :voyage-info="voyageInfo"
+          :photos="photos"
+          :can-edit-cover="canEditAlbum"
+          @open-photo="openPhotoFromMap"
+        />
 
-        <!-- Bandeau d'actions cohérent (like/commentaires, compte de photos, réglages, tabs) —
+        <!-- Bandeau d'actions cohérent (like/commentaires, réorganisation, tabs) —
              remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
              déconnectées les unes des autres plutôt qu'un seul bloc lisible. -->
         <div v-if="voyageInfo" class="voyage-toolbar">
-          <div class="voyage-toolbar-main">
+          <!-- Masquée si le propriétaire a désactivé à la fois likes et commentaires. -->
+          <div v-if="!interactions.likesDisabled || !interactions.commentsDisabled" class="voyage-toolbar-main">
             <div class="d-flex align-center ga-1">
               <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
-              <v-btn variant="text" @click="showComments = !showComments">
+              <v-btn v-if="!interactions.commentsDisabled" variant="text" @click="showComments = !showComments">
                 <v-icon :icon="mdiCommentOutline" size="20" class="mr-1" />
                 <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
               </v-btn>
             </div>
-
-            <BaseTypography
-              v-if="!isReordering"
-              :text="photoCountLabel"
-              :variant="ITypographyVariant.body2"
-              class="voyage-toolbar-count"
-            />
           </div>
 
           <CommentThread
@@ -177,6 +188,7 @@
             :all-adresses="allAdresses"
             :is-own-profile="isOwnAlbum"
             @open-photo="openPhotoFromNotes"
+            @notes-updated="onNotesUpdated"
           />
         </template>
         <!-- Place réservée sous le contenu pour que le sélecteur flottant ne masque pas la fin. -->
@@ -243,7 +255,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiTrashCanOutline } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiLoginVariant, mdiTrashCanOutline } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -251,6 +263,9 @@ import { usePhotoGrid } from '@/composables/utils/usePhotoGrid'
 import { setProfileSidebarFallbackUsername } from '@/composables/utils/useProfileSidebarUsername'
 import ModalOpenPhoto from '../mainPicturesPage/components/ModalOpenPhoto.vue'
 import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
+import AuthModal from '@/components/app/AuthModal.vue'
+import VisitorBanner from '@/components/app/VisitorBanner.vue'
+import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
 import AlbumSettingsFab, { type IAlbumSettingsAction } from './components/AlbumSettingsFab.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
 import ModalVoyageNotes from './components/ModalVoyageNotes.vue'
@@ -293,8 +308,13 @@ const activeTab = ref<'photos' | 'notes'>('photos')
 const showComments = ref(false)
 const commentsCount = ref(0)
 const { list: listComments } = useComments()
+// Likes / commentaires désactivés par le propriétaire (ModalEditVoyage.vue) : LikeButton et
+// CommentThread se masquent d'eux-mêmes, le bouton "Commentaires" ci-dessus aussi.
+const { settings: interactions } = useInteractionSettings(
+  computed(() => 'voyage' as const),
+  computed(() => voyageInfo.value?.id ?? 0)
+)
 
-const photoCountLabel = computed(() => `${photos.value.length} ${photos.value.length === 1 ? 'photo' : 'photos'}`)
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 const showMobileTabsDock = computed(() => mobile.value && hasNotes.value && !isReordering.value)
@@ -375,12 +395,11 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
     if (photos.value.length > 1) {
       actions.push({ key: 'reorder', label: 'Réorganiser les photos', icon: mdiDrag, onClick: startReorder })
     }
-    actions.push({
-      key: 'notes',
-      label: hasNotes.value ? 'Modifier les notes' : 'Ajouter des notes',
-      icon: mdiNoteTextOutline,
-      onClick: openNotesModal
-    })
+    // Une fois les notes créées, elles se modifient bloc par bloc dans l'onglet Notes
+    // (VoyageNotes.vue) : l'action ne sert plus qu'à les ajouter la première fois.
+    if (!hasNotes.value) {
+      actions.push({ key: 'notes', label: 'Ajouter des notes', icon: mdiNoteTextOutline, onClick: openNotesModal })
+    }
   }
   if (canDeleteFromAlbum.value && hasNotes.value) {
     actions.push({ key: 'delete-notes', label: 'Supprimer les notes', icon: mdiNoteRemoveOutline, danger: true, onClick: openDeleteNotesModal })
@@ -504,7 +523,11 @@ const addPhotos = () => {
   })
 }
 
-// Ajout / modification des notes
+const onNotesUpdated = (notes: string[], dayAdresses: Record<number, number[]>) => {
+  if (voyageInfo.value) voyageInfo.value = { ...voyageInfo.value, notes, dayAdresses }
+}
+
+// Ajout des notes (la première fois ; ensuite modification bloc par bloc dans l'onglet Notes)
 const openNotesModal = () => {
   if (!voyageInfo.value) {
     return
@@ -602,6 +625,10 @@ const openPhotoFromNotes = (dayPhotos: IPhoto[], startIndex: number) => {
       isOwnContent: isOwnAlbum.value
     }
   })
+}
+
+const openVisitorLogin = () => {
+  modalStore.open({ component: AuthModal, componentProps: { stayOnPage: true } })
 }
 
 const goToVoyagesList = async () => {
@@ -708,6 +735,15 @@ bus.on(EventBusName.PHOTO_UPDATED, onPhotoUpdated)
 onUnmounted(() => bus.off(EventBusName.PHOTO_UPDATED, onPhotoUpdated))
 
 onMounted(async () => {
+  // Lien partagé (ModalSharePhoto.vue) : /album/<dossier>?photo=<id> ouvre l'album sur cette photo.
+  // Le paramètre est retiré de l'URL aussitôt, pour ne pas rouvrir la photo à chaque retour.
+  const sharedPhotoId = route.query.photo
+  if (typeof sharedPhotoId === 'string' && sharedPhotoId) {
+    pendingDeepLink.value = { openPhotoDbId: sharedPhotoId }
+    const query = { ...route.query }
+    delete query.photo
+    router.replace({ query })
+  }
   await loadVoyageData(folder.value)
   scrollToTop()
   allAdresses.value = await loadAddresses()
@@ -724,6 +760,17 @@ onUnmounted(() => {
   }
   setProfileSidebarFallbackUsername('')
 })
+
+// Connexion depuis la page (visiteur arrivé par un lien partagé) : on recharge l'album, qui peut
+// maintenant être visible (album réservé aux abonnés) et dont on est peut-être le propriétaire.
+watch(
+  () => authStore.isAuthenticated,
+  async (isAuthenticated) => {
+    if (!isAuthenticated) return
+    errorMessage.value = ''
+    await loadVoyageData(folder.value)
+  }
+)
 
 watch(folder, async (newFolder) => {
   await loadVoyageData(newFolder)
@@ -748,6 +795,17 @@ watch(folder, async (newFolder) => {
   padding: 0 4px;
   font-size: 0.75rem;
   letter-spacing: 0.02em;
+}
+
+/* Onglet sélectionné : bloc plein en couleur primaire, texte et icône blancs (au lieu du seul
+   texte en vert, peu visible). */
+.album-mobile-tabs .v-tab.v-tab--selected {
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary)) !important;
+}
+
+.album-mobile-tabs .v-tab.v-tab--selected .v-btn__overlay {
+  opacity: 0;
 }
 
 /* Place réservée sous le contenu pour que la barre fixe ne masque pas la fin de la page. */
@@ -860,11 +918,6 @@ watch(folder, async (newFolder) => {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.voyage-toolbar-count {
-  color: rgba(var(--v-theme-on-surface), 0.6);
-  font-weight: 600;
 }
 
 .voyage-toolbar-comments {

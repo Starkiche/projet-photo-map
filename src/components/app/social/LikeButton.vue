@@ -1,5 +1,6 @@
 <template>
-  <div class="d-flex align-center">
+  <!-- Masqué si le propriétaire de l'album a désactivé les likes (album et ses photos). -->
+  <div v-if="!settings.likesDisabled" class="d-flex align-center">
     <v-btn
       variant="text"
       :ripple="false"
@@ -29,12 +30,15 @@ import type { LikeTargetType } from '@/services/likesService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiHeart, mdiHeartOutline } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
+import { computed, onMounted, ref, toRef, watch } from 'vue'
 
 const props = defineProps<{
   targetType: LikeTargetType
   targetId: number
 }>()
+
+const { settings } = useInteractionSettings(toRef(props, 'targetType'), toRef(props, 'targetId'))
 
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)

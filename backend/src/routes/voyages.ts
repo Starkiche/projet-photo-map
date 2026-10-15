@@ -1,5 +1,6 @@
 import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
+import archiver from 'archiver'
 import exifr from 'exifr'
 import type { Response } from 'express'
 import fs from 'fs'
@@ -7,7 +8,7 @@ import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
-import type { AuthRequest } from '../middleware/auth.js'
+import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
@@ -21,6 +22,10 @@ const RESUME_MAX_LINES = 6
 const PHOTOS_MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
 const MAX_PHOTOS_PER_VOYAGE = 100
 const MAX_COUNTRIES = 10
+// Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
+export const MAX_FEATURED_PHOTOS = 50
+// Portée des jetons de téléchargement du ZIP d'un album (cf. albumDownloadToken).
+const ALBUM_ZIP_SCOPE = 'album-zip'
 
 // Quota de 10 Go de photos d'albums par utilisateur (voir lib/storage.ts) — vérifié à chaque ajout
 // de photo, quel que soit le point d'entrée (création d'album, ajout à un album existant, ou
@@ -80,6 +85,8 @@ export interface VoyageRow {
   owner_username?: string | null
   photo_count?: string | number
   created_at?: string
+  likesDisabled?: boolean
+  commentsDisabled?: boolean
 }
 
 interface PhotoData {
@@ -194,7 +201,9 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     visibility: row.visibility,
     ...(row.owner_username && { ownerUsername: row.owner_username }),
     ...(row.photo_count !== undefined && { photoCount: Number(row.photo_count) }),
-    ...(row.created_at !== undefined && { createdAt: row.created_at })
+    ...(row.created_at !== undefined && { createdAt: row.created_at }),
+    likesDisabled: row.likesDisabled === true,
+    commentsDisabled: row.commentsDisabled === true
   }
 }
 
@@ -390,6 +399,83 @@ async function insertPhotosToDb(
 }
 
 export const voyagesRoutes = {
+  // Lien de téléchargement du ZIP d'un album (réservé à son propriétaire) : le navigateur ouvre le
+  // ZIP par une simple navigation (barre de progression native, rien en mémoire côté page), qui ne
+  // peut pas porter l'en-tête Authorization — d'où ce jeton court (5 min) placé dans l'URL.
+  albumDownloadToken: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { rows } = await pool.query<{ user_id: number | null }>('SELECT user_id FROM voyages WHERE folder = $1', [req.params.folder])
+    if (!rows[0] || !isOwner(rows[0], req)) {
+      res.status(404).json({ error: 'Album introuvable' })
+      return
+    }
+    const token = signScopedToken({ folder: req.params.folder, userId: currentUserId(req) }, ALBUM_ZIP_SCOPE, '5m')
+    res.json({ token })
+  },
+
+  // ZIP de toutes les photos d'un album, converties en JPEG (comme le téléchargement d'une photo).
+  // Construit en flux, photo par photo (sharp.concurrency(1), mémoire limitée sur Render) : chaque
+  // photo est récupérée, convertie puis ajoutée au ZIP avant de passer à la suivante. Stockage sans
+  // compression (`store`) : un JPEG ne se compresse quasiment plus, ce serait du temps CPU perdu.
+  downloadAlbumZip: async (req: AuthRequest, res: Response): Promise<void> => {
+    const folder = req.params.folder
+    const claims = verifyScopedToken<{ folder?: string; userId?: number }>(String(req.query.token ?? ''), ALBUM_ZIP_SCOPE)
+    const { rows: voyageRows } = await pool.query<{ user_id: number | null; title: string }>(
+      'SELECT user_id, title FROM voyages WHERE folder = $1',
+      [folder]
+    )
+    const voyage = voyageRows[0]
+    if (!claims || claims.folder !== folder || !voyage || voyage.user_id === null || voyage.user_id !== Number(claims.userId)) {
+      res.status(403).json({ error: 'Lien de téléchargement invalide ou expiré' })
+      return
+    }
+    const { rows: photos } = await pool.query<{ id: number; url: string | null; full: string | null; title: string | null }>(
+      'SELECT id, url, "full", title FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC',
+      [folder]
+    )
+
+    const safeName = (name: string) => name.replace(/[\/:*?"<>|]+/g, '_').trim().slice(0, 100)
+    const zipName = `${safeName(voyage.title || folder) || folder}.zip`
+    res.setHeader('Content-Type', 'application/zip')
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${zipName.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(zipName)}`
+    )
+
+    const archive = archiver('zip', { store: true })
+    let aborted = false
+    res.on('close', () => {
+      if (!res.writableFinished) {
+        aborted = true
+        archive.abort()
+      }
+    })
+    archive.on('error', () => {
+      aborted = true
+      res.destroy()
+    })
+    archive.pipe(res)
+
+    // Numérotées dans l'ordre de l'album : garde l'ordre choisi et évite les doublons de noms.
+    const pad = String(photos.length).length
+    for (const [index, photo] of photos.entries()) {
+      if (aborted) return
+      const sourceUrl = photo.url || photo.full
+      if (!sourceUrl) continue
+      try {
+        const upstream = await fetch(sourceUrl)
+        if (!upstream.ok) continue
+        const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer())).jpeg({ quality: 92, mozjpeg: true }).toBuffer()
+        const base = safeName((photo.title || `photo-${photo.id}`).replace(/\.[^.]+$/, '')) || `photo-${photo.id}`
+        const entryWritten = new Promise((resolve) => archive.once('entry', resolve))
+        archive.append(jpeg, { name: `${String(index + 1).padStart(pad, '0')} - ${base}.jpg` })
+        await entryWritten
+      } catch {
+        // Photo illisible : ignorée, le reste de l'album est quand même téléchargé.
+      }
+    }
+    if (!aborted) await archive.finalize()
+  },
+
   // Téléchargement d'une photo (bouton "Télécharger" du visualiseur). Les images sont servies par
   // R2 sans en-têtes CORS : le navigateur ne peut ni les récupérer pour en faire un fichier, ni
   // honorer un lien `download` vers une autre origine (il ouvrirait juste l'image). Cette route les
@@ -421,16 +507,18 @@ export const voyagesRoutes = {
         res.status(502).json({ error: 'Failed to fetch photo' })
         return
       }
-      const contentType = upstream.headers.get('content-type') || 'image/webp'
-      const extension = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1]?.split(';')[0] || 'webp'
-      // Nom lisible tiré du titre (souvent le nom du fichier d'origine), extension remplacée par
-      // celle du fichier réellement stocké (webp après redimensionnement).
+      // Stockée en WebP (format web, mal géré par certaines galeries/logiciels photo) : convertie
+      // à la volée en JPEG, le format photo universel. Même résolution que la version stockée.
+      const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer()))
+        .jpeg({ quality: 92, mozjpeg: true })
+        .toBuffer()
+      // Nom lisible tiré du titre (souvent le nom du fichier d'origine), extension .jpg.
       const baseName = (row.title || `photo-${id}`).replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120) || `photo-${id}`
-      const fileName = `${baseName}.${extension}`
+      const fileName = `${baseName}.jpg`
       const asciiName = fileName.replace(/[^\x20-\x7e]/g, '_')
-      res.setHeader('Content-Type', contentType)
+      res.setHeader('Content-Type', 'image/jpeg')
       res.setHeader('Content-Disposition', `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`)
-      res.send(Buffer.from(await upstream.arrayBuffer()))
+      res.send(jpeg)
     } catch (error) {
       res.status(500).json({ error: 'Failed to download photo', details: error instanceof Error ? error.message : 'Unknown error' })
     }
@@ -563,6 +651,22 @@ export const voyagesRoutes = {
         if (voyageRows[0]?.visibility === 'private' || voyageRows[0]?.visibility === 'followers') {
           res.status(400).json({ error: 'Impossible d\'afficher sur la page d\'accueil une photo d\'un album privé ou abonnés seulement' })
           return
+        }
+        // Vitrine du profil plafonnée à MAX_FEATURED_PHOTOS : seulement sur une vraie mise en
+        // vitrine (photo qui n'y était pas encore), pas sur un ré-enregistrement d'une photo déjà
+        // en vitrine (ex : modifier ses tags).
+        if (rows[0].isDisplayedOnHomePage !== true) {
+          const { rows: countRows } = await pool.query<{ count: string }>(
+            'SELECT COUNT(*) FROM photos WHERE user_id = $1 AND "isDisplayedOnHomePage" = TRUE',
+            [rows[0].user_id]
+          )
+          if (Number(countRows[0]?.count ?? 0) >= MAX_FEATURED_PHOTOS) {
+            res.status(400).json({
+              error: `Votre vitrine est pleine (${MAX_FEATURED_PHOTOS} photos maximum). Retirez-en une pour en ajouter une autre.`,
+              reason: 'featured_limit_reached'
+            })
+            return
+          }
         }
       }
       // Un appel partiel (ex: ModalPhotoTags.vue n'envoie que { tags, isDisplayedOnHomePage }, le
@@ -885,8 +989,9 @@ export const voyagesRoutes = {
          title=$1, resume=$2, countries=$3,
          locations=$4, "startDate"=$5, "endDate"=$6,
          picture=$7, notes=$8,
-         spine_color=$9, spine_pattern=$10, tags=$11, visibility=$12
-       WHERE id=$13`,
+         spine_color=$9, spine_pattern=$10, tags=$11, visibility=$12,
+         "likesDisabled"=$13, "commentsDisabled"=$14
+       WHERE id=$15`,
       [updated.title,
        (updated.resume as string | undefined) ?? null,
        JSON.stringify(updated.countries ?? []),
@@ -899,6 +1004,8 @@ export const voyagesRoutes = {
        (updated.spinePattern as string | undefined) ?? null,
        JSON.stringify(tags),
        visibility,
+       updated.likesDisabled === true,
+       updated.commentsDisabled === true,
        updated.id]
     )
     // Un album privé ou abonnés seulement (pas visible par tout le monde) ne peut avoir de photo

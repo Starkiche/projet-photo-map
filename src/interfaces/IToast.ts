@@ -1,6 +1,6 @@
 export interface IToast {
   message: string
-  color?: string
+  type?: TOAST_TYPE
   showToast?: boolean
   keepWhenPageChange?: boolean
   hideCloseButton?: boolean
@@ -8,6 +8,7 @@ export interface IToast {
 
 export enum TOAST_TYPE {
   SUCCESS = 'SUCCESS',
+  INFO = 'INFO',
   WARNING = 'WARNING',
   ERROR = 'ERROR'
 }

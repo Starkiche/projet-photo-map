@@ -62,7 +62,7 @@
            .feed-row, donc même point de départ à gauche. -->
       <div class="feed-post__social">
         <LikeButton target-type="voyage" :target-id="album.id" />
-        <v-btn variant="text" size="small" @click="showComments = !showComments">
+        <v-btn v-if="!interactions.commentsDisabled" variant="text" size="small" @click="showComments = !showComments">
           <v-icon :icon="mdiCommentOutline" size="18" class="mr-1" />
           <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
         </v-btn>
@@ -96,6 +96,7 @@ import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
 import { mdiClose, mdiCommentOutline } from '@mdi/js'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
 import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{ album: IFeedAlbum }>()
@@ -111,6 +112,11 @@ const isOwn = computed(() => authStore.currentUsername === props.album.ownerUser
 // VoyageConsultPage.vue : charger la liste une fois au montage juste pour son compte.
 const { list: listComments } = useComments()
 const showComments = ref(false)
+// Commentaires désactivés par le propriétaire de l'album : bouton "Commentaires" masqué.
+const { settings: interactions } = useInteractionSettings(
+  computed(() => 'voyage' as const),
+  computed(() => props.album.id)
+)
 const commentsCount = ref(0)
 
 onMounted(async () => {

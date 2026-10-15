@@ -1,0 +1,112 @@
+<template>
+  <!-- Même principe que la couverture du profil (HomeHero.vue) : sur mobile, un premier appui
+       assombrit la photo et affiche le bouton au centre, un appui en dehors le masque ; sur
+       ordinateur, icône seule en haut à droite. -->
+  <div v-if="mobile" class="album-cover-overlay" @click.stop="visible = !visible">
+    <transition name="album-cover-fade">
+      <div v-if="visible" class="album-cover-overlay__veil">
+        <button type="button" class="album-cover-overlay__action" aria-label="Changer la couverture" @click.stop="openPicker">
+          <span class="album-cover-overlay__circle">
+            <v-icon :icon="mdiCameraOutline" size="24" color="white" />
+          </span>
+        </button>
+      </div>
+    </transition>
+  </div>
+  <v-btn
+    v-else
+    :icon="mdiCameraOutline"
+    size="small"
+    variant="flat"
+    class="album-cover-overlay__desktop-btn"
+    aria-label="Changer la couverture"
+    title="Changer la couverture"
+    @click.stop="openPicker"
+  />
+</template>
+
+<script setup lang="ts">
+import type { IPhoto } from '@/interfaces/IPhoto'
+import useModalStore from '@/stores/modalStore'
+import { mdiCameraOutline } from '@mdi/js'
+import { ref } from 'vue'
+import { useDisplay } from 'vuetify'
+import ModalPickAlbumCover from './ModalPickAlbumCover.vue'
+
+const props = defineProps<{ photos: IPhoto[]; folder: string }>()
+
+const { mobile } = useDisplay()
+const { open } = useModalStore()
+const visible = ref(false)
+
+const openPicker = () => {
+  visible.value = false
+  open({ component: ModalPickAlbumCover, componentProps: { photos: props.photos, folder: props.folder } })
+}
+</script>
+
+<style scoped>
+.album-cover-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.album-cover-overlay__veil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.album-cover-overlay__action {
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  outline: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.album-cover-overlay__circle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: transform 0.15s ease;
+}
+
+.album-cover-overlay__action:active .album-cover-overlay__circle {
+  transform: scale(0.92);
+}
+
+.album-cover-overlay__desktop-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  color: white !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+}
+
+.album-cover-fade-enter-active,
+.album-cover-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.album-cover-fade-enter-from,
+.album-cover-fade-leave-to {
+  opacity: 0;
+}
+</style>

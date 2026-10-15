@@ -97,6 +97,7 @@ app.post('/api/likes', verifyToken, likesRoutes.create)
 app.delete('/api/likes', verifyToken, likesRoutes.remove)
 app.get('/api/likes/summary', optionalAuth, likesRoutes.summary)
 app.get('/api/likes/users', optionalAuth, likesRoutes.listLikers)
+app.get('/api/interactions/settings', optionalAuth, likesRoutes.interactionSettings)
 app.post('/api/likes/summary/batch', optionalAuth, likesRoutes.summaryBatch)
 
 // ─── Commentaires ────────────────────────────────────────────────────────────
@@ -167,6 +168,10 @@ app.get('/api/photos/popular-tags', voyagesRoutes.getPopularPhotoTags)
 app.get('/api/photos/by-tag', optionalAuth, feedRoutes.getByTag)
 app.get('/api/photos/community-points', optionalAuth, feedRoutes.getCommunityPhotoPoints)
 app.get('/api/photos/:id/download', optionalAuth, voyagesRoutes.downloadPhoto)
+// ZIP de toutes les photos d'un album (propriétaire) : jeton court demandé avec la session, puis
+// téléchargement par simple navigation avec ce jeton dans l'URL (pas d'en-tête Authorization).
+app.post('/api/voyages/:folder/download-token', verifyToken, voyagesRoutes.albumDownloadToken)
+app.get('/api/voyages/:folder/download', voyagesRoutes.downloadAlbumZip)
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
@@ -391,6 +396,10 @@ async function initDb() {
   // fil (feed.ts), jamais affiché ni réutilisé ailleurs.
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Likes / commentaires désactivables par le propriétaire d'un album — s'applique à l'album et à
+  // toutes ses photos (cf. getInteractionSettings dans ownership.ts).
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "likesDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "commentsDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)
   // "Top adresses" du profil : jusqu'à 6 adresses mises en avant par leur propriétaire, affichées
   // en cartes dédiées à la fin de la section adresses du profil. Plafond appliqué côté backend
   // (voir addresses.ts), pas de colonne d'ordre — affichées par id (ordre d'ajout).

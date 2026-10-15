@@ -12,7 +12,10 @@ export const voyagePageRoutes: RouteRecordRaw[] = [
       // Pas de paramètre `:username` dans cette route (l'album n'est identifié que par son
       // dossier) — AppProfileSidebar.vue/AppProfileMobileTabs.vue résolvent le propriétaire via
       // useProfileSidebarUsername(), rempli par VoyageConsultPage.vue une fois l'album chargé.
-      showProfileSidebar: true
+      showProfileSidebar: true,
+      // Visible sans compte (lien partagé) : le backend ne renvoie alors que les albums publics,
+      // les autres affichent une invitation à se connecter (VoyageConsultPage.vue).
+      public: true
     }
   }
 ]

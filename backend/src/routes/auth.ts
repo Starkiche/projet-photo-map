@@ -447,7 +447,20 @@ export const authRoutes = {
         return
       }
 
-      res.json({ id: user.id, username: user.username, isAdmin: user.is_admin, hideTutorials: user.hide_tutorials })
+      // Nombre de photos en vitrine : l'interface désactive "Afficher sur mon profil" une fois la
+      // limite atteinte (MAX_FEATURED_PHOTOS, imposée côté serveur dans modifyPhotoMeta).
+      const { rows: featuredRows } = await pool.query<{ count: string }>(
+        'SELECT COUNT(*) FROM photos WHERE user_id = $1 AND "isDisplayedOnHomePage" = TRUE',
+        [user.id]
+      )
+
+      res.json({
+        id: user.id,
+        username: user.username,
+        isAdmin: user.is_admin,
+        hideTutorials: user.hide_tutorials,
+        featuredPhotoCount: Number(featuredRows[0]?.count ?? 0)
+      })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load user', details: error instanceof Error ? error.message : 'Unknown error' })
     }

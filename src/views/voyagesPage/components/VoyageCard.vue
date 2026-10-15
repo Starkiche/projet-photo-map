@@ -87,6 +87,9 @@
                 />
               </div>
             </div>
+            <!-- Contenu posé par-dessus la couverture par la page appelante (ex. changement de couverture
+                 sur le détail d'un album, VoyageConsultActionBar.vue). -->
+            <slot name="hero-overlay" />
           </div>
 
           <!-- Corps -->
@@ -177,7 +180,7 @@
             />
 
             <BaseBtnPrimary
-              v-if="isVoyageConsultPage"
+              v-if="isVoyageConsultPage && authStore.isAuthenticated"
               class="justify-center"
               :color="localSpineColor || 'primary'"
               :prepend-icon="mdiKeyboardReturn"

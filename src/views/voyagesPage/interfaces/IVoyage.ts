@@ -17,4 +17,7 @@ export interface IVoyage {
   ownerUsername?: string
   photoCount?: number
   createdAt?: string
+  // Désactivés par le propriétaire : s'applique à l'album et à toutes ses photos.
+  likesDisabled?: boolean
+  commentsDisabled?: boolean
 }

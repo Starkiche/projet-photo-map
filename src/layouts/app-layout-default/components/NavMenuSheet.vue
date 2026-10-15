@@ -229,6 +229,27 @@ const onTouchEnd = (e: TouchEvent) => {
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
+/* Mode sombre : le vert primaire (#44593a) à 6 % disparaissait presque sur le fond sombre du
+   panneau. Tuiles éclaircies (blanc translucide) avec un léger contour, et page active soulignée
+   par le vert clair du thème sombre (green500), bien plus lisible que le primaire foncé. */
+.v-theme--darkTheme .nav-sheet__tile {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+.v-theme--darkTheme .nav-sheet__tile:active {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.v-theme--darkTheme .nav-sheet__tile--active {
+  border-color: rgb(var(--v-theme-green500));
+  background: rgba(var(--v-theme-green500), 0.14);
+}
+
+.v-theme--darkTheme .nav-sheet__icon {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
 @keyframes nav-tile-in {
   from {
     opacity: 0;

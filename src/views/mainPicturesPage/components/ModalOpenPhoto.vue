@@ -27,7 +27,7 @@
         >
           <div
             v-for="slide in mobileSlides"
-            :key="slide.index"
+            :key="photoKey(slide.photo)"
             class="mobile-slide"
             :style="{ transform: `translateX(${slide.offset * 100}%)` }"
             @click.self="close()"
@@ -69,12 +69,19 @@
             <span v-if="action.shortLabel" class="mobile-actions-bar__label">{{ action.shortLabel }}</span>
           </button>
         </div>
+        <!-- Détails ouverts : un appui sur la photo, au-dessus des détails, les referme (et ne
+             ferme plus tout le visualiseur). -->
+        <div v-if="photoInfoOpen" class="mobile-info-dismiss" @click="photoInfoOpen = false" />
         <Transition name="slide-up-sheet">
-          <div v-if="photoInfoOpen" class="mobile-info-sheet"
-            @touchstart.passive="handleSheetTouchStart"
-            @touchend.passive="handleSheetTouchEnd"
-          >
-            <div class="sheet-handle-area" @click="photoInfoOpen = false">
+          <div v-if="photoInfoOpen" class="mobile-info-sheet">
+            <!-- Glisser vers le bas pour fermer : seulement depuis la poignée en haut des détails
+                 (faire défiler les détails ne les ferme plus). Un appui dessus les ferme aussi. -->
+            <div
+              class="sheet-handle-area"
+              @click="photoInfoOpen = false"
+              @touchstart.passive="handleSheetTouchStart"
+              @touchend.passive="handleSheetTouchEnd"
+            >
               <div class="sheet-handle" />
             </div>
             <div class="sheet-body">
@@ -90,7 +97,7 @@
       <div v-else class="photo-viewer" @click.self="closeOnMobile">
         <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" color="white" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
-          <div :key="currentIndex" class="photo-content">
+          <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
             <div class="photo-frame" style="position: relative">
               <div
                 class="photo-wrapper"
@@ -127,13 +134,15 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { mdiChevronLeft, mdiChevronRight, mdiClose } from '@mdi/js'
 
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import PhotoInfo from './PhotoInfo.vue'
 import useModalStore from '@/stores/modalStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { storeToRefs } from 'pinia'
-import { usePhotoActions } from '@/composables/photos/usePhotoActions'
+import { extractFolderFromPublicId, usePhotoActions } from '@/composables/photos/usePhotoActions'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 
 const { mobile } = useDisplay()
 const { close } = useModalStore()
@@ -161,11 +170,17 @@ const offsetY = ref<number>(0)
 const isDragging = ref<boolean>(false)
 const dragStart = ref<{ x: number; y: number }>({ x: 0, y: 0 })
 
+// Liste propre au visualiseur (copie de `photos`) : elle doit pouvoir perdre une photo supprimée
+// pendant la consultation, alors que `photos` est figé à l'ouverture de la modale.
+const viewerPhotos = shallowRef<IPhoto[]>([...props.photos])
+// Clé stable d'une photo (rendu) : une suppression décale les index, pas les clés.
+const photoKey = (photo: IPhoto) => photo.dbId ?? `${photo.publicId ?? ''}-${photo.id}`
+
 const currentIndex = ref<number>(props.startIndex)
 const currentPhoto = ref<IPhoto>()
 
 const hasPrevious = computed(() => !props.singlePicture && currentIndex.value > 0)
-const hasNext = computed(() => !props.singlePicture && currentIndex.value < props.photos.length - 1)
+const hasNext = computed(() => !props.singlePicture && currentIndex.value < viewerPhotos.value.length - 1)
 const slideDirection = ref<'slide-next' | 'slide-prev'>('slide-next')
 const isNavigating = ref(false)
 
@@ -273,7 +288,7 @@ const handleTouchStart = (e: TouchEvent) => {
 const mobileSlides = computed(() => {
   const offsets = props.singlePicture ? [0] : [-1, 0, 1]
   return offsets
-    .map((offset) => ({ offset, index: currentIndex.value + offset, photo: props.photos[currentIndex.value + offset] }))
+    .map((offset) => ({ offset, index: currentIndex.value + offset, photo: viewerPhotos.value[currentIndex.value + offset] }))
     .filter((slide): slide is { offset: number; index: number; photo: IPhoto } => !!slide.photo)
 })
 const trackX = ref(0)
@@ -301,6 +316,58 @@ const onTrackTransitionEnd = () => {
   if (pendingStep !== 0) currentIndex.value += pendingStep
   pendingStep = 0
   trackX.value = 0
+  // Photo supprimée pendant la consultation : retirée une fois le glissement vers sa voisine
+  // terminé (cf. onPhotoDeleted).
+  if (pendingRemoval) {
+    const photo = pendingRemoval
+    pendingRemoval = null
+    removeFromViewer(photo)
+  }
+}
+
+// ---- Suppression de la photo affichée ----
+// Comme un glissement : on passe à la photo suivante (ou précédente s'il n'y en a pas), puis la
+// photo supprimée est retirée de la liste. Plus aucune photo : le visualiseur se ferme.
+let pendingRemoval: IPhoto | null = null
+
+const removeFromViewer = (photo: IPhoto) => {
+  const index = viewerPhotos.value.indexOf(photo)
+  if (index < 0) return
+  viewerPhotos.value = viewerPhotos.value.filter((p) => p !== photo)
+  if (index < currentIndex.value) {
+    // Index décalé d'un cran : le watch sur currentIndex remet currentPhoto à jour.
+    currentIndex.value -= 1
+  } else {
+    currentPhoto.value = viewerPhotos.value[currentIndex.value]
+  }
+}
+
+const onPhotoDeleted = (event: unknown) => {
+  const payload = event as { folder: string; photoId: number }
+  const photo = viewerPhotos.value.find(
+    (p) => p.id === payload.photoId && extractFolderFromPublicId(p.publicId ?? '') === payload.folder
+  )
+  if (!photo) return
+  if (photo !== currentPhoto.value) {
+    removeFromViewer(photo)
+    return
+  }
+  if (!hasNext.value && !hasPrevious.value) {
+    close()
+    return
+  }
+  if (mobile.value) {
+    // Mobile : vrai glissement du carrousel, retrait à la fin (onTrackTransitionEnd).
+    pendingRemoval = photo
+    animateTrackTo(hasNext.value ? 1 : -1)
+    return
+  }
+  // Desktop : la photo affichée change (contenu clé par photo) avec la transition de glissement.
+  isNavigating.value = true
+  slideDirection.value = hasNext.value ? 'slide-next' : 'slide-prev'
+  removeFromViewer(photo)
+  if (currentIndex.value >= viewerPhotos.value.length) currentIndex.value = viewerPhotos.value.length - 1
+  currentPhoto.value = viewerPhotos.value[currentIndex.value]
 }
 
 const handleTouchMove = (e: TouchEvent) => {
@@ -378,20 +445,22 @@ watch(
     offsetX.value = 0
     offsetY.value = 0
     isDragging.value = false
-    currentPhoto.value = props.photos[currentIndex.value]
+    currentPhoto.value = viewerPhotos.value[currentIndex.value]
     photoInfoOpen.value = false
   }
 )
 
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  const byTitle = props.title ? props.photos.findIndex((photo) => photo.title === props.title) : -1
+  bus.on(EventBusName.PHOTO_DELETED, onPhotoDeleted)
+  const byTitle = props.title ? viewerPhotos.value.findIndex((photo) => photo.title === props.title) : -1
   currentIndex.value = byTitle >= 0 ? byTitle : props.startIndex ?? 0
-  currentPhoto.value = props.photos[currentIndex.value] ?? props.photos[0]
+  currentPhoto.value = viewerPhotos.value[currentIndex.value] ?? viewerPhotos.value[0]
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  bus.off(EventBusName.PHOTO_DELETED, onPhotoDeleted)
 })
 </script>
 
@@ -536,9 +605,18 @@ onBeforeUnmount(() => {
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.2);
 }
 
+/* Zone transparente sur la photo, sous les détails ouverts : un appui ferme les détails. */
+.mobile-info-dismiss {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+}
+
+/* Poignée : seule zone où glisser vers le bas ferme les détails — zone de prise un peu plus haute
+   que la barre elle-même pour être facile à attraper. */
 .sheet-handle-area {
   flex-shrink: 0;
-  padding: 10px 0 6px;
+  padding: 12px 0 10px;
   display: flex;
   justify-content: center;
   cursor: pointer;

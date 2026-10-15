@@ -167,3 +167,20 @@ export const createVoyageEndpoint = async (data: FormData) => {
     // Pas de Content-Type header - le navigateur l'ajoute automatiquement avec la bonne boundary
   })
 }
+
+// URL de téléchargement du ZIP de toutes les photos d'un album (propriétaire uniquement) : un jeton
+// court (5 min) est demandé avec la session, puis le navigateur télécharge le ZIP par une simple
+// navigation vers cette URL (barre de progression native, rien gardé en mémoire par la page).
+export const getAlbumZipUrl = async (folder: string): Promise<string> => {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/voyages/${encodeURIComponent(folder)}/download-token`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || 'Téléchargement impossible')
+  }
+  const { token: downloadToken } = (await response.json()) as { token: string }
+  return `${API_BASE_URL}/voyages/${encodeURIComponent(folder)}/download?token=${encodeURIComponent(downloadToken)}`
+}

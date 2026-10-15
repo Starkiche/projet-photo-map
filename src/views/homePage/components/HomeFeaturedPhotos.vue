@@ -1,5 +1,13 @@
 <template>
   <HomeSectionHeader :icon="mdiCamera" title="Vitrine" />
+  <!-- Compteur réservé au propriétaire : la vitrine est limitée à MAX_FEATURED_PHOTOS photos. -->
+  <BaseTypography
+    v-if="isOwnProfile && !isLoading && photos.length"
+    :text="isFull ? `Vitrine pleine · ${photos.length} / ${MAX_FEATURED_PHOTOS} photos` : `${photos.length} / ${MAX_FEATURED_PHOTOS} photos`"
+    :variant="ITypographyVariant.caption"
+    class="featured-count"
+    :class="isFull ? 'text-warning' : 'text-medium-emphasis'"
+  />
 
   <div v-if="isLoading" class="d-flex justify-center py-8">
     <v-progress-circular indeterminate color="primary" />
@@ -82,6 +90,8 @@ import { usersService } from '@/services/usersService'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
+import { useAuthStore } from '@/stores/authStore'
+import { MAX_FEATURED_PHOTOS } from '@/constants/featuredPhotos'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import draggable from 'vuedraggable'
@@ -93,12 +103,24 @@ const { username, isOwnProfile } = defineProps<{ username: string; isOwnProfile:
 const PAGE_SIZE = 21
 
 const modalStore = useModalStore()
+const authStore = useAuthStore()
 const toast = useToast()
 const { getHomePagePhotos } = useGetHomePagePhotos()
 
 const photos = ref<IPhoto[]>([])
 const isLoading = ref(true)
 const visibleCount = ref(PAGE_SIZE)
+
+const isFull = computed(() => photos.value.length >= MAX_FEATURED_PHOTOS)
+
+// Sur son propre profil, la liste chargée fait foi : on recale le compteur du store (qui
+// désactive "Afficher sur mon profil" une fois la vitrine pleine, cf. usePhotoActions).
+watch(
+  () => photos.value.length,
+  (count) => {
+    if (isOwnProfile && !isLoading.value) authStore.setFeaturedPhotoCount(count)
+  }
+)
 
 const visiblePhotos = computed(() => photos.value.slice(0, visibleCount.value))
 const hasMore = computed(() => visibleCount.value < photos.value.length)
@@ -196,6 +218,7 @@ onBeforeUnmount(() => bus.off(EventBusName.PHOTO_UPDATED, onPhotoUpdated))
 onMounted(async () => {
   try {
     photos.value = await getHomePagePhotos(username)
+    if (isOwnProfile) authStore.setFeaturedPhotoCount(photos.value.length)
   } finally {
     isLoading.value = false
   }
@@ -203,6 +226,12 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.featured-count {
+  display: block;
+  text-align: center;
+  margin: -4px 0 12px;
+}
+
 .featured-actions-row {
   display: flex;
   justify-content: center;

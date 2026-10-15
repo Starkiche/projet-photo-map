@@ -75,3 +75,20 @@ export const generateToken = (userId: string, username: string, isAdmin: boolean
     expiresIn: process.env.JWT_EXPIRATION || '7d'
   } as jwt.SignOptions)
 }
+
+// Jetons à usage unique et de courte durée (ex. lien de téléchargement du ZIP d'un album, que le
+// navigateur ouvre sans pouvoir y joindre l'en-tête Authorization). Signés avec un secret dérivé
+// propre à leur usage (`scope`) : jamais acceptés comme jeton de session par verifyToken, et un
+// jeton de session n'est jamais accepté ici.
+const scopedSecret = (scope: string) => `${getJwtSecret()}:${scope}`
+
+export const signScopedToken = (payload: Record<string, unknown>, scope: string, expiresIn: string): string =>
+  jwt.sign(payload, scopedSecret(scope), { expiresIn } as jwt.SignOptions)
+
+export const verifyScopedToken = <T>(token: string, scope: string): T | null => {
+  try {
+    return jwt.verify(token, scopedSecret(scope)) as T
+  } catch {
+    return null
+  }
+}

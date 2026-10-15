@@ -1,0 +1,146 @@
+<template>
+  <BaseDialog :fullscreen="false" card-class="rounded-xl">
+    <template #dialog-text>
+      <div class="pick-cover">
+        <div class="d-flex align-center justify-space-between mb-1">
+          <div class="text-h6 font-weight-bold">Photo de couverture</div>
+          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
+        </div>
+        <div class="text-body-2 text-medium-emphasis mb-3">Choisissez une photo de l'album.</div>
+
+        <div v-if="photos.length" class="pick-cover__grid">
+          <button
+            v-for="photo in photos"
+            :key="photo.dbId ?? photo.id"
+            type="button"
+            class="pick-cover__tile"
+            :class="{ 'pick-cover__tile--current': photo.isMain }"
+            :disabled="savingId !== null"
+            :aria-label="photo.isMain ? 'Couverture actuelle' : `Choisir ${photo.title || 'cette photo'} comme couverture`"
+            @click="pick(photo)"
+          >
+            <img :src="photo.thumb || photo.url || photo.full" :alt="photo.title" loading="lazy" class="pick-cover__img" />
+            <span v-if="photo.isMain" class="pick-cover__badge">
+              <v-icon :icon="mdiCheck" size="16" color="white" />
+            </span>
+            <span v-if="savingId === photo.id" class="pick-cover__saving">
+              <v-progress-circular indeterminate size="24" width="2" color="white" />
+            </span>
+          </button>
+        </div>
+
+        <div v-else class="text-center py-6 text-medium-emphasis text-body-2">Cet album ne contient pas encore de photo.</div>
+      </div>
+    </template>
+  </BaseDialog>
+</template>
+
+<script setup lang="ts">
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
+import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import useToast from '@/composables/utils/useToast'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import { modifyPhotoEndpoint } from '@/services/photosService'
+import useModalStore from '@/stores/modalStore'
+import { mdiCheck, mdiClose } from '@mdi/js'
+import { ref } from 'vue'
+
+// Choix de la couverture d'un album parmi ses photos (appui sur la couverture, page détail d'un
+// album). La page se met à jour via PHOTO_UPDATED (isMain), comme depuis "Modifier la photo".
+const props = defineProps<{ photos: IPhoto[]; folder: string }>()
+
+const { close } = useModalStore()
+const toast = useToast()
+const savingId = ref<number | null>(null)
+
+const pick = async (photo: IPhoto) => {
+  if (photo.isMain) {
+    close()
+    return
+  }
+  savingId.value = photo.id
+  try {
+    await modifyPhotoEndpoint(photo.id, props.folder, { isMain: true })
+    bus.emit(EventBusName.PHOTO_UPDATED, { folder: props.folder, photo: { ...photo, isMain: true } })
+    toast.displaySuccess({ message: 'Couverture mise à jour.', hideCloseButton: true })
+    close()
+  } catch (err) {
+    toast.displayError({ message: err instanceof Error ? err.message : 'Impossible de changer la couverture.' })
+  } finally {
+    savingId.value = null
+  }
+}
+</script>
+
+<style scoped>
+.pick-cover {
+  width: 560px;
+  max-width: 100%;
+  padding: 20px 20px 24px;
+}
+
+.pick-cover__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.pick-cover__tile {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  appearance: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pick-cover__tile:disabled {
+  cursor: default;
+}
+
+.pick-cover__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.2s ease;
+}
+
+.pick-cover__tile:hover .pick-cover__img {
+  transform: scale(1.04);
+}
+
+.pick-cover__tile--current {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: -3px;
+}
+
+.pick-cover__badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+}
+
+.pick-cover__saving {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+</style>

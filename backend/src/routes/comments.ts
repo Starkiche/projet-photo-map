@@ -1,7 +1,7 @@
 import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canView, currentUserId, getTargetOwnership, isFollowing, isLikeableTargetType, type LikeableTargetType } from '../lib/ownership.js'
+import { canView, currentUserId, getInteractionSettings, getTargetOwnership, isFollowing, isLikeableTargetType, type LikeableTargetType } from '../lib/ownership.js'
 import { writeNotification } from '../lib/notifications.js'
 
 const COMMENT_MAX_LENGTH = 500
@@ -78,6 +78,10 @@ export const commentsRoutes = {
     const check = await assertCanViewTarget(req.body.target_type, req.body.target_id, req)
     if (!check.ok) {
       res.status(check.status).json({ error: check.error })
+      return
+    }
+    if ((await getInteractionSettings(check.targetType, check.targetId)).commentsDisabled) {
+      res.status(403).json({ error: 'Les commentaires sont désactivés sur cet album', reason: 'comments_disabled' })
       return
     }
     // Commenter nécessite de suivre le propriétaire du contenu, quelle que soit sa visibilité
@@ -172,6 +176,11 @@ export const commentsRoutes = {
     const check = await assertCanViewTarget(req.query.target_type, req.query.target_id, req)
     if (!check.ok) {
       res.status(check.status).json({ error: check.error })
+      return
+    }
+    // Commentaires désactivés : masqués (conservés en base, ils réapparaissent si on les réactive).
+    if ((await getInteractionSettings(check.targetType, check.targetId)).commentsDisabled) {
+      res.json([])
       return
     }
     const { rows } = await pool.query<CommentRow>(
