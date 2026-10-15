@@ -31,10 +31,11 @@ import { i18n } from '@/plugins/i18n'
 import { vuetify } from '@/plugins/vuetify'
 import { setVuetifyInstance, useThemeStore } from '@/stores/themeStore'
 import { createPinia } from 'pinia'
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import App from './App.vue'
 import BaseListLoader from './components/ui-kit/feedback/BaseListLoader.vue'
 import router from './router'
+import RouteName from './router/RouteName'
 import 'leaflet/dist/leaflet.css'
 // Écoute `beforeinstallprompt` dès le chargement (l'événement peut précéder le montage du bandeau
 // d'installation, cf. InstallAppBanner.vue).
@@ -92,6 +93,19 @@ const { useAuthStore } = await import('@/stores/authStore')
 const authStore = useAuthStore()
 authStore.restoreUser()
 
+// Session perdue alors qu'une page réservée aux connectés est déjà affichée (jeton expiré refusé
+// par /api/auth/me, déconnexion...) : la garde du routeur (router/index.ts) ne s'exécute qu'au
+// prochain changement de page, l'utilisateur restait donc sur une page "fantôme" jusqu'à un
+// rafraîchissement. On renvoie tout de suite vers /bienvenue, comme la garde l'aurait fait.
+watch(
+  () => authStore.isAuthenticated,
+  (isAuthenticated) => {
+    if (isAuthenticated) return
+    const current = router.currentRoute.value
+    if (current.name && !current.meta.public) router.replace({ name: RouteName.LANDING })
+  }
+)
+
 // Intercepteur fetch global pour détecter le cold start Render : une requête qui traîne au-delà
 // du délai du store est supposée réveiller un serveur endormi. Les uploads (FormData — création
 // d'album, ajout de photos...) sont volontairement exclus : leur durée dépend de la taille réelle
@@ -100,16 +114,24 @@ authStore.restoreUser()
 // plusieurs photos qui prend simplement plus de quelques secondes.
 const { useColdStartStore } = await import('@/stores/coldStartStore')
 const coldStartStore = useColdStartStore()
+// Seules les requêtes vers NOTRE API comptent (pas les tuiles de carte, ni les services tiers) :
+// c'est son réveil qu'on veut signaler, et une requête tierce lente ou bloquée ne doit pas
+// afficher (ni bloquer) cet écran.
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
+const isApiRequest = (input: RequestInfo | URL) => {
+  const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+  return url.startsWith(API_BASE) || url.includes('/api/')
+}
 const _originalFetch = window.fetch
 window.fetch = async (...args: Parameters<typeof fetch>) => {
-  const isUpload = args[1]?.body instanceof FormData
-  if (!isUpload) coldStartStore.onRequestStart()
+  const tracked = !(args[1]?.body instanceof FormData) && isApiRequest(args[0])
+  const requestId = tracked ? coldStartStore.onRequestStart() : null
   try {
     const response = await _originalFetch(...args)
-    if (!isUpload) coldStartStore.onRequestEnd()
+    if (requestId !== null) coldStartStore.onRequestEnd(requestId, true)
     return response
   } catch (error) {
-    if (!isUpload) coldStartStore.onRequestEnd()
+    if (requestId !== null) coldStartStore.onRequestEnd(requestId, false)
     throw error
   }
 }

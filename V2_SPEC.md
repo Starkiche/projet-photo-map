@@ -2657,3 +2657,25 @@ L'onglet « Globe de la communauté » d'Explorer (`?tab=communityGlobe`, nom d'
 - **Correctif frontend** : envoi des photos **par lots de 5** (`PHOTO_UPLOAD_BATCH_SIZE`, `useCreateVoyage.ts`). Le 1er lot part avec la création de l'album (couverture et notification des abonnés inchangées), les suivants via `PUT /api/voyages/:id/photos/add`, un par un. Un lot en échec n'arrête pas les suivants ; un message final indique combien de photos n'ont pas pu être ajoutées. Barre de progression « X / N photos envoyées » sur la page de création. Même envoi par lots pour « Ajouter des photos » sur un album existant (`useAddPhotosToVoyage.ts`).
 - **Correctif backend** : `sharp.cache(false)` et `sharp.concurrency(1)` (`lib/storage.ts`, réglage global) pour réduire la mémoire de chaque redimensionnement.
 - **À nettoyer** : les deux albums vides « Test » (171, 172) restent en prod. Des fichiers déjà envoyés sur R2 avant l'arrêt du serveur peuvent aussi y être orphelins.
+
+### Bug : déconnexion pendant le démarrage du serveur, et page profil « fantôme »
+
+> ⚠️ Corrigé, type-check et lint OK. Tests frontend : 33 OK ; 1 échec préexistant sans rapport (`src/__tests__/App.spec.ts`, test d'exemple du modèle Vue qui attend « You did it! » et monte `App.vue` sans routeur). Non reproduit en conditions réelles (démarrage à froid de Render).
+
+- **Symptôme** : pendant un démarrage à froid du serveur, on se retrouvait parfois déconnecté tout en restant sur la page profil ; une fois le serveur démarré, il fallait rafraîchir pour arriver sur /bienvenue.
+- **Cause 1, la déconnexion** : `authStore.restoreUser()` (appelé au chargement, `GET /api/auth/me`) déconnectait sur **n'importe quelle** erreur. Pendant un démarrage à froid, l'appel échoue pour des raisons sans rapport avec la session (réseau, délai, 502/503) : un jeton valide était effacé.
+- **Cause 2, la page fantôme** : la redirection vers /bienvenue n'est faite que par la garde du routeur, au changement de page. Une session perdue sur une page déjà affichée ne déclenchait rien.
+- **Correctif 1** : `restoreUser()` ne déconnecte plus que si le serveur rejette vraiment la session : 401 (jeton absent, invalide, expiré) ou 404 (compte supprimé). Les autres erreurs sont réessayées après 2, 4, 8, 15 puis 30 s (le temps que Render démarre). Après la dernière tentative, la session est conservée plutôt que perdue sur une panne.
+- **Correctif 2** : `main.ts` surveille `authStore.isAuthenticated`. Si la session disparaît alors que la page affichée n'est pas publique (`meta.public`), renvoi immédiat vers /bienvenue.
+
+### Bug app installée : « Démarrage du serveur en cours » affiché indéfiniment, et « tirer pour rafraîchir »
+
+> ⚠️ Fait, type-check et lint OK. Non testé sur un téléphone (app installée).
+
+**Écran de démarrage bloqué** (`coldStartStore.ts`, intercepteur fetch de `main.ts`). L'écran restait affiché tant qu'**une seule** requête suivie n'était pas terminée, et toutes les requêtes fetch étaient suivies. Dans l'app installée, une requête en cours quand l'app passe en arrière-plan peut ne jamais aboutir (réseau coupé par le système) : compteur bloqué, écran affiché à vie. Correctif :
+- seules les requêtes vers l'API sont suivies (plus les tuiles de carte ni les services tiers) ;
+- l'écran se ferme dès qu'une réponse de l'API arrive, quel que soit son statut (le serveur est alors réveillé), sans attendre les autres requêtes ;
+- une requête sans réponse est oubliée après 60 s ;
+- tout est remis à zéro quand l'app revient au premier plan (`visibilitychange`).
+
+**Tirer pour rafraîchir** : en mode installé, ni iOS ni Android ne proposent ce geste. Nouveau composant `components/app/PullToRefresh.vue`, monté par `AppLayoutDefault.vue` sur mobile **uniquement dans l'app installée** (`isStandalone()`, exporté de `useInstallPrompt.ts` ; dans le navigateur, Chrome le fait déjà). Le contenu défilant dans `#main`, le geste n'est pris en compte que si `#main` est tout en haut, et pas s'il part d'une carte, du globe, d'un `canvas`, d'un overlay ou d'un élément `data-no-pull-refresh`. Un glissé surtout horizontal est ignoré. Une pastille ronde descend avec le doigt (résistance progressive), sa flèche tourne et elle passe en couleur primary au seuil (70px) : relâcher recharge la page.

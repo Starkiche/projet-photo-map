@@ -32,7 +32,9 @@ if (typeof window !== 'undefined') {
   })
 }
 
-const isStandalone = () =>
+// App lancée depuis l'écran d'accueil (installée), et non dans un onglet du navigateur. Aussi
+// utilisé par PullToRefresh.vue (le geste "tirer pour rafraîchir" n'existe pas en mode installé).
+export const isStandalone = () =>
   window.matchMedia?.('(display-mode: standalone)').matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true
 
