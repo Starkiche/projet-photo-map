@@ -2790,3 +2790,39 @@ Visualiseur `ModalOpenPhoto.vue` (détail d'un album, vitrine du profil…), **m
 - « Top adresses de {nom} » devient **« Meilleures adresses de {nom} »**, avec maintenant un trait de séparation au-dessus, comme les autres sections.
 - `HomeSectionHeader.vue` : l'icône et le titre s'affichaient ensemble au milieu du trait (rendu du contenu de `v-divider` dans Vuetify 4 bêta). Réécrit avec un balisage explicite : une ligne flex (trait, icône ronde, trait), l'icône centrée verticalement sur le trait, puis le titre centré **en dessous**. Vaut pour toutes les sections qui l'utilisent (Meilleures adresses, Vitrine, Statistiques).
 - Toutes les sections ont désormais leur trait : le mécanisme qui masquait celui de la première section (prop `showDivider` de `HomeFeaturedPhotos.vue`, événement `update:visible` de `HomeTopAddresses.vue`, état `topAddressesVisible` de `HomePage.vue`) est supprimé.
+- Ensuite (mobile) :
+  - **Titre en double** sur l'écran d'une section : l'écran affichait le nom de la section alors que « Mon compte », « Modifier mon profil » et « Badges » ont déjà leur propre titre. Le titre de l'écran n'est plus affiché que pour « Paramètres du compte » (`SECTIONS_WITH_OWN_TITLE`).
+  - **Bouton « ‹ Paramètres »** (le même sur tous les écrans de section) : fond gris disgracieux, dû au style par défaut du navigateur pour `<button>`. Fond, bordure et `appearance` réinitialisés ; texte de la couleur du thème (`on-surface`) au lieu du vert primary, peu lisible sur fond sombre ; léger fondu à l'appui.
+
+### Bug : fiche d'une adresse illisible en mode sombre (mobile)
+
+> ⚠️ Corrigé, type-check OK, pas encore vérifié sur téléphone en mode sombre.
+
+- Symptôme : dans la fiche d'une adresse (`AdresseCardSidebar.vue`, fond blanc forcé), les textes (Lieu, Nourriture / Boissons, description, Photos, adresse) paraissaient voilés en mode sombre.
+- Cause : la fiche est forcée en thème clair par un `<v-theme-provider theme="lightTheme">` sans élément propre, qui ne transmet le thème qu'aux composants Vuetify. Les textes simples (`BaseTypography`, classes `text-*`) lisent leurs couleurs dans les variables CSS du thème (`--v-theme-*`), restées celles du thème sombre : texte clair sur fond blanc.
+- Correctif : classe `v-theme--lightTheme` sur l'élément racine de la fiche (pose les variables du thème clair pour tout son contenu), et couleur de texte de base `on-surface` (sinon héritée de la page).
+
+### Retour suivant : refonte visuelle de la page Badges (paramètres)
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+`SettingsBadges.vue` (`/parametres?section=badges`), page jugée basique, entièrement redessinée :
+- **En-tête** en dégradé primary : anneau de progression animé « débloqués / total » avec un trophée, titre « Badges », sous-titre, médailles les plus hautes obtenues par catégorie (pastilles métal), et le **prochain objectif** (le palier non débloqué le plus avancé en proportion : « Plus que 3 adresses pour Pro des adresses »).
+- **Une carte par catégorie** : icône (dégradé du palier atteint), nom, compteur, pastille du palier actuel ; **piste des 3 paliers** (bronze, argent, or) : médailles reliées par des segments qui se remplissent selon la progression. Médailles débloquées en rendu métal (dégradé, reflet, ombre colorée, coche), médailles verrouillées en pointillés avec cadenas ; palier, nom et seuil sous chacune. Puis une barre de progression vers le prochain palier (« Prochain : … », « 12 / 50 »), ou « Palier maximum atteint ».
+- Animations : médailles qui apparaissent en cascade avec un léger rebond, anneau, segments et barres qui se remplissent à l'ouverture.
+- Couleurs du thème (clair / sombre) pour les cartes et textes ; couleurs métal fixes. Une colonne sur mobile, deux à partir de 900px.
+
+### Retour suivant : catégorie de l'adresse à un emplacement fixe dans sa fiche
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Fiche d'une adresse (`AdresseCardSidebar.vue`) : les pastilles de catégorie étaient sous le titre, en bas de la photo (140px de haut sur mobile). Dès que le nom passait sur deux lignes, elles débordaient de la photo et recouvraient la description.
+- Elles sont maintenant **en haut à gauche de la photo**, sur la même ligne que les actions (en haut à droite), à un emplacement fixe : pilule « verre sombre » avec l'icône du type et son nom en blanc, lisible sur n'importe quelle photo. Une seule ligne : les catégories qui ne tiennent pas sont coupées plutôt que de passer à la ligne ou de pousser les actions.
+- Le titre, seul en bas de la photo, est limité à **deux lignes** (« … » au-delà) : il ne peut plus déborder.
+
+### Bug : carte des adresses (mobile) — bande vide au-dessus du menu, attribution Leaflet sur le bouton « + »
+
+> ⚠️ Corrigé, type-check OK, pas encore vérifié sur téléphone.
+
+- Cause commune (`AdressesPage.vue`) : sur mobile, la carte gardait la hauteur prévue pour le desktop (`100dvh − 64px`, barre du haut), alors que le bottom nav fait 56px : une bande vide de 8px restait au-dessus du menu. Pour compenser, l'attribution Leaflet (« Leaflet | © OpenStreetMap ») était remontée de 56px, ce qui la plaçait à hauteur du bouton « + ».
+- Correctif : sur mobile, la carte fait `100dvh − 56px − barre d'onglets du profil` (si affichée) et s'arrête donc exactement au-dessus du menu. L'attribution reprend sa place naturelle, en bas de la carte, sous le bouton « + » (remontée supprimée).

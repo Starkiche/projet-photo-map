@@ -76,7 +76,8 @@
           </button>
         </div>
         <div class="px-4 pb-6">
-          <BaseTypography :text="sectionTitle" :variant="ITypographyVariant.h3" class="font-weight-bold mb-4" />
+          <!-- Titre seulement pour les sections qui n'en ont pas déjà un (sinon doublon). -->
+          <BaseTypography v-if="sectionTitle" :text="sectionTitle" :variant="ITypographyVariant.h3" class="font-weight-bold mb-4" />
           <HomeAccountInfo v-if="activeSection === 'general'" />
           <SettingsProfileInfo v-else-if="activeSection === 'profile'" />
           <SettingsBadges v-else-if="activeSection === 'badges'" />
@@ -204,7 +205,14 @@ const activeSection = computed<SettingsSection | null>(() =>
 )
 // Desktop : une section est toujours affichée (la première par défaut).
 const desktopSection = computed<SettingsSection>(() => activeSection.value ?? 'general')
-const sectionTitle = computed(() => accountItems.find((i) => i.value === activeSection.value)?.title ?? '')
+// Sections dont le composant affiche déjà son propre titre (Mon compte, Modifier mon profil,
+// Badges) : pas de second titre sur leur écran (mobile).
+const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'badges']
+const sectionTitle = computed(() =>
+  activeSection.value && !SECTIONS_WITH_OWN_TITLE.includes(activeSection.value)
+    ? (accountItems.find((i) => i.value === activeSection.value)?.title ?? '')
+    : ''
+)
 
 // Mobile : ouvrir une section ajoute une entrée d'historique, pour que le retour du téléphone
 // revienne à la liste. "‹ Paramètres" fait la même chose si on vient de la liste ; sinon (lien
@@ -365,16 +373,28 @@ const onLogout = () => {
   background: rgb(var(--v-theme-mainBg, var(--v-theme-background)));
 }
 
+/* Bouton "‹ Paramètres" : sans fond ni bordure (le style par défaut du navigateur pour <button>
+   donnait un fond gris), texte de la couleur du thème — lisible en clair comme en sombre, ce que
+   n'était pas le vert primary sur fond sombre. */
 .settings-detail__back {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 6px 8px 6px 2px;
-  border-radius: 8px;
-  color: rgb(var(--v-theme-primary));
+  padding: 6px 10px 6px 0;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: rgb(var(--v-theme-on-surface));
   font-size: 0.9375rem;
   font-weight: 600;
+  outline: none;
+  appearance: none;
   -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+}
+
+.settings-detail__back:active {
+  opacity: 0.6;
 }
 
 /* Glissement liste → section (vers la gauche) et section → liste (vers la droite). */
