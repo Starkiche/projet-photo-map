@@ -45,6 +45,8 @@
     <AppLoader />
     <!-- Mobile : proposition d'installer l'app sur l'écran d'accueil (s'affiche d'elle-même). -->
     <InstallAppBanner />
+    <!-- App installée sur mobile : "tirer pour rafraîchir" (absent nativement en mode installé). -->
+    <PullToRefresh v-if="mobile && isInstalledApp" />
   </v-app>
 </template>
 
@@ -52,6 +54,8 @@
 import AppLayoutModal from '@/components/app/AppLayoutModal.vue'
 import AppLoader from '@/components/app/AppLoader.vue'
 import InstallAppBanner from '@/components/app/InstallAppBanner.vue'
+import PullToRefresh from '@/components/app/PullToRefresh.vue'
+import { isStandalone } from '@/composables/utils/useInstallPrompt'
 import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { computed } from 'vue'
@@ -68,6 +72,8 @@ import { PROFILE_MOBILE_TABS_HEIGHT, useShowProfileMobileTabsBar } from '@/compo
 import RouteName from '@/router/RouteName'
 
 const { mobile } = useDisplay()
+// Lancée depuis l'écran d'accueil (ne change pas pendant la session).
+const isInstalledApp = isStandalone()
 const authStore = useAuthStore()
 const route = useRoute()
 const isAuthenticated = computed(() => authStore.isAuthenticated)

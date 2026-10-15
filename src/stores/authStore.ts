@@ -53,15 +53,34 @@ export const useAuthStore = defineStore('authStore', () => {
     axios.defaults.headers.common['Authorization'] = `Bearer ${token.value}`
   }
 
-  // Recharge le profil réel depuis le backend au démarrage de l'app
+  // Recharge le profil réel depuis le backend au démarrage de l'app.
+  //
+  // Ne déconnecte QUE si le serveur rejette réellement la session : 401 (jeton absent, invalide
+  // ou expiré) ou 404 (compte supprimé). Avant, n'importe quelle erreur déconnectait — or pendant
+  // un démarrage à froid de Render, /api/auth/me échoue pour des raisons sans rapport avec la
+  // session (réseau coupé, délai dépassé, 502/503) : un jeton parfaitement valide était effacé et
+  // l'utilisateur se retrouvait déconnecté sans raison. Ces erreurs passagères sont maintenant
+  // réessayées en espaçant les tentatives (le temps que le serveur démarre), sans toucher au jeton.
+  const RESTORE_RETRY_DELAYS_MS = [2000, 4000, 8000, 15000, 30000]
   const restoreUser = async () => {
-    if (typeof token.value !== 'string') return
-
-    try {
-      user.value = await authService.me()
-    } catch (err: unknown) {
-      error.value = String(err)
-      logout()
+    for (let attempt = 0; attempt <= RESTORE_RETRY_DELAYS_MS.length; attempt++) {
+      if (typeof token.value !== 'string') return
+      try {
+        user.value = await authService.me()
+        return
+      } catch (err: unknown) {
+        error.value = String(err)
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined
+        if (status === 401 || status === 404) {
+          logout()
+          return
+        }
+        const delay = RESTORE_RETRY_DELAYS_MS[attempt]
+        // Toutes les tentatives épuisées : on garde la session telle quelle (jeton toujours
+        // présent, claims du JWT en repli) plutôt que de déconnecter sur une simple panne.
+        if (delay === undefined) return
+        await new Promise((resolve) => setTimeout(resolve, delay))
+      }
     }
   }
 
