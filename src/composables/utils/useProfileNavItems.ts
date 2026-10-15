@@ -27,24 +27,13 @@ export const useShowProfileMobileTabsBar = () => {
   return computed(() => mobile.value && isOtherProfile.value)
 }
 
-// Tous les boutons flottants (ScrollToTopButton, HelpButton, FAB "Ajouter une adresse/un album"...)
-// positionnés en `bottom: ...px` doivent remonter de cette hauteur quand une barre secondaire est
-// affichée sur mobile, pour ne pas se retrouver sous/derrière elle (cf. AppLayoutDefault.vue).
-// Composable plutôt que dupliquer ce calcul (route + breakpoint) dans chacun de ces composants.
+// Hauteur de la barre d'onglets du profil (AppProfileMobileTabs.vue) quand elle est affichée, 0
+// sinon : pour les éléments fixes qui doivent la dégager (hauteur du globe, attribution des cartes,
+// barres propres à une page…). Les boutons ronds flottants, eux, passent par `--fab-bottom`
+// (AppLayoutDefault.vue), qui en tient déjà compte.
 export const useMobileProfileTabsOffset = () => {
   const hasBar = useShowProfileMobileTabsBar()
   return computed(() => (hasBar.value ? PROFILE_MOBILE_TABS_HEIGHT : 0))
-}
-
-// Variante réservée à HelpButton.vue/ScrollToTopButton.vue : ces deux boutons ont, hors pages
-// profil de quelqu'un d'autre, un écart d'environ 30px au-dessus du bottom nav déjà intégré à leurs valeurs
-// `bottom`. Reprendre useMobileProfileTabsOffset() tel quel empilerait ce même écart de 30px
-// au-dessus de la barre secondaire, ce qui les éloigne trop d'elle ("quasiment collés" demandé par
-// l'utilisateur). -22 ramène cet écart à ~8px pour ces deux boutons uniquement, sans toucher à
-// PROFILE_MOBILE_TABS_HEIGHT (qui doit rester exact ailleurs, ex: dimensionnement de #main).
-export const useMobileProfileTabsButtonOffset = () => {
-  const hasBar = useShowProfileMobileTabsBar()
-  return computed(() => (hasBar.value ? PROFILE_MOBILE_TABS_HEIGHT - 22 : 0))
 }
 
 export interface ProfileNavItem {

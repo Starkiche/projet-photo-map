@@ -15,7 +15,7 @@
       <BaseTypography class="voyage-header-resume mt-3" :text="voyageInfo?.resume" :variant="ITypographyVariant.body2" />
     </div>
     <div v-if="photosWithLoc.length" class="voyage-header-map voyage-header-map--mobile">
-      <PhotoMap :key="`map-consult-mobile`" :photos="photosWithLoc" :height="320" />
+      <PhotoMap :key="`map-consult-mobile`" :photos="photosWithLoc" :height="320" thumbnails :on-photo-click="onPhotoClick" />
       <button type="button" class="voyage-header-map-expand" aria-label="Agrandir la carte" @click="openMapModal">
         <v-icon :icon="mdiFullscreen" size="20" color="white" />
       </button>
@@ -42,7 +42,7 @@
     </div>
 
     <div v-if="photosWithLoc.length && !lgAndDown" class="voyage-header-map">
-      <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :height="340" />
+      <PhotoMap :key="`map-consult`" :photos="photosWithLoc" :height="340" thumbnails :on-photo-click="onPhotoClick" />
       <button type="button" class="voyage-header-map-expand" aria-label="Agrandir la carte" @click="openMapModal">
         <v-icon :icon="mdiFullscreen" size="20" color="white" />
       </button>
@@ -71,6 +71,10 @@ interface IProps {
 }
 
 const props = defineProps<IProps>()
+// Clic sur une vignette de la carte (bloc carte ou carte plein écran) : la page ouvre la photo
+// dans le visualiseur (VoyageConsultPage.vue, qui connaît le propriétaire de l'album).
+const emit = defineEmits<{ 'open-photo': [photo: IPhoto] }>()
+const onPhotoClick = (photo: IPhoto) => emit('open-photo', photo)
 const voyageInfo = toRef(props, 'voyageInfo')
 
 const photosWithLoc = computed(() => {
@@ -87,7 +91,7 @@ const photosWithLoc = computed(() => {
 })
 
 const openMapModal = () => {
-  open({ component: ModalVoyageMap, componentProps: { photos: photosWithLoc.value } })
+  open({ component: ModalVoyageMap, componentProps: { photos: photosWithLoc.value, onPhotoClick } })
 }
 </script>
 

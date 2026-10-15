@@ -1,6 +1,5 @@
 <template>
-  <!-- Trait de séparation seulement si une section est affichée au-dessus (top adresses). -->
-  <HomeSectionHeader :icon="mdiCamera" title="Photos à la une" :hide-divider="!showDivider" />
+  <HomeSectionHeader :icon="mdiCamera" title="Vitrine" />
 
   <div v-if="isLoading" class="d-flex justify-center py-8">
     <v-progress-circular indeterminate color="primary" />
@@ -9,8 +8,8 @@
   <EmptyState
     v-else-if="!photos.length"
     :icon="mdiImageOffOutline"
-    title="Aucune photo à la une pour l'instant"
-    :subtitle="isOwnProfile ? 'Marquez vos meilleures photos comme « à la une » depuis un album pour les voir apparaître ici.' : undefined"
+    title="Vitrine vide pour l'instant"
+    :subtitle="isOwnProfile ? 'Choisissez vos meilleures photos avec « Afficher sur mon profil », depuis le détail d’une photo d’un album, pour les voir apparaître ici.' : undefined"
     :cta-text="isOwnProfile ? 'Créer un album' : undefined"
     :cta-icon="mdiPlus"
     @cta-click="openAddVoyageModal"
@@ -89,11 +88,7 @@ import draggable from 'vuedraggable'
 import { mdiCamera, mdiCheck, mdiDrag, mdiImageOffOutline, mdiPlus } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-const { username, isOwnProfile, showDivider = false } = defineProps<{
-  username: string
-  isOwnProfile: boolean
-  showDivider?: boolean
-}>()
+const { username, isOwnProfile } = defineProps<{ username: string; isOwnProfile: boolean }>()
 
 const PAGE_SIZE = 21
 

@@ -3,7 +3,6 @@
     v-if="HELP_BUTTONS_ENABLED && !authStore.user?.hideTutorials"
     class="help-btn-wrapper"
     :class="{ 'help-btn-wrapper--base': !raised, 'help-btn-wrapper--extra-raised': raised && extraRaised }"
-    :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }"
   >
     <svg class="help-ring" width="56" height="56" viewBox="0 0 56 56">
       <circle class="help-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
@@ -14,7 +13,6 @@
 
 <script setup lang="ts">
 import ModalPageTutorial from './ModalPageTutorial.vue'
-import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiHelp } from '@mdi/js'
@@ -23,7 +21,6 @@ import { mdiHelp } from '@mdi/js'
 // <HelpButton> et les tutoriels restent en base : repasser à `true` suffit pour les réafficher.
 const HELP_BUTTONS_ENABLED = false
 
-const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 const authStore = useAuthStore()
 
 // `raised` (par défaut) empile le bouton juste au-dessus de ScrollToTopButton (même page).
@@ -48,7 +45,7 @@ const openTutorial = () => {
    d'écart) pour ne jamais se superposer quand les deux sont affichés sur la même page. */
 .help-btn-wrapper {
   position: fixed !important;
-  bottom: 96px;
+  bottom: calc(var(--fab-bottom, 24px) + var(--fab-step, 66px));
   right: 16px;
   width: 56px;
   height: 56px;
@@ -76,28 +73,13 @@ const openTutorial = () => {
   left: 6px;
 }
 
+/* Étages des boutons flottants (`--fab-bottom` / `--fab-step`, calculés par AppLayoutDefault.vue
+   d'après les barres fixes du bas) : base = 1er étage, par défaut ("raised") = 2e, extra-raised = 3e. */
 .help-btn-wrapper--base {
-  bottom: 30px;
+  bottom: var(--fab-bottom, 24px);
 }
 
 .help-btn-wrapper--extra-raised {
-  bottom: 162px;
-}
-
-@media (max-width: 1023px) {
-  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus de
-     AppProfileMobileTabs.vue quand elle est affichée (pages profil, mobile) — sinon il se
-     retrouverait caché derrière (cf. useMobileProfileTabsOffset). Nulle partout ailleurs. */
-  .help-btn-wrapper {
-    bottom: calc(152px + var(--mobile-profile-tabs-offset, 0px));
-  }
-
-  .help-btn-wrapper--base {
-    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
-  }
-
-  .help-btn-wrapper--extra-raised {
-    bottom: calc(218px + var(--mobile-profile-tabs-offset, 0px));
-  }
+  bottom: calc(var(--fab-bottom, 24px) + 2 * var(--fab-step, 66px));
 }
 </style>

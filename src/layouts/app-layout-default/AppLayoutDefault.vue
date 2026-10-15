@@ -1,5 +1,5 @@
 <template>
-  <v-app id="layout" class="bg-mainBg" translate="no" :full-height="true">
+  <v-app id="layout" class="bg-mainBg" translate="no" :full-height="true" :style="fabLayoutVars">
     <!-- Pas de menu de navigation pour un utilisateur déconnecté (demande explicite) : sans
          session, il n'a accès qu'à /bienvenue (et aux pages publiques atteintes par lien direct,
          ex: un profil partagé) — un menu qui l'emmènerait vers Explorer ou d'autres sections
@@ -58,6 +58,8 @@ import PullToRefresh from '@/components/app/PullToRefresh.vue'
 import { isStandalone } from '@/composables/utils/useInstallPrompt'
 import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'
 import { useAuthStore } from '@/stores/authStore'
+import { useFabLayoutStore } from '@/stores/fabLayoutStore'
+import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -95,6 +97,27 @@ const mainNoScroll = computed(() => (mobile.value && !!route.meta.mobileNoScroll
 // quelqu'un d'autre seulement) réserve sa propre hauteur en plus de celle du bottom nav — sans ça
 // le bas de la page se retrouverait caché derrière les deux barres empilées.
 const mobileProfileTabsOffset = computed(() => (showProfileMobileTabsBar.value ? PROFILE_MOBILE_TABS_HEIGHT : 0))
+
+// Position des boutons ronds flottants (ScrollToTopButton, réglages d'album / de profil, "+"…),
+// une seule règle pour tous : juste au-dessus des barres fixes du bas réellement affichées, avec
+// un petit écart. `--fab-bottom` = 1er étage (bouton du bas), `--fab-step` = écart d'un étage à
+// l'autre (bouton 56px + 10px). Barres prises en compte (mobile) : bottom nav (connecté), barre
+// d'onglets du profil d'un autre (AppProfileMobileTabs.vue), barres propres à une page
+// (fabLayoutStore, ex : onglets Photos / Notes d'un album). Sans barre (visiteur non connecté),
+// au-dessus de la zone sécurisée de l'écran.
+const FAB_GAP_MOBILE = 12
+const FAB_BOTTOM_DESKTOP = 24
+const BOTTOM_NAV_HEIGHT = 56
+const { extraBottomBarsHeight } = storeToRefs(useFabLayoutStore())
+const fabLayoutVars = computed(() => {
+  if (!mobile.value) return { '--fab-bottom': `${FAB_BOTTOM_DESKTOP}px`, '--fab-step': '66px' }
+  const bars =
+    (isAuthenticated.value ? BOTTOM_NAV_HEIGHT + mobileProfileTabsOffset.value : 0) + extraBottomBarsHeight.value
+  return {
+    '--fab-bottom': bars > 0 ? `${bars + FAB_GAP_MOBILE}px` : `calc(${FAB_GAP_MOBILE}px + env(safe-area-inset-bottom))`,
+    '--fab-step': '66px'
+  }
+})
 
 const mainMarginTop = computed(() => {
   if (!isAuthenticated.value) return '0px'

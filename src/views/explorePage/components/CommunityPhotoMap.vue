@@ -34,6 +34,7 @@
 // détail complet d'une photo (titre, date, album…) est chargé au clic, par dossier.
 import EmptyState from '@/components/app/EmptyState.vue'
 import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
+import { buildPhotoMarkerIcon } from '@/helpers/PhotoMapMarker.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { feedService, type ICommunityPhotoPoint } from '@/services/feedService'
 import { loadPhotosFromFolder } from '@/services/photosService'
@@ -75,24 +76,8 @@ const loadingKey = ref<number | null>(null)
 // écran pour un simple clic sur la carte).
 const clickLoaderPos = ref<{ x: number; y: number } | null>(null)
 
-const escapeAttr = (value: string) => value.replace(/["&<>]/g, (c) => ({ '"': '&quot;', '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!)
-
-// Même HTML que les vignettes du globe de profil (styles partagés : photoPile.scss). Icône de
-// taille nulle : la vignette est positionnée en CSS pour que sa pointe tombe sur les coordonnées.
-const buildPhotoIcon = (imageUrl: string | undefined, count = 1) =>
-  L.divIcon({
-    html: `
-      <div class="photo-marker${count > 1 ? ' photo-marker--group' : ''}">
-        <span class="photo-marker__frame">
-          ${imageUrl ? `<img src="${escapeAttr(imageUrl)}" alt="" decoding="async" draggable="false" />` : ''}
-        </span>
-        ${count > 1 ? `<span class="photo-marker__count">${count > 999 ? '999+' : count}</span>` : ''}
-      </div>
-    `,
-    iconSize: [0, 0],
-    iconAnchor: [0, 0],
-    className: 'photo-marker-wrapper'
-  })
+// Vignettes et piles : cf. helpers/PhotoMapMarker.helper.ts (partagé avec la carte d'un album).
+const buildPhotoIcon = buildPhotoMarkerIcon
 
 const getPhotosOfFolder = (folder: string) => {
   let promise = folderCache.get(folder)
@@ -234,6 +219,8 @@ const addMarkers = () => {
 }
 
 onMounted(async () => {
+  // Bloque le défilement et le rebond de la page entière tant que la carte est affichée (cf. style).
+  document.documentElement.classList.add('community-map-lock')
   loaderStore.show()
   try {
     await initMap()
@@ -248,6 +235,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  document.documentElement.classList.remove('community-map-lock')
   loaderStore.hide()
   map.value?.remove()
   map.value = null
@@ -267,9 +255,19 @@ onBeforeUnmount(() => {
   height: 100%;
 }
 
+/* Mobile : carte fixée exactement entre le haut de l'écran et le bottom nav (56px). Avec une
+   hauteur calculée (100dvh - 56px) dans #main (calé, lui, sur 100vh), les deux ne coïncidaient pas
+   sur mobile (barre d'adresse) : la page entière pouvait défiler au-dessus et au-dessous de la
+   carte. Le défilement / rebond de la page est en plus bloqué tant que la carte est affichée
+   (classe `community-map-lock` sur <html>, cf. script). */
 @media (max-width: 1023px) {
   .community-map-container {
-    height: calc(100dvh - 56px);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 56px;
+    height: auto;
   }
 }
 
@@ -313,5 +311,15 @@ onBeforeUnmount(() => {
   background: rgb(var(--v-theme-surface));
   border-radius: 12px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+}
+</style>
+
+<style>
+/* Posée sur <html> par CommunityPhotoMap.vue tant que la carte est affichée : pas de défilement ni
+   d'effet de rebond de la page autour de la carte (c'est la carte qui se déplace au glissé). */
+html.community-map-lock,
+html.community-map-lock body {
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 </style>

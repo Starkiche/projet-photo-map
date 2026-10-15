@@ -38,7 +38,7 @@
          ailleurs dans l'app plutôt qu'un bouton de contenu classique. Occupe la position "base"
          (HelpButton.vue est repassé en position "raised" par défaut sur cet onglet, cf.
          ExplorePage.vue) — demande explicite. -->
-    <div class="add-list-fab-wrapper" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
+    <div class="add-list-fab-wrapper">
       <svg class="add-list-fab-ring" width="56" height="56" viewBox="0 0 56 56">
         <circle class="add-list-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
       </svg>
@@ -59,7 +59,6 @@
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAddressListsBrowse } from '@/composables/addressLists/useAddressListsBrowse'
-import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import ModalCreateAddressList from '@/views/addressListsPage/components/ModalCreateAddressList.vue'
@@ -69,7 +68,6 @@ import ExploreAddressListCard from './ExploreAddressListCard.vue'
 
 const { isLoading, lists, hasMore, load, search, loadMore } = useAddressListsBrowse()
 const modalStore = useModalStore()
-const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 
 const searchInput = ref('')
 let debounceTimeout: ReturnType<typeof setTimeout> | null = null
@@ -95,11 +93,11 @@ onMounted(() => {
   gap: 16px;
 }
 
-/* Même position/dimensions que .help-btn-wrapper--base (HelpButton.vue) : occupe la position
-   "base" laissée libre puisque HelpButton reste en position "raised" par défaut sur cet onglet. */
+/* 1er étage des boutons flottants (pas de ScrollToTopButton sur cet onglet) : juste au-dessus des
+   barres fixes du bas (`--fab-bottom`, calculé par AppLayoutDefault.vue). */
 .add-list-fab-wrapper {
   position: fixed !important;
-  bottom: 30px;
+  bottom: var(--fab-bottom, 24px);
   right: 16px;
   width: 56px;
   height: 56px;
@@ -122,12 +120,4 @@ onMounted(() => {
   left: 6px;
 }
 
-@media (max-width: 1023px) {
-  /* `--mobile-profile-tabs-offset` (posée en inline style) : remonte ce bouton au-dessus
-     d'AppProfileMobileTabs.vue quand elle est affichée (mobile, profil de quelqu'un d'autre) —
-     nulle sur Explorer, qui n'a pas de barre équivalente (cf. useProfileNavItems.ts). */
-  .add-list-fab-wrapper {
-    bottom: calc(86px + var(--mobile-profile-tabs-offset, 0px));
-  }
-}
 </style>

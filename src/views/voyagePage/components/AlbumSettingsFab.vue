@@ -2,13 +2,7 @@
   <!-- Même gabarit que ScrollToTopButton.vue (anneau 56px + bouton 44px), empilé juste au-dessus.
        Actions en arc vers le haut, libellés à gauche : ArcActionMenu.vue (partagé avec le bouton
        modifier d'une photo, PhotoInfo.vue). -->
-  <div
-    class="album-fab-wrapper"
-    :style="{
-      '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px`,
-      '--mobile-extra-offset': `${props.mobileExtraOffset}px`
-    }"
-  >
+  <div class="album-fab-wrapper">
     <ArcActionMenu :actions="actions" direction="up" :anchor-size="56">
       <template #activator="{ open, toggle }">
         <svg class="album-fab-ring" width="56" height="56" viewBox="0 0 56 56">
@@ -32,35 +26,23 @@
 
 <script setup lang="ts">
 import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
-import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import { mdiClose, mdiCog } from '@mdi/js'
 
 export type IAlbumSettingsAction = IArcAction
 
-// `mobileExtraOffset` : même rôle que dans ScrollToTopButton.vue (barre fixe propre à la page,
-// au-dessus du bottom nav), pour rester empilé pile au-dessus de lui.
-const props = withDefaults(defineProps<{ actions: IAlbumSettingsAction[]; mobileExtraOffset?: number }>(), {
-  mobileExtraOffset: 0
-})
-
-const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
+defineProps<{ actions: IAlbumSettingsAction[] }>()
 </script>
 
 <style scoped>
-/* Position "raised" de HelpButton.vue : 66px (56 + 10 d'écart) au-dessus de ScrollToTopButton. */
+/* 2e étage des boutons flottants, juste au-dessus de ScrollToTopButton (`--fab-bottom` +
+   `--fab-step`, calculés par AppLayoutDefault.vue d'après les barres fixes du bas). */
 .album-fab-wrapper {
   position: fixed !important;
-  bottom: 96px;
+  bottom: calc(var(--fab-bottom, 24px) + var(--fab-step, 66px));
   right: 16px;
   width: 56px;
   height: 56px;
   z-index: 1000;
-}
-
-@media (max-width: 1023px) {
-  .album-fab-wrapper {
-    bottom: calc(152px + var(--mobile-profile-tabs-offset, 0px) + var(--mobile-extra-offset, 0px));
-  }
 }
 
 .album-fab-ring {

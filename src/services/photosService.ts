@@ -95,3 +95,31 @@ export const deletePhotoEndpoint = async (
   })
   return response.json()
 }
+
+// Télécharge une photo via le backend (GET /api/photos/:id/download) : les images R2 n'ont pas
+// d'en-têtes CORS, le navigateur ne peut donc pas les récupérer directement pour en faire un
+// fichier. Requête authentifiée (photos "abonnés" / privées), puis enregistrement du fichier reçu.
+export async function downloadPhotoFile(dbId: number, title?: string): Promise<void> {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/photos/${dbId}/download`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Erreur ${response.status}`)
+  }
+  const blob = await response.blob()
+  // Nom proposé par le serveur (Content-Disposition), sinon dérivé du titre.
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/)?.[1]
+  const fileName = encodedName ? decodeURIComponent(encodedName) : `${(title || `photo-${dbId}`).replace(/\.[^.]+$/, '')}.webp`
+
+  const objectUrl = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = objectUrl
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 10000)
+}

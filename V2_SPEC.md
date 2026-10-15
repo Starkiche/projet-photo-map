@@ -2679,3 +2679,114 @@ L'onglet « Globe de la communauté » d'Explorer (`?tab=communityGlobe`, nom d'
 - tout est remis à zéro quand l'app revient au premier plan (`visibilitychange`).
 
 **Tirer pour rafraîchir** : en mode installé, ni iOS ni Android ne proposent ce geste. Nouveau composant `components/app/PullToRefresh.vue`, monté par `AppLayoutDefault.vue` sur mobile **uniquement dans l'app installée** (`isStandalone()`, exporté de `useInstallPrompt.ts` ; dans le navigateur, Chrome le fait déjà). Le contenu défilant dans `#main`, le geste n'est pris en compte que si `#main` est tout en haut, et pas s'il part d'une carte, du globe, d'un `canvas`, d'un overlay ou d'un élément `data-no-pull-refresh`. Un glissé surtout horizontal est ignoré. Une pastille ronde descend avec le doigt (résistance progressive), sa flèche tourne et elle passe en couleur primary au seuil (70px) : relâcher recharge la page.
+- Ensuite : titre de la section « Top adresses de {nom} », avec le nom affiché du profil consulté (ou son pseudo à défaut), y compris sur son propre profil.
+
+### Retour suivant : page Paramètres sur mobile en « liste puis écran »
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Sur mobile, le menu (8 à 10 lignes) s'affichait au-dessus du contenu de la section, relégué en bas. Trois propositions (liste puis écran, onglets défilants, accordéons) : **liste puis écran** retenu (comme les Réglages d'un téléphone).
+- **Liste** (`SettingsPage.vue`, mobile) : titre « Paramètres », barre de stockage dans une carte arrondie, puis des groupes arrondis à lignes séparées (pastille d'icône, titre, chevron) : « Mon compte » (Informations générales, Modifier mon profil, Paramètres du compte, Badges), « Administration » (admin uniquement), « Informations » (À propos, Contact, Mentions légales), puis un bouton « Se déconnecter » rouge.
+- **Écran d'une section** : toucher une ligne fait glisser sa section en plein écran, avec un en-tête « ‹ Paramètres » collé en haut pour revenir (glissement inverse).
+- La section ouverte est dans l'URL (`?section=…`, déjà utilisé par le lien « compléter mon profil ») : le bouton retour du téléphone ramène à la liste. Un lien direct vers une section ouvre son écran ; « ‹ Paramètres » remplace alors l'URL par la liste.
+- Le loader global (affiché par la garde du routeur à chaque navigation) est masqué à chaque changement de `?section=`, la page n'étant pas remontée.
+- **Desktop inchangé** (menu latéral + contenu), sauf : le choix d'une section met aussi à jour `?section=`, et la ligne de déconnexion du menu, qui n'avait que son icône, affiche « Se déconnecter ».
+- Ensuite : le réglage du **thème** (mobile) quitte « Paramètres du compte » (`SettingsAccountOptions.vue`) et devient un bloc à part dans la liste, juste sous le stockage : pastille d'icône, « Thème », interrupteur `DarkModeToggle` à droite. Sur PC, le thème reste dans la barre de navigation.
+
+### Bug : carte de la communauté (mobile), la page défilait au-dessus et au-dessous de la carte
+
+> ⚠️ Corrigé, type-check et lint OK, pas encore vérifié sur téléphone.
+
+- Cause : la carte faisait `100dvh − 56px` (hauteur réellement visible) alors que `#main` est calé sur `100vh − 56px` ; sur mobile, `100vh` inclut la zone de la barre d'adresse, et le dépassement laissait la page entière défiler (avec en plus le rebond du navigateur).
+- Correctif (`CommunityPhotoMap.vue`) : sur mobile, la carte est en `position: fixed`, exactement entre le haut de l'écran et le bottom nav (56px). Tant qu'elle est affichée, une classe `community-map-lock` sur `<html>` bloque le défilement et le rebond de la page (`overflow: hidden`, `overscroll-behavior: none`) ; elle est retirée en quittant l'onglet.
+- Ensuite : les lignes du groupe « Mon compte » (et « Administration ») étaient des `<button>`, rendus différemment des lignes « Informations » (liens) : elles deviennent elles aussi des liens (`router-link` vers `?section=…`), pour un rendu identique. Seule différence conservée : la pastille d'icône verte (primary), grise pour « Informations ».
+
+### Retour suivant : actions de la photo de couverture au premier appui (mobile)
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié sur téléphone.
+
+- Sur mobile, sur son propre profil (`HomeHero.vue`), les icônes modifier / supprimer ne sont plus affichées en permanence en haut à droite de la couverture. Un premier appui sur la photo l'assombrit (voile noir à 55 %) et affiche au centre deux actions : rond « verre » avec icône et libellé dessous, « Modifier » (ou « Ajouter » sans couverture) et « Supprimer » (rond rouge, seulement s'il y a une couverture). Un appui en dehors des boutons masque à nouveau les actions, et elles se masquent d'elles-mêmes après un choix. Actions centrées dans la partie visible de la couverture (marge pour la photo de profil qui en chevauche le bas).
+- Desktop inchangé (icônes en haut à droite).
+- Ensuite : fond gris disgracieux sous les boutons retiré (style par défaut du navigateur sur les `<button>`, non remis à zéro dans ce `<style>` non scopé : fond, bordure, padding, `appearance` réinitialisés), et libellés texte supprimés (icônes seules, `aria-label` conservés).
+
+### Retour suivant : « Afficher sur mon profil » et section « Vitrine »
+
+> ✅ Fait (changements de libellés), type-check OK.
+
+- Détail d'une photo (`PhotoInfo.vue`, actions en arc) : « Mettre à la une » devient **« Afficher sur mon profil »** (version grisée : « Profil : album public uniquement ») ; « Retirer de la une » devient « Retirer de la vitrine ». Le modal de tags ouvert par cette action (`ModalPhotoTags.vue`) suit : titre « Afficher sur mon profil », texte parlant de la vitrine du profil.
+- Profil (`HomeFeaturedPhotos.vue`) : section « Photos à la une » renommée **« Vitrine »** ; état vide « Vitrine vide pour l'instant », avec une invitation à utiliser « Afficher sur mon profil ».
+- Non modifiés (hors des écrans demandés) : la description du fil d'actualité d'Explorer (« … photos à la une de la communauté »), et le nom de page « Photos à la une » de l'admin des tutoriels.
+
+### Retour suivant : visualiseur photo mobile façon galerie de téléphone
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié sur téléphone (gestes).
+
+Visualiseur `ModalOpenPhoto.vue` (détail d'un album, vitrine du profil…), **mobile uniquement** :
+- La photo seule, plein écran, sur fond plein selon le thème : noir en sombre, blanc en clair (au lieu du voile sombre translucide). Plus de bouton de fermeture ni d'indication « Swipe vers le haut… » ; plus de coins arrondis ni d'ombre sur la photo.
+- **Glisser vers le bas** : la photo suit le doigt (léger rétrécissement et fondu) ; relâcher au-delà de 110px ferme le visualiseur, sinon la photo revient en place en douceur. Le fond reste plein (le rendre transparent ferait apparaître le voile sombre global des modales, pas la page).
+- **Glisser vers le haut** : ouvre la feuille des détails (inchangée).
+- Glisser à gauche / à droite : photo suivante / précédente (inchangé). Le sens du geste est fixé dès les premiers pixels pour ne pas mélanger les deux.
+- Un appui sur le fond, en dehors de la photo, ferme toujours le visualiseur.
+- Desktop inchangé. Le visualiseur du globe / de la carte de la communauté (`ModalOpenPhotoGlobe.vue`) n'est pas concerné.
+- Ensuite : la photo ouverte restait arrondie sur mobile, la règle mobile (`border-radius: 0`) étant écrasée par `.photo-wrapper` (12px), déclarée plus loin avec la même spécificité. Arrondi supprimé de `.photo-wrapper` (angles droits aussi sur desktop) et règle mobile renforcée (`.photo-wrapper.photo-wrapper--mobile`).
+
+### Retour suivant : visualiseur mobile — barre d'actions façon galerie, téléchargement, vrai carrousel
+
+> ⚠️ Fait, type-check et lint OK (frontend et backend). Non testé sur téléphone (gestes, téléchargement) ni contre l'API.
+
+**1. Barre d'actions en bas du visualiseur** (`ModalOpenPhoto.vue`, mobile) :
+- Sur un dégradé de la couleur du fond (blanc ou noir selon le thème). Actions de gestion (propriétaire ; suppression aussi pour un admin) : modifier, couverture (page album), tags, vitrine (« Vitrine » pour l'ajouter, « Retirer » si elle y est déjà), puis **télécharger** (tout visiteur qui voit la photo) et supprimer. Icône seule pour les actions évidentes (modifier, supprimer), petit libellé sous l'icône pour les autres. Masquée pendant le glissé vers le bas et quand les détails sont ouverts.
+- Les actions sont factorisées dans `composables/photos/usePhotoActions.ts` (`actions` pour l'arc du panneau de détails, `viewerActions` pour la barre), à partir de la logique qui était dans `PhotoInfo.vue`, qui l'utilise désormais. Changement de comportement : « Retirer de la vitrine » est proposé partout où la photo est en vitrine (avant, seulement depuis le profil) ; le visualiseur ne se referme après retrait que sur le profil.
+- **Téléchargement** : nouvelle route backend `GET /api/photos/:id/download` (`voyagesRoutes.downloadPhoto`, `optionalAuth`), qui relaie le fichier depuis R2 en pièce jointe (`Content-Disposition`, nom tiré du titre, extension du fichier stocké), avec la même règle de visibilité que l'affichage (`canView`, 404 sinon). Nécessaire car R2 n'envoie pas d'en-têtes CORS. Frontend : `downloadPhotoFile` (`photosService.ts`), requête authentifiée puis enregistrement du fichier. `cors({ exposedHeaders: ['Content-Disposition'] })` pour que le frontend (autre origine) lise le nom du fichier.
+
+**2. Vrai glissement entre les photos** : l'apparition était brutale car le `transform` en style inline (glissé vers le bas) écrasait celui de la transition. Remplacé par un carrousel : la photo courante et ses voisines sont rendues côte à côte dans une bande qui suit le doigt, puis glisse (0,28 s) jusqu'à la photo suivante / précédente, ou revient en place sous 50px. Une bande sans photo de ce côté résiste. Les éléments sont réutilisés d'une photo à l'autre (images voisines déjà chargées, pas de saut). Valable partout où ce visualiseur s'ouvre, dont la vitrine du profil.
+
+**Backend à déployer** avec le frontend (route de téléchargement, CORS).
+- Ensuite :
+  - un libellé sous **chaque** action de la barre, y compris « Modifier », « Supprimer » et « Télécharger » (propriété `iconOnly` retirée) ;
+  - bouton **« Voir l'album »** sur toute la largeur (pilule primary), au-dessus de la rangée d'actions. Il ferme le visualiseur et ouvre la page de l'album de la photo. Masqué quand on est déjà sur la page de cet album. Affiché aussi pour les visiteurs ;
+  - feuille de détails (glissé vers le haut) : plus de bouton d'actions ni de « Accéder à l'album », déjà dans la barre du visualiseur. Nouvelle prop `inViewer` de `PhotoInfo.vue`, qui garde ces boutons partout ailleurs (desktop, globe…).
+- Ensuite : le bouton « Voir l'album » de la barre prenait trop de place et la barre faisait trop de boutons. Il est retiré de la barre (5 actions sur le profil) et remis dans la feuille de détails (glissé vers le haut), avec le libellé « Voir l'album » (`PhotoInfo.vue` en `inViewer`). Masqué quand on est déjà sur la page de cet album. Ailleurs, « Accéder à l'album » est inchangé.
+
+### Retour suivant : visualiseur mobile — barre sans débordement, modales empilées, plus d'indication de swipe
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié sur téléphone.
+
+- **Barre d'actions** : elle n'est plus posée par-dessus la photo avec un dégradé (le « halo » blanc qui débordait sur le bas de la photo). Le visualiseur mobile est une colonne : zone de la photo (`.mobile-stage`) au-dessus, barre d'actions en dessous, sur le même fond plein, toujours affichée, sans transition. La photo est limitée à sa zone et ne passe plus sous la barre.
+- **Modales ouvertes depuis la photo** (modifier, tags, vitrine, supprimer) : elles fermaient le visualiseur. `modalStore` gère déjà l'empilement (`stacked: true`) mais ne montait qu'une modale à la fois : en revenant, le visualiseur aurait été recréé sur la première photo. Désormais chaque modale a un `id` stable, et `AppLayoutModal.vue` rend toute la pile (les modales recouvertes restent montées dessous, seule celle du dessus écoute la fermeture). `usePhotoActions` ouvre ces modales en mode empilé : à leur fermeture, on revient sur la photo consultée, dans le même état. Après une suppression confirmée, le visualiseur se ferme aussi (il afficherait sinon la photo supprimée) ; une suppression annulée ramène sur la photo. Les autres usages de `stacked: true` (« qui a liké », listes d'abonnés) en profitent aussi.
+- **Détails (glissé vers le haut)** : indication « Swipe vers le bas pour cacher les détails » supprimée (seule la poignée reste).
+
+### Retour suivant : la couverture de l'album se choisit dans « Modifier la photo »
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- 6 actions dans la barre du visualiseur (page album) étaient trop. Trois emplacements proposés (modale « Modifier la photo », réglages de l'album avec grille de choix, feuille de détails) : **« Modifier la photo »** retenu.
+- `ModalEditPhoto.vue` : nouvel interrupteur « Photo de couverture de l'album » sous la date. Le champ `isMain` était déjà envoyé au serveur par cette modale (le backend gère `isMain: true` : couverture retirée aux autres photos de l'album) ; seul l'interrupteur manquait. Seulement activable : sur la couverture actuelle, il est activé et verrouillé, avec « C'est la couverture actuelle. Pour en changer, activez cette option sur une autre photo. » (décocher laisserait l'album sans couverture).
+- L'action « Couverture » est retirée de `usePhotoActions.ts` (barre du visualiseur et arc du panneau de détails) : 5 actions au plus.
+- Ensuite : l'interrupteur débordait du cadre (variante `inset`, la plus grande, et `v-switch` qui s'étire sur toute la largeur). Passé en taille compacte (`density="compact"`, sans `inset`), limité à sa propre largeur (`flex-grow-0 flex-shrink-0`) ; le texte prend le reste de la ligne.
+
+### Retour suivant : carte d'un album en vignettes et piles
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- La carte de la page d'un album (bloc carte mobile et desktop, et carte plein écran `ModalVoyageMap.vue`) affichait un simple repère bleu par photo. Elle passe au même principe que la carte de la communauté : chaque photo est une vignette, les photos proches forment une pile (vignette de la première photo + compteur), via `leaflet.markercluster`. Seules les photos géolocalisées **de l'album** sont affichées (photos chargées par dossier, `loadPhotosFromFolder`).
+- `PhotoMap.vue` : nouveau mode `thumbnails` (et callback `onPhotoClick`). Clic sur une vignette : ouvre la photo. Clic sur une pile : jusqu'à 50 photos (ou au zoom maximum), bandeau des photos de la pile (`PhotoPileStrip`, loupe pour zoomer dessus) ; au-delà, zoom sur la pile. Cadrage initial sur toutes les photos (mémorisé pour « Recentrer »). Sans ce mode (mini-carte d'une seule photo dans ses détails), repère bleu inchangé. La carte passe en `shallowRef` (markercluster casse si Vue enveloppe la carte Leaflet dans un proxy).
+- Ouverture d'une photo (`VoyageConsultActionBar.vue` → événement `open-photo` → `VoyageConsultPage.vue`, `openPhotoFromMap`) : visualiseur positionné sur la photo cliquée, parmi toutes les photos de l'album, ouvert en mode empilé (depuis la carte plein écran, fermer la photo ramène à la carte).
+- Construction des vignettes extraite dans `helpers/PhotoMapMarker.helper.ts` (`buildPhotoMarkerIcon`), partagée avec `CommunityPhotoMap.vue`.
+
+### Retour suivant : une seule règle pour la position des boutons ronds flottants
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- Les boutons ronds flottants (retour en haut, réglages d'album / de profil, « + » des albums / adresses / listes d'adresses, aide) étaient parfois trop hauts : chacun calculait sa position avec des valeurs codées en dur (30 / 86 / 96 / 152px…) et ses propres compensations des barres secondaires, avec 30 à 40px d'écart au-dessus des barres.
+- **Règle unique** : `AppLayoutDefault.vue` pose sur `v-app` deux variables CSS. `--fab-bottom` = hauteur des barres fixes du bas réellement affichées + 12px d'écart (mobile) : bottom nav (connecté), barre d'onglets du profil d'un autre, barres propres à une page ; 24px sur desktop ; au-dessus de la zone sécurisée sans aucune barre (visiteur non connecté). `--fab-step` = 66px (bouton 56px + 10px). Chaque bouton se place à `--fab-bottom` (1er étage) ou `--fab-bottom + --fab-step` (2e étage, ex. réglages au-dessus du retour en haut).
+- **Barres propres à une page** : nouveau store `fabLayoutStore` (`setBottomBar(clé, hauteur)`). La page album y déclare sa barre Photos / Notes (36px) tant qu'elle est affichée, et la retire en quittant la page. Les props `mobileExtraOffset` (`ScrollToTopButton`, `AlbumSettingsFab`) et la fonction `useMobileProfileTabsButtonOffset` sont supprimées.
+- Le bouton « Filtres » de la page adresses (mobile, à gauche) suit la même règle, centré verticalement sur le « + » de droite.
+
+### Retour suivant : en-têtes de section du profil (trait + icône, titre dessous) et « Meilleures adresses »
+
+> ⚠️ Fait, type-check et lint OK, pas encore vérifié visuellement.
+
+- « Top adresses de {nom} » devient **« Meilleures adresses de {nom} »**, avec maintenant un trait de séparation au-dessus, comme les autres sections.
+- `HomeSectionHeader.vue` : l'icône et le titre s'affichaient ensemble au milieu du trait (rendu du contenu de `v-divider` dans Vuetify 4 bêta). Réécrit avec un balisage explicite : une ligne flex (trait, icône ronde, trait), l'icône centrée verticalement sur le trait, puis le titre centré **en dessous**. Vaut pour toutes les sections qui l'utilisent (Meilleures adresses, Vitrine, Statistiques).
+- Toutes les sections ont désormais leur trait : le mécanisme qui masquait celui de la première section (prop `showDivider` de `HomeFeaturedPhotos.vue`, événement `update:visible` de `HomeTopAddresses.vue`, état `topAddressesVisible` de `HomePage.vue`) est supprimé.

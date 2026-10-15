@@ -36,7 +36,9 @@ const upload = multer({
   limits: { fileSize: 100 * 1024 * 1024 } // 100MB max
 })
 
-app.use(cors())
+// Content-Disposition exposé : le frontend (autre origine) y lit le nom du fichier d'une photo
+// téléchargée (GET /api/photos/:id/download).
+app.use(cors({ exposedHeaders: ['Content-Disposition'] }))
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ limit: '50mb', extended: true }))
 
@@ -164,6 +166,7 @@ app.get('/api/photos/all', optionalAuth, voyagesRoutes.loadPhotosFromAllFolders)
 app.get('/api/photos/popular-tags', voyagesRoutes.getPopularPhotoTags)
 app.get('/api/photos/by-tag', optionalAuth, feedRoutes.getByTag)
 app.get('/api/photos/community-points', optionalAuth, feedRoutes.getCommunityPhotoPoints)
+app.get('/api/photos/:id/download', optionalAuth, voyagesRoutes.downloadPhoto)
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {

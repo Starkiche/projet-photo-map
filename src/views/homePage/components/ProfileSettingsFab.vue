@@ -2,7 +2,7 @@
   <!-- Bouton flottant "Paramètres" de son propre profil : même gabarit que ScrollToTopButton.vue
        (anneau 56px + bouton primary 44px), empilé juste au-dessus de lui — même position que le
        bouton de réglages d'un album (AlbumSettingsFab.vue). -->
-  <div class="profile-settings-fab-wrapper" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
+  <div class="profile-settings-fab-wrapper">
     <svg class="profile-settings-fab-ring" width="56" height="56" viewBox="0 0 56 56">
       <circle class="profile-settings-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
     </svg>
@@ -20,28 +20,20 @@
 </template>
 
 <script setup lang="ts">
-import { useMobileProfileTabsButtonOffset } from '@/composables/utils/useProfileNavItems'
 import RouteName from '@/router/RouteName'
 import { mdiCog } from '@mdi/js'
-
-const mobileProfileTabsOffset = useMobileProfileTabsButtonOffset()
 </script>
 
 <style scoped>
-/* 66px (56 + 10 d'écart) au-dessus de ScrollToTopButton. */
+/* 2e étage des boutons flottants, juste au-dessus de ScrollToTopButton (`--fab-bottom` +
+   `--fab-step`, calculés par AppLayoutDefault.vue d'après les barres fixes du bas). */
 .profile-settings-fab-wrapper {
   position: fixed !important;
-  bottom: 96px;
+  bottom: calc(var(--fab-bottom, 24px) + var(--fab-step, 66px));
   right: 16px;
   width: 56px;
   height: 56px;
   z-index: 1000;
-}
-
-@media (max-width: 1023px) {
-  .profile-settings-fab-wrapper {
-    bottom: calc(152px + var(--mobile-profile-tabs-offset, 0px));
-  }
 }
 
 .profile-settings-fab-ring {

@@ -18,7 +18,7 @@
         />
       </div>
       <div v-else>
-        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" />
+        <VoyageConsultActionBar :voyage-info="voyageInfo" :photos="photos" @open-photo="openPhotoFromMap" />
 
         <!-- Bandeau d'actions cohérent (like/commentaires, compte de photos, réglages, tabs) —
              remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
@@ -206,14 +206,13 @@
         Notes
       </v-tab>
     </v-tabs>
-    <ScrollToTopButton :mobile-extra-offset="showMobileTabsDock ? ALBUM_MOBILE_TABS_HEIGHT : 0" />
+    <ScrollToTopButton />
     <!-- Réglages de l'album (propriétaire, ou admin pour les suppressions) : bouton flottant
          au-dessus de ScrollToTopButton, actions en arc de cercle (remplace l'ancien bouton
          "Paramètres" à menu déroulant). -->
     <AlbumSettingsFab
       v-if="showSettingsMenu"
       :actions="settingsActions"
-      :mobile-extra-offset="showMobileTabsDock ? ALBUM_MOBILE_TABS_HEIGHT : 0"
     />
     <HelpButton v-if="isOwnAlbum" page-key="album" />
   </div>
@@ -264,6 +263,7 @@ import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
 import ModalEditVoyage from './components/ModalEditVoyage.vue'
 import { useAuthStore } from '@/stores/authStore'
+import { useFabLayoutStore } from '@/stores/fabLayoutStore'
 import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { useComments } from '@/composables/social/useComments'
 import { reorderVoyagePhotosEndpoint } from '@/services/voyageService'
@@ -358,6 +358,13 @@ const toast = useToast()
 // mis à jour qu'après confirmation par l'utilisateur, jamais pendant le glisser-déposer lui-même.
 const isReordering = ref(false)
 const showSettingsMenu = computed(() => (canEditAlbum.value || canDeleteFromAlbum.value) && !isReordering.value)
+
+// Barre Photos / Notes (mobile) : déclarée au layout pour que tous les boutons flottants se placent
+// juste au-dessus (`--fab-bottom`, AppLayoutDefault.vue), retirée en quittant la page. Placé après
+// la déclaration de isReordering, lu immédiatement par showMobileTabsDock.
+const { setBottomBar } = useFabLayoutStore()
+watch(showMobileTabsDock, (shown) => setBottomBar('album-tabs', shown ? ALBUM_MOBILE_TABS_HEIGHT : 0), { immediate: true })
+onUnmounted(() => setBottomBar('album-tabs', 0))
 // Actions du bouton de réglages (AlbumSettingsFab), dans l'ordre de l'arc : du haut vers la gauche,
 // les suppressions en dernier.
 const settingsActions = computed<IAlbumSettingsAction[]>(() => {
@@ -555,6 +562,24 @@ const openPhoto = (photo: IPhoto) => {
       isOwnContent: isOwnAlbum.value
     }
   })
+}
+
+// Clic sur une vignette de la carte de l'album : visualiseur positionné sur cette photo, parmi
+// toutes les photos de l'album. Ouvert en mode empilé : depuis la carte plein écran, fermer la
+// photo ramène à la carte.
+const openPhotoFromMap = (photo: IPhoto) => {
+  const index = photos.value.findIndex((p) => (p.dbId ?? p.id) === (photo.dbId ?? photo.id))
+  modalStore.open(
+    {
+      component: ModalOpenPhoto,
+      componentProps: {
+        photos: photos.value,
+        startIndex: Math.max(0, index),
+        isOwnContent: isOwnAlbum.value
+      }
+    },
+    { stacked: true }
+  )
 }
 
 const openPhotoAtIndex = (index: number) => {

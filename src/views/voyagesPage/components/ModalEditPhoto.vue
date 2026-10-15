@@ -71,6 +71,34 @@
             </v-col>
           </v-row>
 
+          <!-- Couverture de l'album (déplacée ici depuis la barre d'actions du visualiseur). Seulement
+               activable : décocher laisserait l'album sans couverture — on en choisit une autre
+               depuis une autre photo. -->
+          <div class="d-flex align-center justify-space-between ga-4 mt-2">
+            <div class="flex-grow-1" style="min-width: 0">
+              <BaseTypography text="Photo de couverture de l'album" :variant="ITypographyVariant.body1" class="font-weight-semiBold" />
+              <BaseTypography
+                :text="
+                  props.photo.isMain
+                    ? 'C\'est la couverture actuelle. Pour en changer, activez cette option sur une autre photo.'
+                    : 'Cette photo remplacera la couverture actuelle de l\'album.'
+                "
+                :variant="ITypographyVariant.caption"
+                class="font-italic text-medium-emphasis"
+              />
+            </div>
+            <!-- Taille compacte et largeur limitée à l'interrupteur (un v-switch s'étire sinon sur
+                 toute la largeur disponible et déborde du cadre). -->
+            <v-switch
+              v-model="form.isMain"
+              color="primary"
+              density="compact"
+              hide-details
+              :disabled="props.photo.isMain"
+              class="flex-grow-0 flex-shrink-0"
+            />
+          </div>
+
           <v-divider class="my-5" />
 
           <BaseTypography :variant="ITypographyVariant.body1" text="Associer à une adresse" class="font-weight-bold mb-2" />
