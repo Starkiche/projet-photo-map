@@ -159,7 +159,23 @@
             <BaseTypography
               text="Création de votre album en cours..."
               :variant="ITypographyVariant.body1"
-              class="font-weight-semiBold mb-4"
+              class="font-weight-semiBold mb-1"
+            />
+            <!-- Les photos partent par lots (cf. useCreateVoyage.ts) : progression réelle. -->
+            <BaseTypography
+              v-if="totalPhotos > 0"
+              :text="`${uploadedPhotos} / ${totalPhotos} photos envoyées`"
+              :variant="ITypographyVariant.body2"
+              class="text-medium-emphasis mb-2"
+            />
+            <v-progress-linear
+              v-if="totalPhotos > 0"
+              :model-value="(uploadedPhotos / totalPhotos) * 100"
+              color="primary"
+              rounded
+              height="6"
+              class="mb-4"
+              style="max-width: 320px"
             />
             <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 text-left">
               <div class="d-flex ga-3">
@@ -298,7 +314,7 @@ import { useDisplay } from 'vuetify'
 const props = defineProps<{ username: string }>()
 
 const loaderStore = useLoaderStore()
-const { createVoyage, isLoading } = useCreateVoyage()
+const { createVoyage, isLoading, uploadedPhotos, totalPhotos } = useCreateVoyage()
 
 const fileInputRef = ref<HTMLInputElement>()
 

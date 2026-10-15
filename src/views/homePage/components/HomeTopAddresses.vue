@@ -1,0 +1,274 @@
+<template>
+  <!-- Visiteur : section affichée seulement si le profil a au moins une top adresse. Propriétaire :
+       toujours affichée, avec des cases vides "+" pour les emplacements libres (6 au maximum, même
+       plafond que le backend, MAX_TOP_ADDRESSES). -->
+  <template v-if="isVisible">
+    <!-- Première section de la page (au-dessus des photos à la une) : pas de trait au-dessus. -->
+    <HomeSectionHeader :icon="mdiSilverwareForkKnife" title="Top adresses" hide-divider />
+
+    <div v-if="isLoading && !loaded" class="d-flex justify-center py-6">
+      <v-progress-circular indeterminate color="primary" />
+    </div>
+
+    <div v-else class="top-addresses-grid px-5">
+      <!-- Bloc cliquable (pas un <button>) : il contient lui-même le bouton de retrait, et un
+           bouton ne peut pas en contenir un autre. -->
+      <div
+        v-for="adresse in topAddresses"
+        :key="adresse.id"
+        role="button"
+        tabindex="0"
+        class="top-address-card"
+        :style="adresse.mainPicSrc ? { backgroundImage: `url(${adresse.mainPicSrc})` } : { background: typeOf(adresse).hexColor }"
+        @click="selectedAdresse = adresse"
+        @keydown.enter="selectedAdresse = adresse"
+      >
+        <span class="top-address-card__overlay" />
+        <!-- Propriétaire : retire l'adresse de ses top adresses (l'adresse elle-même est conservée). -->
+        <button
+          v-if="isOwnProfile"
+          type="button"
+          class="top-address-card__remove"
+          :disabled="removingId === adresse.id"
+          aria-label="Retirer des top adresses"
+          title="Retirer des top adresses"
+          @click.stop="removeTopAddress(adresse)"
+        >
+          <v-progress-circular v-if="removingId === adresse.id" indeterminate size="14" width="2" color="white" />
+          <v-icon v-else :icon="mdiClose" size="16" color="white" />
+        </button>
+        <span class="top-address-card__type" :style="{ background: typeOf(adresse).hexColor }">
+          <v-icon :icon="typeOf(adresse).icon" size="16" color="white" />
+        </span>
+        <span class="top-address-card__text">
+          <span class="top-address-card__title">{{ adresse.title }}</span>
+          <span v-if="adresse.city || adresse.country" class="top-address-card__place">
+            {{ [adresse.city, adresse.country].filter(Boolean).join(', ') }}
+          </span>
+        </span>
+      </div>
+
+      <!-- Emplacements libres (propriétaire uniquement) : ouvre le choix parmi ses adresses. -->
+      <template v-if="isOwnProfile">
+        <button
+          v-for="slot in emptySlots"
+          :key="`empty-${slot}`"
+          type="button"
+          class="top-address-card top-address-card--empty"
+          aria-label="Ajouter une top adresse"
+          @click="openPicker()"
+        >
+          <v-icon :icon="mdiPlus" size="40" />
+        </button>
+      </template>
+    </div>
+
+    <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isOwnProfile" @close="selectedAdresse = null" />
+  </template>
+</template>
+
+<script setup lang="ts">
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
+import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
+import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
+import useModalStore from '@/stores/modalStore'
+import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
+import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
+import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
+import { mdiClose, mdiPlus, mdiSilverwareForkKnife } from '@mdi/js'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import HomeSectionHeader from './HomeSectionHeader.vue'
+import ModalPickTopAddress from './ModalPickTopAddress.vue'
+
+// Jusqu'à 6 adresses mises en avant sur le profil (colonne addresses."isTopAddress", route
+// PATCH /api/addresses/:id/top, publiques uniquement). Section recréée après la refonte du profil,
+// qui avait supprimé l'ancienne (HomeAdresses.vue).
+const MAX_TOP_ADDRESSES = 6
+
+const props = defineProps<{ username: string; isOwnProfile: boolean }>()
+
+const modalStore = useModalStore()
+const { getAdressesList, isLoading } = useGetAdressesList()
+
+const allAdresses = ref<IAdresse[]>([])
+const loaded = ref(false)
+const selectedAdresse = ref<IAdresse | null>(null)
+
+const topAddresses = computed(() => allAdresses.value.filter((a) => a.isTopAddress).slice(0, MAX_TOP_ADDRESSES))
+const emptySlots = computed(() => Math.max(0, MAX_TOP_ADDRESSES - topAddresses.value.length))
+
+// Section affichée : toujours sur son propre profil, sinon seulement avec au moins une top adresse.
+// Remontée au parent pour que la section suivante (photos à la une) sache si elle doit afficher
+// son trait de séparation.
+const isVisible = computed(() => props.isOwnProfile || topAddresses.value.length > 0)
+const emit = defineEmits<{ 'update:visible': [value: boolean] }>()
+watch(isVisible, (value) => emit('update:visible', value), { immediate: true })
+
+const typeOf = (adresse: IAdresse) => getAdresseTypeConfig(adresse.typeOfAdress?.[0])
+
+const load = async () => {
+  allAdresses.value = (await getAdressesList(props.username)) ?? []
+  loaded.value = true
+}
+
+// Retrait direct depuis la carte (sans confirmation : réversible, l'adresse reste dans sa base).
+// La liste se recharge via TRIGGER_RELOAD_ADRESSES, émis par useToggleTopAddress.
+const { toggleTopAddress } = useToggleTopAddress()
+const removingId = ref<number | null>(null)
+const removeTopAddress = async (adresse: IAdresse) => {
+  removingId.value = adresse.id
+  await toggleTopAddress(adresse.id, false)
+  removingId.value = null
+}
+
+const openPicker = () => {
+  modalStore.open({ component: ModalPickTopAddress, componentProps: { addresses: allAdresses.value } })
+}
+
+// Ajout / retrait d'une top adresse, ou modification / suppression depuis la fiche : la liste est
+// rechargée (événement émis par useToggleTopAddress et les autres actions sur une adresse).
+const onReload = () => load()
+
+onMounted(() => {
+  load()
+  bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, onReload)
+})
+
+onUnmounted(() => {
+  bus.off(EventBusName.TRIGGER_RELOAD_ADRESSES, onReload)
+})
+
+watch(
+  () => props.username,
+  () => load()
+)
+</script>
+
+<style scoped>
+/* 3 colonnes sur desktop (2 lignes pour 6), 2 sur mobile (3 lignes). */
+.top-addresses-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+@media (max-width: 600px) {
+  .top-addresses-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+.top-address-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.top-address-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+/* Dégradé sombre en bas : texte blanc lisible quelle que soit la photo. */
+.top-address-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.7) 100%);
+}
+
+/* Croix de retrait (son propre profil) en haut à gauche ; pastille du type en haut à droite. */
+.top-address-card__remove {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+
+.top-address-card__remove:hover {
+  background: rgba(var(--v-theme-error), 0.9);
+}
+
+.top-address-card__type {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.top-address-card__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: #fff;
+}
+
+.top-address-card__title,
+.top-address-card__place {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.top-address-card__title {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.top-address-card__place {
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+/* Emplacement libre : carte vide en pointillés, gros "+" au centre. */
+.top-address-card--empty {
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed rgba(var(--v-theme-primary), 0.45);
+  background: rgba(var(--v-theme-primary), 0.04);
+  box-shadow: none;
+  color: rgb(var(--v-theme-primary));
+}
+
+.top-address-card--empty:hover {
+  background: rgba(var(--v-theme-primary), 0.1);
+  box-shadow: none;
+}
+</style>

@@ -24,29 +24,21 @@
       >
         <div class="sidebar-hero-overlay">
           <div class="sidebar-hero-top-actions">
-            <v-menu v-if="isOwnProfile" location="bottom end">
-              <template #activator="{ props: menuProps }">
-                <v-btn v-bind="menuProps" :icon="mdiCog" size="small" variant="text" color="white" />
-              </template>
-              <v-list min-width="260" density="comfortable">
-                <v-list-item :prepend-icon="mdiPencil" @click="editAdresse(adresse)">
-                  <v-list-item-title>Modifier</v-list-item-title>
-                </v-list-item>
-                <v-list-item base-color="error" :prepend-icon="mdiDelete" @click="deleteAdresse(adresse)">
-                  <v-list-item-title>Supprimer</v-list-item-title>
-                </v-list-item>
-                <v-divider />
-                <v-list-item
-                  :prepend-icon="adresse.isTopAddress ? mdiStarOff : mdiStar"
-                  :disabled="isTogglingTop"
-                  @click="onToggleTopAddress(adresse)"
+            <!-- Actions en arc vers le bas, libellés à gauche : même mécanisme que les réglages
+                 d'un album et le bouton modifier d'une photo (ArcActionMenu.vue). -->
+            <ArcActionMenu v-if="isOwnProfile" :actions="adresseActions" direction="down" :anchor-size="36" class="mr-1">
+              <template #activator="{ open, toggle }">
+                <button
+                  type="button"
+                  class="sidebar-actions-trigger"
+                  :aria-label="open ? 'Fermer les actions' : 'Actions sur l\'adresse'"
+                  :aria-expanded="open"
+                  @click="toggle"
                 >
-                  <v-list-item-title>
-                    {{ adresse.isTopAddress ? 'Retirer des top adresses' : 'Ajouter comme top adresse sur le profil' }}
-                  </v-list-item-title>
-                </v-list-item>
-              </v-list>
-            </v-menu>
+                  <v-icon :icon="open ? mdiClose : mdiCog" size="20" color="white" />
+                </button>
+              </template>
+            </ArcActionMenu>
             <v-btn :icon="mdiClose" size="small" variant="text" color="white" @click="emit('close')" />
           </div>
           <div class="sidebar-hero-content">
@@ -243,6 +235,7 @@ import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
+import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '../interfaces/IAdresse'
 import AdressePhotoViewerDialog from './AdressePhotoViewerDialog.vue'
@@ -268,6 +261,23 @@ const onToggleTopAddress = async (adresse: IAdresse) => {
   // fiche (profil) — la fiche n'a alors plus de raison de rester affichée.
   if (!next) emit('close')
 }
+
+// Actions du bouton de la fiche (ArcActionMenu), du haut vers le bas, suppression en dernier.
+const adresseActions = computed<IArcAction[]>(() => {
+  const adresse = props.adresse
+  if (!adresse) return []
+  return [
+    { key: 'edit', label: "Modifier l'adresse", icon: mdiPencil, onClick: () => editAdresse(adresse) },
+    {
+      key: 'top',
+      label: adresse.isTopAddress ? 'Retirer des top adresses' : 'Mettre en top adresse',
+      icon: adresse.isTopAddress ? mdiStarOff : mdiStar,
+      disabled: isTogglingTop.value,
+      onClick: () => onToggleTopAddress(adresse)
+    },
+    { key: 'delete', label: "Supprimer l'adresse", icon: mdiDelete, danger: true, onClick: () => deleteAdresse(adresse) }
+  ]
+})
 
 const mapInstance = ref<L.Map | null>(null)
 let touchStartHandler: ((e: TouchEvent) => void) | null = null
@@ -451,6 +461,28 @@ const getNoteColor = (note: number): string => {
   display: flex;
   align-items: center;
   gap: 2px;
+}
+
+/* Bouton des actions de l'adresse : rond plein primary, comme le bouton modifier d'une photo. */
+.sidebar-actions-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sidebar-actions-trigger :deep(.v-icon) {
+  transition: transform 0.3s ease;
+}
+
+.sidebar-actions-trigger[aria-expanded='true'] :deep(.v-icon) {
+  transform: rotate(90deg);
 }
 
 .sidebar-hero-content {
