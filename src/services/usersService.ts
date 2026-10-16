@@ -14,6 +14,15 @@ export type BadgeTier = 'bronze' | 'silver' | 'gold'
 // Une entrée par (catégorie, palier) — 4 catégories x 3 paliers = 12 entrées toujours présentes,
 // `unlocked` distingue ce qui est déjà débloqué. Sert à la fois au badge compact affiché (le plus
 // haut débloqué par catégorie) et au détail complet de chaque palier (page Badges des paramètres).
+// Succès du Défi quotidien (badges ponctuels, cf. backend lib/challengeAchievements.ts).
+export type ChallengeAchievementKey = 'perfect_score' | 'streak_7' | 'under_1km'
+export interface ChallengeAchievement {
+  key: ChallengeAchievementKey
+  label: string
+  description: string
+  unlocked: boolean
+}
+
 export interface BadgeCatalogEntry {
   category: BadgeCategory
   tier: BadgeTier
@@ -46,6 +55,7 @@ export interface PublicProfile {
   addressCount: number
   photoCount: number
   badgeCatalog: BadgeCatalogEntry[]
+  challengeAchievements?: ChallengeAchievement[]
 }
 
 export interface FollowSummary {

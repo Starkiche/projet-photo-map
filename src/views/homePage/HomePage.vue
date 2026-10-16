@@ -13,6 +13,7 @@
           :avatar-url="profile.avatarUrl"
           :is-own-profile="isOwnProfile"
           :badge-catalog="profile.badgeCatalog"
+          :challenge-achievements="profile.challengeAchievements"
           @avatar-updated="onAvatarUpdated"
         />
         <HomeFollowBar

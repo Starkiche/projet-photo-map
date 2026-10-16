@@ -2948,7 +2948,7 @@ Visualiseur `ModalOpenPhoto.vue` (détail d'un album, vitrine du profil…), **m
 
 ## Nouvelle fonctionnalité : « Défi » quotidien (inspiré de FactMap)
 
-> Statut : **spécifié, pas encore développé**. Décisions validées avec l'utilisateur le 16/10/2026.
+> Statut : **les 5 étapes sont faites** (serveur, écran de jeu, page Défi + navigation, résultats, badges + admin). Pas encore testé en conditions réelles avec plusieurs joueurs. Décisions validées avec l'utilisateur le 16/10/2026.
 
 ### Principe
 - Chaque jour à **minuit (heure de Paris)**, **5 photos géolocalisées d'albums publics** sont tirées au hasard. Les mêmes 5 photos pour tout le monde.
@@ -2997,3 +2997,69 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 3. Page Défi : calendrier du mois, onglet de la barre du bas + pastille NEW, lien PC.
 4. Résultats : classement du jour / du mois, répartition, réponses des autres sur la carte.
 5. Badges, désactivation admin + message.
+
+#### Étape 1 faite : fondations serveur du Défi
+- **Données géo** : `backend/scripts/buildChallengeGeo.mjs` (à relancer sur `ne_50m_admin_0_countries.geojson` pour regénérer) produit `backend/src/data/challenge/countries.json` (code ADM0_A3, nom français, continent, voisins, continent de chaque partie) et `public/challenge/countries.geojson` (carte du jeu, ~1,7 Mo / ~570 Ko compressé). Outre-mer français et néerlandais rattachés à leur vrai continent (Réunion → Afrique, Guyane → Amérique du Sud, Antilles → Amérique du Nord), découpés en entités séparées sur la carte. Turquie → Europe. Antarctique hors continents.
+- **`lib/challengeGeo.ts`** : `placeAt(lat, lng)` (pays + continent de la partie ; en mer, pays le plus proche), `getCountry`, `haversineKm`.
+- **Tables** (`server.ts`) : `daily_challenges`, `daily_challenge_photos` (réponse figée au tirage), `challenge_attempts` (une par utilisateur et par jour, position courante, score), `challenge_answers`.
+- **Routes** (`routes/challenges.ts`) :
+  - `GET /api/challenges/month` : calendrier du mois en cours (joué + score / en cours / jouable / à venir / désactivé).
+  - `GET /api/challenges/:date` : tire le défi du jour à la première demande (pas de tâche planifiée), renvoie l'état de la partie ; seules les étapes jouées sont révélées. Moins de 5 photos jouables : pas de défi (404 `no_challenge`).
+  - `POST /api/challenges/:date/answer` `{ round, step, continent | countryCode | latitude+longitude }` : uniquement l'étape en cours (verrou `FOR UPDATE`, pas de double comptage), points calculés côté serveur, renvoie points, total, bonne réponse, étape suivante.
+  - `GET /api/challenges/:date/rounds/:round/photo` : photo relayée (URL neutre), sans session (balise `<img>`).
+- **Tirage** : une photo par album public (vitrine puis likes en priorité), jamais déjà tirée un autre jour, pondération vitrine / likes, pas deux fois le même utilisateur ni le même pays (contraintes relâchées si besoin).
+- Tests : `routes/challenges.scoring.test.ts` (points des 3 étapes, seuil 1 km, outre-mer, photo en mer).
+- ⚠️ Les tables sont créées au démarrage du backend, et le défi du jour tiré à la première ouverture — à garder en tête puisque le backend local utilise la même base que la prod.
+
+#### Étape 2 faite : écran de jeu
+- Routes `/defi` (page provisoire « Jouer » → défi du jour, remplacée par le calendrier à l'étape 3) et `/defi/:date` (`ChallengeGamePage.vue`). Service `challengeService.ts`.
+- **Mise en page** : mobile, plein écran au-dessus du bottom nav (en-tête, photo ~32 % de la hauteur, carte, panneau du bas) ; PC, photo + panneau à gauche, carte à droite. Exclu du « tirer pour rafraîchir ».
+- **En-tête** : retour aux défis, « Round x/5 », pastilles Continent / Pays / Lieu (étape en cours en vert plein), score cumulé.
+- **Photo** : appui = plein écran avec zoom (visualiseur photo, sans détails ni actions).
+- **Carte** (`ChallengeMap.vue`, Leaflet + `public/challenge/countries.geojson` + fond OSM) : étape 1, toucher un pays allume tout son continent ; étape 2, le pays ; étape 3, toucher la carte pose le repère. Étape 2 cadrée sur le continent révélé, étape 3 sur le pays révélé.
+- **Panneau** : question + barème, sélection courante, « Valider ». Après validation : points (vert plein / orange partiel / rouge zéro), « Bonne réponse ! » / « Pays voisin ! » / « Raté » / « À 12 km du lieu », la bonne réponse, et sur la carte bonne réponse en vert, mauvaise en rouge (étape 3 : repère vert relié au sien par un pointillé). Bouton « Étape suivante » / « Photo suivante » / « Voir mon score ».
+- **Reprise** : une partie rouverte repart au round / à l'étape en cours (état serveur). Réponse refusée car désynchronisée (autre onglet) : l'état est rechargé.
+- **Fin** : score / 5000, détail de chaque round (vignette, points par étape, total). Classement : étape 4.
+- Défi désactivé ou absent : message à la place du jeu.
+- **Refonte de l'écran de round** (retour utilisateur) :
+  - **Carte en plein écran**, fond OSM en **noir et blanc** (filtre sur les tuiles seulement : continent / pays sélectionnés, bonne / mauvaise réponse et repères restent en couleur).
+  - **En haut**, par-dessus la carte : la question de l'étape en titre et le barème en sous-titre, centrés, sur un **fond semi-opaque** flouté ; bouton retour à gauche.
+  - **En bas**, au-dessus du menu principal : carte flottante avec l'action (sélection + « Valider », puis points + résultat + « Étape suivante / Photo suivante / Voir mon score ») et la **barre de progression** (« Round 2 / 5 · Pays », « 1 250 / 5 000 », avancement par étape).
+  - **Photo façon BeReal** : vignette (96×128 mobile, 170×226 PC, bord blanc) en bas à droite au-dessus de la barre. Un appui **inverse** : photo en grand (fond noir, bouton loupe = plein écran avec zoom) et **fausse carte** en vignette (tuile du monde en noir et blanc) ; un nouvel appui revient à la carte, toujours montée derrière, donc **sélections conservées**. Nouvelle photo = retour à la carte.
+  - Cadrage de la carte (continent / pays révélé, repères) calculé sur la zone visible entre les calques ; zoom (PC) en haut à droite et mention OpenStreetMap en bas à gauche, hors des calques.
+- **Carte du Défi bornée au nord et au sud** : `maxBounds` (latitudes ±85, bord dur `maxBoundsViscosity: 1`), libre d'est en ouest ; zoom minimal ajusté à la hauteur de l'écran pour que la carte remplisse toujours toute la hauteur (pas de vide au-dessus du pôle Nord ni sous l'Antarctique).
+
+#### Étape 3 faite : page Défi et navigation
+- **Barre du bas (mobile)** : 5e bouton « Défi » (icône repère avec point d'interrogation, `mdiMapMarkerQuestionOutline` — le trophée est déjà celui des badges), actif sur `/defi` et `/defi/:date`. **Navigation PC** : lien « Défi » après « Planifier un voyage ».
+- **Pastille « NEW » violette** (`#7c3aed`) en haut à droite de l'icône (et du lien PC) tant que l'onglet n'a pas été ouvert le jour même (`useChallengeNewBadge`, date du jour de Paris mémorisée dans le navigateur, relue chaque minute pour le passage de minuit). Ouvrir l'onglet ou la page `/defi` la fait disparaître.
+- **Page `/defi`** (`ChallengesPage.vue`) : titre « Défi du jour » ; carte « Aujourd'hui » mise en avant (« Jouer le défi du jour » / « Reprendre la partie » / score si terminé / indisponible) ; **calendrier du mois** (« Octobre 2026 », semaines du lundi au dimanche) :
+  - jour **joué** : case noire (inversée en mode sombre) avec le score ;
+  - jour **à jouer** : case blanche avec le nom du jour (« lun. ») et la date ;
+  - **en cours** : pastille orange ; **désactivé** : case grisée avec une icône, cliquable (message) ;
+  - **jours à venir** : grisés, non cliquables ; aujourd'hui entouré en vert.
+  - Légende sous le calendrier. Un appui ouvre `/defi/AAAA-MM-JJ` (partie, reprise ou score).
+
+#### Étape 4 faite : résultats
+- Backend : `GET /api/challenges/:date/results` (seulement si sa propre partie est terminée, sinon 403 `not_completed`) : classement du jour (ex æquo au même rang, départage à l'heure de fin), abonnement de chaque joueur (filtre), rang et score de l'utilisateur, moyenne, répartition par tranches de 500, et par photo la bonne réponse + le lieu proposé par chaque joueur (distance, points). `GET /api/challenges/leaderboard/month` : classement du mois (somme des défis terminés, nombre de défis).
+- Écran de fin (`ChallengeResults.vue`) : score / 5 000, « 3e sur 12 joueurs · moyenne 2 840 », puis 4 onglets :
+  - **Mon score** : chaque photo (vignette, points par étape, total) ;
+  - **Classement** : Jour / Mois, Tous / Abonnements (soi-même toujours inclus), podium or / argent / bronze, sa ligne surlignée ;
+  - **Répartition** : histogramme horizontal, sa tranche en couleur ;
+  - **Réponses** : sélecteur de photo, bonne réponse (pays · continent), carte noir et blanc avec le lieu exact (repère vert) et la pastille (initiale) de chaque joueur reliée au lieu exact, liste triée par distance.
+
+#### Étape 5 faite : badges et admin
+- **Succès du Défi** (`lib/challengeAchievements.ts`, renvoyés avec le profil, `challengeAchievements`) : « Score parfait » (5 000), « Série de 7 jours » (7 jours de défi consécutifs terminés, même à cheval sur deux mois), « À moins de 1 km ». Affichés en disques violets à côté des autres badges (profil, barre latérale) et dans une section « Défi quotidien » de la page Badges (verrouillés en gris).
+- **Admin** (`AdminChallengeCard.vue`, page Admin, section « Défi quotidien ») : choix du jour (aujourd'hui par défaut), état (photos tirées, joueurs), interrupteur « Désactiver le défi de ce jour », message affiché à tous (300 caractères). Routes `GET / PUT /api/admin/challenges/:date`. Un jour désactivé avant tout tirage puis réactivé reçoit ses photos à la réouverture suivante.
+- **Étape « Lieu » : cadrage après validation** : le repère du joueur et le lieu exact sont placés aux extrémités de la zone visible (`fitBounds` sur le trait qui les relie, zoom max 16 au lieu de 12). Corrige le dézoom complet : un repère posé sur une copie du monde (carte répétée d'est en ouest) avait une longitude hors de −180°/180°, le trait faisait le tour de la Terre. Longitude du repère ramenée entre −180° et 180° avant envoi, repère affiché sur la copie la plus proche de la vue, lieu exact placé sur la copie la plus proche du repère.
+- **Lieu exact = vignette de la photo** : sur la carte du jeu (après validation de l'étape « Lieu ») et sur la carte des réponses des résultats, le lieu exact n'est plus un repère vert mais la vignette de la photo du round qui pointe dessus (même vignette que la carte de la communauté / le globe, `buildPhotoMarkerIcon`, au premier plan). Marge haute du cadrage augmentée (~50 px) pour que la vignette ne passe pas sous la question. Texte du résultat : « La vignette de la photo indique le lieu exact. »
+- **Retours sur le jeu et les résultats** :
+  - En jeu, résultat d'étape affiché **sur son maximum** (« 0 / 100 », « 100 / 300 », « 450 / 600 ») ; plus de texte « La vignette de la photo indique le lieu exact ».
+  - Fin de partie : bouton **« ← Défis »** en petite pastille tout en haut ; **3 onglets** (« Réponses » supprimé) :
+    - **Mon score** : par photo, total « x / 1 000 » et chaque étape nommée avec ses points sur le maximum (« Continent 100/100 · Pays 100/300 · Lieu 450/600 · 12 km », vert / orange / rouge) ; dessous, **carte « Mes repères »** : les 5 lieux exacts (vignettes des photos), mon repère pour chacun (pastille numérotée), pointillé et distance au milieu.
+    - **Classement** : Jour / Mois, toujours **tous les joueurs** (filtre Abonnements retiré).
+    - **Répartition** : **courbe lissée** des scores du jour (densité), axe 0 → 5 000, point **« VOUS »** sur la courbe à son score, « **Mieux que X % des joueurs ce jour-là** » (« Vous êtes le premier joueur de ce défi » si seul) — inspiré de FactMap.
+- **Carte « Mes repères » : zoom sur une photo** : un appui sur une vignette (ou sur son repère numéroté) cadre la carte sur cette paire, vignette et repère aux deux bords (zoom max 16, marge haute pour la vignette) ; bouton « Tout voir » (en haut à droite) pour revenir à la vue d'ensemble des 5 photos.
+- **Fin de partie : 2 onglets** — « Mon score » et « Classement » ; l'onglet Classement montre la **courbe de répartition** en haut puis le **classement du jour de ce défi** (plus de choix Jour / Mois). Liste de classement factorisée (`ChallengeRankingList.vue`).
+- **Page `/defi`** : **« Classement de octobre »** sous le calendrier (total des points des défis terminés ce mois-ci, nombre de défis joués, podium, sa ligne surlignée).
+- **Correctif du dézoom à l'étape « Lieu »** (cause réelle) : après validation, la page recalculait `focus` (nouvel objet) en ajoutant l'étape jouée, ce qui relançait le cadrage sur le pays révélé par-dessus le zoom sur le repère + lieu exact. Le cadrage ne se relance plus que si le continent / pays visé change vraiment (comparaison par valeur).
+- **Israël fusionné dans la Palestine** (demande explicite) : `MERGED_INTO = { ISR: 'PSX' }` dans `buildChallengeGeo.mjs` — un seul pays « Palestine » sur la carte (Israël non sélectionnable), une photo prise à Tel-Aviv ou Jérusalem a pour réponse la Palestine, voisins recalculés (Égypte, Jordanie, Liban, Syrie). Alias serveur `ISR → PSX` (`resolveCountryId`) pour les défis déjà tirés avec l'ancien code. Le trait de l'ancienne frontière reste visible à l'intérieur du pays (deux contours dans la même entité).

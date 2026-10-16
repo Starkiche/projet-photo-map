@@ -23,6 +23,7 @@ import { notificationsRoutes } from './routes/notifications.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
 import { tripPlansRoutes } from './routes/tripPlans.js'
+import { challengesRoutes } from './routes/challenges.js'
 import { financeRoutes } from './routes/finance.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
@@ -128,6 +129,16 @@ app.delete('/api/address-lists/:id/items/:itemId', verifyToken, addressListsRout
 app.get('/api/geocode/search', verifyToken, geocodeRoutes.search)
 
 // ─── Planificateur de voyage ("Planifier un voyage") ────────────────────────────
+// Défi quotidien (routes/challenges.ts). La photo d'un round n'exige pas de session (balise <img>).
+app.get('/api/challenges/month', verifyToken, challengesRoutes.month)
+app.get('/api/challenges/leaderboard/month', verifyToken, challengesRoutes.monthLeaderboard)
+app.get('/api/challenges/:date/results', verifyToken, challengesRoutes.results)
+app.get('/api/admin/challenges/:date', requireAdmin, challengesRoutes.adminGet)
+app.put('/api/admin/challenges/:date', requireAdmin, challengesRoutes.adminUpdate)
+app.get('/api/challenges/:date', verifyToken, challengesRoutes.get)
+app.post('/api/challenges/:date/answer', verifyToken, challengesRoutes.answer)
+app.get('/api/challenges/:date/rounds/:round/photo', challengesRoutes.photo)
+
 app.post('/api/trip-plans', verifyToken, tripPlansRoutes.create)
 app.get('/api/trip-plans', verifyToken, tripPlansRoutes.browse)
 app.get('/api/trip-plans/:id', verifyToken, tripPlansRoutes.getById)
@@ -671,6 +682,56 @@ async function initDb() {
   await pool.query(
     `ALTER TABLE finance_sections ADD COLUMN IF NOT EXISTS group_id INTEGER REFERENCES finance_groups(id) ON DELETE SET NULL`
   )
+
+  // ─── Défi quotidien (cf. routes/challenges.ts) ────────────────────────────────────────────
+  // Un défi par jour (heure de Paris), désactivable par un admin avec un message affiché à tous.
+  await pool.query(`CREATE TABLE IF NOT EXISTS daily_challenges (
+    challenge_date DATE PRIMARY KEY,
+    disabled BOOLEAN NOT NULL DEFAULT FALSE,
+    disabled_message TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  // Les 5 photos tirées pour le jour, avec la réponse figée au moment du tirage (coordonnées, pays,
+  // continent) : modifier ou supprimer la photo ensuite ne change ni la réponse ni les scores.
+  await pool.query(`CREATE TABLE IF NOT EXISTS daily_challenge_photos (
+    challenge_date DATE NOT NULL REFERENCES daily_challenges(challenge_date) ON DELETE CASCADE,
+    round SMALLINT NOT NULL,
+    photo_id INTEGER REFERENCES photos(id) ON DELETE SET NULL,
+    image_url TEXT NOT NULL,
+    latitude DOUBLE PRECISION NOT NULL,
+    longitude DOUBLE PRECISION NOT NULL,
+    country_code TEXT NOT NULL,
+    continent TEXT NOT NULL,
+    PRIMARY KEY (challenge_date, round)
+  )`)
+  // Une tentative par utilisateur et par jour : position courante (round / étape) pour reprendre une
+  // partie quittée en cours, score cumulé, date de fin.
+  await pool.query(`CREATE TABLE IF NOT EXISTS challenge_attempts (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    challenge_date DATE NOT NULL REFERENCES daily_challenges(challenge_date) ON DELETE CASCADE,
+    current_round SMALLINT NOT NULL DEFAULT 1,
+    current_step SMALLINT NOT NULL DEFAULT 1,
+    total_score INTEGER NOT NULL DEFAULT 0,
+    started_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    completed_at TIMESTAMP,
+    UNIQUE (user_id, challenge_date)
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_challenge_attempts_date ON challenge_attempts(challenge_date)`)
+  // Réponse de chaque étape (1 continent, 2 pays, 3 lieu) et points obtenus.
+  await pool.query(`CREATE TABLE IF NOT EXISTS challenge_answers (
+    attempt_id INTEGER NOT NULL REFERENCES challenge_attempts(id) ON DELETE CASCADE,
+    round SMALLINT NOT NULL,
+    step SMALLINT NOT NULL,
+    continent TEXT,
+    country_code TEXT,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    distance_km DOUBLE PRECISION,
+    points INTEGER NOT NULL,
+    answered_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (attempt_id, round, step)
+  )`)
 }
 
 // Migration ponctuelle : l'ancienne table `pays` portait le contenu éditorial de la page

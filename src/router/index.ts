@@ -20,6 +20,7 @@ import { legalRoutes } from '@/views/legalPage/router/legalRoutes'
 import { settingsRoutes } from '@/views/settingsPage/router/settingsRoutes'
 import { registerRoutes } from '@/views/registerPage/router/registerRoutes'
 import { tripPlansPageRoutes } from '@/views/tripPlansPage/router/tripPlansPageRoutes'
+import { challengeRoutes } from '@/views/challengePage/router/challengeRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import catchRouteName from '@/views/catch/router/routeName'
@@ -58,6 +59,7 @@ const routes: RouteRecordRaw[] = [
   ...legalRoutes,
   ...settingsRoutes,
   ...tripPlansPageRoutes,
+  ...challengeRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

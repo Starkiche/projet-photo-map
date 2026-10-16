@@ -32,7 +32,7 @@
       <div class="profile-header-name-row">
         <div class="profile-header-name-group">
           <BaseTypography :text="displayName" :variant="ITypographyVariant.h4" class="profile-header-name" />
-          <ProfileBadges :catalog="props.badgeCatalog" class="profile-header-badges" />
+          <ProfileBadges :catalog="props.badgeCatalog" :achievements="props.challengeAchievements" class="profile-header-badges" />
         </div>
         <!-- Plus de bouton Paramètres ici : bouton flottant au-dessus de ScrollToTopButton sur son
              propre profil (ProfileSettingsFab.vue, cf. HomePage.vue). -->
@@ -52,7 +52,7 @@ import ModalHomeStats from './ModalHomeStats.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import type { BadgeCatalogEntry } from '@/services/usersService'
+import type { BadgeCatalogEntry, ChallengeAchievement } from '@/services/usersService'
 import { mdiCameraOutline, mdiChartBox, mdiClose } from '@mdi/js'
 import { computed, ref } from 'vue'
 
@@ -60,7 +60,7 @@ import { computed, ref } from 'vue'
 // carré garantit que ce masque ne recadre plus rien d'inattendu après coup.
 const AVATAR_ASPECT_RATIO = 1
 
-const props = defineProps<{ username: string; displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[] }>()
+const props = defineProps<{ username: string; displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[]; challengeAchievements?: ChallengeAchievement[] }>()
 
 const emit = defineEmits<{
   (e: 'avatar-updated', avatarUrl: string | undefined): void

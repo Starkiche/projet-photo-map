@@ -1,5 +1,23 @@
 import type { BadgeCategory, BadgeTier } from '@/services/usersService'
-import { mdiBookOpenVariant, mdiCrosshairsGps, mdiFormatListBulletedType, mdiMapMarkerStar } from '@mdi/js'
+import type { ChallengeAchievementKey } from '@/services/usersService'
+import {
+  mdiBookOpenVariant,
+  mdiCalendarCheck,
+  mdiCrosshairsGps,
+  mdiFormatListBulletedType,
+  mdiMapMarkerStar,
+  mdiStarFourPoints,
+  mdiTarget
+} from '@mdi/js'
+
+// Succès du Défi : icône par succès, et une couleur commune (violet du Défi, comme la pastille "NEW").
+export const CHALLENGE_ACHIEVEMENT_ICONS: Record<ChallengeAchievementKey, string> = {
+  perfect_score: mdiStarFourPoints,
+  streak_7: mdiCalendarCheck,
+  under_1km: mdiTarget
+}
+export const CHALLENGE_ACHIEVEMENT_COLOR = '#7c3aed'
+export const CHALLENGE_ACHIEVEMENT_GRADIENT = 'linear-gradient(135deg, #c4b5fd 0%, #7c3aed 50%, #4c1d95 100%)'
 
 // Icônes/noms/couleurs par catégorie et par palier — pur choix d'affichage, partagé entre
 // ProfileBadges.vue (badges débloqués) et SettingsBadges.vue (détail de tous les paliers). Les
