@@ -6,31 +6,33 @@
           <v-progress-circular color="grey-lighten-4" indeterminate />
         </div>
       </template>
-      <div class="theme-photo-card__owner d-flex align-center ga-2 pa-3 cursor-pointer" @click.stop="goToProfile()">
-        <v-avatar size="28" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
+      <!-- Propriétaire dans une pastille semi-opaque : nom lisible sur n'importe quelle photo (blanc
+           fixe : la couleur de thème "white" vaut #1a1a1a en mode sombre). -->
+      <div class="theme-photo-card__owner" @click.stop="goToProfile()">
+        <v-avatar size="26" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
           <v-img v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
-          <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
+          <span class="theme-photo-card__initial" v-else>{{ ownerInitial }}</span>
         </v-avatar>
-        <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" text-color="white" class="font-weight-semiBold text-truncate" />
+        <span class="theme-photo-card__name">{{ ownerName }}</span>
       </div>
     </v-img>
   </div>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useOpenFeedPhotoModal } from '@/composables/photos/useOpenFeedPhotoModal'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IFeedPhoto } from '@/services/feedService'
 import { useAuthStore } from '@/stores/authStore'
 import { computed } from 'vue'
 
-const props = defineProps<{ photo: IFeedPhoto }>()
+// `results` / `index` : liste des résultats affichés et position de cette photo — la photo ouverte
+// permet de passer aux résultats suivants / précédents.
+const props = defineProps<{ photo: IFeedPhoto; results?: IFeedPhoto[]; index?: number }>()
 
 const authStore = useAuthStore()
-const { openFeedPhotoModal } = useOpenFeedPhotoModal()
+const { openFeedPhotoModal, openFeedPhotoList } = useOpenFeedPhotoModal()
 const isOwn = computed(() => authStore.currentUsername === props.photo.ownerUsername)
 
 const ownerName = computed(() => props.photo.ownerDisplayName || props.photo.ownerUsername)
@@ -40,7 +42,10 @@ const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
 // parcourir "l'album entier" au clic précédent/suivant y montrerait des photos sans rapport avec
 // la recherche en cours (bug signalé par l'utilisateur avec des résultats "montagne" mêlant
 // plusieurs albums).
-const openPhotoModal = () => openFeedPhotoModal(props.photo, isOwn.value, { carousel: false })
+const openPhotoModal = () =>
+  props.results && props.index !== undefined
+    ? openFeedPhotoList(props.results, props.index)
+    : openFeedPhotoModal(props.photo, isOwn.value, { carousel: false })
 
 const goToProfile = () => {
   router.push({ name: RouteName.USER_PROFILE, params: { username: props.photo.ownerUsername } })
@@ -69,9 +74,33 @@ const goToProfile = () => {
 
 .theme-photo-card__owner {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent);
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 16px);
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.theme-photo-card__name {
+  min-width: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.theme-photo-card__initial {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
 }
 </style>

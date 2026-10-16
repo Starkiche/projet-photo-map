@@ -1,108 +1,97 @@
 <template>
-  <v-card
-    class="explore-card"
-    :class="{ 'explore-card--me': isMe }"
+  <!-- Carte d'un utilisateur (Explorer › Utilisateurs) : couverture (carrousel de la vitrine 3 par 3,
+       ou bandeau dégradé s'il n'en a pas), photo de profil à cheval, nom, @pseudo, badges, bio et
+       centres d'intérêt photo. Chaque bloc n'apparaît que s'il a du contenu : la carte reste propre sans
+       badge ni vitrine. -->
+  <router-link
     :to="{ name: RouteName.USER_PROFILE, params: { username: user.username } }"
+    class="user-card"
+    :class="{ 'user-card--me': isMe }"
   >
-    <div class="explore-card-info">
-      <div class="d-flex align-center ga-3">
-        <v-avatar size="56" color="primary">
-          <v-img v-if="user.avatarUrl" :src="user.avatarUrl" :alt="displayName" cover />
-          <span v-else class="text-h6 font-weight-bold text-white">{{ initial }}</span>
-        </v-avatar>
-        <div class="explore-card-name-block">
-          <!-- Nom + badges du profil à sa droite (le nom se tronque si la place manque, jamais les
-               badges). -->
-          <div class="d-flex align-center ga-2" style="min-width: 0">
-            <BaseTypography :text="displayName" :variant="ITypographyVariant.body1" class="font-weight-semiBold text-truncate" />
-            <ProfileBadges :catalog="user.badgeCatalog ?? []" :size="20" class="explore-card-badges" />
-          </div>
-          <!-- Espace insécable plutôt qu'un `v-if` : garde la 2e ligne toujours réservée (même sans
-               @username) pour que le bloc nom fasse la même hauteur sur toutes les cartes. -->
-          <BaseTypography
-            :text="user.displayName ? `@${user.username}` : ' '"
-            :variant="ITypographyVariant.caption"
-            class="text-medium-emphasis"
-          />
-        </div>
-      </div>
-      <!-- Hauteur fixe (pas juste `v-if`) : réservée même sans bio, pour que toutes les cartes
-           fassent la même hauteur quel que soit le contenu de chaque profil. -->
-      <div class="explore-card-bio">
-        <BaseTypography v-if="user.bio" :text="user.bio" :variant="ITypographyVariant.body2" class="text-truncate-3" />
-      </div>
-      <div class="explore-card-interests">
-        <template v-if="visibleInterests.length">
-          <v-chip v-for="interest in visibleInterests" :key="interest.value" :prepend-icon="interest.icon" size="x-small" variant="outlined" color="primary">
-            {{ interest.label }}
-          </v-chip>
-          <v-chip v-if="hiddenInterestsCount" size="x-small" variant="text">+{{ hiddenInterestsCount }}</v-chip>
-        </template>
-      </div>
-    </div>
-
-    <!-- Mini-carrousel des photos "à la une" du profil (tirées au hasard par le backend) : 3 photos
-         par page, aucun défilement automatique. Défilement natif (glisser au doigt sur mobile,
-         arrêt sur chaque page) ; flèches visibles au survol sur desktop uniquement. Bloc absent si
-         l'utilisateur n'a aucune photo en vitrine (demande explicite). -->
-    <div v-if="photoPages.length" class="explore-card-carousel">
+    <div class="user-card__cover" :class="{ 'user-card__cover--empty': !photoPages.length }">
+      <!-- Carrousel de la vitrine : 3 photos par page, défilement natif (glisser au doigt, arrêt sur
+           chaque page), flèches au survol sur PC, points de page. -->
       <template v-if="photoPages.length">
-        <div ref="track" class="explore-card-carousel-track" @scroll.passive="onTrackScroll">
+        <div ref="track" class="user-card__track" @scroll.passive="onTrackScroll">
           <div
             v-for="(page, index) in photoPages"
             :key="index"
-            class="explore-card-carousel-page"
+            class="user-card__page"
             :style="{ gridTemplateColumns: `repeat(${page.length}, 1fr)` }"
           >
-            <v-img v-for="photo in page" :key="photo" :src="photo" cover class="explore-card-carousel-thumb" />
+            <img v-for="photo in page" :key="photo" :src="photo" alt="" loading="lazy" class="user-card__tile" />
           </div>
         </div>
         <template v-if="photoPages.length > 1">
           <button
             v-if="!mobile && pageIndex > 0"
             type="button"
-            class="explore-card-carousel-arrow explore-card-carousel-arrow--prev"
+            class="user-card__arrow user-card__arrow--prev"
             aria-label="Photos précédentes"
-            @click.stop.prevent="prevPage"
+            @click.stop.prevent="goToPage(pageIndex - 1)"
           >
-            <v-icon :icon="mdiChevronLeft" size="20" color="white" />
+            <v-icon :icon="mdiChevronLeft" size="20" color="#fff" />
           </button>
           <button
             v-if="!mobile && pageIndex < photoPages.length - 1"
             type="button"
-            class="explore-card-carousel-arrow explore-card-carousel-arrow--next"
+            class="user-card__arrow user-card__arrow--next"
             aria-label="Photos suivantes"
-            @click.stop.prevent="nextPage"
+            @click.stop.prevent="goToPage(pageIndex + 1)"
           >
-            <v-icon :icon="mdiChevronRight" size="20" color="white" />
+            <v-icon :icon="mdiChevronRight" size="20" color="#fff" />
           </button>
-          <div class="explore-card-carousel-dots">
+          <div class="user-card__dots">
             <span
               v-for="(page, index) in photoPages"
               :key="index"
-              class="explore-card-carousel-dot"
-              :class="{ 'explore-card-carousel-dot--active': index === pageIndex }"
+              class="user-card__dot"
+              :class="{ 'user-card__dot--active': index === pageIndex }"
             />
           </div>
         </template>
       </template>
+      <span v-if="isMe" class="user-card__me">Vous</span>
     </div>
-  </v-card>
+
+    <div class="user-card__avatar">
+      <v-avatar size="76" :color="user.avatarUrl ? undefined : 'primary'">
+        <v-img v-if="user.avatarUrl" :src="user.avatarUrl" :alt="displayName" cover />
+        <span v-else class="user-card__initial">{{ initial }}</span>
+      </v-avatar>
+    </div>
+
+    <div class="user-card__body">
+      <div class="user-card__name">{{ displayName }}</div>
+      <div v-if="user.displayName" class="user-card__username">@{{ user.username }}</div>
+
+      <ProfileBadges v-if="hasBadges" :catalog="user.badgeCatalog ?? []" :size="22" class="user-card__badges" />
+
+      <p v-if="user.bio" class="user-card__bio">{{ user.bio }}</p>
+
+      <div v-if="visibleInterests.length" class="user-card__interests">
+        <span v-for="interest in visibleInterests" :key="interest.value" class="user-card__interest">
+          <v-icon :icon="interest.icon" size="13" />
+          {{ interest.label }}
+        </span>
+        <span v-if="hiddenInterestsCount" class="user-card__interest user-card__interest--more">+{{ hiddenInterestsCount }}</span>
+      </div>
+    </div>
+  </router-link>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import ProfileBadges from '@/components/app/ProfileBadges.vue'
 import { getInterestByValue, type IPhotographyInterest } from '@/constants/photographyInterests'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import type { UserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
-import ProfileBadges from '@/components/app/ProfileBadges.vue'
 
-const MAX_VISIBLE_INTERESTS = 3
+// Centres d'intérêt : tous jusqu'à 6 ; au-delà, les 5 premiers et "+N" (aucune limite de choix).
+const MAX_INTERESTS_SHOWN = 6
 const PHOTOS_PER_PAGE = 3
 
 const props = defineProps<{ user: UserSummary }>()
@@ -113,15 +102,9 @@ const isMe = computed(() => authStore.currentUsername === props.user.username)
 
 const displayName = computed(() => props.user.displayName || props.user.username)
 const initial = computed(() => displayName.value.charAt(0).toUpperCase())
+const hasBadges = computed(() => (props.user.badgeCatalog ?? []).some((b) => b.unlocked))
 
-const resolvedInterests = computed<IPhotographyInterest[]>(() =>
-  props.user.interests.map(getInterestByValue).filter((i): i is IPhotographyInterest => i !== undefined)
-)
-const visibleInterests = computed(() => resolvedInterests.value.slice(0, MAX_VISIBLE_INTERESTS))
-const hiddenInterestsCount = computed(() => resolvedInterests.value.length - visibleInterests.value.length)
-
-// Groupes de 3 photos ("3 par 3", demande explicite) — une page = un écran du carrousel, jamais de
-// défilement automatique.
+// Pages de 3 photos de la vitrine (jamais de défilement automatique).
 const photoPages = computed(() => {
   const pages: string[][] = []
   for (let i = 0; i < props.user.featuredPhotos.length; i += PHOTOS_PER_PAGE) {
@@ -130,193 +113,247 @@ const photoPages = computed(() => {
   return pages
 })
 
-// Le carrousel est un conteneur à défilement horizontal natif (scroll-snap) : la page courante se
-// déduit de sa position, et les flèches (desktop) le font simplement défiler d'une page.
+// Page courante déduite de la position de défilement ; les flèches font défiler d'une page.
 const track = ref<HTMLElement | null>(null)
 const pageIndex = ref(0)
 const onTrackScroll = () => {
-  if (!track.value) return
-  pageIndex.value = Math.round(track.value.scrollLeft / track.value.clientWidth)
+  if (track.value) pageIndex.value = Math.round(track.value.scrollLeft / track.value.clientWidth)
 }
 const goToPage = (index: number) => {
   track.value?.scrollTo({ left: index * track.value.clientWidth, behavior: 'smooth' })
 }
-const prevPage = () => {
-  if (pageIndex.value > 0) goToPage(pageIndex.value - 1)
-}
-const nextPage = () => {
-  if (pageIndex.value < photoPages.value.length - 1) goToPage(pageIndex.value + 1)
-}
+
+const resolvedInterests = computed<IPhotographyInterest[]>(() =>
+  props.user.interests.map(getInterestByValue).filter((i): i is IPhotographyInterest => i !== undefined)
+)
+const visibleInterests = computed(() =>
+  resolvedInterests.value.length <= MAX_INTERESTS_SHOWN
+    ? resolvedInterests.value
+    : resolvedInterests.value.slice(0, MAX_INTERESTS_SHOWN - 1)
+)
+const hiddenInterestsCount = computed(() => resolvedInterests.value.length - visibleInterests.value.length)
 </script>
 
 <style scoped>
-.explore-card {
-  cursor: pointer;
+.user-card {
   display: flex;
   flex-direction: column;
+  height: 100%;
   overflow: hidden;
-  /* Variable de bordure native de Vuetify (pas une couleur de thème custom) : noir en thème clair,
-     blanc en thème sombre, automatiquement — même mécanisme que .border-b-thin/.border-e-thin déjà
-     utilisés ailleurs dans l'app. */
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  border-radius: 20px;
+  border: 1px solid rgba(var(--v-border-color), 0.1);
+  background: rgb(var(--v-theme-surface));
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.06);
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
-.explore-card:hover {
-  transform: translateY(-2px);
+.user-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
 }
 
-/* Un peu plus épaisse que la bordure par défaut (1px → 2px) pour signaler sa propre carte dans
-   la grille, en primary plutôt qu'en noir/blanc. */
-.explore-card--me {
-  border: 2px solid rgb(var(--v-theme-primary));
+.user-card--me {
+  border-color: rgba(var(--v-theme-primary), 0.5);
 }
 
-/* Chaque bloc ci-dessous a une hauteur fixe (pas juste `min-height`, avec overflow: hidden en
-   filet de sécurité) : la somme est constante quel que soit le contenu réel du profil (bio vide,
-   pas de tags...), donc toutes les cartes de la grille font la même hauteur — demande explicite. */
-.explore-card-info {
-  padding: 16px;
-}
-
-.explore-card-name-block {
-  min-width: 0;
-  height: 40px;
-}
-
-.explore-card-bio {
-  height: 60px;
-  margin-top: 12px;
-  overflow: hidden;
-}
-
-.text-truncate-3 {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.explore-card-interests {
-  /* 2 lignes de chips x-small (~22px + 4px de gap chacune) : les profils avec 4 tags visibles
-     (3 + "+N") passent souvent sur 2 lignes, la 1ère était coupée avec une hauteur d'une seule
-     ligne. Reste une hauteur FIXE (pas juste min-height) : la carte garde une taille uniforme. */
-  height: 48px;
-  margin-top: 12px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  overflow: hidden;
-}
-
-.explore-card-carousel {
+/* --- Couverture --- */
+.user-card__cover {
   position: relative;
-  height: 140px;
-  margin-top: auto;
-  padding: 10px;
-  background: rgba(0, 0, 0, 0.06);
-  overflow: hidden;
+  flex-shrink: 0;
+  height: 130px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
-/* Défilement horizontal natif avec arrêt sur chaque page (glisser au doigt sur mobile), barre de
-   défilement masquée. */
-.explore-card-carousel-track {
+/* Sans vitrine : bandeau dégradé aux couleurs de l'app, motif de points discret. */
+.user-card__cover--empty {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.18) 1.2px, transparent 1.2px) 0 0 / 14px 14px,
+    linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
+}
+
+/* Carrousel : défilement horizontal natif avec arrêt sur chaque page, barre masquée. */
+.user-card__track {
   display: flex;
   height: 100%;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 
-.explore-card-carousel-track::-webkit-scrollbar {
+.user-card__track::-webkit-scrollbar {
   display: none;
 }
 
-/* Badges à droite du nom : ne rétrécissent jamais (c'est le nom qui se tronque). */
-.explore-card-badges {
-  flex-wrap: nowrap;
-  flex-shrink: 0;
-  gap: 4px;
-}
-
-.explore-card-carousel-page {
+.user-card__page {
+  flex: 0 0 100%;
   display: grid;
   gap: 2px;
-  width: 100%;
   height: 100%;
-  flex-shrink: 0;
   scroll-snap-align: start;
-  /* Empêche tout débordement sub-pixel des colonnes `1fr` de déborder dans le padding ajouté à
-     .explore-card-carousel (bug réel repéré : un léger dépassement, jusque-là masqué car clippé pile
-     au bord du conteneur sans marge, redevenait visible dans cette marge — sous forme d'un bout de
-     la page suivante qui semblait "apparaître sans slider"). */
-  overflow: hidden;
 }
 
-.explore-card-carousel-thumb {
+.user-card__tile {
   width: 100%;
   height: 100%;
-  border-radius: 6px;
+  min-height: 0;
+  object-fit: cover;
+  display: block;
 }
 
-.explore-card-carousel-arrow {
+.user-card__arrow {
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: none;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
-  cursor: pointer;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  transform: translateY(-50%);
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease;
-  z-index: 1;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
 }
 
-/* Visibles seulement au survol du carrousel (jamais en permanence, jamais automatique — demande
-   explicite : slide uniquement au clic). */
-.explore-card-carousel:hover .explore-card-carousel-arrow {
+.user-card__cover:hover .user-card__arrow {
   opacity: 1;
 }
 
-.explore-card-carousel-arrow:hover {
-  background: rgba(0, 0, 0, 0.65);
+.user-card__arrow--prev {
+  left: 6px;
 }
 
-.explore-card-carousel-arrow--prev {
-  left: 8px;
+.user-card__arrow--next {
+  right: 6px;
 }
 
-.explore-card-carousel-arrow--next {
-  right: 8px;
-}
-
-.explore-card-carousel-dots {
+.user-card__dots {
   position: absolute;
-  bottom: 8px;
   left: 0;
   right: 0;
+  bottom: 44px;
   display: flex;
   justify-content: center;
-  gap: 4px;
+  gap: 5px;
   pointer-events: none;
 }
 
-.explore-card-carousel-dot {
-  width: 5px;
-  height: 5px;
+.user-card__dot {
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
-  transition: background 0.2s ease;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.4);
 }
 
-.explore-card-carousel-dot--active {
-  background: rgba(255, 255, 255, 0.95);
+.user-card__dot--active {
+  background: #fff;
+}
+
+.user-card__me {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fff;
+  background: rgb(var(--v-theme-primary));
+}
+
+/* --- Photo de profil à cheval sur la couverture --- */
+.user-card__avatar {
+  display: flex;
+  justify-content: center;
+  margin-top: -38px;
+  position: relative;
+  z-index: 1;
+}
+
+.user-card__avatar :deep(.v-avatar) {
+  border: 4px solid rgb(var(--v-theme-surface));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+}
+
+.user-card__initial {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+/* --- Infos --- */
+.user-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px 18px;
+  text-align: center;
+  min-width: 0;
+}
+
+.user-card__name {
+  max-width: 100%;
+  font-size: 1.05rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-card__username {
+  margin-top: -3px;
+  font-size: 0.82rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.user-card__badges {
+  margin-top: 4px;
+}
+
+.user-card__bio {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: rgba(var(--v-theme-on-surface), 0.8);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.user-card__interests {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.user-card__interest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.user-card__interest--more {
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  background: rgba(var(--v-theme-on-surface), 0.07);
 }
 </style>

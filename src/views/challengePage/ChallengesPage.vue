@@ -7,7 +7,7 @@
       <span class="challenges-title__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="24" /></span>
       <div>
         <h1 class="challenges-title__heading">Défi du jour</h1>
-        <p class="challenges-title__sub">5 photos de la communauté : trouvez le continent, le pays, puis le lieu exact.</p>
+        <p class="challenges-title__sub">Chaque jour, un nouveau défi avec 5 photos publiques de la communauté</p>
       </div>
     </header>
 
@@ -91,7 +91,7 @@ import { computed, onMounted, ref } from 'vue'
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
-const { markChallengeSeen } = useChallengeNewBadge()
+const { refreshChallengeBadge } = useChallengeNewBadge()
 
 const month = ref<{ month: string; today: string; days: ChallengeMonthDay[] } | null>(null)
 const monthRanking = ref<ChallengeLeaderboardEntry[]>([])
@@ -152,8 +152,8 @@ const openDay = (day: ChallengeMonthDay) => {
 }
 
 onMounted(async () => {
-  // Ouvrir l'onglet Défi fait disparaître la pastille "NEW" (même arrivé par un lien direct).
-  markChallengeSeen()
+  // Statut du jour relu (pastille "NEW" à jour en revenant d'une partie).
+  refreshChallengeBadge()
   try {
     const [calendar, ranking] = await Promise.all([challengeService.month(), challengeService.monthLeaderboard()])
     month.value = calendar

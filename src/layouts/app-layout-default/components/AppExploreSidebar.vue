@@ -71,9 +71,9 @@ const collapsed = useProfileSidebarCollapsed()
 // dupliqué plutôt que partagé, même choix déjà fait entre ExplorePage.vue et cette dernière.
 const items = [
   { value: 'feed', label: "Fil d'actualité", icon: mdiNewspaperVariantOutline },
-  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
+  { value: 'communityGlobe', label: 'Photos de la communauté', icon: mdiEarth },
   { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
-  { value: 'communityGlobe', label: 'Globe de la communauté', icon: mdiEarth },
+  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
   { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline }
 ]
 

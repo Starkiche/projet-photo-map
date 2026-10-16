@@ -1,0 +1,182 @@
+// Sections de la page Paramètres (Informations générales, Modifier mon profil, Paramètres du compte) :
+// même langage que les Réglages d'un téléphone — en-tête de section (pastille d'icône, titre,
+// phrase d'explication), puis cartes groupées aux lignes régulières (icône, libellé / valeur,
+// action à droite), et une zone de danger à part.
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 600px;
+}
+
+.settings-section__header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.settings-section__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
+  box-shadow: 0 4px 14px rgba(var(--v-theme-primary), 0.3);
+}
+
+.settings-section__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.settings-section__subtitle {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+// Libellé d'un groupe de lignes (au-dessus de sa carte).
+.settings-card-label {
+  margin: 4px 4px -10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.settings-card {
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--v-border-color), 0.1);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
+}
+
+.settings-card__body {
+  padding: 16px;
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+
+  & + & {
+    border-top: 1px solid rgba(var(--v-border-color), 0.1);
+  }
+}
+
+// Ligne cliquable (ouvre une modale, une liste…).
+button.settings-item {
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  &:hover {
+    background: rgba(var(--v-theme-on-surface), 0.03);
+  }
+}
+
+.settings-item__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.settings-item__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.settings-item__label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.settings-item__value {
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.settings-item__hint {
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.settings-item__action {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgb(var(--v-theme-primary));
+}
+
+.settings-item__chevron {
+  flex-shrink: 0;
+  color: rgba(var(--v-theme-on-surface), 0.35);
+}
+
+.settings-item__badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  background: rgba(var(--v-theme-on-surface), 0.07);
+}
+
+// Zone de danger (suppression du compte).
+.settings-card--danger {
+  border-color: rgba(var(--v-theme-error), 0.35);
+  background: rgba(var(--v-theme-error), 0.04);
+
+  .settings-item__icon {
+    color: rgb(var(--v-theme-error));
+    background: rgba(var(--v-theme-error), 0.12);
+  }
+}
+
+// Barre d'enregistrement (formulaire modifié).
+.settings-savebar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.settings-savebar__state {
+  flex: 1;
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}

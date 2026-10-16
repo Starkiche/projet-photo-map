@@ -84,8 +84,8 @@
 
     <template v-else>
       <div class="theme-masonry">
-        <div v-for="photo in photos" :key="photo.dbId ?? `${photo.folder}-${photo.id}`" class="theme-masonry__item">
-          <ExploreThemePhotoCard :photo="photo" />
+        <div v-for="(photo, index) in photos" :key="photo.dbId ?? `${photo.folder}-${photo.id}`" class="theme-masonry__item">
+          <ExploreThemePhotoCard :photo="photo" :results="photos" :index="index" />
         </div>
       </div>
 

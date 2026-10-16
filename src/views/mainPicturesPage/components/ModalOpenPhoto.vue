@@ -594,6 +594,18 @@ watch(
   }
 )
 
+// Photos complétées après l'ouverture (recherche par thème : ouverture immédiate avec une version
+// allégée, détails chargés ensuite, cf. useOpenFeedPhotoModal) : même liste, même ordre, on remplace
+// sans changer la photo affichée.
+watch(
+  () => props.photos,
+  (photos) => {
+    if (photos.length !== viewerPhotos.value.length) return
+    viewerPhotos.value = [...photos]
+    currentPhoto.value = viewerPhotos.value[currentIndex.value]
+  }
+)
+
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   bus.on(EventBusName.PHOTO_DELETED, onPhotoDeleted)

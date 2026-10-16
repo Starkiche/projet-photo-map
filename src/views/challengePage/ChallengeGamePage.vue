@@ -133,8 +133,11 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import ChallengeMap, { type ChallengeMapReveal, type ChallengeMapSelection } from './components/ChallengeMap.vue'
 import ChallengeResults from './components/ChallengeResults.vue'
+import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
 
 const props = defineProps<{ date: string }>()
+
+const { markChallengeStarted } = useChallengeNewBadge()
 
 const { mobile } = useDisplay()
 const modalStore = useModalStore()
@@ -265,6 +268,8 @@ const validate = async () => {
   try {
     const answer = await challengeService.answer(props.date, roundIndex.value, step.value, payload)
     result.value = answer
+    // Défi du jour commencé : la pastille "NEW" de l'onglet Défi disparaît.
+    markChallengeStarted(props.date)
     totalScore.value = answer.totalScore
     // Garde la trace de l'étape (récapitulatif de fin, cadrage des étapes suivantes).
     currentRound.value?.steps.push({

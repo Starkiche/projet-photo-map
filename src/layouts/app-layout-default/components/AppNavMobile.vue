@@ -25,19 +25,19 @@
       <span class="text-uppercase">Explorer</span>
     </v-btn>
 
-    <v-btn v-if="isAuthenticated" value="trip_plans" size="x-small" :to="{ name: RouteName.TRIP_PLANS }">
-      <v-icon :icon="mdiMapMarkerPath" size="22" />
-      <span class="text-uppercase">Planifier</span>
-    </v-btn>
-
-    <!-- Défi quotidien : pastille "NEW" violette tant que le défi du jour n'a pas été ouvert. -->
-    <v-btn v-if="isAuthenticated" value="challenges" size="x-small" :to="{ name: RouteName.CHALLENGES }" @click="markChallengeSeen()">
+    <!-- Défi quotidien : pastille "NEW" violette tant que le défi du jour n'a pas été commencé. -->
+    <v-btn v-if="isAuthenticated" value="challenges" size="x-small" :to="{ name: RouteName.CHALLENGES }">
       <span class="nav-challenge-icon">
         <v-icon :icon="mdiMapMarkerQuestionOutline" size="22" />
         <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
       </span>
       <span class="text-uppercase">Défi</span>
     </v-btn>
+    <v-btn v-if="isAuthenticated" value="trip_plans" size="x-small" :to="{ name: RouteName.TRIP_PLANS }">
+      <v-icon :icon="mdiMapMarkerPath" size="22" />
+      <span class="text-uppercase">Planifier</span>
+    </v-btn>
+
 
     <!-- Icône seule, sans libellé (demande explicite) : aria-label pour les lecteurs d'écran. -->
     <v-btn v-if="isAuthenticated" value="notifications" size="x-small" aria-label="Notifications" @click="openNotifications()">
@@ -154,7 +154,7 @@ const notificationsStore = useNotificationsStore()
 const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const { showNewBadge, markChallengeSeen } = useChallengeNewBadge()
+const { showNewBadge } = useChallengeNewBadge()
 const notificationsSheet = ref(false)
 
 // Dropdown "Profil" (bouton du bottom nav ci-dessus) : mêmes 4 destinations que
@@ -195,10 +195,11 @@ const exploreMenuItems = [
     wide: true,
     description: 'Les derniers albums et photos de la communauté'
   },
-  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
+  // Même coupure que la tuile voisine : « Photos de la » / « communauté ».
+  { value: 'communityGlobe', label: 'Photos de la communauté', icon: mdiEarth },
   // Espaces insécables : « Adresses de la » reste sur la 1re ligne, « communauté » passe sur la 2e.
   { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
-  { value: 'communityGlobe', label: 'Globe de la communauté', icon: mdiEarth },
+  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
   { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline }
 ]
 

@@ -40,9 +40,11 @@
         <!-- Bandeau d'actions cohérent (like/commentaires, réorganisation, tabs) —
              remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
              déconnectées les unes des autres plutôt qu'un seul bloc lisible. -->
-        <div v-if="voyageInfo" class="voyage-toolbar">
+        <!-- Masqué s'il n'a rien à montrer (likes et commentaires désactivés, ni réorganisation ni
+             onglets Photos / Notes sur PC) : sinon un bloc vide restait affiché. -->
+        <div v-if="voyageInfo && showToolbar" class="voyage-toolbar">
           <!-- Masquée si le propriétaire a désactivé à la fois likes et commentaires. -->
-          <div v-if="!interactions.likesDisabled || !interactions.commentsDisabled" class="voyage-toolbar-main">
+          <div v-if="hasInteractions" class="voyage-toolbar-main">
             <div class="d-flex align-center ga-1">
               <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
               <v-btn v-if="!interactions.commentsDisabled" variant="text" @click="showComments = !showComments">
@@ -354,6 +356,10 @@ const { settings: interactions } = useInteractionSettings(
   computed(() => 'voyage' as const),
   computed(() => voyageInfo.value?.id ?? 0)
 )
+// Barre likes / commentaires : seulement si au moins l'un des deux est actif. Bloc entier (barre,
+// réorganisation, onglets Photos / Notes sur PC) masqué s'il n'a plus rien à montrer.
+const hasInteractions = computed(() => !interactions.value.likesDisabled || !interactions.value.commentsDisabled)
+const showToolbar = computed(() => hasInteractions.value || isReordering.value || (hasNotes.value && !mobile.value))
 
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
