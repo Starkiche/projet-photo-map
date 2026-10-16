@@ -1,5 +1,5 @@
 <template>
-  <div v-if="unlockedBadges.length" class="profile-badges">
+  <div v-if="unlockedBadges.length || unlockedAchievements.length" class="profile-badges">
     <v-tooltip v-for="badge in unlockedBadges" :key="badge.category" location="bottom">
       <template #activator="{ props: tooltipProps }">
         <div
@@ -19,17 +19,45 @@
         </div>
       </div>
     </v-tooltip>
+    <!-- Succès du Défi quotidien débloqués (disque violet). -->
+    <v-tooltip v-for="achievement in unlockedAchievements" :key="achievement.key" location="bottom">
+      <template #activator="{ props: tooltipProps }">
+        <div
+          v-bind="tooltipProps"
+          class="profile-badge"
+          :style="{ '--badge-color': CHALLENGE_ACHIEVEMENT_COLOR, width: `${props.size}px`, height: `${props.size}px` }"
+        >
+          <v-icon :icon="CHALLENGE_ACHIEVEMENT_ICONS[achievement.key]" :size="Math.round(props.size * 0.57)" color="#fff" />
+        </div>
+      </template>
+      <div class="profile-badge-tooltip">
+        <div class="font-weight-bold">{{ achievement.label }} (Défi)</div>
+        <div class="text-caption">{{ achievement.description }}</div>
+      </div>
+    </v-tooltip>
   </div>
 </template>
 
 <script setup lang="ts">
-import { BADGE_CATEGORY_ICONS, BADGE_CATEGORY_UNIT_LABELS, BADGE_TIER_COLORS, BADGE_TIER_LABELS } from '@/constants/badgeDisplay'
-import type { BadgeCatalogEntry } from '@/services/usersService'
+import {
+  BADGE_CATEGORY_ICONS,
+  BADGE_CATEGORY_UNIT_LABELS,
+  BADGE_TIER_COLORS,
+  BADGE_TIER_LABELS,
+  CHALLENGE_ACHIEVEMENT_COLOR,
+  CHALLENGE_ACHIEVEMENT_ICONS
+} from '@/constants/badgeDisplay'
+import type { BadgeCatalogEntry, ChallengeAchievement } from '@/services/usersService'
 import { computed } from 'vue'
 
 // `size` : diamètre d'un badge en px (28 par défaut ; plus petit sur les cartes de l'annuaire,
 // ExploreUserCard.vue).
-const props = withDefaults(defineProps<{ catalog: BadgeCatalogEntry[]; size?: number }>(), { size: 28 })
+const props = withDefaults(defineProps<{ catalog: BadgeCatalogEntry[]; achievements?: ChallengeAchievement[]; size?: number }>(), {
+  size: 28,
+  achievements: () => []
+})
+
+const unlockedAchievements = computed(() => props.achievements.filter((a) => a.unlocked))
 
 // Un seul badge affiché par catégorie : le palier le plus haut débloqué (pas un badge par palier
 // franchi) — dérivé du catalogue complet plutôt que renvoyé séparément par le backend.

@@ -125,6 +125,38 @@
           </div>
         </section>
       </div>
+
+      <!-- Succès du Défi quotidien : badges ponctuels (débloqués une fois pour toutes), pas des paliers. -->
+      <section v-if="achievements.length" class="challenge-achievements">
+        <header class="challenge-achievements__header">
+          <span class="challenge-achievements__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="22" color="#fff" /></span>
+          <div>
+            <div class="badge-card__name">Défi quotidien</div>
+            <div class="badge-card__count">{{ achievements.filter((a) => a.unlocked).length }} / {{ achievements.length }} succès</div>
+          </div>
+        </header>
+        <div class="challenge-achievements__list">
+          <div
+            v-for="achievement in achievements"
+            :key="achievement.key"
+            class="challenge-achievement"
+            :class="{ 'challenge-achievement--locked': !achievement.unlocked }"
+          >
+            <span
+              class="challenge-achievement__disc"
+              :style="achievement.unlocked ? { background: CHALLENGE_ACHIEVEMENT_GRADIENT } : undefined"
+            >
+              <v-icon
+                :icon="achievement.unlocked ? CHALLENGE_ACHIEVEMENT_ICONS[achievement.key] : mdiLockOutline"
+                size="22"
+                :color="achievement.unlocked ? '#fff' : undefined"
+              />
+            </span>
+            <span class="challenge-achievement__label">{{ achievement.label }}</span>
+            <span class="challenge-achievement__desc">{{ achievement.description }}</span>
+          </div>
+        </div>
+      </section>
     </template>
   </div>
 </template>
@@ -135,11 +167,19 @@ import {
   BADGE_CATEGORY_NAMES,
   BADGE_CATEGORY_UNIT_LABELS,
   BADGE_TIER_COLORS,
-  BADGE_TIER_LABELS
+  BADGE_TIER_LABELS,
+  CHALLENGE_ACHIEVEMENT_GRADIENT,
+  CHALLENGE_ACHIEVEMENT_ICONS
 } from '@/constants/badgeDisplay'
-import { usersService, type BadgeCatalogEntry, type BadgeCategory, type BadgeTier } from '@/services/usersService'
+import {
+  usersService,
+  type BadgeCatalogEntry,
+  type BadgeCategory,
+  type BadgeTier,
+  type ChallengeAchievement
+} from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
-import { mdiCheck, mdiFlagCheckered, mdiLockOutline, mdiStarCircle, mdiTrophyVariant } from '@mdi/js'
+import { mdiCheck, mdiFlagCheckered, mdiLockOutline, mdiMapMarkerQuestionOutline, mdiStarCircle, mdiTrophyVariant } from '@mdi/js'
 import { computed, nextTick, onMounted, ref } from 'vue'
 
 // Rendu "métal" des médailles débloquées (dégradés fixes, indépendants du thème — même choix que
@@ -154,6 +194,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * 44
 const authStore = useAuthStore()
 const isLoading = ref(true)
 const catalog = ref<BadgeCatalogEntry[]>([])
+const achievements = ref<ChallengeAchievement[]>([])
 // Passe à true juste après l'affichage : déclenche le remplissage animé des jauges.
 const mounted = ref(false)
 
@@ -165,6 +206,7 @@ onMounted(async () => {
   try {
     const profile = await usersService.getByUsername(authStore.currentUsername)
     catalog.value = profile.badgeCatalog
+    achievements.value = profile.challengeAchievements ?? []
   } finally {
     isLoading.value = false
     await nextTick()
@@ -584,5 +626,75 @@ const nextGoal = computed(() => {
     width: 80px;
     height: 80px;
   }
+}
+
+/* --- Succès du Défi --- */
+.challenge-achievements {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--v-border-color), 0.12);
+  background: rgb(var(--v-theme-surface));
+}
+
+.challenge-achievements__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.challenge-achievements__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #c4b5fd 0%, #7c3aed 50%, #4c1d95 100%);
+}
+
+.challenge-achievements__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.challenge-achievement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.challenge-achievement__disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.25);
+}
+
+.challenge-achievement--locked .challenge-achievement__disc {
+  box-shadow: none;
+}
+
+.challenge-achievement__label {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.challenge-achievement__desc {
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.challenge-achievement--locked .challenge-achievement__label {
+  opacity: 0.6;
 }
 </style>

@@ -402,6 +402,16 @@
         </v-card>
       </div>
 
+      <!-- Défi quotidien : désactivation d'un jour -->
+      <div class="mt-10">
+        <BaseTypography
+          :variant="ITypographyVariant.h2"
+          text="Défi quotidien"
+          class="font-weight-bold d-block mb-4 text-center"
+        />
+        <AdminChallengeCard />
+      </div>
+
       <!-- Gestion des comptes -->
       <div class="mt-10">
         <BaseTypography
@@ -615,6 +625,7 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
+import AdminChallengeCard from './components/AdminChallengeCard.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'

@@ -35,6 +35,11 @@
             class="mx-3"
             @click="goToTripPlans()"
           />
+          <!-- Défi quotidien, avec la pastille "NEW" tant que le défi du jour n'a pas été ouvert. -->
+          <span v-if="isAuthenticated" class="nav-challenge-link">
+            <BaseMenuLink :prepend-icon="mdiMapMarkerQuestionOutline" buttonText="Défi" class="mx-3" @click="goToChallenges()" />
+            <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
+          </span>
         </div>
       </template>
 
@@ -108,6 +113,7 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
 import {
   mdiAccountCircleOutline,
   mdiAccountPlusOutline,
@@ -117,7 +123,8 @@ import {
   mdiHomeOutline,
   mdiLogin,
   mdiLogout,
-  mdiMapMarkerPath
+  mdiMapMarkerPath,
+  mdiMapMarkerQuestionOutline
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -178,6 +185,12 @@ const goToTripPlans = async () => {
   router.push({ name: RouteName.TRIP_PLANS })
 }
 
+const { showNewBadge, markChallengeSeen } = useChallengeNewBadge()
+const goToChallenges = async () => {
+  markChallengeSeen()
+  router.push({ name: RouteName.CHALLENGES })
+}
+
 const goToLanding = async () => {
   router.push({ name: RouteName.LANDING })
 }
@@ -191,3 +204,26 @@ const goToProfile = () => {
   router.push({ name: RouteName.USER_PROFILE, params: { username: authStore.currentUsername } })
 }
 </script>
+
+<style scoped>
+/* Lien "Défi" + pastille "NEW" violette (défi du jour pas encore ouvert). */
+.nav-challenge-link {
+  position: relative;
+  display: inline-flex;
+}
+
+.nav-new-chip {
+  position: absolute;
+  top: -4px;
+  right: 0;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: #7c3aed;
+  pointer-events: none;
+}
+</style>

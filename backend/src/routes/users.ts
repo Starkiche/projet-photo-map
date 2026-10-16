@@ -10,6 +10,7 @@ import { sanitizeInterests } from '../lib/interests.js'
 import { writeNotification } from '../lib/notifications.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
 import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
+import { getChallengeAchievements } from '../lib/challengeAchievements.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 
@@ -269,7 +270,9 @@ export const usersRoutes = {
         voyageCount: Number(voyageCount.rows[0]?.count ?? 0),
         addressCount: Number(addressCount.rows[0]?.count ?? 0),
         photoCount: Number(photoCount.rows[0]?.count ?? 0),
-        badgeCatalog
+        badgeCatalog,
+        // Succès du Défi quotidien (badges ponctuels, cf. lib/challengeAchievements.ts).
+        challengeAchievements: await getChallengeAchievements(user.id)
       })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load user', details: error instanceof Error ? error.message : 'Unknown error' })

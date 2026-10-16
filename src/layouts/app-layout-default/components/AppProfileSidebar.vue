@@ -24,7 +24,7 @@
           <span v-else class="font-weight-bold text-white" :class="collapsed ? 'text-caption' : 'text-h6'">{{ initial }}</span>
         </v-avatar>
         <BaseTypography v-if="!collapsed" :text="displayName" :variant="ITypographyVariant.body1" class="font-weight-semiBold mt-2" />
-        <ProfileBadges v-if="!collapsed" :catalog="profile.badgeCatalog" class="mt-2" />
+        <ProfileBadges v-if="!collapsed" :catalog="profile.badgeCatalog" :achievements="profile.challengeAchievements" class="mt-2" />
       </div>
 
       <v-list nav density="comfortable" class="flex-grow-1">

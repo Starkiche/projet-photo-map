@@ -1,0 +1,627 @@
+<template>
+  <!-- Partie du Défi d'un jour : 5 rounds (une photo chacun), 3 étapes par round (continent, pays,
+       lieu précis), bonne réponse révélée après chaque étape. Carte en plein écran (fond noir et
+       blanc) avec, par-dessus : question en haut, photo en vignette en bas à droite (façon BeReal :
+       un appui inverse photo et carte), barre d'action + progression en bas. Mobile : tout l'écran
+       au-dessus du bottom nav. -->
+  <div class="challenge-game" :class="{ 'challenge-game--mobile': mobile }" data-no-pull-refresh>
+    <div v-if="isLoading" class="challenge-game__center">
+      <v-progress-circular indeterminate color="primary" size="40" />
+    </div>
+
+    <div v-else-if="blockingMessage" class="challenge-game__center text-center pa-6">
+      <v-icon :icon="mdiInformationOutline" size="44" color="primary" class="mb-3" />
+      <div class="text-h6 font-weight-bold mb-2">{{ blockingMessage.title }}</div>
+      <div class="text-body-2 text-medium-emphasis mb-5">{{ blockingMessage.text }}</div>
+      <BaseBtnPrimary text="Retour aux défis" :prepend-icon="mdiArrowLeft" @click="goToChallenges()" />
+    </div>
+
+    <!-- Fin de partie : score, rang, classements, répartition, réponses de chacun. -->
+    <ChallengeResults
+      v-else-if="isCompleted"
+      :date="date"
+      :my-rounds="rounds"
+      :total-score="totalScore"
+      :max-score="maxScore"
+      @back="goToChallenges()"
+    />
+
+    <template v-else-if="currentRound">
+      <div class="challenge-stage">
+        <!-- Carte plein écran, toujours montée : les sélections sont conservées quand la photo est
+             affichée en grand par-dessus. -->
+        <div class="challenge-stage__map">
+          <ChallengeMap
+            ref="mapRef"
+            :step="step"
+            :selection="selection"
+            :reveal="mapReveal"
+            :focus="mapFocus"
+            :photo-url="photoSrc"
+            @select="onSelect"
+          />
+        </div>
+
+        <!-- Mode inversé : la photo en grand par-dessus la carte. -->
+        <div v-show="photoExpanded" class="challenge-stage__photo">
+          <img :src="photoSrc" alt="Photo du round" draggable="false" />
+          <button type="button" class="challenge-glass-btn challenge-stage__zoom" aria-label="Zoomer sur la photo" @click="openPhoto()">
+            <v-icon :icon="mdiMagnifyPlusOutline" size="20" color="#fff" />
+          </button>
+        </div>
+
+        <!-- Question de l'étape en cours, sur fond semi-opaque. -->
+        <header class="challenge-title">
+          <button type="button" class="challenge-title__back" aria-label="Retour aux défis" @click="goToChallenges()">
+            <v-icon :icon="mdiArrowLeft" size="22" />
+          </button>
+          <div class="challenge-title__text">
+            <div class="challenge-title__heading">{{ STEP_QUESTIONS[step] }}</div>
+            <div class="challenge-title__sub">{{ STEP_HINTS[step] }}</div>
+          </div>
+        </header>
+
+        <!-- Barre du bas : action (sélection + Valider, puis résultat + Continuer) et progression. -->
+        <footer class="challenge-dock">
+          <!-- Vignette façon BeReal : la photo par-dessus la carte ; un appui inverse (photo en grand,
+               fausse carte en vignette), un nouvel appui revient à la carte. -->
+          <button
+            type="button"
+            class="challenge-thumb"
+            :aria-label="photoExpanded ? 'Revenir à la carte' : 'Afficher la photo en grand'"
+            @click="togglePhoto()"
+          >
+            <span v-if="photoExpanded" class="challenge-thumb__fake-map">
+              <v-icon :icon="mdiMapOutline" size="26" color="#fff" />
+            </span>
+            <img v-else :src="photoSrc" alt="Photo du round" draggable="false" />
+          </button>
+
+          <div class="challenge-dock__card">
+            <div v-if="!result" class="challenge-dock__action">
+              <span class="challenge-dock__selection" :class="{ 'challenge-dock__selection--empty': !selectionLabel }">
+                {{ selectionLabel || 'Aucune sélection' }}
+              </span>
+              <BaseBtnPrimary text="Valider" :prepend-icon="mdiCheck" :disabled="!selection" :loading="isSubmitting" @click="validate()" />
+            </div>
+            <div v-else class="challenge-dock__action">
+              <!-- Points obtenus sur le maximum de l'étape (100 / 300 / 600). -->
+              <span class="challenge-dock__points" :class="pointsClass">
+                {{ result.points }}<small>/ {{ STEP_MAX[step] }}</small>
+              </span>
+              <div class="challenge-dock__result-text">
+                <div class="font-weight-bold">{{ resultTitle }}</div>
+                <div v-if="resultDetail" class="text-caption text-medium-emphasis">{{ resultDetail }}</div>
+              </div>
+              <BaseBtnPrimary :text="continueLabel" :append-icon="mdiArrowRight" @click="goOn()" />
+            </div>
+
+            <div class="challenge-dock__progress">
+              <div class="challenge-dock__progress-labels">
+                <span>Round {{ roundIndex }} / {{ roundsCount }} · {{ STEP_SHORT[step] }}</span>
+                <span class="challenge-dock__score">{{ totalScore.toLocaleString('fr-FR') }} / {{ maxScore.toLocaleString('fr-FR') }}</span>
+              </div>
+              <v-progress-linear :model-value="progressPercent" color="primary" height="6" rounded />
+            </div>
+          </div>
+        </footer>
+      </div>
+    </template>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { IPhoto } from '@/interfaces/IPhoto'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import {
+  challengeErrorOf,
+  challengeService,
+  CONTINENT_NAMES,
+  type ChallengeAnswerPayload,
+  type ChallengeAnswerResult,
+  type ChallengeRound,
+  type ChallengeStep,
+  type ContinentCode
+} from '@/services/challengeService'
+import { useLoaderStore } from '@/stores/loaderStore'
+import useModalStore from '@/stores/modalStore'
+import useToast from '@/composables/utils/useToast'
+import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
+import { mdiArrowLeft, mdiArrowRight, mdiCheck, mdiInformationOutline, mdiMagnifyPlusOutline, mdiMapOutline } from '@mdi/js'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { useDisplay } from 'vuetify'
+import ChallengeMap, { type ChallengeMapReveal, type ChallengeMapSelection } from './components/ChallengeMap.vue'
+import ChallengeResults from './components/ChallengeResults.vue'
+
+const props = defineProps<{ date: string }>()
+
+const { mobile } = useDisplay()
+const modalStore = useModalStore()
+const toast = useToast()
+const loaderStore = useLoaderStore()
+
+const STEP_SHORT: Record<ChallengeStep, string> = { 1: 'Continent', 2: 'Pays', 3: 'Lieu' }
+const STEP_QUESTIONS: Record<ChallengeStep, string> = {
+  1: 'Sur quel continent a été prise cette photo ?',
+  2: 'Dans quel pays ?',
+  3: 'Où exactement ?'
+}
+const STEP_HINTS: Record<ChallengeStep, string> = {
+  1: 'Touchez un pays : tout son continent est sélectionné. 100 pts.',
+  2: 'Touchez le pays. 300 pts, ou 100 pour un pays voisin.',
+  3: 'Placez le repère au plus près. 600 pts, moins 2 pts par km d\'écart.'
+}
+
+const isLoading = ref(true)
+const blockingMessage = ref<{ title: string; text: string } | null>(null)
+const rounds = ref<ChallengeRound[]>([])
+const roundsCount = ref(0)
+const roundIndex = ref(1)
+const step = ref<ChallengeStep>(1)
+const totalScore = ref(0)
+const isCompleted = ref(false)
+
+const selection = ref<ChallengeMapSelection | null>(null)
+const selectionLabel = ref('')
+const result = ref<ChallengeAnswerResult | null>(null)
+const isSubmitting = ref(false)
+const mapRef = ref<InstanceType<typeof ChallengeMap>>()
+// Façon BeReal : photo en vignette sur la carte, ou en grand avec une fausse carte en vignette.
+const photoExpanded = ref(false)
+
+const togglePhoto = async () => {
+  photoExpanded.value = !photoExpanded.value
+  if (!photoExpanded.value) {
+    await nextTick()
+    mapRef.value?.invalidateSize()
+  }
+}
+
+// Avancement de la partie : étapes jouées sur le total (3 par round).
+const progressPercent = computed(() => {
+  if (!roundsCount.value) return 0
+  const done = (roundIndex.value - 1) * 3 + (step.value - 1) + (result.value ? 1 : 0)
+  return (done / (roundsCount.value * 3)) * 100
+})
+
+const maxScore = computed(() => roundsCount.value * 1000)
+const currentRound = computed(() => rounds.value.find((r) => r.round === roundIndex.value))
+const photoSrc = computed(() => (currentRound.value ? challengeService.photoSrc(currentRound.value.photoUrl) : ''))
+
+// Bonne réponse des étapes déjà jouées du round en cours (continent pour cadrer l'étape 2, pays pour
+// l'étape 3), y compris après une reprise de partie.
+const revealedOf = (s: ChallengeStep) => currentRound.value?.steps.find((x) => x.step === s)?.correct
+
+const mapFocus = computed(() => {
+  const continent = revealedOf(1)?.continent
+  const countryId = revealedOf(2)?.country?.id
+  if (step.value === 3 && countryId) return { countryId, continent }
+  if (step.value >= 2 && continent) return { continent }
+  return null
+})
+
+const mapReveal = computed<ChallengeMapReveal | null>(() => {
+  const correct = result.value?.correct
+  if (!correct) return null
+  return {
+    continent: correct.continent,
+    countryId: correct.country?.id,
+    latitude: correct.latitude,
+    longitude: correct.longitude
+  }
+})
+
+
+const STEP_MAX: Record<ChallengeStep, number> = { 1: 100, 2: 300, 3: 600 }
+
+const pointsClass = computed(() => {
+  const points = result.value?.points ?? 0
+  const max = STEP_MAX[step.value]
+  if (points === max) return 'challenge-dock__points--perfect'
+  return points > 0 ? 'challenge-dock__points--partial' : 'challenge-dock__points--zero'
+})
+
+const resultTitle = computed(() => {
+  const r = result.value
+  if (!r) return ''
+  if (step.value === 3) return r.distanceKm !== undefined ? `À ${formatKm(r.distanceKm)} du lieu` : ''
+  if (step.value === 2 && r.points === 100) return 'Pays voisin !'
+  return r.points > 0 ? 'Bonne réponse !' : 'Raté'
+})
+
+const resultDetail = computed(() => {
+  const correct = result.value?.correct
+  if (!correct) return ''
+  if (step.value === 1) return `C'était : ${correct.continentName ?? ''}`
+  if (step.value === 2) return `C'était : ${correct.country?.name ?? ''}`
+  return ''
+})
+
+const continueLabel = computed(() => {
+  if (result.value?.completed) return 'Voir mon score'
+  return step.value === 3 ? 'Photo suivante' : 'Étape suivante'
+})
+
+const formatKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km).toLocaleString('fr-FR')} km`)
+
+const onSelect = (value: ChallengeMapSelection, label: string) => {
+  selection.value = value
+  selectionLabel.value = step.value === 1 && value.continent ? CONTINENT_NAMES[value.continent] : label
+}
+
+const payloadOf = (s: ChallengeMapSelection): ChallengeAnswerPayload | null => {
+  if (step.value === 1 && s.continent) return { continent: s.continent as ContinentCode }
+  if (step.value === 2 && s.countryId) return { countryCode: s.countryId }
+  if (step.value === 3 && s.latitude !== undefined && s.longitude !== undefined) return { latitude: s.latitude, longitude: s.longitude }
+  return null
+}
+
+const validate = async () => {
+  if (!selection.value || isSubmitting.value) return
+  const payload = payloadOf(selection.value)
+  if (!payload) return
+  isSubmitting.value = true
+  try {
+    const answer = await challengeService.answer(props.date, roundIndex.value, step.value, payload)
+    result.value = answer
+    totalScore.value = answer.totalScore
+    // Garde la trace de l'étape (récapitulatif de fin, cadrage des étapes suivantes).
+    currentRound.value?.steps.push({
+      step: step.value,
+      points: answer.points,
+      answer: {},
+      distanceKm: answer.distanceKm,
+      correct: answer.correct
+    })
+  } catch (err) {
+    const { message, reason } = challengeErrorOf(err)
+    // Désynchronisé (autre onglet, double envoi) : on recharge l'état réel de la partie.
+    if (reason === 'wrong_step' || reason === 'already_completed') await load()
+    else toast.displayError({ message })
+  } finally {
+    isSubmitting.value = false
+  }
+}
+
+const goOn = async () => {
+  const r = result.value
+  if (!r) return
+  selection.value = null
+  selectionLabel.value = ''
+  result.value = null
+  if (r.completed || !r.next) {
+    isCompleted.value = true
+    return
+  }
+  // Nouvelle photo : on repart de la carte, photo en vignette.
+  if (r.next.round !== roundIndex.value) photoExpanded.value = false
+  roundIndex.value = r.next.round
+  step.value = r.next.step
+  await nextTick()
+  mapRef.value?.invalidateSize()
+}
+
+const openPhoto = () => {
+  if (!photoSrc.value) return
+  const photo = { id: roundIndex.value, url: photoSrc.value, full: photoSrc.value, title: '' } as unknown as IPhoto
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: { photos: [photo], startIndex: 0, singlePicture: true, hidePhotoInfo: true, readOnly: true }
+  })
+}
+
+const goToChallenges = () => {
+  router.push({ name: RouteName.CHALLENGES })
+}
+
+const load = async () => {
+  isLoading.value = true
+  blockingMessage.value = null
+  try {
+    const state = await challengeService.get(props.date)
+    if (state.disabled) {
+      blockingMessage.value = {
+        title: 'Défi indisponible',
+        text: state.message || "Le défi de ce jour a été désactivé par l'équipe Photo Map."
+      }
+      return
+    }
+    rounds.value = state.rounds
+    roundsCount.value = state.roundsCount
+    totalScore.value = state.attempt?.totalScore ?? 0
+    isCompleted.value = !!state.attempt?.completed
+    roundIndex.value = state.attempt?.currentRound ?? 1
+    step.value = state.attempt?.currentStep ?? 1
+    selection.value = null
+    selectionLabel.value = ''
+    result.value = null
+  } catch (err) {
+    const { message, reason } = challengeErrorOf(err)
+    blockingMessage.value =
+      reason === 'no_challenge' || reason === 'not_playable'
+        ? { title: 'Pas de défi ce jour-là', text: message }
+        : { title: 'Impossible de charger le défi', text: message }
+  } finally {
+    isLoading.value = false
+    loaderStore.hide()
+  }
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.challenge-game {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 64px);
+  background: rgb(var(--v-theme-surface));
+}
+
+/* Mobile : tout l'écran au-dessus du bottom nav (56px), sans défilement de page. */
+.challenge-game--mobile {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 56px;
+  height: auto;
+  z-index: 5;
+}
+
+.challenge-game__center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+/* --- Scène : carte plein écran + calques --- */
+.challenge-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.challenge-stage__map {
+  position: absolute;
+  inset: 0;
+}
+
+.challenge-stage__photo {
+  position: absolute;
+  inset: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 92px 0 150px;
+  background: #000;
+}
+
+.challenge-stage__photo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.challenge-stage__zoom {
+  position: absolute;
+  top: 100px;
+  right: 12px;
+}
+
+.challenge-glass-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(20, 20, 20, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+/* --- Question en haut, fond semi-opaque --- */
+.challenge-title {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: calc(10px + env(safe-area-inset-top)) 14px 10px 6px;
+  background: rgba(var(--v-theme-surface), 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+}
+
+.challenge-title__back {
+  flex-shrink: 0;
+  display: flex;
+  padding: 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.challenge-title__text {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  padding-right: 34px; /* centre optique malgré le bouton retour à gauche */
+}
+
+.challenge-title__heading {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.challenge-title__sub {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+/* --- Bas : vignette + carte d'action / progression --- */
+.challenge-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 600;
+  padding: 0 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+.challenge-dock > * {
+  pointer-events: auto;
+}
+
+.challenge-thumb {
+  position: absolute;
+  right: 12px;
+  bottom: calc(100% + 10px);
+  width: 96px;
+  height: 128px;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 2px solid #fff;
+  background: #000;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.challenge-thumb:active {
+  transform: scale(0.96);
+}
+
+.challenge-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Fausse carte : une tuile du monde en noir et blanc, pas une vraie carte (la vraie reste montée
+   derrière la photo, avec les sélections). */
+.challenge-thumb__fake-map {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background: #9aa5ad url('https://tile.openstreetmap.org/1/0/0.png') center / cover;
+  filter: grayscale(1);
+}
+
+.challenge-dock__card {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 12px 14px 12px;
+  border-radius: 18px;
+  background: rgba(var(--v-theme-surface), 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+
+.challenge-dock__action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.challenge-dock__selection {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.challenge-dock__selection--empty {
+  font-weight: 500;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.challenge-dock__result-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.challenge-dock__points {
+  flex-shrink: 0;
+  min-width: 58px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-radius: 12px;
+  font-size: 1.15rem;
+  font-weight: 900;
+  text-align: center;
+  color: #fff;
+}
+
+.challenge-dock__points small {
+  margin-left: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.challenge-dock__points--perfect {
+  background: #2e7d32;
+}
+
+.challenge-dock__points--partial {
+  background: #ef6c00;
+}
+
+.challenge-dock__points--zero {
+  background: #c62828;
+}
+
+.challenge-dock__progress {
+  margin-top: 10px;
+}
+
+.challenge-dock__progress-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.challenge-dock__score {
+  font-weight: 800;
+  color: rgb(var(--v-theme-primary));
+}
+
+@media (min-width: 960px) {
+  .challenge-thumb {
+    width: 170px;
+    height: 226px;
+    right: 20px;
+  }
+}
+
+</style>

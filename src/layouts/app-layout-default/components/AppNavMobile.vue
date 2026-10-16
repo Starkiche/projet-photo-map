@@ -30,6 +30,15 @@
       <span class="text-uppercase">Planifier</span>
     </v-btn>
 
+    <!-- Défi quotidien : pastille "NEW" violette tant que le défi du jour n'a pas été ouvert. -->
+    <v-btn v-if="isAuthenticated" value="challenges" size="x-small" :to="{ name: RouteName.CHALLENGES }" @click="markChallengeSeen()">
+      <span class="nav-challenge-icon">
+        <v-icon :icon="mdiMapMarkerQuestionOutline" size="22" />
+        <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
+      </span>
+      <span class="text-uppercase">Défi</span>
+    </v-btn>
+
     <!-- Icône seule, sans libellé (demande explicite) : aria-label pour les lecteurs d'écran. -->
     <v-btn v-if="isAuthenticated" value="notifications" size="x-small" aria-label="Notifications" @click="openNotifications()">
       <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" overlap>
@@ -132,8 +141,10 @@ import {
   mdiMapMarkerMultipleOutline,
   mdiMapMarkerPath,
   mdiNewspaperVariantOutline,
-  mdiTagOutline
+  mdiTagOutline,
+  mdiMapMarkerQuestionOutline
 } from '@mdi/js'
+import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -143,6 +154,7 @@ const notificationsStore = useNotificationsStore()
 const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
+const { showNewBadge, markChallengeSeen } = useChallengeNewBadge()
 const notificationsSheet = ref(false)
 
 // Dropdown "Profil" (bouton du bottom nav ci-dessus) : mêmes 4 destinations que
@@ -266,6 +278,7 @@ const activeNavItem = computed({
       return 'home'
     if (name === RouteName.EXPLORE) return 'explorer'
     if (name === RouteName.TRIP_PLANS || name === RouteName.TRIP_PLAN_DETAIL) return 'trip_plans'
+    if (name === RouteName.CHALLENGES || name === RouteName.CHALLENGE_GAME) return 'challenges'
     if (name === RouteName.LANDING) return 'home'
     return undefined
   },
@@ -274,6 +287,27 @@ const activeNavItem = computed({
 </script>
 
 <style scoped lang="scss">
+/* Pastille "NEW" (défi du jour pas encore ouvert) en haut à droite de l'icône Défi. */
+.nav-challenge-icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.nav-new-chip {
+  position: absolute;
+  top: -6px;
+  left: 14px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 0.55rem;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: #7c3aed;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
 .app-nav-mobile {
   :deep(.v-btn) {
     min-width: 0;

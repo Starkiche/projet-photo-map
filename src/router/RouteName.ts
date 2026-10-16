@@ -23,7 +23,9 @@ const RouteName = {
   RESET_PASSWORD: 'reset_password',
   LANDING: 'landing',
   TRIP_PLANS: 'trip_plans',
-  TRIP_PLAN_DETAIL: 'trip_plan_detail'
+  TRIP_PLAN_DETAIL: 'trip_plan_detail',
+  CHALLENGES: 'challenges',
+  CHALLENGE_GAME: 'challenge_game'
 }
 
 export default RouteName
