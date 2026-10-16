@@ -31,13 +31,19 @@
         </div>
 
         <div class="feed-row__book">
-          <VoyageCard :card-infos="album" :is-own-profile="isOwn" :max-width="360" :min-height="420" />
+          <VoyageCard
+            :card-infos="displayedAlbum"
+            :is-own-profile="isOwn"
+            :max-width="360"
+            :min-height="420"
+            @voyage-updated="onVoyageUpdated"
+          />
         </div>
 
         <div class="feed-row__content">
           <BaseTypography
-            v-if="album.resume"
-            :text="album.resume"
+            v-if="displayedAlbum.resume"
+            :text="displayedAlbum.resume"
             :variant="ITypographyVariant.body2"
             class="feed-row__resume"
           />
@@ -97,9 +103,20 @@ import { mdiClose, mdiCommentOutline } from '@mdi/js'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
-import { computed, onMounted, ref } from 'vue'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import { computed, onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{ album: IFeedAlbum }>()
+
+// Album modifié depuis sa carte (bouton Modifier) : affiché à jour sans recharger le fil.
+const displayedAlbum = ref<IFeedAlbum>({ ...props.album })
+watch(
+  () => props.album,
+  (album) => (displayedAlbum.value = { ...album })
+)
+const onVoyageUpdated = (updated: IVoyage) => {
+  displayedAlbum.value = { ...displayedAlbum.value, ...updated } as IFeedAlbum
+}
 const emit = defineEmits<{ hidden: [] }>()
 
 const authStore = useAuthStore()

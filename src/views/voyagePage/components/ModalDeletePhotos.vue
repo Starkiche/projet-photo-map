@@ -1,0 +1,119 @@
+<template>
+  <BaseDialog :fullscreen="false" card-class="rounded-xl">
+    <template #dialog-text>
+      <div class="delete-photos-content">
+        <div class="delete-photos-icon">
+          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+        </div>
+        <BaseTypography
+          :text="count > 1 ? `Supprimer ces ${count} photos ?` : 'Supprimer cette photo ?'"
+          :variant="ITypographyVariant.h3"
+          class="font-weight-bold text-center mb-2"
+        />
+        <BaseTypography
+          :text="count > 1 ? 'Elles seront retirées de l\'album.' : 'La photo sera retirée de l\'album.'"
+          :variant="ITypographyVariant.body2"
+          class="text-medium-emphasis text-center mb-5"
+        />
+        <div class="delete-photos-warning">
+          <v-icon :icon="mdiAlertOutline" size="16" color="error" class="flex-shrink-0" />
+          <BaseTypography
+            text="Attention, cette suppression est définitive."
+            :variant="ITypographyVariant.caption"
+            class="text-red font-weight-semiBold"
+          />
+        </div>
+        <div class="d-flex ga-3 w-100 mt-6">
+          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isDeleting" @click="close()" />
+          <BaseBtnPrimary
+            class="flex-grow-1"
+            :text="isDeleting ? `Suppression ${done}/${count}…` : 'Supprimer'"
+            color="error"
+            :disabled="isDeleting"
+            @click="confirm()"
+          />
+        </div>
+      </div>
+    </template>
+  </BaseDialog>
+</template>
+
+<script setup lang="ts">
+import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import useToast from '@/composables/utils/useToast'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { deletePhotoEndpoint } from '@/services/photosService'
+import useModalStore from '@/stores/modalStore'
+import { mdiAlertOutline, mdiTrashCanOutline } from '@mdi/js'
+import { ref } from 'vue'
+
+// Suppression de plusieurs photos d'un album (mode sélection de la grille mobile,
+// VoyageConsultPage.vue). Une requête par photo (même route que la suppression unitaire), l'une
+// après l'autre, avec la progression sur le bouton. `onDeleted` reçoit les photos réellement
+// supprimées (en cas d'échec partiel, les autres restent dans l'album).
+const props = defineProps<{ photos: IPhoto[]; folder: string; onDeleted: (deleted: IPhoto[]) => void }>()
+
+const { close } = useModalStore()
+const toast = useToast()
+
+const count = props.photos.length
+const done = ref(0)
+const isDeleting = ref(false)
+
+const confirm = async () => {
+  isDeleting.value = true
+  const deleted: IPhoto[] = []
+  for (const photo of props.photos) {
+    try {
+      const result = await deletePhotoEndpoint(photo.id, props.folder)
+      if (result?.success === true) deleted.push(photo)
+    } catch {
+      // Compté comme échec ci-dessous.
+    }
+    done.value++
+  }
+  isDeleting.value = false
+  const failed = count - deleted.length
+  if (failed > 0) {
+    toast.displayError({ message: `${failed} photo${failed > 1 ? 's n\'ont' : ' n\'a'} pas pu être supprimée${failed > 1 ? 's' : ''}.` })
+  } else {
+    toast.displaySuccess({ message: `${count} photo${count > 1 ? 's supprimées' : ' supprimée'}.`, hideCloseButton: true })
+  }
+  close()
+  props.onDeleted(deleted)
+}
+</script>
+
+<style scoped>
+.delete-photos-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 28px 28px;
+  width: 380px;
+  max-width: 100%;
+}
+
+.delete-photos-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-error), 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.delete-photos-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(var(--v-theme-error), 0.08);
+  border-radius: 8px;
+  padding: 10px 14px;
+  width: 100%;
+}
+</style>

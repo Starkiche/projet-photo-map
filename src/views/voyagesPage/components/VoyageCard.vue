@@ -556,6 +556,25 @@ const handleImageError = () => {
   cursor: pointer;
 }
 
+/* Écrans tactiles (mobile) : Modifier / Supprimer cachés au repos et révélés quand on touche la
+   carte — même règle que le bouton de la tranche (.spine-edit-btn), via l'état :hover que le
+   navigateur pose sur la carte touchée. Seul "Voir l'album" ouvre l'album, toucher ailleurs ne
+   navigue pas. Tant qu'ils sont cachés, ils ne captent pas l'appui (pas d'ouverture par mégarde). */
+@media (hover: none) {
+  .voyage-card__edit,
+  .voyage-card__delete {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .book-wrapper:hover .voyage-card__edit,
+  .book-wrapper:hover .voyage-card__delete {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .voyage-card__hero {
   position: relative;
   overflow: hidden;

@@ -10,6 +10,21 @@
              mobile, pas de bouton "Filtres" (demande explicite) : la recherche et les pré-filtres
              ci-dessous le remplacent. -->
 
+        <!-- Titre de la page : "Mes albums" sur son profil, "Albums de <nom>" sinon (nom d'affichage
+             du profil, pseudo en attendant / à défaut), avec le nombre d'albums et de pays. -->
+        <header class="voyages-title">
+          <span class="voyages-title__icon"><v-icon :icon="mdiBookOpenPageVariantOutline" size="22" /></span>
+          <div class="voyages-title__text">
+            <h1 class="voyages-title__heading">{{ pageTitle }}</h1>
+            <p v-if="allVoyages.length" class="voyages-title__sub">
+              {{ allVoyages.length }} album{{ allVoyages.length > 1 ? 's' : '' }}
+              <template v-if="countryPrefilters.length">
+                · {{ countryPrefilters.length }} pays
+              </template>
+            </p>
+          </div>
+        </header>
+
         <!-- Mobile : recherche par nom + pré-filtres en un tap (pays et années réellement présents
              dans les albums du profil). Le pays passe par le même filtre que la sidebar (store), la
              recherche et l'année sont propres à cette page. -->
@@ -97,6 +112,7 @@
                   :min-height="420"
                   :is-own-profile="isOwnProfile"
                   @image-settled="onImageSettled"
+                  @voyage-updated="onVoyageUpdated"
                 />
               </div>
             </div>
@@ -183,7 +199,8 @@ import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { getFlagUrl } from '@/helpers/Flag.helper'
 import { getAllPays } from '@/services/paysService'
-import { mdiBagSuitcaseOutline, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
+import { usersService } from '@/services/usersService'
+import { mdiBagSuitcaseOutline, mdiBookOpenPageVariantOutline, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -234,12 +251,36 @@ const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
 
+// Nom d'affichage du profil consulté (titre "Albums de …") — le pseudo en attendant ou à défaut.
+const profileDisplayName = ref<string | undefined>()
+const loadProfileDisplayName = () => {
+  profileDisplayName.value = undefined
+  if (!props.username || isOwnProfile.value) return
+  usersService
+    .getByUsername(props.username)
+    .then((profile) => (profileDisplayName.value = profile.displayName))
+    .catch(() => {})
+}
+watch(() => props.username, loadProfileDisplayName, { immediate: true })
+const pageTitle = computed(() =>
+  isOwnProfile.value ? 'Mes albums' : `Albums de ${profileDisplayName.value || props.username}`
+)
+
 const openFilters = () => {
   toggle_sidebar.value = true
 }
 
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
+
+// Album modifié depuis sa carte (bouton Modifier, ModalEditVoyage.vue) : mis à jour sur place.
+// Fusion avec l'existant : la réponse du backend ne contient pas les champs calculés de la liste
+// (nombre de photos, propriétaire…).
+const onVoyageUpdated = (updated: IVoyage) => {
+  allVoyages.value = allVoyages.value.map((v) => (v.id === updated.id ? { ...v, ...updated } : v))
+  // Ce qui est affiché (`displayedVoyages`) n'est recalculé que par updateFilters() (cf. reloadList).
+  updateFilters()
+}
 
 // Pré-filtres mobiles (cf. template). `paysCodes` : nom de pays normalisé (sans accents ni casse,
 // cf. normalizeText) → code ISO, pour afficher le drapeau. Les albums ne stockent que le nom, pas
@@ -441,6 +482,56 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+.voyages-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 16px 12px;
+}
+
+.voyages-title__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.voyages-title__text {
+  min-width: 0;
+}
+
+.voyages-title__heading {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.voyages-title__sub {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+@media (max-width: 600px) {
+  .voyages-title__heading {
+    font-size: 1.4rem;
+  }
+
+  .voyages-title__icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+}
+
 .voyages-no-result {
   display: flex;
   flex-direction: column;

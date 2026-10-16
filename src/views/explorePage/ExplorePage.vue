@@ -1,7 +1,7 @@
 <template>
-  <!-- Globe de la communauté : plein cadre sur PC comme sur mobile — pas de titre/sous-titre, pas de
-       padding, pas de scroll de page (cf. AppLayoutDefault.vue) qui grignoterait la place ou
-       laisserait deviner qu'autre chose que le globe existe sur cette page (demande explicite). -->
+  <!-- Globe de la communauté : plein cadre sur PC comme sur mobile — pas de padding, pas de scroll
+       de page (cf. AppLayoutDefault.vue). Son titre est posé par-dessus la carte
+       (CommunityPhotoMap.vue), pas au-dessus, pour ne pas grignoter la hauteur. -->
   <div class="explore-page" :class="isGlobeTab ? 'explore-page--globe' : 'px-5 py-6'">
     <template v-if="!isGlobeTab">
       <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="text-center mb-2" />
@@ -157,14 +157,14 @@ const TAB_TITLES: Record<ExploreTab, string> = {
   feed: "Fil d'actualité",
   theme: 'Rechercher par thème',
   addressLists: 'Adresses de la communauté',
-  communityGlobe: 'Globe de la communauté',
+  communityGlobe: 'Photos de la communauté',
   users: 'Utilisateurs'
 }
 const TAB_SUBTITLES: Record<ExploreTab, string> = {
   feed: 'Découvrez les derniers albums et photos à la une de la communauté',
   theme: 'Recherchez des photos par thème grâce aux tags de la communauté',
   addressLists: 'Créez et découvrez des listes d\'adresses collaboratives avec la communauté',
-  communityGlobe: 'Toutes les photos géolocalisées de la communauté, sur une carte',
+  communityGlobe: 'Toutes les photos géolocalisées des albums publics de la communauté',
   users: 'Recherchez et suivez d\'autres voyageurs'
 }
 const pageTitle = computed(() => TAB_TITLES[activeTab.value])

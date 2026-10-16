@@ -1,6 +1,12 @@
 <template>
   <div class="community-map-container">
     <div :id="mapContainerId" class="community-map"></div>
+    <!-- Titre posé par-dessus la carte (carte flottante translucide), centré en haut : la carte
+         garde tout l'écran, et reste manipulable autour. -->
+    <header class="community-map-title">
+      <h1 class="community-map-title__heading">Photos de la communauté</h1>
+      <p class="community-map-title__sub">Toutes les photos géolocalisées des albums publics de la communauté</p>
+    </header>
     <transition name="photo-strip">
       <PhotoPileStrip
         v-if="selectedPile"
@@ -290,6 +296,47 @@ onBeforeUnmount(() => {
 @media (max-width: 1023px) {
   .community-map :deep(.leaflet-control-zoom) {
     display: none;
+  }
+}
+
+.community-map-title {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 900;
+  width: max-content;
+  max-width: min(460px, calc(100% - 140px));
+  text-align: center;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-surface), 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  color: rgb(var(--v-theme-on-surface));
+  pointer-events: none;
+}
+
+.community-map-title__heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.community-map-title__sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+/* Mobile : toujours centré, sous la zone sécurisée du haut de l'écran (pas de zoom à éviter). */
+@media (max-width: 1023px) {
+  .community-map-title {
+    top: calc(10px + env(safe-area-inset-top));
+    max-width: calc(100% - 20px);
   }
 }
 

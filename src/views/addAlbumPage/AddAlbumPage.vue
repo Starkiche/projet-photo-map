@@ -24,8 +24,8 @@
         class="mb-6 text-center font-weight-bold"
       />
 
-      <!-- Titre -->
-      <div v-if="currentStep.key === 'title'">
+      <!-- Étape 1 : l'essentiel (titre, dates, résumé) -->
+      <div v-if="currentStep.key === 'basics'" class="d-flex flex-column ga-3">
         <BaseInputTextFields
           v-model="form.title"
           label="Titre"
@@ -33,14 +33,36 @@
           autofocus
           maxlength="30"
           counter="30"
-          :error-messages="error"
-          @update:model-value="error = ''"
-          @keyup.enter="goNext"
+          :error-messages="fieldErrors.title"
+          @update:model-value="fieldErrors.title = ''"
         />
+        <div>
+          <BaseInputDate
+            v-model:selected-dates="selectedDatesRange"
+            :datepicker="{ multiple: 'range', max: new Date() }"
+            label="Dates *"
+          />
+          <BaseTypography v-if="fieldErrors.dates" :text="fieldErrors.dates" :variant="ITypographyVariant.caption" class="text-red" />
+        </div>
+        <div>
+          <BaseInputTextarea
+            v-model="form.resume"
+            label="Résumé"
+            placeholder="Décrivez votre album..."
+            :max-length="1000"
+            :max-lines="6"
+            :error-messages="fieldErrors.resume"
+            @update:model-value="fieldErrors.resume = ''"
+          />
+          <p class="add-album-hint">
+            De quoi parle cet album, avec qui vous étiez (famille, amis, en solo...), et si c'était un voyage, ce que vous
+            avez préféré.
+          </p>
+        </div>
       </div>
 
-      <!-- Pays et lieux -->
-      <div v-else-if="currentStep.key === 'countriesAndLocations'">
+      <!-- Étape 2 : pays et lieux -->
+      <div v-else-if="currentStep.key === 'place'">
         <v-autocomplete
           v-model="form.countries"
           v-model:search="paysSearch"
@@ -52,8 +74,8 @@
           chips
           closable-chips
           clearable
-          class="mb-4"
-          :error-messages="countriesErrorMessage"
+          class="mb-2"
+          :error-messages="fieldErrors.countries"
           @update:model-value="onCountriesChange"
         >
           <template #label>
@@ -67,77 +89,34 @@
             </v-list-item>
           </template>
         </v-autocomplete>
-        <BaseTypography
-          text="Séparez les lieux par une virgule."
-          :variant="ITypographyVariant.caption"
-          text-color="grey700"
-          class="font-italic mb-1 d-block"
-          style="font-size: 0.7rem"
-        />
+        <!-- Lieux : la virgule sépare et valide les lieux (`delimiters` de Vuetify : découpe, retire
+             les espaces autour, vide le champ — y compris avec les claviers de téléphone, qui ne
+             signalent pas toujours la touche virgule, et pour "Paris, Lyon" collé d'un coup). -->
         <v-combobox
           v-model="form.locations"
-          v-model:search="locationSearch"
           multiple
           chips
           closable-chips
           hide-no-data
-          :error-messages="locationsErrorMessage"
-          @update:model-value="error = ''"
-          @keydown="onLocationKeydown"
+          :delimiters="[',']"
+          :error-messages="fieldErrors.locations"
+          @update:model-value="fieldErrors.locations = ''"
         >
           <template #label>
             <span class="text-body-2">Lieux</span>
           </template>
         </v-combobox>
-        <BaseTypography
-          text="Quel(s) pays concerne votre album ? Un road trip ou une correspondance peuvent en traverser plusieurs. Et quels lieux précis y sont associés (villes, sites, quartiers...) ?"
-          :variant="ITypographyVariant.caption"
-          text-color="grey700"
-          class="font-italic mt-1"
-          style="font-size: 0.7rem"
-        />
+        <p class="add-album-hint">
+          Un road trip peut traverser plusieurs pays. Pour les lieux (villes, sites, quartiers…), séparez-les par une
+          virgule ou validez chacun avec Entrée.
+        </p>
       </div>
 
-      <!-- Résumé -->
-      <div v-else-if="currentStep.key === 'resume'">
-        <BaseInputTextarea
-          v-model="form.resume"
-          label="Résumé"
-          placeholder="Décrivez votre album..."
-          :max-length="1000"
-          :max-lines="6"
-          :error-messages="error"
-          @update:model-value="error = ''"
-        />
-        <BaseTypography
-          text="De quoi parle cet album, avec qui vous étiez (famille, amis, en solo...), et si c'était un voyage, ce que vous avez préféré."
-          :variant="ITypographyVariant.caption"
-          text-color="grey700"
-          class="font-italic mt-1"
-          style="font-size: 0.7rem"
-        />
-      </div>
-
-      <!-- Visibilité -->
-      <div v-else-if="currentStep.key === 'visibility'">
-        <BaseInputSelect v-model="form.visibility" :items="ALBUM_VISIBILITY_OPTIONS" label="Visibilité" />
-      </div>
-
-      <!-- Dates -->
-      <div v-else-if="currentStep.key === 'dates'">
-        <BaseInputDate
-          v-model:selected-dates="selectedDatesRange"
-          :datepicker="{ multiple: 'range', max: new Date() }"
-          label="Dates *"
-        />
-        <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red" />
-      </div>
-
-      <!-- Tags -->
+      <!-- Étape 3 : thèmes (ordre alphabétique) -->
       <div v-else-if="currentStep.key === 'tags'">
         <div class="d-flex flex-wrap justify-center ga-2">
           <v-chip
-            v-for="interest in PHOTOGRAPHY_INTERESTS"
+            v-for="interest in sortedInterests"
             :key="interest.value"
             :prepend-icon="interest.icon"
             :variant="form.tags.includes(interest.value) ? 'flat' : 'outlined'"
@@ -149,6 +128,12 @@
             {{ interest.label }}
           </v-chip>
         </div>
+        <p class="add-album-hint text-center mt-3">Facultatif : aide à retrouver l'album par thème.</p>
+      </div>
+
+      <!-- Étape 4 : visibilité (mêmes cartes que la modification d'un album) -->
+      <div v-else-if="currentStep.key === 'visibility'">
+        <AlbumVisibilityPicker v-model="form.visibility" />
       </div>
 
       <!-- Photos -->
@@ -285,7 +270,6 @@
 <script setup lang="ts">
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import BaseInputSelect from '@/components/ui-kit/form/BaseInputSelect.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
@@ -299,7 +283,7 @@ import RouteName from '@/router/RouteName'
 import { getAllPays } from '@/services/paysService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
-import { ALBUM_VISIBILITY_OPTIONS } from '@/views/voyagesPage/constants/albumVisibilityOptions'
+import AlbumVisibilityPicker from '@/views/voyagesPage/components/AlbumVisibilityPicker.vue'
 import {
   mdiAlertCircleOutline,
   mdiArrowLeft,
@@ -369,29 +353,10 @@ watch(
 const onCountriesChange = (countries: string[]) => {
   if (countries.length > MAX_COUNTRIES) {
     form.value.countries = countries.slice(0, MAX_COUNTRIES)
-    error.value = `Maximum ${MAX_COUNTRIES} pays par album`
+    fieldErrors.value.countries = `Maximum ${MAX_COUNTRIES} pays par album`
   } else {
-    error.value = ''
+    fieldErrors.value.countries = ''
   }
-}
-
-// La virgule valide le lieu en cours de saisie sans quitter le champ (sinon seul un blur/refocus
-// le faisait, cf. demande utilisateur) — Enter reste aussi utilisable, comportement natif de
-// v-combobox conservé en plus de celui-ci.
-const locationSearch = ref('')
-
-const onLocationKeydown = (event: KeyboardEvent) => {
-  if (event.key !== ',') return
-  event.preventDefault()
-
-  const value = locationSearch.value.trim()
-  if (!value) return
-
-  if (!form.value.locations.includes(value)) {
-    form.value.locations = [...form.value.locations, value]
-  }
-  locationSearch.value = ''
-  error.value = ''
 }
 
 const selectedDatesRange = ref<Date[]>([])
@@ -399,8 +364,10 @@ const selectedDatesRange = ref<Date[]>([])
 watch(selectedDatesRange, (dates) => {
   form.value.startDate = dates[0] ? dateFormat(dates[0]) : ''
   form.value.endDate = dates[1] ? dateFormat(dates[1]) : ''
-  error.value = ''
+  fieldErrors.value.dates = ''
 })
+
+const sortedInterests = [...PHOTOGRAPHY_INTERESTS].sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 
 const toggleTag = (value: string) => {
   const index = form.value.tags.indexOf(value)
@@ -408,49 +375,43 @@ const toggleTag = (value: string) => {
   else form.value.tags.splice(index, 1)
 }
 
-type StepKey = 'title' | 'countriesAndLocations' | 'resume' | 'visibility' | 'dates' | 'tags' | 'photos'
+// 5 étapes (au lieu de 7) : l'essentiel, le lieu, les thèmes, la visibilité, les photos.
+type StepKey = 'basics' | 'place' | 'tags' | 'visibility' | 'photos'
+type FieldKey = 'title' | 'dates' | 'resume' | 'countries' | 'locations'
 
-const steps: { key: StepKey; question: string; validate?: () => string }[] = [
+// Erreurs par champ : une étape regroupe plusieurs champs, chacun affiche sa propre erreur.
+const fieldErrors = ref<Record<FieldKey, string>>({ title: '', dates: '', resume: '', countries: '', locations: '' })
+
+const steps: { key: StepKey; question: string; validate?: () => boolean }[] = [
   {
-    key: 'title',
-    question: "Comment s'appelle votre album ?",
-    validate: () => (form.value.title.trim() ? '' : 'Le titre est requis')
-  },
-  {
-    key: 'countriesAndLocations',
-    question: 'Où était-ce ?',
+    key: 'basics',
+    question: 'Parlez-nous de votre album',
     validate: () => {
-      if (!form.value.countries.length) return 'Au moins un pays est requis'
-      if (!form.value.locations.length) return 'Au moins un lieu est requis'
-      return ''
+      fieldErrors.value.title = form.value.title.trim() ? '' : 'Le titre est requis'
+      fieldErrors.value.dates = form.value.startDate && form.value.endDate ? '' : 'Les dates de début et de fin sont requises'
+      fieldErrors.value.resume = form.value.resume.trim() ? '' : 'Le résumé est requis'
+      return !fieldErrors.value.title && !fieldErrors.value.dates && !fieldErrors.value.resume
     }
   },
   {
-    key: 'resume',
-    question: 'Décrivez votre album en quelques mots',
-    validate: () => (form.value.resume.trim() ? '' : 'Le résumé est requis')
-  },
-  { key: 'visibility', question: 'Qui peut voir cet album ?' },
-  {
-    key: 'dates',
-    question: 'Votre album concerne quelle période ?',
-    validate: () => (form.value.startDate && form.value.endDate ? '' : 'Les dates de début et de fin sont requises')
+    key: 'place',
+    question: 'Où était-ce ?',
+    validate: () => {
+      fieldErrors.value.countries = form.value.countries.length ? '' : 'Au moins un pays est requis'
+      fieldErrors.value.locations = form.value.locations.length ? '' : 'Au moins un lieu est requis'
+      return !fieldErrors.value.countries && !fieldErrors.value.locations
+    }
   },
   { key: 'tags', question: 'Quels thèmes correspondent à cet album ?' },
+  { key: 'visibility', question: 'Qui peut voir cet album ?' },
   { key: 'photos', question: 'Ajoutez vos photos' }
 ]
 
 const currentStepIndex = ref(0)
 const currentStep = computed(() => steps[currentStepIndex.value]!)
 const isLastStep = computed(() => currentStepIndex.value === steps.length - 1)
+// Messages de l'étape photos (limites, fichiers ignorés).
 const error = ref('')
-
-// L'étape "countriesAndLocations" a deux champs distincts (Pays, Lieux) mais un seul message
-// d'erreur possible à la fois (`validate()` retourne au premier problème trouvé) — sans ce
-// filtrage, `:error-messages="error"` sur les deux champs affichait le message pays sous le champ
-// lieux (et inversement) dès que l'un des deux était rempli.
-const countriesErrorMessage = computed(() => (error.value.includes('lieu') ? '' : error.value))
-const locationsErrorMessage = computed(() => (error.value.includes('lieu') ? error.value : ''))
 
 const MAX_PHOTOS = 100
 const MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
@@ -550,11 +511,7 @@ const goBack = () => {
 }
 
 const goNext = async () => {
-  const validationError = currentStep.value.validate?.() ?? ''
-  if (validationError) {
-    error.value = validationError
-    return
-  }
+  if (currentStep.value.validate && !currentStep.value.validate()) return
   error.value = ''
 
   if (!isLastStep.value) {
@@ -566,3 +523,13 @@ const goNext = async () => {
   await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.voyage.folder } })
 }
 </script>
+
+<style scoped>
+.add-album-hint {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  font-style: italic;
+  line-height: 1.4;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+</style>

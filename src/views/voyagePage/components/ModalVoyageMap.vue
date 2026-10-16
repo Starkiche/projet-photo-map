@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="voyage-map-modal">
         <div class="modal-close-btn" @click="close()">
-          <v-icon :icon="mdiClose" color="white" size="22" />
+          <v-icon :icon="mdiClose" color="#fff" size="22" />
         </div>
         <PhotoMap :key="`map-consult-fullscreen`" :photos="props.photos" :height="mapHeight" thumbnails one-finger-drag :on-photo-click="props.onPhotoClick" />
       </div>

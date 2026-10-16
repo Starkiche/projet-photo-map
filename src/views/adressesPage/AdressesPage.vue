@@ -53,18 +53,23 @@
       <AdressesSideFilter :all-adresses="allAdresses" :result-count="displayedAdresses.length" />
     </div>
 
-    <!-- FAB Filtres (mobile uniquement) -->
-    <v-btn
-      v-if="mobile && mapInstance"
-      :prepend-icon="mdiTune"
-      text="Filtres"
-      size="small"
-      color="primary"
-      elevation="4"
-      rounded="lg"
-      class="filter-fab-mobile"
-      @click="toggle_sidebar = true"
-    />
+    <!-- Filtres (mobile uniquement) : bouton rond au même gabarit que le bouton "+" / ScrollToTopButton
+         (anneau gris + bouton primary élevé), en bas à gauche, à la même hauteur que celui de droite. -->
+    <div v-if="mobile && mapInstance" class="filter-fab-wrapper">
+      <svg class="add-adresse-fab-ring" width="56" height="56" viewBox="0 0 56 56">
+        <circle class="add-adresse-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
+      </svg>
+      <v-btn
+        :icon="mdiTune"
+        class="add-adresse-fab"
+        size="44"
+        variant="elevated"
+        color="primary"
+        title="Filtres"
+        aria-label="Filtres"
+        @click="toggle_sidebar = true"
+      />
+    </div>
     <HelpButton v-if="isOwnProfile" page-key="adresses" />
 
     <!-- Même gabarit que HelpButton.vue (anneau + bouton circulaire élevé), positionné juste en
@@ -517,14 +522,14 @@ watch(selectedAdresse, () => {
   }
 }
 
-/* Bouton "Filtres" (mobile, à gauche) : même règle que les boutons ronds (`--fab-bottom`, juste
-   au-dessus des barres fixes du bas), décalé de 12px pour être centré verticalement sur le bouton
-   "+" de droite (56px de haut, lui ~32px). */
-.filter-fab-mobile {
+/* Bouton "Filtres" (mobile) : miroir à gauche du bouton "+" (même `--fab-bottom`, même gabarit). */
+.filter-fab-wrapper {
   position: fixed !important;
-  bottom: calc(var(--fab-bottom, 24px) + 12px) !important;
-  left: 16px !important;
-  z-index: 1000 !important;
+  bottom: var(--fab-bottom, 24px);
+  left: 16px;
+  width: 56px;
+  height: 56px;
+  z-index: 1000;
 }
 
 .map-controls {
