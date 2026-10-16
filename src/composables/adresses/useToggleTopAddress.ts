@@ -13,7 +13,7 @@ export const useToggleTopAddress = () => {
     try {
       await setTopAddress(id, isTopAddress)
       toast.displaySuccess({
-        message: isTopAddress ? 'Adresse ajoutée à vos top adresses !' : 'Adresse retirée de vos top adresses.',
+        message: isTopAddress ? 'Adresse affichée sur votre vitrine !' : 'Adresse retirée de votre vitrine.',
         hideCloseButton: true
       })
       bus.emit(EventBusName.TRIGGER_RELOAD_ADRESSES)

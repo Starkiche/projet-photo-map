@@ -7,7 +7,7 @@
       <div v-if="visible" class="album-cover-overlay__veil">
         <button type="button" class="album-cover-overlay__action" aria-label="Changer la couverture" @click.stop="openPicker">
           <span class="album-cover-overlay__circle">
-            <v-icon :icon="mdiCameraOutline" size="24" color="white" />
+            <v-icon :icon="mdiCameraOutline" size="24" color="#fff" />
           </span>
         </button>
       </div>

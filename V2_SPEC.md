@@ -2905,3 +2905,95 @@ Visualiseur `ModalOpenPhoto.vue` (détail d'un album, vitrine du profil…), **m
 - **Carte plein écran** (`ModalVoyageMap.vue`) sur mobile : déplacement à **un doigt** (prop `oneFingerDrag` de `PhotoMap.vue`). La carte intégrée à la page garde les 2 doigts (pour laisser défiler la page).
 - Retour suivant sur l'en-tête : **Partager / Télécharger en bas à droite** de la bannière, dans leur propre colonne à côté du titre (le texte passe à la ligne sans jamais passer dessous ; dates au format court JJ/MM/AAAA → JJ/MM/AAAA, sur une ligne) ; changer la couverture (PC) reste en haut à droite. **Bouton retour** en haut à gauche → liste des albums du **propriétaire de l'album** (« Retour à mes albums » ou « Retour aux albums de X »), masqué pour un visiteur sans compte. **Dates sur une seule ligne**.
 - **Confirmation avant le ZIP** (`ModalConfirmAlbumZip.vue`) : nombre de photos en JPEG dans un ZIP, taille estimée (poids stocké × 1,8), durée estimée (~0,5 s/photo), même qualité que l'affichage (originaux non conservés), et sur iPhone l'explication de l'app Fichiers. Boutons « Annuler » / « Télécharger ».
+- **Mode sombre** : icônes des boutons ronds de la bannière (retour, couverture, partager, télécharger), de l'agrandissement / fermeture de la carte et du choix de couverture en blanc fixe `#fff` — la couleur de thème `white` vaut `#1a1a1a` en mode sombre (`vuetify.ts`), elles étaient quasi invisibles.
+- **Bloc résumé** masqué si l'album n'a pas de résumé ; la carte prend alors toute la largeur sur PC.
+
+### Zoom sur la photo ouverte (visualiseur mobile)
+- **Pincer à 2 doigts** : zoom progressif centré entre les doigts, jusqu'à ×4 ; relâché sous la taille normale, la photo revient à ×1.
+- **Double appui sur la photo** : zoom ×2,5 sur le point touché ; nouveau double appui = retour à la normale (animé).
+- **Zoomée** : un doigt déplace l'image dans ses limites (jamais de bord vide). Les gestes du carrousel (photo suivante / précédente), glisser vers le bas pour fermer, vers le haut pour les détails, et l'appui sur le fond pour fermer sont suspendus tant qu'on n'est pas revenu à ×1. Changer de photo remet le zoom à ×1.
+- Implémenté dans `ModalOpenPhoto.vue` sans bibliothèque (`touch-action: none` sur la zone photo pour que le navigateur ne zoome pas toute la page). Le zoom agrandit la version stockée (pas l'original) : flou possible au-delà de ×3 selon la résolution. PC inchangé.
+- **Zoom du navigateur** : `touch-action: none` sur tout le visualiseur mobile (la feuille de détails garde son défilement vertical), pour qu'un pincement n'importe où soit capté par le zoom de la photo. Et à l'ouverture, au changement de photo et à la fermeture, `resetPageZoom()` (`helpers/PageZoom.helper.ts`) remet le zoom du navigateur à 100 % s'il était zoomé : `maximum-scale=1` posé un instant sur la balise viewport, puis balise d'origine restaurée (on peut toujours zoomer ailleurs dans l'appli).
+
+### Modale « Modifier l'album » refaite
+- **En-tête** reprenant la couverture de l'album (dégradé, « MODIFIER L'ALBUM » + titre de l'album, mis à jour en direct pendant la saisie), bouton fermer rond « verre ».
+- **Formulaire en sections** (cartes douces avec pastille d'icône + titre) qui défile : « L'essentiel » (titre, résumé), « Où et quand » (pays, lieux, dates), « Thèmes » (tags), « Qui peut voir l'album », « Interactions » (likes / commentaires).
+- **Visibilité en 3 cartes à choisir** (Public — tout le monde, même sans compte ; Abonnés — seulement vos abonnés ; Privé — uniquement vous) au lieu d'une liste déroulante.
+- **Boutons fixés en bas** (« Annuler » / « Enregistrer »), toujours visibles. **Plein écran sur mobile**, 640px de large sur PC.
+- `VoyageFormFields.vue` (utilisé uniquement par cette modale) restructuré en sections, avec un slot pour ajouter des sections ; la page de création d'album n'est pas concernée.
+
+### Sélection multiple et suppression dans la grille d'un album (mobile)
+- **Appui long** (~0,45 s, petite vibration) sur une photo de la grille : entrée en **mode sélection**, la photo est cochée. Réservé à qui peut supprimer (propriétaire ou admin), hors réorganisation. Un doigt qui bouge (défilement, pincement des colonnes) annule l'appui long ; pas de menu « Enregistrer l'image » du navigateur.
+- En mode sélection : un appui coche / décoche (photo cochée rétrécie avec une coche verte, rond vide sur les autres). Plus aucune photo cochée : on sort du mode.
+- **Barre fixe en haut** : ✕ (quitter), « N sélectionnée(s) », « Tout » / « Aucune », et **corbeille** (active dès qu'une photo est cochée).
+- Corbeille → `ModalDeletePhotos.vue` : « Supprimer ces N photos ? », suppression définitive ; une requête par photo (route de suppression existante), progression « Suppression 3/8… » sur le bouton ; en cas d'échec partiel, seules les photos réellement supprimées quittent la grille, avec un message d'erreur. Compteur de la vitrine ajusté, et si la couverture faisait partie des photos supprimées, l'album est relu.
+- **Onglets Photos / Notes (mobile) collés à la barre du bas** : la position supposait une barre de navigation de 56px pile, ce qui laissait quelques pixels de photos visibles entre les deux barres. Fond des onglets prolongé de 8px vers le bas (ombre pleine couleur surface), caché sous la barre de navigation (z-index supérieur). Même correctif sur la barre d'onglets du profil d'un autre (`AppProfileMobileTabs.vue`, passée à z-index 1001 pour rester au-dessus du fond prolongé des onglets d'album).
+- **Modale « Modifier l'album » › Thèmes** : par ordre alphabétique, seuls les 6 premiers affichés ; bouton « Voir plus » (chevron) pour tout afficher, puis « Voir moins ». Si des thèmes cochés sont cachés par le repli, le bouton l'indique (« Voir plus (2 sélectionnés) »). Interrupteurs « Interactions » alignés à droite.
+- **Liste des albums (mobile)** : boutons Modifier / Supprimer des cartes d'album cachés au repos, révélés quand on touche la carte — même règle que le bouton de la tranche (état `:hover` posé par le navigateur sur la carte touchée ; seul « Voir l'album » ouvre l'album). Appliqué aux écrans tactiles uniquement (`@media (hover: none)`) ; cachés, ils ne captent pas l'appui. PC inchangé.
+- **Liste des albums : mise à jour après « Modifier »** : la carte émettait déjà l'album modifié (`voyage-updated`) mais personne ne l'écoutait. `VoyagesListPage.vue` remplace l'album dans sa liste (fusion avec l'existant, pour garder nombre de photos / propriétaire), ce qui met aussi à jour les filtres (pays, années). Même correctif sur la carte d'album du fil Explorer (`ExploreFeedAlbumCard.vue`).
+- Correctif du point précédent : la liste affichée (`displayedVoyages`) n'est recalculée que par `updateFilters()` ; `onVoyageUpdated` le relance après la mise à jour, sinon rien ne changeait à l'écran (titre, dates, couverture, statut public / abonnés / privé).
+- **Liste des albums : titre de page** : « Mes albums » sur son profil, « Albums de <nom d'affichage> » sur celui d'un autre (pseudo en attendant / à défaut), en grand avec une pastille d'icône (livre ouvert), et en dessous « N albums · X pays ». PC et mobile.
+
+### Création d'album : 5 étapes au lieu de 7
+- **1. « Parlez-nous de votre album »** : titre, dates, résumé (chaque champ affiche sa propre erreur).
+- **2. « Où était-ce ? »** : pays et lieux.
+- **3. Thèmes** (facultatif), par ordre alphabétique.
+- **4. Visibilité** : les mêmes 3 cartes à choisir que la modale de modification (composant partagé `AlbumVisibilityPicker.vue`).
+- **5. Photos.**
+- **Saisie des lieux** : la virgule sépare et valide les lieux via `delimiters` de `v-combobox` (Vuetify découpe, retire les espaces, vide le champ). Corrige « Paris , » qui ajoutait bien « Paris » mais le réécrivait dans le champ ; marche aussi avec les claviers de téléphone et pour « Paris, Lyon » collé d'un coup. Entrée reste possible. Même comportement dans la modale de modification.
+- **Adresses (mobile)** : le bouton « Filtres » (pilule avec texte) devient un bouton rond au même gabarit que le « + » / ScrollToTopButton (anneau gris, bouton primary élevé, icône `mdiTune` conservée), en bas à gauche, à la même hauteur que le bouton de droite (`--fab-bottom`).
+- **Fiche adresse en mode sombre** (`AdresseCardSidebar.vue`, mobile et PC) : fin du thème clair forcé (`v-theme-provider` + classe `v-theme--lightTheme`). La fiche suit le thème : fond et pied de fiche `surface`, textes du thème, piste des barres de notes `on-surface` à 12 %, contour des barres, bordures et barre de défilement aux couleurs du thème, adresse en `text-medium-emphasis`. Sur la photo de couverture (catégories, titre, boutons fermer / actions) : blanc fixe `#fff`.
+- **Fiche adresse › actions** : « Mettre en top adresse » devient « Afficher sur la vitrine », et « Retirer des top adresses » devient « Retirer de la vitrine » ; messages de confirmation alignés (« Adresse affichée sur votre vitrine ! » / « Adresse retirée de votre vitrine. »).
+- **Explorer › carte de la communauté** : titre « Photos de la communauté » et sous-titre « Toutes les photos géolocalisées des albums publics de la communauté », dans une carte flottante translucide centrée en haut de la carte (titre et sous-titre centrés, titre en 1rem) — la carte garde tout l'écran et reste manipulable autour.
+
+## Nouvelle fonctionnalité : « Défi » quotidien (inspiré de FactMap)
+
+> Statut : **spécifié, pas encore développé**. Décisions validées avec l'utilisateur le 16/10/2026.
+
+### Principe
+- Chaque jour à **minuit (heure de Paris)**, **5 photos géolocalisées d'albums publics** sont tirées au hasard. Les mêmes 5 photos pour tout le monde.
+- Jouable par **tout utilisateur connecté**. Une seule tentative par jour de défi.
+- On peut aussi jouer **les jours précédents du mois en cours** (une tentative chacun).
+- Si une de ses propres photos est tirée, l'utilisateur joue quand même, normalement (aucun traitement spécial).
+- Pas de limite de temps.
+
+### Déroulé d'une partie : 5 rounds, un par photo, sur une carte du monde en fond
+Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révélée après chaque étape** (celui qui s'est trompé de pays peut encore tenter le lieu en le sachant) :
+1. **Continent** — on clique un pays sur la carte, tout son continent s'allume = le choix. Bon continent : **100 pts**, sinon 0.
+2. **Pays** — on clique un pays, il s'allume. Bon pays : **300 pts** ; pays **limitrophe** de la bonne réponse : **100 pts** ; plus loin : 0.
+3. **Lieu précis** — on pose un repère. **600 pts − 2 pts par km d'écart** (minimum 0, donc 0 au-delà de 300 km) ; **moins de 1 km d'écart = 600 pts** (sinon le maximum serait inatteignable).
+- Maximum : 1000 pts par round, **5000 par partie**.
+- Fin de round : récapitulatif sur la carte (sa réponse, la bonne, l'écart en km, points de chaque étape). Le titre de la photo n'est jamais affiché pendant le jeu.
+- Continents : 6 — Afrique, Amérique du Nord (avec Amérique centrale et Caraïbes), Amérique du Sud, Asie, Europe, Océanie. Pays transcontinentaux (Russie, Turquie…) rattachés à un seul continent (choix figé dans les données).
+
+### Fin de partie et résultats
+- Score final, détail par round.
+- **Classement du jour** (tout le monde, filtre « Abonnements »), **répartition des scores**, et pour chaque photo, **les réponses des autres joueurs sur la carte**. Rien de tout ça n'est visible avant d'avoir joué ce jour-là.
+- **Classement du mois** à côté de celui du jour.
+- Partie quittée en cours : progression sauvegardée côté serveur, reprise au même round/étape, jamais de seconde tentative.
+
+### Page « Défi » (nouvel onglet de la barre du bas mobile, 5e bouton ; lien aussi dans la navigation PC)
+- **Calendrier du mois** en cases, avec « Mois Année » au-dessus.
+  - Jour **déjà joué** : case **noire** avec le **score** de l'utilisateur ce jour-là.
+  - Jour **jouable non joué** (passé du mois ou aujourd'hui) : case **blanche** avec le nom du jour (ex. « lun. 12 »).
+  - **Jours à venir** : cases **grisées**, non cliquables.
+- Clic sur une case : ouvre le défi de ce jour (partie, ou résultats si déjà joué).
+- **Pastille « NEW » violette** en haut à droite de l'icône Défi dans la barre du bas, dès qu'un nouveau défi est disponible (minuit), tant que l'utilisateur n'a pas ouvert l'onglet ce jour-là.
+- **Admin** : peut désactiver le défi d'un jour ; la page affiche alors à tous un message d'information à la place du défi.
+
+### Badges
+- « Score parfait » (5000 sur une partie), « Série de 7 jours » (7 jours consécutifs joués), « À moins de 1 km » (un lieu trouvé à moins de 1 km).
+- Ce sont des **succès ponctuels**, pas des paliers bronze/argent/or comme les badges actuels (`lib/badges.ts`) : nouvelle catégorie à part dans la page Badges.
+
+### Données et sécurité
+- **Frontières des pays** (Natural Earth, résolution à choisir selon le poids, ~1 à 3 Mo) servies en fichier statique : affichage et clic sur la carte. Côté serveur, le pays et le continent de chaque photo tirée sont calculés par point-dans-polygone (photo en bord de mer hors des frontières simplifiées : pays le plus proche) ; **voisins** pré-calculés à partir des frontières.
+- **Anti-triche** : les photos du défi sont servies par une route neutre (`/api/challenges/:date/rounds/:n/photo`), jamais par leur URL R2 (le nom de dossier de l'album révèle souvent le lieu) ; ni coordonnées, ni pays, ni continent, ni titre envoyés au navigateur avant la réponse ; **tous les scores calculés côté serveur**.
+- **Tirage** : uniquement albums publics, photos géolocalisées ; au plus 1 photo par album et par utilisateur, pays variés ; priorité aux photos en vitrine / les plus aimées.
+- Tables prévues : `daily_challenges` (date, désactivé, message), `daily_challenge_photos` (date, rang, photo, pays, continent, lat/lng figés au tirage), `challenge_attempts` (utilisateur, date, étape en cours, score), `challenge_answers` (tentative, round, étape, réponse, points).
+
+### Découpage prévu
+1. Données géo (frontières, continents, voisins) + tables + tirage quotidien (tâche à minuit, et à la demande si absent) + routes de jeu (photo, réponse d'étape → points + révélation) avec calcul serveur.
+2. Écran de jeu : carte, 3 étapes par round, révélations, récapitulatif de round, reprise de partie.
+3. Page Défi : calendrier du mois, onglet de la barre du bas + pastille NEW, lien PC.
+4. Résultats : classement du jour / du mois, répartition, réponses des autres sur la carte.
+5. Badges, désactivation admin + message.

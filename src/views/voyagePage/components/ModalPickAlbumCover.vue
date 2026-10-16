@@ -21,10 +21,10 @@
           >
             <img :src="photo.thumb || photo.url || photo.full" :alt="photo.title" loading="lazy" class="pick-cover__img" />
             <span v-if="photo.isMain" class="pick-cover__badge">
-              <v-icon :icon="mdiCheck" size="16" color="white" />
+              <v-icon :icon="mdiCheck" size="16" color="#fff" />
             </span>
             <span v-if="savingId === photo.id" class="pick-cover__saving">
-              <v-progress-circular indeterminate size="24" width="2" color="white" />
+              <v-progress-circular indeterminate size="24" width="2" color="#fff" />
             </span>
           </button>
         </div>

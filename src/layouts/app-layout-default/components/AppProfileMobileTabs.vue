@@ -58,8 +58,12 @@ const activeTab = computed(() => {
   bottom: 56px;
   left: 0;
   right: 0;
-  z-index: 1000;
+  /* Au-dessus des onglets Photos / Notes d'un album (1000), dont le fond prolongé passe dessous. */
+  z-index: 1001;
   background: rgb(var(--v-theme-surface));
+  /* Même fond prolongé de 8px vers le bas, caché sous le bottom nav : pas d'interstice entre les
+     deux barres. */
+  box-shadow: 0 8px 0 0 rgb(var(--v-theme-surface));
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 

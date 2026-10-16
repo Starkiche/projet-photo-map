@@ -20,7 +20,7 @@
         :title="backLabel"
         @click="goToAlbumsList()"
       >
-        <v-icon :icon="mdiArrowLeft" size="20" color="white" />
+        <v-icon :icon="mdiArrowLeft" size="20" color="#fff" />
       </button>
 
       <div v-if="canEditCover && !mobile" class="album-hero__actions">
@@ -31,7 +31,7 @@
           title="Changer la couverture"
           @click="openCoverPicker()"
         >
-          <v-icon :icon="mdiCameraOutline" size="20" color="white" />
+          <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
         </button>
       </div>
 
@@ -56,7 +56,7 @@
             title="Partager l'album"
             @click="openShare()"
           >
-            <v-icon :icon="mdiShareVariantOutline" size="20" color="white" />
+            <v-icon :icon="mdiShareVariantOutline" size="20" color="#fff" />
           </button>
           <!-- Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG. -->
           <button
@@ -67,7 +67,7 @@
             :title="`Télécharger les ${photos.length} photos (ZIP)`"
             @click="openZipConfirm()"
           >
-            <v-icon :icon="mdiTrayArrowDown" size="20" color="white" />
+            <v-icon :icon="mdiTrayArrowDown" size="20" color="#fff" />
           </button>
         </div>
       </div>
@@ -94,10 +94,11 @@
       </span>
     </div>
 
-    <div class="album-body" :class="{ 'album-body--with-map': photosWithLoc.length && !mobile }">
-      <div class="album-body__resume">
+    <!-- Résumé et carte côte à côte (PC) seulement si les deux existent ; bloc résumé absent sans résumé. -->
+    <div v-if="hasResume || photosWithLoc.length" class="album-body" :class="{ 'album-body--with-map': hasResume && photosWithLoc.length && !mobile }">
+      <div v-if="hasResume" class="album-body__resume">
         <div class="album-body__label">Résumé</div>
-        <p v-if="voyageInfo.resume" class="album-body__text">{{ voyageInfo.resume }}</p>
+        <p class="album-body__text">{{ voyageInfo.resume }}</p>
       </div>
 
       <div v-if="photosWithLoc.length" class="album-map" :class="{ 'album-map--mobile': mobile }">
@@ -109,7 +110,7 @@
           :on-photo-click="onPhotoClick"
         />
         <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
-          <v-icon :icon="mdiFullscreen" size="20" color="white" />
+          <v-icon :icon="mdiFullscreen" size="20" color="#fff" />
         </button>
       </div>
     </div>
@@ -222,6 +223,8 @@ const VISIBILITY = {
 } as const
 const visibility = computed(() => VISIBILITY[(props.voyageInfo?.visibility ?? 'public') as keyof typeof VISIBILITY] ?? VISIBILITY.public)
 
+const hasResume = computed(() => !!props.voyageInfo?.resume?.trim())
+
 const photosWithLoc = computed(() => {
   if (!props.photos) {
     return []
@@ -306,7 +309,8 @@ const openCoverPicker = () => {
   gap: 8px;
 }
 
-/* Même bouton "verre" que l'agrandissement de la carte. */
+/* Même bouton "verre" que l'agrandissement de la carte. Icônes en blanc fixe (#fff) : la couleur
+   de thème "white" vaut #1a1a1a en mode sombre (vuetify.ts), elles y devenaient quasi invisibles. */
 .album-hero__btn {
   display: flex;
   align-items: center;

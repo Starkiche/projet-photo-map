@@ -4,23 +4,11 @@
   </Transition>
 
   <Transition :name="mobile ? 'slide-up' : 'slide'">
-    <!-- `<v-theme-provider>` (pas juste une classe CSS) : ce panneau a un fond blanc fixe (voir
-         .adresse-map-sidebar ci-dessous) quel que soit le thème de l'appli, mais son texte suit lui le
-         thème global — en mode sombre il devient clair (pensé pour un fond sombre), quasi invisible sur
-         ce fond resté blanc. Un simple `class="v-theme--lightTheme"` ne suffit PAS : chaque composant
-         Vuetify imbriqué (v-btn, v-menu, v-progress-linear...) applique SA PROPRE classe de thème sur
-         lui-même en lisant le contexte de thème ambiant (injecté), ce qui réécrase silencieusement
-         n'importe quelle classe posée plus haut dans le DOM. `<v-theme-provider>` (sans
-         `with-background`, donc sans élément DOM propre — seul le div ci-dessous reste l'élément
-         stylé) remplace ce contexte injecté pour tous les descendants (demande explicite : "h24 en
-         mode clair"). -->
-    <v-theme-provider v-if="adresse" theme="lightTheme">
-      <!-- `v-theme--lightTheme` sur l'élément racine EN PLUS du provider : le provider ne fait que
-           transmettre le thème aux composants Vuetify ; les textes simples (BaseTypography, classes
-           text-*) lisent eux leurs couleurs dans les variables CSS du thème (--v-theme-*), qui
-           restaient celles du thème sombre — texte clair sur fond blanc, quasi illisible en mode
-           sombre. La classe pose les variables du thème clair pour tout le contenu. -->
-      <div class="adresse-map-sidebar v-theme--lightTheme" :class="{ 'adresse-map-sidebar--mobile': mobile }">
+    <!-- La fiche suit le thème de l'appli (clair / sombre) : fond, textes, barres de notes, pied de
+         fiche et bordures utilisent les couleurs du thème. Seul ce qui est posé sur la photo de
+         couverture (catégories, titre, boutons) garde un blanc fixe (#fff), lisible sur n'importe
+         quelle photo — la couleur de thème "white" vaut #1a1a1a en mode sombre. -->
+    <div v-if="adresse" class="adresse-map-sidebar" :class="{ 'adresse-map-sidebar--mobile': mobile }">
       <!-- Hero image -->
       <div
         class="sidebar-hero"
@@ -34,7 +22,7 @@
           <div class="sidebar-hero-top">
           <div class="sidebar-hero-types">
             <span v-for="type in adresse.typeOfAdress" :key="type" class="adresse-type-chip">
-              <v-icon :icon="getAdresseTypeConfig(type).icon" size="14" color="white" />
+              <v-icon :icon="getAdresseTypeConfig(type).icon" size="14" color="#fff" />
               {{ type }}
             </span>
           </div>
@@ -50,22 +38,16 @@
                   :aria-expanded="open"
                   @click="toggle"
                 >
-                  <v-icon :icon="open ? mdiClose : mdiCog" size="20" color="white" />
+                  <v-icon :icon="open ? mdiClose : mdiCog" size="20" color="#fff" />
                 </button>
               </template>
             </ArcActionMenu>
-            <v-btn :icon="mdiClose" size="small" variant="text" color="white" @click="emit('close')" />
+            <v-btn :icon="mdiClose" size="small" variant="text" color="#fff" aria-label="Fermer" @click="emit('close')" />
           </div>
           </div>
           <div class="sidebar-hero-content">
             <!-- Deux lignes au maximum ("…" au-delà) : le titre ne peut plus déborder de la photo. -->
-            <BaseTypography
-              :text="adresse.title"
-              :variant="ITypographyVariant.h2"
-              text-color="white"
-              component="h2"
-              class="font-weight-bold sidebar-title"
-            />
+            <h2 class="sidebar-title">{{ adresse.title }}</h2>
           </div>
         </div>
       </div>
@@ -87,7 +69,8 @@
             <v-progress-linear
               :model-value="adresse.noteLieu * 10"
               :color="getNoteColor(adresse.noteLieu)"
-              bg-color="grey-lighten-3"
+              bg-color="on-surface"
+              :bg-opacity="0.12"
               rounded
               height="8"
               class="note-bar"
@@ -110,7 +93,8 @@
             <v-progress-linear
               :model-value="adresse.noteConsomables * 10"
               :color="getNoteColor(adresse.noteConsomables)"
-              bg-color="grey-lighten-3"
+              bg-color="on-surface"
+              :bg-opacity="0.12"
               rounded
               height="8"
               class="note-bar"
@@ -182,11 +166,11 @@
       <!-- Footer sticky -->
       <div class="sidebar-footer">
         <div v-if="adresse.locationName" class="d-flex align-center gap-2 mb-2">
-          <v-icon :icon="mdiMapMarkerOutline" size="16" color="grey-darken-1" />
+          <v-icon :icon="mdiMapMarkerOutline" size="16" class="text-medium-emphasis" />
           <BaseTypography
             :text="[adresse.locationName, adresse.city, adresse.country].filter(Boolean).join(', ')"
             :variant="ITypographyVariant.body2"
-            class="text-grey-darken-1 sidebar-address-text"
+            class="text-medium-emphasis sidebar-address-text"
           />
         </div>
         <div class="d-flex gap-2">
@@ -221,7 +205,6 @@
         </div>
       </div>
     </div>
-    </v-theme-provider>
   </Transition>
 
   <AdressePhotoViewerDialog
@@ -277,7 +260,7 @@ const adresseActions = computed<IArcAction[]>(() => {
     { key: 'edit', label: "Modifier l'adresse", icon: mdiPencil, onClick: () => editAdresse(adresse) },
     {
       key: 'top',
-      label: adresse.isTopAddress ? 'Retirer des top adresses' : 'Mettre en top adresse',
+      label: adresse.isTopAddress ? 'Retirer de la vitrine' : 'Afficher sur la vitrine',
       icon: adresse.isTopAddress ? mdiStarOff : mdiStar,
       disabled: isTogglingTop.value,
       onClick: () => onToggleTopAddress(adresse)
@@ -426,8 +409,7 @@ const getNoteColor = (note: number): string => {
   right: 0;
   width: 380px;
   height: 100vh;
-  background: white;
-  /* Couleur de texte de base du thème clair (sinon héritée de la page, claire en mode sombre). */
+  background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   /* Ce panneau démarre à `top: 0`, donc chevauche la zone de la barre de navigation desktop
      (v-app-bar, z-index Vuetify par défaut 1005) — sans passer au-dessus d'elle, le bouton roue
@@ -501,6 +483,9 @@ const getNoteColor = (note: number): string => {
 }
 
 .sidebar-title {
+  margin: 0;
+  color: #fff;
+  font-weight: 700;
   line-height: 1.2 !important;
   font-size: 1.4rem !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
@@ -530,7 +515,7 @@ const getNoteColor = (note: number): string => {
 }
 
 /* Pastille "verre sombre" : lisible sur n'importe quelle photo de couverture. Couleurs fixes, pas
-   des couleurs de thème (la fiche est toujours en thème clair, mais posée sur une photo). */
+   des couleurs de thème (posée sur une photo, quel que soit le thème). */
 .adresse-type-chip {
   display: inline-flex;
   align-items: center;
@@ -554,13 +539,13 @@ const getNoteColor = (note: number): string => {
   flex: 1;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+  scrollbar-color: rgba(var(--v-theme-on-surface), 0.2) transparent;
 
   &::-webkit-scrollbar {
     width: 4px;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.15);
+    background: rgba(var(--v-theme-on-surface), 0.2);
     border-radius: 2px;
   }
 }
@@ -587,8 +572,8 @@ const getNoteColor = (note: number): string => {
 .sidebar-footer {
   flex-shrink: 0;
   padding: 12px 16px;
-  border-top: 1px solid rgba(0, 0, 0, 0.1);
-  background: white;
+  border-top: 1px solid rgba(var(--v-border-color), 0.12);
+  background: rgb(var(--v-theme-surface));
 }
 
 .sidebar-address-text {
@@ -597,14 +582,14 @@ const getNoteColor = (note: number): string => {
 }
 
 .note-bar {
-  border: 1px solid rgba(0, 0, 0, 0.8) !important;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.5) !important;
   border-radius: 4px;
 }
 
 .sidebar-map {
   height: 200px;
   width: 100%;
-  border: 1px solid #ddd;
+  border: 1px solid rgba(var(--v-border-color), 0.2);
 }
 
 .adresse-map-sidebar--mobile {

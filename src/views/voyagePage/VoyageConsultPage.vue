@@ -141,11 +141,21 @@
             @touchstart.passive="onGridTouchStart"
             @touchmove.passive="onGridTouchMove"
           >
+            <!-- Appui long (propriétaire / admin) : mode sélection, comme la galerie du téléphone. -->
             <div
               v-for="(photo, index) in photos"
               :key="photo.id"
               class="mobile-photo-item"
-              @click="openPhotoAtIndex(index)"
+              :class="{
+                'mobile-photo-item--selecting': selectionMode,
+                'mobile-photo-item--selected': selectedIds.includes(photo.id)
+              }"
+              @touchstart.passive="onItemTouchStart(photo, $event)"
+              @touchmove.passive="onItemTouchMove"
+              @touchend.passive="cancelLongPress"
+              @touchcancel.passive="cancelLongPress"
+              @contextmenu.prevent
+              @click="onItemClick(photo, index)"
             >
               <v-img
                 :src="photo.url || photo.full"
@@ -153,9 +163,13 @@
                 cover
                 eager
                 :aspect-ratio="1"
+                class="mobile-photo-item__img"
                 @load="onImageSettled"
                 @error="onImageSettled"
               />
+              <span v-if="selectionMode" class="mobile-photo-item__check">
+                <v-icon v-if="selectedIds.includes(photo.id)" :icon="mdiCheck" size="16" color="#fff" />
+              </span>
             </div>
           </div>
 
@@ -218,6 +232,30 @@
         Notes
       </v-tab>
     </v-tabs>
+    <!-- Mode sélection (mobile) : barre fixe en haut, nombre de photos choisies, tout sélectionner,
+         supprimer (dès qu'au moins une photo est sélectionnée). -->
+    <Transition name="selection-bar">
+      <div v-if="selectionMode" class="selection-bar">
+        <button type="button" class="selection-bar__btn" aria-label="Quitter la sélection" @click="exitSelection()">
+          <v-icon :icon="mdiClose" size="22" />
+        </button>
+        <span class="selection-bar__count">
+          {{ selectedIds.length }} sélectionnée{{ selectedIds.length > 1 ? 's' : '' }}
+        </span>
+        <button type="button" class="selection-bar__text-btn" @click="toggleSelectAll()">
+          {{ selectedIds.length === photos.length ? 'Aucune' : 'Tout' }}
+        </button>
+        <button
+          type="button"
+          class="selection-bar__btn selection-bar__btn--danger"
+          aria-label="Supprimer les photos sélectionnées"
+          :disabled="!selectedIds.length"
+          @click="openDeleteSelected()"
+        >
+          <v-icon :icon="mdiTrashCanOutline" size="22" />
+        </button>
+      </div>
+    </Transition>
     <ScrollToTopButton />
     <!-- Réglages de l'album (propriétaire, ou admin pour les suppressions) : bouton flottant
          au-dessus de ScrollToTopButton, actions en arc de cercle (remplace l'ancien bouton
@@ -239,6 +277,7 @@ import {
   mdiCommentOutline,
   mdiDrag,
   mdiCheck,
+  mdiClose,
   mdiPencil
 } from '@mdi/js'
 import draggable from 'vuedraggable'
@@ -254,6 +293,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import useModalStore from '@/stores/modalStore'
+import ModalDeletePhotos from './components/ModalDeletePhotos.vue'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiLoginVariant, mdiTrashCanOutline } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -605,6 +645,100 @@ const openPhotoFromMap = (photo: IPhoto) => {
   )
 }
 
+// ---- Mode sélection (grille mobile) ----
+// Appui long sur une photo : entre en mode sélection avec cette photo cochée ; ensuite un appui
+// coche / décoche. Supprimer est proposé dès qu'au moins une photo est cochée ; plus aucune
+// photo cochée : on sort du mode. Réservé à qui peut supprimer (propriétaire ou admin).
+const LONG_PRESS_MS = 450
+const selectionMode = ref(false)
+const selectedIds = ref<number[]>([])
+let longPressTimer: ReturnType<typeof setTimeout> | null = null
+let longPressOrigin = { x: 0, y: 0 }
+// Le "click" qui suit un appui long ne doit pas décocher la photo qu'on vient de cocher.
+let suppressNextClick = false
+
+const canSelectPhotos = computed(() => mobile.value && canDeleteFromAlbum.value && !isReordering.value)
+
+const cancelLongPress = () => {
+  if (longPressTimer) clearTimeout(longPressTimer)
+  longPressTimer = null
+}
+
+const onItemTouchStart = (photo: IPhoto, e: TouchEvent) => {
+  cancelLongPress()
+  if (!canSelectPhotos.value || selectionMode.value || e.touches.length > 1) return
+  longPressOrigin = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 }
+  longPressTimer = setTimeout(() => {
+    longPressTimer = null
+    selectionMode.value = true
+    selectedIds.value = [photo.id]
+    suppressNextClick = true
+    navigator.vibrate?.(15)
+  }, LONG_PRESS_MS)
+}
+
+// Le doigt bouge (défilement, pincement) : ce n'est pas un appui long.
+const onItemTouchMove = (e: TouchEvent) => {
+  const touch = e.touches[0]
+  if (!longPressTimer || !touch) return
+  if (e.touches.length > 1 || Math.hypot(touch.clientX - longPressOrigin.x, touch.clientY - longPressOrigin.y) > 10) {
+    cancelLongPress()
+  }
+}
+
+const exitSelection = () => {
+  selectionMode.value = false
+  selectedIds.value = []
+}
+
+const onItemClick = (photo: IPhoto, index: number) => {
+  if (suppressNextClick) {
+    suppressNextClick = false
+    return
+  }
+  if (!selectionMode.value) {
+    openPhotoAtIndex(index)
+    return
+  }
+  selectedIds.value = selectedIds.value.includes(photo.id)
+    ? selectedIds.value.filter((id) => id !== photo.id)
+    : [...selectedIds.value, photo.id]
+  if (!selectedIds.value.length) exitSelection()
+}
+
+const toggleSelectAll = () => {
+  if (selectedIds.value.length === photos.value.length) exitSelection()
+  else selectedIds.value = photos.value.map((p) => p.id)
+}
+
+const openDeleteSelected = () => {
+  const selected = photos.value.filter((p) => selectedIds.value.includes(p.id))
+  if (!selected.length) return
+  modalStore.open({
+    component: ModalDeletePhotos,
+    componentProps: {
+      photos: selected,
+      folder: folder.value,
+      onDeleted: async (deleted: IPhoto[]) => {
+        const deletedIds = new Set(deleted.map((p) => p.id))
+        photos.value = photos.value.filter((p) => !deletedIds.has(p.id))
+        // Photos de sa vitrine supprimées : des places se libèrent (cf. limite de la vitrine).
+        if (isOwnAlbum.value) authStore.adjustFeaturedPhotoCount(-deleted.filter((p) => p.isDisplayedOnHomePage).length)
+        exitSelection()
+        // Couverture supprimée : le backend en a peut-être choisi une autre, on relit l'album.
+        if (deleted.some((p) => p.isMain)) {
+          voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+        }
+      }
+    }
+  })
+}
+
+// Quitter la page / passer en réorganisation / en desktop : on sort du mode sélection.
+watch(canSelectPhotos, (can) => {
+  if (!can) exitSelection()
+})
+
 const openPhotoAtIndex = (index: number) => {
   modalStore.open({
     component: ModalOpenPhoto,
@@ -786,6 +920,9 @@ watch(folder, async (newFolder) => {
   right: 0;
   z-index: 1000;
   background: rgb(var(--v-theme-surface));
+  /* Fond prolongé de 8px vers le bas, caché sous la barre du dessous (z-index supérieur) : comble
+     l'interstice de quelques pixels où les photos apparaissaient entre les deux barres. */
+  box-shadow: 0 8px 0 0 rgb(var(--v-theme-surface));
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
 }
 
@@ -829,6 +966,111 @@ watch(folder, async (newFolder) => {
   position: relative;
   overflow: hidden;
   cursor: pointer;
+  /* Appui long = sélection : pas de menu "Enregistrer l'image" du navigateur ni de sélection de texte. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Mode sélection : la photo cochée se rétrécit légèrement (comme la galerie du téléphone). */
+.mobile-photo-item__img {
+  transition: transform 0.15s ease;
+}
+
+.mobile-photo-item--selected .mobile-photo-item__img {
+  transform: scale(0.88);
+  border-radius: 6px;
+}
+
+.mobile-photo-item--selected {
+  background: rgba(var(--v-theme-primary), 0.18);
+}
+
+.mobile-photo-item__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.mobile-photo-item--selected .mobile-photo-item__check {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-primary));
+}
+
+/* Barre du mode sélection, fixée en haut de l'écran. */
+.selection-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1010;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+  background: rgb(var(--v-theme-surface));
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+.selection-bar__count {
+  flex: 1 1 auto;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.selection-bar__btn,
+.selection-bar__text-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  appearance: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.selection-bar__btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+
+.selection-bar__text-btn {
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
+}
+
+.selection-bar__btn--danger {
+  color: rgb(var(--v-theme-error));
+}
+
+.selection-bar__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.selection-bar-enter-active,
+.selection-bar-leave-active {
+  transition: transform 0.2s ease;
+}
+
+.selection-bar-enter-from,
+.selection-bar-leave-to {
+  transform: translateY(-100%);
 }
 
 .reorder-item {

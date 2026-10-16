@@ -7,7 +7,9 @@
              part et d'autre, la bande suit le doigt puis glisse jusqu'à la suivante / précédente ;
            - glisser vers le bas : la photo suit le doigt et s'estompe un peu, relâcher au-delà du
              seuil ferme (sinon elle revient en place) ;
-           - glisser vers le haut : affiche les détails. -->
+           - glisser vers le haut : affiche les détails ;
+           - pincer à 2 doigts / double appui sur la photo : zoom (un doigt déplace alors l'image ;
+             les gestes ci-dessus ne reprennent qu'une fois revenu à la taille normale). -->
       <div
         v-if="mobile"
         class="photo-viewer photo-viewer--mobile"
@@ -18,7 +20,7 @@
       >
         <!-- Zone de la photo : tout l'écran au-dessus de la barre d'actions (la photo ne passe jamais
              dessous). -->
-        <div class="mobile-stage">
+        <div ref="mobileStageRef" class="mobile-stage">
         <div
           class="mobile-track"
           :class="{ 'mobile-track--animating': trackAnimating }"
@@ -30,19 +32,24 @@
             :key="photoKey(slide.photo)"
             class="mobile-slide"
             :style="{ transform: `translateX(${slide.offset * 100}%)` }"
-            @click.self="close()"
+            @click.self="mobileZoom === 1 && close()"
           >
             <img
               :src="slide.photo.url || slide.photo.full"
               class="photo-img-mobile"
-              :class="{ 'photo-img-mobile--settling': slide.offset === 0 && !isDraggingDown }"
+              :class="{
+                'photo-img-mobile--current': slide.offset === 0,
+                'photo-img-mobile--settling': slide.offset === 0 && !isDraggingDown && !isZoomGesture
+              }"
               :style="
-                slide.offset === 0
-                  ? {
-                      transform: `translateY(${dragY}px) scale(${1 - Math.min(dragY / 1500, 0.15)})`,
-                      opacity: 1 - Math.min(dragY / 600, 0.5)
-                    }
-                  : undefined
+                slide.offset !== 0
+                  ? undefined
+                  : mobileZoom !== 1 || isZoomGesture
+                    ? { transform: `translate(${panX}px, ${panY}px) scale(${mobileZoom})` }
+                    : {
+                        transform: `translateY(${dragY}px) scale(${1 - Math.min(dragY / 1500, 0.15)})`,
+                        opacity: 1 - Math.min(dragY / 600, 0.5)
+                      }
               "
               draggable="false"
               alt=""
@@ -134,6 +141,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
 import { mdiChevronLeft, mdiChevronRight, mdiClose } from '@mdi/js'
 
+import { resetPageZoom } from '@/helpers/PageZoom.helper'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import PhotoInfo from './PhotoInfo.vue'
@@ -270,15 +278,95 @@ let gestureAxis: 'x' | 'y' | null = null
 const { isDarkMode } = storeToRefs(useThemeStore())
 const mobileBackground = computed(() => (isDarkMode.value ? '#000' : '#fff'))
 
+// ---- Zoom (mobile) ----
+// La photo courante est agrandie par `translate(panX, panY) scale(mobileZoom)` (origine au centre).
+// Pincer : le point de la photo situé sous les doigts y reste (zoom centré entre les doigts).
+// Double appui : zoom ×2,5 sur le point touché, ou retour à la normale. Zoomée, un doigt déplace
+// l'image dans ses limites (jamais de bord vide), et les gestes du carrousel sont suspendus.
+const MAX_ZOOM = 4
+const DOUBLE_TAP_ZOOM = 2.5
+const DOUBLE_TAP_DELAY = 300
+const mobileZoom = ref(1)
+const panX = ref(0)
+const panY = ref(0)
+// Pincement / déplacement en cours : pas de transition, l'image suit les doigts.
+const isZoomGesture = ref(false)
+const mobileStageRef = ref<HTMLElement>()
+let pinchStart: { dist: number; scale: number; ux: number; uy: number } | null = null
+let panStart: { x: number; y: number; panX: number; panY: number } | null = null
+let lastTap: { time: number; x: number; y: number } | null = null
+
+const resetZoom = () => {
+  mobileZoom.value = 1
+  panX.value = 0
+  panY.value = 0
+}
+
+// Position d'un point de l'écran par rapport au centre de la zone photo.
+const fromStageCenter = (x: number, y: number) => {
+  const rect = mobileStageRef.value?.getBoundingClientRect()
+  return rect ? { x: x - (rect.left + rect.width / 2), y: y - (rect.top + rect.height / 2) } : { x: 0, y: 0 }
+}
+
+// Limite le déplacement pour que l'image agrandie couvre toujours la zone (pas de bord vide).
+const clampPan = () => {
+  const img = mobileStageRef.value?.querySelector<HTMLImageElement>('.photo-img-mobile--current')
+  const stage = mobileStageRef.value
+  if (!img || !stage) return
+  const maxX = Math.max(0, (img.offsetWidth * mobileZoom.value - stage.clientWidth) / 2)
+  const maxY = Math.max(0, (img.offsetHeight * mobileZoom.value - stage.clientHeight) / 2)
+  panX.value = Math.max(-maxX, Math.min(maxX, panX.value))
+  panY.value = Math.max(-maxY, Math.min(maxY, panY.value))
+}
+
+const touchDistance = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+
+const startPinch = (e: TouchEvent) => {
+  const a = e.touches[0]
+  const b = e.touches[1]
+  if (!a || !b) return
+  const mid = fromStageCenter((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2)
+  // Point de la photo (coordonnées à l'échelle 1) situé sous le milieu des doigts.
+  pinchStart = {
+    dist: touchDistance(a, b),
+    scale: mobileZoom.value,
+    ux: (mid.x - panX.value) / mobileZoom.value,
+    uy: (mid.y - panY.value) / mobileZoom.value
+  }
+  panStart = null
+  isZoomGesture.value = true
+}
+
+const toggleDoubleTapZoom = (x: number, y: number) => {
+  if (mobileZoom.value !== 1) {
+    resetZoom()
+    return
+  }
+  const point = fromStageCenter(x, y)
+  mobileZoom.value = DOUBLE_TAP_ZOOM
+  panX.value = point.x - DOUBLE_TAP_ZOOM * point.x
+  panY.value = point.y - DOUBLE_TAP_ZOOM * point.y
+  clampPan()
+}
+
 const handleTouchStart = (e: TouchEvent) => {
   gestureAxis = null
-  if (e.touches.length > 1) {
+  if (photoInfoOpen.value) return
+  if (e.touches.length === 2) {
+    isMultiTouch.value = true
+    startPinch(e)
+    return
+  }
+  if (e.touches.length > 2) {
     isMultiTouch.value = true
     return
   }
   isMultiTouch.value = false
   touchStartX.value = e.touches[0]?.clientX ?? 0
   touchStartY.value = e.touches[0]?.clientY ?? 0
+  if (mobileZoom.value !== 1) {
+    panStart = { x: touchStartX.value, y: touchStartY.value, panX: panX.value, panY: panY.value }
+  }
 }
 
 // Carrousel mobile : la photo courante et ses voisines (précédente / suivante) sont rendues côte à
@@ -371,7 +459,26 @@ const onPhotoDeleted = (event: unknown) => {
 }
 
 const handleTouchMove = (e: TouchEvent) => {
-  if (photoInfoOpen.value || isMultiTouch.value || trackAnimating.value || e.touches.length > 1) return
+  if (photoInfoOpen.value) return
+  // Pincement : échelle selon l'écart des doigts, le point de la photo sous les doigts y reste.
+  const [a, b] = [e.touches[0], e.touches[1]]
+  if (pinchStart && a && b) {
+    const scale = Math.max(0.8, Math.min(MAX_ZOOM, (pinchStart.scale * touchDistance(a, b)) / pinchStart.dist))
+    const mid = fromStageCenter((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2)
+    mobileZoom.value = scale
+    panX.value = mid.x - scale * pinchStart.ux
+    panY.value = mid.y - scale * pinchStart.uy
+    return
+  }
+  // Zoomée : un doigt déplace l'image (pas de carrousel / fermeture / détails).
+  if (mobileZoom.value !== 1 && panStart && a && !b) {
+    isZoomGesture.value = true
+    panX.value = panStart.panX + a.clientX - panStart.x
+    panY.value = panStart.panY + a.clientY - panStart.y
+    clampPan()
+    return
+  }
+  if (isMultiTouch.value || trackAnimating.value || e.touches.length > 1) return
   const touch = e.touches[0]
   if (!touch) return
   const deltaX = touch.clientX - touchStartX.value
@@ -393,14 +500,47 @@ const handleTouchEnd = (e: TouchEvent) => {
   const wasDraggingDown = isDraggingDown.value
   isDraggingDown.value = false
   if (photoInfoOpen.value || trackAnimating.value) return
-  if (isMultiTouch.value) {
-    isMultiTouch.value = false
+  // Fin d'un pincement : sous la taille normale, retour à 1 ; sinon on recale dans les limites.
+  // S'il reste un doigt posé, il continue en déplacement.
+  if (pinchStart || isMultiTouch.value) {
+    if (e.touches.length < 2 && pinchStart) {
+      pinchStart = null
+      isZoomGesture.value = false
+      if (mobileZoom.value <= 1.05) resetZoom()
+      else clampPan()
+      const remaining = e.touches[0]
+      if (remaining && mobileZoom.value !== 1) {
+        panStart = { x: remaining.clientX, y: remaining.clientY, panX: panX.value, panY: panY.value }
+      }
+    }
+    if (e.touches.length === 0) isMultiTouch.value = false
     return
   }
   const touch = e.changedTouches[0]
   if (!touch) return
   const deltaX = touch.clientX - touchStartX.value
   const deltaY = touch.clientY - touchStartY.value
+
+  // Double appui sur la photo : zoom ×2,5 sur le point touché, ou retour à la normale.
+  const isTap = Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10
+  if (isTap && (e.target as HTMLElement | null)?.classList?.contains('photo-img-mobile')) {
+    const now = Date.now()
+    if (lastTap && now - lastTap.time < DOUBLE_TAP_DELAY && Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < 40) {
+      lastTap = null
+      panStart = null
+      isZoomGesture.value = false
+      toggleDoubleTapZoom(touch.clientX, touch.clientY)
+      return
+    }
+    lastTap = { time: now, x: touch.clientX, y: touch.clientY }
+  }
+
+  // Zoomée : fin du déplacement, aucun geste du carrousel.
+  if (mobileZoom.value !== 1) {
+    panStart = null
+    isZoomGesture.value = false
+    return
+  }
 
   if (gestureAxis === 'x') {
     if (deltaX < -SWIPE_THRESHOLD && hasNext.value) animateTrackTo(1)
@@ -445,6 +585,10 @@ watch(
     offsetX.value = 0
     offsetY.value = 0
     isDragging.value = false
+    resetZoom()
+    lastTap = null
+    // Si le navigateur a zoomé toute la page au lieu de la photo : retour à 100 %.
+    resetPageZoom()
     currentPhoto.value = viewerPhotos.value[currentIndex.value]
     photoInfoOpen.value = false
   }
@@ -456,9 +600,12 @@ onMounted(() => {
   const byTitle = props.title ? viewerPhotos.value.findIndex((photo) => photo.title === props.title) : -1
   currentIndex.value = byTitle >= 0 ? byTitle : props.startIndex ?? 0
   currentPhoto.value = viewerPhotos.value[currentIndex.value] ?? viewerPhotos.value[0]
+  resetPageZoom()
 })
 
 onBeforeUnmount(() => {
+  // Fermeture : l'appli ne doit pas rester zoomée par le navigateur.
+  resetPageZoom()
   window.removeEventListener('keydown', onKeydown)
   bus.off(EventBusName.PHOTO_DELETED, onPhotoDeleted)
 })
@@ -497,7 +644,11 @@ onBeforeUnmount(() => {
 
 /* Mobile : colonne plein écran, fond plein (couleur posée en inline style selon le thème) — zone
    de la photo au-dessus, barre d'actions en dessous (la photo ne passe jamais sous la barre). */
+/* `touch-action: none` sur tout le visualiseur : un pincement n'importe où (pas seulement sur la
+   photo) est capté par le zoom de la photo au lieu de zoomer toute la page dans le navigateur.
+   La feuille de détails, elle, garde son défilement vertical (pan-y). */
 .photo-viewer.photo-viewer--mobile {
+  touch-action: none;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -507,11 +658,13 @@ onBeforeUnmount(() => {
   justify-content: flex-start;
 }
 
+/* `touch-action: none` : le pincement zoome la photo (géré ici), pas toute la page. */
 .mobile-stage {
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  touch-action: none;
 }
 
 /* Carrousel mobile : bande déplacée par translateX ; chaque photo est centrée dans sa propre
@@ -592,6 +745,7 @@ onBeforeUnmount(() => {
 }
 
 .mobile-info-sheet {
+  touch-action: pan-y;
   position: absolute;
   bottom: 0;
   left: 0;
@@ -632,6 +786,8 @@ onBeforeUnmount(() => {
 .sheet-body {
   flex: 1;
   overflow-y: auto;
+  /* Défilement vertical des détails conservé malgré le touch-action: none du visualiseur. */
+  touch-action: pan-y;
   scrollbar-width: thin;
   padding-bottom: 24px;
 }
