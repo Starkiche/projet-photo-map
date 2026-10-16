@@ -19,7 +19,7 @@
 
         <div class="cold-start__progress">
           <v-progress-linear :model-value="progress" color="primary" height="8" rounded />
-          <div class="cold-start__elapsed">{{ elapsedSeconds }} s</div>
+          <div class="cold-start__percent">{{ Math.floor(progress) }} %</div>
         </div>
 
         <!-- Au-delà d'une minute : on rassure et on propose de recharger. -->
@@ -37,17 +37,13 @@ import logoImage from '@/assets/images/app_logo/logo.png'
 import { useColdStartStore } from '@/stores/coldStartStore'
 import { mdiRefresh } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
 
-const EXPECTED_SECONDS = 45
 const LONG_WAIT_SECONDS = 60
 
 const coldStartStore = useColdStartStore()
-const { isWakingUp, elapsedSeconds } = storeToRefs(coldStartStore)
+const { isWakingUp, elapsedSeconds, progress } = storeToRefs(coldStartStore)
 const { retryNow } = coldStartStore
 
-// Progression indicative (durée habituelle d'un réveil), plafonnée tant que le serveur n'a pas répondu.
-const progress = computed(() => Math.min(95, (elapsedSeconds.value / EXPECTED_SECONDS) * 100))
 </script>
 
 <style scoped>
@@ -131,7 +127,7 @@ const progress = computed(() => Math.min(95, (elapsedSeconds.value / EXPECTED_SE
   max-width: 320px;
 }
 
-.cold-start__elapsed {
+.cold-start__percent {
   margin-top: 8px;
   font-size: 0.85rem;
   font-weight: 700;

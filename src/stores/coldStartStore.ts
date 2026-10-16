@@ -6,8 +6,10 @@ import { ref } from 'vue'
 //
 // Affiché quand une requête traîne plus de SHOW_DELAY_MS (serveur Render en veille qui se
 // réveille). Une fois affiché, le serveur est interrogé toutes les PING_INTERVAL_MS (route légère
-// et publique) : dès qu'il répond, l'écran se ferme et l'on retrouve la page demandée — rechargée
-// si des requêtes ont échoué pendant l'attente, pour qu'elle soit complète.
+// et publique). Barre de progression en % simulée : vitesse variable (passages lents / normaux /
+// rapides), ~90 % en ~45 s ; au-delà de 90 % sans réponse, progression très ralentie (vers 99 %,
+// jamais 100). Dès que le serveur répond, la barre file jusqu'à 100 %, puis l'écran se ferme et
+// l'on retrouve la page demandée — rechargée si des requêtes ont échoué pendant l'attente.
 //
 // Garde-fous contre un écran bloqué indéfiniment (constaté dans l'app installée) :
 // - il se ferme dès qu'UNE réponse de l'API arrive : le serveur est alors forcément réveillé ;
@@ -18,12 +20,23 @@ import { ref } from 'vue'
 const SHOW_DELAY_MS = 4000
 const REQUEST_WATCHDOG_MS = 60000
 const PING_INTERVAL_MS = 3000
+const TICK_MS = 200
+// Points de % gagnés par tick selon l'allure du moment (moyenne ~0,4 / tick ≈ 2 %/s → 90 % en ~45 s).
+const PACES = [0.12, 0.35, 0.7]
+const PACE_CHANGE_TICKS = 10
+const SLOW_ZONE = 90
+const FINISH_STEP = 7
 const PING_PATH = '/settings/registrations-enabled'
 
 export const useColdStartStore = defineStore('coldStart', () => {
   const isWakingUp = ref(false)
-  // Secondes écoulées depuis l'apparition de l'écran (progression affichée).
+  // Secondes écoulées depuis l'apparition de l'écran (bouton "Recharger" au-delà d'une minute).
   const elapsedSeconds = ref(0)
+  // Progression affichée (%), simulée ; `finishing` : serveur prêt, la barre file vers 100 %.
+  const progress = ref(0)
+  let finishing = false
+  let pace = PACES[1]!
+  let ticks = 0
   const pending = new Map<number, ReturnType<typeof setTimeout>>()
   let nextId = 0
   let showTimer: ReturnType<typeof setTimeout> | null = null
@@ -54,14 +67,52 @@ export const useColdStartStore = defineStore('coldStart', () => {
     stopTimers()
     isWakingUp.value = false
     elapsedSeconds.value = 0
+    progress.value = 0
+    finishing = false
   }
 
-  // Serveur réveillé : écran fermé ; page rechargée si des requêtes ont échoué entre-temps.
-  const onServerReady = () => {
-    const shouldReload = isWakingUp.value && hadFailures
+  // Barre arrivée à 100 % : écran fermé ; page rechargée si des requêtes ont échoué entre-temps.
+  const complete = () => {
+    const shouldReload = hadFailures
     hadFailures = false
     reset()
     if (shouldReload) window.location.reload()
+  }
+
+  // Serveur réveillé : si l'écran est affiché, la barre file d'abord jusqu'à 100 %.
+  const onServerReady = () => {
+    if (!isWakingUp.value) {
+      hadFailures = false
+      reset()
+      return
+    }
+    if (finishing) return
+    finishing = true
+    if (pingTimer) clearInterval(pingTimer)
+    pingTimer = null
+  }
+
+  const tick = () => {
+    ticks++
+    if (ticks % Math.round(1000 / TICK_MS) === 0) elapsedSeconds.value++
+    if (finishing) {
+      progress.value = Math.min(100, progress.value + FINISH_STEP)
+      if (progress.value >= 100) {
+        // 100 % atteint : on s'arrête, petite pause sur la barre pleine, puis l'app.
+        if (tickTimer) clearInterval(tickTimer)
+        tickTimer = null
+        setTimeout(complete, 250)
+      }
+      return
+    }
+    if (progress.value < SLOW_ZONE) {
+      // Allure changée de temps en temps, avec un peu d'irrégularité à chaque tick.
+      if (ticks % PACE_CHANGE_TICKS === 0) pace = PACES[Math.floor(Math.random() * PACES.length)]!
+      progress.value = Math.min(SLOW_ZONE, progress.value + pace * (0.5 + Math.random()))
+    } else {
+      // Toujours pas de serveur à 90 % : progression très ralentie, sans jamais atteindre 100.
+      progress.value = Math.min(99, progress.value + (99 - progress.value) * 0.004)
+    }
   }
 
   const ping = async () => {
@@ -77,8 +128,13 @@ export const useColdStartStore = defineStore('coldStart', () => {
   const showScreen = () => {
     if (isWakingUp.value) return
     isWakingUp.value = true
+    finishing = false
+    ticks = 0
+    pace = PACES[1]!
     elapsedSeconds.value = Math.round(SHOW_DELAY_MS / 1000)
-    tickTimer = setInterval(() => elapsedSeconds.value++, 1000)
+    // L'attente a déjà duré SHOW_DELAY_MS : la barre ne part pas de zéro.
+    progress.value = 6
+    tickTimer = setInterval(tick, TICK_MS)
     pingTimer = setInterval(ping, PING_INTERVAL_MS)
     ping()
   }
@@ -131,5 +187,5 @@ export const useColdStartStore = defineStore('coldStart', () => {
     })
   }
 
-  return { isWakingUp, elapsedSeconds, configure, onRequestStart, onRequestEnd, retryNow }
+  return { isWakingUp, elapsedSeconds, progress, configure, onRequestStart, onRequestEnd, retryNow }
 })
