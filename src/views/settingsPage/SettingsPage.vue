@@ -205,9 +205,9 @@ const activeSection = computed<SettingsSection | null>(() =>
 )
 // Desktop : une section est toujours affichée (la première par défaut).
 const desktopSection = computed<SettingsSection>(() => activeSection.value ?? 'general')
-// Sections dont le composant affiche déjà son propre titre (Mon compte, Modifier mon profil,
-// Badges) : pas de second titre sur leur écran (mobile).
-const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'badges']
+// Sections dont le composant affiche déjà son propre titre (Informations générales, Modifier mon profil,
+// Paramètres du compte, Badges) : pas de second titre sur leur écran (mobile).
+const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'account', 'badges']
 const sectionTitle = computed(() =>
   activeSection.value && !SECTIONS_WITH_OWN_TITLE.includes(activeSection.value)
     ? (accountItems.find((i) => i.value === activeSection.value)?.title ?? '')

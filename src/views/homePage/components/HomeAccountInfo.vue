@@ -1,59 +1,94 @@
 <template>
-  <div class="d-flex justify-center my-6">
-    <v-card class="pa-4" style="width: min(480px, 100%)">
-      <BaseTypography text="Mon compte" :variant="ITypographyVariant.h3" class="font-weight-semiBold mb-4" />
+  <!-- Paramètres › Informations générales : identité du compte (photo, nom affiché, pseudo), puis
+       identifiants (nom d'utilisateur, e-mail, mot de passe). Styles : settingsSections.scss. -->
+  <section class="settings-section">
+    <header class="settings-section__header">
+      <span class="settings-section__icon"><v-icon :icon="mdiAccountCogOutline" size="24" /></span>
+      <div>
+        <h2 class="settings-section__title">Informations générales</h2>
+        <p class="settings-section__subtitle">Vos identifiants de connexion à Photo Map.</p>
+      </div>
+    </header>
 
-      <div v-if="isLoading && !account" class="d-flex justify-center py-4">
-        <v-progress-circular indeterminate color="primary" size="24" />
+    <div v-if="isLoading && !account" class="d-flex justify-center py-6">
+      <v-progress-circular indeterminate color="primary" size="28" />
+    </div>
+
+    <template v-else-if="account">
+      <!-- Carte d'identité -->
+      <div class="settings-card account-identity">
+        <v-avatar size="64" :color="avatarUrl ? undefined : 'primary'">
+          <v-img v-if="avatarUrl" :src="avatarUrl" cover />
+          <span v-else class="text-h5 font-weight-bold text-white">{{ initial }}</span>
+        </v-avatar>
+        <div class="account-identity__text">
+          <div class="account-identity__name">{{ displayName || account.username }}</div>
+          <div class="account-identity__username">@{{ account.username }}</div>
+        </div>
       </div>
 
-      <div v-else-if="account" class="d-flex flex-column ga-4">
-        <div class="d-flex align-center ga-3">
-          <v-icon :icon="mdiAccountOutline" />
-          <div style="min-width: 0; flex: 1">
-            <BaseTypography text="Nom d'utilisateur" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-            <BaseTypography :text="account.username" :variant="ITypographyVariant.body1" />
-          </div>
+      <div class="settings-card-label">Identifiants</div>
+      <div class="settings-card">
+        <div class="settings-item">
+          <span class="settings-item__icon"><v-icon :icon="mdiAccountOutline" size="20" /></span>
+          <span class="settings-item__text">
+            <span class="settings-item__label">Nom d'utilisateur</span>
+            <span class="settings-item__value">{{ account.username }}</span>
+          </span>
+          <span class="settings-item__badge">Non modifiable</span>
         </div>
-
-        <div class="d-flex align-center ga-3">
-          <v-icon :icon="mdiEmailOutline" />
-          <div style="min-width: 0; flex: 1">
-            <BaseTypography text="Email" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-            <BaseTypography :text="account.email || 'Non renseigné'" :variant="ITypographyVariant.body1" />
-          </div>
+        <div class="settings-item">
+          <span class="settings-item__icon"><v-icon :icon="mdiEmailOutline" size="20" /></span>
+          <span class="settings-item__text">
+            <span class="settings-item__label">Adresse e-mail</span>
+            <span class="settings-item__value">{{ account.email || 'Non renseignée' }}</span>
+          </span>
         </div>
-
-        <div class="d-flex align-center ga-3">
-          <v-icon :icon="mdiLockOutline" />
-          <div style="min-width: 0; flex: 1">
-            <BaseTypography text="Mot de passe" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-            <BaseTypography text="••••••••" :variant="ITypographyVariant.body1" />
-          </div>
-          <BaseBtnPrimary text="Changer le mot de passe" variant="outlined" size="small" @click="openChangePassword" />
-        </div>
+        <button type="button" class="settings-item" @click="openChangePassword">
+          <span class="settings-item__icon"><v-icon :icon="mdiLockOutline" size="20" /></span>
+          <span class="settings-item__text">
+            <span class="settings-item__label">Mot de passe</span>
+            <span class="settings-item__value">••••••••</span>
+          </span>
+          <span class="settings-item__action">Modifier</span>
+          <v-icon :icon="mdiChevronRight" size="20" class="settings-item__chevron" />
+        </button>
       </div>
-    </v-card>
-  </div>
+    </template>
+  </section>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useMeAccount } from '@/composables/users/useMeAccount'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { MeAccount } from '@/services/usersService'
+import { usersService } from '@/services/usersService'
+import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import { mdiAccountOutline, mdiEmailOutline, mdiLockOutline } from '@mdi/js'
-import { onMounted, ref } from 'vue'
+import { mdiAccountCogOutline, mdiAccountOutline, mdiChevronRight, mdiEmailOutline, mdiLockOutline } from '@mdi/js'
+import { computed, onMounted, ref } from 'vue'
 import ModalChangePassword from './ModalChangePassword.vue'
 
 const modalStore = useModalStore()
+const authStore = useAuthStore()
 const { isLoading, fetchAccount } = useMeAccount()
 
 const account = ref<MeAccount | null>(null)
+const displayName = ref('')
+const avatarUrl = ref<string | undefined>()
+const initial = computed(() => (displayName.value || account.value?.username || '?').charAt(0).toUpperCase())
 
 const load = async () => {
   account.value = await fetchAccount()
+  // Photo et nom affiché pour la carte d'identité (sans bloquer l'affichage des identifiants).
+  if (authStore.currentUsername) {
+    usersService
+      .getByUsername(authStore.currentUsername)
+      .then((profile) => {
+        displayName.value = profile.displayName ?? ''
+        avatarUrl.value = profile.avatarUrl
+      })
+      .catch(() => {})
+  }
 }
 
 const openChangePassword = () => {
@@ -62,3 +97,30 @@ const openChangePassword = () => {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  background: linear-gradient(135deg, rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-primary), 0.02));
+}
+
+.account-identity__text {
+  min-width: 0;
+}
+
+.account-identity__name {
+  font-size: 1.15rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-identity__username {
+  font-size: 0.9rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+</style>

@@ -122,7 +122,9 @@ const isApiRequest = (input: RequestInfo | URL) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
   return url.startsWith(API_BASE) || url.includes('/api/')
 }
-const _originalFetch = window.fetch
+const _originalFetch = window.fetch.bind(window)
+// Le store interroge lui-même le serveur pendant l'attente, avec le fetch d'origine (non compté).
+coldStartStore.configure(_originalFetch, API_BASE)
 window.fetch = async (...args: Parameters<typeof fetch>) => {
   const tracked = !(args[1]?.body instanceof FormData) && isApiRequest(args[0])
   const requestId = tracked ? coldStartStore.onRequestStart() : null
@@ -135,5 +137,31 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
     throw error
   }
 }
+
+// Même suivi pour les requêtes axios (session, likes, commentaires… : une grande partie de l'app),
+// qui ne passent pas par fetch — sinon un réveil du serveur pendant lequel seules des requêtes
+// axios attendent n'afficherait pas l'écran de démarrage. Mêmes exclusions (uploads, autres sites).
+const { default: axios } = await import('axios')
+type TrackedConfig = { coldStartId?: number }
+axios.interceptors.request.use((config) => {
+  const url = `${config.baseURL ?? ''}${config.url ?? ''}`
+  if (!(config.data instanceof FormData) && isApiRequest(url)) {
+    ;(config as TrackedConfig).coldStartId = coldStartStore.onRequestStart()
+  }
+  return config
+})
+axios.interceptors.response.use(
+  (response) => {
+    const id = (response.config as TrackedConfig).coldStartId
+    if (id !== undefined) coldStartStore.onRequestEnd(id, true)
+    return response
+  },
+  (error) => {
+    const id = (error?.config as TrackedConfig | undefined)?.coldStartId
+    // Réponse HTTP reçue (même en erreur) = serveur réveillé ; sinon erreur réseau.
+    if (id !== undefined) coldStartStore.onRequestEnd(id, !!error?.response)
+    return Promise.reject(error)
+  }
+)
 
 app.mount('#app')

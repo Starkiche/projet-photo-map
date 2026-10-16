@@ -28,6 +28,11 @@
             class="mx-3"
             @click="goToExplorePage()"
           />
+          <!-- Défi quotidien, avec la pastille "NEW" tant que le défi du jour n'a pas été commencé. -->
+          <span v-if="isAuthenticated" class="nav-challenge-link">
+            <BaseMenuLink :prepend-icon="mdiMapMarkerQuestionOutline" buttonText="Défi" class="mx-3" @click="goToChallenges()" />
+            <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
+          </span>
           <BaseMenuLink
             v-if="isAuthenticated"
             :prepend-icon="mdiMapMarkerPath"
@@ -35,11 +40,6 @@
             class="mx-3"
             @click="goToTripPlans()"
           />
-          <!-- Défi quotidien, avec la pastille "NEW" tant que le défi du jour n'a pas été ouvert. -->
-          <span v-if="isAuthenticated" class="nav-challenge-link">
-            <BaseMenuLink :prepend-icon="mdiMapMarkerQuestionOutline" buttonText="Défi" class="mx-3" @click="goToChallenges()" />
-            <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
-          </span>
         </div>
       </template>
 
@@ -185,9 +185,8 @@ const goToTripPlans = async () => {
   router.push({ name: RouteName.TRIP_PLANS })
 }
 
-const { showNewBadge, markChallengeSeen } = useChallengeNewBadge()
+const { showNewBadge } = useChallengeNewBadge()
 const goToChallenges = async () => {
-  markChallengeSeen()
   router.push({ name: RouteName.CHALLENGES })
 }
 

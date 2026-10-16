@@ -85,5 +85,40 @@ export const useOpenFeedPhotoModal = () => {
     })
   }
 
-  return { openFeedPhotoModal }
+  // Ouvre une photo parmi une liste de résultats (recherche par thème) : précédent / suivant
+  // parcourent les RÉSULTATS, dans l'ordre affiché (pas l'album de la photo).
+  // Ouverture immédiate, sans écran de chargement, avec ce que la page connaît déjà (image, titre,
+  // tags) ; les vraies photos (détails, carte, EXIF) arrivent ensuite en arrière-plan — chaque album
+  // concerné chargé une seule fois, en parallèle — et remplacent les versions allégées dans la
+  // modale encore ouverte (même ordre, même nombre : la photo affichée ne change pas).
+  const openFeedPhotoList = async (list: IFeedPhoto[], index: number) => {
+    modalStore.open({
+      component: ModalOpenPhoto,
+      componentProps: {
+        photos: list.map(buildFallbackPhoto),
+        startIndex: index,
+        readOnly: true,
+        isOwnContent: false
+      }
+    })
+    const modalId = modalStore.state.id
+
+    const folders = [...new Set(list.map((p) => p.folder))]
+    const loaded = await Promise.allSettled(folders.map((folder) => loadPhotosFromFolder(folder)))
+    const byFolder = new Map<string, IPhoto[]>()
+    loaded.forEach((result, i) => {
+      if (result.status === 'fulfilled') byFolder.set(folders[i]!, result.value)
+    })
+    const photos = list.map((photo) => {
+      const folderPhotos = byFolder.get(photo.folder)
+      const found = folderPhotos ? folderPhotos[findPhotoIndex(folderPhotos, photo)] : undefined
+      return found ?? buildFallbackPhoto(photo)
+    })
+    // Toujours la même modale (pas fermée ni remplacée entre-temps) : on complète ses photos.
+    if (modalStore.state.id === modalId && modalStore.state.componentProps) {
+      modalStore.state.componentProps.photos = photos
+    }
+  }
+
+  return { openFeedPhotoModal, openFeedPhotoList }
 }

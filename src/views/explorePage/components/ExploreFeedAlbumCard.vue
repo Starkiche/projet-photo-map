@@ -40,28 +40,8 @@
           />
         </div>
 
-        <div class="feed-row__content">
-          <BaseTypography
-            v-if="displayedAlbum.resume"
-            :text="displayedAlbum.resume"
-            :variant="ITypographyVariant.body2"
-            class="feed-row__resume"
-          />
-
-          <div v-if="album.previewPhotos.length" class="feed-row__strip-wrapper mt-3 cursor-pointer" @click="goToAlbum()">
-            <div class="feed-row__strip">
-              <v-img
-                v-for="photo in album.previewPhotos"
-                :key="photo.id"
-                :src="photo.thumb || photo.url || photo.full"
-                cover
-                aspect-ratio="1"
-                class="feed-row__strip-photo"
-              />
-            </div>
-            <div class="feed-row__strip-fade" />
-          </div>
-        </div>
+        <!-- Publication d'album : la carte de l'album seule (plus de résumé ni de bandeau de photos
+             dessous, demande explicite). -->
       </div>
 
       <!-- Alignée à gauche, pile sous le début (bord gauche) de l'album — même conteneur que
@@ -150,10 +130,6 @@ const goToProfile = () => {
   router.push({ name: RouteName.USER_PROFILE, params: { username: props.album.ownerUsername } })
 }
 
-const goToAlbum = () => {
-  router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: props.album.folder } })
-}
-
 // Masque uniquement l'apparition de cet album dans le fil — l'album lui-même (visibilité,
 // contenu...) n'est pas touché, voir setVoyageHiddenFromFeedEndpoint côté backend. Erreur laissée
 // remonter : ModalDeleteFeedPost.vue l'attrape et affiche le toast (modale gardée ouverte pour
@@ -226,40 +202,6 @@ const openDeleteModal = () => {
   overflow: hidden;
 }
 
-.feed-row__content {
-  grid-area: content;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.feed-row__resume {
-  white-space: pre-line;
-  color: rgb(var(--v-theme-on-surface));
-}
-
-.feed-row__strip-wrapper {
-  position: relative;
-  max-width: 320px;
-}
-
-.feed-row__strip {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
-}
-
-.feed-row__strip-photo {
-  border-radius: 8px;
-  transition: filter 0.15s ease;
-}
-
-/* Assombrit TOUTES les vignettes ensemble au survol de n'importe laquelle (pas juste celle
-   pointée) : signale que l'aperçu forme une seule cible cliquable menant à l'album complet. */
-.feed-row__strip-wrapper:hover .feed-row__strip-photo {
-  filter: brightness(0.85);
-}
-
 .feed-owner-name {
   transition: text-decoration-color 0.15s ease;
 }
@@ -268,35 +210,17 @@ const openDeleteModal = () => {
   text-decoration: underline;
 }
 
-/* Couvre uniquement la dernière rangée (1/3 de la hauteur totale, 3 rangées de même taille) —
-   les deux premières rangées restent nettes, seule la dernière s'estompe pour signaler qu'il y a
-   plus de photos dans l'album. */
-.feed-row__strip-fade {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 33.34%;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgba(var(--v-theme-surface), 0), rgb(var(--v-theme-surface)));
-}
-
 /* Mobile façon Instagram (demande explicite) : une seule colonne, user+date au-dessus du livre,
-   résumé+aperçu des photos en dessous mais toujours au-dessus des likes/commentaires
-   (`.feed-post__social`, déjà un bloc séparé après `.feed-row` dans le balisage). */
+   puis les likes/commentaires (`.feed-post__social`, bloc séparé après `.feed-row`). */
 @media (max-width: 600px) {
   .feed-row {
     grid-template-columns: 1fr;
-    grid-template-areas: 'userinfo' 'book' 'content';
+    grid-template-areas: 'userinfo' 'book';
     row-gap: 12px;
     justify-items: center;
   }
 
   .feed-post__inner {
-    max-width: 100%;
-  }
-
-  .feed-row__strip-wrapper {
     max-width: 100%;
   }
 

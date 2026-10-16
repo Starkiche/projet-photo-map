@@ -1,47 +1,97 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-// Écran "Démarrage du serveur en cours..." (ColdStartOverlay.vue), piloté par l'intercepteur fetch
-// de main.ts (requêtes vers l'API uniquement).
+// Écran "Démarrage du serveur" (ColdStartScreen.vue), piloté par l'intercepteur fetch de main.ts
+// (requêtes vers l'API uniquement).
 //
 // Affiché quand une requête traîne plus de SHOW_DELAY_MS (serveur Render en veille qui se
-// réveille). Garde-fous contre un écran bloqué indéfiniment (constaté dans l'app installée) :
-// - il se ferme dès qu'UNE réponse de l'API arrive : le serveur est alors forcément réveillé, inutile
-//   d'attendre la fin de toutes les autres requêtes ;
+// réveille). Une fois affiché, le serveur est interrogé toutes les PING_INTERVAL_MS (route légère
+// et publique) : dès qu'il répond, l'écran se ferme et l'on retrouve la page demandée — rechargée
+// si des requêtes ont échoué pendant l'attente, pour qu'elle soit complète.
+//
+// Garde-fous contre un écran bloqué indéfiniment (constaté dans l'app installée) :
+// - il se ferme dès qu'UNE réponse de l'API arrive : le serveur est alors forcément réveillé ;
 // - une requête qui ne se termine jamais (ex : en cours quand l'app passe en arrière-plan, le
 //   système coupe le réseau et la promesse peut ne jamais aboutir) est oubliée après
 //   REQUEST_WATCHDOG_MS ;
 // - tout est remis à zéro quand l'app revient au premier plan.
 const SHOW_DELAY_MS = 4000
 const REQUEST_WATCHDOG_MS = 60000
+const PING_INTERVAL_MS = 3000
+const PING_PATH = '/settings/registrations-enabled'
 
 export const useColdStartStore = defineStore('coldStart', () => {
   const isWakingUp = ref(false)
+  // Secondes écoulées depuis l'apparition de l'écran (progression affichée).
+  const elapsedSeconds = ref(0)
   const pending = new Map<number, ReturnType<typeof setTimeout>>()
   let nextId = 0
   let showTimer: ReturnType<typeof setTimeout> | null = null
+  let pingTimer: ReturnType<typeof setInterval> | null = null
+  let tickTimer: ReturnType<typeof setInterval> | null = null
+  // Une requête a échoué (réseau) pendant l'attente : la page sera rechargée au réveil.
+  let hadFailures = false
+  // fetch d'origine (non intercepté), fourni par main.ts : les "pings" ne doivent pas eux-mêmes
+  // compter comme des requêtes en attente.
+  let rawFetch: typeof fetch | null = null
+  let apiBase = '/api'
 
-  const clearShowTimer = () => {
-    if (showTimer) {
-      clearTimeout(showTimer)
-      showTimer = null
-    }
+  const configure = (originalFetch: typeof fetch, base: string) => {
+    rawFetch = originalFetch
+    apiBase = base.replace(/\/$/, '')
+  }
+
+  const stopTimers = () => {
+    if (showTimer) clearTimeout(showTimer)
+    if (pingTimer) clearInterval(pingTimer)
+    if (tickTimer) clearInterval(tickTimer)
+    showTimer = pingTimer = tickTimer = null
   }
 
   const reset = () => {
     pending.forEach((watchdog) => clearTimeout(watchdog))
     pending.clear()
-    clearShowTimer()
+    stopTimers()
     isWakingUp.value = false
+    elapsedSeconds.value = 0
+  }
+
+  // Serveur réveillé : écran fermé ; page rechargée si des requêtes ont échoué entre-temps.
+  const onServerReady = () => {
+    const shouldReload = isWakingUp.value && hadFailures
+    hadFailures = false
+    reset()
+    if (shouldReload) window.location.reload()
+  }
+
+  const ping = async () => {
+    if (!rawFetch) return
+    try {
+      const response = await rawFetch(`${apiBase}${PING_PATH}`, { cache: 'no-store' })
+      if (response.ok) onServerReady()
+    } catch {
+      // Toujours endormi (ou réseau coupé) : prochain essai au tick suivant.
+    }
+  }
+
+  const showScreen = () => {
+    if (isWakingUp.value) return
+    isWakingUp.value = true
+    elapsedSeconds.value = Math.round(SHOW_DELAY_MS / 1000)
+    tickTimer = setInterval(() => elapsedSeconds.value++, 1000)
+    pingTimer = setInterval(ping, PING_INTERVAL_MS)
+    ping()
   }
 
   const forget = (id: number) => {
     const watchdog = pending.get(id)
     if (watchdog) clearTimeout(watchdog)
     pending.delete(id)
-    if (pending.size === 0) {
-      clearShowTimer()
-      isWakingUp.value = false
+    // Plus aucune requête en attente avant l'apparition de l'écran : rien à signaler. Une fois
+    // l'écran affiché, c'est le ping qui décide de sa fermeture.
+    if (pending.size === 0 && !isWakingUp.value && showTimer) {
+      clearTimeout(showTimer)
+      showTimer = null
     }
   }
 
@@ -55,21 +105,25 @@ export const useColdStartStore = defineStore('coldStart', () => {
     if (!showTimer && !isWakingUp.value) {
       showTimer = setTimeout(() => {
         showTimer = null
-        if (pending.size > 0) isWakingUp.value = true
+        if (pending.size > 0) showScreen()
       }, SHOW_DELAY_MS)
     }
     return id
   }
 
   // `responded` : une réponse HTTP est arrivée (quel que soit son statut) — le serveur est
-  // réveillé, l'écran se ferme même si d'autres requêtes sont encore en cours.
+  // réveillé. Sinon (erreur réseau) : la requête a échoué, à recharger au réveil.
   function onRequestEnd(id: number, responded: boolean) {
     if (responded) {
-      reset()
+      onServerReady()
       return
     }
+    if (isWakingUp.value) hadFailures = true
     forget(id)
   }
+
+  // Bouton "Réessayer" de l'écran : recharge la page (le réveil continue côté serveur).
+  const retryNow = () => window.location.reload()
 
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => {
@@ -77,5 +131,5 @@ export const useColdStartStore = defineStore('coldStart', () => {
     })
   }
 
-  return { isWakingUp, onRequestStart, onRequestEnd }
+  return { isWakingUp, elapsedSeconds, configure, onRequestStart, onRequestEnd, retryNow }
 })
