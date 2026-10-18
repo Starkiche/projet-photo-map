@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="heroRef"
     class="hero-parallax"
     :class="{ 'hero-parallax--empty': !coverUrl, 'hero-parallax--tappable': isOwnProfile && mobile }"
     :style="coverUrl ? { backgroundImage: `url('${coverUrl}')` } : {}"
@@ -66,7 +67,7 @@ import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import useModalStore from '@/stores/modalStore'
 import { mdiCameraOutline, mdiDeleteOutline } from '@mdi/js'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
 // Même ratio que le redimensionnement serveur existant pour la couverture (1920x640, aligné sur
@@ -86,6 +87,17 @@ const { mobile } = useDisplay()
 
 // Mobile : actions de la couverture affichées seulement après un premier appui sur la photo.
 const mobileActionsVisible = ref(false)
+
+// Appui en dehors de la couverture : les boutons se masquent.
+const heroRef = ref<HTMLElement>()
+const onPointerDownOutside = (event: PointerEvent) => {
+  if (!heroRef.value?.contains(event.target as Node)) mobileActionsVisible.value = false
+}
+watch(mobileActionsVisible, (visible) => {
+  if (visible) document.addEventListener('pointerdown', onPointerDownOutside)
+  else document.removeEventListener('pointerdown', onPointerDownOutside)
+})
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDownOutside))
 const onMobileEdit = () => {
   mobileActionsVisible.value = false
   triggerCoverInput()

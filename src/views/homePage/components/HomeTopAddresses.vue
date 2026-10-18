@@ -36,8 +36,8 @@
           title="Retirer des top adresses"
           @click.stop="removeTopAddress(adresse)"
         >
-          <v-progress-circular v-if="removingId === adresse.id" indeterminate size="14" width="2" color="white" />
-          <v-icon v-else :icon="mdiClose" size="16" color="white" />
+          <v-progress-circular v-if="removingId === adresse.id" indeterminate size="14" width="2" color="#fff" />
+          <v-icon v-else :icon="mdiClose" size="16" color="#fff" />
         </button>
         <span class="top-address-card__type" :style="{ background: typeOf(adresse).hexColor }">
           <v-icon :icon="typeOf(adresse).icon" size="16" color="white" />
@@ -194,7 +194,10 @@ watch(
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.7) 100%);
 }
 
-/* Croix de retrait (son propre profil) en haut à gauche ; pastille du type en haut à droite. */
+/* Croix de retrait (son propre profil) en haut à gauche ; pastille du type en haut à droite.
+   Bouton simple : rond noir bien opaque, sans bordure ni contour, pas de changement de couleur au
+   survol / au focus (juste un léger enfoncement à l'appui). Croix en blanc fixe (#fff) : la couleur
+   de thème "white" vaut #1a1a1a en mode sombre. */
 .top-address-card__remove {
   position: absolute;
   top: 8px;
@@ -205,17 +208,20 @@ watch(
   justify-content: center;
   width: 28px;
   height: 28px;
+  padding: 0;
+  border: none;
+  outline: none;
   border-radius: 50%;
-  background: rgba(20, 20, 20, 0.6);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  appearance: none;
+  background: rgba(0, 0, 0, 0.8);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s ease;
+  transition: transform 0.12s ease;
 }
 
-.top-address-card__remove:hover {
-  background: rgba(var(--v-theme-error), 0.9);
+.top-address-card__remove:active {
+  transform: scale(0.9);
 }
 
 .top-address-card__type {

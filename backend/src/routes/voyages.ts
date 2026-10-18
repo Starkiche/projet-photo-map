@@ -966,11 +966,8 @@ export const voyagesRoutes = {
       res.status(400).json({ error: 'Tags invalides' })
       return
     }
-    if (!(updated.resume as string | undefined)?.trim()) {
-      res.status(400).json({ error: 'Le résumé est requis' })
-      return
-    }
-    const resumeError = validateResume(updated.resume as string)
+    // Résumé facultatif : limites vérifiées seulement s'il y en a un.
+    const resumeError = validateResume(((updated.resume as string | undefined) ?? '').trim())
     if (resumeError) {
       res.status(400).json({ error: resumeError })
       return
@@ -993,7 +990,7 @@ export const voyagesRoutes = {
          "likesDisabled"=$13, "commentsDisabled"=$14
        WHERE id=$15`,
       [updated.title,
-       (updated.resume as string | undefined) ?? null,
+       ((updated.resume as string | undefined) ?? '').trim() || null,
        JSON.stringify(updated.countries ?? []),
        JSON.stringify(updated.locations ?? []),
        (updated.startDate as string | undefined) ?? null,
@@ -1238,11 +1235,8 @@ export const voyagesRoutes = {
         res.status(400).json({ error: 'Missing voyage data' })
         return
       }
-      if (!(voyageData.resume as string | undefined)?.trim()) {
-        res.status(400).json({ error: 'Le résumé est requis' })
-        return
-      }
-      const resumeError = validateResume(voyageData.resume as string)
+      // Résumé facultatif : limites vérifiées seulement s'il y en a un.
+      const resumeError = validateResume(((voyageData.resume as string | undefined) ?? '').trim())
       if (resumeError) {
         res.status(400).json({ error: resumeError })
         return
@@ -1284,7 +1278,7 @@ export const voyagesRoutes = {
         `INSERT INTO voyages (folder, title, resume, countries, locations, "startDate", "endDate", picture, notes, tags, user_id, visibility)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
         [folderName, voyageData.title,
-         voyageData.resume, JSON.stringify(voyageData.countries ?? []),
+         ((voyageData.resume as string | undefined) ?? '').trim() || null, JSON.stringify(voyageData.countries ?? []),
          JSON.stringify(voyageData.locations ?? []),
          voyageData.startDate ?? null, voyageData.endDate ?? null,
          '', null, JSON.stringify(tags), ownerId, visibility]

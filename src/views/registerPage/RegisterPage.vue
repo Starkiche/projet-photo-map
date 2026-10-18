@@ -118,8 +118,6 @@
             class="text-success d-block mb-3"
           />
 
-          <BaseInputDate v-model:selected-dates="birthDateArr" :datepicker="{ isBirthdate: true }" label="Date de naissance *" />
-
           <BaseTypography v-if="identityError" :text="identityError" :variant="ITypographyVariant.caption" class="text-red mt-2 d-block" />
         </template>
 
@@ -192,9 +190,7 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
-import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
-import { toDateYYYYMMDD } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import { authService } from '@/services/authService'
@@ -237,7 +233,6 @@ const form = ref({
   confirmPassword: ''
 })
 
-const birthDateArr = ref<Date[]>([])
 
 const identityError = ref('')
 
@@ -282,8 +277,7 @@ const canGoNextFromIdentity = computed(() => {
     form.value.firstName.trim().length > 0 &&
     form.value.lastName.trim().length > 0 &&
     USERNAME_PATTERN.test(form.value.username) &&
-    usernameAvailable.value !== false &&
-    birthDateArr.value.length > 0
+    usernameAvailable.value !== false
   )
 })
 
@@ -320,7 +314,6 @@ const goNext = async () => {
     firstName: form.value.firstName.trim(),
     lastName: form.value.lastName.trim(),
     username: form.value.username,
-    birthDate: toDateYYYYMMDD(birthDateArr.value[0]!.toISOString()),
     password: form.value.password
   })
 

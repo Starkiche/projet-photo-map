@@ -127,3 +127,34 @@ const INTERESTS_BY_VALUE = new Map(PHOTOGRAPHY_INTERESTS.map((i) => [i.value, i]
 export function getInterestByValue(value: string): IPhotographyInterest | undefined {
   return INTERESTS_BY_VALUE.get(value)
 }
+
+// Catégories des thèmes (sélecteur de thèmes, InterestPicker.vue) : chaque thème appartient à une
+// seule catégorie.
+export interface IInterestCategory {
+  key: string
+  label: string
+  values: string[]
+}
+
+export const INTEREST_CATEGORIES: IInterestCategory[] = [
+  { key: 'voyage', label: 'Voyage', values: ['voyage', 'croisiere', 'camping', 'moto'] },
+  {
+    key: 'nature',
+    label: 'Nature & paysages',
+    values: ['paysage', 'montagne', 'plage', 'nature', 'desert', 'neige', 'foret', 'lac-riviere', 'coucher-de-soleil', 'jardin', 'ile', 'cascade', 'volcan']
+  },
+  {
+    key: 'ville',
+    label: 'Villes & patrimoine',
+    values: ['architecture', 'rue', 'urbaine', 'monument', 'religieux', 'pont', 'phare', 'musee', 'marche']
+  },
+  { key: 'sport', label: 'Sports & activités', values: ['sport', 'ski', 'velo', 'voile', 'aventure', 'equitation', 'bien-etre'] },
+  {
+    key: 'personnes',
+    label: 'Personnes & événements',
+    values: ['portrait', 'famille', 'bebe-enfant', 'mariage', 'fete', 'mode', 'evenementiel', 'festival', 'feu-artifice']
+  },
+  { key: 'animaux', label: 'Animaux', values: ['animaliere', 'oiseaux', 'animaux-domestiques', 'ferme'] },
+  { key: 'saveurs', label: 'Saveurs', values: ['culinaire', 'vignoble'] },
+  { key: 'styles', label: 'Styles & techniques', values: ['macro', 'nuit', 'noir-et-blanc', 'minimaliste', 'sous-marine', 'drone', 'astro'] }
+]

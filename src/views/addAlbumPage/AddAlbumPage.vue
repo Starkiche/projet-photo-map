@@ -21,8 +21,17 @@
       <BaseTypography
         :text="currentStep.question"
         :variant="ITypographyVariant.h2"
-        class="mb-6 text-center font-weight-bold"
+        class="text-center font-weight-bold"
+        :class="currentStep.key === 'tags' ? 'mb-3' : 'mb-6'"
       />
+      <!-- Étape facultative (thèmes) : "Passer cette étape" juste sous le titre, tant qu'aucun thème
+           n'est choisi (sinon "Continuer" suffit). -->
+      <div v-if="currentStep.key === 'tags'" class="add-album-skip-row">
+        <button v-if="!form.tags.length" type="button" class="add-album-skip" @click="goNext()">
+          Passer cette étape
+          <v-icon :icon="mdiChevronDoubleRight" size="18" />
+        </button>
+      </div>
 
       <!-- Étape 1 : l'essentiel (titre, dates, résumé) -->
       <div v-if="currentStep.key === 'basics'" class="d-flex flex-column ga-3">
@@ -48,7 +57,7 @@
           <BaseInputTextarea
             v-model="form.resume"
             label="Résumé"
-            placeholder="Décrivez votre album..."
+            placeholder="Facultatif — décrivez votre album en quelques mots…"
             :max-length="1000"
             :max-lines="6"
             :error-messages="fieldErrors.resume"
@@ -112,22 +121,9 @@
         </p>
       </div>
 
-      <!-- Étape 3 : thèmes (ordre alphabétique) -->
+      <!-- Étape 3 : thèmes (recherche + catégories, cf. InterestPicker.vue) -->
       <div v-else-if="currentStep.key === 'tags'">
-        <div class="d-flex flex-wrap justify-center ga-2">
-          <v-chip
-            v-for="interest in sortedInterests"
-            :key="interest.value"
-            :prepend-icon="interest.icon"
-            :variant="form.tags.includes(interest.value) ? 'flat' : 'outlined'"
-            :color="form.tags.includes(interest.value) ? 'primary' : undefined"
-            size="small"
-            class="cursor-pointer"
-            @click="toggleTag(interest.value)"
-          >
-            {{ interest.label }}
-          </v-chip>
-        </div>
+        <InterestPicker v-model="form.tags" center />
         <p class="add-album-hint text-center mt-3">Facultatif : aide à retrouver l'album par thème.</p>
       </div>
 
@@ -214,6 +210,18 @@
               />
             </div>
           </div>
+          <!-- PC, aucune photo choisie : les photos sont peut-être sur le téléphone → l'album est créé
+               tout de suite, puis un QR code permet de les envoyer depuis le téléphone, sans s'y
+               connecter (ModalPhoneUpload.vue, ouvert sur la page de l'album). -->
+          <button v-if="!mobile && !form.photos.length" type="button" class="add-album-phone" :disabled="isLoading" @click="createThenPhoneUpload()">
+            <span class="add-album-phone__icon"><v-icon :icon="mdiCellphoneArrowDown" size="22" /></span>
+            <span class="add-album-phone__text">
+              <span class="add-album-phone__title">Vos photos sont sur votre téléphone ?</span>
+              <span class="add-album-phone__hint">Créez l'album maintenant et envoyez-les en scannant un QR code.</span>
+            </span>
+            <v-icon :icon="mdiChevronRight" size="20" class="add-album-phone__chevron" />
+          </button>
+
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
           <div v-if="form.photos.length" class="mt-3">
             <div
@@ -273,7 +281,6 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
-import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'
 import { useCreateVoyage } from '@/composables/voyages/useCreateVoyage'
 import { dateFormat } from '@/helpers/Date.helper'
 import { getFlagUrl } from '@/helpers/Flag.helper'
@@ -284,8 +291,12 @@ import { getAllPays } from '@/services/paysService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
 import AlbumVisibilityPicker from '@/views/voyagesPage/components/AlbumVisibilityPicker.vue'
+import InterestPicker from '@/components/app/InterestPicker.vue'
 import {
   mdiAlertCircleOutline,
+  mdiCellphoneArrowDown,
+  mdiChevronDoubleRight,
+  mdiChevronRight,
   mdiArrowLeft,
   mdiArrowRight,
   mdiClose,
@@ -367,14 +378,6 @@ watch(selectedDatesRange, (dates) => {
   fieldErrors.value.dates = ''
 })
 
-const sortedInterests = [...PHOTOGRAPHY_INTERESTS].sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-
-const toggleTag = (value: string) => {
-  const index = form.value.tags.indexOf(value)
-  if (index === -1) form.value.tags.push(value)
-  else form.value.tags.splice(index, 1)
-}
-
 // 5 étapes (au lieu de 7) : l'essentiel, le lieu, les thèmes, la visibilité, les photos.
 type StepKey = 'basics' | 'place' | 'tags' | 'visibility' | 'photos'
 type FieldKey = 'title' | 'dates' | 'resume' | 'countries' | 'locations'
@@ -389,8 +392,8 @@ const steps: { key: StepKey; question: string; validate?: () => boolean }[] = [
     validate: () => {
       fieldErrors.value.title = form.value.title.trim() ? '' : 'Le titre est requis'
       fieldErrors.value.dates = form.value.startDate && form.value.endDate ? '' : 'Les dates de début et de fin sont requises'
-      fieldErrors.value.resume = form.value.resume.trim() ? '' : 'Le résumé est requis'
-      return !fieldErrors.value.title && !fieldErrors.value.dates && !fieldErrors.value.resume
+      // Résumé facultatif.
+      return !fieldErrors.value.title && !fieldErrors.value.dates
     }
   },
   {
@@ -522,9 +525,112 @@ const goNext = async () => {
   const result = await createVoyage(form.value)
   await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.voyage.folder } })
 }
+
+// Album créé sans photos, puis page de l'album avec le QR code d'envoi depuis le téléphone.
+const createThenPhoneUpload = async () => {
+  error.value = ''
+  const result = await createVoyage({ ...form.value, photos: [] })
+  await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.voyage.folder }, query: { telephone: '1' } })
+}
 </script>
 
 <style scoped>
+.add-album-phone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.25);
+  border-radius: 14px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.add-album-phone:hover {
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.add-album-phone:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.add-album-phone__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: rgb(var(--v-theme-primary));
+}
+
+.add-album-phone__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.add-album-phone__title {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.add-album-phone__hint {
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.add-album-phone__chevron {
+  color: rgb(var(--v-theme-primary));
+}
+
+.add-album-skip-row {
+  display: flex;
+  justify-content: center;
+  min-height: 34px;
+  margin-bottom: 18px;
+}
+
+/* "Passer cette étape" : pastille discrète, flèche qui glisse au survol. */
+.add-album-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px 6px 16px;
+  border: 1px dashed rgba(var(--v-theme-primary), 0.5);
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: rgb(var(--v-theme-primary));
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.add-album-skip .v-icon {
+  transition: transform 0.2s ease;
+}
+
+.add-album-skip:hover {
+  border-style: solid;
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.add-album-skip:hover .v-icon {
+  transform: translateX(3px);
+}
+
 .add-album-hint {
   margin: 4px 0 0;
   font-size: 0.75rem;

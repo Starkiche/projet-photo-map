@@ -37,7 +37,7 @@ interface PendingRegistrationRow {
   first_name: string
   last_name: string
   username: string
-  birth_date: string
+  birth_date: string | null
   password_hash: string
   confirmation_token: string
   last_sent_at: string
@@ -50,17 +50,6 @@ function isUniqueViolation(error: unknown): boolean {
 
 function getFrontendUrl(): string {
   return process.env.FRONTEND_URL || 'https://projet-photo-map.pages.dev'
-}
-
-function isValidBirthDate(value: unknown): value is string {
-  if (typeof value !== 'string') return false
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return false
-
-  const now = new Date()
-  const minDate = new Date(now.getFullYear() - 150, now.getMonth(), now.getDate())
-  const maxDate = new Date(now.getFullYear() - 18, now.getMonth(), now.getDate())
-  return date >= minDate && date <= maxDate
 }
 
 async function isRegistrationsEnabled(): Promise<boolean> {
@@ -121,14 +110,15 @@ export const authRoutes = {
   },
 
   register: async (req: AuthRequest, res: Response): Promise<void> => {
-    const { email, firstName, lastName, username, birthDate, password } = req.body
+    // Plus de date de naissance à l'inscription (retirée) : seuls ces champs sont demandés.
+    const { email, firstName, lastName, username, password } = req.body
 
     if (!(await isRegistrationsEnabled())) {
       res.status(403).json({ error: 'Registrations are currently disabled', reason: 'registrations_disabled' })
       return
     }
 
-    if (!email || !firstName || !lastName || !username || !birthDate || !password) {
+    if (!email || !firstName || !lastName || !username || !password) {
       res.status(400).json({ error: 'Missing required fields', reason: 'missing_fields' })
       return
     }
@@ -142,10 +132,6 @@ export const authRoutes = {
     }
     if (!USERNAME_PATTERN.test(username)) {
       res.status(400).json({ error: 'Username must be 3-10 characters (letters, numbers, - or _)', reason: 'invalid_username' })
-      return
-    }
-    if (!isValidBirthDate(birthDate)) {
-      res.status(400).json({ error: 'Invalid birth date', reason: 'invalid_birth_date' })
       return
     }
     if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
@@ -182,7 +168,7 @@ export const authRoutes = {
         `INSERT INTO pending_registrations
           (email, first_name, last_name, username, birth_date, password_hash, confirmation_token, expires_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, NOW() + INTERVAL '24 hours')`,
-        [normalizedEmail, firstName.trim(), lastName.trim(), username, birthDate, passwordHash, confirmationToken]
+        [normalizedEmail, firstName.trim(), lastName.trim(), username, null, passwordHash, confirmationToken]
       )
 
       const confirmationUrl = `${getFrontendUrl()}/confirmation-email?token=${confirmationToken}&email=${encodeURIComponent(normalizedEmail)}`

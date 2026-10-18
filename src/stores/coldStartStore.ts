@@ -7,7 +7,7 @@ import { ref } from 'vue'
 // Affiché quand une requête traîne plus de SHOW_DELAY_MS (serveur Render en veille qui se
 // réveille). Une fois affiché, le serveur est interrogé toutes les PING_INTERVAL_MS (route légère
 // et publique). Barre de progression en % simulée : vitesse variable (passages lents / normaux /
-// rapides), ~90 % en ~45 s ; au-delà de 90 % sans réponse, progression très ralentie (vers 99 %,
+// rapides), ~90 % en ~30 s ; au-delà de 90 % sans réponse, progression très ralentie (vers 99 %,
 // jamais 100). Dès que le serveur répond, la barre file jusqu'à 100 %, puis l'écran se ferme et
 // l'on retrouve la page demandée — rechargée si des requêtes ont échoué pendant l'attente.
 //
@@ -21,8 +21,8 @@ const SHOW_DELAY_MS = 4000
 const REQUEST_WATCHDOG_MS = 60000
 const PING_INTERVAL_MS = 3000
 const TICK_MS = 200
-// Points de % gagnés par tick selon l'allure du moment (moyenne ~0,4 / tick ≈ 2 %/s → 90 % en ~45 s).
-const PACES = [0.12, 0.35, 0.7]
+// Points de % gagnés par tick selon l'allure du moment (moyenne ~0,6 / tick ≈ 3 %/s → 90 % en ~30 s).
+const PACES = [0.18, 0.53, 1.05]
 const PACE_CHANGE_TICKS = 10
 const SLOW_ZONE = 90
 const FINISH_STEP = 7

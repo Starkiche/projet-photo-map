@@ -318,6 +318,7 @@ import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import ModalDeleteVoyage from '../voyagesPage/components/ModalDeleteVoyage.vue'
 import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
+import ModalPhoneUpload from './components/ModalPhoneUpload.vue'
 import ModalEditVoyage from './components/ModalEditVoyage.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useFabLayoutStore } from '@/stores/fabLayoutStore'
@@ -436,7 +437,7 @@ onUnmounted(() => setBottomBar('album-tabs', 0))
 const settingsActions = computed<IAlbumSettingsAction[]>(() => {
   const actions: IAlbumSettingsAction[] = []
   if (canEditAlbum.value) {
-    actions.push({ key: 'edit', label: "Modifier l'album", icon: mdiPencil, onClick: editVoyage })
+    actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: editVoyage })
     actions.push({ key: 'add', label: 'Ajouter des photos', icon: mdiPlus, onClick: addPhotos })
     if (photos.value.length > 1) {
       actions.push({ key: 'reorder', label: 'Réorganiser les photos', icon: mdiDrag, onClick: startReorder })
@@ -564,7 +565,30 @@ const addPhotos = () => {
       onAdded: async () => {
         photos.value = await getVoyagePhotos(folder.value)
         startLoader(photos.value.length)
-      }
+      },
+      onOpenPhoneUpload: openPhoneUpload
+    }
+  })
+}
+
+// Envoi depuis le téléphone (QR code) : l'album est rechargé discrètement à chaque arrivée de
+// photos (couverture comprise si l'album n'en avait pas), sans l'écran de chargement.
+const refreshAfterPhoneUpload = async () => {
+  photos.value = await getVoyagePhotos(folder.value)
+  if (voyageInfo.value && !voyageInfo.value.picture) {
+    voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+  }
+}
+
+const openPhoneUpload = () => {
+  if (!voyageInfo.value) return
+  modalStore.open({
+    component: ModalPhoneUpload,
+    componentProps: {
+      voyageId: voyageInfo.value.id,
+      folder: folder.value,
+      title: voyageInfo.value.title,
+      onPhotosReceived: refreshAfterPhoneUpload
     }
   })
 }
@@ -886,6 +910,13 @@ onMounted(async () => {
   }
   await loadVoyageData(folder.value)
   scrollToTop()
+  // Album tout juste créé sur PC avec "ajouter les photos depuis mon téléphone" : QR code affiché.
+  if (route.query.telephone === '1') {
+    const query = { ...route.query }
+    delete query.telephone
+    router.replace({ query })
+    if (isOwnAlbum.value) openPhoneUpload()
+  }
   allAdresses.value = await loadAddresses()
   tryOpenPendingPhoto()
 })

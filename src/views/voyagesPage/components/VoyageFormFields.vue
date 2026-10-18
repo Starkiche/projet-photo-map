@@ -19,8 +19,7 @@
       <BaseInputTextarea
         v-model="model.resume"
         label="Résumé"
-        placeholder="Décrivez votre album..."
-        required
+        placeholder="Facultatif — décrivez votre album en quelques mots…"
         :max-length="1000"
         :max-lines="6"
         :error-messages="errors.resume"
@@ -95,31 +94,7 @@
         <span class="album-form-section__icon"><v-icon :icon="mdiTagMultipleOutline" size="18" /></span>
         <span class="album-form-section__title">Thèmes</span>
       </header>
-      <!-- Thèmes par ordre alphabétique, les 6 premiers seulement tant qu'on n'a pas déplié. -->
-      <div class="d-flex flex-wrap ga-2">
-        <v-chip
-          v-for="interest in visibleInterests"
-          :key="interest.value"
-          :prepend-icon="interest.icon"
-          :variant="model.tags.includes(interest.value) ? 'flat' : 'outlined'"
-          :color="model.tags.includes(interest.value) ? 'primary' : undefined"
-          size="small"
-          class="cursor-pointer"
-          @click="toggleTag(interest.value)"
-        >
-          {{ interest.label }}
-        </v-chip>
-      </div>
-      <button v-if="sortedInterests.length > COLLAPSED_INTERESTS" type="button" class="album-form-more" @click="showAllInterests = !showAllInterests">
-        <v-icon :icon="showAllInterests ? mdiChevronUp : mdiChevronDown" size="18" />
-        <template v-if="showAllInterests">Voir moins</template>
-        <template v-else>
-          Voir plus
-          <span v-if="hiddenSelectedCount" class="album-form-more__hint">
-            ({{ hiddenSelectedCount }} sélectionné{{ hiddenSelectedCount > 1 ? 's' : '' }})
-          </span>
-        </template>
-      </button>
+      <InterestPicker v-model="model.tags" />
     </section>
 
     <section class="album-form-section">
@@ -138,22 +113,20 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
-import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'
 import { dateFormat } from '@/helpers/Date.helper'
 import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { getAllPays } from '@/services/paysService'
 import {
-  mdiChevronDown,
-  mdiChevronUp,
   mdiEyeOutline,
   mdiMapMarkerRadiusOutline,
   mdiTagMultipleOutline,
   mdiTextBoxOutline
 } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import type { IVoyageFormValues } from '../interfaces/IVoyageFormValues'
 import AlbumVisibilityPicker from './AlbumVisibilityPicker.vue'
+import InterestPicker from '@/components/app/InterestPicker.vue'
 
 const model = defineModel<IVoyageFormValues>({ required: true })
 
@@ -206,22 +179,6 @@ watch(selectedDatesRange, (dates) => {
   errors.value.dates = ''
 })
 
-// Thèmes : ordre alphabétique (accents compris), repliés sur les 6 premiers. Les thèmes cochés
-// cachés par le repli sont signalés sur le bouton "Voir plus".
-const COLLAPSED_INTERESTS = 6
-const showAllInterests = ref(false)
-const sortedInterests = [...PHOTOGRAPHY_INTERESTS].sort((a, b) => a.label.localeCompare(b.label, 'fr'))
-const visibleInterests = computed(() => (showAllInterests.value ? sortedInterests : sortedInterests.slice(0, COLLAPSED_INTERESTS)))
-const hiddenSelectedCount = computed(
-  () => sortedInterests.slice(COLLAPSED_INTERESTS).filter((interest) => model.value.tags.includes(interest.value)).length
-)
-
-const toggleTag = (value: string) => {
-  const index = model.value.tags.indexOf(value)
-  if (index === -1) model.value.tags.push(value)
-  else model.value.tags.splice(index, 1)
-}
-
 const errors = ref({
   title: '',
   countries: '',
@@ -239,10 +196,6 @@ const validate = (): boolean => {
   }
   if (!model.value.countries?.length) {
     errors.value.countries = 'Le pays est requis'
-    valid = false
-  }
-  if (!model.value.resume.trim()) {
-    errors.value.resume = 'Le résumé est requis'
     valid = false
   }
   if (!model.value.locations.length) {
@@ -303,31 +256,6 @@ defineExpose({ validate })
   margin: 4px 0 0;
   font-size: 0.75rem;
   line-height: 1.4;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.album-form-more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 10px;
-  padding: 4px 10px 4px 6px;
-  border: none;
-  border-radius: 999px;
-  background: none;
-  appearance: none;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: rgb(var(--v-theme-primary));
-  cursor: pointer;
-}
-
-.album-form-more:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
-}
-
-.album-form-more__hint {
-  font-weight: 500;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
