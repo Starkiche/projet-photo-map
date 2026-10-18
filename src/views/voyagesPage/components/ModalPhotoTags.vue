@@ -28,7 +28,7 @@
           @update:model-value="error = ''"
         />
         <BaseTypography
-          text="Un tag peut contenir des espaces (ex : « coucher de soleil »). Seule une virgule sépare deux tags."
+          :text="`Un tag peut contenir des espaces (ex : « coucher de soleil »). Seule une virgule sépare deux tags. ${MAX_PHOTO_TAGS} tags maximum, ${MAX_PHOTO_TAG_LENGTH} caractères chacun (${tags.length} / ${MAX_PHOTO_TAGS}).`"
           :variant="ITypographyVariant.caption"
           class="mt-1 text-medium-emphasis font-italic"
           style="font-size: 0.7rem"
@@ -51,7 +51,8 @@ import { getPopularPhotoTags, modifyPhotoEndpoint } from '@/services/photosServi
 import useModalStore from '@/stores/modalStore'
 import useToast from '@/composables/utils/useToast'
 import { mdiClose } from '@mdi/js'
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
+import { MAX_PHOTO_TAG_LENGTH, MAX_PHOTO_TAGS } from '@/constants/tagLimits'
 
 const props = defineProps<{
   photoId: number
@@ -83,10 +84,24 @@ onMounted(async () => {
   suggestions.value = await getPopularPhotoTags()
 })
 
+// Au-delà de la limite, un nouveau tag est refusé tout de suite (pas seulement à l'enregistrement).
+watch(tags, (next, previous) => {
+  if (next.length > MAX_PHOTO_TAGS && next.length > (previous?.length ?? 0)) {
+    tags.value = previous ?? next.slice(0, MAX_PHOTO_TAGS)
+    error.value = `${MAX_PHOTO_TAGS} tags maximum par photo`
+  }
+})
+
 const confirm = async () => {
   const cleaned = [...new Set(tags.value.map((t) => t.trim().toLowerCase()).filter(Boolean))]
   if (cleaned.length === 0) {
     error.value = 'Au moins un tag est requis'
+    return
+  }
+  // Un tag déjà présent garde sa longueur (photos taguées avant la limite, cf. backend).
+  const tooLong = cleaned.find((t) => t.length > MAX_PHOTO_TAG_LENGTH && !props.initialTags.includes(t))
+  if (tooLong) {
+    error.value = `Un tag ne peut pas dépasser ${MAX_PHOTO_TAG_LENGTH} caractères (« ${tooLong.slice(0, MAX_PHOTO_TAG_LENGTH)}… »)`
     return
   }
   isSaving.value = true

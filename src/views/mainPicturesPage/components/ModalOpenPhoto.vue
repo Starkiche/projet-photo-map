@@ -106,18 +106,26 @@
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
             <div class="photo-frame" style="position: relative">
+              <!-- Zoom (PC), comme sur mobile : molette = zoom centré sur la souris (jusqu'à ×4),
+                   double-clic = ×2,5 sur le point cliqué ou retour à la normale, glisser = déplacer
+                   l'image zoomée (sans jamais laisser de bord vide). -->
               <div
+                ref="desktopWrapperRef"
                 class="photo-wrapper"
+                :class="{ 'photo-wrapper--zoomed': zoom > 1, 'photo-wrapper--dragging': isDragging }"
                 @wheel.prevent="handleZoom"
+                @dblclick="handleDoubleClick"
                 @mousedown="handleMouseDown"
                 @mousemove="handleMouseMove"
                 @mouseup="handleMouseUp"
                 @mouseleave="handleMouseLeave"
               >
                 <img
+                  ref="desktopImgRef"
                   :src="currentPhoto?.url || currentPhoto?.full"
-                  :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
-                  :style="{ transform: `scale(${zoom}) translate(${offsetX}px, ${offsetY}px)` }"
+                  :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto), 'photo-img--smooth': !isDragging }]"
+                  :style="{ transform: `translate(${offsetX}px, ${offsetY}px) scale(${zoom})` }"
+                  draggable="false"
                 />
               </div>
               <div class="modal-close-btn modal-close-btn--desktop" @click="close()">
@@ -217,12 +225,54 @@ const previous = () => {
   currentIndex.value -= 1
 }
 
-const handleZoom = (e: WheelEvent) => {
-  const delta = e.deltaY > 0 ? -0.1 : 0.1
-  const newZoom = zoom.value + delta
-  if (newZoom >= 1 && newZoom <= 3) {
-    zoom.value = newZoom
+// ---- Zoom (PC) ----
+// Image agrandie par `translate(offsetX, offsetY) scale(zoom)` (origine au centre). Comme sur
+// mobile : le point de l'image sous la souris reste sous la souris pendant le zoom.
+const DESKTOP_MAX_ZOOM = 4
+const DESKTOP_DOUBLE_CLICK_ZOOM = 2.5
+const desktopWrapperRef = ref<HTMLElement>()
+const desktopImgRef = ref<HTMLImageElement>()
+
+// Position de la souris par rapport au centre de la zone photo.
+const fromWrapperCenter = (e: MouseEvent) => {
+  const rect = desktopWrapperRef.value?.getBoundingClientRect()
+  return rect ? { x: e.clientX - (rect.left + rect.width / 2), y: e.clientY - (rect.top + rect.height / 2) } : { x: 0, y: 0 }
+}
+
+// Limite le déplacement pour que l'image agrandie couvre toujours la zone (pas de bord vide).
+const clampDesktopPan = () => {
+  const img = desktopImgRef.value
+  const wrapper = desktopWrapperRef.value
+  if (!img || !wrapper) return
+  const maxX = Math.max(0, (img.offsetWidth * zoom.value - wrapper.clientWidth) / 2)
+  const maxY = Math.max(0, (img.offsetHeight * zoom.value - wrapper.clientHeight) / 2)
+  offsetX.value = Math.max(-maxX, Math.min(maxX, offsetX.value))
+  offsetY.value = Math.max(-maxY, Math.min(maxY, offsetY.value))
+}
+
+// Zoom vers `nextZoom` en gardant fixe le point `point` (coordonnées depuis le centre).
+const zoomAround = (point: { x: number; y: number }, nextZoom: number) => {
+  const target = Math.max(1, Math.min(DESKTOP_MAX_ZOOM, nextZoom))
+  const ux = (point.x - offsetX.value) / zoom.value
+  const uy = (point.y - offsetY.value) / zoom.value
+  zoom.value = target
+  if (target === 1) {
+    offsetX.value = 0
+    offsetY.value = 0
+    return
   }
+  offsetX.value = point.x - target * ux
+  offsetY.value = point.y - target * uy
+  clampDesktopPan()
+}
+
+const handleZoom = (e: WheelEvent) => {
+  zoomAround(fromWrapperCenter(e), zoom.value * (e.deltaY < 0 ? 1.15 : 1 / 1.15))
+}
+
+const handleDoubleClick = (e: MouseEvent) => {
+  if (zoom.value > 1) zoomAround({ x: 0, y: 0 }, 1)
+  else zoomAround(fromWrapperCenter(e), DESKTOP_DOUBLE_CLICK_ZOOM)
 }
 
 const handleMouseDown = (e: MouseEvent) => {
@@ -232,21 +282,12 @@ const handleMouseDown = (e: MouseEvent) => {
   }
 }
 
-const clampOffset = (offset: number, maxOffset: number) => {
-  return Math.max(-maxOffset, Math.min(maxOffset, offset))
-}
-
 const handleMouseMove = (e: MouseEvent) => {
-  if (!isDragging.value || zoom.value <= 1) {
-    return
-  }
-  const deltaX = e.clientX - dragStart.value.x
-  const deltaY = e.clientY - dragStart.value.y
-  const maxOffsetX = (window.innerWidth * 0.7 * (zoom.value - 1)) / 2
-  const maxOffsetY = (window.innerHeight * 0.8 * (zoom.value - 1)) / 2
-  offsetX.value = clampOffset(offsetX.value + deltaX, maxOffsetX)
-  offsetY.value = clampOffset(offsetY.value + deltaY, maxOffsetY)
+  if (!isDragging.value || zoom.value <= 1) return
+  offsetX.value += e.clientX - dragStart.value.x
+  offsetY.value += e.clientY - dragStart.value.y
   dragStart.value = { x: e.clientX, y: e.clientY }
+  clampDesktopPan()
 }
 
 const handleMouseUp = () => {
@@ -729,7 +770,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  min-width: 56px;
+  min-width: 52px;
   padding: 6px 4px;
   border: none;
   border-radius: 12px;
@@ -856,12 +897,23 @@ onBeforeUnmount(() => {
   overflow: hidden;
   /* Photo ouverte : angles droits, pas d'arrondi (demande explicite). */
   border-radius: 0;
-  cursor: grab;
+  cursor: zoom-in;
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
+  user-select: none;
 }
 
-.photo-wrapper:active {
+/* Zoomée : la main pour déplacer l'image. */
+.photo-wrapper--zoomed {
+  cursor: grab;
+}
+
+.photo-wrapper--dragging {
   cursor: grabbing;
+}
+
+/* Zoom animé (molette, double-clic) ; pas pendant le glisser, l'image suit la souris. */
+.photo-img--smooth {
+  transition: transform 0.15s ease-out;
 }
 
 .photo-img {

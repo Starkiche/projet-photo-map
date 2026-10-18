@@ -152,6 +152,12 @@ export const challengeService = {
     await axios.put(`${API_URL}/admin/challenges/${date}`, { disabled, message })
   },
 
+  // Mes photos dans le défi du jour (avertissement avant suppression, ChallengePhotoNotice.vue).
+  async myTodayPhotos(): Promise<{ photoDbIds: number[]; folders: string[] }> {
+    const { data } = await axios.get(`${API_URL}/challenges/today/my-photos`)
+    return data
+  },
+
   async month(): Promise<{ month: string; today: string; days: ChallengeMonthDay[] }> {
     const { data } = await axios.get(`${API_URL}/challenges/month`)
     return data

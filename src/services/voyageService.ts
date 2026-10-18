@@ -91,6 +91,50 @@ export const reorderVoyagePhotosEndpoint = async (folder: string, order: number[
   }
 }
 
+// Duplication d'un de ses albums (ModalDuplicateVoyage.vue) : renvoie le nouvel album.
+export const duplicateVoyageEndpoint = async (id: number, title: string): Promise<{ voyage: IVoyage }> => {
+  const url = `${API_BASE_URL}/voyages/${id}/duplicate`
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ title })
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || "La duplication de l'album a échoué")
+  }
+  return response.json()
+}
+
+export type TransferMode = 'move' | 'copy'
+
+// Déplacer / copier des photos (ids = photo_id dans l'album `folder`) vers un autre album du
+// propriétaire (ModalTransferPhotos.vue).
+export const transferPhotosEndpoint = async (
+  folder: string,
+  payload: { mode: TransferMode; targetVoyageId: number; photoIds: number[] }
+): Promise<{ count: number; target: { id: number; folder: string; title: string } }> => {
+  const url = `${API_BASE_URL}/voyages/${folder}/photos/transfer`
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify(payload)
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || 'Le transfert des photos a échoué')
+  }
+  return response.json()
+}
+
 export const deleteVoyageEndpoint = async (id: number): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${id}`
   const token = localStorage.getItem('authToken')

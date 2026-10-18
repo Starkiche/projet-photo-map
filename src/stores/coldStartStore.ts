@@ -20,6 +20,8 @@ import { ref } from 'vue'
 const SHOW_DELAY_MS = 4000
 const REQUEST_WATCHDOG_MS = 60000
 const PING_INTERVAL_MS = 3000
+// Ouverture de l'app : délai de réponse au-delà duquel le serveur est supposé endormi.
+const STARTUP_PROBE_MS = 1500
 const TICK_MS = 200
 // Points de % gagnés par tick selon l'allure du moment (moyenne ~0,6 / tick ≈ 3 %/s → 90 % en ~30 s).
 const PACES = [0.18, 0.53, 1.05]
@@ -178,6 +180,31 @@ export const useColdStartStore = defineStore('coldStart', () => {
     forget(id)
   }
 
+  // Vérification dès l'ouverture de l'app : le serveur s'endort après 15 min sans visite, c'est donc
+  // surtout à l'ouverture qu'il dort. S'il ne répond pas en STARTUP_PROBE_MS, l'écran de démarrage
+  // s'affiche tout de suite (au lieu de l'écran de chargement habituel pendant SHOW_DELAY_MS) ;
+  // s'il répond, rien ne s'affiche.
+  const probeAtStartup = () => {
+    if (!rawFetch) return
+    let answered = false
+    const timer = setTimeout(() => {
+      if (!answered) showScreen()
+    }, STARTUP_PROBE_MS)
+    rawFetch(`${apiBase}${PING_PATH}`, { cache: 'no-store' })
+      .then((response) => {
+        answered = true
+        clearTimeout(timer)
+        if (response.ok && isWakingUp.value) onServerReady()
+        else if (!response.ok) showScreen()
+      })
+      .catch(() => {
+        // Pas de réponse exploitable : l'écran prend le relais et continue d'interroger le serveur.
+        answered = true
+        clearTimeout(timer)
+        showScreen()
+      })
+  }
+
   // Bouton "Réessayer" de l'écran : recharge la page (le réveil continue côté serveur).
   const retryNow = () => window.location.reload()
 
@@ -187,5 +214,5 @@ export const useColdStartStore = defineStore('coldStart', () => {
     })
   }
 
-  return { isWakingUp, elapsedSeconds, progress, configure, onRequestStart, onRequestEnd, retryNow }
+  return { isWakingUp, elapsedSeconds, progress, configure, probeAtStartup, onRequestStart, onRequestEnd, retryNow }
 })

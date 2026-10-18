@@ -1,8 +1,91 @@
 <template>
-  <!-- En-tête du détail d'un album : bannière immersive (couverture pleine largeur, titre, dates et
-       visibilité posés dessus, actions en haut à droite), chiffres clés, puis résumé + carte.
-       Remplace l'ancienne carte "livre" (VoyageCard), qui répétait pays et lieux déjà affichés ici. -->
+  <!-- En-tête du détail d'un album.
+       - Mobile : bannière immersive (couverture pleine largeur, titre, dates et visibilité posés
+         dessus), chiffres clés, résumé, carte.
+       - PC : couverture (1/3) | infos de l'album (2/3), puis résumé | carte à 50/50 (l'un des deux
+         seul : toute la largeur ; aucun des deux : pas de 2e ligne). -->
   <div v-if="voyageInfo" class="album-header" :class="{ 'album-header--mobile': mobile }">
+    <!-- ───────── PC ───────── -->
+    <template v-if="!mobile">
+      <div class="album-desk">
+        <div class="album-desk__photo">
+          <v-img :src="coverSrc" cover height="100%" eager @error="coverFailed = true" />
+          <button
+            v-if="isAuthenticated && albumsOwner"
+            type="button"
+            class="album-hero__btn album-desk__back"
+            :aria-label="backLabel"
+            :title="backLabel"
+            @click="goToAlbumsList()"
+          >
+            <v-icon :icon="mdiArrowLeft" size="20" color="#fff" />
+          </button>
+          <button
+            v-if="canEditCover"
+            type="button"
+            class="album-hero__btn album-desk__cover-btn"
+            aria-label="Changer la couverture"
+            title="Changer la couverture"
+            @click="openCoverPicker()"
+          >
+            <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+          </button>
+        </div>
+
+        <div class="album-desk__info">
+          <span class="album-desk__visibility">
+            <v-icon :icon="visibility.icon" size="14" />
+            {{ visibility.label }}
+          </span>
+          <h1 class="album-desk__title">{{ voyageInfo.title }}</h1>
+          <div v-if="datesLabel" class="album-desk__dates">
+            <v-icon :icon="mdiCalendarRange" size="18" />
+            {{ datesLabel }}<template v-if="dayCount"> · {{ dayCount }} jour{{ dayCount > 1 ? 's' : '' }}</template>
+          </div>
+          <div class="album-stats">
+            <span class="album-stats__item">
+              <v-icon :icon="mdiImageMultipleOutline" size="18" />
+              {{ photos.length }} photo{{ photos.length > 1 ? 's' : '' }}
+            </span>
+            <span v-if="voyageInfo.countries.length" class="album-stats__item">
+              <v-icon :icon="mdiEarth" size="18" />
+              {{ voyageInfo.countries.join(', ') }}
+            </span>
+            <span v-for="location in voyageInfo.locations" :key="location" class="album-stats__item">
+              <v-icon :icon="mdiMapMarkerOutline" size="18" />
+              {{ location }}
+            </span>
+          </div>
+          <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-desk__actions">
+            <BaseBtnPrimary v-if="isAuthenticated" text="Partager" :prepend-icon="mdiShareVariantOutline" variant="tonal" @click="openShare()" />
+            <BaseBtnPrimary
+              v-if="isOwner && photos.length"
+              text="Télécharger"
+              :prepend-icon="mdiTrayArrowDown"
+              variant="tonal"
+              @click="openZipConfirm()"
+            />
+          </div>
+        </div>
+
+      </div>
+
+      <div v-if="hasResume || photosWithLoc.length" class="album-desk-row" :class="{ 'album-desk-row--split': hasResume && photosWithLoc.length }">
+        <div v-if="hasResume" class="album-desk__resume">
+          <div class="album-body__label">Résumé</div>
+          <p class="album-body__text">{{ voyageInfo.resume }}</p>
+        </div>
+        <div v-if="photosWithLoc.length" class="album-map">
+          <PhotoMap key="map-consult" :photos="photosWithLoc" :height="340" thumbnails :on-photo-click="onPhotoClick" />
+          <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
+            <v-icon :icon="mdiFullscreen" size="20" color="#fff" />
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <!-- ───────── Mobile ───────── -->
+    <template v-else>
     <div class="album-hero">
       <v-img :src="coverSrc" cover class="album-hero__img" eager @error="coverFailed = true" />
       <div class="album-hero__shade" />
@@ -114,6 +197,7 @@
         </button>
       </div>
     </div>
+    </template>
   </div>
 </template>
 
@@ -260,6 +344,105 @@ const openCoverPicker = () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* --- PC : couverture | infos | résumé ----------------------------------------------------- */
+.album-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 28px;
+  align-items: stretch;
+}
+
+/* 2e ligne : résumé | carte à 50/50, ou l'un des deux sur toute la largeur. */
+.album-desk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+.album-desk-row--split {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.album-desk__photo {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+}
+
+.album-desk__back {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+}
+
+.album-desk__cover-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+}
+
+.album-desk__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+
+.album-desk__visibility {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.album-desk__title {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.album-desk__dates {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.album-desk__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* Résumé : au plus la hauteur de la carte voisine (340 px), défilement si le texte est long. */
+.album-desk__resume {
+  min-width: 0;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.08);
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.06);
 }
 
 /* --- Bannière --------------------------------------------------------------------------- */

@@ -33,7 +33,10 @@
 
     <!-- Thèmes cochés, rappelés quel que soit le filtre (un appui les décoche). -->
     <div v-if="selected.length" class="interest-picker__selected">
-      <span class="interest-picker__selected-label">{{ selected.length }} sélectionné{{ selected.length > 1 ? 's' : '' }}</span>
+      <span class="interest-picker__selected-label">
+        <template v-if="max">{{ selected.length }} / {{ max }}</template>
+        <template v-else>{{ selected.length }} sélectionné{{ selected.length > 1 ? 's' : '' }}</template>
+      </span>
       <v-chip
         v-for="interest in selectedInterests"
         :key="interest.value"
@@ -48,6 +51,10 @@
       </v-chip>
     </div>
 
+    <p v-if="isFull" class="interest-picker__limit">
+      {{ selected.length > max! ? `Maximum ${max} thèmes : retirez-en pour en choisir d'autres.` : `Maximum ${max} thèmes atteint.` }}
+    </p>
+
     <div v-if="visibleInterests.length" class="interest-picker__list" :class="{ 'interest-picker__list--center': center }">
       <v-chip
         v-for="interest in visibleInterests"
@@ -55,6 +62,7 @@
         :prepend-icon="interest.icon"
         :variant="selected.includes(interest.value) ? 'flat' : 'outlined'"
         :color="selected.includes(interest.value) ? 'primary' : undefined"
+        :disabled="isFull && !selected.includes(interest.value)"
         size="small"
         class="cursor-pointer"
         @click="toggle(interest.value)"
@@ -72,7 +80,8 @@ import { mdiMagnify } from '@mdi/js'
 import { computed, ref } from 'vue'
 
 // `center` : thèmes centrés (étape dédiée de la création d'album) plutôt qu'alignés à gauche.
-defineProps<{ center?: boolean }>()
+// `max` : nombre maximal de thèmes (albums : MAX_ALBUM_TAGS) ; au-delà, les autres sont grisés.
+const props = defineProps<{ center?: boolean; max?: number }>()
 const selected = defineModel<string[]>({ required: true })
 
 const ALL = 'all'
@@ -111,8 +120,14 @@ const selectedCountIn = (key: string) => {
   return selected.value.filter((v) => values.includes(v)).length
 }
 
+const isFull = computed(() => !!props.max && selected.value.length >= props.max)
+
 const toggle = (value: string) => {
-  selected.value = selected.value.includes(value) ? selected.value.filter((v) => v !== value) : [...selected.value, value]
+  if (selected.value.includes(value)) {
+    selected.value = selected.value.filter((v) => v !== value)
+  } else if (!isFull.value) {
+    selected.value = [...selected.value, value]
+  }
 }
 </script>
 
@@ -181,6 +196,13 @@ const toggle = (value: string) => {
   padding: 10px;
   border-radius: 14px;
   background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.interest-picker__limit {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .interest-picker__selected-label {

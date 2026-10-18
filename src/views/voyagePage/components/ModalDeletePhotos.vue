@@ -23,6 +23,7 @@
             class="text-red font-weight-semiBold"
           />
         </div>
+        <ChallengePhotoNotice :photo-db-ids="photos.map((p) => p.dbId)" />
         <div class="d-flex ga-3 w-100 mt-6">
           <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isDeleting" @click="close()" />
           <BaseBtnPrimary
@@ -39,6 +40,7 @@
 </template>
 
 <script setup lang="ts">
+import ChallengePhotoNotice from '@/components/app/ChallengePhotoNotice.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import useToast from '@/composables/utils/useToast'

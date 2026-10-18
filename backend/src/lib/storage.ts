@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
@@ -43,6 +43,13 @@ export async function getUserPhotosUsageMb(userId: number | null): Promise<numbe
     [userId]
   )
   return Number(rows[0]?.total_mb ?? 0)
+}
+
+// Copie côté R2, sans re-télécharger (copies des photos du Défi, cf. lib/challengePhotos.ts).
+export async function copyR2Object(sourceKey: string, targetKey: string): Promise<void> {
+  const bucket = process.env.R2_BUCKET_NAME!
+  const encodedSource = sourceKey.split('/').map(encodeURIComponent).join('/')
+  await r2Client.send(new CopyObjectCommand({ Bucket: bucket, Key: targetKey, CopySource: `${bucket}/${encodedSource}` }))
 }
 
 export async function deleteR2Object(key: string): Promise<void> {

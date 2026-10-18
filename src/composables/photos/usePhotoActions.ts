@@ -11,8 +11,10 @@ import { useModalStore } from '@/stores/modalStore'
 import ModalSharePhoto from '@/views/mainPicturesPage/components/ModalSharePhoto.vue'
 import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vue'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
+import ModalTransferPhotos from '@/views/voyagePage/components/ModalTransferPhotos.vue'
 import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import {
+  mdiFolderMoveOutline,
   mdiPencil,
   mdiShareVariantOutline,
   mdiStarOffOutline,
@@ -188,6 +190,26 @@ export const usePhotoActions = (
     }
   }
 
+  // Déplacer / copier vers un autre album : depuis la page de l'album uniquement (là où la grille
+  // peut se mettre à jour), propriétaire seulement. Un déplacement retire la photo de l'album : le
+  // visualiseur passe à la suivante (PHOTO_DELETED) et la page retire la photo (PHOTO_MOVED).
+  const albumFolder = computed(() => (route.name === RouteName.VOYAGE_CONSULT ? String(route.params.folder ?? '') : ''))
+  const transferPhoto = (p: IPhoto) => {
+    const folder = albumFolder.value
+    modalStore.open({
+      component: ModalTransferPhotos,
+      componentProps: {
+        photos: [p],
+        folder,
+        onTransferred: (mode: 'move' | 'copy') => {
+          if (mode !== 'move') return
+          bus.emit(EventBusName.PHOTO_MOVED, { folder, photo: p })
+          bus.emit(EventBusName.PHOTO_DELETED, { folder, photoId: p.id })
+        }
+      }
+    }, STACKED)
+  }
+
   // Partager : envoi de la photo (partage natif), copie du lien ou téléchargement en JPEG.
   const sharePhoto = (p: IPhoto) => {
     modalStore.open({
@@ -231,6 +253,9 @@ export const usePhotoActions = (
           onClick: () => openFeatureModal(p)
         })
       }
+    }
+    if (canEditPhoto.value && albumFolder.value) {
+      list.push({ key: 'transfer', label: 'Déplacer / copier vers un album', shortLabel: 'Déplacer', icon: mdiFolderMoveOutline, onClick: () => transferPhoto(p) })
     }
     if (canDeletePhoto.value) {
       list.push({ key: 'delete', label: 'Supprimer la photo', shortLabel: 'Supprimer', icon: mdiTrashCanOutline, danger: true, onClick: () => deletePhoto(p) })

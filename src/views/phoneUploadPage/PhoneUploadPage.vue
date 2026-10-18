@@ -30,6 +30,10 @@
           <div class="text-body-2 text-medium-emphasis">Elles apparaissent déjà dans l'album sur votre ordinateur.</div>
         </div>
 
+        <!-- Comment choisir ses photos sans perdre leur géolocalisation (Android / iPhone), même conseil
+             que lors de la création d'un album. Affiché tant qu'aucune photo n'est choisie. -->
+        <PhotoGeoTipAlert v-if="!files.length && !isSending" class="phone-upload-page__tip" />
+
         <!-- Photos choisies (aperçu) -->
         <div v-if="files.length" class="phone-upload-page__grid">
           <div v-for="(file, index) in files" :key="index" class="phone-upload-page__thumb">
@@ -77,6 +81,7 @@
 
 <script setup lang="ts">
 import logoImage from '@/assets/images/app_logo/logo.png'
+import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import { chunkFiles } from '@/composables/voyages/useCreateVoyage'
 import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { uploadLinkService, type UploadLinkInfo } from '@/services/uploadLinkService'
@@ -233,6 +238,10 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   padding: 16px;
   border-radius: 16px;
   background: rgba(46, 125, 50, 0.1);
+}
+
+.phone-upload-page__tip {
+  text-align: left;
 }
 
 .phone-upload-page__grid {

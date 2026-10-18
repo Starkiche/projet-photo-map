@@ -1,4 +1,4 @@
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import archiver from 'archiver'
 import exifr from 'exifr'
@@ -10,9 +10,10 @@ import { fileURLToPath } from 'url'
 import pool from '../db.js'
 import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
-import { sanitizeInterests } from '../lib/interests.js'
+import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
+import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())
@@ -22,6 +23,7 @@ const RESUME_MAX_LINES = 6
 const PHOTOS_MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
 const MAX_PHOTOS_PER_VOYAGE = 100
 const MAX_COUNTRIES = 10
+const MAX_TITLE_LENGTH = 120
 // Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
 export const MAX_FEATURED_PHOTOS = 50
 // Portée des jetons de téléchargement du ZIP d'un album (cf. albumDownloadToken).
@@ -345,6 +347,17 @@ async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: str
 
 async function deleteFromR2(key: string): Promise<void> {
   await r2Client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
+}
+
+// Copie côté R2 (sans re-télécharger) d'une photo vers le dossier d'un autre album — utilisée par
+// "Copier vers un autre album" : chaque copie a son propre fichier, pour que supprimer l'original
+// (qui efface son objet R2, cf. deletePhotoFromVoyage) ne casse pas la copie.
+async function copyR2Photo(sourceKey: string, targetFolder: string): Promise<{ key: string; url: string }> {
+  const bucket = process.env.R2_BUCKET_NAME!
+  const key = `photos/voyages/${targetFolder}/${randomUUID()}.webp`
+  const encodedSource = sourceKey.split('/').map(encodeURIComponent).join('/')
+  await r2Client.send(new CopyObjectCommand({ Bucket: bucket, Key: key, CopySource: `${bucket}/${encodedSource}` }))
+  return { key, url: `${process.env.R2_PUBLIC_URL}/${key}` }
 }
 
 async function insertPhotosToDb(
@@ -676,6 +689,15 @@ export const voyagesRoutes = {
       // perdre ses coordonnées GPS). On ne recalcule latitude/longitude que si le body en fournit
       // explicitement, sinon on garde la valeur déjà en base.
       const existingPhoto = rowToPhotoData(rows[0])
+      // Tags libres : nettoyés et plafonnés (cf. sanitizePhotoTags).
+      if (updatedFields.tags !== undefined) {
+        const sanitized = sanitizePhotoTags(updatedFields.tags, existingPhoto.tags)
+        if ('error' in sanitized) {
+          res.status(400).json({ error: sanitized.error })
+          return
+        }
+        updatedFields.tags = sanitized.tags
+      }
       const updatedPhoto: PhotoData = {
         ...existingPhoto,
         ...updatedFields,
@@ -785,6 +807,295 @@ export const voyagesRoutes = {
   // Réordonnancement manuel des photos d'un album par son propriétaire (mode "Réorganiser" côté
   // frontend) — `order` est le tableau des `photo_id` dans le nouvel ordre voulu, `"displayOrder"`
   // devient simplement son index dans ce tableau.
+  // Déplacer ou copier des photos vers un autre album du même propriétaire (bouton "Déplacer /
+  // Copier" de la sélection et de la visionneuse). Réservé au propriétaire des DEUX albums, même
+  // pour un admin (isOwner, comme l'ajout de photos).
+  //  - move : la ligne change d'album (même photos.id → likes, commentaires et notifications
+  //    suivent), le fichier R2 ne bouge pas (supprimé par son publicId, pas par dossier).
+  //  - copy : nouvelle ligne + copie du fichier R2 ; compte dans le quota, sans likes/commentaires,
+  //    jamais couverture ni "à la une".
+  // Dans les deux cas la photo prend la visibilité de l'album cible et, s'il n'est pas public, perd
+  // "à la une" (même règle que modifyVoyageInDataVoyages). Elle s'ajoute à la fin de l'album cible.
+  transferPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { folder } = req.params
+    const body = (req.body ?? {}) as { mode?: unknown; targetVoyageId?: unknown; photoIds?: unknown }
+    const mode = body.mode === 'move' || body.mode === 'copy' ? body.mode : null
+    const targetVoyageId = Number(body.targetVoyageId)
+    const photoIds = Array.isArray(body.photoIds)
+      ? [...new Set(body.photoIds.map(Number).filter((n) => Number.isInteger(n)))]
+      : []
+    if (!mode || !Number.isInteger(targetVoyageId) || !photoIds.length || photoIds.length > MAX_PHOTOS_PER_VOYAGE) {
+      res.status(400).json({ error: 'Paramètres invalides' })
+      return
+    }
+
+    const copiedKeys: string[] = []
+    try {
+      const { rows: sourceRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folder])
+      const { rows: targetRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [targetVoyageId])
+      const source = sourceRows[0]
+      const target = targetRows[0]
+      if (!source || !target) {
+        res.status(404).json({ error: 'Album introuvable' })
+        return
+      }
+      if (!isOwner(source, req) || !isOwner(target, req)) {
+        res.status(403).json({ error: 'Not allowed to modify this voyage' })
+        return
+      }
+      if (target.folder === source.folder) {
+        res.status(400).json({ error: 'Les photos sont déjà dans cet album' })
+        return
+      }
+
+      const { rows: photoRows } = await pool.query<PhotoRow>(
+        'SELECT * FROM photos WHERE voyage_folder = $1 AND photo_id = ANY($2::int[]) ORDER BY "displayOrder" ASC, id ASC',
+        [source.folder, photoIds]
+      )
+      if (photoRows.length !== photoIds.length) {
+        res.status(404).json({ error: 'Photo introuvable' })
+        return
+      }
+
+      // Mêmes limites que l'ajout de photos (100 photos / 1 Go par album, quota pour une copie).
+      const { rows: statsRows } = await pool.query<{ count: string; totalsize: string }>(
+        'SELECT COUNT(*) as count, COALESCE(SUM(size), 0) as totalsize FROM photos WHERE voyage_folder = $1',
+        [target.folder]
+      )
+      const targetCount = parseInt(statsRows[0]!.count, 10)
+      if (targetCount + photoRows.length > MAX_PHOTOS_PER_VOYAGE) {
+        const room = Math.max(0, MAX_PHOTOS_PER_VOYAGE - targetCount)
+        res.status(400).json({
+          error: `L'album « ${target.title} » ne peut contenir que ${MAX_PHOTOS_PER_VOYAGE} photos (${targetCount} déjà présentes, encore ${room} possible${room > 1 ? 's' : ''})`
+        })
+        return
+      }
+      const transferredBytes = photoRows.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * 1024 * 1024
+      if (parseFloat(statsRows[0]!.totalsize) * 1024 * 1024 + transferredBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
+        res.status(400).json({ error: `La taille totale des photos de l'album « ${target.title} » ne peut pas dépasser 1 Go` })
+        return
+      }
+      if (mode === 'copy') {
+        const quotaError = await checkUserStorageQuota(target.user_id, transferredBytes)
+        if (quotaError) {
+          res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+          return
+        }
+      }
+
+      // Copie des fichiers avant la transaction (les objets créés sont supprimés si elle échoue).
+      const copies = new Map<number, { key: string | null; url: string }>()
+      if (mode === 'copy') {
+        for (const p of photoRows) {
+          if (p.publicId) {
+            const copied = await copyR2Photo(p.publicId, target.folder)
+            copiedKeys.push(copied.key)
+            copies.set(p.id, copied)
+          } else {
+            // Photo historique sans objet R2 propre (jamais supprimée de R2) : l'URL peut être partagée.
+            copies.set(p.id, { key: null, url: p.url })
+          }
+        }
+      }
+
+      const transferredUrls: string[] = []
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const { rows: maxRows } = await client.query<{ maxid: number | null; maxorder: number | null }>(
+          'SELECT MAX(photo_id) AS maxid, MAX("displayOrder") AS maxorder FROM photos WHERE voyage_folder = $1',
+          [target.folder]
+        )
+        let nextId = (maxRows[0]?.maxid ?? 0) + 1
+        let nextOrder = (maxRows[0]?.maxorder ?? -1) + 1
+
+        for (const p of photoRows) {
+          if (mode === 'move') {
+            await client.query(
+              `UPDATE photos SET voyage_folder = $1, photo_id = $2, "displayOrder" = $3, "isMain" = FALSE,
+                 visibility = $4, user_id = $5,
+                 "isDisplayedOnHomePage" = CASE WHEN $4 IN ('private', 'followers') THEN FALSE ELSE "isDisplayedOnHomePage" END
+               WHERE id = $6`,
+              [target.folder, nextId, nextOrder, target.visibility, target.user_id, p.id]
+            )
+            transferredUrls.push(p.url)
+          } else {
+            const copy = copies.get(p.id)!
+            await client.query(
+              `INSERT INTO photos
+                 (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
+                  "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
+                  "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
+                  user_id, visibility, "displayOrder", tags, copied_from)
+               SELECT $1, $2, title, $3, thumb, "full", type, latitude, longitude, size, date,
+                  $4, FALSE, FALSE, "cameraModel", "iso", "aperture",
+                  "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
+                  $5, $6, $7, tags, COALESCE(copied_from, id)
+               FROM photos WHERE id = $8`,
+              [target.folder, nextId, copy.url, copy.key, target.user_id, target.visibility, nextOrder, p.id]
+            )
+            transferredUrls.push(copy.url)
+          }
+          nextId++
+          nextOrder++
+        }
+
+        // Album d'origine : si sa couverture est partie, la première photo restante la remplace.
+        if (mode === 'move' && photoRows.some((p) => p.isMain || (!!source.picture && p.url === source.picture))) {
+          const { rows: remaining } = await client.query<{ id: number; url: string }>(
+            'SELECT id, url FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC LIMIT 1',
+            [source.folder]
+          )
+          await client.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2', [remaining[0]?.id ?? 0, source.folder])
+          await client.query('UPDATE voyages SET picture = $1 WHERE id = $2', [remaining[0]?.url ?? '', source.id])
+        }
+        // Album cible sans couverture : la première photo arrivée la devient (comme à l'ajout).
+        if (!target.picture && transferredUrls[0]) {
+          await client.query('UPDATE voyages SET picture = $1 WHERE id = $2', [transferredUrls[0], target.id])
+        }
+        await client.query('COMMIT')
+      } catch (e) {
+        await client.query('ROLLBACK')
+        throw e
+      } finally {
+        client.release()
+      }
+
+      // Déplacées vers un album non public : retirées du défi (même règle qu'un changement de visibilité).
+      if (mode === 'move') {
+        const challengeTarget = { photoIds: photoRows.map((p) => p.id) }
+        if (target.visibility === 'public') await restoreChallengePhotos(challengeTarget)
+        else await retireChallengePhotos(challengeTarget)
+      }
+
+      res.json({
+        success: true,
+        mode,
+        count: photoRows.length,
+        target: { id: target.id, folder: target.folder, title: target.title }
+      })
+    } catch (error) {
+      await Promise.all(copiedKeys.map((key) => deleteFromR2(key).catch(() => undefined)))
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error transferring photos: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to transfer photos: ${errorMessage}` })
+    }
+  },
+
+  // Dupliquer un de ses albums (propriétaire uniquement, comme toute création) : nouvel album avec
+  // les mêmes infos (résumé, pays, lieux, dates, notes, adresses par jour, tags, tranche,
+  // visibilité, réglages likes/commentaires) et une copie de chaque photo (fichier R2 compris, pour
+  // que supprimer l'un des deux albums ne touche pas l'autre). Ni likes, ni commentaires, ni photos
+  // "à la une" ; pas de notification aux abonnés (ce n'est pas un nouveau contenu). Compte dans le
+  // quota de stockage.
+  duplicateVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
+    const sourceId = parseInt(req.params.id)
+    const copiedKeys: string[] = []
+    let newVoyageId: number | null = null
+    try {
+      const { rows: sourceRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [sourceId])
+      const source = sourceRows[0]
+      if (!source) {
+        res.status(404).json({ error: 'Album introuvable' })
+        return
+      }
+      if (!isOwner(source, req)) {
+        res.status(403).json({ error: 'Not allowed to duplicate this voyage' })
+        return
+      }
+      const rawTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : ''
+      const title = rawTitle || `${source.title} - copie`
+      if (title.length > MAX_TITLE_LENGTH) {
+        res.status(400).json({ error: `Le titre ne peut pas dépasser ${MAX_TITLE_LENGTH} caractères` })
+        return
+      }
+
+      const { rows: photoRows } = await pool.query<PhotoRow>(
+        'SELECT * FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC', [source.folder]
+      )
+      const totalBytes = photoRows.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * 1024 * 1024
+      const quotaError = await checkUserStorageQuota(source.user_id, totalBytes)
+      if (quotaError) {
+        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        return
+      }
+
+      const folder = await generateAlbumFolder(title)
+
+      // Copie des fichiers par petits lots (avant d'écrire en base ; effacés si la suite échoue).
+      const copies = new Map<number, { key: string | null; url: string }>()
+      for (let i = 0; i < photoRows.length; i += 8) {
+        await Promise.all(photoRows.slice(i, i + 8).map(async (p) => {
+          if (!p.publicId) {
+            copies.set(p.id, { key: null, url: p.url })
+            return
+          }
+          const copied = await copyR2Photo(p.publicId, folder)
+          copiedKeys.push(copied.key)
+          copies.set(p.id, copied)
+        }))
+      }
+
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        const { rows: newRows } = await client.query<{ id: number }>(
+          `INSERT INTO voyages (folder, title, resume, countries, locations, "startDate", "endDate", picture, notes,
+             day_adresses, spine_color, spine_pattern, tags, user_id, visibility, "hiddenFromFeed",
+             "likesDisabled", "commentsDisabled")
+           SELECT $1, $2, resume, countries, locations, "startDate", "endDate", '', notes,
+             day_adresses, spine_color, spine_pattern, tags, user_id, visibility, "hiddenFromFeed",
+             "likesDisabled", "commentsDisabled"
+             FROM voyages WHERE id = $3
+           RETURNING id`,
+          [folder, title, source.id]
+        )
+        newVoyageId = newRows[0]!.id
+
+        let coverUrl = ''
+        for (const p of photoRows) {
+          const copy = copies.get(p.id)!
+          await client.query(
+            `INSERT INTO photos
+               (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
+                "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
+                "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
+                user_id, visibility, "displayOrder", tags, copied_from)
+             SELECT $1, photo_id, title, $2, thumb, "full", type, latitude, longitude, size, date,
+                $3, FALSE, "isMain", "cameraModel", "iso", "aperture",
+                "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
+                user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id)
+             FROM photos WHERE id = $4`,
+            [folder, copy.url, copy.key, p.id]
+          )
+          // Même couverture que l'album d'origine (sa copie), sinon la photo marquée couverture.
+          if ((source.picture && p.url === source.picture) || (!coverUrl && p.isMain)) coverUrl = copy.url
+        }
+        if (!coverUrl && photoRows[0]) coverUrl = copies.get(photoRows[0].id)!.url
+        await client.query('UPDATE voyages SET picture = $1 WHERE id = $2', [coverUrl, newVoyageId])
+        await client.query('COMMIT')
+      } catch (e) {
+        await client.query('ROLLBACK')
+        newVoyageId = null
+        throw e
+      } finally {
+        client.release()
+      }
+
+      const { rows: created } = await pool.query<VoyageRow>(
+        `SELECT *, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
+           FROM voyages WHERE id = $1`,
+        [newVoyageId]
+      )
+      res.status(201).json({ voyage: rowToVoyage(created[0]!) })
+    } catch (error) {
+      await Promise.all(copiedKeys.map((key) => deleteFromR2(key).catch(() => undefined)))
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error duplicating voyage: ${errorMessage}`)
+      res.status(500).json({ error: `La duplication de l'album a échoué : ${errorMessage}` })
+    }
+  },
+
   reorderPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder } = req.params
     const { order } = req.body as { order?: unknown }
@@ -856,6 +1167,8 @@ export const voyagesRoutes = {
           console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${rows[0].publicId}`, error)
         }
       }
+      // Photo tirée pour le défi : retirée (à minuit pour le défi du jour), cf. lib/challengePhotos.ts.
+      await retireChallengePhotos({ photoIds: [rows[0].id] })
       await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)])
       console.log(`[Voyages] ✅ Deleted photo ${photoId} from DB (${folder})`)
       res.json({ success: true, message: 'Photo deleted successfully', photoId })
@@ -966,6 +1279,10 @@ export const voyagesRoutes = {
       res.status(400).json({ error: 'Tags invalides' })
       return
     }
+    if (exceedsTagLimit(tags, JSON.parse(rows[0].tags ?? '[]'), MAX_ALBUM_TAGS)) {
+      res.status(400).json({ error: `${MAX_ALBUM_TAGS} thèmes maximum par album` })
+      return
+    }
     // Résumé facultatif : limites vérifiées seulement s'il y en a un.
     const resumeError = validateResume(((updated.resume as string | undefined) ?? '').trim())
     if (resumeError) {
@@ -1013,6 +1330,12 @@ export const voyagesRoutes = {
        WHERE voyage_folder = $2`,
       [visibility, updated.folder]
     )
+    // Album plus public : ses photos tirées pour le défi en sont retirées (à minuit pour le défi du
+    // jour) ; repassé en public avant minuit : le retrait est annulé.
+    const { rows: albumPhotoIds } = await pool.query<{ id: number }>('SELECT id FROM photos WHERE voyage_folder = $1', [updated.folder])
+    const challengeTarget = { photoIds: albumPhotoIds.map((p) => p.id) }
+    if (visibility === 'public') await restoreChallengePhotos(challengeTarget)
+    else await retireChallengePhotos(challengeTarget)
 
     const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
     res.json(rowToVoyage(updatedRows[0]))
@@ -1034,9 +1357,10 @@ export const voyagesRoutes = {
       }
       const folder = rows[0].folder
 
-      const { rows: photoRows } = await pool.query<{ publicId: string | null }>(
-        'SELECT "publicId" FROM photos WHERE voyage_folder = $1', [folder]
+      const { rows: photoRows } = await pool.query<{ id: number; publicId: string | null }>(
+        'SELECT id, "publicId" FROM photos WHERE voyage_folder = $1', [folder]
       )
+      await retireChallengePhotos({ photoIds: photoRows.map((p) => p.id) })
       for (const p of photoRows) {
         if (p.publicId) {
           try {
@@ -1271,6 +1595,10 @@ export const voyagesRoutes = {
       const tags = sanitizeInterests(voyageData.tags ?? [])
       if (tags === null) {
         res.status(400).json({ error: 'Tags invalides' })
+        return
+      }
+      if (tags.length > MAX_ALBUM_TAGS) {
+        res.status(400).json({ error: `${MAX_ALBUM_TAGS} thèmes maximum par album` })
         return
       }
 

@@ -125,6 +125,8 @@ const isApiRequest = (input: RequestInfo | URL) => {
 const _originalFetch = window.fetch.bind(window)
 // Le store interroge lui-même le serveur pendant l'attente, avec le fetch d'origine (non compté).
 coldStartStore.configure(_originalFetch, API_BASE)
+// Serveur endormi dès l'ouverture : écran de démarrage directement, sans passer par le chargement.
+coldStartStore.probeAtStartup()
 window.fetch = async (...args: Parameters<typeof fetch>) => {
   const tracked = !(args[1]?.body instanceof FormData) && isApiRequest(args[0])
   const requestId = tracked ? coldStartStore.onRequestStart() : null

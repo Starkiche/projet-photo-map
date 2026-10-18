@@ -7,7 +7,7 @@
       <span class="challenges-title__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="24" /></span>
       <div>
         <h1 class="challenges-title__heading">Défi du jour</h1>
-        <p class="challenges-title__sub">Chaque jour, un nouveau défi avec 5 photos publiques de la communauté</p>
+        <p class="challenges-title__sub">Chaque jour, un nouveau défi avec 5 photos géolocalisées publiques de la communauté</p>
       </div>
     </header>
 
@@ -25,6 +25,33 @@
         <span v-if="todayDay.status === 'played'" class="challenges-today__score">{{ formatScore(todayDay.score) }}</span>
         <v-icon v-else :icon="mdiArrowRight" size="24" />
       </button>
+
+      <!-- Règles du jeu : dépliées tant qu'aucun défi du mois n'a été joué. -->
+      <section class="challenges-rules" :class="{ 'challenges-rules--open': rulesOpen }">
+        <button type="button" class="challenges-rules__toggle" :aria-expanded="rulesOpen" @click="rulesOpen = !rulesOpen">
+          <v-icon :icon="mdiHelpCircleOutline" size="20" />
+          <span class="flex-grow-1">Comment ça marche ?</span>
+          <v-icon :icon="mdiChevronDown" size="20" class="challenges-rules__chevron" />
+        </button>
+        <div v-if="rulesOpen" class="challenges-rules__body">
+          <p>Pour chacune des 5 photos, devinez où elle a été prise en 3 étapes :</p>
+          <ol class="challenges-rules__steps">
+            <li><strong>Le continent</strong><span>100 pts</span></li>
+            <li><strong>Le pays</strong><span>300 pts · 100 pour un pays voisin</span></li>
+            <li><strong>Le lieu exact sur la carte</strong><span>jusqu'à 600 pts · −2 pts par km d'écart</span></li>
+          </ol>
+          <p>
+            La bonne réponse s'affiche après chaque étape. Jusqu'à <strong>1 000 points par photo</strong>, soit
+            <strong>5 000 par jour</strong>.
+          </p>
+          <ul class="challenges-rules__list">
+            <li>Une seule partie par jour, que vous pouvez quitter et reprendre.</li>
+            <li>Les jours passés du mois restent jouables depuis le calendrier.</li>
+            <li>Chaque mois, un classement de tous les joueurs.</li>
+            <li>Les photos viennent des albums publics : les vôtres peuvent en faire partie (désactivable dans Paramètres › Confidentialité).</li>
+          </ul>
+        </div>
+      </section>
 
       <section class="challenges-calendar">
         <h2 class="challenges-calendar__month">{{ monthLabel }}</h2>
@@ -86,7 +113,7 @@ import {
 } from '@/services/challengeService'
 import ChallengeRankingList from './components/ChallengeRankingList.vue'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiArrowRight, mdiCancel, mdiMapMarkerQuestionOutline } from '@mdi/js'
+import { mdiArrowRight, mdiCancel, mdiChevronDown, mdiHelpCircleOutline, mdiMapMarkerQuestionOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
@@ -120,6 +147,8 @@ const leadingBlanks = computed(() => {
 })
 
 const todayDay = computed(() => month.value?.days.find((d) => d.date === month.value?.today))
+// Règles : ouvertes par défaut tant qu'aucun défi du mois n'a été joué (cf. onMounted).
+const rulesOpen = ref(false)
 const todayLabel = computed(() => {
   switch (todayDay.value?.status) {
     case 'played':
@@ -157,6 +186,7 @@ onMounted(async () => {
   try {
     const [calendar, ranking] = await Promise.all([challengeService.month(), challengeService.monthLeaderboard()])
     month.value = calendar
+    rulesOpen.value = !calendar.days.some((d) => d.status === 'played' || d.status === 'in_progress')
     monthRanking.value = ranking.leaderboard
   } catch (err) {
     errorMessage.value = challengeErrorOf(err).message
@@ -168,6 +198,98 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.challenges-rules {
+  margin-bottom: 20px;
+  border-radius: 16px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  overflow: hidden;
+}
+
+.challenges-rules__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.challenges-rules__chevron {
+  transition: transform 0.2s ease;
+}
+
+.challenges-rules--open .challenges-rules__chevron {
+  transform: rotate(180deg);
+}
+
+.challenges-rules__body {
+  padding: 0 16px 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.challenges-rules__body p {
+  margin: 0 0 10px;
+}
+
+.challenges-rules__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.challenges-rules__steps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgb(var(--v-theme-surface));
+  counter-increment: step;
+}
+
+.challenges-rules__steps li::before {
+  content: counter(step);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.challenges-rules__steps li span {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgb(var(--v-theme-primary));
+}
+
+.challenges-rules__list {
+  margin: 0;
+  padding-left: 18px;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.challenges-rules__list li + li {
+  margin-top: 4px;
+}
+
 .challenges-page {
   max-width: 560px;
   margin: 0 auto;

@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import pool from '../db.js'
 import { deleteR2Folder, deleteR2Object, deleteR2ObjectByUrl } from './storage.js'
+import { retireChallengePhotos } from './challengePhotos.js'
 
 const dataRoot = path.resolve(process.cwd())
 
@@ -79,6 +80,10 @@ export async function deleteUserAccount(userId: number): Promise<void> {
   } finally {
     client.release()
   }
+
+  // Droit à l'effacement : ses photos du Défi (copies comprises) disparaissent tout de suite, même
+  // celles du défi du jour.
+  await retireChallengePhotos({ ownerId: userId }, { immediate: true })
 
   for (const key of photoKeys) {
     await deleteR2Object(key).catch((e) => console.error('[AccountDeletion] ⚠️ Échec suppression photo R2:', key, e))

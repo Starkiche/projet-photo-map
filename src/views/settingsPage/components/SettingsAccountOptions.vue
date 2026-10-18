@@ -31,6 +31,26 @@
           @update:model-value="onTogglePrivate"
         />
       </label>
+      <label class="settings-item settings-item--switch">
+        <span class="settings-item__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="20" /></span>
+        <span class="settings-item__text">
+          <span class="settings-item__label">Ne pas utiliser mes photos dans le défi</span>
+          <span class="settings-item__hint">
+            Vos photos publiques géolocalisées ne seront plus tirées pour le défi du jour. Celles déjà utilisées en
+            sont retirées (à minuit pour le défi en cours).
+          </span>
+        </span>
+        <v-switch
+          v-model="challengeOptOut"
+          color="primary"
+          density="compact"
+          hide-details
+          inset
+          class="settings-switch"
+          :disabled="isLoading"
+          @update:model-value="onToggleChallengeOptOut"
+        />
+      </label>
     </div>
 
     <div class="settings-card-label">Affichage</div>
@@ -108,6 +128,7 @@ import {
   mdiDeleteOutline,
   mdiHelpCircleOutline,
   mdiLockOutline,
+  mdiMapMarkerQuestionOutline,
   mdiShieldAccountOutline
 } from '@mdi/js'
 import { onMounted, ref } from 'vue'
@@ -124,6 +145,7 @@ const followingCount = ref<number | null>(null)
 // l'app — pas de fetch dédié, contrairement à `isPrivate` ci-dessus (qui relit la page profil
 // publique car aucune autre requête ne la portait déjà à ce moment-là).
 const hideTutorials = ref(authStore.user?.hideTutorials ?? false)
+const challengeOptOut = ref(authStore.user?.challengeOptOut ?? false)
 
 onMounted(async () => {
   if (!authStore.currentUsername) return
@@ -143,6 +165,20 @@ const onTogglePrivate = async (value: boolean | null) => {
     return
   }
   toast.displaySuccess({ message: value ? 'Votre compte est maintenant privé.' : 'Votre compte est maintenant public.', hideCloseButton: true })
+}
+
+const onToggleChallengeOptOut = async (value: boolean | null) => {
+  const previous = !value
+  const result = await updateProfile({ challengeOptOut: !!value })
+  if (!result) {
+    challengeOptOut.value = previous
+    return
+  }
+  if (authStore.user) authStore.user.challengeOptOut = !!value
+  toast.displaySuccess({
+    message: value ? 'Vos photos ne seront plus utilisées dans le défi.' : 'Vos photos peuvent de nouveau apparaître dans le défi.',
+    hideCloseButton: true
+  })
 }
 
 const onToggleHideTutorials = async (value: boolean | null) => {

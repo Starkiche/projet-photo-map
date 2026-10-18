@@ -18,6 +18,16 @@
         <div class="edit-album__body">
           <v-form>
             <VoyageFormFields ref="formFieldsRef" v-model="form">
+              <!-- Album public → privé / abonnés : ses photos "à la une" quittent la vitrine (côté
+                   serveur, non réversible automatiquement) — prévenu avant d'enregistrer. -->
+              <div v-if="losesFeatured" class="edit-album__featured-warning">
+                <v-icon :icon="mdiStarOffOutline" size="18" class="flex-shrink-0" />
+                <span>
+                  {{ featuredCount > 1 ? `${featuredCount} photos de cet album sont` : 'Une photo de cet album est' }}
+                  dans votre vitrine : {{ featuredCount > 1 ? 'elles en seront retirées' : 'elle en sera retirée' }}.
+                  Repasser l'album en public ne {{ featuredCount > 1 ? 'les' : 'la' }} y remettra pas.
+                </span>
+              </div>
               <!-- Interactions des visiteurs sur l'album et toutes ses photos. Désactiver masque les
                    likes / commentaires partout (conservés : ils réapparaissent si on réactive). -->
               <section class="album-form-section">
@@ -60,16 +70,31 @@ import VoyageFormFields from '@/views/voyagesPage/components/VoyageFormFields.vu
 import { useModifyVoyage } from '@/composables/voyages/useModifyVoyage'
 import useModalStore from '@/stores/modalStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiCheck, mdiClose, mdiHeartOutline } from '@mdi/js'
+import { mdiCheck, mdiClose, mdiHeartOutline, mdiStarOffOutline } from '@mdi/js'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import { loadPhotosFromFolder } from '@/services/photosService'
+import { useAuthStore } from '@/stores/authStore'
 import { invalidateInteractionSettings } from '@/composables/social/useInteractionSettings'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
-const props = defineProps<{ voyage: IVoyage; onModified?: (voyage: IVoyage) => void }>()
+// `photos` : photos de l'album si l'appelant les a déjà (page de l'album) ; sinon relues ici pour
+// savoir combien sont "à la une" (carte d'album de la liste).
+const props = defineProps<{ voyage: IVoyage; photos?: IPhoto[]; onModified?: (voyage: IVoyage) => void }>()
 
 const { modifyVoyage, isLoading } = useModifyVoyage()
 const { close } = useModalStore()
 const { mobile } = useDisplay()
+const authStore = useAuthStore()
+
+const wasPublic = (props.voyage.visibility ?? 'public') === 'public'
+const albumPhotos = ref<IPhoto[]>(props.photos ?? [])
+onMounted(async () => {
+  if (props.photos || !wasPublic) return
+  albumPhotos.value = await loadPhotosFromFolder(props.voyage.folder).catch(() => [])
+})
+const featuredCount = computed(() => albumPhotos.value.filter((p) => p.isDisplayedOnHomePage).length)
+const losesFeatured = computed(() => wasPublic && form.value.visibility !== 'public' && featuredCount.value > 0)
 
 const formFieldsRef = ref<InstanceType<typeof VoyageFormFields>>()
 
@@ -96,7 +121,10 @@ const commentsEnabled = computed({
 
 const submit = async () => {
   if (!formFieldsRef.value?.validate()) return
+  const removedFromVitrine = losesFeatured.value ? featuredCount.value : 0
   const updated = await modifyVoyage(form.value)
+  // Places libérées dans la vitrine (même règle que le serveur, cf. modifyVoyageInDataVoyages).
+  if (removedFromVitrine) authStore.adjustFeaturedPhotoCount(-removedFromVitrine)
   // Les boutons like / commentaires de l'album et de ses photos relisent leurs réglages.
   invalidateInteractionSettings()
   props.onModified?.(updated)
@@ -105,6 +133,19 @@ const submit = async () => {
 </script>
 
 <style scoped>
+.edit-album__featured-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: -4px 0 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-warning), 0.14);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .edit-album {
   display: flex;
   flex-direction: column;

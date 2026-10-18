@@ -154,7 +154,7 @@
           <template #expansion-panel-text>
             <BaseInputAutocomplete
               v-model="tempVoyageListFilter.tags"
-              :items="PHOTOGRAPHY_INTERESTS"
+              :items="sortedInterests"
               label="Tags"
               multiple
               chips
@@ -206,6 +206,9 @@ import { mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTa
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
+
+// Tags du filtre par ordre alphabétique (accents ignorés).
+const sortedInterests = [...PHOTOGRAPHY_INTERESTS].sort((a, b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }))
 
 interface VoyageData {
   id: number
