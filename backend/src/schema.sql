@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS pending_registrations (
   first_name TEXT NOT NULL,
   last_name TEXT NOT NULL,
   username TEXT NOT NULL,
-  birth_date DATE NOT NULL,
+  birth_date DATE,
   password_hash TEXT NOT NULL,
   confirmation_token TEXT UNIQUE NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),

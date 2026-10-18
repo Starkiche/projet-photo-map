@@ -1,0 +1,50 @@
+// Envoi de photos depuis un téléphone via QR code (cf. backend routes/uploadLinks.ts).
+const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+
+export interface UploadLinkInfo {
+  title: string
+  photoCount: number
+  maxPhotos: number
+  expiresAt: string | null
+}
+
+const errorOf = async (response: Response, fallback: string) => {
+  const body = await response.json().catch(() => null)
+  const error = new Error(body?.error || fallback) as Error & { reason?: string }
+  error.reason = body?.reason
+  return error
+}
+
+export const uploadLinkService = {
+  // Propriétaire connecté (PC) : nouveau lien d'envoi pour son album.
+  async create(voyageId: number): Promise<{ token: string; expiresAt: string | null }> {
+    const token = localStorage.getItem('authToken')
+    const response = await fetch(`${API_BASE_URL}/voyages/${voyageId}/upload-link`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    })
+    if (!response.ok) throw await errorOf(response, "Impossible de créer le lien d'envoi")
+    return response.json()
+  },
+
+  // Téléphone (sans session) : album visé par le lien.
+  async info(linkToken: string): Promise<UploadLinkInfo> {
+    const response = await fetch(`${API_BASE_URL}/upload-links/${encodeURIComponent(linkToken)}`)
+    if (!response.ok) throw await errorOf(response, "Ce lien d'envoi n'est plus valable")
+    return response.json()
+  },
+
+  // Téléphone : un lot de photos (multipart, champ "photos").
+  async upload(linkToken: string, formData: FormData): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/upload-links/${encodeURIComponent(linkToken)}/photos`, {
+      method: 'PUT',
+      body: formData
+    })
+    if (!response.ok) throw await errorOf(response, "Erreur lors de l'envoi des photos")
+  },
+
+  // Adresse de la page d'envoi, encodée dans le QR code.
+  pageUrl(linkToken: string): string {
+    return `${window.location.origin}/envoi/${encodeURIComponent(linkToken)}`
+  }
+}

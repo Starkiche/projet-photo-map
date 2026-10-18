@@ -49,6 +49,17 @@
             </div>
           </div>
 
+          <!-- PC : les photos sont souvent sur le téléphone → QR code pour les envoyer depuis celui-ci,
+               sans s'y connecter (ModalPhoneUpload.vue). -->
+          <button v-if="!mobile && onOpenPhoneUpload" type="button" class="add-photos-phone" @click="onOpenPhoneUpload()">
+            <span class="add-photos-phone__icon"><v-icon :icon="mdiCellphoneArrowDown" size="22" /></span>
+            <span class="add-photos-phone__text">
+              <span class="add-photos-phone__title">Vos photos sont sur votre téléphone ?</span>
+              <span class="add-photos-phone__hint">Scannez un QR code pour les envoyer directement, sans vous connecter.</span>
+            </span>
+            <v-icon :icon="mdiChevronRight" size="20" class="add-photos-phone__chevron" />
+          </button>
+
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
 
           <div v-if="photos.length" class="mt-3">
@@ -98,8 +109,9 @@ import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage
 import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import { mdiAlertCircleOutline, mdiClose, mdiCloudUploadOutline } from '@mdi/js'
+import { mdiAlertCircleOutline, mdiCellphoneArrowDown, mdiChevronRight, mdiClose, mdiCloudUploadOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 
 const props = withDefaults(
   defineProps<{
@@ -107,11 +119,14 @@ const props = withDefaults(
     existingPhotosCount?: number
     existingTotalSizeBytes?: number
     onAdded?: () => void
+    // Ouvre l'envoi depuis le téléphone (QR code), fourni par la page de l'album.
+    onOpenPhoneUpload?: () => void
   }>(),
   { existingPhotosCount: 0, existingTotalSizeBytes: 0 }
 )
 
 const { close } = useModalStore()
+const { mobile } = useDisplay()
 
 const MAX_PHOTOS = 100
 const MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
@@ -220,3 +235,58 @@ const add = async () => {
   close()
 }
 </script>
+
+<style scoped>
+.add-photos-phone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.25);
+  border-radius: 14px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.add-photos-phone:hover {
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.add-photos-phone__icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  color: #fff;
+  background: rgb(var(--v-theme-primary));
+}
+
+.add-photos-phone__text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.add-photos-phone__title {
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.add-photos-phone__hint {
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.add-photos-phone__chevron {
+  color: rgb(var(--v-theme-primary));
+}
+</style>

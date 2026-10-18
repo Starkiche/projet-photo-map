@@ -1,30 +1,43 @@
 <template>
   <div class="profile-header">
-    <div class="profile-header-avatar-wrapper">
+    <!-- Son propre profil : un appui sur la photo l'assombrit et affiche 2 boutons (modifier,
+         supprimer si une photo existe) ; un appui ailleurs ou à nouveau sur la photo les masque.
+         Même principe que la couverture (HomeHero.vue). -->
+    <div ref="avatarWrapperRef" class="profile-header-avatar-wrapper">
       <v-avatar
         size="112"
         color="primary"
         class="profile-header-avatar"
         :class="{ 'profile-header-avatar--editable': isOwnProfile }"
-        @click="isOwnProfile && triggerAvatarInput()"
+        @click="isOwnProfile && !isUploadingAvatar && (avatarActionsVisible = !avatarActionsVisible)"
       >
-        <v-progress-circular v-if="isUploadingAvatar" indeterminate color="white" size="32" />
+        <v-progress-circular v-if="isUploadingAvatar" indeterminate color="#fff" size="32" />
         <template v-else>
           <v-img v-if="avatarUrl" :src="avatarUrl" :alt="displayName" cover />
-          <span v-else class="text-h4 font-weight-bold text-white">{{ initial }}</span>
+          <span v-else class="text-h4 font-weight-bold" style="color: #fff">{{ initial }}</span>
         </template>
-        <div v-if="isOwnProfile && !isUploadingAvatar" class="profile-header-avatar-badge">
-          <v-icon :icon="mdiCameraOutline" size="14" color="white" />
-        </div>
+        <transition name="avatar-actions-fade">
+          <div v-if="isOwnProfile && avatarActionsVisible && !isUploadingAvatar" class="profile-header-avatar-actions">
+            <button
+              type="button"
+              class="profile-header-avatar-action"
+              :aria-label="avatarUrl ? 'Modifier la photo de profil' : 'Ajouter une photo de profil'"
+              @click.stop="onEditAvatar"
+            >
+              <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+            </button>
+            <button
+              v-if="avatarUrl"
+              type="button"
+              class="profile-header-avatar-action profile-header-avatar-action--danger"
+              aria-label="Supprimer la photo de profil"
+              @click.stop="onDeleteAvatar"
+            >
+              <v-icon :icon="mdiDeleteOutline" size="20" color="#fff" />
+            </button>
+          </div>
+        </transition>
       </v-avatar>
-      <v-icon
-        v-if="isOwnProfile && avatarUrl && !isUploadingAvatar"
-        :icon="mdiClose"
-        size="18"
-        class="profile-header-avatar-remove"
-        aria-label="Retirer la photo de profil"
-        @click.stop="onRemoveAvatar"
-      />
       <input ref="avatarInputRef" type="file" accept="image/*" class="d-none" @change="onAvatarSelected" />
     </div>
 
@@ -53,8 +66,8 @@ import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import type { BadgeCatalogEntry, ChallengeAchievement } from '@/services/usersService'
-import { mdiCameraOutline, mdiChartBox, mdiClose } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { mdiCameraOutline, mdiChartBox, mdiDeleteOutline } from '@mdi/js'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 // Carré : l'avatar est ensuite masqué en cercle par le CSS (border-radius du v-avatar), un crop
 // carré garantit que ce masque ne recadre plus rien d'inattendu après coup.
@@ -74,6 +87,30 @@ const modalStore = useModalStore()
 const avatarInputRef = ref<HTMLInputElement>()
 
 const triggerAvatarInput = () => avatarInputRef.value?.click()
+
+// Boutons modifier / supprimer de la photo, affichés après un premier appui sur la photo.
+const avatarActionsVisible = ref(false)
+const avatarWrapperRef = ref<HTMLElement>()
+
+const onEditAvatar = () => {
+  avatarActionsVisible.value = false
+  triggerAvatarInput()
+}
+
+const onDeleteAvatar = async () => {
+  avatarActionsVisible.value = false
+  await onRemoveAvatar()
+}
+
+// Appui en dehors de la photo : les boutons se masquent.
+const onPointerDownOutside = (event: PointerEvent) => {
+  if (!avatarWrapperRef.value?.contains(event.target as Node)) avatarActionsVisible.value = false
+}
+watch(avatarActionsVisible, (visible) => {
+  if (visible) document.addEventListener('pointerdown', onPointerDownOutside)
+  else document.removeEventListener('pointerdown', onPointerDownOutside)
+})
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDownOutside))
 
 const onAvatarSelected = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
@@ -131,32 +168,53 @@ defineExpose({ triggerAvatarInput })
   cursor: pointer;
 }
 
-.profile-header-avatar-badge {
+/* Voile sombre sur la photo + 2 boutons ronds "verre" (modifier, supprimer). */
+.profile-header-avatar-actions {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.profile-header-avatar--editable:hover .profile-header-avatar-badge {
-  opacity: 1;
-}
-
-.profile-header-avatar-remove {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  background: rgb(var(--v-theme-primary));
-  color: white;
+  gap: 8px;
   border-radius: 50%;
-  padding: 2px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.profile-header-avatar-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  appearance: none;
+  outline: none;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease;
+}
+
+.profile-header-avatar-action:active {
+  transform: scale(0.92);
+}
+
+.profile-header-avatar-action--danger {
+  border-color: rgba(var(--v-theme-error), 0.8);
+  background: rgba(var(--v-theme-error), 0.4);
+}
+
+.avatar-actions-fade-enter-active,
+.avatar-actions-fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.avatar-actions-fade-enter-from,
+.avatar-actions-fade-leave-to {
+  opacity: 0;
 }
 
 .profile-header-name-col {

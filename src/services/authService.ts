@@ -24,7 +24,6 @@ export interface RegisterPayload {
   firstName: string
   lastName: string
   username: string
-  birthDate: string
   password: string
 }
 
@@ -36,7 +35,6 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_password: 'Le mot de passe doit contenir au moins 8 caractères et une majuscule',
   invalid_email: 'Adresse email invalide',
   invalid_name: 'Prénom et nom sont requis',
-  invalid_birth_date: 'Vous devez avoir entre 18 et 150 ans',
   username_taken: "Ce nom d'utilisateur est déjà pris",
   email_taken: 'Cette adresse email est déjà utilisée',
   username_taken_meanwhile: "Ce nom d'utilisateur vient d'être pris par quelqu'un d'autre, réessayez avec un autre",

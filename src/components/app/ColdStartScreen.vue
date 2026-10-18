@@ -11,11 +11,7 @@
           <img :src="logoImage" alt="Photo Map" class="cold-start__logo" />
         </div>
 
-        <h1 class="cold-start__title">Le serveur se réveille…</h1>
-        <p class="cold-start__text">
-          Photo Map se met en veille après 15 minutes sans visite. Le réveil prend en général 30 à 50 secondes :
-          votre page s'affichera toute seule.
-        </p>
+        <h1 class="cold-start__title">Le serveur est en cours de démarrage</h1>
 
         <div class="cold-start__progress">
           <v-progress-linear :model-value="progress" color="primary" height="8" rounded />
@@ -110,16 +106,9 @@ const { retryNow } = coldStartStore
 }
 
 .cold-start__title {
-  margin: 0 0 10px;
+  margin: 0 0 24px;
   font-size: 1.5rem;
   font-weight: 800;
-}
-
-.cold-start__text {
-  margin: 0 0 24px;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .cold-start__progress {

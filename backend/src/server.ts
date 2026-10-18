@@ -24,6 +24,7 @@ import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
 import { tripPlansRoutes } from './routes/tripPlans.js'
 import { challengesRoutes } from './routes/challenges.js'
+import { uploadLinksRoutes } from './routes/uploadLinks.js'
 import { financeRoutes } from './routes/finance.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
@@ -222,6 +223,11 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   }
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
+// Envoi depuis un téléphone via QR code (routes/uploadLinks.ts) : lien signé à durée limitée, sans session
+// sur le téléphone ; le jeton est vérifié AVANT la réception des fichiers.
+app.post('/api/voyages/:voyageId/upload-link', verifyToken, uploadLinksRoutes.create)
+app.get('/api/upload-links/:token', uploadLinksRoutes.info)
+app.put('/api/upload-links/:token/photos', uploadLinksRoutes.authorizeUpload, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
 app.put('/api/voyages/:folder/photos/order', verifyToken, voyagesRoutes.reorderPhotos)
 app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req: AuthRequest, res) => {
@@ -463,13 +469,16 @@ async function initDb() {
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
     username TEXT NOT NULL,
-    birth_date DATE NOT NULL,
+    birth_date DATE,
     password_hash TEXT NOT NULL,
     confirmation_token TEXT UNIQUE NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     last_sent_at TIMESTAMP NOT NULL DEFAULT NOW(),
     expires_at TIMESTAMP NOT NULL
   )`)
+  // Date de naissance retirée de l'inscription : plus obligatoire (bases existantes ; colonnes
+  // conservées pour les comptes déjà créés, plus jamais remplies ni lues).
+  await pool.query(`ALTER TABLE pending_registrations ALTER COLUMN birth_date DROP NOT NULL`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_pending_registrations_email ON pending_registrations(email)`)
   await pool.query(`CREATE TABLE IF NOT EXISTS follows (
     follower_id INTEGER NOT NULL REFERENCES users(id),
