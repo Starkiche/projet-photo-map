@@ -5,7 +5,9 @@
     @click="onClick"
   >
     <v-avatar size="36" color="primary" class="flex-shrink-0">
-      <v-img v-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
+      <!-- Notification sans auteur (photo tirée pour le défi) : icône du Défi. -->
+      <v-icon v-if="notif.type === 'challenge_photo'" :icon="mdiMapMarkerQuestionOutline" size="20" color="#fff" />
+      <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="text-body-2 font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
     <div class="flex-grow-1" style="min-width: 0">
@@ -42,7 +44,7 @@ import { useNotificationsStore } from '@/stores/notificationsStore'
 import useToast from '@/composables/utils/useToast'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { mdiTrashCanOutline } from '@mdi/js'
+import { mdiMapMarkerQuestionOutline, mdiTrashCanOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{ notif: Notification }>()
@@ -75,6 +77,8 @@ const notificationText = computed(() => {
       return `${name} a publié un nouvel album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     case 'new_address_list':
       return `${name} a créé une nouvelle liste d'adresses${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'challenge_photo':
+      return 'Une de vos photos est dans le défi du jour ! Saurez-vous la retrouver ?'
     case 'new_address':
       return `${name} a ajouté une nouvelle adresse${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     default:
@@ -85,6 +89,11 @@ const notificationText = computed(() => {
 const onClick = async () => {
   if (props.notif.type === 'follow_request') return
   await store.markRead(props.notif.id)
+  if (props.notif.type === 'challenge_photo') {
+    emit('close')
+    router.push({ name: RouteName.CHALLENGES })
+    return
+  }
   if (props.notif.type === 'follow') {
     if (props.notif.actor) {
       emit('close')

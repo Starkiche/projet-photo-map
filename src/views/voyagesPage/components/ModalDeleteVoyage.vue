@@ -23,6 +23,7 @@
             class="text-red font-weight-semiBold"
           />
         </div>
+        <ChallengePhotoNotice v-if="folder" :folder="folder" />
         <div class="d-flex ga-3 w-100 mt-6">
           <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isLoading" @click="close()" />
           <BaseBtnPrimary class="flex-grow-1" text="Supprimer" color="error" :loading="isLoading" @click="confirm()" />
@@ -33,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import ChallengePhotoNotice from '@/components/app/ChallengePhotoNotice.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useDeleteVoyage } from '@/composables/voyages/useDeleteVoyage'
@@ -43,6 +45,8 @@ import { mdiAlertOutline, mdiTrashCanOutline } from '@mdi/js'
 interface IProps {
   voyageId: number
   voyageTitle: string
+  // Pour prévenir si une photo de l'album est dans le défi du jour.
+  folder?: string
   onDeleted?: () => void
 }
 const props = defineProps<IProps>()

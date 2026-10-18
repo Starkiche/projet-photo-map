@@ -15,9 +15,23 @@
           :variant="ITypographyVariant.body1"
           class="text-black600 font-weight-semiBold flex-grow-1"
         />
-        <!-- Propriétaire : modification du bloc sur place (note + adresses liées du jour). -->
+        <!-- Propriétaire : modification du bloc sur place (note + adresses liées du jour). PC : bouton
+             avec libellé (l'icône seule passait inaperçue) ; mobile : icône seule. -->
         <v-btn
-          v-if="isOwnProfile && editingDay !== group.dayNum"
+          v-if="isOwnProfile && editingDay !== group.dayNum && !smAndDown"
+          :prepend-icon="mdiPencilOutline"
+          variant="tonal"
+          size="small"
+          color="primary"
+          rounded="pill"
+          class="text-none"
+          :disabled="editingDay !== null"
+          @click="startEdit(group)"
+        >
+          {{ group.note ? 'Modifier' : 'Ajouter une note' }}
+        </v-btn>
+        <v-btn
+          v-else-if="isOwnProfile && editingDay !== group.dayNum"
           :icon="mdiPencilOutline"
           variant="text"
           size="small"
@@ -96,12 +110,23 @@
           </div>
         </div>
         <div v-else class="note-column">
-          <div v-if="group.note" class="note-text mb-3">
+          <!-- Propriétaire : un clic sur la note (ou sur « Pas de note ») ouvre aussi l'édition. -->
+          <div
+            v-if="group.note"
+            class="note-text mb-3"
+            :class="{ 'note-editable': canClickToEdit }"
+            @click="canClickToEdit && startEdit(group)"
+          >
             <BaseTypography :text="group.note" :variant="ITypographyVariant.body2" class="text-black800" />
           </div>
-          <div v-else class="note-empty pa-3 mb-3">
+          <div
+            v-else
+            class="note-empty pa-3 mb-3"
+            :class="{ 'note-editable': canClickToEdit }"
+            @click="canClickToEdit && startEdit(group)"
+          >
             <BaseTypography
-              text="Pas de note pour ce jour."
+              :text="isOwnProfile ? 'Pas de note pour ce jour. Cliquez pour en ajouter une.' : 'Pas de note pour ce jour.'"
               :variant="ITypographyVariant.body2"
               class="text-grey400 font-italic"
             />
@@ -307,6 +332,8 @@ const dayGroups = computed<DayGroup[]>(() => {
 const authStore = useAuthStore()
 const { updateVoyageNotes, isLoading: isSaving } = useUpdateVoyageNotes()
 const editingDay = ref<number | null>(null)
+// Clic direct sur la note pour l'éditer (propriétaire, aucun autre bloc en cours d'édition).
+const canClickToEdit = computed(() => !!props.isOwnProfile && editingDay.value === null)
 const editText = ref('')
 const editAdresses = ref<number[]>([])
 // On ne peut lier que ses propres adresses : chargées à la première modification.
@@ -465,6 +492,20 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   background: rgba(var(--v-theme-primary), 0.06);
   border-left: 3px solid rgb(var(--v-theme-primary));
   border-radius: 0 12px 12px 0;
+}
+
+.note-editable {
+  cursor: text;
+  border-radius: 12px;
+  transition: background 0.15s ease;
+}
+
+.note-text.note-editable {
+  border-radius: 0 12px 12px 0;
+}
+
+.note-editable:hover {
+  background: rgba(var(--v-theme-primary), 0.1);
 }
 
 @media (max-width: 768px) {

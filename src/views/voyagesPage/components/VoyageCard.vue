@@ -114,25 +114,34 @@
               />
             </div>
 
-            <!-- Tags (limités aux 3 premiers) -->
-            <div v-if="props.cardInfos.tags?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
-              <v-chip
-                v-for="tagValue in visibleTags"
+            <!-- Thèmes : icônes seules (5 au plus), nom en infobulle — au survol sur PC, au toucher sur
+                 mobile (refermée au bout de quelques secondes ou en touchant un autre thème). -->
+            <div v-if="props.cardInfos.tags?.length" class="voyage-card__tags">
+              <v-tooltip
+                v-for="tagValue in props.cardInfos.tags"
                 :key="tagValue"
-                :prepend-icon="getInterestByValue(tagValue)?.icon"
-                size="small"
-                variant="outlined"
-                color="primary"
-                class="mr-1"
+                :model-value="openTag === tagValue"
+                :open-on-hover="false"
+                :open-on-click="false"
+                :open-on-focus="false"
+                location="top"
+                :text="tagLabel(tagValue)"
               >
-                {{ getInterestByValue(tagValue)?.label ?? tagValue }}
-              </v-chip>
-              <BaseTypography
-                v-if="hasMoreTags"
-                text="..."
-                :variant="ITypographyVariant.body2"
-                class="text-medium-emphasis"
-              />
+                <template #activator="{ props: tooltipProps }">
+                  <button
+                    v-bind="tooltipProps"
+                    type="button"
+                    class="voyage-card__tag"
+                    :class="{ 'voyage-card__tag--active': openTag === tagValue }"
+                    :aria-label="tagLabel(tagValue)"
+                    @mouseenter="!mobile && (openTag = tagValue)"
+                    @mouseleave="!mobile && openTag === tagValue && (openTag = null)"
+                    @click.stop="mobile && toggleTag(tagValue)"
+                  >
+                    <v-icon :icon="getInterestByValue(tagValue)?.icon ?? mdiTagOutline" size="16" />
+                  </button>
+                </template>
+              </v-tooltip>
             </div>
 
             <!-- Résumé (tronqué à 100 caractères) -->
@@ -217,9 +226,11 @@ import {
   mdiLockOpenVariantOutline,
   mdiLockOutline,
   mdiPalette,
-  mdiPencil
+  mdiPencil,
+  mdiTagOutline
 } from '@mdi/js'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import { useRoute } from 'vue-router'
 import type { IVoyage } from '../interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
@@ -314,7 +325,8 @@ const openDeleteModal = () => {
     component: ModalDeleteVoyage,
     componentProps: {
       voyageId: props.cardInfos.id,
-      voyageTitle: props.cardInfos.title
+      voyageTitle: props.cardInfos.title,
+      folder: props.cardInfos.folder
     }
   })
 }
@@ -364,8 +376,17 @@ const RESUME_PREVIEW_LENGTH = 100
 const visibleLocations = computed(() => (props.cardInfos.locations ?? []).slice(0, CARD_PREVIEW_LIMIT))
 const hasMoreLocations = computed(() => (props.cardInfos.locations?.length ?? 0) > CARD_PREVIEW_LIMIT)
 
-const visibleTags = computed(() => (props.cardInfos.tags ?? []).slice(0, CARD_PREVIEW_LIMIT))
-const hasMoreTags = computed(() => (props.cardInfos.tags?.length ?? 0) > CARD_PREVIEW_LIMIT)
+// Infobulle du thème : survol (PC) ou toucher (mobile, refermée après 2,5 s).
+const { mobile } = useDisplay()
+const openTag = ref<string | null>(null)
+let tagTimer: ReturnType<typeof setTimeout> | undefined
+const tagLabel = (value: string) => getInterestByValue(value)?.label ?? value
+const toggleTag = (value: string) => {
+  clearTimeout(tagTimer)
+  openTag.value = openTag.value === value ? null : value
+  if (openTag.value) tagTimer = setTimeout(() => (openTag.value = null), 2500)
+}
+onBeforeUnmount(() => clearTimeout(tagTimer))
 
 const truncatedResume = computed(() => {
   const resume = props.cardInfos.resume ?? ''
@@ -526,6 +547,37 @@ const handleImageError = () => {
 }
 
 /* ── Couverture (v-card) ───────────────────────── */
+.voyage-card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.voyage-card__tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid rgba(var(--v-theme-primary), 0.5);
+  border-radius: 50%;
+  background: none;
+  color: rgb(var(--v-theme-primary));
+  cursor: default;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.voyage-card__tag:hover,
+.voyage-card__tag--active {
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
 .voyage-card {
   position: relative;
   z-index: 2;

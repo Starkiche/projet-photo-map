@@ -8,6 +8,8 @@ export type NotificationType =
   | 'new_voyage'
   | 'new_address_list'
   | 'new_address'
+  // Photo de l'utilisateur tirée pour le défi du jour (sans auteur d'action).
+  | 'challenge_photo'
 
 export interface NotificationActor {
   username: string

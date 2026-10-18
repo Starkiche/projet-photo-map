@@ -11,6 +11,7 @@ import pool from './db.js'
 import { addressesRoutes } from './routes/addresses.js'
 import { addressListsRoutes } from './routes/addressLists.js'
 import { voyagesRoutes } from './routes/voyages.js'
+import { backfillChallengeSnapshots, purgeExpiredChallengePhotos } from './lib/challengePhotos.js'
 import { lieuxRoutes } from './routes/lieux.js'
 import { paysRoutes } from './routes/pays.js'
 import { PAYS_SEED } from './data/paysSeed.js'
@@ -132,6 +133,7 @@ app.get('/api/geocode/search', verifyToken, geocodeRoutes.search)
 // ─── Planificateur de voyage ("Planifier un voyage") ────────────────────────────
 // Défi quotidien (routes/challenges.ts). La photo d'un round n'exige pas de session (balise <img>).
 app.get('/api/challenges/month', verifyToken, challengesRoutes.month)
+app.get('/api/challenges/today/my-photos', verifyToken, challengesRoutes.myTodayPhotos)
 app.get('/api/challenges/leaderboard/month', verifyToken, challengesRoutes.monthLeaderboard)
 app.get('/api/challenges/:date/results', verifyToken, challengesRoutes.results)
 app.get('/api/admin/challenges/:date', requireAdmin, challengesRoutes.adminGet)
@@ -172,6 +174,7 @@ app.delete('/api/voyages/:id/notes', verifyToken, voyagesRoutes.deleteVoyageNote
 app.patch('/api/voyages/:id/notes', verifyToken, voyagesRoutes.updateVoyageNotes)
 app.patch('/api/voyages/:id/hidden-from-feed', verifyToken, voyagesRoutes.setVoyageHiddenFromFeed)
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
+app.post('/api/voyages/:id/duplicate', verifyToken, voyagesRoutes.duplicateVoyage)
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
@@ -230,6 +233,8 @@ app.get('/api/upload-links/:token', uploadLinksRoutes.info)
 app.put('/api/upload-links/:token/photos', uploadLinksRoutes.authorizeUpload, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
 app.put('/api/voyages/:folder/photos/order', verifyToken, voyagesRoutes.reorderPhotos)
+// Déplacer / copier des photos vers un autre album du même propriétaire.
+app.post('/api/voyages/:folder/photos/transfer', verifyToken, voyagesRoutes.transferPhotos)
 app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req: AuthRequest, res) => {
   const { folder, photoId } = req.params
   const { linked_address_id } = req.body
@@ -741,6 +746,21 @@ async function initDb() {
     answered_at TIMESTAMP NOT NULL DEFAULT NOW(),
     PRIMARY KEY (attempt_id, round, step)
   )`)
+  // Photos du défi indépendantes des albums (cf. lib/challengePhotos.ts) : copie propre au défi
+  // (snapshot_key), auteur (owner_id, pour la suppression de compte), photo d'origine même après
+  // copie entre albums (source_root_id, pour ne jamais retirer la même image), retrait différé à
+  // minuit (retire_pending) puis effacement (removed).
+  await pool.query(`ALTER TABLE daily_challenge_photos ADD COLUMN IF NOT EXISTS snapshot_key TEXT`)
+  await pool.query(`ALTER TABLE daily_challenge_photos ADD COLUMN IF NOT EXISTS owner_id INTEGER`)
+  await pool.query(`ALTER TABLE daily_challenge_photos ADD COLUMN IF NOT EXISTS source_root_id INTEGER`)
+  await pool.query(`ALTER TABLE daily_challenge_photos ADD COLUMN IF NOT EXISTS retire_pending BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE daily_challenge_photos ADD COLUMN IF NOT EXISTS removed BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_daily_challenge_photos_owner ON daily_challenge_photos(owner_id)`)
+  // Copie d'une photo vers un autre album (transferPhotos) : photo d'origine (pas de clé étrangère,
+  // l'originale peut être supprimée ensuite).
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS copied_from INTEGER`)
+  // Réglage de confidentialité « Ne pas utiliser mes photos dans le défi ».
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS challenge_opt_out BOOLEAN NOT NULL DEFAULT FALSE`)
 }
 
 // Migration ponctuelle : l'ancienne table `pays` portait le contenu éditorial de la page
@@ -845,4 +865,6 @@ initDb().then(() => {
   app.listen(PORT, () => {
     console.log(`🚀 Server running on http://localhost:${PORT}`)
   })
+  // En arrière-plan : copies des photos des défis déjà tirés, purge des retraits échus.
+  void backfillChallengeSnapshots().then(() => purgeExpiredChallengePhotos())
 })

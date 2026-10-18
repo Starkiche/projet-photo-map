@@ -123,7 +123,7 @@
 
       <!-- Étape 3 : thèmes (recherche + catégories, cf. InterestPicker.vue) -->
       <div v-else-if="currentStep.key === 'tags'">
-        <InterestPicker v-model="form.tags" center />
+        <InterestPicker v-model="form.tags" center :max="MAX_ALBUM_TAGS" />
         <p class="add-album-hint text-center mt-3">Facultatif : aide à retrouver l'album par thème.</p>
       </div>
 
@@ -292,6 +292,7 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
 import AlbumVisibilityPicker from '@/views/voyagesPage/components/AlbumVisibilityPicker.vue'
 import InterestPicker from '@/components/app/InterestPicker.vue'
+import { MAX_ALBUM_TAGS } from '@/constants/tagLimits'
 import {
   mdiAlertCircleOutline,
   mdiCellphoneArrowDown,

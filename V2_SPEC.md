@@ -3107,3 +3107,83 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
   - **Création d'album, étape Photos**, sans photo choisie : « Vos photos sont sur votre téléphone ? Créez l'album maintenant et envoyez-les en scannant un QR code » → album créé sans photos, ouverture de sa page avec la fenêtre QR code (`?telephone=1`).
 - **Téléphone** : page publique **`/envoi/<jeton>`** (`PhoneUploadPage.vue`) : logo, « Ajouter des photos à <album> », nombre de photos de l'album, « Choisir mes photos » (galerie, images seulement), aperçu en grille (retrait possible), « Envoyer X photos » par lots de 5 avec progression, confirmation « X photos ajoutées ! », possibilité d'en envoyer d'autres ; lien expiré : message « Générez un nouveau QR code depuis votre album sur ordinateur ».
 - **Sécurité** (backend `routes/uploadLinks.ts`) : `POST /api/voyages/:voyageId/upload-link` (session + propriétaire) → jeton signé, portée dédiée `album-upload` (jamais accepté comme session, une session jamais acceptée comme lien), **valable 30 min**, qui ne permet que d'ajouter des photos à CET album. `GET /api/upload-links/:token` (infos de l'album) ; `PUT /api/upload-links/:token/photos` : jeton vérifié (et album toujours au même propriétaire) **avant** la réception des fichiers, puis même traitement que l'ajout depuis l'album (`addPhotosToVoyage`) au nom du propriétaire — mêmes règles (images, 100 photos / 1 Go par album, quota). Lien invalide / expiré : 410. Tests : `uploadLinks.test.ts`.
+- **Écran de démarrage dès l'ouverture** (`probeAtStartup`, appelé dans `main.ts`) : à l'ouverture de l'app, le serveur est interrogé immédiatement ; s'il ne répond pas en **1,5 s** (ou en erreur), l'écran de démarrage s'affiche directement, au lieu de l'écran de chargement habituel pendant 4 s ; s'il répond, rien ne s'affiche. Pendant la navigation, la détection reste à 4 s (requête qui traîne), pour ne pas faire clignoter l'écran sur une page simplement lente.
+- **Détail d'un album, en-tête PC refait** (mobile inchangé) : **3 colonnes égales** — couverture (300 px de haut, coins arrondis, retour aux albums en haut à gauche, changer la couverture en haut à droite pour le propriétaire) | **infos** (badge de visibilité, titre, dates · nombre de jours, chips photos / pays / lieux, boutons « Partager » et « Télécharger » avec libellé) | **résumé** (carte de la hauteur de la couverture, défilement si long). **Sans résumé** : couverture 1/3, infos 2/3. La **carte** passe sur toute la largeur, sous les 3 colonnes.
+- En-tête PC : bouton « Télécharger » au même style que « Partager » (tonal).
+- **En-tête PC (retour)** : 1re ligne couverture (1/3) | infos (2/3) ; 2e ligne **résumé | carte à 50/50** — résumé seul ou carte seule : toute la largeur ; ni l'un ni l'autre : pas de 2e ligne. Résumé limité à la hauteur de la carte (340 px), défilement au-delà.
+- **Envoi depuis le téléphone** : la page ouverte par le QR code affiche le conseil « Comment ajouter ses photos sans perdre leur géolocalisation » (`PhotoGeoTipAlert`, consignes Android / iPhone, comme à la création d'un album), tant qu'aucune photo n'est choisie.
+
+## Album : sélection multiple sur PC + zoom photo sur PC
+
+- **Sélection (PC)** : comme sur mobile, pour le propriétaire / admin. Case ronde en haut à gauche de chaque photo au survol ; un clic la coche et entre en mode sélection (un clic sur une photo la coche alors au lieu de l'ouvrir). Entrée aussi via « Sélectionner des photos » dans le menu réglages de l'album. Photo cochée : légèrement rétrécie sur fond teinté.
+- **Barre de sélection** (mobile + PC) : fixe en haut, **fond primary, textes et icônes blancs** pour être bien visible ; quitter, compteur, Tout / Aucune, supprimer.
+- **Zoom (PC)** dans la visionneuse : molette = zoom centré sur la souris (×1 à ×4), double-clic = ×2,5 sur le point cliqué / retour à la normale, glisser pour déplacer l'image zoomée (bornée, jamais de bord vide). Curseur loupe puis main. Réinitialisé au changement de photo.
+
+- « Aucune » dans la barre de sélection décoche tout **sans quitter** le mode sélection (on sort avec la croix).
+
+- Onglet « Notes de voyage » renommé « Notes ».
+
+## Notes : édition par bloc plus visible sur PC
+
+- L'édition bloc par bloc existait déjà sur PC mais le crayon seul passait inaperçu. Sur PC, l'en-tête du jour affiche un bouton tonal « Modifier » (ou « Ajouter une note » si le jour n'en a pas) ; sur mobile, l'icône crayon reste.
+- Propriétaire (mobile + PC) : un clic sur la bulle de note ou sur « Pas de note pour ce jour. Cliquez pour en ajouter une. » ouvre aussi l'édition du bloc (survol teinté).
+
+- Onglets PC « Toutes les photos » / « Notes » : sélecteur segmenté sans contour (fond teinté, hauteur = boutons), onglet actif primary plein jusqu aux bords (plus de liseré noir/blanc), texte blanc #fff.
+
+## Déplacer / copier des photos vers un autre album
+
+- **Qui** : propriétaire uniquement (ni admin, ni visiteur), des deux albums.
+- **Où** : barre de sélection (mobile + PC), bouton dossier-flèche à côté de la corbeille ; visualiseur ouvert depuis la page de l'album, action « Déplacer » (barre mobile) / « Déplacer / copier vers un album » (menu du panneau PC).
+- **Modale** (`ModalTransferPhotos.vue`) : sélecteur Déplacer (défaut) / Copier avec explication, liste des autres albums du propriétaire (couverture, titre, nb de photos, Privé/Abonnés), recherche si > 6 albums, albums sans assez de place grisés. Avertissement si des photos « à la une » sont déplacées vers un album non public. Toast « N photos déplacées/copiées vers « X » ».
+- **Backend** `POST /api/voyages/:folder/photos/transfer` `{ mode, targetVoyageId, photoIds }` :
+  - **Déplacer** : la ligne change d'album (même `photos.id` → likes, commentaires, notifications suivent), fichier R2 inchangé. Prend la visibilité de l'album cible ; cible privée / abonnés → retirée d'« à la une » (même règle que le changement de visibilité d'un album). Couverture déplacée → la 1re photo restante devient la couverture de l'album d'origine.
+  - **Copier** : copie R2 côté serveur (CopyObject, nouveau fichier : supprimer l'original ne casse pas la copie) + nouvelle ligne ; compte dans le quota 10 Go ; sans likes/commentaires, jamais couverture ni « à la une ».
+  - Limites : 100 photos / 1 Go par album cible ; photos ajoutées à la fin ; album cible sans couverture → la 1re photo arrivée la devient.
+
+## Défi : photos indépendantes des albums + respect des auteurs
+
+- **Copie propre au défi** : au tirage, les 5 images sont copiées (R2 CopyObject) dans `photos/challenges/<date>/`. Le défi du jour et son historique ne dépendent plus des albums (suppression, déplacement…). Défis déjà tirés : copiés au démarrage du serveur (backfill) ; ceux dont la photo a déjà été supprimée sont marqués retirés.
+- **Retrait** (photo / album supprimé, album passé en privé ou abonnés, photo déplacée vers un album non public, réglage « Ne pas utiliser mes photos dans le défi ») :
+  - défi du jour : la copie reste jusqu'à minuit (`retire_pending`) pour que tout le monde joue la même partie, puis elle est effacée ;
+  - jours passés : effacée tout de suite ;
+  - album repassé en public / réglage désactivé avant minuit : retrait annulé.
+  - Une photo retirée est remplacée par une image « Photo retirée par son auteur » ; réponses et points inchangés.
+- **Suppression du compte** : copies effacées immédiatement, même pour le défi du jour.
+- **Avertissement** dans les modales de suppression (photo, sélection, album) : « Cette photo fait partie du défi du jour : elle y restera visible jusqu'à minuit, puis en sera retirée. » (`GET /api/challenges/today/my-photos`).
+- **Réglage** Paramètres › Confidentialité : « Ne pas utiliser mes photos dans le défi » (`users.challenge_opt_out`), exclu du tirage.
+- **Notification** à l'auteur : « Une de vos photos est dans le défi du jour ! Saurez-vous la retrouver ? » (type `challenge_photo`, sans auteur d'action, ouvre la page Défi).
+- **Copies entre albums** : `photos.copied_from` ; une photo et ses copies ne sont jamais tirées deux fois (`source_root_id`), ni le même jour.
+- Cache navigateur des images du défi réduit à 1 h (une photo retirée ne reste pas un jour en cache).
+
+## Page Défi : règles du jeu
+
+- Sous-titre : « Chaque jour, un nouveau défi avec 5 photos géolocalisées publiques de la communauté ».
+- Encart repliable « Comment ça marche ? » (ouvert tant qu'aucun défi du mois n'a été commencé) : 3 étapes par photo (continent 100 pts, pays 300 / 100 si voisin, lieu jusqu'à 600 pts −2 pts/km), 1 000 pts par photo / 5 000 par jour, une partie par jour reprenable, jours passés du mois jouables, classement mensuel, photos issues des albums publics (désactivable dans les paramètres).
+
+## Dupliquer un album
+
+- Menu réglages de l'album (propriétaire uniquement) : « Dupliquer l'album ». Modale avec le nom du nouvel album prérempli « <titre> - copie » (max 120 caractères), rappel « likes et commentaires non copiés » et « N photos copiées, comptent dans votre espace de stockage ». Une fois créé : toast « Album « X » créé. » et ouverture du nouvel album.
+- Backend `POST /api/voyages/:id/duplicate { title? }` (titre vide → « <titre> - copie ») : nouvel album (nouveau dossier) avec résumé, pays, lieux, dates, notes, adresses par jour, tags, tranche, visibilité, réglages likes/commentaires/fil ; chaque photo copiée (fichier R2 compris, `copied_from`), même ordre, même couverture ; jamais « à la une » ; ni likes ni commentaires ; pas de notification aux abonnés. Quota de stockage vérifié ; fichiers copiés effacés en cas d'échec.
+
+## Album passé en privé / abonnés : vitrine
+
+- Règle serveur (inchangée) : un album non public ne peut avoir de photo « à la une » → ses photos sont retirées de la vitrine ; repasser en public ne les y remet pas.
+- Modale « Modifier l'album » : si l'album était public, contient des photos à la une et qu'on choisit Privé ou Abonnés, avertissement sous le choix de visibilité (« N photos de cet album sont dans votre vitrine : elles en seront retirées. Repasser l'album en public ne les y remettra pas. »). Photos relues si la modale est ouverte depuis la carte d'album.
+- Après enregistrement : compteur de vitrine mis à jour tout de suite, et les photos déjà chargées sur la page de l'album prennent la nouvelle visibilité (plus « à la une » si non public).
+
+## Liste des albums (PC) : filtres
+
+- Tags du filtre par ordre alphabétique (accents ignorés).
+- Voile sombre derrière le panneau de filtres fixé à l écran (il disparaissait en faisant défiler la page).
+
+## Limites des tags
+
+- **Album** : 5 thèmes maximum (liste fixe de 55). Sélecteur (création + modification) : compteur « 3 / 5 », thèmes non cochés grisés une fois la limite atteinte, message « Maximum 5 thèmes atteint. ».
+- **Photo** : 10 tags libres maximum, 30 caractères chacun. Modale des tags : rappel des limites avec compteur, ajout refusé au-delà de 10, tag trop long signalé à l'enregistrement.
+- **Serveur** (fait foi) : thèmes d'album limités à la création / modification ; tags de photo nettoyés (minuscules, espaces, doublons) et limités dans `modifyPhotoMeta` (avant : aucun contrôle).
+- Albums / photos d'avant la limite : acceptés tant qu'on ne fait que garder ou retirer des tags existants (pas d'ajout au-delà) ; un ancien tag long est conservé.
+
+## Liste des albums : thèmes en icônes
+
+- Carte d album : thèmes affichés en icônes rondes seules (tous, 5 max), au lieu des 3 premières pastilles avec texte + « ... ».
+- Nom du thème en infobulle : au survol sur PC ; au toucher sur mobile (refermée après 2,5 s ou en touchant un autre thème).

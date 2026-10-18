@@ -94,7 +94,7 @@
         <span class="album-form-section__icon"><v-icon :icon="mdiTagMultipleOutline" size="18" /></span>
         <span class="album-form-section__title">Thèmes</span>
       </header>
-      <InterestPicker v-model="model.tags" />
+      <InterestPicker v-model="model.tags" :max="MAX_ALBUM_TAGS" />
     </section>
 
     <section class="album-form-section">
@@ -127,6 +127,7 @@ import { onMounted, ref, watch } from 'vue'
 import type { IVoyageFormValues } from '../interfaces/IVoyageFormValues'
 import AlbumVisibilityPicker from './AlbumVisibilityPicker.vue'
 import InterestPicker from '@/components/app/InterestPicker.vue'
+import { MAX_ALBUM_TAGS } from '@/constants/tagLimits'
 
 const model = defineModel<IVoyageFormValues>({ required: true })
 

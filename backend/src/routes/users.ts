@@ -7,6 +7,7 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId, feedVisibilityScope, isFollowing, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { sanitizeInterests } from '../lib/interests.js'
+import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { writeNotification } from '../lib/notifications.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
 import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
@@ -313,12 +314,13 @@ export const usersRoutes = {
     // L'email n'est volontairement pas modifiable ici : identifiant de connexion/récupération de
     // compte, un changement non vérifié ouvrirait la voie à un vol de compte si quelqu'un d'autre
     // a accès à l'appareil/session — aucun flux de vérification par email n'existe pour ce cas.
-    const { displayName, bio, interests, isPrivate, hideTutorials } = req.body as {
+    const { displayName, bio, interests, isPrivate, hideTutorials, challengeOptOut } = req.body as {
       displayName?: unknown
       bio?: unknown
       interests?: unknown
       isPrivate?: unknown
       hideTutorials?: unknown
+      challengeOptOut?: unknown
     }
 
     if (displayName !== undefined && (typeof displayName !== 'string' || displayName.length > MAX_DISPLAY_NAME_LENGTH)) {
@@ -359,7 +361,11 @@ export const usersRoutes = {
     }
     if (hideTutorials !== undefined) {
       params.push(Boolean(hideTutorials))
-      setClauses.push(`hide_tutorials = $${params.length}`)
+      setClauses.push(`hide_tutorials = ${params.length}`)
+    }
+    if (challengeOptOut !== undefined) {
+      params.push(Boolean(challengeOptOut))
+      setClauses.push(`challenge_opt_out = ${params.length}`)
     }
 
     try {
@@ -379,9 +385,15 @@ export const usersRoutes = {
       }
       params.push(String(userId))
       const { rows } = await pool.query<{ display_name: string | null; bio: string | null; interests: string; is_private: boolean; hide_tutorials: boolean }>(
-        `UPDATE users SET ${setClauses.join(', ')} WHERE id = $${params.length} RETURNING display_name, bio, interests, is_private, hide_tutorials`,
+        `UPDATE users SET ${setClauses.join(', ')} WHERE id = ${params.length} RETURNING display_name, bio, interests, is_private, hide_tutorials`,
         params
       )
+      // « Ne pas utiliser mes photos dans le défi » : ses photos déjà tirées en sont retirées (à
+      // minuit pour le défi du jour) ; réautorisé avant minuit : retrait annulé.
+      if (challengeOptOut !== undefined && userId !== null) {
+        if (challengeOptOut) await retireChallengePhotos({ ownerId: userId })
+        else await restoreChallengePhotos({ ownerId: userId })
+      }
       res.json({
         displayName: rows[0]?.display_name ?? undefined,
         bio: rows[0]?.bio ?? undefined,

@@ -1,0 +1,372 @@
+<template>
+  <BaseDialog :fullscreen="false" card-class="rounded-xl">
+    <template #dialog-text>
+      <div class="transfer-content">
+        <div class="transfer-head">
+          <BaseTypography
+            :text="count > 1 ? `Déplacer ou copier ${count} photos` : 'Déplacer ou copier la photo'"
+            :variant="ITypographyVariant.h3"
+            class="font-weight-bold"
+          />
+          <button type="button" class="transfer-close" aria-label="Fermer" :disabled="isSending" @click="close()">
+            <v-icon :icon="mdiClose" size="20" />
+          </button>
+        </div>
+
+        <!-- Déplacer (par défaut) / Copier -->
+        <div class="transfer-mode" role="radiogroup">
+          <button
+            v-for="option in MODES"
+            :key="option.value"
+            type="button"
+            role="radio"
+            class="transfer-mode__btn"
+            :class="{ 'transfer-mode__btn--active': mode === option.value }"
+            :aria-checked="mode === option.value"
+            :disabled="isSending"
+            @click="mode = option.value"
+          >
+            <v-icon :icon="option.icon" size="18" />
+            {{ option.label }}
+          </button>
+        </div>
+        <p class="transfer-hint">
+          {{
+            mode === 'move'
+              ? `${count > 1 ? 'Les photos quittent' : 'La photo quitte'} cet album, avec ${count > 1 ? 'leurs' : 'ses'} likes et commentaires.`
+              : `${count > 1 ? 'Des copies sont ajoutées' : 'Une copie est ajoutée'} à l'autre album (compte dans votre espace de stockage).`
+          }}
+        </p>
+
+        <!-- Albums du propriétaire (hors album courant) -->
+        <v-text-field
+          v-if="albums.length > 6"
+          v-model="search"
+          placeholder="Rechercher un album"
+          density="compact"
+          variant="outlined"
+          rounded="lg"
+          hide-details
+          :prepend-inner-icon="mdiMagnify"
+          class="mb-2"
+        />
+        <div class="transfer-list">
+          <div v-if="isLoading" class="d-flex justify-center py-6">
+            <v-progress-circular indeterminate color="primary" size="28" />
+          </div>
+          <p v-else-if="!albums.length" class="transfer-empty">Vous n'avez pas d'autre album.</p>
+          <p v-else-if="!filteredAlbums.length" class="transfer-empty">Aucun album trouvé.</p>
+          <button
+            v-for="album in filteredAlbums"
+            v-else
+            :key="album.id"
+            type="button"
+            class="transfer-album"
+            :class="{ 'transfer-album--selected': targetId === album.id }"
+            :disabled="isSending || isFull(album)"
+            @click="targetId = album.id"
+          >
+            <div class="transfer-album__cover">
+              <img v-if="album.picture" :src="album.picture" alt="" loading="lazy" />
+              <v-icon v-else :icon="mdiImageOutline" size="20" />
+            </div>
+            <div class="transfer-album__info">
+              <div class="transfer-album__title">{{ album.title }}</div>
+              <div class="transfer-album__meta">
+                {{ isFull(album) ? `Pas assez de place (${album.photoCount ?? 0} / ${MAX_PHOTOS} photos)` : `${album.photoCount ?? 0} photo${(album.photoCount ?? 0) > 1 ? 's' : ''}` }}
+                <template v-if="album.visibility && album.visibility !== 'public'">
+                  · {{ album.visibility === 'private' ? 'Privé' : 'Abonnés' }}
+                </template>
+              </div>
+            </div>
+            <v-icon v-if="targetId === album.id" :icon="mdiCheckCircle" size="22" color="primary" />
+          </button>
+        </div>
+
+        <!-- Déplacement vers un album non public : les photos "à la une" quittent la vitrine. -->
+        <div v-if="loosesFeatured" class="transfer-warning">
+          <v-icon :icon="mdiStarOffOutline" size="16" class="flex-shrink-0" />
+          <span>Cet album n'est pas public : {{ featuredCount > 1 ? 'les photos seront retirées' : 'la photo sera retirée' }} de votre vitrine.</span>
+        </div>
+
+        <div class="d-flex ga-3 w-100 mt-5">
+          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isSending" @click="close()" />
+          <BaseBtnPrimary
+            class="flex-grow-1"
+            :text="mode === 'move' ? 'Déplacer' : 'Copier'"
+            :loading="isSending"
+            :disabled="!target"
+            @click="confirm()"
+          />
+        </div>
+      </div>
+    </template>
+  </BaseDialog>
+</template>
+
+<script setup lang="ts">
+import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import useToast from '@/composables/utils/useToast'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { getAllVoyagesFromDataVoyages, transferPhotosEndpoint, type TransferMode } from '@/services/voyageService'
+import { useAuthStore } from '@/stores/authStore'
+import useModalStore from '@/stores/modalStore'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import {
+  mdiCheckCircle,
+  mdiClose,
+  mdiContentCopy,
+  mdiFolderMoveOutline,
+  mdiImageOutline,
+  mdiMagnify,
+  mdiStarOffOutline
+} from '@mdi/js'
+import { computed, onMounted, ref } from 'vue'
+
+// Déplacer ou copier des photos vers un autre album du propriétaire (sélection de la grille,
+// VoyageConsultPage.vue, ou photo ouverte dans le visualiseur, usePhotoActions.ts). Une seule
+// requête (POST /voyages/:folder/photos/transfer) ; `onTransferred` reçoit le mode et l'album cible.
+const props = defineProps<{
+  photos: IPhoto[]
+  folder: string
+  onTransferred: (mode: TransferMode, target: { id: number; folder: string; title: string }) => void
+}>()
+
+const MAX_PHOTOS = 100
+const MODES: { value: TransferMode; label: string; icon: string }[] = [
+  { value: 'move', label: 'Déplacer', icon: mdiFolderMoveOutline },
+  { value: 'copy', label: 'Copier', icon: mdiContentCopy }
+]
+
+const { close } = useModalStore()
+const toast = useToast()
+const authStore = useAuthStore()
+
+const count = props.photos.length
+const mode = ref<TransferMode>('move')
+const albums = ref<IVoyage[]>([])
+const isLoading = ref(true)
+const isSending = ref(false)
+const search = ref('')
+const targetId = ref<number | null>(null)
+
+const isFull = (album: IVoyage) => (album.photoCount ?? 0) + count > MAX_PHOTOS
+const target = computed(() => albums.value.find((a) => a.id === targetId.value) ?? null)
+
+const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+const filteredAlbums = computed(() => {
+  const q = normalize(search.value.trim())
+  return q ? albums.value.filter((a) => normalize(a.title).includes(q)) : albums.value
+})
+
+const featuredCount = computed(() => props.photos.filter((p) => p.isDisplayedOnHomePage).length)
+const loosesFeatured = computed(
+  () => mode.value === 'move' && featuredCount.value > 0 && !!target.value && (target.value.visibility ?? 'public') !== 'public'
+)
+
+onMounted(async () => {
+  try {
+    const all = await getAllVoyagesFromDataVoyages(authStore.currentUsername ?? undefined)
+    // Albums les plus récents (date de début) en premier.
+    albums.value = all
+      .filter((a) => a.folder !== props.folder)
+      .sort((a, b) => (b.startDate ?? '').localeCompare(a.startDate ?? ''))
+  } catch {
+    toast.displayError({ message: 'Impossible de charger vos albums.' })
+  } finally {
+    isLoading.value = false
+  }
+})
+
+const confirm = async () => {
+  const t = target.value
+  if (!t || isSending.value) return
+  isSending.value = true
+  try {
+    await transferPhotosEndpoint(props.folder, {
+      mode: mode.value,
+      targetVoyageId: t.id,
+      photoIds: props.photos.map((p) => p.id)
+    })
+    // Photos de sa vitrine déplacées vers un album non public : des places se libèrent.
+    if (loosesFeatured.value) authStore.adjustFeaturedPhotoCount(-featuredCount.value)
+    const plural = count > 1
+    toast.displaySuccess({
+      message: `${count} photo${plural ? 's' : ''} ${mode.value === 'move' ? 'déplacée' : 'copiée'}${plural ? 's' : ''} vers « ${t.title} ».`,
+      hideCloseButton: true
+    })
+    const transferredMode = mode.value
+    close()
+    props.onTransferred(transferredMode, { id: t.id, folder: t.folder, title: t.title })
+  } catch (err) {
+    toast.displayError({ message: err instanceof Error ? err.message : String(err) })
+  } finally {
+    isSending.value = false
+  }
+}
+</script>
+
+<style scoped>
+.transfer-content {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 24px 22px;
+  width: 440px;
+  max-width: 100%;
+}
+
+.transfer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.transfer-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Sélecteur segmenté, même esprit que les onglets Photos / Notes de l'album. */
+.transfer-mode {
+  display: flex;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.transfer-mode__btn {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  border: none;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), 0.85);
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.transfer-mode__btn--active {
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+.transfer-hint {
+  margin: 10px 2px 14px;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.transfer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(340px, 45vh);
+  overflow-y: auto;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+
+.transfer-empty {
+  margin: 16px 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.transfer-album {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.transfer-album:hover:not(:disabled) {
+  background: rgba(var(--v-theme-on-surface), 0.05);
+}
+
+.transfer-album--selected {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.08) !important;
+}
+
+.transfer-album:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.transfer-album__cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.transfer-album__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.transfer-album__info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.transfer-album__title {
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transfer-album__meta {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.transfer-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(var(--v-theme-warning), 0.12);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+</style>

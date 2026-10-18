@@ -8,6 +8,7 @@ export type NotificationType =
   | 'new_voyage'
   | 'new_address_list'
   | 'new_address'
+  | 'challenge_photo'
 
 interface WriteNotificationArgs {
   recipientId: number

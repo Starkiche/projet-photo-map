@@ -61,3 +61,12 @@ const resetFilters = () => {
   sidebarResetAction.value?.()
 }
 </script>
+
+<style>
+/* Voile sombre derrière le panneau de filtres : fixé à l'écran. En position absolue (défaut de
+   Vuetify), il ne couvrait que la hauteur de la fenêtre en haut de page et disparaissait dès qu'on
+   faisait défiler la page vers le bas. */
+.v-navigation-drawer__scrim {
+  position: fixed;
+}
+</style>

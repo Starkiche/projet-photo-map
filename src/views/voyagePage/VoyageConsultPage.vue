@@ -91,21 +91,11 @@
           >
             <v-btn value="photos" class="flex-grow-1" height="44">
               <v-icon :icon="mdiImageMultipleOutline" class="mr-2" />
-              <BaseTypography
-                text="Toutes les photos"
-                class="font-weight-semiBold"
-                :text-color="activeTab === 'photos' ? 'white' : 'black800'"
-                :variant="ITypographyVariant.body2"
-              />
+              <span class="tabs-bar__label">Toutes les photos</span>
             </v-btn>
             <v-btn value="notes" class="flex-grow-1" height="44">
               <v-icon :icon="mdiNoteTextOutline" class="mr-2" />
-              <BaseTypography
-                text="Notes de voyage"
-                class="font-weight-semiBold"
-                :text-color="activeTab === 'notes' ? 'white' : 'black800'"
-                :variant="ITypographyVariant.body2"
-              />
+              <span class="tabs-bar__label">Notes</span>
             </v-btn>
           </v-btn-toggle>
         </div>
@@ -179,10 +169,28 @@
           <div v-else class="masonry-container">
             <div v-for="(col, colIndex) in masonryColumns" :key="colIndex" class="masonry-col">
               <div v-for="photo in col" :key="photo.id" class="masonry-item position-relative">
-                <div class="masonry-photo-frame" :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '0 auto' }">
+                <!-- PC : case ronde au survol (propriétaire / admin) pour sélectionner, comme sur Google
+                     Photos ; en mode sélection, un clic sur la photo la coche au lieu de l'ouvrir. -->
+                <div
+                  class="masonry-photo-frame"
+                  :class="{
+                    'masonry-photo-frame--selecting': selectionMode,
+                    'masonry-photo-frame--selected': selectedIds.includes(photo.id)
+                  }"
+                  :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '0 auto' }"
+                >
+                  <button
+                    v-if="canSelectPhotos"
+                    type="button"
+                    class="masonry-check"
+                    :aria-label="selectedIds.includes(photo.id) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
+                    @click.stop="toggleSelect(photo)"
+                  >
+                    <v-icon :icon="mdiCheck" size="16" color="#fff" />
+                  </button>
                   <v-img
-                    class="cursor-pointer"
-                    @click="openPhoto(photo)"
+                    class="cursor-pointer masonry-photo-img"
+                    @click="selectionMode ? toggleSelect(photo) : openPhoto(photo)"
                     :src="photo.url || photo.full"
                     :alt="photo.title"
                     cover
@@ -196,7 +204,7 @@
           </div>
         </template>
 
-        <!-- Vue "Notes de voyage" -->
+        <!-- Vue "Notes" -->
         <template v-else-if="activeTab === 'notes' && voyageInfo">
           <VoyageNotes
             :photos="photos"
@@ -234,7 +242,8 @@
         Notes
       </v-tab>
     </v-tabs>
-    <!-- Mode sélection (mobile) : barre fixe en haut, nombre de photos choisies, tout sélectionner,
+    <!-- Mode sélection (mobile et PC) : barre fixe en haut, fond primary et textes blancs pour
+         qu'on la remarque tout de suite, nombre de photos choisies, tout sélectionner,
          supprimer (dès qu'au moins une photo est sélectionnée). -->
     <Transition name="selection-bar">
       <div v-if="selectionMode" class="selection-bar">
@@ -246,6 +255,18 @@
         </span>
         <button type="button" class="selection-bar__text-btn" @click="toggleSelectAll()">
           {{ selectedIds.length === photos.length ? 'Aucune' : 'Tout' }}
+        </button>
+        <!-- Déplacer / copier vers un autre album : propriétaire uniquement (pas l'admin). -->
+        <button
+          v-if="isOwnAlbum"
+          type="button"
+          class="selection-bar__btn"
+          aria-label="Déplacer ou copier les photos sélectionnées"
+          title="Déplacer / copier vers un autre album"
+          :disabled="!selectedIds.length"
+          @click="openTransferSelected()"
+        >
+          <v-icon :icon="mdiFolderMoveOutline" size="22" />
         </button>
         <button
           type="button"
@@ -275,9 +296,12 @@ import {
   mdiPlus,
   mdiImageMultipleOutline,
   mdiNoteTextOutline,
+  mdiContentDuplicate,
   mdiNoteRemoveOutline,
   mdiCommentOutline,
   mdiDrag,
+  mdiFolderMoveOutline,
+  mdiCheckboxMultipleMarkedOutline,
   mdiCheck,
   mdiClose,
   mdiPencil
@@ -294,6 +318,7 @@ import { getPhotoDisplayWidth } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
+import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import ModalDeletePhotos from './components/ModalDeletePhotos.vue'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -311,6 +336,8 @@ import { useInteractionSettings } from '@/composables/social/useInteractionSetti
 import AlbumSettingsFab, { type IAlbumSettingsAction } from './components/AlbumSettingsFab.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
 import ModalVoyageNotes from './components/ModalVoyageNotes.vue'
+import ModalTransferPhotos from './components/ModalTransferPhotos.vue'
+import ModalDuplicateVoyage from './components/ModalDuplicateVoyage.vue'
 import { loadAddresses } from '@/services/adressesService'
 import type { IAdresse } from '../adressesPage/interfaces/IAdresse'
 import { useConsultVoyage } from '@/composables/voyages/useConsultVoyage'
@@ -439,6 +466,7 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
   if (canEditAlbum.value) {
     actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: editVoyage })
     actions.push({ key: 'add', label: 'Ajouter des photos', icon: mdiPlus, onClick: addPhotos })
+    actions.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
     if (photos.value.length > 1) {
       actions.push({ key: 'reorder', label: 'Réorganiser les photos', icon: mdiDrag, onClick: startReorder })
     }
@@ -447,6 +475,9 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
     if (!hasNotes.value) {
       actions.push({ key: 'notes', label: 'Ajouter des notes', icon: mdiNoteTextOutline, onClick: openNotesModal })
     }
+  }
+  if (canDeleteFromAlbum.value && photos.value.length) {
+    actions.push({ key: 'select', label: 'Sélectionner des photos', icon: mdiCheckboxMultipleMarkedOutline, onClick: startSelection })
   }
   if (canDeleteFromAlbum.value && hasNotes.value) {
     actions.push({ key: 'delete-notes', label: 'Supprimer les notes', icon: mdiNoteRemoveOutline, danger: true, onClick: openDeleteNotesModal })
@@ -539,14 +570,36 @@ const startLoader = (count: number) => {
 // "Paramètres" comme les autres actions de gestion, plutôt qu'un bouton dédié sous la couverture
 // (VoyageConsultActionBar.vue, qui ne possède pas `voyageInfo` et ne peut donc pas le mettre à
 // jour lui-même après modification).
+// Dupliquer l'album : une fois la copie créée, on l'ouvre (la page se recharge sur le nouveau
+// dossier, cf. watch(folder)).
+const openDuplicateModal = () => {
+  if (!voyageInfo.value) return
+  modalStore.open({
+    component: ModalDuplicateVoyage,
+    componentProps: {
+      voyage: voyageInfo.value,
+      photoCount: photos.value.length,
+      onDuplicated: (voyage: IVoyage) => router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: voyage.folder } })
+    }
+  })
+}
+
 const editVoyage = () => {
   if (!voyageInfo.value) return
   modalStore.open({
     component: ModalEditVoyage,
     componentProps: {
       voyage: voyageInfo,
+      photos: photos.value,
       onModified: (updated: IVoyage) => {
         voyageInfo.value = updated
+        // Les photos suivent la visibilité de l'album ; non publique → plus "à la une" (cf. serveur).
+        const visibility = updated.visibility ?? 'public'
+        photos.value = photos.value.map((p) => ({
+          ...p,
+          visibility,
+          isDisplayedOnHomePage: visibility === 'public' ? p.isDisplayedOnHomePage : false
+        }))
       }
     }
   })
@@ -687,7 +740,22 @@ let longPressOrigin = { x: 0, y: 0 }
 // Le "click" qui suit un appui long ne doit pas décocher la photo qu'on vient de cocher.
 let suppressNextClick = false
 
-const canSelectPhotos = computed(() => mobile.value && canDeleteFromAlbum.value && !isReordering.value)
+const canSelectPhotos = computed(() => canDeleteFromAlbum.value && !isReordering.value)
+
+// PC (case au survol, clic en mode sélection) : coche / décoche ; plus rien de coché = fin du mode.
+const toggleSelect = (photo: IPhoto) => {
+  selectionMode.value = true
+  selectedIds.value = selectedIds.value.includes(photo.id)
+    ? selectedIds.value.filter((id) => id !== photo.id)
+    : [...selectedIds.value, photo.id]
+  if (!selectedIds.value.length) exitSelection()
+}
+
+// Menu réglages : entrer en mode sélection sans rien de coché.
+const startSelection = () => {
+  selectionMode.value = true
+  selectedIds.value = []
+}
 
 const cancelLongPress = () => {
   if (longPressTimer) clearTimeout(longPressTimer)
@@ -737,7 +805,8 @@ const onItemClick = (photo: IPhoto, index: number) => {
 }
 
 const toggleSelectAll = () => {
-  if (selectedIds.value.length === photos.value.length) exitSelection()
+  // « Aucune » décoche tout mais reste en mode sélection (on quitte avec la croix).
+  if (selectedIds.value.length === photos.value.length) selectedIds.value = []
   else selectedIds.value = photos.value.map((p) => p.id)
 }
 
@@ -763,6 +832,40 @@ const openDeleteSelected = () => {
     }
   })
 }
+
+// Photos déplacées hors de l'album (sélection ou visualiseur) : retirées de la grille ; si la
+// couverture est partie, le backend en a choisi une autre, on relit l'album.
+const removeMovedPhotos = async (moved: IPhoto[]) => {
+  const movedIds = new Set(moved.map((p) => p.id))
+  photos.value = photos.value.filter((p) => !movedIds.has(p.id))
+  if (moved.some((p) => p.isMain || (!!voyageInfo.value?.picture && p.url === voyageInfo.value.picture))) {
+    voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+  }
+}
+
+const openTransferSelected = () => {
+  const selected = photos.value.filter((p) => selectedIds.value.includes(p.id))
+  if (!selected.length) return
+  modalStore.open({
+    component: ModalTransferPhotos,
+    componentProps: {
+      photos: selected,
+      folder: folder.value,
+      onTransferred: async (mode: 'move' | 'copy') => {
+        exitSelection()
+        if (mode === 'move') await removeMovedPhotos(selected)
+      }
+    }
+  })
+}
+
+// Déplacement depuis le visualiseur (usePhotoActions.ts).
+const onPhotoMoved = (payload: unknown) => {
+  const { folder: sourceFolder, photo } = payload as { folder: string; photo: IPhoto }
+  if (sourceFolder === folder.value) void removeMovedPhotos([photo])
+}
+bus.on(EventBusName.PHOTO_MOVED, onPhotoMoved)
+onUnmounted(() => bus.off(EventBusName.PHOTO_MOVED, onPhotoMoved))
 
 // Quitter la page / passer en réorganisation / en desktop : on sort du mode sélection.
 watch(canSelectPhotos, (can) => {
@@ -808,6 +911,7 @@ const openDeleteVoyageModal = () => {
     componentProps: {
       voyageId: voyageInfo.value.id,
       voyageTitle: voyageInfo.value.title,
+      folder: voyageInfo.value.folder,
       onDeleted: () => goToVoyagesList()
     }
   })
@@ -1054,9 +1158,9 @@ watch(folder, async (newFolder) => {
   align-items: center;
   gap: 4px;
   padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
-  background: rgb(var(--v-theme-surface));
-  border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
 }
 
 .selection-bar__count {
@@ -1088,11 +1192,13 @@ watch(folder, async (newFolder) => {
   padding: 8px 12px;
   border-radius: 999px;
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
 }
 
-.selection-bar__btn--danger {
-  color: rgb(var(--v-theme-error));
+.selection-bar__btn:hover:not(:disabled),
+.selection-bar__text-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .selection-bar__btn:disabled {
@@ -1164,10 +1270,66 @@ watch(folder, async (newFolder) => {
 /* Coins arrondis + ombre discrète au repos, accentuée + léger soulèvement au survol — les
    vignettes n'avaient jusque-là aucun chrome (bord net, aucun retour visuel au survol). */
 .masonry-photo-frame {
+  position: relative;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Sélection (PC) : case ronde en haut à gauche, visible au survol ou en mode sélection. */
+.masonry-check {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
+}
+
+.masonry-check .v-icon {
+  opacity: 0;
+}
+
+.masonry-photo-frame:hover .masonry-check,
+.masonry-photo-frame--selecting .masonry-check {
+  opacity: 1;
+}
+
+.masonry-photo-frame--selected .masonry-check {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-primary));
+}
+
+.masonry-photo-frame--selected .masonry-check .v-icon {
+  opacity: 1;
+}
+
+.masonry-photo-img {
+  transition: transform 0.15s ease;
+}
+
+/* Photo cochée : légèrement rétrécie sur fond teinté, comme sur mobile. */
+.masonry-photo-frame--selected {
+  background: rgba(var(--v-theme-primary), 0.18);
+}
+
+.masonry-photo-frame--selected .masonry-photo-img {
+  transform: scale(0.92);
+  border-radius: 8px;
 }
 
 .masonry-photo-frame:hover {
@@ -1212,17 +1374,38 @@ watch(folder, async (newFolder) => {
   padding: 4px 0;
 }
 
-/* Bordure épaisse conservée (accent volontaire déjà en place), coins arrondis en plus pour rester
-   cohérent avec le reste de la carte plutôt que des angles droits tranchés. */
+/* Sélecteur segmenté : fond légèrement teinté, sans contour, à la hauteur exacte des boutons (le
+   v-btn-toggle, plus haut, laissait dépasser une bande en bas) ; l'onglet actif remplit sa moitié
+   jusqu'aux coins arrondis. */
 .tabs-bar {
-  border: 3px solid rgb(var(--v-theme-primary)) !important;
+  height: 44px !important;
+  border: none !important;
   border-radius: 12px !important;
+  background: rgba(var(--v-theme-primary), 0.1);
   overflow: hidden;
 }
 
 .tabs-bar .v-btn {
+  border-radius: 0 !important;
   font-weight: 600;
   letter-spacing: 0.02em;
+  color: rgba(var(--v-theme-on-surface), 0.85);
+}
+
+/* Onglet actif : fond primary plein, texte et icône blancs (#fff, le "white" du thème sombre
+   est foncé). */
+.tabs-bar .v-btn--active {
+  background: rgb(var(--v-theme-primary)) !important;
+  color: #fff !important;
+}
+
+.tabs-bar .v-btn--active .v-btn__overlay {
+  opacity: 0;
+}
+
+.tabs-bar__label {
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 @media (max-width: 600px) {

@@ -9,8 +9,15 @@
 import type { Response } from 'express'
 import type { PoolClient } from 'pg'
 import pool from '../db.js'
+import { deleteR2Object } from '../lib/storage.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId } from '../lib/ownership.js'
+import {
+  notifyChallengePhotoOwners,
+  parisDate,
+  purgeExpiredChallengePhotos,
+  snapshotChallengePhoto
+} from '../lib/challengePhotos.js'
 import {
   CONTINENT_NAMES,
   getCountry,
@@ -24,9 +31,7 @@ import {
 export const CHALLENGE_ROUNDS = 5
 const POINTS = { continent: 100, country: 300, neighborCountry: 100, place: 600, perKm: 2, exactKm: 1 }
 
-// ─── Dates (heure de Paris) ─────────────────────────────────────────────────────────────────
-const parisDate = (d = new Date()) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d)
+// ─── Dates (heure de Paris, parisDate dans lib/challengePhotos.ts) ──────────────────────────
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -40,6 +45,8 @@ const isPlayableDate = (date: string) => {
 // ─── Tirage ─────────────────────────────────────────────────────────────────────────────────
 interface CandidateRow {
   id: number
+  root_id: number
+  public_id: string | null
   image_url: string
   latitude: number
   longitude: number
@@ -50,6 +57,9 @@ interface CandidateRow {
 
 interface DrawnPhoto {
   photoId: number
+  rootId: number
+  publicId: string | null
+  ownerId: number | null
   imageUrl: string
   latitude: number
   longitude: number
@@ -58,15 +68,18 @@ interface DrawnPhoto {
 }
 
 // Une photo par album (la plus mise en avant : vitrine, puis likes), d'albums publics, jamais déjà
-// tirée un autre jour. Puis tirage pondéré (vitrine et likes favorisés), en évitant deux photos du
+// tirée un autre jour (ni une copie d'une photo déjà tirée, cf. photos.copied_from), d'auteurs qui
+// n'ont pas désactivé le défi pour leurs photos. Puis tirage pondéré (vitrine et likes favorisés), en évitant deux photos du
 // même utilisateur ou du même pays ; contraintes relâchées s'il n'y a pas assez de photos.
 const drawPhotos = async (): Promise<DrawnPhoto[]> => {
   const { rows } = await pool.query<CandidateRow>(
     `SELECT DISTINCT ON (p.voyage_folder)
-            p.id, COALESCE(NULLIF(p.url, ''), p."full") AS image_url, p.latitude, p.longitude, p.user_id,
+            p.id, COALESCE(p.copied_from, p.id) AS root_id, p."publicId" AS public_id,
+            COALESCE(NULLIF(p.url, ''), p."full") AS image_url, p.latitude, p.longitude, p.user_id,
             p."isDisplayedOnHomePage" AS featured, COALESCE(l.cnt, 0) AS likes
        FROM photos p
        JOIN voyages v ON v.folder = p.voyage_folder
+       LEFT JOIN users u ON u.id = p.user_id
        LEFT JOIN (SELECT target_id, COUNT(*) AS cnt FROM likes WHERE target_type = 'photo' GROUP BY target_id) l
               ON l.target_id = p.id
       WHERE v.visibility = 'public' AND p.visibility = 'public'
@@ -74,7 +87,10 @@ const drawPhotos = async (): Promise<DrawnPhoto[]> => {
         AND p.latitude <> 'NaN' AND p.longitude <> 'NaN'
         AND p.latitude BETWEEN -90 AND 90 AND p.longitude BETWEEN -180 AND 180
         AND COALESCE(NULLIF(p.url, ''), p."full") <> ''
-        AND p.id NOT IN (SELECT photo_id FROM daily_challenge_photos WHERE photo_id IS NOT NULL)
+        AND NOT COALESCE(u.challenge_opt_out, FALSE)
+        AND COALESCE(p.copied_from, p.id) NOT IN (
+              SELECT source_root_id FROM daily_challenge_photos WHERE source_root_id IS NOT NULL
+              UNION SELECT photo_id FROM daily_challenge_photos WHERE photo_id IS NOT NULL)
       ORDER BY p.voyage_folder, p."isDisplayedOnHomePage" DESC, COALESCE(l.cnt, 0) DESC, random()`
   )
   const weighted = rows
@@ -96,6 +112,8 @@ const drawPhotos = async (): Promise<DrawnPhoto[]> => {
     for (const candidate of weighted) {
       if (picked.length >= CHALLENGE_ROUNDS) break
       if (picked.includes(candidate)) continue
+      // Une photo et sa copie dans un autre album : jamais le même jour.
+      if (picked.some((p) => p.row.root_id === candidate.row.root_id)) continue
       if (pass.distinctUser && picked.some((p) => p.row.user_id === candidate.row.user_id)) continue
       if (pass.distinctCountry && picked.some((p) => p.place!.country.id === candidate.place!.country.id)) continue
       picked.push(candidate)
@@ -103,6 +121,9 @@ const drawPhotos = async (): Promise<DrawnPhoto[]> => {
   }
   return picked.map(({ row, place }) => ({
     photoId: row.id,
+    rootId: row.root_id,
+    publicId: row.public_id,
+    ownerId: row.user_id,
     imageUrl: row.image_url,
     latitude: row.latitude,
     longitude: row.longitude,
@@ -133,9 +154,16 @@ const ensureChallenge = async (date: string): Promise<ChallengeRow | null> => {
     ).rows[0] ?? null
   const existing = await read()
   if (existing && (existing.disabled || Number(existing.photos) > 0)) return existing
+  // Nouveau jour : on efface d'abord les photos retirées par leurs auteurs la veille ou avant.
+  await purgeExpiredChallengePhotos()
 
   const photos = await drawPhotos()
   if (photos.length < CHALLENGE_ROUNDS) return existing?.disabled ? existing : null
+
+  // Copie de chaque image dans le dossier du défi (avant la transaction ; effacées si une autre
+  // requête a fait le tirage entre-temps).
+  const snapshots = await Promise.all(photos.map((photo, index) => snapshotChallengePhoto(photo.publicId, date, index + 1)))
+  let inserted = false
 
   const client = await pool.connect()
   try {
@@ -149,13 +177,17 @@ const ensureChallenge = async (date: string): Promise<ChallengeRow | null> => {
     )
     if (Number(rows[0]?.count ?? 0) === 0) {
       for (const [index, photo] of photos.entries()) {
+        const snapshot = snapshots[index]
         await client.query(
           `INSERT INTO daily_challenge_photos
-             (challenge_date, round, photo_id, image_url, latitude, longitude, country_code, continent)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          [date, index + 1, photo.photoId, photo.imageUrl, photo.latitude, photo.longitude, photo.countryCode, photo.continent]
+             (challenge_date, round, photo_id, image_url, latitude, longitude, country_code, continent,
+              snapshot_key, owner_id, source_root_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [date, index + 1, photo.photoId, snapshot?.url ?? photo.imageUrl, photo.latitude, photo.longitude,
+           photo.countryCode, photo.continent, snapshot?.key ?? null, photo.ownerId, photo.rootId]
         )
       }
+      inserted = true
     }
     await client.query('COMMIT')
   } catch (error) {
@@ -163,6 +195,12 @@ const ensureChallenge = async (date: string): Promise<ChallengeRow | null> => {
     throw error
   } finally {
     client.release()
+  }
+  if (inserted) {
+    // Seulement pour le défi du jour (pas pour un jour passé tiré en retard).
+    if (date === parisDate()) await notifyChallengePhotoOwners(photos)
+  } else {
+    await Promise.all(snapshots.map((s) => (s ? deleteR2Object(s.key).catch(() => undefined) : undefined)))
   }
   return read()
 }
@@ -325,8 +363,39 @@ const withRanks = <T extends { score: number }>(rows: T[]) => {
 const DISTRIBUTION_STEP = 500
 
 // ─── Routes ─────────────────────────────────────────────────────────────────────────────────
+// Image servie à la place d'une photo retirée du défi par son auteur.
+const REMOVED_PHOTO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+<rect width="800" height="600" fill="#3a3f3a"/>
+<g fill="none" stroke="#c9cfc9" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" transform="translate(340 190)">
+<rect x="0" y="10" width="120" height="90" rx="12"/><circle cx="38" cy="42" r="12"/><path d="M8 92 L48 60 L74 80 L92 66 L114 86"/><path d="M-10 0 L130 110"/>
+</g>
+<text x="400" y="370" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="34" font-weight="700" fill="#ffffff">Photo retirée par son auteur</text>
+<text x="400" y="415" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="22" fill="#c9cfc9">Les réponses et les points restent inchangés.</text>
+</svg>`
+
 export const challengesRoutes = {
   // Calendrier du mois en cours : pour chaque jour, joué (score), jouable, à venir ou désactivé.
+  // Mes photos dans le défi du jour (encore affichées) : les modales de suppression d'une photo / d'un
+  // album préviennent qu'elle restera dans le défi jusqu'à minuit (cf. lib/challengePhotos.ts).
+  myTodayPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    if (userId === null) {
+      res.status(401).json({ error: 'Unauthorized' })
+      return
+    }
+    try {
+      const { rows } = await pool.query<{ id: number; voyage_folder: string }>(
+        `SELECT p.id, p.voyage_folder FROM daily_challenge_photos d
+           JOIN photos p ON p.id = d.photo_id
+          WHERE d.challenge_date = $1::date AND d.owner_id = $2 AND NOT d.removed`,
+        [parisDate(), userId]
+      )
+      res.json({ photoDbIds: rows.map((r) => r.id), folders: [...new Set(rows.map((r) => r.voyage_folder))] })
+    } catch {
+      res.status(500).json({ error: 'Failed to load challenge photos' })
+    }
+  },
+
   month: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)!
     const today = parisDate()
@@ -678,24 +747,33 @@ export const challengesRoutes = {
       return
     }
     try {
-      const { rows } = await pool.query<{ image_url: string }>(
-        `SELECT p.image_url FROM daily_challenge_photos p
+      const { rows } = await pool.query<{ image_url: string; removed: boolean; retire_pending: boolean }>(
+        `SELECT p.image_url, p.removed, p.retire_pending FROM daily_challenge_photos p
            JOIN daily_challenges c ON c.challenge_date = p.challenge_date
           WHERE p.challenge_date = $1 AND p.round = $2 AND NOT c.disabled`,
         [date, round]
       )
-      const imageUrl = rows[0]?.image_url
-      if (!imageUrl) {
+      const row = rows[0]
+      if (!row) {
         res.status(404).end()
         return
       }
+      // Retirée par son auteur (ou retrait échu, même si la purge n'est pas encore passée).
+      if (row.removed || !row.image_url || (row.retire_pending && date < parisDate())) {
+        res.setHeader('Content-Type', 'image/svg+xml')
+        res.setHeader('Cache-Control', 'private, max-age=3600')
+        res.send(REMOVED_PHOTO_SVG)
+        return
+      }
+      const imageUrl = row.image_url
       const upstream = await fetch(imageUrl)
       if (!upstream.ok) {
         res.status(502).end()
         return
       }
       res.setHeader('Content-Type', upstream.headers.get('content-type') || 'image/webp')
-      res.setHeader('Cache-Control', 'private, max-age=86400')
+      // Une heure seulement : une photo retirée par son auteur ne doit pas rester en cache un jour.
+      res.setHeader('Cache-Control', 'private, max-age=3600')
       res.send(Buffer.from(await upstream.arrayBuffer()))
     } catch {
       res.status(500).end()
