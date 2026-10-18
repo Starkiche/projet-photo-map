@@ -60,21 +60,27 @@ import {
   mdiTimerSandComplete,
   mdiTrayArrowDown
 } from '@mdi/js'
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { loadPhotosFromFolder } from '@/services/photosService'
 
 // Confirmation avant le téléchargement de toutes les photos d'un album en ZIP (icône de l'en-tête,
 // VoyageConsultActionBar.vue, propriétaire) : explique ce qui va se passer avant de lancer.
-const props = defineProps<{ voyage: IVoyage; photos: IPhoto[] }>()
+// `photos` : déjà chargées par la page de l'album ; relues ici depuis une carte d'album (liste).
+const props = defineProps<{ voyage: IVoyage; photos?: IPhoto[] }>()
+const albumPhotos = ref<IPhoto[]>(props.photos ?? [])
+onMounted(async () => {
+  if (!props.photos) albumPhotos.value = await loadPhotosFromFolder(props.voyage.folder).catch(() => [])
+})
 
 const { close } = useModalStore()
 const { downloadAlbumZip, preparingZip } = useAlbumZipDownload()
 
-const photoCount = computed(() => props.photos.length)
+const photoCount = computed(() => albumPhotos.value.length)
 
 // `size` = poids en Mo de la photo stockée (WebP). Un JPEG de même qualité pèse environ 1,8 fois plus.
 const JPEG_SIZE_FACTOR = 1.8
 const estimatedSizeLabel = computed(() => {
-  const totalMb = props.photos.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * JPEG_SIZE_FACTOR
+  const totalMb = albumPhotos.value.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * JPEG_SIZE_FACTOR
   if (!totalMb) return ''
   return totalMb >= 1000 ? `${(totalMb / 1000).toFixed(1).replace('.', ',')} Go` : `${Math.max(1, Math.round(totalMb))} Mo`
 })

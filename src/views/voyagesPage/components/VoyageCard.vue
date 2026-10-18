@@ -9,7 +9,11 @@
        les descendants (demande explicite : "laisse comme si c'était en mode clair"). -->
   <v-theme-provider theme="lightTheme">
     <!-- Wrapper livre -->
-    <div class="book-wrapper mx-auto" :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }">
+    <div
+      class="book-wrapper mx-auto"
+      :class="{ 'book-wrapper--menu-open': settingsOpen }"
+      :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }"
+    >
       <!-- Spine -->
       <div class="book-spine">
         <div v-if="canEditAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">
@@ -21,22 +25,29 @@
       <div class="book-body">
         <div class="book-page3" />
 
-        <!-- Bouton modifier -->
-        <div
-          v-if="!isVoyageConsultPage && canEditAlbum"
-          class="voyage-card__edit d-flex align-center justify-center bg-white rounded-circle elevation-2"
-          @click="openEditModal()"
-        >
-          <v-icon :icon="mdiPencil" color="primary" size="18" />
-        </div>
-
-        <!-- Bouton supprimer -->
-        <div
-          v-if="!isVoyageConsultPage && canDeleteAlbum"
-          class="voyage-card__delete d-flex align-center justify-center bg-white rounded-circle elevation-2"
-          @click="openDeleteModal()"
-        >
-          <v-icon :icon="mdiClose" color="primary" size="20" />
+        <!-- Réglages de l'album : actions en arc vers le bas (libellés cliquables), comme le bouton de
+             réglages de la page de l'album. Carte au premier plan tant que l'arc est ouvert. -->
+        <div v-if="!isVoyageConsultPage && settingsActions.length" class="voyage-card__settings">
+          <ArcActionMenu
+            :actions="settingsActions"
+            direction="down"
+            :anchor-size="34"
+            teleport-scrim
+            @update:open="settingsOpen = $event"
+          >
+            <template #activator="{ open: isOpen, toggle }">
+              <button
+                type="button"
+                class="voyage-card__settings-btn"
+                :class="{ 'voyage-card__settings-btn--open': isOpen }"
+                :aria-label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'"
+                :aria-expanded="isOpen"
+                @click.stop="toggle"
+              >
+                <v-icon :icon="isOpen ? mdiClose : mdiCog" size="18" />
+              </button>
+            </template>
+          </ArcActionMenu>
         </div>
 
         <v-card
@@ -209,6 +220,10 @@
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
 import ModalDeleteVoyage from './ModalDeleteVoyage.vue'
+import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
+import ModalConfirmAlbumZip from '@/views/voyagePage/components/ModalConfirmAlbumZip.vue'
+import ModalDuplicateVoyage from '@/views/voyagePage/components/ModalDuplicateVoyage.vue'
+import ModalShareAlbum from '@/views/voyagePage/components/ModalShareAlbum.vue'
 import ModalEditVoyage from '@/views/voyagePage/components/ModalEditVoyage.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
@@ -221,6 +236,11 @@ import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiClose,
+  mdiCog,
+  mdiContentDuplicate,
+  mdiDownloadOutline,
+  mdiShareVariantOutline,
+  mdiTrashCanOutline,
   mdiKeyboardReturn,
   mdiLockOpenOutline,
   mdiLockOpenVariantOutline,
@@ -330,6 +350,44 @@ const openDeleteModal = () => {
     }
   })
 }
+
+// Réglages de la carte : propriétaire → toutes les actions ; admin (modération) → supprimer seulement.
+const settingsOpen = ref(false)
+const openDuplicateModal = () => {
+  open({
+    component: ModalDuplicateVoyage,
+    componentProps: {
+      voyage: props.cardInfos,
+      photoCount: props.cardInfos.photoCount ?? 0,
+      onDuplicated: (voyage: IVoyage) => router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: voyage.folder } })
+    }
+  })
+}
+const settingsActions = computed<IArcAction[]>(() => {
+  const actions: IArcAction[] = []
+  if (canEditAlbum.value) {
+    actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: openEditModal })
+    actions.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
+    actions.push({
+      key: 'share',
+      label: "Partager l'album",
+      icon: mdiShareVariantOutline,
+      onClick: () => open({ component: ModalShareAlbum, componentProps: { voyage: props.cardInfos } })
+    })
+    if (props.cardInfos.photoCount) {
+      actions.push({
+        key: 'download',
+        label: "Télécharger l'album",
+        icon: mdiDownloadOutline,
+        onClick: () => open({ component: ModalConfirmAlbumZip, componentProps: { voyage: props.cardInfos } })
+      })
+    }
+  }
+  if (canDeleteAlbum.value) {
+    actions.push({ key: 'delete', label: "Supprimer l'album", icon: mdiTrashCanOutline, danger: true, onClick: openDeleteModal })
+  }
+  return actions
+})
 
 // Même modal que "Modifier les informations de l'album" depuis le détail (VoyageConsultPage.vue) —
 // accessible aussi directement depuis la carte, sans avoir à ouvrir l'album.
@@ -587,44 +645,56 @@ const handleImageError = () => {
   background-color: #ffffff !important;
 }
 
-.voyage-card__delete {
+/* Bouton réglages caché au repos : révélé au survol de la carte (PC) ou quand on la touche (mobile,
+   via l'état :hover que le navigateur pose sur la carte touchée — même règle que l'ancien duo
+   Modifier / Supprimer). Tant qu'il est caché, il ne capte pas l'appui (pas d'ouverture par
+   mégarde). Reste affiché tant que l'arc est ouvert ou au clavier. */
+.voyage-card__settings {
   position: absolute;
   top: 10px;
   right: 10px;
   z-index: 10;
-  width: 34px;
-  height: 34px;
-  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
 }
 
-.voyage-card__edit {
-  position: absolute;
-  top: 10px;
-  /* À gauche du bouton supprimer (34px + 6px d'écart). */
-  right: 50px;
-  z-index: 10;
-  width: 34px;
-  height: 34px;
-  cursor: pointer;
+.book-wrapper:hover .voyage-card__settings,
+.book-wrapper:focus-within .voyage-card__settings,
+.book-wrapper--menu-open .voyage-card__settings {
+  opacity: 1;
+  pointer-events: auto;
 }
 
-/* Écrans tactiles (mobile) : Modifier / Supprimer cachés au repos et révélés quand on touche la
-   carte — même règle que le bouton de la tranche (.spine-edit-btn), via l'état :hover que le
-   navigateur pose sur la carte touchée. Seul "Voir l'album" ouvre l'album, toucher ailleurs ne
-   navigue pas. Tant qu'ils sont cachés, ils ne captent pas l'appui (pas d'ouverture par mégarde). */
-@media (hover: none) {
-  .voyage-card__edit,
-  .voyage-card__delete {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s;
-  }
+.voyage-card__settings-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: rgb(var(--v-theme-primary));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
 
-  .book-wrapper:hover .voyage-card__edit,
-  .book-wrapper:hover .voyage-card__delete {
-    opacity: 1;
-    pointer-events: auto;
-  }
+.voyage-card__settings-btn--open {
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+/* Arc ouvert : la carte passe devant le voile (z 1001) et les cartes voisines, sans l'effet de
+   survol (une transformation déplacerait l'arc). */
+.book-wrapper--menu-open {
+  position: relative;
+  z-index: 1002;
+  transform: none !important;
 }
 
 .voyage-card__hero {
