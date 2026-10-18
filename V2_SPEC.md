@@ -3187,3 +3187,12 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 
 - Carte d album : thèmes affichés en icônes rondes seules (tous, 5 max), au lieu des 3 premières pastilles avec texte + « ... ».
 - Nom du thème en infobulle : au survol sur PC ; au toucher sur mobile (refermée après 2,5 s ou en touchant un autre thème).
+
+## Carte d'album : bouton réglages + libellés des menus en arc cliquables
+
+- Liste des albums (et cartes du fil) : les boutons ronds Modifier / Supprimer sont remplacés par un seul bouton réglages (roue dentée, en haut à droite, visible au survol de la carte sur PC / quand on touche la carte sur mobile, et tant que l arc est ouvert) qui ouvre un menu en arc vers le bas : Modifier les infos de l'album, Dupliquer l'album, Partager l'album, Télécharger l'album (si l'album a des photos), Supprimer l'album. Propriétaire : toutes les actions ; admin non propriétaire : Supprimer seulement. Dupliquer ouvre ensuite le nouvel album.
+- Tant que l'arc est ouvert, la carte passe au premier plan (devant le voile et les cartes voisines) ; voile plein écran rendu dans `<body>` (option `teleportScrim` d'ArcActionMenu).
+- Tous les menus en arc (réglages de l'album, actions d'une photo, adresse, carte d'album) : le libellé d'une action est cliquable et déclenche l'action, comme le rond.
+- Modale de téléchargement ZIP : photos relues si elle est ouverte depuis une carte.
+
+- Modale Déplacer / copier : albums triés par date de création (plus récent en haut) ; visibilité toujours affichée en pastille (Public / Abonnés / Privé, avec icône).

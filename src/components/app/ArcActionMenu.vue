@@ -1,12 +1,17 @@
 <template>
-  <!-- Voile : un tap n'importe où referme l'arc. -->
-  <transition name="arc-menu-scrim">
-    <div v-if="open" class="arc-menu-scrim" @click="open = false" />
-  </transition>
+  <!-- Voile : un tap n'importe où referme l'arc. `teleportScrim` : rendu dans <body>, pour un menu
+       placé dans un conteneur qui empêcherait un voile plein écran (filtre / transformation CSS,
+       ex : carte d'album, VoyageCard.vue). -->
+  <Teleport to="body" :disabled="!teleportScrim">
+    <transition name="arc-menu-scrim">
+      <div v-if="open" class="arc-menu-scrim" @click="open = false" />
+    </transition>
+  </Teleport>
 
   <!-- Ancre : le bouton déclencheur (slot) ; les actions sont centrées dessus puis projetées le long
        d'un arc (une action par ligne, courbe incurvée vers la gauche), vers le haut ou le bas selon
-       `direction`, chacune avec son libellé à gauche. -->
+       `direction`, chacune avec son libellé à gauche — libellé cliquable lui aussi (il fait partie
+       du bouton de l'action). -->
   <div class="arc-menu" :class="{ 'arc-menu--open': open }" :style="{ width: `${anchorSize}px`, height: `${anchorSize}px` }">
     <button
       v-for="(action, index) in positionedActions"
@@ -40,7 +45,8 @@
 
 <script setup lang="ts">
 // Menu d'actions "en arc de cercle" partagé : bouton de réglages de l'album (AlbumSettingsFab.vue,
-// arc vers le haut) et bouton modifier d'une photo (PhotoInfo.vue, arc vers le bas).
+// arc vers le haut), bouton modifier d'une photo (PhotoInfo.vue, arc vers le bas), réglages d'une
+// carte d'album (VoyageCard.vue, arc vers le bas).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export interface IArcAction {
@@ -54,8 +60,8 @@ export interface IArcAction {
 }
 
 const props = withDefaults(
-  defineProps<{ actions: IArcAction[]; direction?: 'up' | 'down'; anchorSize?: number }>(),
-  { direction: 'up', anchorSize: 56 }
+  defineProps<{ actions: IArcAction[]; direction?: 'up' | 'down'; anchorSize?: number; teleportScrim?: boolean }>(),
+  { direction: 'up', anchorSize: 56, teleportScrim: false }
 )
 
 const ACTION_SIZE = 44
@@ -178,6 +184,16 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
+}
+
+/* Arc ouvert : le libellé déclenche l'action, comme le rond. */
+.arc-menu-action--open .arc-menu-action__label {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.arc-menu-action--open.arc-menu-action--disabled .arc-menu-action__label {
+  cursor: default;
 }
 
 .arc-menu-action--danger .arc-menu-action__label {

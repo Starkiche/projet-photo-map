@@ -73,10 +73,14 @@
             <div class="transfer-album__info">
               <div class="transfer-album__title">{{ album.title }}</div>
               <div class="transfer-album__meta">
-                {{ isFull(album) ? `Pas assez de place (${album.photoCount ?? 0} / ${MAX_PHOTOS} photos)` : `${album.photoCount ?? 0} photo${(album.photoCount ?? 0) > 1 ? 's' : ''}` }}
-                <template v-if="album.visibility && album.visibility !== 'public'">
-                  · {{ album.visibility === 'private' ? 'Privé' : 'Abonnés' }}
-                </template>
+                <!-- Visibilité toujours indiquée (public compris). -->
+                <span class="transfer-album__visibility" :class="`transfer-album__visibility--${visibilityOf(album).key}`">
+                  <v-icon :icon="visibilityOf(album).icon" size="12" />
+                  {{ visibilityOf(album).label }}
+                </span>
+                <span>
+                  {{ isFull(album) ? `Pas assez de place (${album.photoCount ?? 0} / ${MAX_PHOTOS} photos)` : `${album.photoCount ?? 0} photo${(album.photoCount ?? 0) > 1 ? 's' : ''}` }}
+                </span>
               </div>
             </div>
             <v-icon v-if="targetId === album.id" :icon="mdiCheckCircle" size="22" color="primary" />
@@ -115,7 +119,10 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import {
+  mdiAccountGroupOutline,
   mdiCheckCircle,
+  mdiEarth,
+  mdiLockOutline,
   mdiClose,
   mdiContentCopy,
   mdiFolderMoveOutline,
@@ -152,6 +159,13 @@ const isSending = ref(false)
 const search = ref('')
 const targetId = ref<number | null>(null)
 
+const VISIBILITIES = {
+  public: { key: 'public', label: 'Public', icon: mdiEarth },
+  followers: { key: 'followers', label: 'Abonnés', icon: mdiAccountGroupOutline },
+  private: { key: 'private', label: 'Privé', icon: mdiLockOutline }
+} as const
+const visibilityOf = (album: IVoyage) => VISIBILITIES[album.visibility ?? 'public']
+
 const isFull = (album: IVoyage) => (album.photoCount ?? 0) + count > MAX_PHOTOS
 const target = computed(() => albums.value.find((a) => a.id === targetId.value) ?? null)
 
@@ -169,10 +183,12 @@ const loosesFeatured = computed(
 onMounted(async () => {
   try {
     const all = await getAllVoyagesFromDataVoyages(authStore.currentUsername ?? undefined)
-    // Albums les plus récents (date de début) en premier.
+    // Albums les plus récemment créés en premier (à défaut de date de création, l'id, croissant
+    // dans l'ordre de création).
+    const createdTime = (a: IVoyage) => (a.createdAt ? new Date(a.createdAt).getTime() : 0)
     albums.value = all
       .filter((a) => a.folder !== props.folder)
-      .sort((a, b) => (b.startDate ?? '').localeCompare(a.startDate ?? ''))
+      .sort((a, b) => createdTime(b) - createdTime(a) || b.id - a.id)
   } catch {
     toast.displayError({ message: 'Impossible de charger vos albums.' })
   } finally {
@@ -354,8 +370,38 @@ const confirm = async () => {
 }
 
 .transfer-album__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 2px;
   font-size: 0.8125rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.transfer-album__visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.transfer-album__visibility--public {
+  background: rgba(var(--v-theme-primary), 0.14);
+  color: rgb(var(--v-theme-primary));
+}
+
+.transfer-album__visibility--followers {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+
+.transfer-album__visibility--private {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  color: rgba(var(--v-theme-on-surface), 0.8);
 }
 
 .transfer-warning {
