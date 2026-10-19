@@ -13,6 +13,9 @@ const firstOfMonthUtc = () => {
 
 export interface PagesBuilds {
   configured: boolean
+  project: string | null
+  // Déploiements du mois envoyés directement (sans build : ne consomment pas le quota).
+  directUploadsThisMonth: number | null
   // null : API inaccessible (permission « Cloudflare Pages : Read » manquante, nom de projet faux…).
   buildsThisMonth: number | null
   lastDeploymentAt: string | null
@@ -26,10 +29,13 @@ export async function fetchPagesBuilds(): Promise<PagesBuilds> {
   const token = process.env.CF_API_TOKEN
   const accountId = process.env.R2_ACCOUNT_ID
   const project = process.env.CF_PAGES_PROJECT
-  if (!token || !accountId || !project) return { configured: false, buildsThisMonth: null, lastDeploymentAt: null }
+  if (!token || !accountId || !project) {
+    return { configured: false, project: project ?? null, buildsThisMonth: null, directUploadsThisMonth: null, lastDeploymentAt: null }
+  }
 
   const monthStart = new Date(`${firstOfMonthUtc()}T00:00:00Z`).getTime()
   let builds = 0
+  let directUploads = 0
   let lastDeploymentAt: string | null = null
   try {
     for (let page = 1; page <= 25; page++) {
@@ -41,7 +47,14 @@ export async function fetchPagesBuilds(): Promise<PagesBuilds> {
         result?: { created_on: string; deployment_trigger?: { type?: string } }[]
       }
       if (!response.ok || !json.success) {
-        return { configured: true, buildsThisMonth: null, lastDeploymentAt: null, error: json.errors?.[0]?.message ?? `HTTP ${response.status}` }
+        return {
+          configured: true,
+          project,
+          buildsThisMonth: null,
+          directUploadsThisMonth: null,
+          lastDeploymentAt: null,
+          error: json.errors?.[0]?.message ?? `HTTP ${response.status}`
+        }
       }
       const deployments = json.result ?? []
       if (page === 1) lastDeploymentAt = deployments[0]?.created_on ?? null
@@ -51,13 +64,21 @@ export async function fetchPagesBuilds(): Promise<PagesBuilds> {
           reachedPreviousMonth = true
           break
         }
-        if (d.deployment_trigger?.type !== 'ad_hoc') builds++
+        if (d.deployment_trigger?.type === 'ad_hoc') directUploads++
+        else builds++
       }
       if (reachedPreviousMonth || deployments.length < 25) break
     }
-    return { configured: true, buildsThisMonth: builds, lastDeploymentAt }
+    return { configured: true, project, buildsThisMonth: builds, directUploadsThisMonth: directUploads, lastDeploymentAt }
   } catch (error) {
-    return { configured: true, buildsThisMonth: null, lastDeploymentAt: null, error: error instanceof Error ? error.message : 'Erreur réseau' }
+    return {
+      configured: true,
+      project,
+      buildsThisMonth: null,
+      directUploadsThisMonth: null,
+      lastDeploymentAt: null,
+      error: error instanceof Error ? error.message : 'Erreur réseau'
+    }
   }
 }
 

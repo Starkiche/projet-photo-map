@@ -72,7 +72,8 @@ export async function fetchR2Usage(accountId: string, bucketName: string, start 
   const storageMax = sd?.data?.viewer?.accounts?.[0]?.r2StorageAdaptiveGroups?.[0]?.max
   const opsGroups = od?.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups ?? []
 
-  const classAKeywords = ['Put', 'Copy', 'Create', 'Complete', 'Abort', 'List', 'Delete']
+  // Les suppressions (DeleteObject…) sont gratuites sur R2 : ni Class A ni Class B.
+  const classAKeywords = ['Put', 'Copy', 'Create', 'Complete', 'Abort', 'List', 'Upload']
   const classBKeywords = ['Get', 'Head']
 
   let classARequests = 0

@@ -33,6 +33,8 @@
         color="#f38020"
         :dashboard-url="data.limits.r2.dashboardUrl"
         :pricing-url="data.limits.r2.pricingUrl"
+        :purpose="USAGE_TEXTS.r2.purpose"
+        :usages="USAGE_TEXTS.r2.usages"
         class="mb-4"
       >
         <div v-if="data.r2" class="r2-layout">
@@ -87,6 +89,8 @@
           color="#12b886"
           :dashboard-url="data.limits.neon.dashboardUrl"
           :pricing-url="data.limits.neon.pricingUrl"
+          :purpose="USAGE_TEXTS.neon.purpose"
+          :usages="USAGE_TEXTS.neon.usages"
         >
           <div class="split">
             <AdminGauge label="Stockage" :used="data.neon.dbSizeBytes" :limit="data.limits.neon.storageBytes" :size="120" />
@@ -110,6 +114,8 @@
           color="#7c5cff"
           :dashboard-url="data.limits.render.dashboardUrl"
           :pricing-url="data.limits.render.pricingUrl"
+          :purpose="USAGE_TEXTS.render.purpose"
+          :usages="USAGE_TEXTS.render.usages"
         >
           <AdminMeter
             label="Mémoire du serveur"
@@ -147,6 +153,8 @@
           color="#3b82f6"
           :dashboard-url="data.limits.resend.dashboardUrl"
           :pricing-url="data.limits.resend.pricingUrl"
+          :purpose="USAGE_TEXTS.resend.purpose"
+          :usages="USAGE_TEXTS.resend.usages"
         >
           <AdminMeter label="Ce mois-ci" :icon="mdiCalendarMonthOutline" :used="data.resend.sentThisMonth" :limit="data.limits.resend.emailsPerMonth" />
           <AdminMeter label="Dernières 24 h" :icon="mdiClockOutline" :used="data.resend.sentLast24h" :limit="data.limits.resend.emailsPerDay" />
@@ -163,15 +171,32 @@
           color="#f6821f"
           :dashboard-url="data.limits.pages.dashboardUrl"
           :pricing-url="data.limits.pages.pricingUrl"
+          :purpose="USAGE_TEXTS.pages.purpose"
+          :usages="USAGE_TEXTS.pages.usages"
         >
-          <AdminMeter
-            v-if="data.pages.buildsThisMonth !== null"
-            label="Builds ce mois-ci"
-            :icon="mdiHammerWrench"
-            :used="data.pages.buildsThisMonth"
-            :limit="data.limits.pages.buildsPerMonth"
-            :hint="pagesHint"
-          />
+          <template v-if="data.pages.buildsThisMonth !== null">
+            <AdminMeter
+              label="Builds ce mois-ci"
+              :icon="mdiHammerWrench"
+              :used="data.pages.buildsThisMonth"
+              :limit="data.limits.pages.buildsPerMonth"
+              hint="Chaque push sur GitHub (main ou autre branche) en consomme un, compté depuis le 1er du mois."
+            />
+            <div class="facts">
+              <div class="fact">
+                <span class="fact__value fact__value--small">{{ data.pages.project }}</span>
+                <span class="fact__label">projet Pages</span>
+              </div>
+              <div class="fact">
+                <span class="fact__value">{{ formatNumber(data.pages.directUploadsThisMonth) }}</span>
+                <span class="fact__label">envois directs ce mois (sans build)</span>
+              </div>
+              <div class="fact">
+                <span class="fact__value fact__value--small">{{ lastDeploymentLabel }}</span>
+                <span class="fact__label">dernier déploiement</span>
+              </div>
+            </div>
+          </template>
           <div v-else class="fact fact--row">
             <v-icon :icon="mdiHammerWrench" size="22" class="fact__icon" />
             <span>
@@ -197,11 +222,31 @@
           <div class="flex-grow-1">
             <h2 class="admin-card__title">Stockage par utilisateur</h2>
             <div class="admin-card__subtitle">
-              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} par compte · {{ formatNumber(data.app.photoCount) }} photos,
-              {{ formatBytes(data.app.photosMb * 1024 * 1024) }} au total pour {{ formatNumber(data.app.userCount) }} utilisateurs
+              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} envoyés par compte · {{ formatNumber(data.app.photoCount) }} photos,
+              {{ formatBytes(data.app.photosMb * 1024 * 1024) }} envoyés au total pour {{ formatNumber(data.app.userCount) }} utilisateurs
             </div>
           </div>
         </div>
+        <!-- Envoyé (quota) vs réellement stocké sur R2. -->
+        <div class="storage-compare">
+          <div class="storage-compare__item">
+            <span class="storage-compare__label">Envoyé (compte dans le quota)</span>
+            <span class="storage-compare__value">{{ formatBytes(data.app.photosMb * 1024 * 1024) }}</span>
+          </div>
+          <v-icon :icon="mdiArrowRightThin" size="28" class="storage-compare__arrow" />
+          <div class="storage-compare__item storage-compare__item--real">
+            <span class="storage-compare__label">Réellement stocké sur R2</span>
+            <span class="storage-compare__value">{{ data.r2?.payloadSizeBytes ? formatBytes(data.r2.payloadSizeBytes) : '—' }}</span>
+          </div>
+          <span v-if="compressionRatio" class="storage-compare__ratio">≈ {{ compressionRatio }} fois moins</span>
+        </div>
+        <p class="users-usage__explain">
+          Limite propre à Photo Map (pas celle d'un fournisseur) : chaque compte peut <strong>envoyer</strong> 10 Go de photos. Le quota
+          compte la taille d'origine des fichiers envoyés (photo de téléphone : 3 à 6 Mo). Chaque photo est ensuite réduite à 1 400 px
+          et convertie en WebP (0,2 à 0,5 Mo) : c'est ce fichier, bien plus léger, qui occupe R2. Une photo copiée ou un album dupliqué
+          recompte la taille d'origine. Ce qui consomme : ajouter des photos (aussi dans un album partagé), en copier vers un autre album,
+          dupliquer un album. Supprimer des photos libère la place.
+        </p>
         <div class="users-usage">
           <div v-for="u in data.app.topUsers" :key="u.username" class="users-usage__row">
             <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="users-usage__who">
@@ -211,7 +256,14 @@
               </v-avatar>
               <span class="users-usage__name">{{ u.displayName || u.username }}<small>{{ formatNumber(u.photoCount) }} photos</small></span>
             </router-link>
-            <AdminMeter class="users-usage__meter" label="" kind="bytes" :used="u.usedMb * 1024 * 1024" :limit="data.app.userQuotaMb * 1024 * 1024" />
+            <AdminMeter
+              class="users-usage__meter"
+              label="Envoyé"
+              kind="bytes"
+              :used="u.usedMb * 1024 * 1024"
+              :limit="data.app.userQuotaMb * 1024 * 1024"
+              :hint="realStorageHint(u.usedMb)"
+            />
           </div>
         </div>
       </section>
@@ -234,6 +286,7 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import {
   mdiAccountGroupOutline,
   mdiAlertOutline,
+  mdiArrowRightThin,
   mdiCalendarMonthOutline,
   mdiCheckCircleOutline,
   mdiClockOutline,
@@ -326,13 +379,99 @@ const remainingPhotosLabel = computed(() => {
   return `≈ ${formatNumber(Math.floor(remaining))}`
 })
 
-const pagesHint = computed(() => {
+const lastDeploymentLabel = computed(() => {
   const last = data.value?.pages.lastDeploymentAt
-  const lastLabel = last
-    ? ` Dernier déploiement : ${new Date(last).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`
-    : ''
-  return `Chaque push sur GitHub (main ou autre branche) en consomme un, compté depuis le 1er du mois.${lastLabel}`
+  return last ? new Date(last).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'
 })
+
+// À quoi sert chaque service et ce qui consomme ses limites (volet « Ce qui consomme »).
+const USAGE_TEXTS = {
+  r2: {
+    purpose:
+      "Stocke tous les fichiers images : photos des albums (converties en WebP), copies des photos du Défi, captures du centre d'aide, photos de profil et de couverture, photos des adresses.",
+    usages: [
+      {
+        label: 'Stockage (Go)',
+        detail:
+          'Chaque photo ajoutée, chaque copie (Copier vers un album, Dupliquer un album), les 5 copies du Défi chaque jour, les photos de profil et captures. Supprimer libère la place.'
+      },
+      {
+        label: 'Écritures (Class A)',
+        detail:
+          "1 par photo envoyée, 1 par copie, 1 par photo de profil / capture d'aide. Les suppressions sont gratuites, mais lister un dossier (suppression d'une adresse) en compte une."
+      },
+      {
+        label: 'Lectures (Class B)',
+        detail:
+          "1 par affichage d'une photo pas encore en cache dans le navigateur, et 1 par photo lue par le serveur : photo du Défi, téléchargement en JPEG, ZIP d'un album (1 par photo). Le trafic sortant est gratuit."
+      }
+    ]
+  },
+  neon: {
+    purpose:
+      "Base de données : comptes, albums, informations des photos (pas les fichiers), notes, adresses, likes, commentaires, notifications, Défi, centre d'aide, visites.",
+    usages: [
+      {
+        label: 'Stockage',
+        detail:
+          'Chaque ligne enregistrée. Les plus grosses tables grossissent avec l’activité : pages vues (une ligne par page consultée), notifications, photos, réponses du Défi.'
+      },
+      {
+        label: 'Heures de calcul',
+        detail: 'Comptées tant que la base reçoit des requêtes ; elle se met en pause après quelques minutes sans activité, en même temps que le serveur.'
+      }
+    ]
+  },
+  render: {
+    purpose:
+      "Serveur (API) : toutes les actions de l'appli passent par lui (connexion, albums, envoi et conversion des photos, ZIP, Défi, notifications…).",
+    usages: [
+      {
+        label: 'Mémoire (512 Mo)',
+        detail:
+          "La vraie limite quand il y a du monde : pics pendant l'envoi de photos (conversion de chaque image), la création d'un ZIP et la conversion en JPEG, surtout si plusieurs personnes le font en même temps. Au-delà, le serveur redémarre. Les photos partent par lots pour rester sous la limite."
+      },
+      {
+        label: "Heures d'instance (750 h / mois)",
+        detail:
+          "Temps pendant lequel le serveur est allumé, quel que soit le nombre de visiteurs (un seul serveur partagé par tous : 10 personnes pendant 1 h = 1 h). Un mois compte au plus 744 h : un seul service gratuit ne peut pas dépasser 750 h. Seul un 2e service gratuit sur le compte partagerait ce quota. Veille après 15 min sans requête, réveil à la visite suivante (écran « Le serveur est en cours de démarrage »)."
+      },
+      {
+        label: 'Bande passante sortante',
+        detail: "Réponses de l'API et images relayées par le serveur (Défi, JPEG, ZIP). Les photos des albums sont servies directement par R2."
+      }
+    ]
+  },
+  resend: {
+    purpose: 'Envoi des emails automatiques de Photo Map.',
+    usages: [
+      { label: 'Inscription', detail: "1 email de confirmation par inscription (et par nouvel envoi du lien)." },
+      { label: 'Mot de passe oublié', detail: '1 email par demande de réinitialisation.' },
+      { label: 'Limites', detail: '100 emails par jour et 3 000 par mois : au-delà, les envois échouent jusqu’à la remise à zéro.' }
+    ]
+  },
+  pages: {
+    purpose: 'Héberge le site (pages, scripts, styles) et mesure les visites (Web Analytics).',
+    usages: [
+      {
+        label: 'Builds (500 / mois)',
+        detail: 'Chaque push sur GitHub reconstruit le site : 1 build, sur main comme sur une autre branche (prévisualisation).'
+      },
+      { label: 'Visites et bande passante', detail: 'Illimitées : afficher le site ne consomme aucun quota.' }
+    ]
+  }
+}
+
+// Rapport entre la taille envoyée (quota) et la place réelle sur R2 (WebP réduits). Approximation :
+// R2 contient aussi quelques autres images (profils, aide, copies du Défi).
+const realRatio = computed(() => {
+  const d = data.value
+  if (!d?.r2?.payloadSizeBytes || !d.app.photosMb) return null
+  return d.r2.payloadSizeBytes / (d.app.photosMb * 1024 * 1024)
+})
+const compressionRatio = computed(() => (realRatio.value && realRatio.value < 1 ? Math.round(1 / realRatio.value) : null))
+const realStorageHint = (usedMb: number) =>
+  realRatio.value ? `≈ ${formatBytes(usedMb * 1024 * 1024 * realRatio.value)} réellement stockés sur R2 (estimation)` : undefined
 
 const maxTableBytes = computed(() => Math.max(1, ...(data.value?.neon.tables.map((t) => t.sizeBytes) ?? [1])))
 const checkedAtLabel = computed(() =>
@@ -539,6 +678,13 @@ const checkedAtLabel = computed(() =>
   font-weight: 800;
 }
 
+.fact__value--small {
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .fact__label {
   font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
@@ -632,6 +778,59 @@ const checkedAtLabel = computed(() =>
 .users-usage__name small {
   font-weight: 500;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.storage-compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.storage-compare__item {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.storage-compare__item--real {
+  background: rgba(243, 128, 32, 0.12);
+}
+
+.storage-compare__label {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.storage-compare__value {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.storage-compare__arrow {
+  opacity: 0.5;
+}
+
+.storage-compare__ratio {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-success), 0.14);
+  color: rgb(var(--v-theme-success));
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.users-usage__explain {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(var(--v-theme-on-surface), 0.75);
 }
 
 .resources-footnote {

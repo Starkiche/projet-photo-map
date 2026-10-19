@@ -10,8 +10,25 @@
       </div>
       <span class="provider-card__plan">Plan gratuit</span>
     </header>
+    <p v-if="purpose" class="provider-card__purpose">{{ purpose }}</p>
     <div class="provider-card__body">
       <slot />
+    </div>
+    <!-- Ce qui consomme chaque limite : replié par défaut. -->
+    <div v-if="usages?.length" class="provider-card__usages">
+      <button type="button" class="provider-card__usages-toggle" :aria-expanded="showUsages" @click="showUsages = !showUsages">
+        <v-icon :icon="mdiLightningBoltOutline" size="16" />
+        Ce qui consomme
+        <v-icon :icon="mdiChevronDown" size="18" class="provider-card__chevron" :class="{ 'provider-card__chevron--open': showUsages }" />
+      </button>
+      <v-expand-transition>
+        <ul v-show="showUsages" class="provider-card__usages-list">
+          <li v-for="usage in usages" :key="usage.label">
+            <strong>{{ usage.label }}</strong>
+            <span>{{ usage.detail }}</span>
+          </li>
+        </ul>
+      </v-expand-transition>
     </div>
     <footer class="provider-card__links">
       <a v-if="dashboardUrl" :href="dashboardUrl" target="_blank" rel="noopener">
@@ -25,9 +42,22 @@
 </template>
 
 <script setup lang="ts">
-import { mdiOpenInNew } from '@mdi/js'
+import { mdiChevronDown, mdiLightningBoltOutline, mdiOpenInNew } from '@mdi/js'
+import { ref } from 'vue'
 
-defineProps<{ name: string; role: string; icon: string; color: string; dashboardUrl?: string; pricingUrl?: string }>()
+// `purpose` : à quoi sert le service ; `usages` : ce qui consomme chaque limite (volet dépliable).
+defineProps<{
+  name: string
+  role: string
+  icon: string
+  color: string
+  dashboardUrl?: string
+  pricingUrl?: string
+  purpose?: string
+  usages?: { label: string; detail: string }[]
+}>()
+
+const showUsages = ref(false)
 </script>
 
 <style scoped>
@@ -87,6 +117,63 @@ defineProps<{ name: string; role: string; icon: string; color: string; dashboard
   flex-direction: column;
   gap: 16px;
   padding: 18px;
+}
+
+.provider-card__purpose {
+  margin: 0;
+  padding: 14px 18px 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+.provider-card__usages {
+  margin: 0 18px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--provider-color) 7%, transparent);
+}
+
+.provider-card__usages-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.provider-card__chevron {
+  margin-left: auto;
+  transition: transform 0.2s ease;
+}
+
+.provider-card__chevron--open {
+  transform: rotate(180deg);
+}
+
+.provider-card__usages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px 12px 30px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.provider-card__usages-list li {
+  display: flex;
+  flex-direction: column;
+}
+
+.provider-card__usages-list span {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .provider-card__links {
