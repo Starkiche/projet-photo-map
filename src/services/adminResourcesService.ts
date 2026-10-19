@@ -13,7 +13,14 @@ export interface AdminResources {
   r2: { objectCount: number | null; payloadSizeBytes: number | null; classARequests: number; classBRequests: number } | null
   cfConfigured: boolean
   // Builds Cloudflare Pages du mois (null : API non configurée ou inaccessible).
-  pages: { configured: boolean; buildsThisMonth: number | null; lastDeploymentAt: string | null; error?: string }
+  pages: {
+    configured: boolean
+    project: string | null
+    buildsThisMonth: number | null
+    directUploadsThisMonth: number | null
+    lastDeploymentAt: string | null
+    error?: string
+  }
   neon: { dbSizeBytes: number; tables: { name: string; sizeBytes: number }[] }
   render: { rssBytes: number; heapUsedBytes: number; uptimeSeconds: number; nodeVersion: string }
   resend: { configured: boolean; sentThisMonth: number; sentLast24h: number }

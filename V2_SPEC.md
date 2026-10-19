@@ -3271,3 +3271,9 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 - Supprimé : Notes & Todo (routes `/api/admin/notes`), documentation intégrée.
 
 - Ressources & limites, Cloudflare Pages : compteur des **builds du mois** (déploiements déclenchés par un push GitHub, hors envois directs) sur 500, avec la date du dernier déploiement, via l API Pages (CF_API_TOKEN avec « Cloudflare Pages : Read » + variable `CF_PAGES_PROJECT`). Sans configuration : explication à la place de la jauge.
+
+- Ressources & limites : chaque bloc indique **à quoi sert** le service et un volet dépliable **« Ce qui consomme »** détaille les actions qui comptent pour chaque limite (stockage, écritures / lectures R2, mémoire et heures Render, stockage et calcul Neon, emails Resend, builds Pages) ; explication du quota de 10 Go par utilisateur. Les suppressions R2 (gratuites) ne sont plus comptées dans les écritures.
+
+- Stockage par utilisateur : distinction **envoyé** (taille d origine des fichiers, compte dans le quota de 10 Go) / **réellement stocké sur R2** (WebP réduits à 1 400 px) : comparaison des deux totaux avec le facteur (≈ N fois moins), estimation de la place réelle sur R2 sous chaque utilisateur, explication détaillée. Le calcul du quota ne change pas.
+
+- Carte Cloudflare Pages : jauge des builds du mois + nom du projet, envois directs du mois (sans build) et date du dernier déploiement.
