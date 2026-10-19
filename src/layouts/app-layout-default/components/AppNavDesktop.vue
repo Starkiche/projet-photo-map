@@ -76,6 +76,13 @@
 
         <v-divider />
 
+        <v-list-item
+          v-if="isAuthenticated"
+          :to="{ name: RouteName.HELP }"
+          :prepend-icon="mdiLifebuoy"
+          title="Aide"
+          @click="infoSheet = false"
+        />
         <v-list-item v-if="isAdmin" @click="goToAdminPage()" :prepend-icon="mdiChartBar" title="Administration" />
         <v-list-item
           v-if="isAuthenticated"
@@ -119,6 +126,7 @@ import {
   mdiAccountPlusOutline,
   mdiChartBar,
   mdiCog,
+  mdiLifebuoy,
   mdiCompassOutline,
   mdiHomeOutline,
   mdiLogin,

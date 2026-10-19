@@ -1,0 +1,742 @@
+// Contenu de départ du centre d'aide (/aide), inséré une seule fois quand les tables sont vides
+// (cf. seedHelpCenter). Ensuite tout se gère depuis le site par les admins : catégories et cartes
+// ajoutées, modifiées, réordonnées, supprimées. Les icônes sont des noms d'icônes MDI de la liste
+// du frontend (src/views/helpPage/helpIcons.ts).
+//
+// `images` : captures reprises des anciens tutoriels de page (table settings, clés tutorial_*),
+// section par section, ajoutées à la fin du contenu — à vérifier / remplacer par les admins.
+import pool from '../db.js'
+
+interface SeedTopic {
+  slug: string
+  title: string
+  summary: string
+  icon: string
+  content: string
+  images?: { from: string; section: string }[]
+}
+
+interface SeedCategory {
+  title: string
+  icon: string
+  topics: SeedTopic[]
+}
+
+export const HELP_SEED: SeedCategory[] = [
+  {
+    title: 'Bien démarrer',
+    icon: 'mdiRocketLaunchOutline',
+    topics: [
+      {
+        slug: 'bienvenue',
+        title: 'Bienvenue sur Photo Map',
+        summary: 'Votre galerie augmentée de cartes, d’albums et d’adresses.',
+        icon: 'mdiHandWaveOutline',
+        content: `Photo Map, c'est une **galerie photo augmentée** : au lieu de dormir dans votre téléphone, vos photos de voyage deviennent des **albums** que l'on peut parcourir sur une **carte**, partager et commenter.
+
+## Ce que vous pouvez faire
+
+- **Créer des albums** de voyage : vos photos se placent toutes seules sur la carte grâce à leur position GPS.
+- **Écrire des notes** jour par jour et y lier vos adresses.
+- **Garder vos bonnes adresses** (restaurants, bars, lieux à voir) et les partager avec la communauté.
+- **Explorer** les albums, photos et adresses des autres photographes, les suivre, liker et commenter.
+- **Jouer au Défi du jour** : retrouver où ont été prises 5 photos de la communauté.
+- **Planifier** vos prochains voyages, seul ou à plusieurs.
+
+Bonne découverte !`
+      },
+      {
+        slug: 'premier-album',
+        title: 'Créer son premier album',
+        summary: 'Les étapes pour publier votre premier voyage.',
+        icon: 'mdiImagePlusOutline',
+        content: `1. Ouvrez **Mes albums** et appuyez sur le bouton **+**.
+2. Donnez un **titre** à l'album, ses **dates** et le ou les **pays** visités.
+3. Ajoutez un **résumé** si vous le souhaitez (facultatif).
+4. Choisissez jusqu'à **5 thèmes** (plage, montagne, ville…), ou passez l'étape.
+5. Ajoutez vos **photos** (jusqu'à 100 par album) et choisissez **qui peut voir l'album**.
+
+Une fois l'album créé, vous pourrez ajouter des photos, écrire des notes jour par jour, choisir la couverture et personnaliser la tranche de l'album.
+
+> Astuce : pour que vos photos apparaissent sur la carte, elles doivent garder leur position GPS. Voir « Garder la position GPS de ses photos ».`,
+        images: [{ from: 'tutorial_albums', section: "Création d'un album" }]
+      },
+      {
+        slug: 'installer-appli',
+        title: 'Installer l’appli sur son téléphone',
+        summary: 'Ajouter Photo Map à l’écran d’accueil, comme une vraie application.',
+        icon: 'mdiCellphoneArrowDown',
+        content: `Photo Map s'installe sur votre téléphone sans passer par un store : elle s'ouvre alors en plein écran, comme une application.
+
+## Sur Android
+
+Quand le bandeau **Installer Photo Map** apparaît en bas de l'écran, appuyez sur **Installer**. Sinon, ouvrez le menu de Chrome (⋮) puis **Installer l'application** ou **Ajouter à l'écran d'accueil**.
+
+## Sur iPhone
+
+Dans Safari, appuyez sur le bouton **Partager** (carré avec une flèche), puis **Sur l'écran d'accueil**.
+
+Une fois installée, vous pouvez **tirer l'écran vers le bas** pour rafraîchir une page.`
+      },
+      {
+        slug: 'se-reperer',
+        title: 'Se repérer dans l’appli',
+        summary: 'Les grandes sections et où les trouver, sur mobile et sur PC.',
+        icon: 'mdiCompassOutline',
+        content: `## Sur mobile
+
+La **barre du bas** donne accès à tout :
+
+- **Profil** : votre profil, vos albums, vos adresses et votre globe.
+- **Explorer** : le fil d'actualité, les photos et adresses de la communauté, la recherche par thème et les utilisateurs.
+- **Défi** : le défi photo du jour.
+- **Planifier** : vos plans de voyage.
+- **Notifications**.
+
+## Sur PC
+
+Le menu de gauche reprend les mêmes sections, et la cloche en haut à droite ouvre vos notifications.
+
+Les **paramètres** (profil, confidentialité, badges, thème, aide) sont accessibles depuis votre profil.`
+      }
+    ]
+  },
+  {
+    title: 'Albums',
+    icon: 'mdiBookOpenPageVariantOutline',
+    topics: [
+      {
+        slug: 'creer-un-album',
+        title: 'Créer un album',
+        summary: 'Titre, dates, pays, thèmes, photos et visibilité.',
+        icon: 'mdiBookPlusOutline',
+        content: `La création se fait en **5 étapes** :
+
+1. **L'essentiel** : titre, dates du voyage et pays (10 maximum).
+2. **Résumé** : quelques lignes pour raconter le voyage (facultatif).
+3. **Thèmes** : jusqu'à 5 thèmes, avec une recherche et des catégories. Vous pouvez passer l'étape.
+4. **Photos** : jusqu'à **100 photos et 1 Go par album** (300 photos pour un album partagé). Vous pouvez aussi créer l'album d'abord et **envoyer les photos depuis votre téléphone** par QR code.
+5. **Visibilité** : public, abonnés ou privé.
+
+Les photos sont classées par date de prise de vue et placées sur la carte grâce à leur position GPS.`,
+        images: [{ from: 'tutorial_albums', section: "Création d'un album" }]
+      },
+      {
+        slug: 'position-gps',
+        title: 'Garder la position GPS de ses photos',
+        summary: 'Pour que vos photos apparaissent bien sur la carte.',
+        icon: 'mdiCrosshairsGps',
+        content: `Une photo n'apparaît sur la carte que si elle contient sa **position GPS**. Selon la façon dont vous choisissez vos photos, le téléphone peut la retirer.
+
+## Sur Android
+
+Choisissez les photos depuis **Fichiers** (ou « Parcourir ») plutôt que depuis la galerie Google Photos, qui peut supprimer la position.
+
+## Sur iPhone
+
+Dans la fenêtre de choix des photos, appuyez sur **Options** en haut et activez **Position** avant de valider.
+
+## Vérifier
+
+Ouvrez une photo dans l'album : si elle a une position, une mini-carte s'affiche dans ses informations.`
+      },
+      {
+        slug: 'envoyer-depuis-telephone',
+        title: 'Envoyer ses photos depuis son téléphone',
+        summary: 'Un QR code pour ajouter des photos sans se connecter sur le téléphone.',
+        icon: 'mdiQrcodeScan',
+        content: `Vous êtes sur PC mais vos photos sont sur votre téléphone ?
+
+1. Dans l'album, ouvrez **Ajouter des photos**, puis **Vos photos sont sur votre téléphone ?**
+2. **Scannez le QR code** avec l'appareil photo du téléphone.
+3. Sur le téléphone, choisissez vos photos et appuyez sur **Envoyer**.
+
+Pas besoin de vous connecter sur le téléphone. Le lien est valable **30 minutes** et ne permet que d'ajouter des photos à cet album. Les photos apparaissent sur le PC au fur et à mesure.
+
+C'est aussi proposé à la fin de la création d'un album.`
+      },
+      {
+        slug: 'visibilite-album',
+        title: 'Public, abonnés ou privé',
+        summary: 'Qui peut voir vos albums et vos photos.',
+        icon: 'mdiEyeOutline',
+        content: `Chaque album a une visibilité, choisie à la création et modifiable ensuite (**Modifier les infos de l'album**) :
+
+- **Public** : tout le monde, même sans compte (par exemple avec un lien partagé).
+- **Abonnés** : seulement les personnes qui vous suivent.
+- **Privé** : uniquement vous.
+
+Les photos suivent toujours la visibilité de leur album.
+
+## Bon à savoir
+
+- Seules les photos d'albums **publics** peuvent être **à la une** sur votre profil. Passer un album en abonnés ou privé retire ses photos de votre vitrine, et repasser en public ne les y remet pas.
+- Un **album partagé** ne peut être que public ou abonnés.
+- Les photos de vos albums publics peuvent être tirées pour le **Défi du jour** (désactivable dans vos paramètres).`,
+        images: [{ from: 'tutorial_albums', section: "Statut de l'album" }]
+      },
+      {
+        slug: 'modifier-un-album',
+        title: 'Modifier un album',
+        summary: 'Infos, couverture, tranche personnalisée.',
+        icon: 'mdiPencilOutline',
+        content: `Dans l'album, le **bouton réglages** (roue dentée, en bas à droite) ouvre les actions de l'album, dont **Modifier les infos de l'album** : titre, dates, pays, lieux, résumé, thèmes, visibilité, et autorisation des likes et commentaires.
+
+Depuis la liste de vos albums, la roue dentée d'une carte (au survol sur PC, en touchant la carte sur mobile) propose aussi : modifier, dupliquer, partager, télécharger, supprimer.
+
+## Couverture
+
+Dans l'en-tête de l'album, choisissez la photo de couverture parmi les photos de l'album.
+
+## Tranche
+
+Sur la liste de vos albums, le petit bouton palette sur la tranche permet de choisir sa **couleur** et son **motif**.`,
+        images: [
+          { from: 'tutorial_album', section: "Changer la photo de couverture de l'album" },
+          { from: 'tutorial_albums', section: "Personnaliser l'apparence de l'album" }
+        ]
+      },
+      {
+        slug: 'gerer-les-photos',
+        title: 'Sélectionner, réorganiser, supprimer des photos',
+        summary: 'Gérer plusieurs photos d’un coup.',
+        icon: 'mdiCheckboxMultipleMarkedOutline',
+        content: `## Sélectionner plusieurs photos
+
+- **Sur PC** : survolez une photo et cliquez sur la **case ronde** en haut à gauche.
+- **Sur mobile** : faites un **appui long** sur une photo.
+
+En mode sélection, chaque clic coche ou décoche une photo. La barre du haut permet de tout sélectionner, de **déplacer / copier** vers un autre album ou de **supprimer** la sélection.
+
+## Réorganiser
+
+Bouton réglages de l'album → **Réorganiser les photos** : glissez-déposez les photos puis validez l'ordre.
+
+## Modifier une photo
+
+Ouvrez la photo : son menu permet de la modifier (titre, date, position), de la taguer, de l'afficher sur votre profil ou de la supprimer.`,
+        images: [
+          { from: 'tutorial_album', section: 'Ajouter ou supprimer une photo' },
+          { from: 'tutorial_album', section: 'Modifier une photo' }
+        ]
+      },
+      {
+        slug: 'deplacer-copier',
+        title: 'Déplacer ou copier des photos',
+        summary: 'Ranger vos photos dans un autre de vos albums.',
+        icon: 'mdiFolderMoveOutline',
+        content: `Sélectionnez une ou plusieurs photos (ou ouvrez une photo), puis **Déplacer / copier**.
+
+Choisissez **Déplacer** ou **Copier**, puis l'album de destination parmi vos albums (du plus récent au plus ancien, avec leur visibilité).
+
+- **Déplacer** : la photo change d'album avec ses likes et commentaires. Si c'était la couverture, une autre photo la remplace.
+- **Copier** : une copie est ajoutée à l'autre album. Elle compte dans votre espace de stockage et repart sans likes ni commentaires.
+
+Une photo déplacée vers un album qui n'est pas public quitte votre vitrine. Dans un album partagé, vous ne pouvez déplacer que vos propres photos.`
+      },
+      {
+        slug: 'dupliquer-album',
+        title: 'Dupliquer un album',
+        summary: 'Créer une copie complète d’un de vos albums.',
+        icon: 'mdiContentDuplicate',
+        content: `Bouton réglages de l'album → **Dupliquer l'album**, puis choisissez le nom de la copie (par défaut « Titre - copie »).
+
+La copie reprend les infos, les notes, les thèmes, la tranche et **toutes les photos** (avec la même couverture). Elle ne reprend ni les likes, ni les commentaires, ni les photos à la une.
+
+Les photos copiées comptent dans votre espace de stockage. Un album partagé ne peut pas être dupliqué.`
+      },
+      {
+        slug: 'notes-du-jour',
+        title: 'Les notes jour par jour',
+        summary: 'Raconter votre voyage et y lier vos adresses.',
+        icon: 'mdiNoteTextOutline',
+        content: `L'onglet **Notes** de l'album présente le voyage **jour par jour**, avec les photos de chaque jour.
+
+- Pour commencer : bouton réglages → **Ajouter des notes**.
+- Ensuite, chaque jour se modifie directement : bouton **Modifier** (ou cliquez sur la note).
+- Vous pouvez **lier des adresses** à chaque jour : elles apparaissent sous la note et s'ouvrent d'un clic.
+
+Dans un **album partagé**, chaque membre écrit sa propre note du jour, affichée avec son nom et sa photo.`,
+        images: [{ from: 'tutorial_album', section: 'Ajouter des notes' }]
+      },
+      {
+        slug: 'telecharger-album',
+        title: 'Télécharger un album',
+        summary: 'Récupérer toutes les photos en un fichier ZIP.',
+        icon: 'mdiDownloadOutline',
+        content: `Dans l'en-tête de l'album, le bouton **Télécharger** prépare un fichier **ZIP** avec toutes les photos, converties en JPEG.
+
+La préparation peut prendre un moment pour un gros album : laissez le téléchargement aller jusqu'au bout. Une photo seule peut aussi être téléchargée depuis le bouton **Partager** de la photo.
+
+Le téléchargement est réservé au créateur de l'album et aux membres d'un album partagé.`
+      },
+      {
+        slug: 'partager-album',
+        title: 'Partager un album',
+        summary: 'Envoyer le lien d’un album ou d’une photo.',
+        icon: 'mdiShareVariantOutline',
+        content: `Dans l'en-tête de l'album, **Partager** permet d'**envoyer le lien** (messagerie, mail, réseaux) ou de le **copier**.
+
+- Un album **public** s'ouvre même sans compte.
+- Un album **abonnés** ou **privé** ne s'ouvre que pour les personnes autorisées.
+
+Pour une photo : ouvrez-la puis **Partager** (envoi de la photo, lien ou téléchargement en JPEG).
+
+Pour construire un album **à plusieurs**, voir « Partager un album avec ses abonnés ».`
+      },
+      {
+        slug: 'visionneuse',
+        title: 'La visionneuse de photos',
+        summary: 'Zoomer, passer d’une photo à l’autre, voir les infos.',
+        icon: 'mdiMagnifyPlusOutline',
+        content: `## Sur PC
+
+- **Molette** : zoom centré sur la souris (jusqu'à ×4).
+- **Double-clic** : zoom sur le point cliqué, puis retour à la normale.
+- **Glisser** : déplacer l'image zoomée.
+- Flèches du clavier ou boutons : photo précédente / suivante.
+
+## Sur mobile
+
+- **Pincer** pour zoomer, **double-tap** pour zoomer / dézoomer.
+- **Glisser** à gauche ou à droite pour changer de photo.
+- La barre du bas regroupe les actions, et les informations s'ouvrent en feuille.
+
+Le panneau d'informations montre la date, l'appareil, le lieu sur une mini-carte, les tags, les likes et les commentaires.`,
+        images: [{ from: 'tutorial_album', section: 'Affichage de la page' }]
+      }
+    ]
+  },
+  {
+    title: 'Albums partagés',
+    icon: 'mdiAccountGroupOutline',
+    topics: [
+      {
+        slug: 'partager-avec-abonnes',
+        title: 'Partager un album avec ses abonnés',
+        summary: 'Construire un album à plusieurs.',
+        icon: 'mdiAccountMultiplePlusOutline',
+        content: `Un album partagé rassemble les photos de plusieurs personnes au même endroit et sur la même carte.
+
+1. Dans votre album, bouton réglages → **Partager avec des membres**.
+2. Invitez **jusqu'à 10 personnes parmi vos abonnés**.
+3. Elles reçoivent une notification et peuvent accepter ou refuser.
+
+L'album devient **partagé** dès que la première personne accepte. Il doit être **public ou abonnés** (jamais privé).
+
+Un album partagé peut contenir **300 photos**. Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
+      },
+      {
+        slug: 'rejoindre-album-partage',
+        title: 'Rejoindre un album partagé',
+        summary: 'Répondre à une invitation.',
+        icon: 'mdiAccountCheckOutline',
+        content: `Quand quelqu'un vous invite, vous recevez une **notification**.
+
+- Répondez directement depuis la notification (**Accepter** / **Refuser**),
+- ou ouvrez l'album : un bandeau en bas de l'écran vous propose d'accepter ou de refuser.
+
+Une fois membre, vous pouvez ajouter vos photos (bouton réglages → **Ajouter mes photos**, ou par QR code depuis votre téléphone) et écrire vos notes du jour. L'album apparaît aussi dans la liste de vos albums.`
+      },
+      {
+        slug: 'droits-album-partage',
+        title: 'Qui peut faire quoi',
+        summary: 'Les droits du créateur et des membres.',
+        icon: 'mdiShieldAccountOutline',
+        content: `## Chaque membre
+
+- ajoute, modifie, tague, déplace et supprime **ses** photos ;
+- écrit et modifie **sa** note de chaque jour ;
+- peut télécharger l'album et le quitter.
+
+## Le créateur, en plus
+
+- modifie les infos, la couverture, l'ordre des photos ;
+- invite et retire des membres ;
+- peut retirer les photos et notes des autres ;
+- est le seul à pouvoir **supprimer l'album**.
+
+Sur chaque photo, l'avatar de son auteur est affiché, et un filtre au-dessus de la grille permet de voir les photos d'un membre en particulier. « Abonnés » concerne les abonnés du créateur **et** ceux des membres.`
+      },
+      {
+        slug: 'quitter-album-partage',
+        title: 'Quitter un album ou retirer un membre',
+        summary: 'Ce qui arrive aux photos.',
+        icon: 'mdiAccountRemoveOutline',
+        content: `Ouvrez **Membres de l'album** (bandeau « Album partagé » ou bouton réglages).
+
+- **Quitter l'album** (membre) : vos photos et vos notes de cet album sont **supprimées**.
+- **Retirer un membre** (créateur) : ses photos et ses notes de cet album sont supprimées, et il est prévenu.
+- **Supprimer l'album** (créateur) : toutes les photos, y compris celles des membres, sont supprimées. Les membres sont prévenus.
+
+Pensez à récupérer vos photos avant (Télécharger, ou Déplacer / copier vers un de vos albums).`
+      }
+    ]
+  },
+  {
+    title: 'Photos',
+    icon: 'mdiImageMultipleOutline',
+    topics: [
+      {
+        slug: 'photos-a-la-une',
+        title: 'Les photos à la une',
+        summary: 'Votre vitrine de 50 photos sur votre profil.',
+        icon: 'mdiStarOutline',
+        content: `Les photos à la une forment la **vitrine** de votre profil et apparaissent dans le fil Explorer.
+
+- Ouvrez une photo puis **Afficher sur mon profil**. Au moins **un tag** est demandé.
+- **50 photos maximum**.
+- Seules les photos d'albums **publics** peuvent être à la une.
+- Sur votre profil, vous pouvez **réordonner** la vitrine et retirer une photo.
+
+Une photo de la vitrine ouvre son album d'un clic.`,
+        images: [
+          { from: 'tutorial_mainPictures', section: 'Ajouter une photo aux photos à la une' },
+          { from: 'tutorial_mainPictures', section: 'Retirer une photo des photos à la une' },
+          { from: 'tutorial_mainPictures', section: "Ordre d'affichage des photos" }
+        ]
+      },
+      {
+        slug: 'tags-et-themes',
+        title: 'Tags et recherche par thème',
+        summary: 'Retrouver des photos par sujet.',
+        icon: 'mdiTagOutline',
+        content: `## Tags des photos
+
+Ouvrez une photo puis **Ajouter des tags** : des mots libres (mer, coucher de soleil, ville…). **10 tags maximum par photo**, 30 caractères chacun. Seule une virgule sépare deux tags.
+
+## Thèmes des albums
+
+Chaque album peut avoir jusqu'à **5 thèmes** choisis dans une liste (plage, montagne, architecture…). Ils s'affichent en icônes sur la carte de l'album.
+
+## Recherche par thème
+
+Dans **Explorer → Rechercher par thème**, tapez un mot pour retrouver les photos de la communauté qui portent ce tag.`
+      },
+      {
+        slug: 'globe',
+        title: 'Le globe de mes photos',
+        summary: 'Toutes vos photos géolocalisées sur un globe.',
+        icon: 'mdiEarth',
+        content: `Le **globe** affiche toutes vos photos géolocalisées, tous albums confondus.
+
+- **Sur PC** : faites tourner le globe en glissant, zoomez avec la molette.
+- **Sur mobile** : glissez avec un doigt, pincez pour zoomer.
+
+Cliquez sur une photo pour l'ouvrir, puis accédez à son album. Le globe d'un autre utilisateur ne montre que les photos que vous avez le droit de voir.
+
+Dans **Explorer → Photos de la communauté**, un globe rassemble les photos publiques de tout le monde.`,
+        images: [
+          { from: 'tutorial_globe', section: 'Contrôles sur PC pour le globe' },
+          { from: 'tutorial_globe', section: 'Consulter un album depuis le globe' }
+        ]
+      }
+    ]
+  },
+  {
+    title: 'Adresses',
+    icon: 'mdiMapMarkerOutline',
+    topics: [
+      {
+        slug: 'ajouter-adresse',
+        title: 'Ajouter une adresse',
+        summary: 'Garder vos restaurants, bars et lieux préférés.',
+        icon: 'mdiMapMarkerPlusOutline',
+        content: `Dans **Mes adresses**, utilisez le bouton **+** pour ajouter un lieu : recherchez-le, précisez son type, ajoutez une note, des photos et sa visibilité.
+
+Vos adresses s'affichent sur une carte et dans une liste filtrable. Ouvrez une adresse pour la **modifier** ou la **supprimer**.
+
+Les adresses peuvent aussi être **liées aux notes** de vos albums, jour par jour.`,
+        images: [
+          { from: 'tutorial_adresses', section: 'Ajouter une adresse' },
+          { from: 'tutorial_adresses', section: 'Modifier une adresse' }
+        ]
+      },
+      {
+        slug: 'meilleures-adresses',
+        title: 'Mes meilleures adresses',
+        summary: 'Vos 6 adresses préférées sur votre profil.',
+        icon: 'mdiHeartOutline',
+        content: `Votre profil met en avant jusqu'à **6 meilleures adresses**.
+
+Ajoutez-en depuis votre profil (emplacement vide **+**) ou depuis une adresse. Pour en retirer une, utilisez la croix sur sa vignette.`,
+        images: [{ from: 'tutorial_adresses', section: 'Ajouter une adresse à vos tops adresses' }]
+      },
+      {
+        slug: 'listes-communaute',
+        title: 'Les listes d’adresses de la communauté',
+        summary: 'Des listes thématiques construites ensemble.',
+        icon: 'mdiFormatListBulleted',
+        content: `Dans **Explorer → Adresses de la communauté**, retrouvez des listes thématiques (les meilleurs ramens de Paris, les rooftops de Lisbonne…).
+
+Tout le monde peut **créer une liste** et **y ajouter des adresses**. Chaque adresse ajoutée dans une liste compte pour le badge **Contributeur** (voir « Les badges »).`
+      },
+      {
+        slug: 'adresse-autre-utilisateur',
+        title: 'Reprendre l’adresse d’un autre utilisateur',
+        summary: 'Ajouter à vos adresses un lieu repéré chez quelqu’un.',
+        icon: 'mdiMapMarkerRightOutline',
+        content: `En consultant les adresses d'un autre utilisateur (ou d'une liste de la communauté), ouvrez une adresse puis ajoutez-la **à vos adresses** : elle est copiée chez vous, vous pouvez ensuite la modifier.`,
+        images: [{ from: 'tutorial_adresses', section: "Ajouter une adresse d'un autre utilisateur" }]
+      }
+    ]
+  },
+  {
+    title: 'Explorer et communauté',
+    icon: 'mdiCompassRose',
+    topics: [
+      {
+        slug: 'fil-actualite',
+        title: 'Le fil d’actualité',
+        summary: 'Les nouveautés des photographes que vous suivez et de la communauté.',
+        icon: 'mdiNewspaperVariantOutline',
+        content: `Le **fil d'actualité** (Explorer) montre les nouveaux **albums** et les nouvelles **photos à la une**, des personnes que vous suivez et de la communauté.
+
+- Likez, commentez, ouvrez l'album d'un clic.
+- Vous pouvez **masquer du fil** une de vos photos ou un de vos albums sans les supprimer.
+
+Un album privé ou réservé aux abonnés n'apparaît qu'aux personnes autorisées.`
+      },
+      {
+        slug: 'suivre-photographes',
+        title: 'Trouver des photographes et les suivre',
+        summary: 'Découvrir des profils et suivre leurs voyages.',
+        icon: 'mdiAccountSearchOutline',
+        content: `Dans **Explorer → Utilisateurs**, parcourez les profils : photo de couverture, centres d'intérêt, aperçu de leurs photos.
+
+Sur un profil, **Suivre** vous abonne : vous voyez ses nouveautés dans votre fil et ses albums « abonnés ». Retrouvez vos abonnés et abonnements dans les paramètres (**Mon réseau**).`
+      },
+      {
+        slug: 'compte-prive',
+        title: 'Compte privé et demandes d’abonnement',
+        summary: 'Choisir qui peut vous suivre.',
+        icon: 'mdiLockOutline',
+        content: `Avec un **compte privé** (Paramètres → Paramètres du compte → Confidentialité), chaque demande d'abonnement doit être **approuvée** par vous. Elles arrivent dans vos notifications avec **Accepter** / **Refuser**.
+
+Vous pouvez aussi retirer un abonné depuis **Mes abonnés**. La visibilité de chaque album (public, abonnés, privé) reste réglable séparément.`,
+        images: [{ from: 'tutorial_home', section: 'Profil public / privé' }]
+      },
+      {
+        slug: 'likes-commentaires',
+        title: 'Likes et commentaires',
+        summary: 'Réagir aux albums et aux photos, ou désactiver les réactions.',
+        icon: 'mdiCommentOutline',
+        content: `Likez et commentez les **albums** et les **photos** que vous pouvez voir. L'auteur est prévenu par une notification.
+
+Sur vos propres albums, vous pouvez supprimer les commentaires des autres. Dans **Modifier les infos de l'album**, vous pouvez aussi **désactiver les likes et/ou les commentaires** de l'album et de toutes ses photos (les commentaires existants sont masqués, pas supprimés).`
+      },
+      {
+        slug: 'notifications',
+        title: 'Les notifications',
+        summary: 'Abonnements, likes, commentaires, invitations, défi.',
+        icon: 'mdiBellOutline',
+        content: `La cloche regroupe vos notifications : nouveaux abonnés et demandes, likes, commentaires, nouveaux albums des personnes suivies, invitations à des albums partagés, photo tirée pour le défi…
+
+Un clic ouvre le contenu concerné. **Tout lire** marque tout comme lu, **Tout supprimer** vide la liste (deux clics pour confirmer). Vous pouvez aussi choisir, profil par profil, d'être prévenu de leurs nouveaux albums ou adresses.`
+      }
+    ]
+  },
+  {
+    title: 'Défi du jour',
+    icon: 'mdiMapMarkerQuestionOutline',
+    topics: [
+      {
+        slug: 'comment-marche-le-defi',
+        title: 'Comment marche le défi',
+        summary: '5 photos, 3 étapes, jusqu’à 5 000 points par jour.',
+        icon: 'mdiTargetVariant',
+        content: `Chaque jour, un nouveau défi avec **5 photos géolocalisées publiques** de la communauté, les mêmes pour tout le monde.
+
+Pour chaque photo, devinez où elle a été prise en **3 étapes** :
+
+1. **Le continent** : 100 points.
+2. **Le pays** : 300 points (100 pour un pays voisin).
+3. **Le lieu exact** sur la carte : jusqu'à 600 points, moins 2 points par km d'écart.
+
+Soit **1 000 points par photo** et **5 000 par jour**. La bonne réponse s'affiche après chaque étape. Au début de chaque photo, elle s'affiche en grand quelques secondes, puis reste en vignette : touchez-la pour la revoir en grand.`
+      },
+      {
+        slug: 'calendrier-classement',
+        title: 'Calendrier et classement',
+        summary: 'Rejouer les jours passés et se comparer.',
+        icon: 'mdiPodium',
+        content: `La page **Défi** affiche le calendrier du mois :
+
+- un jour joué montre votre score ;
+- les jours passés **du mois en cours** restent jouables ;
+- une partie commencée peut être quittée et reprise.
+
+Une seule partie par jour. Après chaque partie, l'onglet **Classement** compare votre score aux autres joueurs, et un **classement du mois** cumule les points.`
+      },
+      {
+        slug: 'mes-photos-dans-le-defi',
+        title: 'Mes photos dans le défi',
+        summary: 'Tirage, retrait et désactivation.',
+        icon: 'mdiImageMarkerOutline',
+        content: `Les photos du défi sont tirées parmi les **photos géolocalisées des albums publics**. Si l'une des vôtres est tirée, vous recevez une notification.
+
+- Si vous supprimez la photo ou l'album, ou passez l'album en abonnés / privé, elle reste dans le défi **jusqu'à minuit** (pour que la partie du jour reste la même pour tous), puis elle en est retirée.
+- Pour ne plus jamais être tiré : Paramètres → Paramètres du compte → **Ne pas utiliser mes photos dans le défi**.`
+      },
+      {
+        slug: 'succes-du-defi',
+        title: 'Les succès du défi',
+        summary: 'Score parfait, série de 7 jours, moins d’1 km.',
+        icon: 'mdiTrophyOutline',
+        content: `Le défi débloque des **succès**, visibles sur votre profil :
+
+- **Score parfait** sur une partie ;
+- **Série de 7 jours** joués d'affilée ;
+- un lieu trouvé à **moins d'1 km**.`
+      }
+    ]
+  },
+  {
+    title: 'Profil et badges',
+    icon: 'mdiAccountCircleOutline',
+    topics: [
+      {
+        slug: 'badges',
+        title: 'Les badges',
+        summary: '4 familles de badges, bronze, argent et or.',
+        icon: 'mdiMedalOutline',
+        content: `Les badges récompensent votre activité. Chaque famille a 3 niveaux :
+
+| Famille | Bronze | Argent | Or |
+|---|---|---|---|
+| **Adresses** | Explorateur (10) | Pro des adresses (50) | Cartographe (500) |
+| **Albums** | Premier voyage (1) | Globe-trotteur (10) | Légende du carnet (100) |
+| **Photos géolocalisées** | Photographe géolocalisé (20) | Traceur de route (100) | Cartographe photo (1 000) |
+| **Listes de la communauté** (adresses ajoutées) | Contributeur (5) | Curateur (25) | Pilier de la communauté (75) |
+
+Retrouvez votre progression dans Paramètres → **Badges**. Les badges débloqués s'affichent sur votre profil.`
+      },
+      {
+        slug: 'personnaliser-profil',
+        title: 'Personnaliser son profil',
+        summary: 'Photo, couverture, nom, bio et centres d’intérêt.',
+        icon: 'mdiAccountEditOutline',
+        content: `- **Photo de profil** : touchez votre avatar sur votre profil pour la changer ou la supprimer.
+- **Couverture** : bouton sur la photo de couverture.
+- **Nom affiché, bio, centres d'intérêt** : Paramètres → **Modifier mon profil**. Une barre **Enregistrer** apparaît en bas dès que vous modifiez quelque chose.
+
+Votre profil présente aussi vos derniers albums, vos photos à la une et vos meilleures adresses.`,
+        images: [
+          { from: 'tutorial_home', section: "Modifier ses centres d'intérêt" },
+          { from: 'tutorial_home', section: 'Modifier sa bio' }
+        ]
+      },
+      {
+        slug: 'statistiques',
+        title: 'Mes statistiques',
+        summary: 'Pays visités, photos, appareils…',
+        icon: 'mdiChartBar',
+        content: `La page **Statistiques** de votre profil résume votre activité : pays et villes les plus photographiés, nombre de photos et d'albums, types de photos, appareils utilisés…`
+      }
+    ]
+  },
+  {
+    title: 'Planifier un voyage',
+    icon: 'mdiMapMarkerPath',
+    topics: [
+      {
+        slug: 'creer-plan-voyage',
+        title: 'Créer un plan de voyage',
+        summary: 'Organiser votre prochain voyage étape par étape.',
+        icon: 'mdiMapMarkerPath',
+        content: `Dans **Planifier**, créez un plan : nom, dates du voyage et lieu de départ.
+
+Le plan s'organise **jour par jour** en blocs : villes et lieux à visiter, trajets (départ, arrivée, horaires, transport), notes. Tout s'affiche sur une **carte** du voyage, jour par jour, avec des **lieux recommandés** à proximité.`
+      },
+      {
+        slug: 'participants-budget',
+        title: 'Participants, budget et billets',
+        summary: 'Préparer le voyage à plusieurs.',
+        icon: 'mdiCashMultiple',
+        content: `- **Participants** : ajoutez les voyageurs (par prénom), et invitez parmi vos abonnés des **collaborateurs** qui pourront modifier le plan.
+- **Budget** : indiquez le coût d'un bloc, d'un lieu ou d'un billet, et qui paie. Le **budget total** est calculé par devise.
+- **Billets** : rangez vos réservations (avec une note libre, ex : numéro de réservation).`
+      }
+    ]
+  },
+  {
+    title: 'Compte',
+    icon: 'mdiCogOutline',
+    topics: [
+      {
+        slug: 'espace-stockage',
+        title: 'Mon espace de stockage',
+        summary: '10 Go pour vos photos.',
+        icon: 'mdiDatabaseOutline',
+        content: `Chaque compte dispose de **10 Go** pour ses photos. La jauge en bas des paramètres montre l'espace utilisé.
+
+Ce qui compte : les photos de vos albums, les **copies** de photos (Copier, Dupliquer un album) et vos photos ajoutées dans des **albums partagés**. Supprimer des photos libère de la place.`
+      },
+      {
+        slug: 'confidentialite',
+        title: 'Confidentialité',
+        summary: 'Compte privé, défi, visibilité des albums.',
+        icon: 'mdiShieldLockOutline',
+        content: `Dans Paramètres → **Paramètres du compte** :
+
+- **Compte privé** : les demandes d'abonnement doivent être approuvées.
+- **Ne pas utiliser mes photos dans le défi** : vos photos ne sont plus tirées pour le défi du jour.
+
+La visibilité se règle aussi **album par album** (public, abonnés, privé).`
+      },
+      {
+        slug: 'theme-sombre',
+        title: 'Thème sombre',
+        summary: 'Passer l’appli en mode sombre.',
+        icon: 'mdiThemeLightDark',
+        content: `Le thème clair / sombre se change dans les **paramètres** (mobile) ou depuis le menu **Réglages** (PC).`
+      },
+      {
+        slug: 'supprimer-compte',
+        title: 'Supprimer mon compte',
+        summary: 'Effacer définitivement toutes vos données.',
+        icon: 'mdiAccountRemoveOutline',
+        content: `Paramètres → Paramètres du compte → **Zone de danger** → **Supprimer mon compte**, puis confirmez avec votre mot de passe.
+
+Cela efface **définitivement** vos albums, photos (y compris celles ajoutées dans des albums partagés), adresses, likes, commentaires et abonnements. Vos photos sont aussi retirées du défi.`,
+        images: [{ from: 'tutorial_home', section: 'Supprimer son compte' }]
+      }
+    ]
+  }
+]
+
+// Captures d'une section ("## Titre") d'un ancien tutoriel.
+const extractSectionImages = (markdown: string, section: string): string[] => {
+  const parts = markdown.split(/^## /m)
+  const match = parts.find((p) => p.split('\n')[0]?.trim() === section)
+  return match ? (match.match(/!\[[^\]]*\]\([^)]+\)/g) ?? []) : []
+}
+
+// Insère le contenu de départ si le centre d'aide est vide (premier démarrage).
+export async function seedHelpCenter(): Promise<void> {
+  const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) FROM help_categories')
+  if (Number(rows[0]?.count ?? 0) > 0) return
+
+  const { rows: tutorialRows } = await pool.query<{ key: string; value: string | null }>(
+    "SELECT key, value FROM settings WHERE key LIKE 'tutorial_%'"
+  ).catch(() => ({ rows: [] as { key: string; value: string | null }[] }))
+  const tutorials = new Map(tutorialRows.map((r) => [r.key, r.value ?? '']))
+
+  for (const [catIndex, category] of HELP_SEED.entries()) {
+    const { rows: catRows } = await pool.query<{ id: number }>(
+      'INSERT INTO help_categories (title, icon, position) VALUES ($1, $2, $3) RETURNING id',
+      [category.title, category.icon, catIndex]
+    )
+    const categoryId = catRows[0]!.id
+    for (const [topicIndex, topic] of category.topics.entries()) {
+      const images = (topic.images ?? []).flatMap((img) => extractSectionImages(tutorials.get(img.from) ?? '', img.section))
+      const content = images.length ? `${topic.content}\n\n## En images\n\n${[...new Set(images)].join('\n\n')}` : topic.content
+      await pool.query(
+        `INSERT INTO help_topics (category_id, slug, title, summary, icon, content, position, published)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)`,
+        [categoryId, topic.slug, topic.title, topic.summary, topic.icon, content, topicIndex]
+      )
+    }
+  }
+  console.log('[Help] ✅ Centre d\'aide initialisé')
+}

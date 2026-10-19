@@ -1,0 +1,118 @@
+<template>
+  <!-- Contenu Markdown d'un sujet d'aide (saisi par les admins). Un clic sur une capture l'ouvre
+       en grand dans la visionneuse (zoom). -->
+  <div class="help-markdown" @click="onClick" v-html="html" />
+</template>
+
+<script setup lang="ts">
+import type { IPhoto } from '@/interfaces/IPhoto'
+import useModalStore from '@/stores/modalStore'
+import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
+import { marked } from 'marked'
+import { computed } from 'vue'
+
+const props = defineProps<{ content: string }>()
+const modalStore = useModalStore()
+
+const html = computed(() => marked.parse(props.content ?? '', { async: false, gfm: true }) as string)
+
+const onClick = (e: MouseEvent) => {
+  const target = e.target as HTMLElement
+  if (target.tagName !== 'IMG') return
+  const src = (target as HTMLImageElement).src
+  const photo = { id: 1, url: src, full: src, title: '' } as unknown as IPhoto
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: { photos: [photo], startIndex: 0, singlePicture: true, hidePhotoInfo: true, readOnly: true }
+  })
+}
+</script>
+
+<style scoped>
+.help-markdown {
+  font-size: 1rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.help-markdown :deep(h2) {
+  margin: 28px 0 10px;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.help-markdown :deep(h3) {
+  margin: 22px 0 8px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.help-markdown :deep(p) {
+  margin: 0 0 12px;
+}
+
+.help-markdown :deep(ul),
+.help-markdown :deep(ol) {
+  margin: 0 0 14px;
+  padding-left: 22px;
+}
+
+.help-markdown :deep(li + li) {
+  margin-top: 4px;
+}
+
+.help-markdown :deep(strong) {
+  font-weight: 700;
+}
+
+.help-markdown :deep(a) {
+  color: rgb(var(--v-theme-primary));
+}
+
+.help-markdown :deep(blockquote) {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-left: 3px solid rgb(var(--v-theme-primary));
+  border-radius: 0 10px 10px 0;
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.help-markdown :deep(blockquote p) {
+  margin: 0;
+}
+
+.help-markdown :deep(img) {
+  display: block;
+  max-width: 100%;
+  margin: 12px auto 16px;
+  border-radius: 12px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+  cursor: zoom-in;
+}
+
+.help-markdown :deep(table) {
+  width: 100%;
+  margin: 0 0 16px;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.help-markdown :deep(th),
+.help-markdown :deep(td) {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  text-align: left;
+}
+
+.help-markdown :deep(th) {
+  font-weight: 700;
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.help-markdown :deep(code) {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  font-size: 0.875em;
+}
+</style>

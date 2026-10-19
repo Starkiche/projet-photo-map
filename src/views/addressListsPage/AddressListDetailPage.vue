@@ -57,14 +57,12 @@
     <!-- Uniquement sur mobile : sur PC, la carte "sticky" reste toujours visible à côté du panneau,
          un scroll de page significatif n'a lieu qu'en colonne unique (mobile). -->
     <ScrollToTopButton v-if="mobile" />
-    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="mobile" />
   </div>
 </template>
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import AddressesMap from '@/components/app/AddressesMap.vue'
-import HelpButton from '@/components/app/HelpButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { useAddressListDetail } from '@/composables/addressLists/useAddressListDetail'
 import { useRemoveAddressListItem } from '@/composables/addressLists/useRemoveAddressListItem'
@@ -91,7 +89,6 @@ const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
 const modalStore = useModalStore()
 const { mobile } = useDisplay()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 const listId = computed(() => parseInt(props.id))
 const { isLoading, list, items, load } = useAddressListDetail()

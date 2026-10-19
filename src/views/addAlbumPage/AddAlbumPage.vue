@@ -171,6 +171,9 @@
         </template>
         <template v-else>
           <PhotoGeoTipAlert />
+          <p class="add-album-limit">
+            Jusqu'à {{ MAX_PHOTOS }} photos par album (1 Go). Un album partagé avec d'autres membres peut en contenir 300.
+          </p>
           <div
             v-if="isSelectionLimitReached"
             class="d-flex flex-column align-center text-center pa-4 rounded"
@@ -536,6 +539,12 @@ const createThenPhoneUpload = async () => {
 </script>
 
 <style scoped>
+.add-album-limit {
+  margin: 0 0 12px;
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
 .add-album-phone {
   display: flex;
   align-items: center;

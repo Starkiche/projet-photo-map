@@ -89,6 +89,16 @@
                     <v-icon :icon="visibilityBadge.icon" size="14" start />
                     {{ visibilityBadge.label }}
                   </v-chip>
+                  <v-chip
+                    v-if="props.cardInfos.isShared"
+                    size="small"
+                    variant="text"
+                    color="white"
+                    class="voyage-card__visibility-badge font-weight-semiBold flex-shrink-0"
+                  >
+                    <v-icon :icon="mdiAccountMultipleOutline" size="14" start />
+                    Partagé
+                  </v-chip>
                 </div>
                 <BaseTypography
                   :text="getDatesRange()"
@@ -245,6 +255,7 @@ import {
   mdiLockOpenOutline,
   mdiLockOpenVariantOutline,
   mdiLockOutline,
+  mdiAccountMultipleOutline,
   mdiPalette,
   mdiPencil,
   mdiTagOutline
@@ -293,11 +304,15 @@ const authStore = useAuthStore()
 // Personnaliser la tranche (couleur/motif) est une édition : réservée au seul propriétaire, même
 // un admin ne doit pas pouvoir la modifier à sa place — `isAuthenticated` seul ne suffit pas non
 // plus, n'importe quel visiteur connecté verrait sinon cette action sur les albums de tout le monde.
-const canEditAlbum = computed(() => !!props.isOwnProfile)
+// Album partagé affiché sur le profil d'un membre : la gestion reste au créateur.
+const isAlbumCreator = computed(
+  () => !props.cardInfos.ownerUsername || props.cardInfos.ownerUsername === authStore.currentUsername
+)
+const canEditAlbum = computed(() => !!props.isOwnProfile && isAlbumCreator.value)
 // Supprimer reste une action de modération : propriétaire OU admin, cohérent avec canMutate()
 // côté backend pour cette même action (contrairement à canEditAlbum ci-dessus, qui n'a pas
 // d'équivalent bypass admin backend — voir isOwner() dans ownership.ts).
-const canDeleteAlbum = computed(() => authStore.isAdmin || !!props.isOwnProfile)
+const canDeleteAlbum = computed(() => authStore.isAdmin || (!!props.isOwnProfile && isAlbumCreator.value))
 
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
 

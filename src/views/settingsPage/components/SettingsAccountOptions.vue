@@ -53,27 +53,6 @@
       </label>
     </div>
 
-    <div class="settings-card-label">Affichage</div>
-    <div class="settings-card">
-      <label class="settings-item settings-item--switch">
-        <span class="settings-item__icon"><v-icon :icon="mdiHelpCircleOutline" size="20" /></span>
-        <span class="settings-item__text">
-          <span class="settings-item__label">Masquer les boutons tutoriel</span>
-          <span class="settings-item__hint">Le bouton d'aide (?) présent sur la plupart des pages ne s'affichera plus.</span>
-        </span>
-        <v-switch
-          v-model="hideTutorials"
-          color="primary"
-          density="compact"
-          hide-details
-          inset
-          class="settings-switch"
-          :disabled="isLoading"
-          @update:model-value="onToggleHideTutorials"
-        />
-      </label>
-    </div>
-
     <div class="settings-card-label">Mon réseau</div>
     <div class="settings-card">
       <button type="button" class="settings-item" @click="openFollowList('followers')">
@@ -126,7 +105,6 @@ import {
   mdiAlertOutline,
   mdiChevronRight,
   mdiDeleteOutline,
-  mdiHelpCircleOutline,
   mdiLockOutline,
   mdiMapMarkerQuestionOutline,
   mdiShieldAccountOutline
@@ -141,10 +119,7 @@ const { isLoading, updateProfile } = useUpdateProfile()
 const isPrivate = ref(false)
 const followerCount = ref<number | null>(null)
 const followingCount = ref<number | null>(null)
-// Source de vérité déjà chargée par authStore.restoreUser() (/api/auth/me) au démarrage de
-// l'app — pas de fetch dédié, contrairement à `isPrivate` ci-dessus (qui relit la page profil
-// publique car aucune autre requête ne la portait déjà à ce moment-là).
-const hideTutorials = ref(authStore.user?.hideTutorials ?? false)
+// Préférence chargée par authStore.restoreUser() (/api/auth/me) au démarrage de l'app.
 const challengeOptOut = ref(authStore.user?.challengeOptOut ?? false)
 
 onMounted(async () => {
@@ -177,22 +152,6 @@ const onToggleChallengeOptOut = async (value: boolean | null) => {
   if (authStore.user) authStore.user.challengeOptOut = !!value
   toast.displaySuccess({
     message: value ? 'Vos photos ne seront plus utilisées dans le défi.' : 'Vos photos peuvent de nouveau apparaître dans le défi.',
-    hideCloseButton: true
-  })
-}
-
-const onToggleHideTutorials = async (value: boolean | null) => {
-  const previous = !value
-  const result = await updateProfile({ hideTutorials: !!value })
-  if (!result) {
-    hideTutorials.value = previous
-    return
-  }
-  // Répercuté dans authStore.user pour que HelpButton.vue (lu partout ailleurs dans l'app) se
-  // mette à jour immédiatement, sans attendre un rechargement complet de la page.
-  if (authStore.user) authStore.user.hideTutorials = !!value
-  toast.displaySuccess({
-    message: value ? 'Les boutons tutoriel sont maintenant masqués.' : 'Les boutons tutoriel sont de nouveau affichés.',
     hideCloseButton: true
   })
 }

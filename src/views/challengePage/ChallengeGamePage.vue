@@ -50,6 +50,33 @@
           </button>
         </div>
 
+        <!-- Début de round : la photo en grand par-dessus tout pendant 5 s (compte à rebours), puis
+             elle se replie dans la vignette (en glissant jusqu'à elle). Un appui passe directement. -->
+        <div
+          v-if="introPhase"
+          class="challenge-intro"
+          :class="{ 'challenge-intro--folding': introPhase === 'folding' }"
+          role="button"
+          aria-label="Commencer"
+          @click="foldIntro()"
+        >
+          <div class="challenge-intro__label">Photo {{ roundIndex }} / {{ roundsCount }}</div>
+          <img
+            ref="introImgRef"
+            :src="photoSrc"
+            alt="Photo du round"
+            draggable="false"
+            class="challenge-intro__img"
+            :style="introTransform ? { transform: introTransform } : undefined"
+            @load="onIntroImageReady"
+            @error="onIntroImageReady"
+          />
+          <div class="challenge-intro__timer">
+            <span :class="{ 'challenge-intro__timer-bar--running': introTimerRunning }" class="challenge-intro__timer-bar" />
+          </div>
+          <div class="challenge-intro__hint">Touchez pour commencer</div>
+        </div>
+
         <!-- Question de l'étape en cours, sur fond semi-opaque. -->
         <header class="challenge-title">
           <button type="button" class="challenge-title__back" aria-label="Retour aux défis" @click="goToChallenges()">
@@ -66,8 +93,10 @@
           <!-- Vignette façon BeReal : la photo par-dessus la carte ; un appui inverse (photo en grand,
                fausse carte en vignette), un nouvel appui revient à la carte. -->
           <button
+            ref="thumbRef"
             type="button"
             class="challenge-thumb"
+            :class="{ 'challenge-thumb--hidden': introPhase === 'showing' }"
             :aria-label="photoExpanded ? 'Revenir à la carte' : 'Afficher la photo en grand'"
             @click="togglePhoto()"
           >
@@ -129,7 +158,7 @@ import useModalStore from '@/stores/modalStore'
 import useToast from '@/composables/utils/useToast'
 import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import { mdiArrowLeft, mdiArrowRight, mdiCheck, mdiInformationOutline, mdiMagnifyPlusOutline, mdiMapOutline } from '@mdi/js'
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import ChallengeMap, { type ChallengeMapReveal, type ChallengeMapSelection } from './components/ChallengeMap.vue'
 import ChallengeResults from './components/ChallengeResults.vue'
@@ -172,6 +201,48 @@ const isSubmitting = ref(false)
 const mapRef = ref<InstanceType<typeof ChallengeMap>>()
 // Façon BeReal : photo en vignette sur la carte, ou en grand avec une fausse carte en vignette.
 const photoExpanded = ref(false)
+
+// ─── Présentation de la photo en début de round ──────────────────────────────────────────────
+const INTRO_DURATION_MS = 5000
+const FOLD_DURATION_MS = 450
+const introPhase = ref<'showing' | 'folding' | null>(null)
+const introTransform = ref('')
+const introTimerRunning = ref(false)
+const introImgRef = ref<HTMLImageElement>()
+const thumbRef = ref<HTMLButtonElement>()
+let introTimer: ReturnType<typeof setTimeout> | undefined
+
+const startIntro = () => {
+  clearTimeout(introTimer)
+  photoExpanded.value = false
+  introTransform.value = ''
+  introTimerRunning.value = false
+  introPhase.value = 'showing'
+}
+
+// Compte à rebours lancé une fois la photo chargée (3 s pleines pour la regarder).
+const onIntroImageReady = () => {
+  if (introPhase.value !== 'showing' || introTimerRunning.value) return
+  requestAnimationFrame(() => (introTimerRunning.value = true))
+  introTimer = setTimeout(foldIntro, INTRO_DURATION_MS)
+}
+
+// Repli : la photo glisse et rétrécit jusqu'à la vignette (en bas à droite), puis disparaît.
+const foldIntro = () => {
+  if (introPhase.value !== 'showing') return
+  clearTimeout(introTimer)
+  const img = introImgRef.value?.getBoundingClientRect()
+  const thumb = thumbRef.value?.getBoundingClientRect()
+  if (img && thumb && img.width && img.height) {
+    const dx = thumb.left + thumb.width / 2 - (img.left + img.width / 2)
+    const dy = thumb.top + thumb.height / 2 - (img.top + img.height / 2)
+    const scale = Math.max(thumb.width / img.width, thumb.height / img.height)
+    introTransform.value = `translate(${dx}px, ${dy}px) scale(${scale})`
+  }
+  introPhase.value = 'folding'
+  introTimer = setTimeout(() => (introPhase.value = null), FOLD_DURATION_MS)
+}
+onBeforeUnmount(() => clearTimeout(introTimer))
 
 const togglePhoto = async () => {
   photoExpanded.value = !photoExpanded.value
@@ -299,12 +370,14 @@ const goOn = async () => {
     isCompleted.value = true
     return
   }
-  // Nouvelle photo : on repart de la carte, photo en vignette.
-  if (r.next.round !== roundIndex.value) photoExpanded.value = false
+  // Nouvelle photo : présentée en grand, puis repliée en vignette sur la carte.
+  const isNewRound = r.next.round !== roundIndex.value
+  if (isNewRound) photoExpanded.value = false
   roundIndex.value = r.next.round
   step.value = r.next.step
   await nextTick()
   mapRef.value?.invalidateSize()
+  if (isNewRound) startIntro()
 }
 
 const openPhoto = () => {
@@ -351,6 +424,8 @@ const load = async () => {
     isLoading.value = false
     loaderStore.hide()
   }
+  // Round commencé depuis le début (pas une reprise en cours de round) : présentation de la photo.
+  if (!blockingMessage.value && !isCompleted.value && step.value === 1) startIntro()
 }
 
 onMounted(load)
@@ -493,6 +568,90 @@ onMounted(load)
 
 .challenge-dock > * {
   pointer-events: auto;
+}
+
+/* Présentation de la photo en début de round. */
+.challenge-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.92);
+  cursor: pointer;
+  transition: background 0.45s ease;
+}
+
+.challenge-intro--folding {
+  background: rgba(0, 0, 0, 0);
+  pointer-events: none;
+}
+
+.challenge-intro__label,
+.challenge-intro__hint {
+  color: #fff;
+  font-weight: 700;
+  transition: opacity 0.2s ease;
+}
+
+.challenge-intro__label {
+  font-size: 0.875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.challenge-intro__hint {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  opacity: 0.7;
+}
+
+.challenge-intro__img {
+  max-width: min(100%, 1100px);
+  max-height: calc(100% - 120px);
+  border-radius: 14px;
+  object-fit: contain;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  transform-origin: center;
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.challenge-intro__timer {
+  width: min(240px, 60%);
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.challenge-intro__timer-bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 2px;
+  background: rgb(var(--v-theme-primary));
+  transform-origin: left;
+}
+
+.challenge-intro__timer-bar--running {
+  transform: scaleX(0);
+  transition: transform 5s linear;
+}
+
+.challenge-intro--folding .challenge-intro__label,
+.challenge-intro--folding .challenge-intro__hint,
+.challenge-intro--folding .challenge-intro__timer {
+  opacity: 0;
+}
+
+/* Vignette cachée pendant la présentation : la photo vient s'y poser en se repliant. */
+.challenge-thumb--hidden {
+  visibility: hidden;
 }
 
 .challenge-thumb {

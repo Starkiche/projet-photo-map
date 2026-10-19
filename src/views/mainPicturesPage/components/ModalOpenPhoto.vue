@@ -94,7 +94,7 @@
             <div class="sheet-body">
               <!-- in-viewer : pas de bouton d'actions (déjà dans la barre du visualiseur), et "Voir l'album"
                    au lieu de "Accéder à l'album" (cf. PhotoInfo.vue). -->
-              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" :read-only="props.readOnly" in-viewer />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" in-viewer />
             </div>
           </div>
         </Transition>
@@ -133,7 +133,7 @@
               </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
-              <PhotoInfo :photo="currentPhoto" :is-own-content="props.isOwnContent" :read-only="props.readOnly" class="photo-info" />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" class="photo-info" />
             </div>
           </div>
         </Transition>
@@ -176,6 +176,10 @@ interface IProps {
   hidePhotoInfo?: boolean
   startIndex?: number
   isOwnContent?: boolean
+  // Album partagé : la photo est-elle à moi (chaque membre gère les siennes) ? Remplace isOwnContent.
+  isOwnPhoto?: (photo: IPhoto) => boolean
+  // Créateur d'un album partagé : peut retirer les photos des membres.
+  canDeleteAny?: boolean
   readOnly?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
@@ -194,6 +198,10 @@ const photoKey = (photo: IPhoto) => photo.dbId ?? `${photo.publicId ?? ''}-${pho
 
 const currentIndex = ref<number>(props.startIndex)
 const currentPhoto = ref<IPhoto>()
+// Gestion de la photo affichée : à moi (album partagé : chaque membre gère les siennes) ?
+const isCurrentOwn = computed(() =>
+  props.isOwnPhoto ? !!currentPhoto.value && props.isOwnPhoto(currentPhoto.value) : !!props.isOwnContent
+)
 
 const hasPrevious = computed(() => !props.singlePicture && currentIndex.value > 0)
 const hasNext = computed(() => !props.singlePicture && currentIndex.value < viewerPhotos.value.length - 1)
@@ -606,8 +614,9 @@ const handleTouchEnd = (e: TouchEvent) => {
 // Barre d'actions du visualiseur (mobile) : mêmes actions que le panneau de détails
 // (usePhotoActions), plus le téléchargement.
 const { viewerActions } = usePhotoActions(currentPhoto, {
-  isOwnContent: () => !!props.isOwnContent,
-  readOnly: () => !!props.readOnly
+  isOwnContent: () => isCurrentOwn.value,
+  readOnly: () => !!props.readOnly,
+  canDeleteAny: () => !!props.canDeleteAny
 })
 
 const handleSheetTouchStart = (e: TouchEvent) => {

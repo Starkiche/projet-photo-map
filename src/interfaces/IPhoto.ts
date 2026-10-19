@@ -1,5 +1,7 @@
 export interface IPhoto {
   id: number
+  // Album partagé : auteur de la photo (avatar dans la grille, « Ajoutée par » dans la visionneuse).
+  addedBy?: { username: string; displayName?: string; avatarUrl?: string }
   dbId?: number // clé technique (photos.id) — utilisée pour adresser likes/commentaires
   title: string
   thumb: string

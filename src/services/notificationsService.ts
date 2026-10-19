@@ -10,6 +10,16 @@ export type NotificationType =
   | 'new_address'
   // Photo de l'utilisateur tirée pour le défi du jour (sans auteur d'action).
   | 'challenge_photo'
+  // Albums partagés (backend/src/routes/sharedAlbums.ts).
+  | 'album_invite'
+  // Invitation à laquelle on a répondu (depuis la notification ou depuis l'album).
+  | 'album_invite_joined'
+  | 'album_invite_declined'
+  | 'album_invite_accepted'
+  | 'album_member_left'
+  | 'album_member_removed'
+  | 'shared_photos_added'
+  | 'shared_album_deleted'
 
 export interface NotificationActor {
   username: string
@@ -25,6 +35,8 @@ export interface Notification {
   targetId?: number
   targetTitle?: string
   targetFolder?: string
+  // Texte figé côté serveur : titre d'un album supprimé, nombre de photos ajoutées.
+  meta?: { title?: string; count?: number }
   read: boolean
   createdAt: string
 }

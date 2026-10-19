@@ -230,8 +230,7 @@ onMounted(() => {
 </style>
 
 <!-- Non scopé, volontairement : le menu déroulant de v-combobox (slot #item) est téléporté hors de
-     l'arbre DOM de ce composant par v-menu/v-overlay (même contrainte que AuthModal.vue/
-     ModalPageTutorial.vue) — un <style scoped> ne l'atteindrait jamais. Classes suffisamment
+     l'arbre DOM de ce composant par v-menu/v-overlay (même contrainte que AuthModal.vue) — un <style scoped> ne l'atteindrait jamais. Classes suffisamment
      spécifiques pour ne pas fuiter sur le reste de l'app. -->
 <style>
 .theme-search-suggestion {

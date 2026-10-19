@@ -37,12 +37,16 @@
       <template #expansion-panel-text>
         <div class="photo-info-scroll">
           <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
-          <div v-if="owner" class="photo-info-owner cursor-pointer mb-3" @click="goToOwnerProfile()">
-            <v-avatar size="32" :color="owner.avatarUrl ? undefined : 'primary'">
-              <v-img v-if="owner.avatarUrl" :src="owner.avatarUrl" cover />
+          <div v-if="displayedOwner" class="photo-info-owner cursor-pointer mb-3" @click="goToOwnerProfile()">
+            <v-avatar size="32" :color="displayedOwner.avatarUrl ? undefined : 'primary'">
+              <v-img v-if="displayedOwner.avatarUrl" :src="displayedOwner.avatarUrl" cover />
               <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
             </v-avatar>
-            <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
+            <BaseTypography
+              :text="!owner && photo?.addedBy ? `Ajoutée par ${ownerName}` : ownerName"
+              :variant="ITypographyVariant.body2"
+              class="font-weight-semiBold"
+            />
           </div>
           <InfoContainer v-if="photo?.date" divider :icon="mdiCalendarBlankOutline" label="Date" :value="formatPhotoDate(photo.date)" />
           <InfoContainer
@@ -126,6 +130,8 @@ interface IProps {
   // /u/:username/globe ou toute autre page, on sait déjà à qui la photo appartient, pas besoin de
   // ce bloc.
   owner?: { username: string; displayName?: string; avatarUrl?: string }
+  // Créateur d'un album partagé : peut retirer les photos des membres.
+  canDeleteAny?: boolean
   // Affiché dans la feuille de détails du visualiseur mobile (ModalOpenPhoto.vue) : pas de bouton
   // d'actions (déjà dans la barre d'actions du visualiseur), et "Voir l'album" au lieu de
   // "Accéder à l'album".
@@ -150,7 +156,8 @@ const isOnThisAlbumPage = computed(
 // barre d'actions du visualiseur mobile (ModalOpenPhoto.vue).
 const { actions: photoActions, hasAnyPhotoAction, localTags } = usePhotoActions(photo, {
   isOwnContent: () => !!props.isOwnContent,
-  readOnly: () => !!props.readOnly
+  readOnly: () => !!props.readOnly,
+  canDeleteAny: () => !!props.canDeleteAny
 })
 
 // Arc ouvert : sur mobile, ce panneau est dans une zone qui défile (feuille du bas de
@@ -181,13 +188,15 @@ const getLocationLabel = computed(() => {
   return 'Prise de la photo depuis:'
 })
 
-const ownerName = computed(() => props.owner?.displayName || props.owner?.username || '')
+// Propriétaire affiché : celui passé par la page (globe), sinon l'auteur d'une photo d'album partagé.
+const displayedOwner = computed(() => props.owner ?? props.photo?.addedBy)
+const ownerName = computed(() => displayedOwner.value?.displayName || displayedOwner.value?.username || '')
 const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
 
 const goToOwnerProfile = () => {
-  if (!props.owner) return
+  if (!displayedOwner.value) return
   modalStore.close()
-  router.push({ name: RouteName.USER_PROFILE, params: { username: props.owner.username } })
+  router.push({ name: RouteName.USER_PROFILE, params: { username: displayedOwner.value.username } })
 }
 </script>
 

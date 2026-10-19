@@ -33,11 +33,8 @@
       <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoading" @click="loadMore()" />
     </div>
 
-    <!-- Même gabarit que HelpButton.vue (anneau + bouton circulaire élevé) — remplace l'ancien
-         bouton "Créer une liste" centré en haut de page, iso ScrollToTopButton/HelpButton présents
-         ailleurs dans l'app plutôt qu'un bouton de contenu classique. Occupe la position "base"
-         (HelpButton.vue est repassé en position "raised" par défaut sur cet onglet, cf.
-         ExplorePage.vue) — demande explicite. -->
+    <!-- Bouton flottant "Créer une liste" : même gabarit que ScrollToTopButton.vue (anneau + bouton
+         circulaire élevé), en position basse — remplace l'ancien bouton centré en haut de page. -->
     <div class="add-list-fab-wrapper">
       <svg class="add-list-fab-ring" width="56" height="56" viewBox="0 0 56 56">
         <circle class="add-list-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />

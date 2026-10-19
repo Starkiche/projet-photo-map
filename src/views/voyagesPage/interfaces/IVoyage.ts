@@ -20,4 +20,8 @@ export interface IVoyage {
   // Désactivés par le propriétaire : s'applique à l'album et à toutes ses photos.
   likesDisabled?: boolean
   commentsDisabled?: boolean
+  // Album partagé (membres invités, cf. sharedAlbumService.ts).
+  isShared?: boolean
+  // Statut du visiteur sur cet album (invité en attente / membre), renvoyé avec l'album.
+  myMembership?: 'pending' | 'accepted'
 }

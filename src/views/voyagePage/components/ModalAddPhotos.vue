@@ -17,7 +17,7 @@
             <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
             <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
             <BaseTypography
-              :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / 1 Go`"
+              :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / ${MAX_SIZE_LABEL}`"
               :variant="ITypographyVariant.caption"
               textColor="grey700"
               class="mt-1"
@@ -41,7 +41,7 @@
               <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
               <BaseTypography text="Cliquez ou glissez les photos ici" :variant="ITypographyVariant.body2" />
               <BaseTypography
-                :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / 1 Go`"
+                :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / ${MAX_SIZE_LABEL}`"
                 :variant="ITypographyVariant.caption"
                 textColor="grey700"
                 class="mt-1"
@@ -121,15 +121,19 @@ const props = withDefaults(
     onAdded?: () => void
     // Ouvre l'envoi depuis le téléphone (QR code), fourni par la page de l'album.
     onOpenPhoneUpload?: () => void
+    // Limites de l'album (album partagé : 300 photos / 3 Go).
+    maxPhotos?: number
+    maxTotalSizeBytes?: number
   }>(),
-  { existingPhotosCount: 0, existingTotalSizeBytes: 0 }
+  { existingPhotosCount: 0, existingTotalSizeBytes: 0, maxPhotos: 100, maxTotalSizeBytes: 1024 * 1024 * 1024 }
 )
 
 const { close } = useModalStore()
 const { mobile } = useDisplay()
 
-const MAX_PHOTOS = 100
-const MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
+const MAX_PHOTOS = props.maxPhotos
+const MAX_TOTAL_SIZE_BYTES = props.maxTotalSizeBytes
+const MAX_SIZE_LABEL = `${Math.round(MAX_TOTAL_SIZE_BYTES / 1024 / 1024 / 1024)} Go`
 const PHOTOS_PREVIEW_COUNT = 10
 
 const photos = ref<File[]>([])
@@ -161,7 +165,7 @@ const limitReachedMessage = computed(() => {
   if (albumPhotosCount.value >= MAX_PHOTOS) {
     return `L'album a atteint la limite de ${MAX_PHOTOS} photos. Vous devez en supprimer pour pouvoir en ajouter d'autres.`
   }
-  return "L'album a atteint la limite de 1 Go de photos. Vous devez en supprimer certaines pour pouvoir en ajouter d'autres."
+  return `L'album a atteint la limite de ${MAX_SIZE_LABEL} de photos. Vous devez en supprimer certaines pour pouvoir en ajouter d'autres.`
 })
 
 const formatBytes = (bytes: number): string => {

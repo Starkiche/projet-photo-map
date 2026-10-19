@@ -18,6 +18,11 @@
         <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respond('accepted')" />
         <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :loading="isResponding" @click="respond('declined')" />
       </div>
+      <!-- Invitation à un album partagé : réponse sur place (la notification disparaît ensuite). -->
+      <div v-if="notif.type === 'album_invite'" class="d-flex ga-2 mt-2" @click.stop>
+        <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respondAlbumInvite(true)" />
+        <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :loading="isResponding" @click="respondAlbumInvite(false)" />
+      </div>
     </div>
     <div class="d-flex flex-column align-center ga-2 flex-shrink-0">
       <div v-if="!notif.read" class="notification-dot" />
@@ -40,6 +45,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { Notification } from '@/services/notificationsService'
 import { usersService } from '@/services/usersService'
+import { sharedAlbumErrorOf, sharedAlbumService } from '@/services/sharedAlbumService'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import useToast from '@/composables/utils/useToast'
 import { formatDistanceToNow } from 'date-fns'
@@ -57,6 +63,8 @@ const isResponding = ref(false)
 const actorName = computed(() => props.notif.actor?.displayName || props.notif.actor?.username || 'Quelqu\'un')
 const actorInitial = computed(() => actorName.value.charAt(0).toUpperCase())
 const relativeTime = computed(() => formatDistanceToNow(new Date(props.notif.createdAt), { addSuffix: true, locale: fr }))
+
+const albumTitle = computed(() => (props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''))
 
 const notificationText = computed(() => {
   const name = actorName.value
@@ -77,6 +85,24 @@ const notificationText = computed(() => {
       return `${name} a publié un nouvel album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     case 'new_address_list':
       return `${name} a créé une nouvelle liste d'adresses${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'album_invite':
+      return `${name} vous invite à ajouter vos photos à l'album${albumTitle.value}.`
+    case 'album_invite_joined':
+      return `Vous avez rejoint l'album${albumTitle.value} de ${name}.`
+    case 'album_invite_declined':
+      return `Vous avez refusé l'invitation de ${name} à l'album${albumTitle.value}.`
+    case 'album_invite_accepted':
+      return `${name} a rejoint votre album${albumTitle.value}.`
+    case 'album_member_left':
+      return `${name} a quitté votre album${albumTitle.value}.`
+    case 'album_member_removed':
+      return `${name} vous a retiré de l'album${albumTitle.value} : vos photos de cet album ont été supprimées.`
+    case 'shared_photos_added': {
+      const count = props.notif.meta?.count ?? 0
+      return `${name} a ajouté ${count} photo${count > 1 ? 's' : ''} à l'album${albumTitle.value}.`
+    }
+    case 'shared_album_deleted':
+      return `L'album partagé${albumTitle.value} a été supprimé par son créateur, avec toutes ses photos.`
     case 'challenge_photo':
       return 'Une de vos photos est dans le défi du jour ! Saurez-vous la retrouver ?'
     case 'new_address':
@@ -88,6 +114,11 @@ const notificationText = computed(() => {
 
 const onClick = async () => {
   if (props.notif.type === 'follow_request') return
+  // Invitation refusée : l'album n'est peut-être plus visible, pas de navigation.
+  if (props.notif.type === 'album_invite_declined') {
+    await store.markRead(props.notif.id)
+    return
+  }
   await store.markRead(props.notif.id)
   if (props.notif.type === 'challenge_photo') {
     emit('close')
@@ -141,6 +172,26 @@ const onDelete = async () => {
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err)
     toast.displayError({ message: `Erreur : ${errorMessage}` })
+  }
+}
+
+// Invitation à un album partagé : la notification est supprimée côté serveur après la réponse.
+const respondAlbumInvite = async (accept: boolean) => {
+  if (!props.notif.targetId) return
+  isResponding.value = true
+  try {
+    const result = await sharedAlbumService.respond(props.notif.targetId, accept)
+    // La notification devient « Vous avez rejoint / refusé… » côté serveur.
+    await store.fetchList()
+    if (accept) {
+      toast.displaySuccess({ message: 'Vous avez rejoint l\'album : ajoutez-y vos photos !', hideCloseButton: true })
+      emit('close')
+      router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.folder } })
+    }
+  } catch (err) {
+    toast.displayError({ message: sharedAlbumErrorOf(err) })
+  } finally {
+    isResponding.value = false
   }
 }
 

@@ -8,6 +8,8 @@
       type="button"
       role="radio"
       :aria-checked="model === option.value"
+      :disabled="disablePrivate && option.value === 'private'"
+      :title="disablePrivate && option.value === 'private' ? 'Un album partagé ne peut pas être privé' : undefined"
       class="album-visibility__option"
       :class="{ 'album-visibility__option--active': model === option.value }"
       @click="model = option.value"
@@ -24,6 +26,8 @@ import { mdiAccountMultipleOutline, mdiEarth, mdiLockOutline } from '@mdi/js'
 import type { AlbumVisibility } from '../constants/albumVisibilityOptions'
 
 const model = defineModel<AlbumVisibility | undefined>()
+// Album partagé : public ou abonnés seulement.
+defineProps<{ disablePrivate?: boolean }>()
 
 const VISIBILITY_CHOICES: { value: AlbumVisibility; label: string; description: string; icon: string }[] = [
   { value: 'public', label: 'Public', description: 'Tout le monde, même sans compte', icon: mdiEarth },
@@ -55,6 +59,11 @@ const VISIBILITY_CHOICES: { value: AlbumVisibility; label: string; description: 
   transition:
     border-color 0.15s ease,
     background 0.15s ease;
+}
+
+.album-visibility__option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .album-visibility__option--active {

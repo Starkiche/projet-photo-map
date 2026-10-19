@@ -109,27 +109,18 @@
          parler). Toujours affiché sur ces 3 onglets (pas de masquage conditionnel selon le scroll
          réellement possible, cf. ScrollToTopButton.vue — demande explicite). -->
     <ScrollToTopButton v-if="hasScrollButton" />
-    <!-- `raised` doit suivre la présence de ScrollToTopButton ci-dessus : sinon HelpButton
-         (position basse par défaut, "pas de bouton de scroll sur Explorer") se superpose
-         exactement dessus sur ces 3 onglets et le cache entièrement (même position, rendu après).
-         Idem sur l'onglet adresses de la communauté : "raised" laisse sa position "base" libre pour
-         le bouton "+" (ExploreCommunityAddressLists.vue), même schéma que HelpButton/"+" sur
-         AdressesPage.vue. -->
-    <HelpButton v-if="isAuthenticated" page-key="explorer" :raised="hasScrollButton || activeTab === 'addressLists'" />
   </div>
 </template>
 
 <script setup lang="ts">
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import HelpButton from '@/components/app/HelpButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { useExploreUsers } from '@/composables/users/useExploreUsers'
 import { useFeed } from '@/composables/feed/useFeed'
 import useToast from '@/composables/utils/useToast'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IFeedItem } from '@/services/feedService'
-import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiMagnify } from '@mdi/js'
 import router from '@/router'
@@ -143,10 +134,8 @@ import ExploreCommunityAddressLists from './components/ExploreCommunityAddressLi
 import ExploreCommunityGlobe from './components/ExploreCommunityGlobe.vue'
 
 const loaderStore = useLoaderStore()
-const authStore = useAuthStore()
 const toast = useToast()
 const route = useRoute()
-const isAuthenticated = computed(() => authStore.isAuthenticated)
 
 type ExploreTab = 'feed' | 'theme' | 'addressLists' | 'communityGlobe' | 'users'
 const VALID_TABS: ExploreTab[] = ['feed', 'theme', 'addressLists', 'communityGlobe', 'users']

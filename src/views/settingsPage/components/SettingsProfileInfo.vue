@@ -1,7 +1,8 @@
 <template>
   <!-- Paramètres › Modifier mon profil : nom affiché (avec aperçu), bio, centres d'intérêt photo.
-       "Enregistrer" n'est actif que s'il y a des modifications. Styles : settingsSections.scss. -->
-  <section class="settings-section">
+       Barre d'enregistrement fixée en bas de l'écran, affichée seulement s'il y a des modifications
+       (au-dessus de la barre de navigation sur mobile). Styles : settingsSections.scss. -->
+  <section class="settings-section profile-settings">
     <header class="settings-section__header">
       <span class="settings-section__icon"><v-icon :icon="mdiPencilOutline" size="24" /></span>
       <div>
@@ -62,16 +63,21 @@
         </div>
       </div>
 
-      <div class="settings-savebar">
-        <span class="settings-savebar__state">{{ isDirty ? 'Modifications non enregistrées' : 'Tout est enregistré' }}</span>
-        <BaseBtnPrimary
-          text="Enregistrer"
-          :prepend-icon="mdiCheck"
-          :loading="isLoading"
-          :disabled="!isDirty || bio.length > MAX_BIO_LENGTH"
-          @click="save()"
-        />
-      </div>
+      <Transition name="profile-savebar">
+        <div v-if="isDirty" class="profile-savebar" role="region" aria-label="Modifications non enregistrées">
+          <span class="profile-savebar__state">
+            {{ bio.length > MAX_BIO_LENGTH ? 'Bio trop longue' : 'Modifications non enregistrées' }}
+          </span>
+          <BaseBtnPrimary text="Annuler" variant="text" :disabled="isLoading" @click="reset()" />
+          <BaseBtnPrimary
+            text="Enregistrer"
+            :prepend-icon="mdiCheck"
+            :loading="isLoading"
+            :disabled="bio.length > MAX_BIO_LENGTH"
+            @click="save()"
+          />
+        </div>
+      </Transition>
     </template>
   </section>
 </template>
@@ -85,7 +91,8 @@ import { usersService } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import useToast from '@/composables/utils/useToast'
 import { mdiCheck, mdiPencilOutline } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 
 const MAX_BIO_LENGTH = 500
 
@@ -117,6 +124,24 @@ const toggleInterest = (value: string) => {
   else selectedInterests.value.splice(index, 1)
 }
 
+// Annuler : retour au dernier état enregistré.
+const reset = () => {
+  displayName.value = saved.value.displayName
+  bio.value = saved.value.bio
+  selectedInterests.value = [...saved.value.interests]
+}
+
+// Quitter la page (ou passer à une autre section des paramètres) avec des modifications non
+// enregistrées : confirmation ; fermer / recharger l'onglet : alerte du navigateur.
+const confirmLeave = () => !isDirty.value || window.confirm('Vos modifications ne sont pas enregistrées. Quitter quand même ?')
+onBeforeRouteLeave(confirmLeave)
+onBeforeRouteUpdate(confirmLeave)
+const onBeforeUnload = (e: BeforeUnloadEvent) => {
+  if (isDirty.value) e.preventDefault()
+}
+window.addEventListener('beforeunload', onBeforeUnload)
+onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
+
 const save = async () => {
   const result = await updateProfile({
     displayName: displayName.value,
@@ -142,6 +167,49 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Place pour la barre d'enregistrement sous le dernier bloc. */
+.profile-settings {
+  padding-bottom: 88px;
+}
+
+.profile-savebar {
+  position: fixed;
+  left: 50%;
+  bottom: var(--fab-bottom, 24px);
+  z-index: 1005;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, calc(100vw - 24px));
+  padding: 10px 10px 10px 18px;
+  border-radius: 16px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-primary), 0.35),
+    0 8px 28px rgba(0, 0, 0, 0.22);
+  transform: translateX(-50%);
+}
+
+.profile-savebar__state {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.profile-savebar-enter-active,
+.profile-savebar-leave-active {
+  transition:
+    transform 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.profile-savebar-enter-from,
+.profile-savebar-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 24px);
+}
+
 .profile-preview {
   display: flex;
   align-items: center;

@@ -113,6 +113,7 @@
           color="primary"
           @click="selectDesktopSection(item.value)"
         />
+        <v-list-item :prepend-icon="mdiLifebuoy" title="Aide" rounded="lg" color="primary" :to="{ name: RouteName.HELP }" />
         <v-list-item
           v-if="isAdmin"
           :prepend-icon="mdiChartBar"
@@ -159,6 +160,7 @@ import {
   mdiAccountCogOutline,
   mdiArrowLeft,
   mdiChartBar,
+  mdiLifebuoy,
   mdiChevronLeft,
   mdiChevronRight,
   mdiCompassOutline,
@@ -193,6 +195,8 @@ const accountItems: { value: SettingsSection; title: string; icon: string }[] = 
 ]
 
 const infoLinks = [
+  // Centre d'aide (sujets d'aide par catégorie, cf. views/helpPage).
+  { title: 'Aide', icon: mdiLifebuoy, to: { name: RouteName.HELP } },
   { title: 'À propos', icon: mdiCompassOutline, to: { name: RouteName.ABOUT } },
   { title: 'Contact', icon: mdiEmailOutline, to: { name: RouteName.CONTACT } },
   { title: 'Mentions légales', icon: mdiScaleBalance, to: { name: RouteName.MENTIONS_LEGALES } }

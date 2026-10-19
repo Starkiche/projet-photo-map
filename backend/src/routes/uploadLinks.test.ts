@@ -31,8 +31,9 @@ describe("Lien d'envoi de photos depuis le téléphone", () => {
     }
   })
 
-  it("refuse si l'album n'appartient plus à l'auteur du lien", async () => {
+  it("refuse si l'auteur du lien n'est plus ni propriétaire ni membre de l'album", async () => {
     query.mockResolvedValueOnce({ rows: [{ id: 3, title: 'Écosse', folder: 'ecosse', user_id: 99 }] })
+    query.mockResolvedValueOnce({ rows: [] }) // pas membre de l'album (partagé) non plus
     const token = signScopedToken({ voyageId: 3, userId: 7 }, 'album-upload', '30m')
     const res = mockRes()
     const next = vi.fn()

@@ -37,6 +37,23 @@
           @open-photo="openPhotoFromMap"
         />
 
+
+        <!-- Album partagé : membres (avatars) et accès à la gestion des membres. -->
+        <button v-if="voyageInfo?.isShared && albumMembers" type="button" class="shared-strip" @click="openMembersModal()">
+          <span class="shared-strip__badge">
+            <v-icon :icon="mdiAccountMultipleOutline" size="16" />
+            Album partagé
+          </span>
+          <span class="shared-strip__avatars">
+            <span v-for="user in visibleMembers" :key="user.username" class="shared-strip__avatar" :title="user.displayName || user.username">
+              <img v-if="user.avatarUrl" :src="user.avatarUrl" alt="" />
+              <span v-else>{{ (user.displayName || user.username).charAt(0).toUpperCase() }}</span>
+            </span>
+          </span>
+          <span class="shared-strip__count">{{ acceptedMembers.length }} membre{{ acceptedMembers.length > 1 ? 's' : '' }}</span>
+          <v-icon :icon="mdiChevronRight" size="18" class="ml-auto" />
+        </button>
+
         <!-- Bandeau d'actions cohérent (like/commentaires, réorganisation, tabs) —
              remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
              déconnectées les unes des autres plutôt qu'un seul bloc lisible. -->
@@ -83,7 +100,7 @@
           <!-- Barre de tabs (visible uniquement si le voyage a des notes). Desktop seulement : sur
                mobile, sélecteur flottant au-dessus du bottom nav (.album-tabs-dock, plus bas). -->
           <v-btn-toggle
-            v-if="hasNotes && !isReordering && !mobile"
+            v-if="showNotesTab && !isReordering && !mobile"
             v-model="activeTab"
             mandatory
             color="primary"
@@ -125,6 +142,32 @@
             </template>
           </draggable>
 
+          <!-- Album partagé : filtre par auteur des photos. -->
+          <div v-if="!isReordering && photoAuthors.length > 1" class="author-filter">
+            <button
+              type="button"
+              class="author-filter__chip"
+              :class="{ 'author-filter__chip--active': !authorFilter }"
+              @click="authorFilter = null"
+            >
+              Tous
+            </button>
+            <button
+              v-for="author in photoAuthors"
+              :key="author.username"
+              type="button"
+              class="author-filter__chip"
+              :class="{ 'author-filter__chip--active': authorFilter === author.username }"
+              @click="authorFilter = authorFilter === author.username ? null : author.username"
+            >
+              <span class="author-filter__avatar">
+                <img v-if="author.avatarUrl" :src="author.avatarUrl" alt="" />
+                <span v-else>{{ (author.displayName || author.username).charAt(0).toUpperCase() }}</span>
+              </span>
+              {{ author.displayName || author.username }}
+            </button>
+          </div>
+
           <!-- Grille mobile style galerie téléphone -->
           <div
             v-else-if="smAndDown"
@@ -135,7 +178,7 @@
           >
             <!-- Appui long (propriétaire / admin) : mode sélection, comme la galerie du téléphone. -->
             <div
-              v-for="(photo, index) in photos"
+              v-for="(photo, index) in displayedPhotos"
               :key="photo.id"
               class="mobile-photo-item"
               :class="{
@@ -159,7 +202,12 @@
                 @load="onImageSettled"
                 @error="onImageSettled"
               />
-              <span v-if="selectionMode" class="mobile-photo-item__check">
+              <!-- Album partagé : auteur de la photo. -->
+              <span v-if="photo.addedBy && !selectionMode" class="photo-author" :title="photo.addedBy.displayName || photo.addedBy.username">
+                <img v-if="photo.addedBy.avatarUrl" :src="photo.addedBy.avatarUrl" alt="" />
+                <span v-else>{{ (photo.addedBy.displayName || photo.addedBy.username).charAt(0).toUpperCase() }}</span>
+              </span>
+              <span v-if="selectionMode && isSelectable(photo)" class="mobile-photo-item__check">
                 <v-icon v-if="selectedIds.includes(photo.id)" :icon="mdiCheck" size="16" color="#fff" />
               </span>
             </div>
@@ -179,8 +227,12 @@
                   }"
                   :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '0 auto' }"
                 >
+                  <span v-if="photo.addedBy" class="photo-author photo-author--desktop" :title="photo.addedBy.displayName || photo.addedBy.username">
+                    <img v-if="photo.addedBy.avatarUrl" :src="photo.addedBy.avatarUrl" alt="" />
+                    <span v-else>{{ (photo.addedBy.displayName || photo.addedBy.username).charAt(0).toUpperCase() }}</span>
+                  </span>
                   <button
-                    v-if="canSelectPhotos"
+                    v-if="canSelectPhotos && isSelectable(photo)"
                     type="button"
                     class="masonry-check"
                     :aria-label="selectedIds.includes(photo.id) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
@@ -190,7 +242,7 @@
                   </button>
                   <v-img
                     class="cursor-pointer masonry-photo-img"
-                    @click="selectionMode ? toggleSelect(photo) : openPhoto(photo)"
+                    @click="selectionMode ? isSelectable(photo) && toggleSelect(photo) : openPhoto(photo)"
                     :src="photo.url || photo.full"
                     :alt="photo.title"
                     cover
@@ -211,6 +263,7 @@
             :voyage-info="voyageInfo"
             :all-adresses="allAdresses"
             :is-own-profile="isOwnAlbum"
+            :album-members="albumMembers"
             @open-photo="openPhotoFromNotes"
             @notes-updated="onNotesUpdated"
           />
@@ -254,16 +307,16 @@
           {{ selectedIds.length }} sélectionnée{{ selectedIds.length > 1 ? 's' : '' }}
         </span>
         <button type="button" class="selection-bar__text-btn" @click="toggleSelectAll()">
-          {{ selectedIds.length === photos.length ? 'Aucune' : 'Tout' }}
+          {{ selectedIds.length && selectedIds.length === selectablePhotos.length ? 'Aucune' : 'Tout' }}
         </button>
-        <!-- Déplacer / copier vers un autre album : propriétaire uniquement (pas l'admin). -->
+        <!-- Déplacer / copier vers un autre album : ses propres photos uniquement (pas l'admin). -->
         <button
-          v-if="isOwnAlbum"
+          v-if="canContribute"
           type="button"
           class="selection-bar__btn"
           aria-label="Déplacer ou copier les photos sélectionnées"
-          title="Déplacer / copier vers un autre album"
-          :disabled="!selectedIds.length"
+          :title="canTransferSelected ? 'Déplacer / copier vers un autre album' : 'Seules vos propres photos peuvent être déplacées'"
+          :disabled="!selectedIds.length || !canTransferSelected"
           @click="openTransferSelected()"
         >
           <v-icon :icon="mdiFolderMoveOutline" size="22" />
@@ -279,6 +332,30 @@
         </button>
       </div>
     </Transition>
+    <!-- Invitation en attente (ouvert depuis la notification ou non) : réponse depuis l'album, bandeau
+         fixé en bas — sur mobile juste au-dessus de la barre de navigation (et des onglets Photos /
+         Notes), les boutons flottants remontent au-dessus (fabLayoutStore). -->
+    <Transition name="shared-invite">
+      <div
+        v-if="isPendingInvite"
+        class="shared-invite"
+        :class="{ 'shared-invite--mobile': mobile }"
+        :style="mobile ? { bottom: inviteBarBottom } : undefined"
+      >
+        <span class="shared-invite__avatar">
+          <img v-if="albumMembers?.owner?.avatarUrl" :src="albumMembers.owner.avatarUrl" alt="" />
+          <v-icon v-else :icon="mdiAccountMultiplePlusOutline" size="18" />
+        </span>
+        <span class="shared-invite__text">
+          <strong>{{ albumMembers?.owner?.displayName || albumMembers?.owner?.username }}</strong>
+          vous invite à ajouter vos photos à cet album.
+        </span>
+        <div class="shared-invite__actions">
+          <BaseBtnPrimary text="Refuser" variant="outlined" size="small" :disabled="isRespondingInvite" @click="respondInvite(false)" />
+          <BaseBtnPrimary text="Accepter" size="small" :loading="isRespondingInvite" @click="respondInvite(true)" />
+        </div>
+      </div>
+    </Transition>
     <ScrollToTopButton />
     <!-- Réglages de l'album (propriétaire, ou admin pour les suppressions) : bouton flottant
          au-dessus de ScrollToTopButton, actions en arc de cercle (remplace l'ancien bouton
@@ -287,7 +364,6 @@
       v-if="showSettingsMenu"
       :actions="settingsActions"
     />
-    <HelpButton v-if="isOwnAlbum" page-key="album" />
   </div>
 </template>
 
@@ -297,11 +373,13 @@ import {
   mdiImageMultipleOutline,
   mdiNoteTextOutline,
   mdiContentDuplicate,
+  mdiAccountMultipleOutline,
+  mdiAccountMultiplePlusOutline,
+  mdiChevronRight,
   mdiNoteRemoveOutline,
   mdiCommentOutline,
   mdiDrag,
   mdiFolderMoveOutline,
-  mdiCheckboxMultipleMarkedOutline,
   mdiCheck,
   mdiClose,
   mdiPencil
@@ -312,7 +390,6 @@ import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
-import HelpButton from '@/components/app/HelpButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { getPhotoDisplayWidth } from '@/helpers/Photo.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -338,6 +415,9 @@ import VoyageNotes from './components/VoyageNotes.vue'
 import ModalVoyageNotes from './components/ModalVoyageNotes.vue'
 import ModalTransferPhotos from './components/ModalTransferPhotos.vue'
 import ModalDuplicateVoyage from './components/ModalDuplicateVoyage.vue'
+import ModalAlbumMembers from './components/ModalAlbumMembers.vue'
+import { sharedAlbumErrorOf, sharedAlbumService, type AlbumMembers } from '@/services/sharedAlbumService'
+import { useNotificationsStore } from '@/stores/notificationsStore'
 import { loadAddresses } from '@/services/adressesService'
 import type { IAdresse } from '../adressesPage/interfaces/IAdresse'
 import { useConsultVoyage } from '@/composables/voyages/useConsultVoyage'
@@ -361,6 +441,7 @@ const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const ALBUM_MOBILE_TABS_HEIGHT = 36
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
+const notificationsStore = useNotificationsStore()
 
 // Écart vertical réel entre deux photos d'une même colonne (masonry desktop, cf. .masonry-item) —
 // pris en compte dans l'estimation de hauteur de colonne ci-dessous, sinon l'algorithme sous-estime
@@ -387,11 +468,13 @@ const { settings: interactions } = useInteractionSettings(
 // Barre likes / commentaires : seulement si au moins l'un des deux est actif. Bloc entier (barre,
 // réorganisation, onglets Photos / Notes sur PC) masqué s'il n'a plus rien à montrer.
 const hasInteractions = computed(() => !interactions.value.likesDisabled || !interactions.value.commentsDisabled)
-const showToolbar = computed(() => hasInteractions.value || isReordering.value || (hasNotes.value && !mobile.value))
+const showToolbar = computed(() => hasInteractions.value || isReordering.value || (showNotesTab.value && !mobile.value))
 
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
-const showMobileTabsDock = computed(() => mobile.value && hasNotes.value && !isReordering.value)
+// Album partagé : l'onglet Notes est toujours là (chaque membre peut écrire les siennes).
+const showNotesTab = computed(() => hasNotes.value || !!voyageInfo.value?.isShared)
+const showMobileTabsDock = computed(() => mobile.value && showNotesTab.value && !isReordering.value)
 // Juste au-dessus du bottom nav (56px) et de AppProfileMobileTabs.vue quand elle est affichée
 // (album de quelqu'un d'autre) — les deux n'existent que connecté ; sinon, collée au bas de l'écran.
 const mobileTabsDockBottom = computed(() => (authStore.isAuthenticated ? `${56 + mobileProfileTabsOffset.value}px` : '0px'))
@@ -408,6 +491,94 @@ const canEditAlbum = computed(() => isOwnAlbum.value)
 // Supprimer les notes / l'album reste une action de modération : propriétaire OU admin, cohérent
 // avec canMutate() côté backend pour ces deux actions précises.
 const canDeleteFromAlbum = computed(() => isOwnAlbum.value || authStore.isAdmin)
+
+// ─── Album partagé ───────────────────────────────────────────────────────────────────────────
+const albumMembers = ref<AlbumMembers | null>(null)
+const isMember = computed(() => albumMembers.value?.myStatus === 'accepted')
+const isPendingInvite = computed(() => albumMembers.value?.myStatus === 'pending')
+// Créateur ou membre : ajoute ses photos, écrit sa note, gère ses photos.
+const canContribute = computed(() => isOwnAlbum.value || isMember.value)
+const acceptedMembers = computed(() => [
+  ...(albumMembers.value?.owner ? [albumMembers.value.owner] : []),
+  ...(albumMembers.value?.members.filter((m) => m.status === 'accepted') ?? [])
+])
+const visibleMembers = computed(() => acceptedMembers.value.slice(0, 6))
+const isRespondingInvite = ref(false)
+
+const loadMembers = async () => {
+  // Album partagé, créateur (invitations en attente) ou visiteur invité : l'album n'est partagé
+  // qu'au premier membre qui accepte.
+  const album = voyageInfo.value
+  if (!album || (!album.isShared && !album.myMembership && !isOwnAlbum.value)) {
+    albumMembers.value = null
+    return
+  }
+  albumMembers.value = await sharedAlbumService.members(album.id).catch(() => null)
+}
+
+// Photo à moi ? Album partagé : selon son auteur ; sinon : l'album est-il à moi.
+const isPhotoMine = (photo: IPhoto) =>
+  photo.addedBy ? photo.addedBy.username === authStore.currentUsername : isOwnAlbum.value
+
+// Filtre par auteur (album partagé avec des photos de plusieurs membres).
+const authorFilter = ref<string | null>(null)
+const photoAuthors = computed(() => {
+  const seen = new Map<string, NonNullable<IPhoto['addedBy']>>()
+  photos.value.forEach((p) => p.addedBy && !seen.has(p.addedBy.username) && seen.set(p.addedBy.username, p.addedBy))
+  return [...seen.values()]
+})
+const displayedPhotos = computed(() =>
+  authorFilter.value ? photos.value.filter((p) => p.addedBy?.username === authorFilter.value) : photos.value
+)
+
+const respondInvite = async (accept: boolean) => {
+  if (!voyageInfo.value) return
+  isRespondingInvite.value = true
+  try {
+    await sharedAlbumService.respond(voyageInfo.value.id, accept)
+    // La notification d'invitation devient « Vous avez rejoint / refusé… » (cf. backend).
+    void notificationsStore.fetchList()
+    if (accept) toast.displaySuccess({ message: "Vous avez rejoint l'album : ajoutez-y vos photos !", hideCloseButton: true })
+    await reloadSharedAlbum()
+  } catch (err) {
+    toast.displayError({ message: sharedAlbumErrorOf(err) })
+  } finally {
+    isRespondingInvite.value = false
+  }
+}
+
+// Après un changement de membres (invitation, départ…) : album, photos et membres relus.
+const reloadSharedAlbum = async () => {
+  voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+  photos.value = await getVoyagePhotos(folder.value).catch(() => photos.value)
+  await loadMembers()
+}
+
+// Bandeau d'invitation (mobile) : au-dessus de la barre de navigation et des onglets Photos / Notes ;
+// déclaré au layout pour que les boutons flottants passent au-dessus.
+const INVITE_BAR_HEIGHT = 72
+const inviteBarBottom = computed(() => {
+  const nav = authStore.isAuthenticated ? 56 + mobileProfileTabsOffset.value : 0
+  return `${nav + (showMobileTabsDock.value ? ALBUM_MOBILE_TABS_HEIGHT : 0)}px`
+})
+watch(
+  () => mobile.value && isPendingInvite.value,
+  (shown) => useFabLayoutStore().setBottomBar('album-invite', shown ? INVITE_BAR_HEIGHT : 0),
+  { immediate: true }
+)
+onUnmounted(() => useFabLayoutStore().setBottomBar('album-invite', 0))
+
+const openMembersModal = () => {
+  if (!voyageInfo.value) return
+  modalStore.open({
+    component: ModalAlbumMembers,
+    componentProps: {
+      voyage: voyageInfo.value,
+      onChanged: reloadSharedAlbum,
+      onLeft: reloadSharedAlbum
+    }
+  })
+}
 
 const columnCount = computed(() => {
   if (smAndDown.value) {
@@ -436,7 +607,7 @@ const estimatePhotoHeight = (photo: IPhoto): number => {
 const masonryColumns = computed(() => {
   const cols: IPhoto[][] = Array.from({ length: columnCount.value }, () => [])
   const colHeights: number[] = Array.from({ length: columnCount.value }, () => 0)
-  photos.value.forEach((photo) => {
+  displayedPhotos.value.forEach((photo) => {
     const shortestIndex = colHeights.indexOf(Math.min(...colHeights))
     cols[shortestIndex]!.push(photo)
     colHeights[shortestIndex]! += estimatePhotoHeight(photo) + MASONRY_GAP
@@ -451,7 +622,7 @@ const toast = useToast()
 // `reorderedPhotos` est une copie de travail : `photos` (et donc l'affichage masonry normal) n'est
 // mis à jour qu'après confirmation par l'utilisateur, jamais pendant le glisser-déposer lui-même.
 const isReordering = ref(false)
-const showSettingsMenu = computed(() => (canEditAlbum.value || canDeleteFromAlbum.value) && !isReordering.value)
+const showSettingsMenu = computed(() => (canEditAlbum.value || canDeleteFromAlbum.value || isMember.value) && !isReordering.value)
 
 // Barre Photos / Notes (mobile) : déclarée au layout pour que tous les boutons flottants se placent
 // juste au-dessus (`--fab-bottom`, AppLayoutDefault.vue), retirée en quittant la page. Placé après
@@ -466,7 +637,16 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
   if (canEditAlbum.value) {
     actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: editVoyage })
     actions.push({ key: 'add', label: 'Ajouter des photos', icon: mdiPlus, onClick: addPhotos })
-    actions.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
+    actions.push({
+      key: 'members',
+      label: voyageInfo.value?.isShared ? "Membres de l'album" : 'Partager avec des membres',
+      icon: mdiAccountMultiplePlusOutline,
+      onClick: openMembersModal
+    })
+    // Un album partagé n'est pas duplicable.
+    if (!voyageInfo.value?.isShared) {
+      actions.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
+    }
     if (photos.value.length > 1) {
       actions.push({ key: 'reorder', label: 'Réorganiser les photos', icon: mdiDrag, onClick: startReorder })
     }
@@ -476,8 +656,10 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
       actions.push({ key: 'notes', label: 'Ajouter des notes', icon: mdiNoteTextOutline, onClick: openNotesModal })
     }
   }
-  if (canDeleteFromAlbum.value && photos.value.length) {
-    actions.push({ key: 'select', label: 'Sélectionner des photos', icon: mdiCheckboxMultipleMarkedOutline, onClick: startSelection })
+  // Membre d'un album partagé : ses photos, la liste des membres (et quitter l'album).
+  if (isMember.value) {
+    actions.push({ key: 'add', label: 'Ajouter mes photos', icon: mdiPlus, onClick: addPhotos })
+    actions.push({ key: 'members', label: "Membres de l'album", icon: mdiAccountMultipleOutline, onClick: openMembersModal })
   }
   if (canDeleteFromAlbum.value && hasNotes.value) {
     actions.push({ key: 'delete-notes', label: 'Supprimer les notes', icon: mdiNoteRemoveOutline, danger: true, onClick: openDeleteNotesModal })
@@ -591,6 +773,7 @@ const editVoyage = () => {
     componentProps: {
       voyage: voyageInfo,
       photos: photos.value,
+      hasInvites: !!albumMembers.value?.members.length,
       onModified: (updated: IVoyage) => {
         voyageInfo.value = updated
         // Les photos suivent la visibilité de l'album ; non publique → plus "à la une" (cf. serveur).
@@ -614,6 +797,9 @@ const addPhotos = () => {
       // Les limites (100 photos / 1 Go) portent sur l'album dans son ensemble : le modal a besoin
       // de connaître ce qui existe déjà pour calculer la marge restante.
       existingPhotosCount: photos.value.length,
+      // Album partagé : 300 photos / 3 Go en tout (cf. backend).
+      maxPhotos: voyageInfo.value?.isShared ? 300 : 100,
+      maxTotalSizeBytes: (voyageInfo.value?.isShared ? 3 : 1) * 1024 * 1024 * 1024,
       existingTotalSizeBytes: photos.value.reduce((sum, p) => sum + p.size, 0) * 1024 * 1024,
       onAdded: async () => {
         photos.value = await getVoyagePhotos(folder.value)
@@ -682,6 +868,8 @@ const loadVoyageData = async (folderValue: string) => {
     // le propriétaire par un autre biais pour savoir vers quel profil pointer leurs liens.
     setProfileSidebarFallbackUsername(voyageInfo.value.ownerUsername ?? '')
     photos.value = await getVoyagePhotos(folderValue)
+    authorFilter.value = null
+    await loadMembers()
     startLoader(photos.value.length)
     // Compte affiché sur le bouton "Commentaires" avant même de déplier le fil (qui n'est monté,
     // et ne recharge donc ses propres commentaires, qu'une fois showComments passé à true).
@@ -703,9 +891,9 @@ const openPhoto = (photo: IPhoto) => {
   modalStore.open({
     component: ModalOpenPhoto,
     componentProps: {
-      photos: photos.value,
+      photos: displayedPhotos.value,
       title: photo.title,
-      isOwnContent: isOwnAlbum.value
+      ...viewerRights()
     }
   })
 }
@@ -721,7 +909,7 @@ const openPhotoFromMap = (photo: IPhoto) => {
       componentProps: {
         photos: photos.value,
         startIndex: Math.max(0, index),
-        isOwnContent: isOwnAlbum.value
+        ...viewerRights()
       }
     },
     { stacked: true }
@@ -740,7 +928,14 @@ let longPressOrigin = { x: 0, y: 0 }
 // Le "click" qui suit un appui long ne doit pas décocher la photo qu'on vient de cocher.
 let suppressNextClick = false
 
-const canSelectPhotos = computed(() => canDeleteFromAlbum.value && !isReordering.value)
+// Sélection : créateur / admin (toutes les photos), membre d'un album partagé (les siennes).
+const canSelectPhotos = computed(() => (canDeleteFromAlbum.value || isMember.value) && !isReordering.value)
+const isSelectable = (photo: IPhoto) => canDeleteFromAlbum.value || isPhotoMine(photo)
+const selectablePhotos = computed(() => displayedPhotos.value.filter(isSelectable))
+// Déplacer / copier : seulement ses propres photos.
+const canTransferSelected = computed(() =>
+  photos.value.filter((p) => selectedIds.value.includes(p.id)).every(isPhotoMine)
+)
 
 // PC (case au survol, clic en mode sélection) : coche / décoche ; plus rien de coché = fin du mode.
 const toggleSelect = (photo: IPhoto) => {
@@ -751,12 +946,6 @@ const toggleSelect = (photo: IPhoto) => {
   if (!selectedIds.value.length) exitSelection()
 }
 
-// Menu réglages : entrer en mode sélection sans rien de coché.
-const startSelection = () => {
-  selectionMode.value = true
-  selectedIds.value = []
-}
-
 const cancelLongPress = () => {
   if (longPressTimer) clearTimeout(longPressTimer)
   longPressTimer = null
@@ -764,7 +953,7 @@ const cancelLongPress = () => {
 
 const onItemTouchStart = (photo: IPhoto, e: TouchEvent) => {
   cancelLongPress()
-  if (!canSelectPhotos.value || selectionMode.value || e.touches.length > 1) return
+  if (!canSelectPhotos.value || selectionMode.value || e.touches.length > 1 || !isSelectable(photo)) return
   longPressOrigin = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 }
   longPressTimer = setTimeout(() => {
     longPressTimer = null
@@ -798,6 +987,7 @@ const onItemClick = (photo: IPhoto, index: number) => {
     openPhotoAtIndex(index)
     return
   }
+  if (!isSelectable(photo)) return
   selectedIds.value = selectedIds.value.includes(photo.id)
     ? selectedIds.value.filter((id) => id !== photo.id)
     : [...selectedIds.value, photo.id]
@@ -806,8 +996,8 @@ const onItemClick = (photo: IPhoto, index: number) => {
 
 const toggleSelectAll = () => {
   // « Aucune » décoche tout mais reste en mode sélection (on quitte avec la croix).
-  if (selectedIds.value.length === photos.value.length) selectedIds.value = []
-  else selectedIds.value = photos.value.map((p) => p.id)
+  if (selectedIds.value.length && selectedIds.value.length === selectablePhotos.value.length) selectedIds.value = []
+  else selectedIds.value = selectablePhotos.value.map((p) => p.id)
 }
 
 const openDeleteSelected = () => {
@@ -822,7 +1012,8 @@ const openDeleteSelected = () => {
         const deletedIds = new Set(deleted.map((p) => p.id))
         photos.value = photos.value.filter((p) => !deletedIds.has(p.id))
         // Photos de sa vitrine supprimées : des places se libèrent (cf. limite de la vitrine).
-        if (isOwnAlbum.value) authStore.adjustFeaturedPhotoCount(-deleted.filter((p) => p.isDisplayedOnHomePage).length)
+        // (album partagé : seulement mes propres photos, pas celles des membres retirées par le créateur)
+        authStore.adjustFeaturedPhotoCount(-deleted.filter((p) => p.isDisplayedOnHomePage && isPhotoMine(p)).length)
         exitSelection()
         // Couverture supprimée : le backend en a peut-être choisi une autre, on relit l'album.
         if (deleted.some((p) => p.isMain)) {
@@ -872,13 +1063,20 @@ watch(canSelectPhotos, (can) => {
   if (!can) exitSelection()
 })
 
+// Droits du visualiseur : photo par photo dans un album partagé (chacun gère les siennes, le
+// créateur peut retirer celles des autres).
+const viewerRights = () =>
+  voyageInfo.value?.isShared
+    ? { isOwnContent: isOwnAlbum.value, isOwnPhoto: isPhotoMine, canDeleteAny: isOwnAlbum.value }
+    : { isOwnContent: isOwnAlbum.value }
+
 const openPhotoAtIndex = (index: number) => {
   modalStore.open({
     component: ModalOpenPhoto,
     componentProps: {
-      photos: photos.value,
+      photos: displayedPhotos.value,
       startIndex: index,
-      isOwnContent: isOwnAlbum.value
+      ...viewerRights()
     }
   })
 }
@@ -889,7 +1087,7 @@ const openPhotoFromNotes = (dayPhotos: IPhoto[], startIndex: number) => {
     componentProps: {
       photos: dayPhotos,
       startIndex,
-      isOwnContent: isOwnAlbum.value
+      ...viewerRights()
     }
   })
 }
@@ -1145,6 +1343,220 @@ watch(folder, async (newFolder) => {
 .mobile-photo-item--selected .mobile-photo-item__check {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
+}
+
+/* ── Album partagé ── */
+/* Invitation : PC = pastille centrée en bas ; mobile = barre pleine largeur au-dessus de la nav. */
+.shared-invite {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1005;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(620px, calc(100vw - 24px));
+  padding: 12px 12px 12px 14px;
+  border-radius: 16px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-primary), 0.4),
+    0 8px 28px rgba(0, 0, 0, 0.22);
+  transform: translateX(-50%);
+}
+
+.shared-invite--mobile {
+  left: 0;
+  width: 100%;
+  min-height: 72px;
+  padding: 10px 12px;
+  border-radius: 0;
+  box-shadow:
+    0 -1px 0 rgba(var(--v-theme-primary), 0.35),
+    0 -6px 18px rgba(0, 0, 0, 0.12);
+  transform: none;
+}
+
+.shared-invite__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+.shared-invite__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shared-invite__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.shared-invite__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.shared-invite-enter-active,
+.shared-invite-leave-active {
+  transition:
+    opacity 0.25s ease,
+    translate 0.25s ease;
+}
+
+.shared-invite-enter-from,
+.shared-invite-leave-to {
+  opacity: 0;
+  translate: 0 24px;
+}
+
+.shared-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 12px 0;
+  padding: 8px 12px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.3);
+  border-radius: 14px;
+  background: rgba(var(--v-theme-primary), 0.05);
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.shared-strip:hover {
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.shared-strip__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.shared-strip__avatars {
+  display: flex;
+}
+
+.shared-strip__avatar,
+.author-filter__avatar,
+.photo-author {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  font-weight: 700;
+}
+
+.shared-strip__avatar img,
+.author-filter__avatar img,
+.photo-author img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shared-strip__avatar {
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+  border: 2px solid rgb(var(--v-theme-surface));
+  font-size: 0.75rem;
+}
+
+.shared-strip__avatar:first-child {
+  margin-left: 0;
+}
+
+.shared-strip__count {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.author-filter {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.author-filter__chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.author-filter__chip:first-child {
+  padding-left: 12px;
+}
+
+.author-filter__chip--active {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+.author-filter__avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 0.6875rem;
+}
+
+/* Auteur d'une photo (album partagé), en bas à gauche de la vignette. */
+.photo-author {
+  position: absolute;
+  bottom: 6px;
+  left: 6px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  font-size: 0.625rem;
+  pointer-events: none;
+}
+
+.photo-author--desktop {
+  bottom: 10px;
+  left: 10px;
+  width: 28px;
+  height: 28px;
+  font-size: 0.75rem;
 }
 
 /* Barre du mode sélection, fixée en haut de l'écran. */

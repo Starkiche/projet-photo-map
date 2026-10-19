@@ -1,5 +1,6 @@
 import type { Response } from 'express'
 import pool from '../db.js'
+import { canViewAlbumContent } from '../lib/sharedAlbums.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canView, currentUserId, getInteractionSettings, getTargetOwnership, isFollowing, isLikeableTargetType, type LikeableTargetType } from '../lib/ownership.js'
 import { writeNotification } from '../lib/notifications.js'
@@ -56,7 +57,12 @@ async function assertCanViewTarget(
     return { ok: false, status: 400, error: 'target_type/target_id invalides' }
   }
   const target = await getTargetOwnership(targetType, id)
-  if (!target || !(await canView(target, req))) {
+  // Contenu d'un album partagé : visible aussi des membres et de leurs abonnés.
+  const visible =
+    !!target &&
+    ((await canView(target, req)) ||
+      ((targetType === 'photo' || targetType === 'voyage') && (await canViewAlbumContent(targetType, id, req))))
+  if (!target || !visible) {
     return { ok: false, status: 404, error: 'Contenu introuvable' }
   }
   return { ok: true, targetType, targetId: id, ownerId: target.user_id }

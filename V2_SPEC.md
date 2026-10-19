@@ -3196,3 +3196,61 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 - Modale de téléchargement ZIP : photos relues si elle est ouverte depuis une carte.
 
 - Modale Déplacer / copier : albums triés par date de création (plus récent en haut) ; visibilité toujours affichée en pastille (Public / Abonnés / Privé, avec icône).
+
+## Paramètres › Modifier mon profil : barre d enregistrement
+
+- Barre fixée en bas de l écran (au-dessus de la barre de navigation sur mobile), affichée seulement s il y a des modifications (glisse depuis le bas) : « Modifications non enregistrées » (ou « Bio trop longue »), Annuler (retour au dernier état enregistré), Enregistrer. Disparaît après l enregistrement (toast « Profil mis à jour. »).
+- Quitter la page ou changer de section avec des modifications non enregistrées : confirmation ; fermer / recharger l onglet : alerte du navigateur.
+
+## Pistes mises de côté
+
+- **Partage d un album privé par lien** (type Google Drive, avec date d expiration) : idée écartée pour l instant.
+- **Vidéos** : pas prioritaire. Étude faite : envoi direct vers le stockage (le serveur Render ne peut pas les recevoir), conversion nécessaire (HEVC iPhone illisible sur Chrome / Windows / Android) via un service type Cloudflare Stream, quota et durée max (ex. 60 s) à définir, position GPS à lire autrement que pour les photos. Si repris : 1re version = vidéos courtes dans les albums seulement (grille, visionneuse, carte), exclues du défi, de la vitrine, de la couverture et du ZIP.
+
+## Albums partagés (étapes 1 et 2)
+
+**Principe** : le créateur (A) invite jusqu'à 10 membres. Chacun ajoute ses photos, **stockées chez lui** (`photos.user_id` = l'auteur → son quota), et écrit ses notes du jour.
+
+**Règles**
+- Visibilité : public ou abonnés seulement (« Privé » grisé dans « Modifier l'album » ; invitation refusée sur un album privé). « Abonnés » = abonnés de A **et** des membres ; les membres et invités voient toujours l'album.
+- Limites : 300 photos / 3 Go pour un album partagé (100 / 1 Go sinon), indiquées à la création d'album et dans l'ajout de photos.
+- Droits : chacun ajoute / modifie / tague / supprime / déplace **ses** photos et écrit **sa** note ; A retire en plus les photos et notes des autres, gère infos, couverture (même une photo d'un membre), ordre, membres, et seul lui supprime l'album. Non duplicable. ZIP ouvert à tous les membres. Envoi par QR code possible pour les membres.
+- A supprime l'album → toutes les photos (membres compris) supprimées, membres notifiés. B quitte ou est retiré → ses photos et notes de cet album supprimées (B notifié s'il est retiré). Suppression du compte de B → ses photos disparaissent des albums des autres (couverture remplacée) ; compte de A → membres notifiés.
+
+**Interface**
+- Menu réglages (A) : « Partager avec des membres » / « Membres de l'album ». Membre : « Ajouter mes photos », « Membres de l'album », « Sélectionner mes photos ».
+- Modale Membres : recherche d'utilisateurs à inviter, liste (créateur, membres, « Invitation envoyée »), retirer / annuler (A), « Quitter l'album » (membre), avec confirmation (photos supprimées).
+- Invitation : notification avec Accepter / Refuser, et bandeau sur l'album pour l'invité.
+- Album : bandeau « Album partagé » avec avatars des membres ; avatar de l'auteur sur chaque photo (grille mobile et PC) ; « Ajoutée par X » dans la visionneuse ; filtre par auteur (Tous · A · B…) au-dessus de la grille ; onglet Notes toujours présent.
+- Notes : par jour, la note de A et celles des membres, chacune avec avatar + nom ; « Ajouter ma note » / modifier / supprimer (auteur), suppression par A.
+- Cartes d'album : badge « Partagé » ; l'album apparaît aussi dans la liste du profil des membres (sans actions de gestion pour eux).
+- Notifications : invitation, invitation acceptée, membre parti, membre retiré, « B a ajouté N photos », album partagé supprimé.
+
+**Backend** : tables `voyage_members` (statut pending / accepted), `voyage_member_notes`, colonnes `voyages.is_shared`, `notifications.meta` ; routes `/api/voyages/:id/members` (liste, invite, respond, remove) et `/api/voyages/:id/member-notes` ; contrôles de visibilité au niveau de l'album (`canViewAlbum`) pour l'album, ses photos, likes, commentaires et téléchargements.
+
+- Menu réglages de l album : action « Sélectionner des photos » retirée (sélection directe : case au survol sur PC, appui long sur mobile).
+
+### Albums partagés : invitation depuis l'album, abonnés uniquement
+
+- Clic sur la notification d'invitation → ouvre l'album du créateur. Tant que l'invitation est en attente, un bandeau fixé en bas (PC : pastille centrée ; mobile : barre pleine largeur au-dessus de la navigation et des onglets Photos / Notes, boutons flottants remontés) propose Accepter / Refuser — plus besoin de passer par la notification.
+- Après la réponse (notification ou album), la notification d'invitation n'est plus supprimée : elle devient « Vous avez rejoint l'album « X » de A. » ou « Vous avez refusé l'invitation de A à l'album « X ». » (lue).
+- Le créateur ne peut inviter que **ses abonnés** (refus côté serveur sinon) : la modale Membres liste ses abonnés (hors membres déjà là), filtrables par nom.
+- Un album ne devient **partagé** (badge, bandeau membres, limite 300, notes par auteur, non duplicable) qu'à partir du **premier invité qui accepte**, et le reste tant qu'il a au moins un membre. Une invitation en attente ne suffit pas ; l'invité peut quand même ouvrir l'album pour répondre (statut `myMembership` renvoyé avec l'album).
+- Invitation en attente : l'album ne peut pas être passé en privé (« Privé » grisé), et rejoindre un album devenu privé est refusé.
+
+## Notifications sur PC
+
+- Le menu des notifications (cloche) reprend le design du panneau mobile : en-tête vert dégradé (titre, « N non lues » / « Tout est lu », fermeture), actions « Tout lire » et « Tout supprimer » (confirmation en deux clics), squelettes de chargement, état vide « Vous êtes à jour » ; coins arrondis 20 px, effets de survol.
+
+## Défi : présentation de la photo en début de round
+
+- À chaque début de round (et à l ouverture d un défi au début d un round, pas en reprise en cours de round), la photo s affiche en grand par-dessus la carte sur fond sombre pendant 5 s (« Photo X / 5 », barre de compte à rebours lancée une fois la photo chargée, « Touchez pour commencer »), puis se replie en glissant jusqu à la vignette en bas à droite. Un appui passe directement au repli.
+
+## Centre d'aide (remplace les boutons d'aide)
+
+- **Page `/aide`** (utilisateurs connectés) : recherche (titres, résumés, contenus), puis catégories avec des **cartes carrées** (icône, titre, résumé). **`/aide/:sujet`** : contenu en grand (Markdown, captures cliquables pour zoomer), « Précédent / Suivant » et « Dans la même catégorie ».
+- **Accès** : Paramètres (mobile : « Aide » dans Informations ; PC : menu de gauche), menu Réglages sur PC, lien depuis le tableau de bord admin.
+- **Admin** : « Mode édition » sur `/aide` : ajouter / modifier / supprimer un sujet (titre, catégorie, résumé, icône, contenu Markdown avec aperçu, captures envoyées sur R2 et insérées au curseur, publié / brouillon), glisser-déposer pour réordonner, catégories ajoutables / renommables / réordonnables / supprimables (si vides). Bouton « Modifier » sur la page d'un sujet. Un seul contenu par sujet pour PC et mobile.
+- **Contenu de départ** : 42 sujets en 10 catégories (Bien démarrer, Albums, Albums partagés, Photos, Adresses, Explorer et communauté, Défi du jour, Profil et badges, Planifier un voyage, Compte), rédigés d'après le fonctionnement actuel ; captures des anciens tutoriels reprises en fin de sujet (« En images ») quand elles correspondent — à vérifier par les admins. Inséré automatiquement si le centre d'aide est vide.
+- **Backend** : tables `help_categories`, `help_topics` ; routes `/api/help` (liste, recherche, sujet) et `/api/admin/help/*`.
+- **Supprimé** : boutons d'aide (`HelpButton`), modale des tutoriels, service et routes des tutoriels, éditeur de tutoriels du tableau de bord admin, réglage « Masquer les boutons tutoriel » (`hideTutorials`). Les anciennes lignes `tutorial_*` de la table `settings` et la colonne `users.hide_tutorials` restent en base (inutilisées).

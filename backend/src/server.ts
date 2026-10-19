@@ -12,6 +12,10 @@ import { addressesRoutes } from './routes/addresses.js'
 import { addressListsRoutes } from './routes/addressLists.js'
 import { voyagesRoutes } from './routes/voyages.js'
 import { backfillChallengeSnapshots, purgeExpiredChallengePhotos } from './lib/challengePhotos.js'
+import { sharedAlbumsRoutes } from './routes/sharedAlbums.js'
+import { helpRoutes } from './routes/help.js'
+import { seedHelpCenter } from './lib/helpSeed.js'
+import { canViewAlbum } from './lib/sharedAlbums.js'
 import { lieuxRoutes } from './routes/lieux.js'
 import { paysRoutes } from './routes/pays.js'
 import { PAYS_SEED } from './data/paysSeed.js'
@@ -175,6 +179,14 @@ app.patch('/api/voyages/:id/notes', verifyToken, voyagesRoutes.updateVoyageNotes
 app.patch('/api/voyages/:id/hidden-from-feed', verifyToken, voyagesRoutes.setVoyageHiddenFromFeed)
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
 app.post('/api/voyages/:id/duplicate', verifyToken, voyagesRoutes.duplicateVoyage)
+// Albums partagés : membres, invitations, notes par auteur.
+app.get('/api/voyages/:id/members', optionalAuth, sharedAlbumsRoutes.listMembers)
+app.post('/api/voyages/:id/members', verifyToken, sharedAlbumsRoutes.invite)
+app.post('/api/voyages/:id/members/respond', verifyToken, sharedAlbumsRoutes.respond)
+app.delete('/api/voyages/:id/members/:username', verifyToken, sharedAlbumsRoutes.removeMember)
+app.get('/api/voyages/:id/member-notes', optionalAuth, sharedAlbumsRoutes.listMemberNotes)
+app.put('/api/voyages/:id/member-notes/:day', verifyToken, sharedAlbumsRoutes.saveMemberNote)
+app.delete('/api/voyages/:id/member-notes/:day/:username', verifyToken, sharedAlbumsRoutes.deleteMemberNote)
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
@@ -191,26 +203,32 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
     interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[] }
+    // Visibilité vérifiée sur l'album lui-même (album partagé : membres et abonnés des membres
+    // compris), y compris pour un album encore vide.
+    const { rows: voyageRows } = await pool.query<{ id: number; folder: string; user_id: number | null; visibility: string; is_shared: boolean }>(
+      'SELECT id, folder, user_id, visibility, is_shared FROM voyages WHERE folder = $1',
+      [folder]
+    )
+    if (!voyageRows[0] || !(await canViewAlbum(voyageRows[0], req))) {
+      return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
+    }
     const { rows } = await pool.query<PhotoRow>(
       'SELECT * FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC', [folder]
     )
-    if (rows.length === 0) {
-      // Un album sans aucune photo n'est pas une erreur (les photos sont optionnelles à la
-      // création) : distinguer "album introuvable/invisible" de "album existant mais vide" en
-      // vérifiant l'album lui-même plutôt que de se baser sur une photo qui n'existe pas.
-      const { rows: voyageRows } = await pool.query<{ user_id: number | null; visibility: string }>(
-        'SELECT user_id, visibility FROM voyages WHERE folder = $1',
-        [folder]
+    // Album partagé : auteur de chaque photo (avatar dans la grille, « Ajoutée par » dans la visionneuse).
+    const authors = new Map<number, { username: string; displayName?: string; avatarUrl?: string }>()
+    if (voyageRows[0].is_shared && rows.length) {
+      const ids = [...new Set(rows.map((r) => r.user_id).filter((id): id is number => id !== null))]
+      const { rows: userRows } = await pool.query<{ id: number; username: string; display_name: string | null; avatar_url: string | null }>(
+        'SELECT id, username, display_name, avatar_url FROM users WHERE id = ANY($1::int[])',
+        [ids]
       )
-      if (!voyageRows[0] || !(await canView(voyageRows[0], req))) {
-        return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
+      for (const u of userRows) {
+        authors.set(u.id, { username: u.username, ...(u.display_name && { displayName: u.display_name }), ...(u.avatar_url && { avatarUrl: u.avatar_url }) })
       }
-      return res.json([])
-    }
-    if (!(await canView(rows[0]!, req))) {
-      return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
     }
     res.json(rows.map((r) => ({
+      ...(r.user_id !== null && authors.has(r.user_id) && { addedBy: authors.get(r.user_id) }),
       id: r.photo_id, dbId: r.id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
       latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
       publicId: r.publicId ?? undefined,
@@ -285,15 +303,20 @@ app.put('/api/admin/notes', requireAdmin, settingsRoutes.putNotes)
 app.get('/api/settings/registrations-enabled', settingsRoutes.getRegistrationsEnabled)
 app.put('/api/admin/registrations-enabled', requireAdmin, settingsRoutes.putRegistrationsEnabled)
 
-// ─── Tutoriels de page (lecture publique, édition + upload d'images admin) ───────────────────
-// Variante mobile sur un segment d'URL à part (:variant, seule valeur acceptée : "mobile") plutôt
-// qu'un query param, pour rester cohérent avec :pageKey — mêmes handlers, `req.params.variant`
-// vaut `undefined` sur les routes sans variante (PC).
-app.get('/api/settings/tutorial/:pageKey', settingsRoutes.getTutorial)
-app.get('/api/settings/tutorial/:pageKey/:variant', settingsRoutes.getTutorial)
-app.put('/api/admin/tutorial/:pageKey', requireAdmin, settingsRoutes.putTutorial)
-app.put('/api/admin/tutorial/:pageKey/:variant', requireAdmin, settingsRoutes.putTutorial)
-app.post('/api/admin/tutorial/:pageKey/image', requireAdmin, upload.single('image'), settingsRoutes.uploadTutorialImage)
+// ─── Centre d'aide ───────────────────────────────────────────────────────────────────────────
+// Centre d'aide (/aide) : lecture pour les utilisateurs connectés, gestion par les admins.
+app.get('/api/help', verifyToken, helpRoutes.list)
+app.get('/api/help/search', verifyToken, helpRoutes.search)
+app.get('/api/help/topics/:slug', verifyToken, helpRoutes.get)
+app.post('/api/admin/help/categories', requireAdmin, helpRoutes.createCategory)
+app.put('/api/admin/help/categories-order', requireAdmin, helpRoutes.reorderCategories)
+app.put('/api/admin/help/categories/:id', requireAdmin, helpRoutes.updateCategory)
+app.delete('/api/admin/help/categories/:id', requireAdmin, helpRoutes.deleteCategory)
+app.post('/api/admin/help/topics', requireAdmin, helpRoutes.createTopic)
+app.put('/api/admin/help/topics-order', requireAdmin, helpRoutes.reorderTopics)
+app.put('/api/admin/help/topics/:id', requireAdmin, helpRoutes.updateTopic)
+app.delete('/api/admin/help/topics/:id', requireAdmin, helpRoutes.deleteTopic)
+app.post('/api/admin/help/image', requireAdmin, upload.single('image'), helpRoutes.uploadImage)
 
 // ─── Gestion des comptes (board admin) ────────────────────────────────────────
 app.get('/api/admin/users', requireAdmin, usersRoutes.adminListUsers)
@@ -345,10 +368,6 @@ async function initDb() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_photo_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS albums_cover_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE`)
-  // Préférence perso (masquer les boutons "Tutoriel" — HelpButton.vue — sur toutes les pages) :
-  // renvoyée par /api/auth/me (pas la page profil publique, `getByUsername`) — contrairement à
-  // is_private, aucune raison qu'un autre utilisateur voie ce réglage sur mon profil.
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_tutorials BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_name TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE`)
@@ -759,6 +778,50 @@ async function initDb() {
   // Copie d'une photo vers un autre album (transferPhotos) : photo d'origine (pas de clé étrangère,
   // l'originale peut être supprimée ensuite).
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS copied_from INTEGER`)
+  // Albums partagés (cf. lib/sharedAlbums.ts) : membres invités, notes par auteur, texte figé des
+  // notifications (titre d'un album supprimé, nombre de photos ajoutées).
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS is_shared BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS voyage_members (
+    voyage_id INTEGER NOT NULL REFERENCES voyages(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'pending',
+    invited_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (voyage_id, user_id)
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_voyage_members_user ON voyage_members(user_id)`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS voyage_member_notes (
+    voyage_id INTEGER NOT NULL REFERENCES voyages(id) ON DELETE CASCADE,
+    day_num INTEGER NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (voyage_id, day_num, user_id)
+  )`)
+  await pool.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS meta TEXT`)
+  // Centre d'aide (routes/help.ts) : catégories et sujets gérés par les admins.
+  await pool.query(`CREATE TABLE IF NOT EXISTS help_categories (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    icon TEXT NOT NULL DEFAULT 'mdiFolderOutline',
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS help_topics (
+    id SERIAL PRIMARY KEY,
+    category_id INTEGER NOT NULL REFERENCES help_categories(id),
+    slug TEXT NOT NULL UNIQUE,
+    title TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    icon TEXT NOT NULL DEFAULT 'mdiHelpCircleOutline',
+    content TEXT NOT NULL DEFAULT '',
+    position INTEGER NOT NULL DEFAULT 0,
+    published BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await seedHelpCenter()
   // Réglage de confidentialité « Ne pas utiliser mes photos dans le défi ».
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS challenge_opt_out BOOLEAN NOT NULL DEFAULT FALSE`)
 }

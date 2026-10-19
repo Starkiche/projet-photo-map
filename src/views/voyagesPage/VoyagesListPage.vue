@@ -151,12 +151,9 @@
     </div>
 
     <ScrollToTopButton />
-    <HelpButton v-if="isOwnProfile" page-key="albums" extra-raised />
 
-    <!-- Même gabarit que HelpButton.vue (anneau + bouton circulaire élevé), positionné entre lui et
-         ScrollToTopButton (position "raised" habituelle de HelpButton, repoussé à "extra-raised"
-         ci-dessus pour lui laisser la place) — demande explicite, même traitement que le bouton
-         "Ajouter une adresse" de AdressesPage.vue. -->
+    <!-- Bouton "Ajouter un album" : même gabarit que ScrollToTopButton.vue (anneau + bouton
+         circulaire élevé), même traitement que le bouton "Ajouter une adresse" de AdressesPage.vue. -->
     <div
       v-if="isOwnProfile && allVoyages.length"
       class="add-voyage-fab-wrapper"
@@ -181,7 +178,6 @@
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
-import HelpButton from '@/components/app/HelpButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { getInterestByValue } from '@/constants/photographyInterests'
