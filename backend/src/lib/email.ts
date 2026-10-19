@@ -1,4 +1,10 @@
 import { Resend } from 'resend'
+import pool from '../db.js'
+
+// Journal des emails envoyés (page admin « Ressources & limites » : quotas du plan gratuit Resend).
+async function logEmailSent(kind: string): Promise<void> {
+  await pool.query('INSERT INTO email_log (kind) VALUES ($1)', [kind]).catch((e) => console.error('[Email] ⚠️ Journal impossible:', e))
+}
 
 const PRIMARY_COLOR = '#44593a'
 
@@ -65,6 +71,7 @@ export async function sendConfirmationEmail(to: string, firstName: string, confi
   if (error) {
     throw new Error(`Échec de l'envoi de l'email de confirmation : ${error.message}`)
   }
+  await logEmailSent('confirmation')
 }
 
 // Rappelle aussi le nom d'utilisateur dans le même email : c'est le seul identifiant que l'on
@@ -136,4 +143,5 @@ export async function sendPasswordResetEmail(to: string, username: string, reset
   if (error) {
     throw new Error(`Échec de l'envoi de l'email de réinitialisation : ${error.message}`)
   }
+  await logEmailSent('password_reset')
 }

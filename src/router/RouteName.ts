@@ -28,7 +28,9 @@ const RouteName = {
   CHALLENGE_GAME: 'challenge_game',
   PHONE_UPLOAD: 'phone_upload',
   HELP: 'help',
-  HELP_TOPIC: 'help_topic'
+  HELP_TOPIC: 'help_topic',
+  ADMIN_MANAGE: 'admin_manage',
+  ADMIN_RESOURCES: 'admin_resources'
 }
 
 export default RouteName

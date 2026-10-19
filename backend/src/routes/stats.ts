@@ -31,15 +31,77 @@ function firstOfMonth(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
 }
 
+export interface R2Usage {
+  objectCount: number | null
+  payloadSizeBytes: number | null
+  classARequests: number
+  classBRequests: number
+}
+
+// Stockage et opérations R2 du mois (API GraphQL Cloudflare, CF_API_TOKEN) — aussi utilisé par la
+// page admin « Ressources & limites » (routes/adminResources.ts).
+export async function fetchR2Usage(accountId: string, bucketName: string, start = firstOfMonth(), end = today()): Promise<R2Usage> {
+  const storageQuery = `{
+    viewer {
+      accounts(filter: { accountTag: "${accountId}" }) {
+        r2StorageAdaptiveGroups(
+          limit: 1
+          filter: { date_geq: "${start}", date_leq: "${end}", bucketName: "${bucketName}" }
+        ) { max { objectCount payloadSize } }
+      }
+    }
+  }`
+
+  const opsQuery = `{
+    viewer {
+      accounts(filter: { accountTag: "${accountId}" }) {
+        r2OperationsAdaptiveGroups(
+          limit: 100
+          filter: { date_geq: "${start}", date_leq: "${end}", bucketName: "${bucketName}" }
+        ) { sum { requests } dimensions { actionType } }
+      }
+    }
+  }`
+
+  const [storageData, opsData] = await Promise.all([cfQuery(storageQuery), cfQuery(opsQuery)])
+
+  type CfResp = { data?: { viewer?: { accounts?: { r2StorageAdaptiveGroups?: { max: { objectCount: number; payloadSize: number } }[]; r2OperationsAdaptiveGroups?: { sum: { requests: number }; dimensions: { actionType: string } }[] }[] } } }
+  const sd = storageData as CfResp
+  const od = opsData as CfResp
+
+  const storageMax = sd?.data?.viewer?.accounts?.[0]?.r2StorageAdaptiveGroups?.[0]?.max
+  const opsGroups = od?.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups ?? []
+
+  const classAKeywords = ['Put', 'Copy', 'Create', 'Complete', 'Abort', 'List', 'Delete']
+  const classBKeywords = ['Get', 'Head']
+
+  let classARequests = 0
+  let classBRequests = 0
+  for (const g of opsGroups) {
+    const action = g.dimensions?.actionType ?? ''
+    const reqs = g.sum?.requests ?? 0
+    if (classAKeywords.some(k => action.startsWith(k))) classARequests += reqs
+    else if (classBKeywords.some(k => action.startsWith(k))) classBRequests += reqs
+  }
+
+  return {
+    objectCount: storageMax?.objectCount ?? null,
+    payloadSizeBytes: storageMax?.payloadSize ?? null,
+    classARequests,
+    classBRequests
+  }
+}
+
 export const statsRoutes = {
   getStats: async (_req: Request, res: Response) => {
     try {
-      const [voyageRes, photoRes, addressRes, lieuxRes, dbSizeRes] = await Promise.all([
+      const [voyageRes, photoRes, addressRes, lieuxRes, dbSizeRes, userRes] = await Promise.all([
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM voyages'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM photos'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM addresses'),
         pool.query<{ c: string }>('SELECT COUNT(*) as c FROM lieux'),
         pool.query<{ size: string }>('SELECT pg_database_size(current_database()) as size'),
+        pool.query<{ c: string }>('SELECT COUNT(*) as c FROM users'),
       ])
 
       const voyageCount = parseInt(voyageRes.rows[0].c)
@@ -47,6 +109,7 @@ export const statsRoutes = {
       const addressCount = parseInt(addressRes.rows[0].c)
       const lieuCount = parseInt(lieuxRes.rows[0].c)
       const dbSizeBytes = parseInt(dbSizeRes.rows[0].size)
+      const userCount = parseInt(userRes.rows[0].c)
 
       const accountId = process.env.R2_ACCOUNT_ID
       const bucketName = process.env.R2_BUCKET_NAME
@@ -157,55 +220,7 @@ export const statsRoutes = {
 
 
       if (cfConfigured && accountId && bucketName) {
-        const storageQuery = `{
-          viewer {
-            accounts(filter: { accountTag: "${accountId}" }) {
-              r2StorageAdaptiveGroups(
-                limit: 1
-                filter: { date_geq: "${start}", date_leq: "${end}", bucketName: "${bucketName}" }
-              ) { max { objectCount payloadSize } }
-            }
-          }
-        }`
-
-        const opsQuery = `{
-          viewer {
-            accounts(filter: { accountTag: "${accountId}" }) {
-              r2OperationsAdaptiveGroups(
-                limit: 100
-                filter: { date_geq: "${start}", date_leq: "${end}", bucketName: "${bucketName}" }
-              ) { sum { requests } dimensions { actionType } }
-            }
-          }
-        }`
-
-        const [storageData, opsData] = await Promise.all([cfQuery(storageQuery), cfQuery(opsQuery)])
-
-        type CfResp = { data?: { viewer?: { accounts?: { r2StorageAdaptiveGroups?: { max: { objectCount: number; payloadSize: number } }[]; r2OperationsAdaptiveGroups?: { sum: { requests: number }; dimensions: { actionType: string } }[] }[] } } }
-        const sd = storageData as CfResp
-        const od = opsData as CfResp
-
-        const storageMax = sd?.data?.viewer?.accounts?.[0]?.r2StorageAdaptiveGroups?.[0]?.max
-        const opsGroups = od?.data?.viewer?.accounts?.[0]?.r2OperationsAdaptiveGroups ?? []
-
-        const classAKeywords = ['Put', 'Copy', 'Create', 'Complete', 'Abort', 'List', 'Delete']
-        const classBKeywords = ['Get', 'Head']
-
-        let classARequests = 0
-        let classBRequests = 0
-        for (const g of opsGroups) {
-          const action = g.dimensions?.actionType ?? ''
-          const reqs = g.sum?.requests ?? 0
-          if (classAKeywords.some(k => action.startsWith(k))) classARequests += reqs
-          else if (classBKeywords.some(k => action.startsWith(k))) classBRequests += reqs
-        }
-
-        r2 = {
-          objectCount: storageMax?.objectCount ?? null,
-          payloadSizeBytes: storageMax?.payloadSize ?? null,
-          classARequests,
-          classBRequests
-        }
+        r2 = await fetchR2Usage(accountId, bucketName, start, end)
       }
 
       analytics = {
@@ -218,7 +233,7 @@ export const statsRoutes = {
       }
 
       res.json({
-        content: { voyageCount, photoCount, addressCount, lieuCount },
+        content: { voyageCount, photoCount, addressCount, lieuCount, userCount },
         r2,
         analytics,
         cfAnalytics,

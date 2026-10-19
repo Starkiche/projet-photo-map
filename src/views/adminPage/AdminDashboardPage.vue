@@ -1,609 +1,121 @@
 <template>
-  <div class="profil-page pa-6 pa-md-10">
-    <!-- Header -->
-    <div class="d-flex align-center justify-space-between mb-10">
-      <div class="d-flex align-center ga-4">
-        <v-avatar color="primary" size="56">
-          <v-icon :icon="mdiShieldAccount" size="32" color="white" />
-        </v-avatar>
-        <div>
-          <BaseTypography :variant="ITypographyVariant.h3" text="Administration" class="font-weight-bold" />
-          <BaseTypography :variant="ITypographyVariant.body2" :text="username" class="text-medium-emphasis" />
-        </div>
-      </div>
-      <div class="d-flex flex-wrap ga-2">
-        <BaseBtnPrimary
-          text="Finances"
-          color="primary"
-          size="small"
-          :prepend-icon="mdiWalletOutline"
-          @click="router.push({ name: RouteName.ADMIN_FINANCES })"
-        />
-        <BaseBtnPrimary
-          text="Retour au profil"
-          variant="outlined"
-          color="primary"
-          size="small"
-          :prepend-icon="mdiArrowLeft"
-          @click="router.push(homeRoute())"
-        />
-      </div>
+  <!-- Admin › Vue d'ensemble : chiffres clés, accès aux pages Gestion / Ressources & limites /
+       Finances (avec leur état en un coup d'œil) et visites du mois. -->
+  <AdminLayout title="Vue d'ensemble" :subtitle="`Bonjour ${username} : l'essentiel de Photo Map en un coup d'œil.`" :icon="mdiShieldAccount">
+    <div v-if="isLoading" class="admin-kpis">
+      <v-skeleton-loader v-for="i in 5" :key="i" type="card" height="118" class="rounded-xl" />
     </div>
 
-    <template v-if="isLoading">
-      <v-row>
-        <v-col v-for="i in 4" :key="i" cols="6" sm="3">
-          <v-skeleton-loader type="card" height="110" />
-        </v-col>
-      </v-row>
-    </template>
-
-    <template v-else-if="stats">
-      <!-- R2 + Postgres + Analytics -->
-      <BaseTypography
-        :variant="ITypographyVariant.h2"
-        text="Statistiques"
-        class="font-weight-bold d-block my-4 text-center"
-      />
-      <v-row>
-        <!-- R2 -->
-        <v-col cols="12" md="4">
-          <BaseTypography
-            :variant="ITypographyVariant.overline"
-            text="Stockage R2 (ce mois)"
-            class="text-medium-emphasis d-block mb-3"
-          />
-          <v-card rounded="lg" flat border class="pa-6">
-            <template v-if="stats.r2">
-              <!-- Stockage -->
-              <div class="mb-4">
-                <div class="d-flex justify-space-between align-baseline mb-1">
-                  <BaseTypography
-                    :variant="ITypographyVariant.h4"
-                    :text="formatBytes(stats.r2.payloadSizeBytes)"
-                    class="font-weight-bold"
-                  />
-                  <BaseTypography
-                    :variant="ITypographyVariant.caption"
-                    text="/ 10 GB gratuits"
-                    class="text-medium-emphasis"
-                  />
-                </div>
-                <v-progress-linear
-                  :model-value="storagePercent"
-                  :color="storagePercent > 85 ? 'error' : storagePercent > 60 ? 'warning' : 'primary'"
-                  bg-color="surface-variant"
-                  rounded
-                  height="6"
-                />
-                <BaseTypography :variant="ITypographyVariant.caption" text="Stockage" class="text-medium-emphasis" />
-              </div>
-
-              <v-divider class="mb-4" />
-              <BaseTypography
-                :variant="ITypographyVariant.caption"
-                text="OPÉRATIONS CE MOIS"
-                class="text-medium-emphasis d-block mb-3"
-              />
-
-              <!-- Class A -->
-              <div class="mb-3">
-                <div class="d-flex justify-space-between align-baseline mb-1">
-                  <div class="d-flex align-center ga-1">
-                    <v-icon :icon="mdiUpload" size="14" color="warning" />
-                    <BaseTypography
-                      :variant="ITypographyVariant.body2"
-                      :text="formatNumber(stats.r2.classARequests)"
-                      class="font-weight-semiBold"
-                    />
-                  </div>
-                  <BaseTypography
-                    :variant="ITypographyVariant.caption"
-                    text="/ 1 M gratuits"
-                    class="text-medium-emphasis"
-                  />
-                </div>
-                <v-progress-linear
-                  :model-value="classAPercent"
-                  :color="classAPercent > 85 ? 'error' : classAPercent > 60 ? 'warning' : 'warning'"
-                  bg-color="surface-variant"
-                  rounded
-                  height="5"
-                />
-                <BaseTypography
-                  :variant="ITypographyVariant.caption"
-                  text="Class A (writes)"
-                  class="text-medium-emphasis"
-                />
-              </div>
-
-              <!-- Class B -->
-              <div>
-                <div class="d-flex justify-space-between align-baseline mb-1">
-                  <div class="d-flex align-center ga-1">
-                    <v-icon :icon="mdiDownload" size="14" color="info" />
-                    <BaseTypography
-                      :variant="ITypographyVariant.body2"
-                      :text="formatNumber(stats.r2.classBRequests)"
-                      class="font-weight-semiBold"
-                    />
-                  </div>
-                  <BaseTypography
-                    :variant="ITypographyVariant.caption"
-                    text="/ 10 M gratuits"
-                    class="text-medium-emphasis"
-                  />
-                </div>
-                <v-progress-linear
-                  :model-value="classBPercent"
-                  :color="classBPercent > 85 ? 'error' : classBPercent > 60 ? 'warning' : 'info'"
-                  bg-color="surface-variant"
-                  rounded
-                  height="5"
-                />
-                <BaseTypography
-                  :variant="ITypographyVariant.caption"
-                  text="Class B (reads)"
-                  class="text-medium-emphasis"
-                />
-              </div>
-            </template>
-            <template v-else>
-              <v-alert
-                type="info"
-                variant="tonal"
-                density="compact"
-                rounded="lg"
-                :text="
-                  stats.cfConfigured
-                    ? 'Données R2 non disponibles'
-                    : 'Ajoutez CF_API_TOKEN dans le .env pour activer les stats R2'
-                "
-              />
-            </template>
-          </v-card>
-        </v-col>
-
-        <!-- PostgreSQL -->
-        <v-col cols="12" md="4">
-          <BaseTypography
-            :variant="ITypographyVariant.overline"
-            text="Base de données Neon (plan gratuit)"
-            class="text-medium-emphasis d-block mb-3"
-          />
-          <v-card rounded="lg" flat border class="pa-6">
-            <template v-if="stats.postgres">
-              <div class="mb-4">
-                <div class="d-flex justify-space-between align-baseline mb-1">
-                  <BaseTypography
-                    :variant="ITypographyVariant.h4"
-                    :text="formatBytes(stats.postgres.dbSizeBytes)"
-                    class="font-weight-bold"
-                  />
-                  <BaseTypography
-                    :variant="ITypographyVariant.caption"
-                    text="/ 512 MB gratuits"
-                    class="text-medium-emphasis"
-                  />
-                </div>
-                <v-progress-linear
-                  :model-value="pgStoragePercent"
-                  :color="pgStoragePercent > 85 ? 'error' : pgStoragePercent > 60 ? 'warning' : 'success'"
-                  bg-color="surface-variant"
-                  rounded
-                  height="6"
-                />
-                <BaseTypography
-                  :variant="ITypographyVariant.caption"
-                  text="Stockage utilisé"
-                  class="text-medium-emphasis"
-                />
-              </div>
-              <v-divider class="mb-4" />
-              <div class="d-flex flex-column ga-3">
-                <div class="d-flex justify-space-between align-center">
-                  <div class="d-flex align-center ga-1">
-                    <v-icon :icon="mdiBagSuitcaseOutline" size="14" color="primary" />
-                    <BaseTypography
-                      :variant="ITypographyVariant.body2"
-                      :text="formatNumber(stats.content.voyageCount)"
-                      class="font-weight-semiBold"
-                    />
-                  </div>
-                  <BaseTypography :variant="ITypographyVariant.caption" text="voyages" class="text-medium-emphasis" />
-                </div>
-                <div class="d-flex justify-space-between align-center">
-                  <div class="d-flex align-center ga-1">
-                    <v-icon :icon="mdiCamera" size="14" color="primary" />
-                    <BaseTypography
-                      :variant="ITypographyVariant.body2"
-                      :text="formatNumber(stats.content.photoCount)"
-                      class="font-weight-semiBold"
-                    />
-                  </div>
-                  <BaseTypography :variant="ITypographyVariant.caption" text="photos" class="text-medium-emphasis" />
-                </div>
-                <div class="d-flex justify-space-between align-center">
-                  <div class="d-flex align-center ga-1">
-                    <v-icon :icon="mdiMapMarker" size="14" color="primary" />
-                    <BaseTypography
-                      :variant="ITypographyVariant.body2"
-                      :text="formatNumber(stats.content.addressCount)"
-                      class="font-weight-semiBold"
-                    />
-                  </div>
-                  <BaseTypography :variant="ITypographyVariant.caption" text="adresses" class="text-medium-emphasis" />
-                </div>
-              </div>
-            </template>
-            <template v-else>
-              <v-alert
-                type="warning"
-                variant="tonal"
-                density="compact"
-                rounded="lg"
-                text="Stats PostgreSQL indisponibles"
-              />
-            </template>
-          </v-card>
-        </v-col>
-
-        <!-- Analytics visites -->
-        <v-col cols="12" md="4">
-          <BaseTypography
-            :variant="ITypographyVariant.overline"
-            text="Visites (ce mois)"
-            class="text-medium-emphasis d-block mb-3"
-          />
-          <v-card rounded="lg" flat border class="pa-6">
-            <template v-if="stats.analytics">
-              <!-- Totaux -->
-              <div class="mb-4">
-                <div class="d-flex justify-space-between align-baseline mb-1">
-                  <BaseTypography
-                    :variant="ITypographyVariant.h4"
-                    :text="formatNumber(stats.analytics.totalVisits)"
-                    class="font-weight-bold"
-                  />
-                  <BaseTypography :variant="ITypographyVariant.caption" text="ce mois" class="text-medium-emphasis" />
-                </div>
-                <BaseTypography :variant="ITypographyVariant.caption" text="Pages vues" class="text-medium-emphasis" />
-              </div>
-              <div class="mb-4">
-                <BaseTypography
-                  :variant="ITypographyVariant.h4"
-                  :text="formatNumber(stats.analytics.totalPageViews)"
-                  class="font-weight-bold"
-                />
-                <BaseTypography
-                  :variant="ITypographyVariant.caption"
-                  text="Pages vues au total"
-                  class="text-medium-emphasis"
-                />
-              </div>
-
-              <v-divider class="mb-4" />
-
-              <!-- Top pages -->
-              <BaseTypography
-                :variant="ITypographyVariant.caption"
-                text="TOP PAGES CE MOIS"
-                class="text-medium-emphasis d-block mb-2"
-              />
-              <div class="d-flex flex-column ga-1">
-                <div
-                  v-for="page in stats.analytics.topPages"
-                  :key="page.path"
-                  class="d-flex justify-space-between align-center"
-                >
-                  <BaseTypography
-                    :variant="ITypographyVariant.body2"
-                    :text="page.path"
-                    class="text-truncate mr-4"
-                    style="max-width: 160px"
-                  />
-                  <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(page.views) }}</v-chip>
-                </div>
-              </div>
-
-              <!-- Pays -->
-              <template v-if="stats.analytics.topCountries?.length">
-                <v-divider class="my-4" />
-                <BaseTypography
-                  :variant="ITypographyVariant.caption"
-                  text="PAYS CE MOIS"
-                  class="text-medium-emphasis d-block mb-2"
-                />
-                <div class="d-flex flex-column ga-1 mb-4">
-                  <div
-                    v-for="c in stats.analytics.topCountries"
-                    :key="c.country"
-                    class="d-flex justify-space-between align-center"
-                  >
-                    <BaseTypography :variant="ITypographyVariant.body2" :text="c.country" />
-                    <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
-                  </div>
-                </div>
-              </template>
-
-              <!-- Villes -->
-              <template v-if="stats.analytics.topCities?.length">
-                <BaseTypography
-                  :variant="ITypographyVariant.caption"
-                  text="VILLES CE MOIS"
-                  class="text-medium-emphasis d-block mb-2"
-                />
-                <div class="d-flex flex-column ga-1">
-                  <div
-                    v-for="c in stats.analytics.topCities"
-                    :key="`${c.city}-${c.country}`"
-                    class="d-flex justify-space-between align-center"
-                  >
-                    <BaseTypography
-                      :variant="ITypographyVariant.body2"
-                      :text="`${c.city}, ${c.country}`"
-                      class="text-truncate mr-2"
-                      style="max-width: 140px"
-                    />
-                    <v-chip size="x-small" variant="tonal" color="primary">{{ formatNumber(c.visits) }}</v-chip>
-                  </div>
-                </div>
-              </template>
-
-              <BaseTypography
-                :variant="ITypographyVariant.caption"
-                :text="stats.analytics.period"
-                class="text-medium-emphasis d-block mt-4"
-              />
-            </template>
-            <template v-else>
-              <v-alert
-                type="warning"
-                variant="tonal"
-                density="compact"
-                rounded="lg"
-                text="Stats de visites indisponibles"
-              />
-            </template>
-          </v-card>
-        </v-col>
-      </v-row>
-
-      <!-- Inscriptions -->
-      <div class="mt-10">
-        <BaseTypography
-          :variant="ITypographyVariant.h2"
-          text="Inscriptions"
-          class="font-weight-bold d-block mb-4 text-center"
-        />
-        <v-card rounded="lg" flat border class="pa-6">
-          <div class="d-flex align-center justify-space-between">
-            <div>
-              <BaseTypography
-                :variant="ITypographyVariant.body1"
-                text="Inscriptions ouvertes"
-                class="font-weight-semiBold"
-              />
-              <BaseTypography
-                :variant="ITypographyVariant.body2"
-                text="Autorise n'importe qui à créer un compte (avec confirmation par email). Une fois fermées, aucune nouvelle inscription n'est acceptée, même via l'API."
-                class="text-medium-emphasis"
-                style="max-width: 480px"
-              />
-            </div>
-            <v-switch
-              v-model="registrationsEnabled"
-              color="primary"
-              hide-details
-              :loading="registrationsToggleLoading"
-              @update:model-value="onToggleRegistrations"
-            />
-          </div>
-        </v-card>
-      </div>
-
-      <!-- Défi quotidien : désactivation d'un jour -->
-      <div class="mt-10">
-        <BaseTypography
-          :variant="ITypographyVariant.h2"
-          text="Défi quotidien"
-          class="font-weight-bold d-block mb-4 text-center"
-        />
-        <AdminChallengeCard />
-      </div>
-
-      <!-- Gestion des comptes -->
-      <div class="mt-10">
-        <BaseTypography
-          :variant="ITypographyVariant.h2"
-          text="Gestion des comptes"
-          class="font-weight-bold d-block mb-4 text-center"
-        />
-        <v-card rounded="lg" flat border class="pa-6">
-          <BaseInputTextFields
-            v-model="userSearch"
-            label="Rechercher un utilisateur"
-            variant="outlined"
-            density="compact"
-            hide-details
-            :prepend-inner-icon="mdiMagnify"
-            class="mb-4"
-          />
-
-          <div v-if="usersLoading" class="d-flex justify-center py-4">
-            <v-progress-circular indeterminate color="primary" size="24" />
-          </div>
-          <div v-else-if="!managedUsers.length" class="py-4 text-center">
-            <BaseTypography
-              text="Aucun utilisateur trouvé."
-              :variant="ITypographyVariant.body2"
-              class="text-medium-emphasis"
-            />
-          </div>
-          <div v-else class="d-flex flex-column ga-1">
-            <div
-              v-for="u in managedUsers"
-              :key="u.username"
-              class="d-flex align-center justify-space-between py-2 px-1 account-row"
-            >
-              <div class="d-flex align-center ga-3">
-                <v-avatar size="36" color="grey300">
-                  <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
-                  <v-icon v-else :icon="mdiAccountCircleOutline" />
-                </v-avatar>
-                <div>
-                  <BaseTypography
-                    :text="u.displayName || u.username"
-                    :variant="ITypographyVariant.body2"
-                    class="font-weight-semiBold"
-                  />
-                  <BaseTypography
-                    :text="`@${u.username}`"
-                    :variant="ITypographyVariant.caption"
-                    class="text-medium-emphasis"
-                  />
-                </div>
-                <v-chip v-if="u.isAdmin" size="x-small" color="primary" variant="tonal">Admin</v-chip>
-              </div>
-              <v-tooltip
-                v-if="u.isAdmin"
-                text="Les comptes admin ne peuvent pas être supprimés depuis ce panneau"
-                location="left"
-              >
-                <template #activator="{ props: tooltipProps }">
-                  <span v-bind="tooltipProps">
-                    <v-btn :icon="mdiDeleteOutline" variant="text" color="error" size="small" disabled />
-                  </span>
-                </template>
-              </v-tooltip>
-              <v-btn
-                v-else
-                :icon="mdiDeleteOutline"
-                variant="text"
-                color="error"
-                size="small"
-                @click="confirmDeleteUser(u.username)"
-              />
-            </div>
-          </div>
-        </v-card>
-      </div>
-
-      <!-- Notes & Todo -->
-      <div class="mt-10">
-        <div class="d-flex align-center justify-space-between mb-3">
-          <BaseTypography :variant="ITypographyVariant.overline" text="Notes & Todo" class="text-medium-emphasis" />
-          <div class="d-flex align-center ga-2">
-            <BaseTypography
-              v-if="notesModified"
-              :variant="ITypographyVariant.caption"
-              text="Non sauvegardé"
-              class="text-warning"
-            />
-            <v-btn v-if="notesModified" size="small" variant="text" @click="cancelNotes">Annuler</v-btn>
-            <v-btn v-if="notesModified" size="small" color="primary" :loading="notesSaving" @click="saveNotes"
-              >Sauvegarder</v-btn
-            >
-          </div>
+    <template v-else>
+      <!-- Chiffres clés -->
+      <section class="admin-kpis">
+        <div v-for="kpi in kpis" :key="kpi.label" class="admin-kpi">
+          <span class="admin-kpi__icon" :style="{ '--kpi-color': kpi.color }"><v-icon :icon="kpi.icon" size="22" /></span>
+          <span class="admin-kpi__value">{{ formatNumber(kpi.value) }}</span>
+          <span class="admin-kpi__label">{{ kpi.label }}</span>
         </div>
-        <v-card rounded="lg" flat border>
-          <v-textarea
-            v-model="notesContent"
-            variant="solo"
-            flat
-            hide-details
-            auto-grow
-            rows="5"
-            placeholder="Vos notes, todos, idées..."
-          />
-        </v-card>
-      </div>
+      </section>
 
-      <!-- Centre d'aide : géré directement sur la page Aide (Mode édition). -->
-      <div class="mt-10">
-        <BaseTypography :variant="ITypographyVariant.overline" text="Centre d'aide" class="text-medium-emphasis d-block mb-2" />
-        <v-card rounded="lg" flat border class="pa-4 d-flex align-center flex-wrap ga-3">
-          <span class="flex-grow-1 text-body-2">
-            Les sujets d'aide (cartes, contenu, captures, catégories) se gèrent directement sur la page Aide, avec le « Mode édition ».
+      <!-- Accès rapides -->
+      <section class="admin-shortcuts">
+        <router-link :to="{ name: RouteName.ADMIN_MANAGE }" class="admin-shortcut">
+          <span class="admin-shortcut__icon"><v-icon :icon="mdiCogOutline" size="26" /></span>
+          <span class="admin-shortcut__body">
+            <span class="admin-shortcut__title">Gestion</span>
+            <span class="admin-shortcut__desc">Comptes, inscriptions, défi du jour et centre d'aide.</span>
+            <span class="admin-pill" :class="registrationsEnabled ? 'admin-pill--ok' : 'admin-pill--off'">
+              Inscriptions {{ registrationsEnabled ? 'ouvertes' : 'fermées' }}
+            </span>
           </span>
-          <v-btn color="primary" variant="tonal" size="small" :to="{ name: RouteName.HELP }">Ouvrir l'aide</v-btn>
-        </v-card>
-      </div>
+          <v-icon :icon="mdiChevronRight" size="22" class="admin-shortcut__chevron" />
+        </router-link>
 
-      <!-- Documentation -->
-      <div class="mt-10 mb-6">
-        <BaseTypography
-          :variant="ITypographyVariant.h2"
-          text="Documentation"
-          class="font-weight-bold d-block mb-4 text-center"
-        />
-        <div class="d-flex justify-center mb-4">
-          <v-btn-toggle v-model="selectedDoc" mandatory class="doc-toggle" rounded="lg" density="comfortable">
-            <v-btn
-              v-for="doc in docs"
-              :key="doc.title"
-              :value="doc.title"
-              variant="outlined"
-              size="small"
-              :class="{ 'doc-btn-active': selectedDoc === doc.title }"
-            >
-              {{ doc.title }}
-            </v-btn>
-          </v-btn-toggle>
+        <router-link :to="{ name: RouteName.ADMIN_RESOURCES }" class="admin-shortcut">
+          <v-progress-circular
+            :model-value="worstPercent ?? 0"
+            :size="56"
+            :width="6"
+            :color="worstPercent === null ? 'grey' : USAGE_COLORS[usageLevel(worstPercent)]"
+            bg-color="surface-variant"
+            class="flex-shrink-0"
+          >
+            <span class="admin-shortcut__ring">{{ worstPercent === null ? '—' : `${Math.round(worstPercent)}%` }}</span>
+          </v-progress-circular>
+          <span class="admin-shortcut__body">
+            <span class="admin-shortcut__title">Ressources & limites</span>
+            <span class="admin-shortcut__desc">Stockage, base de données, serveur et emails face aux plans gratuits.</span>
+            <span v-if="worstPercent !== null" class="admin-pill" :class="`admin-pill--${usageLevel(worstPercent)}`">
+              {{ USAGE_LABELS[usageLevel(worstPercent)] }} · ressource la plus utilisée
+            </span>
+          </span>
+          <v-icon :icon="mdiChevronRight" size="22" class="admin-shortcut__chevron" />
+        </router-link>
+
+        <router-link :to="{ name: RouteName.ADMIN_FINANCES }" class="admin-shortcut">
+          <span class="admin-shortcut__icon"><v-icon :icon="mdiWalletOutline" size="26" /></span>
+          <span class="admin-shortcut__body">
+            <span class="admin-shortcut__title">Finances</span>
+            <span class="admin-shortcut__desc">Dépenses et suivi du budget du projet.</span>
+          </span>
+          <v-icon :icon="mdiChevronRight" size="22" class="admin-shortcut__chevron" />
+        </router-link>
+      </section>
+
+      <!-- Visites du mois -->
+      <section v-if="stats?.analytics" class="admin-card">
+        <div class="admin-card__head">
+          <span class="admin-card__icon"><v-icon :icon="mdiChartLine" size="20" /></span>
+          <div class="flex-grow-1">
+            <h2 class="admin-card__title">Visites ce mois</h2>
+            <div class="admin-card__subtitle">{{ stats.analytics.period }}</div>
+          </div>
+          <div class="admin-visits-total">
+            <strong>{{ formatNumber(stats.analytics.totalVisits) }}</strong>
+            <span>pages vues ce mois · {{ formatNumber(stats.analytics.totalPageViews) }} au total</span>
+          </div>
         </div>
-        <v-card v-if="currentDoc" rounded="lg" flat border class="pa-6 doc-card">
-          <div class="markdown-content" v-html="currentDoc.html" />
-        </v-card>
-      </div>
+        <div class="admin-visits">
+          <div v-for="block in visitBlocks" :key="block.title" class="admin-visits__col">
+            <div class="admin-visits__title">{{ block.title }}</div>
+            <div v-if="!block.rows.length" class="admin-visits__empty">Pas encore de données.</div>
+            <div v-for="row in block.rows" :key="row.label" class="admin-visits__row">
+              <div class="admin-visits__bar" :style="{ width: `${(row.value / block.max) * 100}%` }" />
+              <span class="admin-visits__label">{{ row.label }}</span>
+              <span class="admin-visits__value">{{ formatNumber(row.value) }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </template>
-  </div>
+  </AdminLayout>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
-import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
-import AdminChallengeCard from './components/AdminChallengeCard.vue'
+import { useGetStats } from '@/composables/stats/useGetStats'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { usersService, type AdminUserSummary } from '@/services/usersService'
+import { getAdminResources, worstUsagePercent } from '@/services/adminResourcesService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import useModalStore from '@/stores/modalStore'
 import {
-  mdiAccountCircleOutline,
-  mdiArrowLeft,
-  mdiBagSuitcaseOutline,
-  mdiCamera,
-  mdiDeleteOutline,
-  mdiDownload,
-  mdiMagnify,
-  mdiMapMarker,
+  mdiAccountGroupOutline,
+  mdiBookOpenPageVariantOutline,
+  mdiChartLine,
+  mdiChevronRight,
+  mdiCogOutline,
+  mdiEyeOutline,
+  mdiImageMultipleOutline,
+  mdiMapMarkerOutline,
   mdiShieldAccount,
-  mdiUpload,
   mdiWalletOutline
 } from '@mdi/js'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useGetStats } from '@/composables/stats/useGetStats'
-import { marked } from 'marked'
-import deploiementRaw from '@/../DEPLOIEMENT.md?raw'
-import setupRaw from '@/../SETUP_GUIDE.md?raw'
-import documentationRaw from '@/../DOCUMENTATION.md?raw'
-
-const docs = [
-  { title: 'Déploiement', html: marked(deploiementRaw) as string },
-  { title: 'Guide de setup', html: marked(setupRaw) as string },
-  { title: 'Documentation', html: marked(documentationRaw) as string }
-]
-
-const selectedDoc = ref<string>(docs[0]!.title)
-const currentDoc = computed(() => docs.find((d) => d.title === selectedDoc.value))
+import { computed, onMounted, ref, watch } from 'vue'
+import { formatNumber, USAGE_COLORS, USAGE_LABELS, usageLevel } from './adminFormat'
+import AdminLayout from './components/AdminLayout.vue'
 
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
-const modalStore = useModalStore()
 const { fetchStats, stats, isLoading } = useGetStats()
 const { homeRoute } = useHomeRoute()
 
@@ -614,130 +126,32 @@ watch(
   }
 )
 
-const username = computed(() => authStore.user?.username ?? 'Administrateur')
-
-const R2_FREE_STORAGE = 10 * 1024 * 1024 * 1024 // 10 GB
-const R2_FREE_CLASS_A = 1_000_000
-const R2_FREE_CLASS_B = 10_000_000
-const storagePercent = computed(() => {
-  const b = stats.value?.r2?.payloadSizeBytes ?? 0
-  return Math.min(100, (b / R2_FREE_STORAGE) * 100)
-})
-
-const classAPercent = computed(() => {
-  const n = stats.value?.r2?.classARequests ?? 0
-  return Math.min(100, (n / R2_FREE_CLASS_A) * 100)
-})
-
-const classBPercent = computed(() => {
-  const n = stats.value?.r2?.classBRequests ?? 0
-  return Math.min(100, (n / R2_FREE_CLASS_B) * 100)
-})
-
-const NEON_FREE_STORAGE = 512 * 1024 * 1024 // 512 MB
-const pgStoragePercent = computed(() => {
-  const b = stats.value?.postgres?.dbSizeBytes ?? 0
-  return Math.min(100, (b / NEON_FREE_STORAGE) * 100)
-})
-
-function formatBytes(bytes: number | null): string {
-  if (bytes === null) return '—'
-  if (bytes >= 1_073_741_824) return `${(bytes / 1_073_741_824).toFixed(2)} GB`
-  if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MB`
-  return `${(bytes / 1024).toFixed(0)} KB`
-}
-
-function formatNumber(n: number | null): string {
-  if (n === null) return '—'
-  return n.toLocaleString('fr-FR')
-}
+const username = computed(() => authStore.user?.username ?? 'admin')
+const worstPercent = ref<number | null>(null)
+const registrationsEnabled = ref(true)
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
-const notesContent = ref('')
-const notesSaved = ref('')
-const notesSaving = ref(false)
-const notesModified = computed(() => notesContent.value !== notesSaved.value)
 
-async function loadNotes() {
-  const token = localStorage.getItem('authToken')
-  const res = await fetch(`${API_BASE}/admin/notes`, { headers: { Authorization: `Bearer ${token}` } })
-  const data = await res.json()
-  notesContent.value = data.notes
-  notesSaved.value = data.notes
-}
+const kpis = computed(() => [
+  { label: 'Utilisateurs', value: stats.value?.content.userCount ?? null, icon: mdiAccountGroupOutline, color: '#5b8def' },
+  { label: 'Albums', value: stats.value?.content.voyageCount ?? null, icon: mdiBookOpenPageVariantOutline, color: '#3f8f63' },
+  { label: 'Photos', value: stats.value?.content.photoCount ?? null, icon: mdiImageMultipleOutline, color: '#e0a03a' },
+  { label: 'Adresses', value: stats.value?.content.addressCount ?? null, icon: mdiMapMarkerOutline, color: '#d4566b' },
+  { label: 'Pages vues ce mois', value: stats.value?.analytics?.totalVisits ?? null, icon: mdiEyeOutline, color: '#8a63d2' }
+])
 
-async function saveNotes() {
-  notesSaving.value = true
-  try {
-    const token = localStorage.getItem('authToken')
-    await fetch(`${API_BASE}/admin/notes`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ notes: notesContent.value })
-    })
-    notesSaved.value = notesContent.value
-  } finally {
-    notesSaving.value = false
-  }
-}
-
-function cancelNotes() {
-  notesContent.value = notesSaved.value
-}
-
-const registrationsEnabled = ref(true)
-const registrationsToggleLoading = ref(false)
-
-async function loadRegistrationsEnabled() {
-  const res = await fetch(`${API_BASE}/settings/registrations-enabled`)
-  const data = await res.json()
-  registrationsEnabled.value = data.enabled
-}
-
-async function onToggleRegistrations(value: boolean | null) {
-  registrationsToggleLoading.value = true
-  try {
-    const token = localStorage.getItem('authToken')
-    await fetch(`${API_BASE}/admin/registrations-enabled`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ enabled: value === true })
-    })
-  } finally {
-    registrationsToggleLoading.value = false
-  }
-}
-
-const userSearch = ref('')
-const managedUsers = ref<AdminUserSummary[]>([])
-const usersLoading = ref(false)
-let userSearchTimeout: ReturnType<typeof setTimeout> | null = null
-
-async function loadManagedUsers() {
-  usersLoading.value = true
-  try {
-    const result = await usersService.adminListUsers({ q: userSearch.value || undefined, limit: 30 })
-    managedUsers.value = result.users
-  } finally {
-    usersLoading.value = false
-  }
-}
-
-// Recherche en direct, debouncée pour ne pas spammer l'API à chaque frappe.
-watch(userSearch, () => {
-  if (userSearchTimeout) clearTimeout(userSearchTimeout)
-  userSearchTimeout = setTimeout(loadManagedUsers, 300)
-})
-
-function confirmDeleteUser(username: string) {
-  modalStore.open({
-    component: ModalAdminDeleteUser,
-    componentProps: { username, onDeleted: loadManagedUsers }
+const visitBlocks = computed(() => {
+  const a = stats.value?.analytics
+  const block = (title: string, rows: { label: string; value: number }[]) => ({
+    title,
+    rows: rows.slice(0, 6),
+    max: Math.max(1, ...rows.map((r) => r.value))
   })
-}
-
-onBeforeUnmount(() => {
-  if (userSearchTimeout) clearTimeout(userSearchTimeout)
+  return [
+    block('Pages', (a?.topPages ?? []).map((p) => ({ label: p.path, value: Number(p.views) }))),
+    block('Pays', (a?.topCountries ?? []).map((c) => ({ label: c.country, value: Number(c.visits) }))),
+    block('Villes', (a?.topCities ?? []).map((c) => ({ label: `${c.city}, ${c.country}`, value: Number(c.visits) })))
+  ]
 })
 
 onMounted(async () => {
@@ -746,117 +160,282 @@ onMounted(async () => {
     return
   }
   loaderStore.show()
-  await Promise.all([fetchStats(), loadNotes(), loadRegistrationsEnabled(), loadManagedUsers()])
+  await Promise.all([
+    fetchStats().catch(() => undefined),
+    getAdminResources()
+      .then((r) => (worstPercent.value = worstUsagePercent(r)))
+      .catch(() => undefined),
+    fetch(`${API_BASE}/settings/registrations-enabled`)
+      .then((r) => r.json())
+      .then((d) => (registrationsEnabled.value = d.enabled !== false))
+      .catch(() => undefined)
+  ])
   loaderStore.hide()
 })
 </script>
 
 <style scoped>
-.profil-page {
-  max-width: 900px;
-  margin: 0 auto;
+.admin-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
-.lh-1 {
-  line-height: 1;
+@media (max-width: 960px) {
+  .admin-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.account-row + .account-row {
-  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+.admin-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
+    0 6px 18px rgba(0, 0, 0, 0.05);
 }
 
-.doc-card {
-  max-height: 500px;
-  overflow-y: auto;
+.admin-kpi__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--kpi-color) 16%, transparent);
+  color: var(--kpi-color);
 }
 
-.doc-btn-active {
-  background-color: rgba(var(--v-theme-primary), 0.18) !important;
+.admin-kpi__value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
 }
 
-.markdown-content :deep(h1),
-.markdown-content :deep(h2),
-.markdown-content :deep(h3) {
-  font-weight: 700;
-  margin-top: 1.4em;
-  margin-bottom: 0.4em;
-  line-height: 1.3;
+.admin-kpi__label {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-.markdown-content :deep(h1) {
-  font-size: 1.4rem;
-}
-.markdown-content :deep(h2) {
-  font-size: 1.15rem;
-}
-.markdown-content :deep(h3) {
-  font-size: 1rem;
+.admin-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
-.markdown-content :deep(p) {
-  margin-bottom: 0.75em;
-  line-height: 1.6;
+@media (max-width: 960px) {
+  .admin-shortcuts {
+    grid-template-columns: 1fr;
+  }
 }
 
-.markdown-content :deep(ul),
-.markdown-content :deep(ol) {
-  padding-left: 1.5em;
-  margin-bottom: 0.75em;
+.admin-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 22px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
+    0 6px 18px rgba(0, 0, 0, 0.05);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.markdown-content :deep(li) {
-  margin-bottom: 0.25em;
-  line-height: 1.5;
+.admin-shortcut:hover {
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-primary), 0.4),
+    0 12px 28px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
 }
 
-.markdown-content :deep(code) {
-  font-family: monospace;
-  font-size: 0.85em;
-  background: rgba(var(--v-theme-surface-variant), 0.6);
-  padding: 0.1em 0.35em;
-  border-radius: 4px;
-}
-
-.markdown-content :deep(pre) {
-  background: rgba(var(--v-theme-surface-variant), 0.6);
-  border-radius: 8px;
-  padding: 1em;
-  overflow-x: auto;
-  margin-bottom: 1em;
-}
-
-.markdown-content :deep(pre code) {
-  background: none;
-  padding: 0;
-  font-size: 0.82rem;
-}
-
-.markdown-content :deep(table) {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 1em;
-  font-size: 0.9rem;
-}
-
-.markdown-content :deep(th),
-.markdown-content :deep(td) {
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  padding: 0.5em 0.75em;
-  text-align: left;
-}
-
-.markdown-content :deep(th) {
-  background: rgba(var(--v-theme-surface-variant), 0.5);
-  font-weight: 600;
-}
-
-.markdown-content :deep(hr) {
-  border: none;
-  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  margin: 1.5em 0;
-}
-
-.markdown-content :deep(a) {
+.admin-shortcut__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
+}
+
+.admin-shortcut__ring {
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.admin-shortcut__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-shortcut__title {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.admin-shortcut__desc {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.admin-shortcut__chevron {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.admin-pill {
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.admin-pill--ok {
+  background: rgba(var(--v-theme-success), 0.14);
+  color: rgb(var(--v-theme-success));
+}
+
+.admin-pill--watch {
+  background: rgba(var(--v-theme-warning), 0.16);
+  color: rgb(var(--v-theme-warning));
+}
+
+.admin-pill--critical,
+.admin-pill--off {
+  background: rgba(var(--v-theme-error), 0.14);
+  color: rgb(var(--v-theme-error));
+}
+
+.admin-card {
+  padding: 20px;
+  border-radius: 24px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
+    0 6px 18px rgba(0, 0, 0, 0.05);
+}
+
+.admin-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+}
+
+.admin-card__title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.admin-card__subtitle {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.admin-visits-total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.admin-visits-total strong {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.admin-visits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 960px) {
+  .admin-visits {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-visits__title {
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.admin-visits__empty {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+/* Ligne avec barre proportionnelle en fond. */
+.admin-visits__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 7px 10px;
+  overflow: hidden;
+  border-radius: 10px;
+  font-size: 0.8125rem;
+}
+
+.admin-visits__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.admin-visits__label {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-visits__value {
+  position: relative;
+  font-weight: 800;
 }
 </style>

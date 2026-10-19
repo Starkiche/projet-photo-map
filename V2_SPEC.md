@@ -3254,3 +3254,20 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 - **Contenu de départ** : 42 sujets en 10 catégories (Bien démarrer, Albums, Albums partagés, Photos, Adresses, Explorer et communauté, Défi du jour, Profil et badges, Planifier un voyage, Compte), rédigés d'après le fonctionnement actuel ; captures des anciens tutoriels reprises en fin de sujet (« En images ») quand elles correspondent — à vérifier par les admins. Inséré automatiquement si le centre d'aide est vide.
 - **Backend** : tables `help_categories`, `help_topics` ; routes `/api/help` (liste, recherche, sujet) et `/api/admin/help/*`.
 - **Supprimé** : boutons d'aide (`HelpButton`), modale des tutoriels, service et routes des tutoriels, éditeur de tutoriels du tableau de bord admin, réglage « Masquer les boutons tutoriel » (`hideTutorials`). Les anciennes lignes `tutorial_*` de la table `settings` et la colonne `users.hide_tutorials` restent en base (inutilisées).
+
+## Refonte de l'administration
+
+- Cadre commun : bandeau dégradé (titre, sous-titre, retour au profil) + navigation en pastilles **Vue d'ensemble · Gestion · Ressources & limites · Finances**.
+- **Vue d'ensemble** (`/admin`) : chiffres clés (utilisateurs, albums, photos, adresses, pages vues du mois), accès rapides avec leur état (inscriptions ouvertes / fermées, jauge de la ressource la plus utilisée), visites du mois (pages, pays, villes avec barres proportionnelles).
+- **Gestion** (`/admin/gestion`) : comptes (recherche, lien vers le profil, suppression hors admins, total), inscriptions (interrupteur), centre d'aide (catégories, sujets publiés, brouillons, lien), défi du jour (désactivation d'un jour).
+- **Ressources & limites** (`/admin/ressources`) : bilan (tout au vert / à surveiller dès 60 % / critique dès 85 %, bouton Actualiser), puis un bloc par fournisseur avec ses liens (tableau de bord, limites du plan) :
+  - Cloudflare R2 : jauge de stockage / 10 Go, écritures / 1 M et lectures / 10 M du mois, nombre de fichiers, taille moyenne, estimation des photos encore possibles ;
+  - Neon : jauge de stockage / 0,5 Go, tables les plus lourdes ;
+  - Render : mémoire du serveur / 512 Mo, temps depuis le dernier réveil, veille après 15 min, 750 h / mois ;
+  - Resend : emails du mois / 3 000 et des dernières 24 h / 100 (nouveau journal `email_log`) ;
+  - Cloudflare Pages : illimité, 500 déploiements / mois ;
+  - stockage par utilisateur (top 8 face au quota de 10 Go).
+  - Limites des plans dans `backend/src/lib/freeTierLimits.ts` (date de relevé affichée).
+- Supprimé : Notes & Todo (routes `/api/admin/notes`), documentation intégrée.
+
+- Ressources & limites, Cloudflare Pages : compteur des **builds du mois** (déploiements déclenchés par un push GitHub, hors envois directs) sur 500, avec la date du dernier déploiement, via l API Pages (CF_API_TOKEN avec « Cloudflare Pages : Read » + variable `CF_PAGES_PROJECT`). Sans configuration : explication à la place de la jauge.

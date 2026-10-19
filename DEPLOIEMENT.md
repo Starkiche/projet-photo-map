@@ -105,8 +105,9 @@ Ces variables sont à configurer dans Dashboard → ton service → Environment 
 | `R2_SECRET_ACCESS_KEY` | Clé secrète R2 |
 | `R2_BUCKET_NAME` | Nom du bucket R2 |
 | `R2_PUBLIC_URL` | URL publique du bucket R2 |
-| `CF_API_TOKEN` | Token API Cloudflare (pour les stats R2) |
+| `CF_API_TOKEN` | Token API Cloudflare (stats R2 et visites : permission « Account Analytics : Read » ; builds du site : « Cloudflare Pages : Read ») |
 | `CF_WEB_ANALYTICS_TAG` | Token du site Cloudflare Web Analytics (pour les stats de visites) |
+| `CF_PAGES_PROJECT` | Nom du projet Cloudflare Pages (Workers & Pages), pour le compteur de builds du mois dans l'admin |
 
 ### Sur Cloudflare Pages (frontend)
 À configurer dans le dashboard Pages → Settings → Environment variables :

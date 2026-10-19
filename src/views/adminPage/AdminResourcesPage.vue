@@ -1,0 +1,643 @@
+<template>
+  <!-- Admin › Ressources & limites : usage de chaque service face à son plan gratuit (stockage R2,
+       base Neon, serveur Render, emails Resend, site Cloudflare Pages) et stockage par utilisateur. -->
+  <AdminLayout title="Ressources & limites" subtitle="Où en est Photo Map face aux plans gratuits de ses services." :icon="mdiGaugeLow">
+    <div v-if="isLoading" class="resources-grid">
+      <v-skeleton-loader v-for="i in 4" :key="i" type="card" height="280" class="rounded-xl" />
+    </div>
+
+    <div v-else-if="!data" class="resources-error">Impossible de charger les ressources.</div>
+
+    <template v-else>
+      <!-- Bilan -->
+      <section class="resources-summary" :class="`resources-summary--${overall}`">
+        <v-icon :icon="overall === 'ok' ? mdiCheckCircleOutline : mdiAlertOutline" size="30" />
+        <div class="flex-grow-1">
+          <div class="resources-summary__title">{{ summaryTitle }}</div>
+          <div class="resources-summary__text">
+            Ressource la plus utilisée : <strong>{{ worst.label }}</strong> ({{ Math.round(worst.percent) }} %). Seuils : à surveiller dès 60 %,
+            critique dès 85 %.
+          </div>
+        </div>
+        <button type="button" class="resources-refresh" :disabled="isRefreshing" @click="load(true)">
+          <v-icon :icon="mdiRefresh" size="18" :class="{ 'resources-refresh--spin': isRefreshing }" />
+          Actualiser
+        </button>
+      </section>
+
+      <!-- Stockage des photos : Cloudflare R2 -->
+      <AdminProviderCard
+        name="Cloudflare R2"
+        role="Stockage de toutes les photos et images"
+        :icon="mdiCloudOutline"
+        color="#f38020"
+        :dashboard-url="data.limits.r2.dashboardUrl"
+        :pricing-url="data.limits.r2.pricingUrl"
+        class="mb-4"
+      >
+        <div v-if="data.r2" class="r2-layout">
+          <AdminGauge label="Stockage" :used="data.r2.payloadSizeBytes" :limit="data.limits.r2.storageBytes" :size="150" />
+          <div class="r2-details">
+            <AdminMeter
+              label="Écritures ce mois (Class A)"
+              :icon="mdiUpload"
+              :used="data.r2.classARequests"
+              :limit="data.limits.r2.classAPerMonth"
+              hint="Envois, copies, suppressions, listes d'objets."
+            />
+            <AdminMeter
+              label="Lectures ce mois (Class B)"
+              :icon="mdiDownload"
+              :used="data.r2.classBRequests"
+              :limit="data.limits.r2.classBPerMonth"
+              hint="Affichage et téléchargement des photos. Le trafic sortant est gratuit."
+            />
+            <div class="facts">
+              <div class="fact">
+                <span class="fact__value">{{ formatNumber(data.r2.objectCount) }}</span>
+                <span class="fact__label">fichiers stockés</span>
+              </div>
+              <div class="fact">
+                <span class="fact__value">{{ formatBytes(averageObjectBytes) }}</span>
+                <span class="fact__label">par fichier en moyenne</span>
+              </div>
+              <div class="fact">
+                <span class="fact__value">{{ remainingPhotosLabel }}</span>
+                <span class="fact__label">photos encore possibles (estimation)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <v-alert
+          v-else
+          type="info"
+          variant="tonal"
+          rounded="lg"
+          density="compact"
+          :text="data.cfConfigured ? 'Données R2 indisponibles pour le moment.' : 'Ajoutez CF_API_TOKEN (et R2_ACCOUNT_ID / R2_BUCKET_NAME) côté serveur pour mesurer R2.'"
+        />
+      </AdminProviderCard>
+
+      <div class="resources-grid">
+        <!-- Neon -->
+        <AdminProviderCard
+          name="Neon"
+          role="Base de données PostgreSQL"
+          :icon="mdiDatabaseOutline"
+          color="#12b886"
+          :dashboard-url="data.limits.neon.dashboardUrl"
+          :pricing-url="data.limits.neon.pricingUrl"
+        >
+          <div class="split">
+            <AdminGauge label="Stockage" :used="data.neon.dbSizeBytes" :limit="data.limits.neon.storageBytes" :size="120" />
+            <div class="tables">
+              <div class="tables__title">Tables les plus lourdes</div>
+              <div v-for="t in data.neon.tables" :key="t.name" class="tables__row">
+                <div class="tables__bar" :style="{ width: `${(t.sizeBytes / maxTableBytes) * 100}%` }" />
+                <span class="tables__name">{{ t.name }}</span>
+                <span class="tables__size">{{ formatBytes(t.sizeBytes) }}</span>
+              </div>
+            </div>
+          </div>
+          <p class="note">Les heures de calcul ne sont pas mesurables ici : voir la console Neon.</p>
+        </AdminProviderCard>
+
+        <!-- Render -->
+        <AdminProviderCard
+          name="Render"
+          role="Serveur (API)"
+          :icon="mdiServerOutline"
+          color="#7c5cff"
+          :dashboard-url="data.limits.render.dashboardUrl"
+          :pricing-url="data.limits.render.pricingUrl"
+        >
+          <AdminMeter
+            label="Mémoire du serveur"
+            :icon="mdiMemory"
+            kind="bytes"
+            :used="data.render.rssBytes"
+            :limit="data.limits.render.ramBytes"
+            hint="Mesurée à l'instant. Au-delà de la limite, Render redémarre le serveur."
+          />
+          <div class="facts">
+            <div class="fact">
+              <span class="fact__value">{{ formatDuration(data.render.uptimeSeconds) }}</span>
+              <span class="fact__label">depuis le dernier réveil</span>
+            </div>
+            <div class="fact">
+              <span class="fact__value">{{ data.limits.render.sleepAfterMinutes }} min</span>
+              <span class="fact__label">d'inactivité avant la mise en veille</span>
+            </div>
+            <div class="fact">
+              <span class="fact__value">{{ formatNumber(data.limits.render.instanceHoursPerMonth) }} h</span>
+              <span class="fact__label">d'instance gratuites par mois</span>
+            </div>
+          </div>
+          <p class="note">
+            La mise en veille explique l'écran « Le serveur est en cours de démarrage » (environ 30 s). Un seul service tourne : les
+            750 h mensuelles couvrent un mois entier.
+          </p>
+        </AdminProviderCard>
+
+        <!-- Resend -->
+        <AdminProviderCard
+          name="Resend"
+          role="Emails (inscription, mot de passe oublié)"
+          :icon="mdiEmailOutline"
+          color="#3b82f6"
+          :dashboard-url="data.limits.resend.dashboardUrl"
+          :pricing-url="data.limits.resend.pricingUrl"
+        >
+          <AdminMeter label="Ce mois-ci" :icon="mdiCalendarMonthOutline" :used="data.resend.sentThisMonth" :limit="data.limits.resend.emailsPerMonth" />
+          <AdminMeter label="Dernières 24 h" :icon="mdiClockOutline" :used="data.resend.sentLast24h" :limit="data.limits.resend.emailsPerDay" />
+          <p class="note">
+            {{ data.resend.configured ? 'Comptés depuis la mise en place de ce suivi.' : 'RESEND_API_KEY absente : les emails ne sont pas envoyés (liens affichés dans les logs du serveur).' }}
+          </p>
+        </AdminProviderCard>
+
+        <!-- Cloudflare Pages -->
+        <AdminProviderCard
+          name="Cloudflare Pages"
+          role="Site web et statistiques de visites"
+          :icon="mdiWeb"
+          color="#f6821f"
+          :dashboard-url="data.limits.pages.dashboardUrl"
+          :pricing-url="data.limits.pages.pricingUrl"
+        >
+          <AdminMeter
+            v-if="data.pages.buildsThisMonth !== null"
+            label="Builds ce mois-ci"
+            :icon="mdiHammerWrench"
+            :used="data.pages.buildsThisMonth"
+            :limit="data.limits.pages.buildsPerMonth"
+            :hint="pagesHint"
+          />
+          <div v-else class="fact fact--row">
+            <v-icon :icon="mdiHammerWrench" size="22" class="fact__icon" />
+            <span>
+              <strong>{{ data.limits.pages.buildsPerMonth }} builds par mois</strong> : chaque push sur GitHub en consomme un.
+              <template v-if="!data.pages.configured">
+                Pour suivre le compteur : permission « Cloudflare Pages : Read » sur CF_API_TOKEN et variable CF_PAGES_PROJECT côté
+                serveur.
+              </template>
+              <template v-else>Compteur indisponible ({{ data.pages.error }}) : vérifiez la permission du jeton et le nom du projet.</template>
+            </span>
+          </div>
+          <div class="fact fact--row">
+            <v-icon :icon="mdiInfinity" size="22" class="fact__icon" />
+            <span><strong>Visites et bande passante illimitées</strong> sur le plan gratuit.</span>
+          </div>
+        </AdminProviderCard>
+      </div>
+
+      <!-- Stockage par utilisateur -->
+      <section class="admin-card mt-4">
+        <div class="admin-card__head">
+          <span class="admin-card__icon"><v-icon :icon="mdiAccountGroupOutline" size="20" /></span>
+          <div class="flex-grow-1">
+            <h2 class="admin-card__title">Stockage par utilisateur</h2>
+            <div class="admin-card__subtitle">
+              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} par compte · {{ formatNumber(data.app.photoCount) }} photos,
+              {{ formatBytes(data.app.photosMb * 1024 * 1024) }} au total pour {{ formatNumber(data.app.userCount) }} utilisateurs
+            </div>
+          </div>
+        </div>
+        <div class="users-usage">
+          <div v-for="u in data.app.topUsers" :key="u.username" class="users-usage__row">
+            <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="users-usage__who">
+              <v-avatar size="34" color="primary">
+                <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
+                <span v-else class="font-weight-bold text-white">{{ (u.displayName || u.username).charAt(0).toUpperCase() }}</span>
+              </v-avatar>
+              <span class="users-usage__name">{{ u.displayName || u.username }}<small>{{ formatNumber(u.photoCount) }} photos</small></span>
+            </router-link>
+            <AdminMeter class="users-usage__meter" label="" kind="bytes" :used="u.usedMb * 1024 * 1024" :limit="data.app.userQuotaMb * 1024 * 1024" />
+          </div>
+        </div>
+      </section>
+
+      <p class="resources-footnote">
+        Limites des plans gratuits relevées le {{ checkedAtLabel }}. Les fournisseurs peuvent les faire évoluer : vérifiez-les avec les
+        liens « Limites du plan ».
+      </p>
+    </template>
+  </AdminLayout>
+</template>
+
+<script setup lang="ts">
+import { useHomeRoute } from '@/composables/utils/useHomeRoute'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { getAdminResources, type AdminResources } from '@/services/adminResourcesService'
+import { useAuthStore } from '@/stores/authStore'
+import { useLoaderStore } from '@/stores/loaderStore'
+import {
+  mdiAccountGroupOutline,
+  mdiAlertOutline,
+  mdiCalendarMonthOutline,
+  mdiCheckCircleOutline,
+  mdiClockOutline,
+  mdiCloudOutline,
+  mdiDatabaseOutline,
+  mdiDownload,
+  mdiEmailOutline,
+  mdiGaugeLow,
+  mdiHammerWrench,
+  mdiInfinity,
+  mdiMemory,
+  mdiRefresh,
+  mdiServerOutline,
+  mdiUpload,
+  mdiWeb
+} from '@mdi/js'
+import { computed, onMounted, ref } from 'vue'
+import { formatBytes, formatDuration, formatNumber, usageLevel, type UsageLevel } from './adminFormat'
+import AdminGauge from './components/AdminGauge.vue'
+import AdminLayout from './components/AdminLayout.vue'
+import AdminMeter from './components/AdminMeter.vue'
+import AdminProviderCard from './components/AdminProviderCard.vue'
+
+const authStore = useAuthStore()
+const { homeRoute } = useHomeRoute()
+
+const data = ref<AdminResources | null>(null)
+const isLoading = ref(true)
+const isRefreshing = ref(false)
+
+const load = async (refresh = false) => {
+  if (refresh) isRefreshing.value = true
+  try {
+    data.value = await getAdminResources()
+  } catch {
+    if (!refresh) data.value = null
+  } finally {
+    isLoading.value = false
+    isRefreshing.value = false
+    useLoaderStore().hide()
+  }
+}
+
+onMounted(() => {
+  if (!authStore.isAdmin) {
+    router.push(homeRoute())
+    return
+  }
+  load()
+})
+
+// Usage de chaque ressource mesurée, pour le bilan.
+const usages = computed(() => {
+  const d = data.value
+  if (!d) return []
+  const list = [
+    { label: 'base de données Neon', percent: (d.neon.dbSizeBytes / d.limits.neon.storageBytes) * 100 },
+    { label: 'mémoire du serveur', percent: (d.render.rssBytes / d.limits.render.ramBytes) * 100 },
+    { label: 'emails du mois', percent: (d.resend.sentThisMonth / d.limits.resend.emailsPerMonth) * 100 },
+    { label: 'emails du jour', percent: (d.resend.sentLast24h / d.limits.resend.emailsPerDay) * 100 },
+    { label: 'builds du site', percent: ((d.pages.buildsThisMonth ?? 0) / d.limits.pages.buildsPerMonth) * 100 }
+  ]
+  if (d.r2) {
+    list.push(
+      { label: 'stockage R2', percent: ((d.r2.payloadSizeBytes ?? 0) / d.limits.r2.storageBytes) * 100 },
+      { label: 'écritures R2', percent: (d.r2.classARequests / d.limits.r2.classAPerMonth) * 100 },
+      { label: 'lectures R2', percent: (d.r2.classBRequests / d.limits.r2.classBPerMonth) * 100 }
+    )
+  }
+  return list.map((u) => ({ ...u, percent: Math.min(100, u.percent) }))
+})
+const worst = computed(() => usages.value.reduce((a, b) => (b.percent > a.percent ? b : a), { label: '—', percent: 0 }))
+const overall = computed<UsageLevel>(() => usageLevel(worst.value.percent))
+const summaryTitle = computed(() => {
+  const watch = usages.value.filter((u) => usageLevel(u.percent) === 'watch').length
+  const critical = usages.value.filter((u) => usageLevel(u.percent) === 'critical').length
+  if (critical) return `${critical} ressource${critical > 1 ? 's' : ''} proche${critical > 1 ? 's' : ''} de la limite`
+  if (watch) return `${watch} ressource${watch > 1 ? 's' : ''} à surveiller`
+  return 'Tout est au vert'
+})
+
+const averageObjectBytes = computed(() => {
+  const r2 = data.value?.r2
+  return r2?.objectCount && r2.payloadSizeBytes ? r2.payloadSizeBytes / r2.objectCount : null
+})
+const remainingPhotosLabel = computed(() => {
+  const d = data.value
+  if (!d?.r2?.payloadSizeBytes || !averageObjectBytes.value) return '—'
+  const remaining = Math.max(0, d.limits.r2.storageBytes - d.r2.payloadSizeBytes) / averageObjectBytes.value
+  return `≈ ${formatNumber(Math.floor(remaining))}`
+})
+
+const pagesHint = computed(() => {
+  const last = data.value?.pages.lastDeploymentAt
+  const lastLabel = last
+    ? ` Dernier déploiement : ${new Date(last).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`
+    : ''
+  return `Chaque push sur GitHub (main ou autre branche) en consomme un, compté depuis le 1er du mois.${lastLabel}`
+})
+
+const maxTableBytes = computed(() => Math.max(1, ...(data.value?.neon.tables.map((t) => t.sizeBytes) ?? [1])))
+const checkedAtLabel = computed(() =>
+  data.value ? new Date(data.value.checkedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
+)
+</script>
+
+<style scoped>
+.resources-error {
+  padding: 40px 0;
+  text-align: center;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.resources-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: 22px;
+}
+
+.resources-summary--ok {
+  background: rgba(var(--v-theme-success), 0.12);
+  color: rgb(var(--v-theme-success));
+}
+
+.resources-summary--watch {
+  background: rgba(var(--v-theme-warning), 0.14);
+  color: rgb(var(--v-theme-warning));
+}
+
+.resources-summary--critical {
+  background: rgba(var(--v-theme-error), 0.12);
+  color: rgb(var(--v-theme-error));
+}
+
+.resources-summary__title {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.resources-summary__text {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+.resources-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resources-refresh--spin {
+  animation: resources-spin 0.9s linear infinite;
+}
+
+@keyframes resources-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.resources-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .resources-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.r2-layout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+}
+
+@media (max-width: 700px) {
+  .r2-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .r2-details {
+    width: 100%;
+  }
+}
+
+.r2-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+}
+
+@media (max-width: 500px) {
+  .split {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .tables {
+    width: 100%;
+  }
+}
+
+.tables__title {
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.tables__row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding: 5px 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+}
+
+.tables__bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 8px;
+  background: rgba(18, 184, 134, 0.14);
+}
+
+.tables__name,
+.tables__size {
+  position: relative;
+}
+
+.tables__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tables__size {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.facts--column {
+  grid-template-columns: 1fr;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.fact--row {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.875rem;
+}
+
+.fact__icon {
+  color: rgb(var(--v-theme-primary));
+}
+
+.fact__value {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.fact__label {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.admin-card {
+  padding: 20px;
+  border-radius: 24px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
+    0 6px 18px rgba(0, 0, 0, 0.05);
+}
+
+.admin-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-card__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+}
+
+.admin-card__title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.admin-card__subtitle {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.users-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.users-usage__row {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+@media (max-width: 600px) {
+  .users-usage__row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}
+
+.users-usage__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.users-usage__name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.users-usage__name small {
+  font-weight: 500;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.resources-footnote {
+  margin: 20px 0 0;
+  font-size: 0.75rem;
+  text-align: center;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+</style>

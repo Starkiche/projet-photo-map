@@ -6,6 +6,7 @@ export interface IStats {
     photoCount: number
     addressCount: number
     lieuCount: number
+    userCount?: number
   }
   r2: {
     objectCount: number | null

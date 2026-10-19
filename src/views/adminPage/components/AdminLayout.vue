@@ -1,0 +1,192 @@
+<template>
+  <!-- Cadre commun des pages admin : bandeau dégradé (titre, sous-titre, retour au profil) et
+       navigation entre les pages (Vue d'ensemble, Gestion, Ressources & limites, Finances). -->
+  <div class="admin-layout">
+    <header class="admin-hero">
+      <div class="admin-hero__glow" />
+      <div class="admin-hero__content">
+        <span class="admin-hero__icon"><v-icon :icon="icon" size="30" color="#fff" /></span>
+        <div class="flex-grow-1">
+          <div class="admin-hero__eyebrow">Administration</div>
+          <h1 class="admin-hero__title">{{ title }}</h1>
+          <p v-if="subtitle" class="admin-hero__subtitle">{{ subtitle }}</p>
+        </div>
+        <button type="button" class="admin-hero__back" @click="router.push(homeRoute())">
+          <v-icon :icon="mdiArrowLeft" size="18" />
+          <span>Mon profil</span>
+        </button>
+      </div>
+      <slot name="hero" />
+    </header>
+
+    <nav class="admin-nav" aria-label="Pages d'administration">
+      <router-link
+        v-for="item in NAV"
+        :key="item.name"
+        :to="{ name: item.name }"
+        class="admin-nav__item"
+        :class="{ 'admin-nav__item--active': route.name === item.name }"
+      >
+        <v-icon :icon="item.icon" size="18" />
+        {{ item.label }}
+      </router-link>
+    </nav>
+
+    <slot />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { useHomeRoute } from '@/composables/utils/useHomeRoute'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { mdiArrowLeft, mdiCogOutline, mdiGaugeLow, mdiViewDashboardOutline, mdiWalletOutline } from '@mdi/js'
+import { useRoute } from 'vue-router'
+
+defineProps<{ title: string; subtitle?: string; icon: string }>()
+
+const route = useRoute()
+const { homeRoute } = useHomeRoute()
+
+const NAV = [
+  { name: RouteName.ADMIN, label: "Vue d'ensemble", icon: mdiViewDashboardOutline },
+  { name: RouteName.ADMIN_MANAGE, label: 'Gestion', icon: mdiCogOutline },
+  { name: RouteName.ADMIN_RESOURCES, label: 'Ressources & limites', icon: mdiGaugeLow },
+  { name: RouteName.ADMIN_FINANCES, label: 'Finances', icon: mdiWalletOutline }
+]
+</script>
+
+<style scoped>
+.admin-layout {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px 96px;
+}
+
+.admin-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 26px 24px;
+  border-radius: 28px;
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.78) 55%, #1f3a2c 100%);
+  color: #fff;
+  box-shadow: 0 18px 40px rgba(var(--v-theme-primary), 0.28);
+}
+
+.admin-hero__glow {
+  position: absolute;
+  top: -120px;
+  right: -80px;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+}
+
+.admin-hero__content {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-hero__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+.admin-hero__eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.admin-hero__title {
+  margin: 2px 0 0;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.admin-hero__subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  opacity: 0.85;
+}
+
+.admin-hero__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.admin-hero__back:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.admin-nav {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.admin-nav__item {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 0 0 1px rgba(var(--v-theme-on-surface), 0.08);
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.admin-nav__item:hover {
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.admin-nav__item--active {
+  background: rgb(var(--v-theme-primary));
+  box-shadow: none;
+  color: #fff;
+}
+
+@media (max-width: 600px) {
+  .admin-hero {
+    padding: 20px 18px;
+    border-radius: 22px;
+  }
+
+  .admin-hero__title {
+    font-size: 1.35rem;
+  }
+}
+</style>

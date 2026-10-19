@@ -1,0 +1,131 @@
+// Page admin « Ressources & limites » : où en est Photo Map par rapport aux plans gratuits de ses
+// fournisseurs (stockage R2, base Neon, mémoire Render, emails Resend) et stockage par utilisateur.
+import type { Request, Response } from 'express'
+import pool from '../db.js'
+import { FREE_TIER, FREE_TIER_CHECKED_AT } from '../lib/freeTierLimits.js'
+import { USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
+import { fetchR2Usage } from './stats.js'
+
+const firstOfMonthUtc = () => {
+  const d = new Date()
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-01`
+}
+
+export interface PagesBuilds {
+  configured: boolean
+  // null : API inaccessible (permission « Cloudflare Pages : Read » manquante, nom de projet faux…).
+  buildsThisMonth: number | null
+  lastDeploymentAt: string | null
+  error?: string
+}
+
+// Builds Cloudflare Pages du mois en cours (UTC) : déploiements déclenchés par un push GitHub (les
+// envois directs, "ad_hoc", ne consomment pas de build). API REST Pages, jeton CF_API_TOKEN avec la
+// permission « Account › Cloudflare Pages › Read », projet CF_PAGES_PROJECT.
+export async function fetchPagesBuilds(): Promise<PagesBuilds> {
+  const token = process.env.CF_API_TOKEN
+  const accountId = process.env.R2_ACCOUNT_ID
+  const project = process.env.CF_PAGES_PROJECT
+  if (!token || !accountId || !project) return { configured: false, buildsThisMonth: null, lastDeploymentAt: null }
+
+  const monthStart = new Date(`${firstOfMonthUtc()}T00:00:00Z`).getTime()
+  let builds = 0
+  let lastDeploymentAt: string | null = null
+  try {
+    for (let page = 1; page <= 25; page++) {
+      const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects/${encodeURIComponent(project)}/deployments?page=${page}&per_page=25`
+      const response = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
+      const json = (await response.json()) as {
+        success?: boolean
+        errors?: { message?: string }[]
+        result?: { created_on: string; deployment_trigger?: { type?: string } }[]
+      }
+      if (!response.ok || !json.success) {
+        return { configured: true, buildsThisMonth: null, lastDeploymentAt: null, error: json.errors?.[0]?.message ?? `HTTP ${response.status}` }
+      }
+      const deployments = json.result ?? []
+      if (page === 1) lastDeploymentAt = deployments[0]?.created_on ?? null
+      let reachedPreviousMonth = false
+      for (const d of deployments) {
+        if (new Date(d.created_on).getTime() < monthStart) {
+          reachedPreviousMonth = true
+          break
+        }
+        if (d.deployment_trigger?.type !== 'ad_hoc') builds++
+      }
+      if (reachedPreviousMonth || deployments.length < 25) break
+    }
+    return { configured: true, buildsThisMonth: builds, lastDeploymentAt }
+  } catch (error) {
+    return { configured: true, buildsThisMonth: null, lastDeploymentAt: null, error: error instanceof Error ? error.message : 'Erreur réseau' }
+  }
+}
+
+export const adminResourcesRoutes = {
+  get: async (_req: Request, res: Response): Promise<void> => {
+    try {
+      const accountId = process.env.R2_ACCOUNT_ID
+      const bucketName = process.env.R2_BUCKET_NAME
+      const cfConfigured = !!process.env.CF_API_TOKEN && !!accountId && !!bucketName
+
+      const [r2, dbSize, tables, users, emailsMonth, emailsDay, topUsers, photoTotals, pages] = await Promise.all([
+        cfConfigured ? fetchR2Usage(accountId!, bucketName!).catch(() => null) : Promise.resolve(null),
+        pool.query<{ size: string }>('SELECT pg_database_size(current_database()) AS size'),
+        pool.query<{ name: string; size: string }>(
+          `SELECT relname AS name, pg_total_relation_size(relid) AS size
+             FROM pg_catalog.pg_statio_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 6`
+        ),
+        pool.query<{ c: string }>('SELECT COUNT(*) AS c FROM users'),
+        pool.query<{ c: string }>('SELECT COUNT(*) AS c FROM email_log WHERE sent_at >= $1::date', [firstOfMonthUtc()]),
+        pool.query<{ c: string }>("SELECT COUNT(*) AS c FROM email_log WHERE sent_at >= NOW() - INTERVAL '24 hours'"),
+        // Stockage compté dans le quota de chaque utilisateur (taille des photos, comme l'appli).
+        pool.query<{ username: string; display_name: string | null; avatar_url: string | null; mb: string; photos: string }>(
+          `SELECT u.username, u.display_name, u.avatar_url, COALESCE(SUM(p.size), 0) AS mb, COUNT(p.id) AS photos
+             FROM users u LEFT JOIN photos p ON p.user_id = u.id
+            GROUP BY u.id ORDER BY mb DESC LIMIT 8`
+        ),
+        pool.query<{ mb: string; c: string }>('SELECT COALESCE(SUM(size), 0) AS mb, COUNT(*) AS c FROM photos'),
+        fetchPagesBuilds()
+      ])
+
+      const memory = process.memoryUsage()
+      res.json({
+        checkedAt: FREE_TIER_CHECKED_AT,
+        limits: FREE_TIER,
+        r2: r2 ? { ...r2 } : null,
+        cfConfigured,
+        pages,
+        neon: {
+          dbSizeBytes: Number(dbSize.rows[0]?.size ?? 0),
+          tables: tables.rows.map((t) => ({ name: t.name, sizeBytes: Number(t.size) }))
+        },
+        render: {
+          rssBytes: memory.rss,
+          heapUsedBytes: memory.heapUsed,
+          uptimeSeconds: Math.round(process.uptime()),
+          nodeVersion: process.version
+        },
+        resend: {
+          configured: !!process.env.RESEND_API_KEY,
+          sentThisMonth: Number(emailsMonth.rows[0]?.c ?? 0),
+          sentLast24h: Number(emailsDay.rows[0]?.c ?? 0)
+        },
+        app: {
+          userCount: Number(users.rows[0]?.c ?? 0),
+          photoCount: Number(photoTotals.rows[0]?.c ?? 0),
+          photosMb: Number(photoTotals.rows[0]?.mb ?? 0),
+          userQuotaMb: USER_STORAGE_QUOTA_MB,
+          topUsers: topUsers.rows.map((u) => ({
+            username: u.username,
+            displayName: u.display_name ?? undefined,
+            avatarUrl: u.avatar_url ?? undefined,
+            usedMb: Number(u.mb),
+            photoCount: Number(u.photos)
+          }))
+        }
+      })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load resources', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  }
+}
