@@ -1,0 +1,380 @@
+<template>
+  <!-- Admin › Gestion : comptes (recherche, suppression), inscriptions, défi du jour, centre d'aide. -->
+  <AdminLayout title="Gestion" subtitle="Comptes, inscriptions, défi du jour et centre d'aide." :icon="mdiCogOutline">
+    <div class="manage-grid">
+      <!-- Comptes -->
+      <section class="admin-card manage-accounts">
+        <div class="admin-card__head">
+          <span class="admin-card__icon"><v-icon :icon="mdiAccountGroupOutline" size="20" /></span>
+          <div class="flex-grow-1">
+            <h2 class="admin-card__title">Comptes</h2>
+            <div class="admin-card__subtitle">{{ formatNumber(totalUsers) }} utilisateur{{ totalUsers > 1 ? 's' : '' }}</div>
+          </div>
+        </div>
+        <v-text-field
+          v-model="userSearch"
+          :prepend-inner-icon="mdiMagnify"
+          placeholder="Rechercher un utilisateur"
+          variant="solo-filled"
+          rounded="pill"
+          flat
+          density="comfortable"
+          hide-details
+          clearable
+          class="mb-3"
+        />
+        <div v-if="usersLoading" class="d-flex justify-center py-6">
+          <v-progress-circular indeterminate color="primary" size="26" />
+        </div>
+        <div v-else-if="!managedUsers.length" class="manage-empty">Aucun utilisateur trouvé.</div>
+        <div v-else class="manage-users">
+          <div v-for="u in managedUsers" :key="u.username" class="manage-user">
+            <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="manage-user__link">
+              <v-avatar size="40" color="primary">
+                <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
+                <span v-else class="font-weight-bold text-white">{{ (u.displayName || u.username).charAt(0).toUpperCase() }}</span>
+              </v-avatar>
+              <span class="manage-user__names">
+                <span class="manage-user__name">{{ u.displayName || u.username }}</span>
+                <span class="manage-user__username">@{{ u.username }}</span>
+              </span>
+            </router-link>
+            <span v-if="u.isAdmin" class="admin-pill admin-pill--ok">Admin</span>
+            <v-btn
+              v-else
+              :icon="mdiDeleteOutline"
+              variant="text"
+              color="error"
+              size="small"
+              aria-label="Supprimer le compte"
+              @click="confirmDeleteUser(u.username)"
+            />
+          </div>
+        </div>
+      </section>
+
+      <div class="manage-side">
+        <!-- Inscriptions -->
+        <section class="admin-card">
+          <div class="admin-card__head mb-0">
+            <span class="admin-card__icon"><v-icon :icon="mdiAccountPlusOutline" size="20" /></span>
+            <div class="flex-grow-1">
+              <h2 class="admin-card__title">Inscriptions</h2>
+              <div class="admin-card__subtitle">
+                {{ registrationsEnabled ? 'Ouvertes : tout le monde peut créer un compte (confirmation par email).' : 'Fermées : aucune nouvelle inscription, même via l\'API.' }}
+              </div>
+            </div>
+            <v-switch
+              v-model="registrationsEnabled"
+              color="primary"
+              hide-details
+              inset
+              :loading="registrationsToggleLoading"
+              @update:model-value="onToggleRegistrations"
+            />
+          </div>
+        </section>
+
+        <!-- Centre d'aide -->
+        <section class="admin-card">
+          <div class="admin-card__head">
+            <span class="admin-card__icon"><v-icon :icon="mdiLifebuoy" size="20" /></span>
+            <div class="flex-grow-1">
+              <h2 class="admin-card__title">Centre d'aide</h2>
+              <div class="admin-card__subtitle">Géré directement sur la page Aide, avec le « Mode édition ».</div>
+            </div>
+          </div>
+          <div class="manage-help-stats">
+            <div><strong>{{ helpStats.categories }}</strong><span>catégories</span></div>
+            <div><strong>{{ helpStats.published }}</strong><span>sujets publiés</span></div>
+            <div><strong>{{ helpStats.drafts }}</strong><span>brouillons</span></div>
+          </div>
+          <BaseBtnPrimary text="Ouvrir l'aide" variant="tonal" block class="mt-3" :prepend-icon="mdiArrowRight" :to="{ name: RouteName.HELP }" />
+        </section>
+
+        <!-- Défi du jour -->
+        <section class="admin-card">
+          <div class="admin-card__head">
+            <span class="admin-card__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="20" /></span>
+            <div class="flex-grow-1">
+              <h2 class="admin-card__title">Défi du jour</h2>
+              <div class="admin-card__subtitle">Désactiver un jour (photos inadaptées…) avec un message pour tous.</div>
+            </div>
+          </div>
+          <AdminChallengeCard class="manage-challenge" />
+        </section>
+      </div>
+    </div>
+  </AdminLayout>
+</template>
+
+<script setup lang="ts">
+import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
+import { useHomeRoute } from '@/composables/utils/useHomeRoute'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { helpService } from '@/services/helpService'
+import { usersService, type AdminUserSummary } from '@/services/usersService'
+import { useAuthStore } from '@/stores/authStore'
+import { useLoaderStore } from '@/stores/loaderStore'
+import useModalStore from '@/stores/modalStore'
+import {
+  mdiAccountGroupOutline,
+  mdiAccountPlusOutline,
+  mdiArrowRight,
+  mdiCogOutline,
+  mdiDeleteOutline,
+  mdiLifebuoy,
+  mdiMagnify,
+  mdiMapMarkerQuestionOutline
+} from '@mdi/js'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { formatNumber } from './adminFormat'
+import AdminChallengeCard from './components/AdminChallengeCard.vue'
+import AdminLayout from './components/AdminLayout.vue'
+
+const authStore = useAuthStore()
+const modalStore = useModalStore()
+const { homeRoute } = useHomeRoute()
+const API_BASE = import.meta.env.VITE_API_URL || '/api'
+
+// ─── Inscriptions ───
+const registrationsEnabled = ref(true)
+const registrationsToggleLoading = ref(false)
+
+async function loadRegistrationsEnabled() {
+  const res = await fetch(`${API_BASE}/settings/registrations-enabled`)
+  const data = await res.json()
+  registrationsEnabled.value = data.enabled !== false
+}
+
+async function onToggleRegistrations(value: boolean | null) {
+  registrationsToggleLoading.value = true
+  try {
+    const token = localStorage.getItem('authToken')
+    await fetch(`${API_BASE}/admin/registrations-enabled`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ enabled: value === true })
+    })
+  } finally {
+    registrationsToggleLoading.value = false
+  }
+}
+
+// ─── Comptes ───
+const userSearch = ref<string | null>('')
+const managedUsers = ref<AdminUserSummary[]>([])
+const totalUsers = ref(0)
+const usersLoading = ref(false)
+let userSearchTimeout: ReturnType<typeof setTimeout> | null = null
+
+async function loadManagedUsers() {
+  usersLoading.value = true
+  try {
+    const result = await usersService.adminListUsers({ q: userSearch.value || undefined, limit: 50 })
+    managedUsers.value = result.users
+    if (!userSearch.value) totalUsers.value = result.total
+  } finally {
+    usersLoading.value = false
+  }
+}
+
+watch(userSearch, () => {
+  if (userSearchTimeout) clearTimeout(userSearchTimeout)
+  userSearchTimeout = setTimeout(loadManagedUsers, 300)
+})
+onBeforeUnmount(() => {
+  if (userSearchTimeout) clearTimeout(userSearchTimeout)
+})
+
+function confirmDeleteUser(username: string) {
+  modalStore.open({ component: ModalAdminDeleteUser, componentProps: { username, onDeleted: loadManagedUsers } })
+}
+
+// ─── Centre d'aide ───
+const helpStats = ref({ categories: 0, published: 0, drafts: 0 })
+async function loadHelpStats() {
+  const categories = await helpService.list()
+  const topics = categories.flatMap((c) => c.topics)
+  helpStats.value = {
+    categories: categories.length,
+    published: topics.filter((t) => t.published).length,
+    drafts: topics.filter((t) => !t.published).length
+  }
+}
+
+onMounted(async () => {
+  if (!authStore.isAdmin) {
+    router.push(homeRoute())
+    return
+  }
+  await Promise.all([
+    loadRegistrationsEnabled().catch(() => undefined),
+    loadManagedUsers().catch(() => undefined),
+    loadHelpStats().catch(() => undefined)
+  ])
+  useLoaderStore().hide()
+})
+</script>
+
+<style scoped>
+.manage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .manage-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.manage-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-card {
+  padding: 20px;
+  border-radius: 24px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
+    0 6px 18px rgba(0, 0, 0, 0.05);
+}
+
+.admin-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-card__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+}
+
+.admin-card__title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.admin-card__subtitle {
+  font-size: 0.8125rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.manage-empty {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.manage-users {
+  display: flex;
+  flex-direction: column;
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.manage-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 6px;
+  border-radius: 14px;
+}
+
+.manage-user:hover {
+  background: rgba(var(--v-theme-primary), 0.05);
+}
+
+.manage-user__link {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.manage-user__names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.manage-user__name {
+  overflow: hidden;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.manage-user__username {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.admin-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.admin-pill--ok {
+  background: rgba(var(--v-theme-primary), 0.14);
+  color: rgb(var(--v-theme-primary));
+}
+
+.manage-help-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.manage-help-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 6px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.manage-help-stats strong {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.manage-help-stats span {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+/* La carte du défi garde son contenu, sans son propre cadre. */
+.manage-challenge:deep(.v-card),
+.manage-challenge {
+  border: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+</style>

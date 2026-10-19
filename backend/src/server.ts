@@ -14,6 +14,7 @@ import { voyagesRoutes } from './routes/voyages.js'
 import { backfillChallengeSnapshots, purgeExpiredChallengePhotos } from './lib/challengePhotos.js'
 import { sharedAlbumsRoutes } from './routes/sharedAlbums.js'
 import { helpRoutes } from './routes/help.js'
+import { adminResourcesRoutes } from './routes/adminResources.js'
 import { seedHelpCenter } from './lib/helpSeed.js'
 import { canViewAlbum } from './lib/sharedAlbums.js'
 import { lieuxRoutes } from './routes/lieux.js'
@@ -288,6 +289,8 @@ app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
 
 // ─── Stats (admin) + Analytics (public) ──────────────────────────────────────
 app.get('/api/stats', requireAdmin, statsRoutes.getStats)
+// Page admin « Ressources & limites » : usage des plans gratuits (R2, Neon, Render, Resend…).
+app.get('/api/admin/resources', requireAdmin, adminResourcesRoutes.get)
 app.post('/api/analytics/visit', analyticsRoutes.trackVisit)
 
 // ─── Health check ────────────────────────────────────────────────────────────
@@ -296,8 +299,6 @@ app.get('/health', (req, res) => {
 })
 
 // ─── Admin notes ─────────────────────────────────────────────────────────────
-app.get('/api/admin/notes', requireAdmin, settingsRoutes.getNotes)
-app.put('/api/admin/notes', requireAdmin, settingsRoutes.putNotes)
 
 // ─── Inscriptions (interrupteur admin) ────────────────────────────────────────
 app.get('/api/settings/registrations-enabled', settingsRoutes.getRegistrationsEnabled)
@@ -822,6 +823,13 @@ async function initDb() {
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await seedHelpCenter()
+  // Emails envoyés (quotas Resend, page admin « Ressources & limites »).
+  await pool.query(`CREATE TABLE IF NOT EXISTS email_log (
+    id SERIAL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    sent_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_email_log_sent_at ON email_log(sent_at)`)
   // Réglage de confidentialité « Ne pas utiliser mes photos dans le défi ».
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS challenge_opt_out BOOLEAN NOT NULL DEFAULT FALSE`)
 }
