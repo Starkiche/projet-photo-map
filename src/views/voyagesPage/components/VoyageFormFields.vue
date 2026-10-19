@@ -102,7 +102,8 @@
         <span class="album-form-section__icon"><v-icon :icon="mdiEyeOutline" size="18" /></span>
         <span class="album-form-section__title">Qui peut voir l'album</span>
       </header>
-      <AlbumVisibilityPicker v-model="model.visibility" />
+      <AlbumVisibilityPicker v-model="model.visibility" :disable-private="disablePrivate" />
+      <p v-if="disablePrivate" class="text-caption text-medium-emphasis mt-2 mb-0">Album partagé : public ou réservé aux abonnés (les vôtres et ceux des membres).</p>
     </section>
 
     <slot />
@@ -130,6 +131,8 @@ import InterestPicker from '@/components/app/InterestPicker.vue'
 import { MAX_ALBUM_TAGS } from '@/constants/tagLimits'
 
 const model = defineModel<IVoyageFormValues>({ required: true })
+// Album partagé : « Privé » indisponible.
+defineProps<{ disablePrivate?: boolean }>()
 
 
 

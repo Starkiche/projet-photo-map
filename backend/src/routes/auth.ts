@@ -422,8 +422,8 @@ export const authRoutes = {
 
   me: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-      const { rows } = await pool.query<{ id: number; username: string; is_admin: boolean; hide_tutorials: boolean; challenge_opt_out: boolean }>(
-        'SELECT id, username, is_admin, hide_tutorials, challenge_opt_out FROM users WHERE id = $1',
+      const { rows } = await pool.query<{ id: number; username: string; is_admin: boolean; challenge_opt_out: boolean }>(
+        'SELECT id, username, is_admin, challenge_opt_out FROM users WHERE id = $1',
         [req.userId]
       )
       const user = rows[0]
@@ -444,7 +444,6 @@ export const authRoutes = {
         id: user.id,
         username: user.username,
         isAdmin: user.is_admin,
-        hideTutorials: user.hide_tutorials,
         challengeOptOut: user.challenge_opt_out,
         featuredPhotoCount: Number(featuredRows[0]?.count ?? 0)
       })

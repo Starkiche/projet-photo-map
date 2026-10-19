@@ -110,6 +110,14 @@
           </div>
         </div>
         <div v-else class="note-column">
+          <!-- Album partagé : la note du créateur porte son nom et son avatar, comme celles des membres. -->
+          <div v-if="isShared && albumMembers?.owner && (group.note || isOwnProfile)" class="note-author">
+            <span class="note-author__avatar">
+              <img v-if="albumMembers.owner.avatarUrl" :src="albumMembers.owner.avatarUrl" alt="" />
+              <span v-else>{{ initialOf(albumMembers.owner) }}</span>
+            </span>
+            {{ albumMembers.owner.displayName || albumMembers.owner.username }}
+          </div>
           <!-- Propriétaire : un clic sur la note (ou sur « Pas de note ») ouvre aussi l'édition. -->
           <div
             v-if="group.note"
@@ -120,7 +128,7 @@
             <BaseTypography :text="group.note" :variant="ITypographyVariant.body2" class="text-black800" />
           </div>
           <div
-            v-else
+            v-else-if="!isShared || isOwnProfile || !notesOfDay(group.dayNum).length"
             class="note-empty pa-3 mb-3"
             :class="{ 'note-editable': canClickToEdit }"
             @click="canClickToEdit && startEdit(group)"
@@ -131,6 +139,59 @@
               class="text-grey400 font-italic"
             />
           </div>
+
+          <!-- Album partagé : notes des membres (avatar + nom). Chacun écrit / modifie la sienne ; le
+               créateur peut supprimer celles des autres. -->
+          <template v-if="isShared">
+            <div v-for="memberNote in notesOfDay(group.dayNum)" :key="memberNote.author.username" class="member-note">
+              <div class="note-author">
+                <span class="note-author__avatar">
+                  <img v-if="memberNote.author.avatarUrl" :src="memberNote.author.avatarUrl" alt="" />
+                  <span v-else>{{ initialOf(memberNote.author) }}</span>
+                </span>
+                <span class="flex-grow-1">{{ memberNote.author.displayName || memberNote.author.username }}</span>
+                <button
+                  v-if="memberNote.author.username === currentUsername && editingMemberDay !== group.dayNum"
+                  type="button"
+                  class="note-author__action"
+                  aria-label="Modifier ma note"
+                  @click="startMemberEdit(group.dayNum, memberNote.text)"
+                >
+                  <v-icon :icon="mdiPencilOutline" size="16" />
+                </button>
+                <button
+                  v-if="memberNote.author.username === currentUsername || isOwnProfile"
+                  type="button"
+                  class="note-author__action note-author__action--danger"
+                  aria-label="Supprimer la note"
+                  @click="removeMemberNote(group.dayNum, memberNote.author.username)"
+                >
+                  <v-icon :icon="mdiTrashCanOutline" size="16" />
+                </button>
+              </div>
+              <div v-if="!(memberNote.author.username === currentUsername && editingMemberDay === group.dayNum)" class="note-text mb-3">
+                <BaseTypography :text="memberNote.text" :variant="ITypographyVariant.body2" class="text-black800" />
+              </div>
+            </div>
+
+            <!-- Ma note de membre : édition sur place. -->
+            <div v-if="editingMemberDay === group.dayNum" class="member-note-editor">
+              <BaseInputTextarea v-model="memberText" :label="`Ma note du jour ${group.dayNum}`" :rows="3" auto-grow autofocus />
+              <div class="d-flex justify-end ga-2 mt-2">
+                <BaseBtnPrimary text="Annuler" variant="outlined" size="small" :disabled="isSavingMember" @click="editingMemberDay = null" />
+                <BaseBtnPrimary text="Enregistrer" size="small" :prepend-icon="mdiCheck" :loading="isSavingMember" @click="saveMemberNote(group.dayNum)" />
+              </div>
+            </div>
+            <BaseBtnPrimary
+              v-else-if="isMember && !notesOfDay(group.dayNum).some((n) => n.author.username === currentUsername)"
+              text="Ajouter ma note"
+              variant="tonal"
+              size="small"
+              :prepend-icon="mdiPlus"
+              class="mb-3"
+              @click="startMemberEdit(group.dayNum, '')"
+            />
+          </template>
 
           <!-- Adresses liées -->
           <div v-if="group.linkedAdresses.length" class="address-chips d-flex flex-wrap gap-2 mt-2">
@@ -204,8 +265,10 @@ import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
 import { loadAddresses } from '@/services/adressesService'
 import { useAuthStore } from '@/stores/authStore'
-import { mdiCheck, mdiMapMarkerOutline, mdiPencilOutline } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { mdiCheck, mdiMapMarkerOutline, mdiPencilOutline, mdiPlus, mdiTrashCanOutline } from '@mdi/js'
+import { computed, ref, watch } from 'vue'
+import { sharedAlbumErrorOf, sharedAlbumService, type AlbumMembers, type AlbumUser, type MemberNote } from '@/services/sharedAlbumService'
+import useToast from '@/composables/utils/useToast'
 import { useDisplay } from 'vuetify'
 
 interface DayGroup {
@@ -222,6 +285,8 @@ const props = defineProps<{
   voyageInfo: IVoyage
   allAdresses?: IAdresse[]
   isOwnProfile?: boolean
+  // Album partagé : créateur, membres et mon statut (cf. sharedAlbumService.ts).
+  albumMembers?: AlbumMembers | null
 }>()
 
 const emit = defineEmits<{
@@ -330,6 +395,51 @@ const dayGroups = computed<DayGroup[]>(() => {
 // Les notes sont stockées en entier ("Jour N: texte" par jour + adresses liées par jour) : on
 // remplace uniquement le jour modifié et on renvoie l'ensemble (même route que l'ancienne modale).
 const authStore = useAuthStore()
+
+// ─── Album partagé : notes des membres ──────────────────────────────────────────────────────
+const toast = useToast()
+const isShared = computed(() => !!props.voyageInfo.isShared)
+const isMember = computed(() => props.albumMembers?.myStatus === 'accepted')
+const currentUsername = computed(() => authStore.currentUsername)
+const memberNotes = ref<MemberNote[]>([])
+const editingMemberDay = ref<number | null>(null)
+const memberText = ref('')
+const isSavingMember = ref(false)
+
+const initialOf = (user: AlbumUser) => (user.displayName || user.username).charAt(0).toUpperCase()
+const notesOfDay = (day: number) => memberNotes.value.filter((n) => n.day === day)
+
+const loadMemberNotes = async () => {
+  memberNotes.value = isShared.value ? await sharedAlbumService.memberNotes(props.voyageInfo.id).catch(() => []) : []
+}
+watch(() => [props.voyageInfo.id, isShared.value], loadMemberNotes, { immediate: true })
+
+const startMemberEdit = (day: number, text: string) => {
+  editingMemberDay.value = day
+  memberText.value = text
+}
+
+const saveMemberNote = async (day: number) => {
+  isSavingMember.value = true
+  try {
+    await sharedAlbumService.saveMemberNote(props.voyageInfo.id, day, memberText.value)
+    editingMemberDay.value = null
+    await loadMemberNotes()
+  } catch (err) {
+    toast.displayError({ message: sharedAlbumErrorOf(err, "La note n'a pas pu être enregistrée.") })
+  } finally {
+    isSavingMember.value = false
+  }
+}
+
+const removeMemberNote = async (day: number, username: string) => {
+  try {
+    await sharedAlbumService.deleteMemberNote(props.voyageInfo.id, day, username)
+    await loadMemberNotes()
+  } catch (err) {
+    toast.displayError({ message: sharedAlbumErrorOf(err, "La note n'a pas pu être supprimée.") })
+  }
+}
 const { updateVoyageNotes, isLoading: isSaving } = useUpdateVoyageNotes()
 const editingDay = ref<number | null>(null)
 // Clic direct sur la note pour l'éditer (propriétaire, aucun autre bloc en cours d'édition).
@@ -394,6 +504,60 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 </script>
 
 <style scoped>
+.note-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.note-author__avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  font-size: 0.6875rem;
+}
+
+.note-author__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.note-author__action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: rgb(var(--v-theme-primary));
+  cursor: pointer;
+}
+
+.note-author__action:hover {
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.note-author__action--danger {
+  color: rgb(var(--v-theme-error));
+}
+
+.member-note-editor {
+  margin-bottom: 12px;
+}
+
 .notes-view {
   display: flex;
   flex-direction: column;

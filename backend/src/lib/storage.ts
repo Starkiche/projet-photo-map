@@ -19,12 +19,12 @@ const r2Client = new S3Client({
   }
 })
 
-// Captures d'écran insérées dans le contenu Markdown des tutoriels de page (admin uniquement,
-// voir routes/settings.ts) — même esprit que `uploadProfileImageToR2` dans users.ts, mais pas de
-// ratio imposé (juste un plafond de largeur) puisque la capture peut être n'importe quelle forme.
-export async function uploadTutorialImageToR2(buffer: Buffer, pageKey: string): Promise<string> {
+// Captures d'écran insérées dans le contenu Markdown du centre d'aide (admin uniquement, voir
+// routes/help.ts) — pas de ratio imposé (juste un plafond de largeur), la capture peut avoir
+// n'importe quelle forme.
+export async function uploadHelpImageToR2(buffer: Buffer): Promise<string> {
   const resized = await sharp(buffer).rotate().resize(1600, undefined, { withoutEnlargement: true }).webp({ quality: 85 }).toBuffer()
-  const key = `photos/tutorials/${pageKey}/${randomUUID()}.webp`
+  const key = `photos/help/${randomUUID()}.webp`
   await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: resized, ContentType: 'image/webp' }))
   return `${process.env.R2_PUBLIC_URL}/${key}`
 }

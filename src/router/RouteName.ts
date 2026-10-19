@@ -26,7 +26,9 @@ const RouteName = {
   TRIP_PLAN_DETAIL: 'trip_plan_detail',
   CHALLENGES: 'challenges',
   CHALLENGE_GAME: 'challenge_game',
-  PHONE_UPLOAD: 'phone_upload'
+  PHONE_UPLOAD: 'phone_upload',
+  HELP: 'help',
+  HELP_TOPIC: 'help_topic'
 }
 
 export default RouteName

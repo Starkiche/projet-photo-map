@@ -17,7 +17,7 @@
 
         <div class="edit-album__body">
           <v-form>
-            <VoyageFormFields ref="formFieldsRef" v-model="form">
+            <VoyageFormFields ref="formFieldsRef" v-model="form" :disable-private="!!voyage.isShared || !!hasInvites">
               <!-- Album public → privé / abonnés : ses photos "à la une" quittent la vitrine (côté
                    serveur, non réversible automatiquement) — prévenu avant d'enregistrer. -->
               <div v-if="losesFeatured" class="edit-album__featured-warning">
@@ -80,7 +80,8 @@ import { useDisplay } from 'vuetify'
 
 // `photos` : photos de l'album si l'appelant les a déjà (page de l'album) ; sinon relues ici pour
 // savoir combien sont "à la une" (carte d'album de la liste).
-const props = defineProps<{ voyage: IVoyage; photos?: IPhoto[]; onModified?: (voyage: IVoyage) => void }>()
+// `hasInvites` : invitations en attente (album pas encore partagé) — « Privé » indisponible aussi.
+const props = defineProps<{ voyage: IVoyage; photos?: IPhoto[]; hasInvites?: boolean; onModified?: (voyage: IVoyage) => void }>()
 
 const { modifyVoyage, isLoading } = useModifyVoyage()
 const { close } = useModalStore()

@@ -9,11 +9,11 @@
 import type { NextFunction, Response } from 'express'
 import pool from '../db.js'
 import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middleware/auth.js'
-import { currentUserId, isOwner } from '../lib/ownership.js'
+import { currentUserId } from '../lib/ownership.js'
+import { albumPhotoLimit, getMembership, isContributor } from '../lib/sharedAlbums.js'
 
 const UPLOAD_LINK_SCOPE = 'album-upload'
 const UPLOAD_LINK_TTL = '30m'
-const MAX_PHOTOS_PER_VOYAGE = 100
 
 interface UploadLinkClaims {
   voyageId?: number
@@ -21,16 +21,18 @@ interface UploadLinkClaims {
   exp?: number
 }
 
-// Jeton valide + album toujours existant et toujours à la même personne.
+// Jeton valide + album toujours existant, et son auteur toujours créateur ou membre de l'album
+// (album partagé : un membre peut aussi envoyer ses photos depuis son téléphone).
 const resolveLink = async (token: string) => {
   const claims = verifyScopedToken<UploadLinkClaims>(token, UPLOAD_LINK_SCOPE)
   if (!claims?.voyageId || !claims.userId) return null
-  const { rows } = await pool.query<{ id: number; title: string; folder: string; user_id: number | null }>(
-    'SELECT id, title, folder, user_id FROM voyages WHERE id = $1',
+  const { rows } = await pool.query<{ id: number; title: string; folder: string; user_id: number | null; is_shared: boolean }>(
+    'SELECT id, title, folder, user_id, is_shared FROM voyages WHERE id = $1',
     [claims.voyageId]
   )
   const voyage = rows[0]
-  if (!voyage || voyage.user_id !== claims.userId) return null
+  if (!voyage) return null
+  if (voyage.user_id !== claims.userId && (await getMembership(voyage.id, claims.userId)) !== 'accepted') return null
   return { voyage, userId: claims.userId, expiresAt: claims.exp ? new Date(claims.exp * 1000).toISOString() : null }
 }
 
@@ -38,8 +40,11 @@ export const uploadLinksRoutes = {
   // Propriétaire connecté : nouveau lien d'envoi pour son album.
   create: async (req: AuthRequest, res: Response): Promise<void> => {
     const voyageId = Number(req.params.voyageId)
-    const { rows } = await pool.query<{ user_id: number | null }>('SELECT user_id FROM voyages WHERE id = $1', [voyageId])
-    if (!rows[0] || !isOwner(rows[0], req)) {
+    const { rows } = await pool.query<{ id: number; folder: string; user_id: number | null; visibility: string; is_shared: boolean }>(
+      'SELECT id, folder, user_id, visibility, is_shared FROM voyages WHERE id = $1',
+      [voyageId]
+    )
+    if (!rows[0] || !(await isContributor(rows[0], req))) {
       res.status(404).json({ error: 'Album introuvable' })
       return
     }
@@ -59,7 +64,7 @@ export const uploadLinksRoutes = {
     res.json({
       title: link.voyage.title,
       photoCount: Number(rows[0]?.count ?? 0),
-      maxPhotos: MAX_PHOTOS_PER_VOYAGE,
+      maxPhotos: albumPhotoLimit(link.voyage),
       expiresAt: link.expiresAt
     })
   },

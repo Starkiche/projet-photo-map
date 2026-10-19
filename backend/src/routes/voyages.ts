@@ -14,6 +14,17 @@ import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags }
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
+import {
+  albumPhotoLimit,
+  albumSizeLimit,
+  canViewAlbum,
+  canViewAlbumContent,
+  getMembership,
+  hasMembersOrInvites,
+  isContributor,
+  memberIds,
+  notify
+} from '../lib/sharedAlbums.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const dataRoot = path.resolve(process.cwd())
@@ -89,6 +100,8 @@ export interface VoyageRow {
   created_at?: string
   likesDisabled?: boolean
   commentsDisabled?: boolean
+  // Album partagé (membres invités, cf. lib/sharedAlbums.ts).
+  is_shared?: boolean
 }
 
 interface PhotoData {
@@ -205,7 +218,8 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.photo_count !== undefined && { photoCount: Number(row.photo_count) }),
     ...(row.created_at !== undefined && { createdAt: row.created_at }),
     likesDisabled: row.likesDisabled === true,
-    commentsDisabled: row.commentsDisabled === true
+    commentsDisabled: row.commentsDisabled === true,
+    isShared: row.is_shared === true
   }
 }
 
@@ -411,13 +425,41 @@ async function insertPhotosToDb(
   }
 }
 
+// Albums d'un profil : les siens et les albums partagés dont il est membre, avec les règles de
+// visibilité (abonnés = abonnés du créateur ou d'un membre ; membres et invités voient toujours).
+async function albumListScope(req: AuthRequest, targetUserId: number | null): Promise<{ where: string; params: unknown[] }> {
+  if (targetUserId === null) {
+    const scope = await visibilityScope(req, null)
+    return { where: scope.where.replace(/\bvisibility\b/g, 'voyages.visibility').replace(/\buser_id\b/g, 'voyages.user_id'), params: scope.params }
+  }
+  const memberOf = `(voyages.user_id = $1 OR voyages.id IN (SELECT voyage_id FROM voyage_members WHERE user_id = $1 AND status = 'accepted'))`
+  const viewerId = currentUserId(req)
+  if (viewerId === targetUserId) return { where: memberOf, params: [targetUserId] }
+  return {
+    where: `${memberOf} AND (
+      voyages.visibility = 'public'
+      OR voyages.user_id = $2
+      OR voyages.id IN (SELECT voyage_id FROM voyage_members WHERE user_id = $2)
+      OR (voyages.visibility = 'followers' AND (
+            voyages.user_id IN (SELECT followed_id FROM follows WHERE follower_id = $2)
+         OR voyages.id IN (SELECT m.voyage_id FROM voyage_members m
+                             JOIN follows f ON f.followed_id = m.user_id AND f.follower_id = $2
+                            WHERE m.status = 'accepted'))))`,
+    params: [targetUserId, viewerId]
+  }
+}
+
 export const voyagesRoutes = {
   // Lien de téléchargement du ZIP d'un album (réservé à son propriétaire) : le navigateur ouvre le
   // ZIP par une simple navigation (barre de progression native, rien en mémoire côté page), qui ne
   // peut pas porter l'en-tête Authorization — d'où ce jeton court (5 min) placé dans l'URL.
   albumDownloadToken: async (req: AuthRequest, res: Response): Promise<void> => {
-    const { rows } = await pool.query<{ user_id: number | null }>('SELECT user_id FROM voyages WHERE folder = $1', [req.params.folder])
-    if (!rows[0] || !isOwner(rows[0], req)) {
+    const { rows } = await pool.query<{ id: number; folder: string; user_id: number | null; visibility: string; is_shared: boolean }>(
+      'SELECT id, folder, user_id, visibility, is_shared FROM voyages WHERE folder = $1',
+      [req.params.folder]
+    )
+    // Créateur ou membre d'un album partagé.
+    if (!rows[0] || !(await isContributor(rows[0], req))) {
       res.status(404).json({ error: 'Album introuvable' })
       return
     }
@@ -432,12 +474,17 @@ export const voyagesRoutes = {
   downloadAlbumZip: async (req: AuthRequest, res: Response): Promise<void> => {
     const folder = req.params.folder
     const claims = verifyScopedToken<{ folder?: string; userId?: number }>(String(req.query.token ?? ''), ALBUM_ZIP_SCOPE)
-    const { rows: voyageRows } = await pool.query<{ user_id: number | null; title: string }>(
-      'SELECT user_id, title FROM voyages WHERE folder = $1',
+    const { rows: voyageRows } = await pool.query<{ id: number; user_id: number | null; title: string }>(
+      'SELECT id, user_id, title FROM voyages WHERE folder = $1',
       [folder]
     )
     const voyage = voyageRows[0]
-    if (!claims || claims.folder !== folder || !voyage || voyage.user_id === null || voyage.user_id !== Number(claims.userId)) {
+    const claimedUserId = Number(claims?.userId)
+    const allowed =
+      !!voyage &&
+      voyage.user_id !== null &&
+      (voyage.user_id === claimedUserId || (await getMembership(voyage.id, claimedUserId)) === 'accepted')
+    if (!claims || claims.folder !== folder || !allowed) {
       res.status(403).json({ error: 'Lien de téléchargement invalide ou expiré' })
       return
     }
@@ -506,7 +553,7 @@ export const voyagesRoutes = {
       )
       const row = rows[0]
       // 404 aussi quand la photo existe mais n'est pas visible : ne pas révéler son existence.
-      if (!row || !(await canView(row, req))) {
+      if (!row || !((await canView(row, req)) || (await canViewAlbumContent('photo', id, req)))) {
         res.status(404).json({ error: 'Photo not found' })
         return
       }
@@ -551,9 +598,9 @@ export const voyagesRoutes = {
         res.status(404).json({ error: 'Voyage not found' })
         return
       }
-      // Ajouter des photos reste réservé au propriétaire, même pour un admin (cf. isOwner) — contrairement
-      // aux suppressions (canMutate), qui restent ouvertes à la modération admin ailleurs dans ce fichier.
-      if (!isOwner(voyageRows[0], req)) {
+      // Ajouter des photos reste réservé au propriétaire (et aux membres d'un album partagé), même pour
+      // un admin — contrairement aux suppressions (canMutate), ouvertes à la modération admin.
+      if (!(await isContributor(voyageRows[0], req))) {
         res.status(403).json({ error: 'Not allowed to modify this voyage' })
         return
       }
@@ -569,16 +616,20 @@ export const voyagesRoutes = {
       const existingPhotosCount = parseInt(statsRows[0]!.count, 10)
       const existingSizeBytes = parseFloat(statsRows[0]!.totalsize) * 1024 * 1024
 
-      if (existingPhotosCount + files.length > MAX_PHOTOS_PER_VOYAGE) {
-        res.status(400).json({ error: `Maximum ${MAX_PHOTOS_PER_VOYAGE} photos par album (${existingPhotosCount} déjà présentes)` })
+      const photoLimit = albumPhotoLimit(voyageRows[0])
+      if (existingPhotosCount + files.length > photoLimit) {
+        res.status(400).json({ error: `Maximum ${photoLimit} photos par album (${existingPhotosCount} déjà présentes)` })
         return
       }
       const newFilesSizeBytes = files.reduce((sum, f) => sum + f.size, 0)
-      if (existingSizeBytes + newFilesSizeBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
-        res.status(400).json({ error: 'La taille totale des photos de l\'album ne peut pas dépasser 1 Go' })
+      const sizeLimit = albumSizeLimit(voyageRows[0])
+      if (existingSizeBytes + newFilesSizeBytes > sizeLimit) {
+        res.status(400).json({ error: `La taille totale des photos de l'album ne peut pas dépasser ${sizeLimit / 1024 / 1024 / 1024} Go` })
         return
       }
-      const quotaError = await checkUserStorageQuota(voyageRows[0].user_id, newFilesSizeBytes)
+      // Les photos appartiennent à celui qui les ajoute (membre d'un album partagé compris) : son quota.
+      const uploaderId = currentUserId(req)
+      const quotaError = await checkUserStorageQuota(uploaderId, newFilesSizeBytes)
       if (quotaError) {
         res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
         return
@@ -617,10 +668,26 @@ export const voyagesRoutes = {
         })
       }
 
-      await insertPhotosToDb(newPhotos, folderName, voyageRows[0].user_id, voyageRows[0].visibility)
+      await insertPhotosToDb(newPhotos, folderName, uploaderId, voyageRows[0].visibility)
 
       if (!voyageRows[0].picture && newPhotos.length > 0) {
         await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, parseInt(voyageId)])
+      }
+
+      // Album partagé : les autres membres (et le créateur) sont prévenus.
+      if (voyageRows[0].is_shared && newPhotos.length > 0) {
+        const recipients = [voyageRows[0].user_id, ...(await memberIds(voyageRows[0].id))]
+        for (const recipientId of recipients) {
+          if (recipientId === null || recipientId === uploaderId) continue
+          await notify({
+            recipientId,
+            actorId: uploaderId,
+            type: 'shared_photos_added',
+            targetType: 'voyage',
+            targetId: voyageRows[0].id,
+            meta: { count: newPhotos.length }
+          })
+        }
       }
 
       const { rows: allPhotosRows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folderName])
@@ -645,8 +712,19 @@ export const voyagesRoutes = {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
-      if (!isOwner(rows[0], req)) {
+      // Créateur de l'album : peut choisir n'importe quelle photo comme couverture (album partagé,
+      // photo d'un membre). La couverture reste réservée au créateur.
+      const { rows: albumOwnerRows } = await pool.query<{ user_id: number | null }>(
+        'SELECT user_id FROM voyages WHERE folder = $1', [folder]
+      )
+      const isAlbumOwner = !!albumOwnerRows[0] && isOwner(albumOwnerRows[0], req)
+      const isCoverOnly = Object.keys(req.body ?? {}).every((k) => k === 'isMain') && req.body?.isMain === true
+      if (!isOwner(rows[0], req) && !(isCoverOnly && isAlbumOwner)) {
         res.status(403).json({ error: 'Not allowed to modify this photo' })
+        return
+      }
+      if (req.body?.isMain === true && rows[0].isMain !== true && !isAlbumOwner) {
+        res.status(403).json({ error: 'Seul le créateur de l\'album choisit sa couverture' })
         return
       }
 
@@ -839,7 +917,9 @@ export const voyagesRoutes = {
         res.status(404).json({ error: 'Album introuvable' })
         return
       }
-      if (!isOwner(source, req) || !isOwner(target, req)) {
+      // Album d'origine : le sien ou un album partagé dont on est membre (seulement ses propres photos,
+      // vérifié plus bas) ; album cible : le sien.
+      if (!(await isContributor(source, req)) || !isOwner(target, req)) {
         res.status(403).json({ error: 'Not allowed to modify this voyage' })
         return
       }
@@ -856,6 +936,10 @@ export const voyagesRoutes = {
         res.status(404).json({ error: 'Photo introuvable' })
         return
       }
+      if (photoRows.some((p) => p.user_id !== currentUserId(req))) {
+        res.status(403).json({ error: 'Vous ne pouvez déplacer ou copier que vos propres photos' })
+        return
+      }
 
       // Mêmes limites que l'ajout de photos (100 photos / 1 Go par album, quota pour une copie).
       const { rows: statsRows } = await pool.query<{ count: string; totalsize: string }>(
@@ -863,16 +947,17 @@ export const voyagesRoutes = {
         [target.folder]
       )
       const targetCount = parseInt(statsRows[0]!.count, 10)
-      if (targetCount + photoRows.length > MAX_PHOTOS_PER_VOYAGE) {
-        const room = Math.max(0, MAX_PHOTOS_PER_VOYAGE - targetCount)
+      const targetLimit = albumPhotoLimit(target)
+      if (targetCount + photoRows.length > targetLimit) {
+        const room = Math.max(0, targetLimit - targetCount)
         res.status(400).json({
-          error: `L'album « ${target.title} » ne peut contenir que ${MAX_PHOTOS_PER_VOYAGE} photos (${targetCount} déjà présentes, encore ${room} possible${room > 1 ? 's' : ''})`
+          error: `L'album « ${target.title} » ne peut contenir que ${targetLimit} photos (${targetCount} déjà présentes, encore ${room} possible${room > 1 ? 's' : ''})`
         })
         return
       }
       const transferredBytes = photoRows.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * 1024 * 1024
-      if (parseFloat(statsRows[0]!.totalsize) * 1024 * 1024 + transferredBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
-        res.status(400).json({ error: `La taille totale des photos de l'album « ${target.title} » ne peut pas dépasser 1 Go` })
+      if (parseFloat(statsRows[0]!.totalsize) * 1024 * 1024 + transferredBytes > albumSizeLimit(target)) {
+        res.status(400).json({ error: `La taille totale des photos de l'album « ${target.title} » ne peut pas dépasser ${albumSizeLimit(target) / 1024 / 1024 / 1024} Go` })
         return
       }
       if (mode === 'copy') {
@@ -1001,6 +1086,10 @@ export const voyagesRoutes = {
       }
       if (!isOwner(source, req)) {
         res.status(403).json({ error: 'Not allowed to duplicate this voyage' })
+        return
+      }
+      if (source.is_shared) {
+        res.status(400).json({ error: 'Un album partagé ne peut pas être dupliqué' })
         return
       }
       const rawTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : ''
@@ -1155,7 +1244,11 @@ export const voyagesRoutes = {
         res.status(400).json({ error: `Photo not found: ${photoId}` })
         return
       }
-      if (!canMutate(rows[0], req)) {
+      // Auteur de la photo, admin, ou créateur de l'album (retirer la photo d'un membre).
+      const { rows: albumOwnerRows } = await pool.query<{ user_id: number | null }>(
+        'SELECT user_id FROM voyages WHERE folder = $1', [folder]
+      )
+      if (!canMutate(rows[0], req) && !(albumOwnerRows[0] && isOwner(albumOwnerRows[0], req))) {
         res.status(403).json({ error: 'Not allowed to delete this photo' })
         return
       }
@@ -1186,10 +1279,11 @@ export const voyagesRoutes = {
       res.json([])
       return
     }
-    const { where, params } = await visibilityScope(req, targetUserId)
+    const { where, params } = await albumListScope(req, targetUserId)
     const { rows } = await pool.query<VoyageRow>(
-      `SELECT *, (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
-       FROM voyages WHERE ${where}`,
+      `SELECT voyages.*, u.username AS owner_username,
+              (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = voyages.folder) AS photo_count
+       FROM voyages LEFT JOIN users u ON u.id = voyages.user_id WHERE ${where}`,
       params
     )
     res.json(rows.map(rowToVoyage))
@@ -1232,7 +1326,7 @@ export const voyagesRoutes = {
        FROM voyages WHERE id = $1`,
       [voyageId]
     )
-    if (!rows[0] || !(await canView(rows[0], req))) {
+    if (!rows[0] || !(await canViewAlbum(rows[0], req))) {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
@@ -1250,12 +1344,14 @@ export const voyagesRoutes = {
        FROM voyages v LEFT JOIN users u ON u.id = v.user_id WHERE v.folder = $1`,
       [folder]
     )
-    if (!rows[0] || !(await canView(rows[0], req))) {
+    if (!rows[0] || !(await canViewAlbum(rows[0], req))) {
       res.status(404).json({ error: `Voyage not found for folder: ${folder}` })
       return
     }
     console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${rows[0].id})`)
-    res.json(rowToVoyage(rows[0]))
+    // Invitation / adhésion du visiteur à cet album (bandeau d'invitation, même avant qu'il soit partagé).
+    const myMembership = await getMembership(rows[0].id, currentUserId(req))
+    res.json({ ...rowToVoyage(rows[0]), ...(myMembership && { myMembership }) })
   },
 
   modifyVoyageInDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
@@ -1274,6 +1370,11 @@ export const voyagesRoutes = {
     // et de préfixe de stockage R2, donc jamais accepté depuis le client, quoi qu'il envoie.
     const updated = { ...rowToVoyage(rows[0]), ...req.body, id: rows[0].id, folder: rows[0].folder }
     const visibility = normalizeVisibility(updated.visibility)
+    // Album partagé, ou invitations en attente : jamais privé.
+    if (visibility !== 'public' && visibility !== 'followers' && (rows[0].is_shared || (await hasMembersOrInvites(rows[0].id)))) {
+      res.status(400).json({ error: 'Un album partagé ne peut être que public ou réservé aux abonnés' })
+      return
+    }
     const tags = sanitizeInterests(updated.tags)
     if (tags === null) {
       res.status(400).json({ error: 'Tags invalides' })
@@ -1361,6 +1462,14 @@ export const voyagesRoutes = {
         'SELECT id, "publicId" FROM photos WHERE voyage_folder = $1', [folder]
       )
       await retireChallengePhotos({ photoIds: photoRows.map((p) => p.id) })
+      // Album partagé : ses membres sont prévenus (leurs photos partent avec l'album) ; les
+      // invitations en attente sont retirées.
+      if (rows[0].is_shared) {
+        for (const memberId of await memberIds(voyageId)) {
+          await notify({ recipientId: memberId, actorId: currentUserId(req), type: 'shared_album_deleted', meta: { title: rows[0].title } })
+        }
+        await pool.query("DELETE FROM notifications WHERE type = 'album_invite' AND target_id = $1", [voyageId])
+      }
       for (const p of photoRows) {
         if (p.publicId) {
           try {

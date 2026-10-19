@@ -70,12 +70,9 @@
         @click="toggle_sidebar = true"
       />
     </div>
-    <HelpButton v-if="isOwnProfile" page-key="adresses" />
 
-    <!-- Même gabarit que HelpButton.vue (anneau + bouton circulaire élevé), positionné juste en
-         dessous : HelpButton reprend donc sa position "raised" par défaut (empilée au-dessus de
-         ScrollToTopButton ailleurs) pour laisser sa place "base" habituelle à ce bouton. Couleurs
-         iso ScrollToTopButton.vue (primary) plutôt que HelpButton (grey900) — demande explicite. -->
+    <!-- Bouton "Ajouter une adresse" : même gabarit que ScrollToTopButton.vue (anneau + bouton
+         circulaire élevé, couleur primary), en position basse. -->
     <div
       v-if="isOwnProfile"
       class="add-adresse-fab-wrapper"
@@ -107,7 +104,6 @@ import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavIte
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
-import HelpButton from '@/components/app/HelpButton.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import { useGlobalStore } from '@/stores/globalStore'

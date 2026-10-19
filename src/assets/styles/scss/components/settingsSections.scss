@@ -166,17 +166,3 @@ button.settings-item {
     background: rgba(var(--v-theme-error), 0.12);
   }
 }
-
-// Barre d'enregistrement (formulaire modifié).
-.settings-savebar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-.settings-savebar__state {
-  flex: 1;
-  font-size: 0.8rem;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}

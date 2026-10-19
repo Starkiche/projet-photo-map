@@ -47,7 +47,8 @@ export const extractFolderFromPublicId = (publicId: string): string => {
  */
 export const usePhotoActions = (
   photo: Ref<IPhoto | undefined>,
-  context: { isOwnContent: () => boolean; readOnly: () => boolean }
+  // `canDeleteAny` : créateur d'un album partagé, qui peut retirer les photos des membres.
+  context: { isOwnContent: () => boolean; readOnly: () => boolean; canDeleteAny?: () => boolean }
 ) => {
   const route = useRoute()
   const modalStore = useModalStore()
@@ -64,7 +65,9 @@ export const usePhotoActions = (
   const canEditPhoto = computed(() => !context.readOnly() && context.isOwnContent())
   // Supprimer reste une action de modération : propriétaire OU admin, cohérent avec canMutate() côté
   // backend pour cette action précise.
-  const canDeletePhoto = computed(() => !context.readOnly() && (context.isOwnContent() || authStore.isAdmin))
+  const canDeletePhoto = computed(
+    () => !context.readOnly() && (context.isOwnContent() || authStore.isAdmin || !!context.canDeleteAny?.())
+  )
   // Bouton d'actions du panneau de détails : masqué sur le globe (lecture seule) ou sans action.
   const hasAnyPhotoAction = computed(() => !isGlobePage && (canEditPhoto.value || canDeletePhoto.value))
 

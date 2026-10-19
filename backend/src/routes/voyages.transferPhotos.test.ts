@@ -31,7 +31,7 @@ function fakeRes(): Response {
 
 const source = { id: 1, user_id: 7, folder: 'src', title: 'Source', picture: 'https://pub-test.r2.dev/a.webp', visibility: 'public' }
 const target = { id: 2, user_id: 7, folder: 'dst', title: 'Japon', picture: 'cover.webp', visibility: 'private' }
-const photo = { id: 50, photo_id: 3, url: 'https://pub-test.r2.dev/a.webp', publicId: 'photos/voyages/src/a.webp', size: 2, isMain: true }
+const photo = { id: 50, photo_id: 3, user_id: 7, url: 'https://pub-test.r2.dev/a.webp', publicId: 'photos/voyages/src/a.webp', size: 2, isMain: true }
 
 const req = (body: Record<string, unknown>, userId = '7') =>
   ({ userId, isAdmin: false, params: { folder: 'src' }, body }) as unknown as AuthRequest

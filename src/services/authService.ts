@@ -4,10 +4,6 @@ export interface AuthUser {
   id: number
   username: string
   isAdmin: boolean
-  // Absent des réponses login/register/confirmEmail/resetPassword (elles ne relisent pas encore
-  // la colonne) — seul /api/auth/me (authStore.restoreUser) le renseigne. `?? false` partout où
-  // il est lu.
-  hideTutorials?: boolean
   // « Ne pas utiliser mes photos dans le défi » (seul /api/auth/me le renseigne).
   challengeOptOut?: boolean
   // Nombre de photos en vitrine (seul /api/auth/me le renseigne), tenu à jour localement par

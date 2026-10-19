@@ -16,6 +16,7 @@ interface NotificationRow {
   target_folder: string | null
   read_at: string | null
   created_at: string
+  meta: string | null
 }
 
 function rowToNotification(row: NotificationRow) {
@@ -31,7 +32,9 @@ function rowToNotification(row: NotificationRow) {
     type: row.type,
     targetType: row.target_type ?? undefined,
     targetId: row.target_id ?? undefined,
-    targetTitle: row.target_title ?? undefined,
+    // Titre figé (album supprimé) en repli du titre résolu.
+    targetTitle: row.target_title ?? (row.meta ? JSON.parse(row.meta).title : undefined) ?? undefined,
+    meta: row.meta ? JSON.parse(row.meta) : undefined,
     targetFolder: row.target_folder ?? undefined,
     read: row.read_at !== null,
     createdAt: row.created_at
@@ -57,7 +60,7 @@ const NOTIFICATIONS_QUERY = `
       WHEN n.target_type = 'photo' THEN (SELECT voyage_folder FROM photos WHERE id = n.target_id)
       ELSE NULL
     END AS target_folder,
-    n.read_at, n.created_at
+    n.read_at, n.created_at, n.meta
   FROM notifications n
   LEFT JOIN users u ON u.id = n.actor_id
   WHERE n.recipient_id = $1
