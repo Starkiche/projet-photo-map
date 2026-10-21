@@ -174,6 +174,7 @@ GET    /api/photos/:id/edit         Réglages de retouche enregistrés (proprié
 GET    /api/photos/:id/edit/source  Image de départ de l'éditeur (original si déjà retouchée)
 PUT    /api/photos/:id/edit         Enregistre une retouche (image + réglages, multipart)
 DELETE /api/photos/:id/edit         Rétablit l'original
+PUT    /api/voyages/:voyageId/videos   Ajoute une vidéo (MP4 déjà compressé + aperçu, multipart)
 ```
 
 ### Adresses

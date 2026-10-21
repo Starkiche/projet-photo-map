@@ -10,7 +10,7 @@
           <div class="edit-photo__header-text">
             <div class="edit-photo__eyebrow">
               <v-icon :icon="mdiInformationOutline" size="14" />
-              Informations de la photo
+              Informations de la {{ isVideo ? 'vidéo' : 'photo' }}
             </div>
             <div class="edit-photo__heading">{{ form.title || 'Sans titre' }}</div>
           </div>
@@ -97,8 +97,8 @@
               </button>
             </section>
 
-            <!-- Album -->
-            <section class="edit-photo__section">
+            <!-- Album (pas de couverture pour une vidéo) -->
+            <section v-if="!isVideo" class="edit-photo__section">
               <div class="edit-photo__section-title">
                 <span class="edit-photo__section-icon"><v-icon :icon="mdiBookOpenPageVariantOutline" size="18" /></span>
                 Album
@@ -173,6 +173,7 @@ import { updatePhotoLinks } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
 import {
   mdiCameraIris,
+  mdiTimerOutline,
   mdiBookOpenPageVariantOutline,
   mdiCalendarOutline,
   mdiCameraOutline,
@@ -247,12 +248,15 @@ watch(selectedPhotoDate, (dates) => {
   form.value.date = dates[0] ? dateFormat(dates[0], 'yyyy-MM-dd') : ''
 })
 
+const isVideo = computed(() => props.photo.type === 'video')
+
 // --- Fiche technique (lecture seule) ---
 const formatShutter = (s: number) => (s >= 1 ? `${s} s` : `1/${Math.round(1 / s)} s`)
 const facts = computed(() => {
   const p = props.photo
   const list: { icon: string; label: string; value: string }[] = []
-  if (p.date) list.push({ icon: mdiCalendarOutline, label: 'Prise le', value: formatPhotoDate(p.date) })
+  if (p.date) list.push({ icon: mdiCalendarOutline, label: isVideo.value ? 'Filmée le' : 'Prise le', value: formatPhotoDate(p.date) })
+  if (isVideo.value && p.duration) list.push({ icon: mdiTimerOutline, label: 'Durée', value: `${Math.round(p.duration)} s` })
   if (p.cameraModel) list.push({ icon: mdiCameraOutline, label: 'Appareil', value: p.cameraModel })
   const exposure = [
     p.aperture ? `f/${p.aperture}` : '',

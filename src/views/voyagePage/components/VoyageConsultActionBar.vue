@@ -33,7 +33,7 @@
         </div>
 
         <div class="album-desk__info">
-          <span class="album-desk__visibility">
+          <span class="album-desk__visibility visibility-badge" :class="`visibility-badge--${visibility.color}`">
             <v-icon :icon="visibility.icon" size="14" />
             {{ visibility.label }}
           </span>
@@ -123,7 +123,7 @@
           <h1 class="album-hero__title">{{ voyageInfo.title }}</h1>
           <div class="album-hero__meta">
             <span v-if="datesLabel" class="album-hero__dates">{{ datesLabel }}</span>
-            <span class="album-hero__visibility">
+            <span class="album-hero__visibility visibility-badge" :class="`visibility-badge--${visibility.color}`">
               <v-icon :icon="visibility.icon" size="14" />
               {{ visibility.label }}
             </span>
@@ -300,10 +300,11 @@ const dayCount = computed(() => {
   return Math.max(1, Math.round((end.getTime() - start.getTime()) / 86400000) + 1)
 })
 
+// Mêmes couleurs que le badge de la carte d'album dans la liste (VoyageCard.vue).
 const VISIBILITY = {
-  public: { icon: mdiLockOpenVariantOutline, label: 'Public' },
-  followers: { icon: mdiLockOpenOutline, label: 'Abonnés seulement' },
-  private: { icon: mdiLockOutline, label: 'Privé' }
+  public: { icon: mdiLockOpenVariantOutline, label: 'Public', color: 'success' },
+  followers: { icon: mdiLockOpenOutline, label: 'Abonnés seulement', color: 'warning' },
+  private: { icon: mdiLockOutline, label: 'Privé', color: 'error' }
 } as const
 const visibility = computed(() => VISIBILITY[(props.voyageInfo?.visibility ?? 'public') as keyof typeof VISIBILITY] ?? VISIBILITY.public)
 
@@ -404,8 +405,6 @@ const openCoverPicker = () => {
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
 }
 
 .album-desk__title {
@@ -594,9 +593,27 @@ const openCoverPicker = () => {
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 0.8rem;
-  background: rgba(255, 255, 255, 0.18);
+  font-weight: 700;
+}
+
+/* Statut de l'album : même colorimétrie que dans la liste des albums (VoyageCard.vue) — texte
+   vert / orange / rouge sur fond gris translucide, lisible sur une photo comme sur la page. */
+.visibility-badge {
+  background: rgba(60, 60, 60, 0.8);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+}
+
+.visibility-badge--success {
+  color: rgb(var(--v-theme-success));
+}
+
+.visibility-badge--warning {
+  color: rgb(var(--v-theme-warning));
+}
+
+.visibility-badge--error {
+  color: rgb(var(--v-theme-error));
 }
 
 .album-header--mobile .album-hero__content {

@@ -209,7 +209,7 @@ app.get('/api/voyages/:folder/download', voyagesRoutes.downloadAlbumZip)
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[] }
+    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[]; videoUrl: string | null; duration: number | null }
     // Visibilité vérifiée sur l'album lui-même (album partagé : membres et abonnés des membres
     // compris), y compris pour un album encore vide.
     const { rows: voyageRows } = await pool.query<{ id: number; folder: string; user_id: number | null; visibility: string; is_shared: boolean }>(
@@ -244,13 +244,15 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
       sizeLevel: r.sizeLevel ?? undefined,
       linked_address_id: r.linked_address_id ?? undefined,
       visibility: r.visibility,
-      tags: r.tags ?? []
+      tags: r.tags ?? [],
+      ...(r.type === 'video' && r.videoUrl && { videoUrl: r.videoUrl, duration: r.duration ?? undefined })
     })))
   } catch (error) {
     res.status(500).json({ error: 'Failed to load photos', details: error instanceof Error ? error.message : 'Unknown error' })
   }
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
+app.put('/api/voyages/:voyageId/videos', verifyToken, upload.fields([{ name: 'video', maxCount: 1 }, { name: 'poster', maxCount: 1 }]), voyagesRoutes.addVideoToVoyage)
 // Envoi depuis un téléphone via QR code (routes/uploadLinks.ts) : lien signé à durée limitée, sans session
 // sur le téléphone ; le jeton est vérifié AVANT la réception des fichiers.
 app.post('/api/voyages/:voyageId/upload-link', verifyToken, uploadLinksRoutes.create)
@@ -448,6 +450,11 @@ async function initDb() {
   // et réglages de l'éditeur, tous deux NULL tant que la photo n'a pas été retouchée.
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "originalPhoto" TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "editSettings" TEXT`)
+  // Vidéos d'album (type = 'video') : fichier MP4 compressé dans le navigateur ("videoUrl" / "videoKey"),
+  // durée en secondes ; url / "publicId" désignent leur image d'aperçu, comme une photo.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "videoUrl" TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "videoKey" TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS duration DOUBLE PRECISION`)
   // Likes / commentaires désactivables par le propriétaire d'un album — s'applique à l'album et à
   // toutes ses photos (cf. getInteractionSettings dans ownership.ts).
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "likesDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)

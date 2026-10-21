@@ -173,6 +173,9 @@ CREATE TABLE IF NOT EXISTS photos (
   "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE,
   "originalPhoto" TEXT,
   "editSettings" TEXT,
+  "videoUrl" TEXT,
+  "videoKey" TEXT,
+  duration DOUBLE PRECISION,
   UNIQUE(voyage_folder, photo_id)
 );
 

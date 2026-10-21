@@ -28,14 +28,6 @@
             </span>
           </button>
 
-          <button type="button" class="share-photo__row" :disabled="downloading" @click="download()">
-            <span class="share-photo__icon"><v-icon :icon="mdiDownload" size="20" /></span>
-            <span class="share-photo__text">
-              <span class="share-photo__title">Télécharger</span>
-              <span class="share-photo__hint">Enregistrer la photo (JPEG) sur l'appareil</span>
-            </span>
-            <v-progress-circular v-if="downloading" indeterminate size="20" width="2" color="primary" />
-          </button>
         </div>
 
         <div v-if="shareUrl && photo.visibility && photo.visibility !== 'public'" class="text-caption text-medium-emphasis mt-3 font-italic">
@@ -51,16 +43,16 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { fetchPhotoFile, saveFile } from '@/services/photosService'
+import { fetchPhotoFile } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
-import { mdiCheck, mdiClose, mdiDownload, mdiLinkVariant, mdiSendOutline } from '@mdi/js'
+import { mdiCheck, mdiClose, mdiLinkVariant, mdiSendOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 
 // Partage d'une photo depuis le visualiseur (ModalOpenPhoto.vue, action "Partager") :
 // - "Envoyer la photo" : le fichier JPEG via la feuille de partage native (mobile surtout) ;
 // - "Copier le lien" : /album/<dossier>?photo=<id>, qui ouvre l'album sur cette photo
-//   (VoyageConsultPage.vue) ;
-// - "Télécharger" : le JPEG enregistré sur l'appareil.
+//   (VoyageConsultPage.vue).
+// Le téléchargement est une action à part du visualiseur (usePhotoActions.ts).
 const props = defineProps<{ photo: IPhoto; folder: string }>()
 
 const { close } = useModalStore()
@@ -81,7 +73,6 @@ const canShareFiles = (() => {
 
 const file = ref<File | null>(null)
 const fileError = ref(false)
-const downloading = ref(false)
 const linkCopied = ref(false)
 
 const loadFile = async (): Promise<File | null> => {
@@ -123,20 +114,6 @@ const copyLink = async () => {
     setTimeout(() => (linkCopied.value = false), 2000)
   } catch {
     toast.displayError({ message: 'Impossible de copier le lien.' })
-  }
-}
-
-const download = async () => {
-  downloading.value = true
-  try {
-    const f = await loadFile()
-    if (!f) throw new Error()
-    saveFile(f)
-    close()
-  } catch {
-    toast.displayError({ message: 'Téléchargement impossible, réessayez plus tard.' })
-  } finally {
-    downloading.value = false
   }
 }
 </script>

@@ -67,6 +67,7 @@
                 :width="smAndDown ? undefined : 150"
                 :aspect-ratio="smAndDown ? 1 : undefined"
               />
+              <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
             </div>
           </div>
         </div>
@@ -246,6 +247,7 @@
             :width="smAndDown ? undefined : 150"
             :aspect-ratio="smAndDown ? 1 : undefined"
           />
+          <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
         </div>
       </div>
     </div>
@@ -256,6 +258,7 @@
 </template>
 
 <script setup lang="ts">
+import VideoBadge from '@/components/app/VideoBadge.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
@@ -631,6 +634,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 /* Même traitement de survol que la masonry (VoyageConsultPage.vue) : cohérent partout où on
    affiche des vignettes cliquables dans cette page. */
 .photo-thumb {
+  position: relative;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);

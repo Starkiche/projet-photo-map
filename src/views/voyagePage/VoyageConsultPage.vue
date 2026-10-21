@@ -135,6 +135,7 @@
             <template #item="{ element: photo }">
               <div class="mobile-photo-item reorder-item">
                 <v-img :src="photo.url || photo.full" :alt="photo.title" cover :aspect-ratio="1" />
+                <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
                 <div class="reorder-drag-handle">
                   <v-icon :icon="mdiDrag" color="white" size="18" />
                 </div>
@@ -202,6 +203,7 @@
                 @load="onImageSettled"
                 @error="onImageSettled"
               />
+              <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
               <!-- Album partagé : auteur de la photo. -->
               <span v-if="photo.addedBy && !selectionMode" class="photo-author" :title="photo.addedBy.displayName || photo.addedBy.username">
                 <img v-if="photo.addedBy.avatarUrl" :src="photo.addedBy.avatarUrl" alt="" />
@@ -250,6 +252,7 @@
                     @load="onImageSettled"
                     @error="onImageSettled"
                   />
+                  <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
                 </div>
               </div>
             </div>
@@ -368,6 +371,7 @@
 </template>
 
 <script setup lang="ts">
+import VideoBadge from '@/components/app/VideoBadge.vue'
 import {
   mdiPlus,
   mdiImageMultipleOutline,

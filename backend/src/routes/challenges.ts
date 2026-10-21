@@ -83,6 +83,7 @@ const drawPhotos = async (): Promise<DrawnPhoto[]> => {
        LEFT JOIN (SELECT target_id, COUNT(*) AS cnt FROM likes WHERE target_type = 'photo' GROUP BY target_id) l
               ON l.target_id = p.id
       WHERE v.visibility = 'public' AND p.visibility = 'public'
+        AND p.type = 'image'
         AND p.latitude <> 0 AND p.longitude <> 0
         AND p.latitude <> 'NaN' AND p.longitude <> 'NaN'
         AND p.latitude BETWEEN -90 AND 90 AND p.longitude BETWEEN -180 AND 180

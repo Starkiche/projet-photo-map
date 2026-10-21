@@ -35,6 +35,9 @@ const RESUME_MAX_LINES = 6
 
 const MAX_COUNTRIES = 10
 // Designs de carte d'album (livres), choisis album par album (cf. albumCardStyles.ts côté frontend).
+// Vidéos d'album : 60 s max, compressées dans le navigateur (720p ~2,5 Mbit/s ≈ 20 Mo pour 60 s).
+const MAX_VIDEO_DURATION_S = 60
+const MAX_VIDEO_BYTES = 40 * 1024 * 1024
 const ALBUM_CARD_STYLES = ['classic', 'leather', 'elastic', 'antique', 'spiral', 'cloth', 'kraft', 'polaroid', 'postcard', 'travelbook', 'magazine']
 const MAX_TITLE_LENGTH = 120
 // Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
@@ -114,7 +117,7 @@ interface PhotoData {
   url: string
   thumb: string
   full: string
-  type: 'image'
+  type: 'image' | 'video'
   latitude: number
   longitude: number
   size: number
@@ -133,6 +136,8 @@ interface PhotoData {
   visibility?: string
   tags: string[]
   hiddenFromFeed?: boolean
+  videoUrl?: string
+  duration?: number
 }
 
 interface PhotoRow {
@@ -165,6 +170,9 @@ interface PhotoRow {
   tags: string[]
   hiddenFromFeed: boolean
   originalPhoto: string | null
+  videoUrl: string | null
+  videoKey: string | null
+  duration: number | null
 }
 
 const r2Client = new S3Client({
@@ -236,7 +244,7 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     url: row.url ?? '',
     thumb: row.thumb,
     full: row.full,
-    type: 'image',
+    type: row.type === 'video' ? 'video' : 'image',
     latitude: row.latitude,
     longitude: row.longitude,
     size: row.size,
@@ -254,6 +262,7 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     sizeLevel: row.sizeLevel ?? undefined,
     visibility: row.visibility,
     tags: row.tags ?? [],
+    ...(row.type === 'video' && row.videoUrl && { videoUrl: row.videoUrl, duration: row.duration ?? undefined }),
     hiddenFromFeed: row.hiddenFromFeed ?? false
   }
 }
@@ -373,7 +382,8 @@ async function deleteFromR2(key: string): Promise<void> {
 // (qui efface son objet R2, cf. deletePhotoFromVoyage) ne casse pas la copie.
 async function copyR2Photo(sourceKey: string, targetFolder: string): Promise<{ key: string; url: string }> {
   const bucket = process.env.R2_BUCKET_NAME!
-  const key = `photos/voyages/${targetFolder}/${randomUUID()}.webp`
+  const ext = /\.(\w+)$/.exec(sourceKey)?.[1] ?? 'webp'
+  const key = `photos/voyages/${targetFolder}/${randomUUID()}.${ext}`
   const encodedSource = sourceKey.split('/').map(encodeURIComponent).join('/')
   await r2Client.send(new CopyObjectCommand({ Bucket: bucket, Key: key, CopySource: `${bucket}/${encodedSource}` }))
   return { key, url: `${process.env.R2_PUBLIC_URL}/${key}` }
@@ -494,7 +504,8 @@ export const voyagesRoutes = {
       return
     }
     const { rows: photos } = await pool.query<{ id: number; url: string | null; full: string | null; title: string | null }>(
-      'SELECT id, url, "full", title FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC',
+      // Vidéos exclues du ZIP (1re version).
+      'SELECT id, url, "full", title FROM photos WHERE voyage_folder = $1 AND type = \'image\' ORDER BY "displayOrder" ASC, id ASC',
       [folder]
     )
 
@@ -552,14 +563,27 @@ export const voyagesRoutes = {
       return
     }
     try {
-      const { rows } = await pool.query<{ url: string | null; full: string | null; title: string | null; visibility: string; user_id: number | null }>(
-        'SELECT url, "full", title, visibility, user_id FROM photos WHERE id = $1',
+      const { rows } = await pool.query<{ url: string | null; full: string | null; title: string | null; visibility: string; user_id: number | null; type: string; videoUrl: string | null }>(
+        'SELECT url, "full", title, visibility, user_id, type, "videoUrl" FROM photos WHERE id = $1',
         [id]
       )
       const row = rows[0]
       // 404 aussi quand la photo existe mais n'est pas visible : ne pas révéler son existence.
       if (!row || !((await canView(row, req)) || (await canViewAlbumContent('photo', id, req)))) {
         res.status(404).json({ error: 'Photo not found' })
+        return
+      }
+      // Vidéo : le MP4 tel quel (déjà compressé, lisible partout).
+      if (row.type === 'video' && row.videoUrl) {
+        const upstreamVideo = await fetch(row.videoUrl)
+        if (!upstreamVideo.ok) {
+          res.status(502).json({ error: 'Failed to fetch video' })
+          return
+        }
+        const videoName = `${(row.title || `video-${id}`).replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120) || `video-${id}`}.mp4`
+        res.setHeader('Content-Type', 'video/mp4')
+        res.setHeader('Content-Disposition', `attachment; filename="${videoName.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(videoName)}`)
+        res.send(Buffer.from(await upstreamVideo.arrayBuffer()))
         return
       }
       const sourceUrl = row.url || row.full
@@ -700,6 +724,119 @@ export const voyagesRoutes = {
     }
   },
 
+  // Vidéo d'album : déjà compressée dans le navigateur (MP4 H.264 720p, 60 s max, cf.
+  // videoCompression.ts côté frontend) + son image d'aperçu. Mêmes règles que l'ajout de photos
+  // (contributeur de l'album, 300 éléments par album, quota de l'utilisateur). Le fichier vidéo est
+  // stocké tel quel ; l'aperçu est traité comme une photo (1400px, WebP).
+  addVideoToVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
+    const uploadedKeys: string[] = []
+    try {
+      const voyageId = parseInt(req.params.voyageId)
+      const files = req.files as Record<string, Express.Multer.File[]> | undefined
+      const video = files?.video?.[0]
+      const poster = files?.poster?.[0]
+      if (!voyageId || !video || !poster) {
+        res.status(400).json({ error: 'Vidéo ou aperçu manquant' })
+        return
+      }
+      // MP4 (signature « ftyp ») de taille raisonnable pour 60 s en 720p.
+      if (video.size > MAX_VIDEO_BYTES || video.buffer.subarray(4, 8).toString('latin1') !== 'ftyp') {
+        res.status(400).json({ error: 'Vidéo invalide ou trop lourde' })
+        return
+      }
+      const duration = Number(req.body?.duration)
+      if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_VIDEO_DURATION_S + 1) {
+        res.status(400).json({ error: `Une vidéo ne peut pas dépasser ${MAX_VIDEO_DURATION_S} secondes` })
+        return
+      }
+
+      const { rows: voyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [voyageId])
+      if (!voyageRows[0]) {
+        res.status(404).json({ error: 'Voyage not found' })
+        return
+      }
+      if (!(await isContributor(voyageRows[0], req))) {
+        res.status(403).json({ error: 'Not allowed to modify this voyage' })
+        return
+      }
+      const folderName = voyageRows[0].folder
+      const { rows: statsRows } = await pool.query<{ count: string }>('SELECT COUNT(*) as count FROM photos WHERE voyage_folder = $1', [folderName])
+      const existingCount = parseInt(statsRows[0]!.count, 10)
+      const limit = albumPhotoLimit(voyageRows[0])
+      if (existingCount + 1 > limit) {
+        res.status(400).json({ error: `Maximum ${limit} photos et vidéos par album (${existingCount} déjà présentes)` })
+        return
+      }
+      const uploaderId = currentUserId(req)
+      const quotaError = await checkUserStorageQuota(uploaderId, video.size)
+      if (quotaError) {
+        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        return
+      }
+
+      const posterUpload = await resizeAndUploadToR2(poster.buffer, folderName, `${video.originalname}-apercu`)
+      uploadedKeys.push(posterUpload.key)
+      const videoKey = `photos/voyages/${folderName}/${randomUUID()}.mp4`
+      await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: videoKey, Body: video.buffer, ContentType: 'video/mp4' }))
+      uploadedKeys.push(videoKey)
+      const videoUrl = `${process.env.R2_PUBLIC_URL}/${videoKey}`
+
+      const num = (v: unknown) => (v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v))
+      const latitude = num(req.body?.latitude)
+      const longitude = num(req.body?.longitude)
+      const validCoords = latitude !== null && longitude !== null && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
+      const date = typeof req.body?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.date) ? req.body.date : new Date().toISOString().slice(0, 10)
+      const title = decodeFilename(String(req.body?.title || video.originalname || 'Vidéo')).slice(0, 200)
+
+      const client = await pool.connect()
+      let inserted: PhotoRow
+      try {
+        await client.query('BEGIN')
+        const { rows: maxRows } = await client.query<{ maxid: number | null; maxorder: number | null }>(
+          'SELECT MAX(photo_id) AS maxid, MAX("displayOrder") AS maxorder FROM photos WHERE voyage_folder = $1',
+          [folderName]
+        )
+        const { rows } = await client.query<PhotoRow>(
+          `INSERT INTO photos
+             (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date, "publicId",
+              "isDisplayedOnHomePage", "isMain", "cameraModel", "largeurPX", "longueurPX", "sizeLevel", user_id, visibility,
+              "displayOrder", "videoUrl", "videoKey", duration)
+           VALUES ($1, $2, $3, $4, '', '', 'video', $5, $6, $7, $8, $9, FALSE, FALSE, '', $10, $11, 3, $12, $13, $14, $15, $16, $17)
+           RETURNING *`,
+          [folderName, (maxRows[0]?.maxid ?? 0) + 1, title, posterUpload.url,
+           validCoords ? latitude : 0, validCoords ? longitude : 0,
+           Math.round((video.size / 1024 / 1024) * 100) / 100, date, posterUpload.key,
+           Math.round(num(req.body?.width) ?? 0), Math.round(num(req.body?.height) ?? 0),
+           uploaderId, voyageRows[0].visibility, (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration]
+        )
+        inserted = rows[0]!
+        await client.query('COMMIT')
+      } catch (e) {
+        await client.query('ROLLBACK')
+        throw e
+      } finally {
+        client.release()
+      }
+      uploadedKeys.length = 0
+
+      // Album partagé : les autres membres (et le créateur) sont prévenus, comme pour des photos.
+      if (voyageRows[0].is_shared) {
+        const recipients = [voyageRows[0].user_id, ...(await memberIds(voyageRows[0].id))]
+        for (const recipientId of recipients) {
+          if (recipientId === null || recipientId === uploaderId) continue
+          await notify({ recipientId, actorId: uploaderId, type: 'shared_photos_added', targetType: 'voyage', targetId: voyageRows[0].id, meta: { count: 1 } })
+        }
+      }
+      res.status(201).json(rowToPhotoData(inserted))
+    } catch (error) {
+      // Fichiers déjà envoyés sur R2 mais pas enregistrés en base : supprimés.
+      for (const key of uploadedKeys) await deleteFromR2(key).catch(() => {})
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error adding video: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to add video: ${errorMessage}` })
+    }
+  },
+
   modifyPhotoMeta: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder, photoId } = req.params
     try {
@@ -719,6 +856,10 @@ export const voyagesRoutes = {
       const isCoverOnly = Object.keys(req.body ?? {}).every((k) => k === 'isMain') && req.body?.isMain === true
       if (!isOwner(rows[0], req) && !(isCoverOnly && isAlbumOwner)) {
         res.status(403).json({ error: 'Not allowed to modify this photo' })
+        return
+      }
+      if (rows[0].type === 'video' && (req.body?.isMain === true || req.body?.isDisplayedOnHomePage === true)) {
+        res.status(400).json({ error: 'Une vidéo ne peut pas être la couverture de l\'album ni être affichée sur le profil' })
         return
       }
       if (req.body?.isMain === true && rows[0].isMain !== true && !isAlbumOwner) {
@@ -970,12 +1111,16 @@ export const voyagesRoutes = {
       }
 
       // Copie des fichiers avant la transaction (les objets créés sont supprimés si elle échoue).
-      const copies = new Map<number, { key: string | null; url: string }>()
+      const copies = new Map<number, { key: string | null; url: string; video?: { key: string; url: string } }>()
       if (mode === 'copy') {
         for (const p of photoRows) {
           if (p.publicId) {
-            const copied = await copyR2Photo(p.publicId, target.folder)
+            const copied: { key: string; url: string; video?: { key: string; url: string } } = await copyR2Photo(p.publicId, target.folder)
             copiedKeys.push(copied.key)
+            if (p.videoKey) {
+              copied.video = await copyR2Photo(p.videoKey, target.folder)
+              copiedKeys.push(copied.video.key)
+            }
             copies.set(p.id, copied)
           } else {
             // Photo historique sans objet R2 propre (jamais supprimée de R2) : l'URL peut être partagée.
@@ -1012,13 +1157,13 @@ export const voyagesRoutes = {
                  (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
                   "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                  user_id, visibility, "displayOrder", tags, copied_from)
+                  user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration)
                SELECT $1, $2, title, $3, thumb, "full", type, latitude, longitude, size, date,
                   $4, FALSE, FALSE, "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                  $5, $6, $7, tags, COALESCE(copied_from, id)
+                  $5, $6, $7, tags, COALESCE(copied_from, id), $9, $10, duration
                FROM photos WHERE id = $8`,
-              [target.folder, nextId, copy.url, copy.key, target.user_id, target.visibility, nextOrder, p.id]
+              [target.folder, nextId, copy.url, copy.key, target.user_id, target.visibility, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null]
             )
             transferredUrls.push(copy.url)
           }
@@ -1113,15 +1258,19 @@ export const voyagesRoutes = {
       const folder = await generateAlbumFolder(title)
 
       // Copie des fichiers par petits lots (avant d'écrire en base ; effacés si la suite échoue).
-      const copies = new Map<number, { key: string | null; url: string }>()
+      const copies = new Map<number, { key: string | null; url: string; video?: { key: string; url: string } }>()
       for (let i = 0; i < photoRows.length; i += 8) {
         await Promise.all(photoRows.slice(i, i + 8).map(async (p) => {
           if (!p.publicId) {
             copies.set(p.id, { key: null, url: p.url })
             return
           }
-          const copied = await copyR2Photo(p.publicId, folder)
+          const copied: { key: string; url: string; video?: { key: string; url: string } } = await copyR2Photo(p.publicId, folder)
           copiedKeys.push(copied.key)
+          if (p.videoKey) {
+            copied.video = await copyR2Photo(p.videoKey, folder)
+            copiedKeys.push(copied.video.key)
+          }
           copies.set(p.id, copied)
         }))
       }
@@ -1150,13 +1299,13 @@ export const voyagesRoutes = {
                (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
                 "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                user_id, visibility, "displayOrder", tags, copied_from)
+                user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration)
              SELECT $1, photo_id, title, $2, thumb, "full", type, latitude, longitude, size, date,
                 $3, FALSE, "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id)
+                user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id), $5, $6, duration
              FROM photos WHERE id = $4`,
-            [folder, copy.url, copy.key, p.id]
+            [folder, copy.url, copy.key, p.id, copy.video?.url ?? null, copy.video?.key ?? null]
           )
           // Même couverture que l'album d'origine (sa copie), sinon la photo marquée couverture.
           if ((source.picture && p.url === source.picture) || (!coverUrl && p.isMain)) coverUrl = copy.url
@@ -1261,6 +1410,7 @@ export const voyagesRoutes = {
           console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${rows[0].publicId}`, error)
         }
       }
+      if (rows[0].videoKey) await deleteFromR2(rows[0].videoKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting video from R2:', rows[0].videoKey, e))
       // Photo retouchée : son original part avec elle.
       const originalKey = originalKeyOf(rows[0].originalPhoto)
       if (originalKey) await deleteFromR2(originalKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', originalKey, e))
@@ -1463,8 +1613,8 @@ export const voyagesRoutes = {
       }
       const folder = rows[0].folder
 
-      const { rows: photoRows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null }>(
-        `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key FROM photos WHERE voyage_folder = $1`, [folder]
+      const { rows: photoRows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; videoKey: string | null }>(
+        `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey" FROM photos WHERE voyage_folder = $1`, [folder]
       )
       await retireChallengePhotos({ photoIds: photoRows.map((p) => p.id) })
       // Album partagé : ses membres sont prévenus (leurs photos partent avec l'album) ; les
@@ -1477,6 +1627,7 @@ export const voyagesRoutes = {
       }
       for (const p of photoRows) {
         if (p.original_key) await deleteFromR2(p.original_key).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', p.original_key, e))
+        if (p.videoKey) await deleteFromR2(p.videoKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting video from R2:', p.videoKey, e))
         if (p.publicId) {
           try {
             await deleteFromR2(p.publicId)

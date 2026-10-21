@@ -296,8 +296,9 @@ export const usersRoutes = {
       const [voyagesRes, photosRes, addressesRes] = await Promise.all([
         pool.query<VoyageStatsRow>(`SELECT folder, countries, tags FROM voyages WHERE ${where}`, params),
         pool.query<PhotoStatsRow>(
+          // Statistiques photo (appareil, réglages, cadrage) : sans les vidéos.
           `SELECT voyage_folder, "cameraModel", "largeurPX", "longueurPX", date, "iso", "aperture", "shutterSpeed", "focalLength"
-           FROM photos WHERE ${where}`,
+           FROM photos WHERE ${where} AND type = 'image'`,
           params
         ),
         pool.query<AddressStatsRow>(`SELECT country, city, "typeOfAdress" FROM addresses WHERE ${where}`, params)

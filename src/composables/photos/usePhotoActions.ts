@@ -5,7 +5,7 @@ import useToast from '@/composables/utils/useToast'
 import { MAX_FEATURED_PHOTOS } from '@/constants/featuredPhotos'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import RouteName from '@/router/RouteName'
-import { modifyPhotoEndpoint } from '@/services/photosService'
+import { downloadPhotoFile, modifyPhotoEndpoint } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import ModalSharePhoto from '@/views/mainPicturesPage/components/ModalSharePhoto.vue'
@@ -16,6 +16,7 @@ import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import ModalPhotoEditor from '@/views/mainPicturesPage/components/photoEditor/ModalPhotoEditor.vue'
 import type { IPhotoEditResult } from '@/services/photoEditService'
 import {
+  mdiDownload,
   mdiFolderMoveOutline,
   mdiImageEditOutline,
   mdiInformationOutline,
@@ -234,7 +235,21 @@ export const usePhotoActions = (
     }, STACKED)
   }
 
-  // Partager : envoi de la photo (partage natif), copie du lien ou téléchargement en JPEG.
+  // Télécharger : la photo en JPEG sur l'appareil (action à part du partage).
+  const downloading = ref(false)
+  const downloadPhoto = async (p: IPhoto) => {
+    if (!p.dbId || downloading.value) return
+    downloading.value = true
+    try {
+      await downloadPhotoFile(p.dbId, p.title)
+    } catch {
+      toast.displayError({ message: 'Téléchargement impossible, réessayez plus tard.' })
+    } finally {
+      downloading.value = false
+    }
+  }
+
+  // Partager : envoi de la photo (partage natif) ou copie du lien.
   const sharePhoto = (p: IPhoto) => {
     modalStore.open({
       component: ModalSharePhoto,
@@ -260,7 +275,9 @@ export const usePhotoActions = (
         icon: mdiTagOutline,
         onClick: () => openTagsModal(p)
       })
-      if (localIsFeatured.value) {
+      if (p.type === 'video') {
+        // Vidéo : ni vitrine du profil ni retouche (1re version).
+      } else if (localIsFeatured.value) {
         list.push({
           key: 'unfeature',
           label: 'Retirer de la vitrine',
@@ -285,21 +302,29 @@ export const usePhotoActions = (
       list.push({ key: 'transfer', label: 'Déplacer / copier vers un album', shortLabel: 'Déplacer', icon: mdiFolderMoveOutline, onClick: () => transferPhoto(p) })
     }
     if (canDeletePhoto.value) {
-      list.push({ key: 'delete', label: 'Supprimer la photo', shortLabel: 'Supprimer', icon: mdiTrashCanOutline, danger: true, onClick: () => deletePhoto(p) })
+      list.push({ key: 'delete', label: p.type === 'video' ? 'Supprimer la vidéo' : 'Supprimer la photo', shortLabel: 'Supprimer', icon: mdiTrashCanOutline, danger: true, onClick: () => deletePhoto(p) })
     }
     return list
   })
 
-  // Visualiseur : actions de gestion + partage (pour tout visiteur qui voit la photo),
-  // placé avant la suppression.
+  // Visualiseur : actions de gestion + partage et téléchargement (pour tout visiteur connecté qui
+  // voit la photo), placés avant la suppression.
   const viewerActions = computed<IPhotoAction[]>(() => {
     const p = photo.value
     if (!p) return []
     const list = actions.value.filter((a) => a.key !== 'delete')
-    // "Télécharger" est l'une des options du partage (barre limitée à 5 actions). Réservé aux
-    // utilisateurs connectés : un visiteur arrivé par un lien partagé n'a aucune action sur les photos.
+    // Réservés aux utilisateurs connectés : un visiteur arrivé par un lien partagé n'a aucune action
+    // sur les photos. Sur mobile, tous deux vont dans le menu « Plus » (ModalOpenPhoto.vue).
     if (p.dbId && authStore.isAuthenticated) {
-      list.push({ key: 'share', label: 'Partager la photo', shortLabel: 'Partager', icon: mdiShareVariantOutline, onClick: () => sharePhoto(p) })
+      list.push({ key: 'share', label: p.type === 'video' ? 'Partager la vidéo' : 'Partager la photo', shortLabel: 'Partager', icon: mdiShareVariantOutline, onClick: () => sharePhoto(p) })
+      list.push({
+        key: 'download',
+        label: p.type === 'video' ? 'Télécharger la vidéo' : 'Télécharger la photo',
+        shortLabel: 'Télécharger',
+        icon: mdiDownload,
+        disabled: downloading.value,
+        onClick: () => downloadPhoto(p)
+      })
     }
     const del = actions.value.find((a) => a.key === 'delete')
     if (del) list.push(del)

@@ -32,6 +32,7 @@
     "leaflet.markercluster": "^1.5.3",
     "lottie-web": "^5.13.0",
     "marked": "^18.0.2",
+    "mediabunny": "1.61.3",
     "mitt": "^3.0.1",
     "pinia": "^3.0.4",
     "qrcode": "^1.5.4",
