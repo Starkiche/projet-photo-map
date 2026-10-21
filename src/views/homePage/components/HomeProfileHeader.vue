@@ -48,10 +48,8 @@
           <ProfileBadges :catalog="props.badgeCatalog" :achievements="props.challengeAchievements" class="profile-header-badges" />
         </div>
         <!-- Plus de bouton Paramètres ici : bouton flottant au-dessus de ScrollToTopButton sur son
-             propre profil (ProfileSettingsFab.vue, cf. HomePage.vue). -->
-        <div class="profile-header-actions">
-          <BaseBtnTertiary size="small" :icon="mdiChartBox" aria-label="Statistiques" @click="goToStats" />
-        </div>
+             propre profil (ProfileSettingsFab.vue, cf. HomePage.vue). Plus de bouton Statistiques
+             non plus : page dédiée dans le menu du profil (useProfileNavItems.ts). -->
       </div>
     </div>
   </div>
@@ -61,12 +59,11 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import ProfileBadges from '@/components/app/ProfileBadges.vue'
-import ModalHomeStats from './ModalHomeStats.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import type { BadgeCatalogEntry, ChallengeAchievement } from '@/services/usersService'
-import { mdiCameraOutline, mdiChartBox, mdiDeleteOutline } from '@mdi/js'
+import { mdiCameraOutline, mdiDeleteOutline } from '@mdi/js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 // Carré : l'avatar est ensuite masqué en cercle par le CSS (border-radius du v-avatar), un crop
@@ -132,10 +129,6 @@ const onAvatarSelected = (event: Event) => {
 const onRemoveAvatar = async () => {
   const result = await removeAvatar()
   if (result) emit('avatar-updated', result.avatarUrl)
-}
-
-const goToStats = () => {
-  modalStore.open({ component: ModalHomeStats, componentProps: { username: props.username } })
 }
 
 defineExpose({ triggerAvatarInput })
@@ -243,13 +236,6 @@ defineExpose({ triggerAvatarInput })
 
 .profile-header-badges {
   justify-content: flex-start;
-}
-
-.profile-header-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
 }
 
 .profile-header-name {

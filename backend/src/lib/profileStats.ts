@@ -91,8 +91,10 @@ function round1(n: number): number {
   return Math.round(n * 10) / 10
 }
 
+// Dates des photos en "JJ/MM/AAAA" (format courant) ou en "AAAA-MM-JJ…" / "AAAA:MM:JJ…" (EXIF) :
+// on prend le premier groupe de 4 chiffres isolé, où qu'il soit.
 function parseYear(dateStr: string): number | null {
-  const match = /^(\d{4})/.exec(dateStr ?? '')
+  const match = /(?:^|\D)(\d{4})(?:\D|$)/.exec(dateStr ?? '')
   return match?.[1] ? parseInt(match[1], 10) : null
 }
 

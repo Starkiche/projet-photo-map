@@ -66,7 +66,7 @@ export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: Form
   })
   if (!response.ok) {
     // Le fetch API ne rejette jamais sur un statut 4xx/5xx : sans cette vérification explicite,
-    // un rejet serveur (quota atteint, limite de 1 Go par album...) passait inaperçu et affichait
+    // un rejet serveur (quota atteint, limite de photos par album...) passait inaperçu et affichait
     // quand même le toast de succès côté appelant.
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || `Erreur lors de l'ajout des photos: ${response.statusText}`)

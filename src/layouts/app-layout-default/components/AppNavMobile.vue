@@ -47,7 +47,16 @@
     </v-btn>
   </v-bottom-navigation>
 
-  <NavMenuSheet v-model="profileSheet" title="Mon profil" :items="profileMenuItems" @select="onProfileSelect" />
+  <!-- 4 tuiles 2×2 identiques à celles du panneau Explorer, puis Statistiques / Aide en tuiles
+       compactes (même largeur, moins hautes). -->
+  <NavMenuSheet
+    v-model="profileSheet"
+    title="Mon profil"
+    :items="profileMenuItems"
+    :columns="2"
+    tile-layout="horizontal"
+    @select="onProfileSelect"
+  />
   <!-- Fil d'actualité en tuile large (entrée principale), les 4 autres en grille 2×2 : 5 tuiles sur
        3 colonnes laissaient une ligne incomplète, jugée désordonnée. -->
   <NavMenuSheet v-model="exploreSheet" title="Explorer" :items="exploreMenuItems" :columns="2" tile-layout="horizontal" @select="(item) => goToExploreTab(item.value)" />
@@ -137,6 +146,7 @@ import {
   mdiCompassOutline,
   mdiDeleteOutline,
   mdiEarth,
+  mdiHelpCircleOutline,
   mdiHomeOutline,
   mdiMapMarkerMultipleOutline,
   mdiMapMarkerPath,
@@ -157,7 +167,7 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 const { showNewBadge } = useChallengeNewBadge()
 const notificationsSheet = ref(false)
 
-// Dropdown "Profil" (bouton du bottom nav ci-dessus) : mêmes 4 destinations que
+// Dropdown "Profil" (bouton du bottom nav ci-dessus) : mêmes 5 destinations que
 // AppProfileSidebar.vue/AppProfileMobileTabs.vue, avec des libellés complets plutôt que les
 // libellés courts en majuscules de ces barres d'onglets (ex. "ALBUMS"), peu adaptés à un menu.
 const currentUsername = computed(() => authStore.currentUsername ?? '')
@@ -166,20 +176,35 @@ const PROFILE_MENU_LABELS: Record<string, string> = {
   profil: 'Mon profil',
   albums: 'Mes albums',
   adresses: 'Mes adresses',
-  globe: 'Mon globe'
+  globe: 'Mon globe',
+  stats: 'Mes statistiques'
 }
 // `active` : tuile mise en avant dans NavMenuSheet (page affichée, sur son propre profil seulement).
-const profileMenuItems = computed(() =>
-  profileNavItems.value.map((item) => ({
+// Statistiques et Aide (entrée en plus, hors menu du profil) en tuiles compactes, en dernier.
+const COMPACT_PROFILE_ITEMS = ['stats', 'aide']
+const profileMenuItems = computed<INavMenuSheetItem[]>(() => [
+  ...profileNavItems.value.map((item) => ({
     ...item,
     label: PROFILE_MENU_LABELS[item.value] ?? item.label,
-    active: route.name === item.to.name && isOwnScopedPage.value
-  }))
-)
+    active: route.name === item.to.name && isOwnScopedPage.value,
+    compact: COMPACT_PROFILE_ITEMS.includes(item.value)
+  })),
+  {
+    value: 'aide',
+    label: 'Aide',
+    icon: mdiHelpCircleOutline,
+    active: route.name === RouteName.HELP || route.name === RouteName.HELP_TOPIC,
+    compact: true
+  }
+])
 const profileSheet = ref(false)
 const exploreSheet = ref(false)
 
 const onProfileSelect = (item: INavMenuSheetItem) => {
+  if (item.value === 'aide') {
+    router.push({ name: RouteName.HELP })
+    return
+  }
   const target = profileNavItems.value.find((i) => i.value === item.value)
   if (target) router.push(target.to)
 }

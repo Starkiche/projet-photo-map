@@ -45,8 +45,19 @@
 
       <template v-slot:append>
         <template v-if="lgAndUp">
-          <div class="px-5">
+          <div class="px-5 d-flex align-center ga-2">
             <DarkModeToggle />
+            <!-- Aide : même bouton rond que le thème, mis en avant quand on est sur une page d'aide. -->
+            <RouterLink
+              v-if="isAuthenticated"
+              :to="{ name: RouteName.HELP }"
+              class="nav-help-btn"
+              :class="{ 'nav-help-btn--active': isOnHelpPage }"
+              aria-label="Aide"
+              title="Aide"
+            >
+              <v-icon :icon="mdiHelpCircleOutline" size="18" />
+            </RouterLink>
           </div>
           <NotificationBell v-if="isAuthenticated" class="mx-1" />
           <template v-if="!isAuthenticated">
@@ -128,6 +139,7 @@ import {
   mdiCog,
   mdiLifebuoy,
   mdiCompassOutline,
+  mdiHelpCircleOutline,
   mdiHomeOutline,
   mdiLogin,
   mdiLogout,
@@ -135,7 +147,7 @@ import {
   mdiMapMarkerQuestionOutline
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
 const authStore = useAuthStore()
@@ -152,6 +164,8 @@ const modalStore = useModalStore()
 const notificationsStore = useNotificationsStore()
 const { lgAndUp } = useDisplay()
 const infoSheet = ref(false)
+const route = useRoute()
+const isOnHelpPage = computed(() => route.name === RouteName.HELP || route.name === RouteName.HELP_TOPIC)
 
 // Le polling des notifications suit l'état de connexion plutôt que le cycle de vie du composant
 // (la navbar reste montée en permanence, mais on ne doit interroger l'API que si un utilisateur
@@ -213,10 +227,38 @@ const goToProfile = () => {
 </script>
 
 <style scoped>
+/* Bouton "Aide" : calqué sur DarkModeToggle (rond, contour discret, survol primary). */
+.nav-help-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  color: rgb(var(--v-theme-black700));
+  text-decoration: none;
+  transition:
+    color 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.nav-help-btn:hover,
+.nav-help-btn--active {
+  color: rgb(var(--v-theme-primary));
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
 /* Lien "Défi" + pastille "NEW" violette (défi du jour pas encore ouvert). */
 .nav-challenge-link {
   position: relative;
   display: inline-flex;
+  /* Comme les v-btn voisins (vertical-align: middle) : sans ça, le wrapper s'aligne sur la ligne de
+     base et le bouton "Défi" se retrouve décalé verticalement. */
+  vertical-align: middle;
 }
 
 .nav-new-chip {

@@ -172,7 +172,7 @@
         <template v-else>
           <PhotoGeoTipAlert />
           <p class="add-album-limit">
-            Jusqu'à {{ MAX_PHOTOS }} photos par album (1 Go). Un album partagé avec d'autres membres peut en contenir 300.
+            Jusqu'à {{ MAX_PHOTOS }} photos par album.
           </p>
           <div
             v-if="isSelectionLimitReached"
@@ -182,7 +182,7 @@
             <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
             <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
             <BaseTypography
-              :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)} / 1 Go`"
+              :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
               :variant="ITypographyVariant.caption"
               textColor="grey700"
               class="mt-1"
@@ -206,7 +206,7 @@
               <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
               <BaseTypography text="Cliquez ou glissez les photos ici" :variant="ITypographyVariant.body2" />
               <BaseTypography
-                :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)} / 1 Go`"
+                :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
                 :variant="ITypographyVariant.caption"
                 textColor="grey700"
                 class="mt-1"
@@ -420,8 +420,7 @@ const isLastStep = computed(() => currentStepIndex.value === steps.length - 1)
 // Messages de l'étape photos (limites, fichiers ignorés).
 const error = ref('')
 
-const MAX_PHOTOS = 100
-const MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
+const MAX_PHOTOS = 300
 const PHOTOS_PREVIEW_COUNT = 10
 
 const showAllPhotos = ref(false)
@@ -435,20 +434,13 @@ const visiblePhotos = computed(() => {
 
 const totalPhotosSizeBytes = computed(() => form.value.photos.reduce((sum, f) => sum + f.size, 0))
 
-// La troncature dans handleFileSelect s'arrête toujours juste EN-DESSOUS de MAX_TOTAL_SIZE_BYTES
-// (jamais au-dessus) : le total ne l'atteint donc quasiment jamais exactement, un simple
-// `totalPhotosSizeBytes >= MAX_TOTAL_SIZE_BYTES` ne se déclencherait donc pratiquement jamais.
-// On retient plutôt le fait qu'une sélection a dû être tronquée pour cause de taille.
-const sizeLimitReached = ref(false)
+// Pas de limite de taille par album : seul le quota de stockage du compte (10 Go) compte, vérifié
+// par le serveur à l'envoi.
+const isSelectionLimitReached = computed(() => form.value.photos.length >= MAX_PHOTOS)
 
-const isSelectionLimitReached = computed(() => form.value.photos.length >= MAX_PHOTOS || sizeLimitReached.value)
-
-const limitReachedMessage = computed(() => {
-  if (form.value.photos.length >= MAX_PHOTOS) {
-    return `La limite de ${MAX_PHOTOS} photos est atteinte. Vous devez supprimer des photos pour pouvoir en ajouter d'autres.`
-  }
-  return "Vous avez atteint la limite de 1 Go. Pour ajouter d'autres photos, vous devez en supprimer certaines."
-})
+const limitReachedMessage = computed(
+  () => `La limite de ${MAX_PHOTOS} photos est atteinte. Vous devez supprimer des photos pour pouvoir en ajouter d'autres.`
+)
 
 const formatBytes = (bytes: number): string => {
   const GB = 1024 * 1024 * 1024
@@ -465,34 +457,24 @@ const handleFileSelect = (event: Event) => {
   if (!files) return
 
   // Une nouvelle sélection s'ajoute aux photos déjà choisies (ré-ouvrir le sélecteur ne doit pas
-  // effacer ce qui a déjà été ajouté) — les limites de nombre/taille s'appliquent au total cumulé.
+  // effacer ce qui a déjà été ajouté) — la limite de nombre s'applique au total cumulé.
   // `IMAGE_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
   // Photo Picker d'Android : on filtre donc ici les fichiers réellement non-images qu'il laisse
   // passer en conséquence.
   const newFiles = Array.from(files).filter((file) => file.type.startsWith('image/'))
   const rejectedCount = files.length - newFiles.length
   const startCount = form.value.photos.length
-  let totalSize = form.value.photos.reduce((sum, f) => sum + f.size, 0)
-  let stoppedOnSize = false
 
   for (const file of newFiles) {
     if (form.value.photos.length >= MAX_PHOTOS) break
-    if (totalSize + file.size > MAX_TOTAL_SIZE_BYTES) {
-      stoppedOnSize = true
-      break
-    }
     form.value.photos.push(file)
-    totalSize += file.size
   }
 
   input.value = ''
   const addedCount = form.value.photos.length - startCount
-  sizeLimitReached.value = stoppedOnSize
 
   if (form.value.photos.length >= MAX_PHOTOS && addedCount < newFiles.length) {
     error.value = `Maximum ${MAX_PHOTOS} photos — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
-  } else if (stoppedOnSize) {
-    error.value = `Taille totale limitée à 1 Go — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
   } else if (rejectedCount > 0) {
     error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont pas des images`
   } else {
@@ -502,9 +484,8 @@ const handleFileSelect = (event: Event) => {
 
 const removeFile = (index: number) => {
   form.value.photos.splice(index, 1)
-  // Une suppression libère potentiellement assez de place pour réessayer d'ajouter des photos ;
-  // le message de troncature affiché lors de la dernière sélection n'a plus lieu d'être.
-  sizeLimitReached.value = false
+  // Une suppression libère de la place : le message de troncature de la dernière sélection n'a
+  // plus lieu d'être.
   error.value = ''
 }
 

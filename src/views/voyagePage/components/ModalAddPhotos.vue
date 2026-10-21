@@ -17,7 +17,7 @@
             <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
             <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
             <BaseTypography
-              :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / ${MAX_SIZE_LABEL}`"
+              :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
               :variant="ITypographyVariant.caption"
               textColor="grey700"
               class="mt-1"
@@ -41,7 +41,7 @@
               <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
               <BaseTypography text="Cliquez ou glissez les photos ici" :variant="ITypographyVariant.body2" />
               <BaseTypography
-                :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)} / ${MAX_SIZE_LABEL}`"
+                :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
                 :variant="ITypographyVariant.caption"
                 textColor="grey700"
                 class="mt-1"
@@ -121,19 +121,17 @@ const props = withDefaults(
     onAdded?: () => void
     // Ouvre l'envoi depuis le téléphone (QR code), fourni par la page de l'album.
     onOpenPhoneUpload?: () => void
-    // Limites de l'album (album partagé : 300 photos / 3 Go).
+    // Limite de photos de l'album (300). Pas de limite de taille par album : seul le quota de
+    // stockage du compte (10 Go) compte, vérifié par le serveur à l'envoi.
     maxPhotos?: number
-    maxTotalSizeBytes?: number
   }>(),
-  { existingPhotosCount: 0, existingTotalSizeBytes: 0, maxPhotos: 100, maxTotalSizeBytes: 1024 * 1024 * 1024 }
+  { existingPhotosCount: 0, existingTotalSizeBytes: 0, maxPhotos: 300 }
 )
 
 const { close } = useModalStore()
 const { mobile } = useDisplay()
 
 const MAX_PHOTOS = props.maxPhotos
-const MAX_TOTAL_SIZE_BYTES = props.maxTotalSizeBytes
-const MAX_SIZE_LABEL = `${Math.round(MAX_TOTAL_SIZE_BYTES / 1024 / 1024 / 1024)} Go`
 const PHOTOS_PREVIEW_COUNT = 10
 
 const photos = ref<File[]>([])
@@ -149,24 +147,17 @@ const visiblePhotos = computed(() => {
 
 const newPhotosSizeBytes = computed(() => photos.value.reduce((sum, f) => sum + f.size, 0))
 
-// Les limites (100 photos / 1 Go) portent sur l'album dans son ensemble, pas seulement sur ce lot
-// ajouté — un album déjà bien rempli doit voir sa marge restante réduite en conséquence.
+// La limite de 300 photos porte sur l'album dans son ensemble, pas seulement sur ce lot ajouté — un
+// album déjà bien rempli doit voir sa marge restante réduite en conséquence. La taille totale est
+// affichée à titre indicatif.
 const albumPhotosCount = computed(() => props.existingPhotosCount + photos.value.length)
 const albumTotalSizeBytes = computed(() => props.existingTotalSizeBytes + newPhotosSizeBytes.value)
 
-// Comme pour l'assistant de création : la troncature dans handleFileSelect s'arrête toujours juste
-// EN-DESSOUS de MAX_TOTAL_SIZE_BYTES, donc un simple `albumTotalSizeBytes >= MAX_TOTAL_SIZE_BYTES`
-// ne se déclencherait quasiment jamais. On retient plutôt qu'une sélection a dû être tronquée.
-const sizeLimitReached = ref(props.existingTotalSizeBytes >= MAX_TOTAL_SIZE_BYTES)
+const isSelectionLimitReached = computed(() => albumPhotosCount.value >= MAX_PHOTOS)
 
-const isSelectionLimitReached = computed(() => albumPhotosCount.value >= MAX_PHOTOS || sizeLimitReached.value)
-
-const limitReachedMessage = computed(() => {
-  if (albumPhotosCount.value >= MAX_PHOTOS) {
-    return `L'album a atteint la limite de ${MAX_PHOTOS} photos. Vous devez en supprimer pour pouvoir en ajouter d'autres.`
-  }
-  return `L'album a atteint la limite de ${MAX_SIZE_LABEL} de photos. Vous devez en supprimer certaines pour pouvoir en ajouter d'autres.`
-})
+const limitReachedMessage = computed(
+  () => `L'album a atteint la limite de ${MAX_PHOTOS} photos. Vous devez en supprimer pour pouvoir en ajouter d'autres.`
+)
 
 const formatBytes = (bytes: number): string => {
   const GB = 1024 * 1024 * 1024
@@ -188,7 +179,7 @@ const handleFileSelect = (event: Event) => {
   if (!files) return
 
   // Une nouvelle sélection s'ajoute à celle déjà en cours (rouvrir le sélecteur ne doit pas
-  // effacer ce qui a déjà été choisi) — les limites s'appliquent au total cumulé de l'album.
+  // effacer ce qui a déjà été choisi) — la limite de photos s'applique au total cumulé de l'album.
   // `IMAGE_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
   // Photo Picker d'Android : on filtre donc ici les fichiers réellement non-images qu'il laisse
   // passer en conséquence.
@@ -196,28 +187,18 @@ const handleFileSelect = (event: Event) => {
   const rejectedCount = files.length - newFiles.length
   const startCount = photos.value.length
   let count = props.existingPhotosCount + photos.value.length
-  let totalSize = props.existingTotalSizeBytes + newPhotosSizeBytes.value
-  let stoppedOnSize = false
 
   for (const file of newFiles) {
     if (count >= MAX_PHOTOS) break
-    if (totalSize + file.size > MAX_TOTAL_SIZE_BYTES) {
-      stoppedOnSize = true
-      break
-    }
     photos.value.push(file)
     count++
-    totalSize += file.size
   }
 
   input.value = ''
   const addedCount = photos.value.length - startCount
-  sizeLimitReached.value = stoppedOnSize
 
   if (count >= MAX_PHOTOS && addedCount < newFiles.length) {
     error.value = `Maximum ${MAX_PHOTOS} photos par album — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
-  } else if (stoppedOnSize) {
-    error.value = `Taille totale de l'album limitée à 1 Go — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
   } else if (rejectedCount > 0) {
     error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont pas des images`
   } else {
@@ -227,9 +208,8 @@ const handleFileSelect = (event: Event) => {
 
 const removeFile = (index: number) => {
   photos.value.splice(index, 1)
-  // Une suppression libère potentiellement de la place ; le message de troncature de la dernière
-  // sélection n'a plus lieu d'être (sauf si l'album seul, hors sélection, était déjà au plafond).
-  sizeLimitReached.value = props.existingTotalSizeBytes >= MAX_TOTAL_SIZE_BYTES
+  // Une suppression libère de la place : le message de troncature de la dernière sélection n'a
+  // plus lieu d'être.
   error.value = ''
 }
 

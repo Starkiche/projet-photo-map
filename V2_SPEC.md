@@ -3277,3 +3277,69 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 - Stockage par utilisateur : distinction **envoyé** (taille d origine des fichiers, compte dans le quota de 10 Go) / **réellement stocké sur R2** (WebP réduits à 1 400 px) : comparaison des deux totaux avec le facteur (≈ N fois moins), estimation de la place réelle sur R2 sous chaque utilisateur, explication détaillée. Le calcul du quota ne change pas.
 
 - Carte Cloudflare Pages : jauge des builds du mois + nom du projet, envois directs du mois (sans build) et date du dernier déploiement.
+
+## Retour utilisateur : navbar desktop — alignement du bouton Défi + bouton Aide
+
+- Bouton « Défi » décalé verticalement par rapport aux autres liens : son wrapper (pour la pastille « NEW ») s'alignait sur la ligne de base. Corrigé avec `vertical-align: middle` (`AppNavDesktop.vue`).
+- Nouveau bouton **Aide** (PC, connecté) entre le bouton thème clair/sombre et la cloche des notifications : bouton rond avec l'icône « ? », même style que le bouton thème, qui mène à `/aide` et reste en couleur primary sur les pages d'aide. Sur mobile, pas de bouton dédié (décision utilisateur) : l'aide reste accessible depuis la page Paramètres.
+
+## Retour utilisateur : Statistiques en page dédiée dans le menu du profil
+
+- Bouton « Statistiques » retiré de l'en-tête du profil (emplacement jugé peu heureux) et modale `ModalHomeStats.vue` supprimée.
+- Les statistiques deviennent la **5ᵉ entrée du menu du profil** (`useProfileNavItems.ts`) : page dédiée `/u/:username/stats` (route existante `PROFILE_STATS`), présente dans la sidebar desktop, les onglets mobiles du profil d'un autre et le panneau « Mon profil » du bottom nav (« Mes statistiques »).
+- Panneau « Mon profil » mobile : « Mon profil » en tuile large, les 4 autres en grille 2×2 (5 tuiles sur 2 colonnes laissaient une tuile seule).
+- Titre de la page des statistiques : « Mes statistiques » sur son propre profil, « Statistiques de {nom} » sur celui d'un autre (nom d'affichage, repli sur le username).
+
+## Retour utilisateur : refonte visuelle de la page Statistiques
+
+`HomeStats.vue` réécrit (aucun changement backend, mêmes données + profil public pour l'avatar et les compteurs) :
+- **En-tête** en dégradé vert : avatar, « Mes statistiques » / « Statistiques de {nom} », sous-titre, et 4 chiffres clés animés (photos, albums, pays, adresses).
+- **Records** : pays coup de cœur (grand drapeau), année la plus active, appareil fétiche.
+- **Photos & albums** : classement des pays (podium or/argent/bronze, barres animées), cadrage (formes à l'échelle + barre empilée), appareils (barres relatives), style photographique en tuiles (valeur phare en grand : ISO moyen, focale moyenne, vitesse la plus fréquente, ouverture ; tranche dominante mise en avant ; infobulles explicatives conservées).
+- **Adresses** : classements pays / villes, types de lieux en tuiles colorées.
+- Bug corrigé : la page ne masquait pas le loader global du routeur (route jusque-là inutilisée, les stats étaient en modale), qui restait affiché 5 s.
+- Mode sombre et `prefers-reduced-motion` pris en compte.
+- Retouches : sous-titre de l'en-tête retiré ; « Pays coup de cœur » → « Pays le plus photographié » ; icône info des tuiles EXIF sans contour ; section Photos en 2 colonnes fixes sur PC (pays seul sur sa ligne, cadrage + appareils sur la même ligne, style photographique seul).
+- Bug corrigé — **année la plus active** fausse (`backend/src/lib/profileStats.ts`, `parseYear`) : seule une date commençant par l'année (`AAAA-…`) était reconnue, or les dates sont stockées en `JJ/MM/AAAA` → seules quelques photos comptaient (ex. 2026 avec 34 photos). L'année est maintenant cherchée n'importe où dans la date.
+
+## Retour utilisateur : panneau « Mon profil » (mobile) refait
+
+- 4 tuiles en grille 2×2, identiques à celles du panneau Explorer (disposition horizontale, mêmes tailles et pastilles d'icône) : Mon profil / Mes albums, Mes adresses / Mon globe.
+- Dessous, 2 tuiles compactes (même largeur, moins hautes : 52px, pastille 28px) : **Mes statistiques** et **Aide** (`/aide` — l'aide est donc finalement aussi accessible depuis ce panneau sur mobile).
+- `NavMenuSheet.vue` : nouvelle option `compact` sur un item.
+
+## Retour utilisateur : 300 photos par album pour tous les albums
+
+- Limite de photos par album passée de 100 à **300 pour tous les albums**, partagés ou non (`backend/src/lib/sharedAlbums.ts` : une seule constante `MAX_PHOTOS_PER_ALBUM`). **Plus aucune limite de taille par album** (ni 1 Go, ni 3 Go pour un album partagé) : seul le quota de stockage de l’utilisateur (10 Go) est vérifié, à la création, à l’ajout et à la copie de photos.
+- Également à 300 : nombre de photos déplaçables/copiables en une fois, frontend (création d'album, ajout de photos, transfert vers un autre album). Le plafond multer de 100 fichiers par requête reste inchangé (les envois se font par lots de 5).
+- Centre d'aide : 3 sujets mis à jour directement en base (« Créer un album », « Créer son premier album », « Partager un album avec ses abonnés »), ainsi que `helpSeed.ts`.
+
+## Nouvelle fonctionnalité : éditeur de photo (retouche)
+
+Bouton **« Retoucher »** dans le visualiseur (barre d'actions mobile, menu d'actions PC), réservé à l'auteur de la photo (album partagé compris). Éditeur plein écran sombre ; mobile : photo en haut, outils en bas ; PC : photo à gauche, panneau à droite.
+
+- **Recadrer** : formats Libre / Original / 1:1 / 4:5 / 3:2 / 4:3 / 16:9 / 9:16, cadre déplaçable et redimensionnable par les coins (grille des tiers), rotation 90° gauche/droite, miroir horizontal/vertical, redressement −45°..+45° (agrandissement automatique, jamais de coins vides).
+- **Réglages** : exposition, luminosité, contraste, hautes lumières, ombres, saturation, vibrance, température, netteté, vignettage. PC : tous les curseurs par groupe ; mobile : un curseur + la liste des outils (pastille sur ceux modifiés). Double-clic ou croix pour remettre un réglage à 0.
+- **Filtres** : Naturel+, Vif, Chaud, Froid, Noir & blanc, N&B contrasté, Sépia, Vintage, Film, Délavé (vignettes calculées sur la photo), avec intensité.
+- Avant / après (maintenir le bouton), annuler / rétablir (+ Ctrl+Z / Ctrl+Y), « Tout réinitialiser », « Rétablir l'original », confirmation avant d'abandonner des modifications.
+- **Technique** : rendu WebGL (`photoEditor/photoEditRenderer.ts`), identique pour l'aperçu et l'image enregistrée ; le navigateur envoie un JPEG, le serveur le stocke comme les autres photos (1400px, WebP). Routes `/api/photos/:id/edit` (`backend/src/routes/photoEdit.ts`).
+- **Non destructif** : à la première retouche, le fichier en place devient l'original (colonne `photos."originalPhoto"`), jamais modifié ; chaque retouche repart de lui avec les réglages enregistrés (`"editSettings"`) — pas de perte de qualité cumulée ; la version retouchée précédente est supprimée. « Rétablir l'original » le remet en place. L'original est supprimé avec la photo (photo, album, compte, départ d'un membre d'album partagé). Couverture de l'album mise à jour si c'était cette photo. Pas compté dans le quota (fichier de quelques centaines de Ko, le quota compte déjà la taille d'envoi d'origine, bien plus grande).
+- **Sécurité (corrigé au passage)** : la route « Modifier la photo » (`PATCH …/meta`) n'accepte plus du client les champs liés au fichier (`url`, `publicId`, `size`, dimensions…) — un client resté sur une ancienne version écrasait une retouche, et un `publicId` arbitraire pouvait désigner le fichier de quelqu'un d'autre, supprimé ensuite avec la photo.
+- Visualiseur : se met à jour aussitôt après une modification (`PHOTO_UPDATED`) ; barre d'actions mobile défilante si les 7 actions ne tiennent pas.
+
+## Retour utilisateur : actions de la photo dans le visualiseur
+
+- **PC** : barre verticale à gauche de la photo avec toutes les actions et leur libellé (Info, Retoucher, Tags, Vitrine, Déplacer, Partager, Supprimer), même fond que le panneau de détails à droite (verre dépoli, thème clair/sombre) ; elle remplace le bouton crayon + menu en arc du panneau de détails (prop `hideActions` de `PhotoInfo.vue`). La largeur maximale de la photo tient compte de la barre.
+- **Mobile** : 5 boutons au plus — Info, Retoucher, Déplacer, Supprimer, et « Plus » (⋮) qui ouvre un menu Tags / Vitrine / Partager. S'il ne reste qu'une action secondaire (ex. Partager sur la photo de quelqu'un d'autre), elle est affichée directement, sans menu.
+- « Modifier » renommé **« Info »** (icône ⓘ ; modale « Informations de la photo »).
+- Menu « Plus » (mobile) refait : carte arrondie aux couleurs du visualiseur (clair / sombre), chaque action avec une pastille d'icône, son libellé et une ligne d'explication (« Pour la retrouver par thème », « Dans la vitrine de votre profil », « Lien, envoi ou téléchargement ») ; bouton « Plus » surligné tant que le menu est ouvert.
+- **PC** : boutons photo précédente / suivante déplacés **sous la photo, centrés sur elle**, avec la position dans la série entre les deux (« 3 / 12 ») ; bouton grisé en début / fin de série. Classe renommée `photo-nav__btn` : la classe globale `.nav-btn` (barre de navigation du site) forçait une couleur sombre en `!important`, qui rendait les flèches quasi invisibles.
+- **PC** : panneau de détails à droite de la photo réduit d'un tiers (`clamp(320px, 23vw, 510px)` au lieu de `clamp(480px, 34vw, 760px)` ; 280px au lieu de 420px sous 1400px de large), la photo récupère la place.
+
+## Retour utilisateur : fenêtre « Informations de la photo » refaite
+
+`ModalEditPhoto.vue` repensé (mêmes champs, même enregistrement) :
+- **PC** : grande fenêtre arrondie ; à gauche la photo et sa fiche technique (date, appareil, réglages f/ · vitesse · ISO · focale, dimensions, taille du fichier envoyé) ; à droite le formulaire en sections. **Mobile** : plein écran, photo en bandeau puis fiche et formulaire. En-tête (titre de la photo) et boutons Annuler / Enregistrer toujours visibles.
+- Sections avec icône : **Général** (titre, appareil), **Date et lieu** (date + **mini-carte** : on place la photo d'un appui, repère déplaçable, champs latitude/longitude synchronisés, « Retirer la position » ; sur mobile un doigt fait défiler, deux doigts déplacent la carte), **Album** (couverture en carte avec interrupteur), **Adresse liée**.
+- Encadré d'astuce à la place du long texte en italique ; bouton Enregistrer avec état de chargement. Virgule acceptée dans les coordonnées.
+- Éditeur de photo : menu « ⋮ » (Tout réinitialiser / Rétablir l'original) refait en boutons aux couleurs fixes de l'éditeur — la liste Vuetify prenait celles du thème du site, quasi illisibles en mode sombre.

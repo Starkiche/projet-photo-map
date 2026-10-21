@@ -47,7 +47,7 @@ import { mdiCheck, mdiClose } from '@mdi/js'
 import { ref } from 'vue'
 
 // Choix de la couverture d'un album parmi ses photos (appui sur la couverture, page détail d'un
-// album). La page se met à jour via PHOTO_UPDATED (isMain), comme depuis "Modifier la photo".
+// album). La page se met à jour via PHOTO_UPDATED (isMain), comme depuis "Informations" (ModalEditPhoto.vue).
 const props = defineProps<{ photos: IPhoto[]; folder: string }>()
 
 const { close } = useModalStore()

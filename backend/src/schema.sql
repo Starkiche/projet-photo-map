@@ -170,6 +170,8 @@ CREATE TABLE IF NOT EXISTS photos (
   "displayedOnHomePageAt" TIMESTAMP,
   tags TEXT NOT NULL DEFAULT '[]',
   "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE,
+  "originalPhoto" TEXT,
+  "editSettings" TEXT,
   UNIQUE(voyage_folder, photo_id)
 );
 

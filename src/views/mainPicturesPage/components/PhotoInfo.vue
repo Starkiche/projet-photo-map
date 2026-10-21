@@ -11,7 +11,7 @@
          Positionné en overlay absolu par-dessus la zone de titre à la place. Actions en arc vers
          le bas avec libellés à gauche (ArcActionMenu.vue, même mécanisme que le bouton de réglages
          de l'album). -->
-    <div v-if="hasAnyPhotoAction && !inViewer" class="photo-info-menu-btn">
+    <div v-if="hasAnyPhotoAction && !inViewer && !hideActions" class="photo-info-menu-btn">
       <ArcActionMenu :actions="photoActions" @update:open="actionsOpen = $event" direction="down" :anchor-size="32">
         <template #activator="{ open, toggle }">
           <button
@@ -136,6 +136,8 @@ interface IProps {
   // d'actions (déjà dans la barre d'actions du visualiseur), et "Voir l'album" au lieu de
   // "Accéder à l'album".
   inViewer?: boolean
+  // Visualiseur PC : actions déjà dans la barre verticale à gauche de la photo (ModalOpenPhoto.vue).
+  hideActions?: boolean
 }
 
 const route = useRoute()
