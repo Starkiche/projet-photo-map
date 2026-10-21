@@ -34,6 +34,8 @@ const RESUME_MAX_LENGTH = 1000
 const RESUME_MAX_LINES = 6
 
 const MAX_COUNTRIES = 10
+// Designs de carte d'album (livres), choisis album par album (cf. albumCardStyles.ts côté frontend).
+const ALBUM_CARD_STYLES = ['classic', 'leather', 'elastic', 'antique', 'spiral', 'cloth', 'kraft', 'polaroid', 'postcard', 'travelbook', 'magazine']
 const MAX_TITLE_LENGTH = 120
 // Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
 export const MAX_FEATURED_PHOTOS = 50
@@ -92,6 +94,7 @@ export interface VoyageRow {
   day_adresses: string | null
   spine_color: string | null
   spine_pattern: string | null
+  card_style: string | null
   tags: string
   user_id: number | null
   visibility: string
@@ -213,6 +216,7 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) }),
     ...(row.spine_color !== null && { spineColor: row.spine_color }),
     ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern }),
+    ...(row.card_style && { cardStyle: row.card_style }),
     tags: JSON.parse(row.tags),
     visibility: row.visibility,
     ...(row.owner_username && { ownerUsername: row.owner_username }),
@@ -1127,10 +1131,10 @@ export const voyagesRoutes = {
         await client.query('BEGIN')
         const { rows: newRows } = await client.query<{ id: number }>(
           `INSERT INTO voyages (folder, title, resume, countries, locations, "startDate", "endDate", picture, notes,
-             day_adresses, spine_color, spine_pattern, tags, user_id, visibility, "hiddenFromFeed",
+             day_adresses, spine_color, spine_pattern, card_style, tags, user_id, visibility, "hiddenFromFeed",
              "likesDisabled", "commentsDisabled")
            SELECT $1, $2, resume, countries, locations, "startDate", "endDate", '', notes,
-             day_adresses, spine_color, spine_pattern, tags, user_id, visibility, "hiddenFromFeed",
+             day_adresses, spine_color, spine_pattern, card_style, tags, user_id, visibility, "hiddenFromFeed",
              "likesDisabled", "commentsDisabled"
              FROM voyages WHERE id = $3
            RETURNING id`,
@@ -1405,8 +1409,8 @@ export const voyagesRoutes = {
          locations=$4, "startDate"=$5, "endDate"=$6,
          picture=$7, notes=$8,
          spine_color=$9, spine_pattern=$10, tags=$11, visibility=$12,
-         "likesDisabled"=$13, "commentsDisabled"=$14
-       WHERE id=$15`,
+         "likesDisabled"=$13, "commentsDisabled"=$14, card_style=$15
+       WHERE id=$16`,
       [updated.title,
        ((updated.resume as string | undefined) ?? '').trim() || null,
        JSON.stringify(updated.countries ?? []),
@@ -1421,6 +1425,7 @@ export const voyagesRoutes = {
        visibility,
        updated.likesDisabled === true,
        updated.commentsDisabled === true,
+       ALBUM_CARD_STYLES.includes(updated.cardStyle as string) && updated.cardStyle !== 'classic' ? updated.cardStyle : null,
        updated.id]
     )
     // Un album privé ou abonnés seulement (pas visible par tout le monde) ne peut avoir de photo

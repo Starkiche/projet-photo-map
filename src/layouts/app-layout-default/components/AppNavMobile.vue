@@ -174,7 +174,7 @@ const currentUsername = computed(() => authStore.currentUsername ?? '')
 const profileNavItems = useProfileNavItems(currentUsername)
 const PROFILE_MENU_LABELS: Record<string, string> = {
   profil: 'Mon profil',
-  albums: 'Mes albums',
+  albums: 'Ma bibliothèque',
   adresses: 'Mes adresses',
   globe: 'Mon globe',
   stats: 'Mes statistiques'

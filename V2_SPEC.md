@@ -3343,3 +3343,33 @@ Bouton **« Retoucher »** dans le visualiseur (barre d'actions mobile, menu d'a
 - Sections avec icône : **Général** (titre, appareil), **Date et lieu** (date + **mini-carte** : on place la photo d'un appui, repère déplaçable, champs latitude/longitude synchronisés, « Retirer la position » ; sur mobile un doigt fait défiler, deux doigts déplacent la carte), **Album** (couverture en carte avec interrupteur), **Adresse liée**.
 - Encadré d'astuce à la place du long texte en italique ; bouton Enregistrer avec état de chargement. Virgule acceptée dans les coordonnées.
 - Éditeur de photo : menu « ⋮ » (Tout réinitialiser / Rétablir l'original) refait en boutons aux couleurs fixes de l'éditeur — la liste Vuetify prenait celles du thème du site, quasi illisibles en mode sombre.
+
+## Nouvelle fonctionnalité : designs de livre pour les albums
+
+Le créateur d'un album choisit son design, album par album (« Personnaliser l'album », depuis les réglages de la carte ou le bouton palette de la tranche). 7 designs, tous en CSS / SVG (pas de 3D, aucune image à charger) :
+- **Classique** (actuel, seul à utiliser le motif de tranche), **Cuir cousu** (cuir grainé teinté, coutures), **Carnet à élastique** (couverture souple arrondie, élastique, signet doré), **Livre ancien** (nervures, filet doré, coins et fermoir en laiton, tranche dorée, titre à empattements), **Carnet à spirale** (anneaux métalliques, trous, pages blanches), **Toile reliée** (toile tissée, bandes en relief), **Kraft & ficelle** (papier kraft, ficelle nouée, tampon de la poste pays + année).
+- La couleur choisie teinte la matière de chaque design.
+- Personnalisateur refait : aperçu en direct de la vraie carte, galerie de miniatures (la carte elle-même réduite), couleurs, motif seulement pour le Classique.
+- Serveur : colonne `voyages.card_style` (NULL = Classique), validée contre la liste `ALBUM_CARD_STYLES`, recopiée en cas de duplication d'album. Frontend : `constants/albumCardStyles.ts`, classes `book--<design>` dans `VoyageCard.vue` (s'applique aussi en haut de la page d'un album).
+
+## Retour utilisateur : « Mes albums » devient « Ma bibliothèque »
+
+- Titre de la page liste des albums : **« Ma bibliothèque »** sur son profil, **« Bibliothèque de {nom} »** sur celui d'un autre (icône étagère).
+- Navigation : « BIBLIOTHÈQUE » dans la barre latérale du profil (PC) et les onglets mobiles (icône étagère), « Ma bibliothèque » dans le panneau « Mon profil » mobile.
+- Retours depuis un album : « Retour à ma bibliothèque » / « Retour à la bibliothèque de {nom} », bouton « Retour à la bibliothèque ».
+- Aide : « Créer son premier album » mis à jour en base et dans `helpSeed.ts`. Le mot « album(s) » reste pour les albums eux-mêmes ; l'adresse `/u/:username/albums` est inchangée (liens existants).
+
+## Nouvelle fonctionnalité : 5 autres styles d'album, avec animations
+
+En plus des 7 livres, le créateur peut choisir pour un album (même personnalisateur, section « Autres styles ») :
+- **Polaroïd** : cadre blanc, scotch à la couleur de l'album, légende manuscrite (police Caveat), légèrement penché (inclinaison fixe par album) → se redresse et se soulève au survol.
+- **Carte postale** : photo encadrée, « Souvenirs de {titre} », timbre dentelé au drapeau du premier pays + année, cachet de la poste (pays, date) → se retourne au survol (PC) ou au premier toucher (mobile) ; au verso, le résumé écrit à la main, l'adresse (titre, pays, dates) et « Ouvrir l'album ».
+- **Carnet de voyage** : cuir à la couleur de l'album, reliure cousue, titre doré, photo en médaillon, tampons des pays (3 max) → la couverture s'entrouvre et laisse voir le nombre de photos sur la page.
+- **Magazine** : photo plein cadre, grand titre (police Bebas Neue), numéro et mois, bandeau pays à la couleur de l'album, nombre de photos, code-barres → la photo zoome au survol.
+- **Épuré** : photo arrondie, titre, pays et dates, point de couleur → léger zoom. Suit le thème clair / sombre.
+- Toute la carte ouvre l'album (sauf la carte postale tactile, qui se retourne d'abord) ; animation d'ouverture du livre gardée pour les livres et le carnet de voyage. `prefers-reduced-motion` respecté.
+- Technique : `AlbumStyledCard.vue`, `constants/albumCardStyles.ts` (famille `book` / `other`), polices `@fontsource/caveat` et `@fontsource/bebas-neue` (auto-hébergées), cache des codes pays `useCountryCodes.ts`. Serveur : 5 valeurs ajoutées à `ALBUM_CARD_STYLES`.
+- **Animation d'ouverture** (`BookOpenOverlay.vue`) adaptée au design de l'album (prop `cardStyle`) : tranche, matière de la couverture et pages intérieures de chaque livre (cuir cousu, élastique, ancien avec coins en laiton et pages dorées, spirale avec pages lignées, toile, kraft) et du carnet de voyage (couverture cuir avec titre doré et médaillon). Ce qui tient le livre fermé se défait d'abord : l'élastique glisse, le fermoir se détache, la ficelle se dénoue (ouverture retardée de 0,4 s pour ces trois designs).
+- Retours : style **Épuré retiré** (un album qui l'avait repasse en Classique). **Mobile** : sur tous les « autres styles », le 1er toucher joue l'animation (comme le survol sur PC), le 2e ouvre l'album ; un toucher ailleurs remet la carte au repos. **Carnet de voyage** (mobile) : la couverture s'ouvre plus largement et la page affiche un bouton « Ouvrir l'album ». Animations de survol réservées aux écrans qui ont un survol.
+- Liste des albums (PC et mobile) : un peu plus d'espace entre deux lignes de cartes (24px au lieu de 12px).
+- Mobile, « autres styles » : **seul un bouton « Ouvrir l'album » ouvre l'album**. Un toucher sur la carte joue l'animation et fait apparaître ce bouton (Polaroïd et Magazine : bouton avec icône posé sur la photo ; Carte postale : au verso ; Carnet de voyage : sur la page) ; un nouveau toucher sur la carte, ou ailleurs, la remet au repos. Sur PC, inchangé (un clic sur la carte ouvre l'album).

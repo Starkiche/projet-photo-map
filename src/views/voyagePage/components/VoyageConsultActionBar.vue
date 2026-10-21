@@ -256,7 +256,7 @@ const isOwner = computed(() => !!props.canEditCover)
 // revenir est la sienne, pas forcément celle de l'utilisateur connecté.
 const albumsOwner = computed(() => props.voyageInfo?.ownerUsername ?? authStore.currentUsername ?? '')
 const backLabel = computed(() =>
-  albumsOwner.value === authStore.currentUsername ? 'Retour à mes albums' : `Retour aux albums de ${albumsOwner.value}`
+  albumsOwner.value === authStore.currentUsername ? 'Retour à ma bibliothèque' : `Retour à la bibliothèque de ${albumsOwner.value}`
 )
 const goToAlbumsList = () => {
   if (albumsOwner.value) router.push({ name: RouteName.VOYAGES, params: { username: albumsOwner.value } })

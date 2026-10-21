@@ -20,6 +20,8 @@
   },
   "dependencies": {
     "@fontsource-variable/montserrat": "^5.2.8",
+    "@fontsource/bebas-neue": "^5.3.0",
+    "@fontsource/caveat": "^5.3.0",
     "@mdi/js": "^7.4.47",
     "axios": "^1.13.4",
     "cesium": "^1.138.0",

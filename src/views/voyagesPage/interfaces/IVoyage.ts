@@ -12,6 +12,8 @@ export interface IVoyage {
   dayAdresses?: Record<number, number[]>
   spineColor?: string
   spinePattern?: string
+  // Design de la carte (cf. constants/albumCardStyles.ts), absent = livre classique.
+  cardStyle?: string
   tags: string[]
   visibility?: 'public' | 'private' | 'followers'
   ownerUsername?: string

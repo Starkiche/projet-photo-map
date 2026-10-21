@@ -7,11 +7,11 @@
        lisant le contexte de thème ambiant (injecté), ce qui réécrase silencieusement n'importe quelle
        classe posée plus haut dans le DOM. `<v-theme-provider>` remplace ce contexte injecté pour tous
        les descendants (demande explicite : "laisse comme si c'était en mode clair"). -->
-  <v-theme-provider theme="lightTheme">
+  <v-theme-provider v-if="isBookStyle" theme="lightTheme">
     <!-- Wrapper livre -->
     <div
       class="book-wrapper mx-auto"
-      :class="{ 'book-wrapper--menu-open': settingsOpen }"
+      :class="['book--' + cardStyle, { 'book-wrapper--menu-open': settingsOpen }]"
       :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }"
     >
       <!-- Spine -->
@@ -24,6 +24,26 @@
       <!-- Corps du livre -->
       <div class="book-body">
         <div class="book-page3" />
+
+        <!-- Décors propres à chaque design de livre (cf. constants/albumCardStyles.ts). -->
+        <template v-if="cardStyle === 'elastic'">
+          <div class="book-deco book-deco--elastic" />
+          <div class="book-deco book-deco--ribbon" />
+        </template>
+        <template v-else-if="cardStyle === 'antique'">
+          <div class="book-deco book-deco--corner book-deco--corner-tr" />
+          <div class="book-deco book-deco--corner book-deco--corner-br" />
+          <div class="book-deco book-deco--clasp" />
+        </template>
+        <div v-else-if="cardStyle === 'spiral'" class="book-deco book-deco--holes" />
+        <template v-else-if="cardStyle === 'kraft'">
+          <div class="book-deco book-deco--twine" />
+          <svg class="book-deco book-deco--knot" viewBox="0 0 40 28" aria-hidden="true">
+            <path d="M20 14 C12 2 2 4 4 12 C6 19 14 17 20 14 Z M20 14 C28 2 38 4 36 12 C34 19 26 17 20 14 Z" />
+            <path d="M19 15 L13 27 M21 15 L27 27" fill="none" />
+            <circle cx="20" cy="14" r="3" />
+          </svg>
+        </template>
 
         <!-- Réglages de l'album : actions en arc vers le bas (libellés cliquables), comme le bouton de
              réglages de la page de l'album. Carte au premier plan tant que l'arc est ouvert. -->
@@ -68,7 +88,12 @@
             />
             <div class="voyage-card__overlay">
               <!-- Pays en haut à gauche -->
-              <v-chip size="x-small" color="white" variant="elevated" class="voyage-card__country font-weight-semiBold">
+              <!-- Kraft : tampon de la poste (pays + année) à la place de l'étiquette pays. -->
+              <div v-if="cardStyle === 'kraft'" class="voyage-card__postmark">
+                <span class="voyage-card__postmark-country">{{ props.cardInfos.countries[0] }}</span>
+                <span v-if="startYear" class="voyage-card__postmark-year">{{ startYear }}</span>
+              </div>
+              <v-chip v-else size="x-small" color="white" variant="elevated" class="voyage-card__country font-weight-semiBold">
                 {{ props.cardInfos.countries.join(', ') }}
               </v-chip>
               <!-- Titre + dates en bas -->
@@ -206,6 +231,7 @@
               :country="props.cardInfos.countries.join(', ')"
               :dates="getDatesRange()"
               :spine-color="localSpineColor"
+              :card-style="cardStyle"
               @done="onBookAnimationDone"
             />
 
@@ -214,7 +240,7 @@
               class="justify-center"
               :color="localSpineColor || 'primary'"
               :prepend-icon="mdiKeyboardReturn"
-              text="Retourner à la liste des albums"
+              text="Retour à la bibliothèque"
               @click="goToVoyagesList()"
             />
           </div>
@@ -224,6 +250,61 @@
     </div>
     <!-- book-wrapper -->
   </v-theme-provider>
+
+  <!-- Autres styles (polaroïd, carte postale, carnet, magazine, épuré) : suivent le thème de
+       l'appli (le style Épuré pose son texte directement sur le fond de la page). -->
+  <div
+    v-else
+    class="styled-wrapper mx-auto"
+    :class="{ 'styled-wrapper--menu-open': settingsOpen }"
+    :style="{ maxWidth: (props.maxWidth ?? 400) + 'px' }"
+  >
+      <div v-if="!isVoyageConsultPage && settingsActions.length" class="voyage-card__settings">
+        <ArcActionMenu
+          :actions="settingsActions"
+          direction="down"
+          :anchor-size="34"
+          teleport-scrim
+          @update:open="settingsOpen = $event"
+        >
+          <template #activator="{ open: isOpen, toggle }">
+            <button
+              type="button"
+              class="voyage-card__settings-btn"
+              :class="{ 'voyage-card__settings-btn--open': isOpen }"
+              :aria-label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'"
+              :aria-expanded="isOpen"
+              @click.stop="toggle"
+            >
+              <v-icon :icon="isOpen ? mdiClose : mdiCog" size="18" />
+            </button>
+          </template>
+        </ArcActionMenu>
+      </div>
+
+    <AlbumStyledCard
+      :voyage="props.cardInfos"
+      :style-key="cardStyle as OtherCardStyle"
+      :image-src="imageSrc"
+      :dates="getDatesRange()"
+      :photo-count-label="photoCountLabel"
+      :color="localSpineColor || '#44593a'"
+      :visibility="visibilityBadge"
+      @open="goToVoyagePage"
+      @image-settled="emit('image-settled')"
+      @image-error="handleImageError"
+    />
+    <BookOpenOverlay
+      v-if="showBookOverlay"
+      :picture="imageSrc"
+      :title="props.cardInfos.title"
+      :country="props.cardInfos.countries.join(', ')"
+      :dates="getDatesRange()"
+      :spine-color="localSpineColor"
+      :card-style="cardStyle"
+      @done="onBookAnimationDone"
+    />
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -237,6 +318,8 @@ import ModalShareAlbum from '@/views/voyagePage/components/ModalShareAlbum.vue'
 import ModalEditVoyage from '@/views/voyagePage/components/ModalEditVoyage.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
+import { isBookCardStyle, resolveAlbumCardStyle, type OtherCardStyle } from '../constants/albumCardStyles'
+import AlbumStyledCard from './AlbumStyledCard.vue'
 import { getInterestByValue } from '@/constants/photographyInterests'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -318,6 +401,17 @@ const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSU
 
 const localSpineColor = ref<string | undefined>(props.cardInfos.spineColor)
 const localSpinePattern = ref<string | undefined>(props.cardInfos.spinePattern)
+const localCardStyle = ref<string | undefined>(props.cardInfos.cardStyle)
+const cardStyle = computed(() => resolveAlbumCardStyle(localCardStyle.value))
+const isBookStyle = computed(() => isBookCardStyle(cardStyle.value))
+watch(
+  () => props.cardInfos.cardStyle,
+  (v) => {
+    localCardStyle.value = v
+  }
+)
+// Année de début (tampon du design Kraft).
+const startYear = computed(() => /(\d{4})/.exec(props.cardInfos.startDate ?? '')?.[1] ?? '')
 
 watch(
   () => props.cardInfos.spineColor,
@@ -345,10 +439,11 @@ const openSpineModal = () => {
   open({
     component: ModalSpineCustomizer,
     componentProps: {
-      voyage: { ...props.cardInfos, spineColor: localSpineColor.value, spinePattern: localSpinePattern.value },
+      voyage: { ...props.cardInfos, spineColor: localSpineColor.value, spinePattern: localSpinePattern.value, cardStyle: localCardStyle.value },
       onUpdated: (updatedVoyage: IVoyage) => {
         localSpineColor.value = updatedVoyage.spineColor
         localSpinePattern.value = updatedVoyage.spinePattern
+        localCardStyle.value = updatedVoyage.cardStyle
         emit('voyage-updated', updatedVoyage)
       }
     }
@@ -382,6 +477,7 @@ const settingsActions = computed<IArcAction[]>(() => {
   const actions: IArcAction[] = []
   if (canEditAlbum.value) {
     actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: openEditModal })
+    actions.push({ key: 'customize', label: "Personnaliser l'album", icon: mdiPalette, onClick: openSpineModal })
     actions.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
     actions.push({
       key: 'share',
@@ -472,9 +568,12 @@ const getDatesRange = () => {
   return startDate === endDate ? startDate : startDate + ' — ' + endDate
 }
 
+// Livres et carnet de voyage : animation d'ouverture du livre avant d'arriver sur l'album ; les
+// autres styles (polaroïd, carte postale…) ouvrent l'album directement.
 const goToVoyagePage = () => {
   setSelectedVoyage(props.cardInfos)
-  showBookOverlay.value = true
+  if (isBookStyle.value || cardStyle.value === 'travelbook') showBookOverlay.value = true
+  else onBookAnimationDone()
 }
 
 const onBookAnimationDone = async () => {
@@ -676,7 +775,10 @@ const handleImageError = () => {
 
 .book-wrapper:hover .voyage-card__settings,
 .book-wrapper:focus-within .voyage-card__settings,
-.book-wrapper--menu-open .voyage-card__settings {
+.book-wrapper--menu-open .voyage-card__settings,
+.styled-wrapper:hover .voyage-card__settings,
+.styled-wrapper:focus-within .voyage-card__settings,
+.styled-wrapper--menu-open .voyage-card__settings {
   opacity: 1;
   pointer-events: auto;
 }
@@ -706,6 +808,21 @@ const handleImageError = () => {
 
 /* Arc ouvert : la carte passe devant le voile (z 1001) et les cartes voisines, sans l'effet de
    survol (une transformation déplacerait l'arc). */
+.styled-wrapper {
+  position: relative;
+  /* Place pour l'ombre, l'inclinaison du polaroïd et le scotch qui dépasse. */
+  padding: 14px 8px 12px;
+}
+
+.styled-wrapper .voyage-card__settings {
+  top: 22px;
+  right: 18px;
+}
+
+.styled-wrapper--menu-open {
+  z-index: 1002;
+}
+
 .book-wrapper--menu-open {
   position: relative;
   z-index: 1002;
@@ -761,5 +878,404 @@ const handleImageError = () => {
    couche grise assure la lisibilité par-dessus une photo de couverture claire ou sombre. */
 .voyage-card__visibility-badge {
   background: rgba(60, 60, 60, 0.8) !important;
+}
+
+/* ══ Designs de livre (constants/albumCardStyles.ts) ══════════════════════════════════════════════
+   Chaque design repose sur la même structure (tranche, pages, couverture = v-card) : il en change
+   les matières (textures en SVG / dégradés) et ajoute ses décors (.book-deco). La couleur choisie
+   (--spine-color) teinte la matière principale. Couverture « encadrée » : bordure épaisse texturée
+   (fond en border-box) autour du contenu blanc (padding-box). */
+.book-wrapper {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --linen: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
+  --brass: linear-gradient(135deg, #f6e19a 0%, #c9a046 38%, #8a6420 62%, #e2bf66 100%);
+}
+
+.book-deco {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* ── Cuir cousu ── */
+.book--leather .book-spine,
+.book--leather .book-spine::after {
+  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.1));
+  background-size: 140px 140px, auto;
+}
+
+.book--leather .book-spine::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: -10px;
+  right: 5px;
+  border-right: 1.5px dashed rgba(255, 236, 214, 0.75);
+  z-index: 3;
+}
+
+.book--leather .voyage-card {
+  border: 8px solid transparent !important;
+  border-radius: 0 10px 10px 0 !important;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    var(--grain) border-box,
+    linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.28)) border-box,
+    var(--spine-color) border-box !important;
+  /* Coutures : contour pointillé au milieu de la bordure (outline : jamais rogné par overflow). */
+  outline: 1.5px dashed rgba(255, 236, 214, 0.8);
+  outline-offset: -5px;
+}
+
+.book--leather .voyage-card__hero {
+  border-radius: 0 3px 0 0;
+}
+
+/* ── Carnet à élastique ── */
+.book--elastic .book-spine {
+  width: 14px;
+  border-radius: 14px 0 0 0;
+  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.05));
+}
+
+.book--elastic .book-spine::after {
+  border-radius: 0 0 0 14px;
+  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.35));
+}
+
+.book--elastic .voyage-card {
+  border: 7px solid transparent !important;
+  border-radius: 0 18px 18px 0 !important;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    var(--grain) border-box,
+    var(--spine-color) border-box !important;
+}
+
+.book--elastic .voyage-card__hero {
+  border-radius: 0 11px 0 0;
+}
+
+.book--elastic .book-body::before,
+.book--elastic .book-body::after,
+.book--elastic .book-page3 {
+  border-radius: 0 16px 16px 0;
+  background: #f3eee2;
+}
+
+.book--elastic .voyage-card__settings {
+  right: 40px;
+}
+
+.book-deco--elastic {
+  top: -5px;
+  bottom: -5px;
+  right: 20px;
+  width: 11px;
+  z-index: 4;
+  border-radius: 3px;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.18) 45%, rgba(0, 0, 0, 0.3)),
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 4px),
+    color-mix(in srgb, var(--spine-color) 45%, #111);
+  box-shadow:
+    -2px 0 5px rgba(0, 0, 0, 0.35),
+    2px 0 3px rgba(0, 0, 0, 0.2);
+}
+
+.book-deco--ribbon {
+  top: calc(100% - 6px);
+  left: 36px;
+  width: 13px;
+  height: 36px;
+  z-index: 1;
+  background: linear-gradient(to right, #a8781f, #e2b552 50%, #a8781f);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+}
+
+/* ── Livre ancien ── */
+.book--antique .book-spine {
+  width: 26px;
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 42px, rgba(0, 0, 0, 0.45) 42px 44px, rgba(255, 255, 255, 0.22) 44px 48px, rgba(0, 0, 0, 0.4) 48px 50px),
+    linear-gradient(to right, transparent 3px, rgba(226, 191, 102, 0.85) 3px 4px, transparent 4px calc(100% - 4px), rgba(226, 191, 102, 0.85) calc(100% - 4px) calc(100% - 3px), transparent 0),
+    var(--grain),
+    linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.12));
+  background-size: auto, auto, 140px 140px, auto;
+}
+
+.book--antique .voyage-card {
+  border: 7px solid transparent !important;
+  border-radius: 0 4px 4px 0 !important;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    var(--grain) border-box,
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.32)) border-box,
+    var(--spine-color) border-box !important;
+  /* Filet doré dans la bordure. */
+  outline: 1px solid rgba(226, 191, 102, 0.9);
+  outline-offset: -4px;
+}
+
+.book--antique .voyage-card__hero {
+  border-radius: 0;
+}
+
+.book--antique .voyage-card__title {
+  font-family: Georgia, 'Times New Roman', serif !important;
+  letter-spacing: 0.01em;
+}
+
+/* Tranche des pages dorée. */
+.book--antique .book-page3 {
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 0 1px, transparent 1px 3px), #ecd383;
+}
+
+.book--antique .book-body::before {
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.3) 0 1px, transparent 1px 3px), #d9b75e;
+}
+
+.book--antique .book-body::after {
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.25) 0 1px, transparent 1px 3px), #bf973c;
+}
+
+.book--antique .voyage-card__settings {
+  right: 16px;
+  top: 16px;
+}
+
+.book-deco--corner {
+  right: -3px;
+  width: 30px;
+  height: 30px;
+  z-index: 4;
+  background: var(--brass);
+}
+
+.book-deco--corner-tr {
+  top: -3px;
+  border-top-right-radius: 6px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.book-deco--corner-br {
+  bottom: -3px;
+  border-bottom-right-radius: 6px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.book-deco--clasp {
+  right: -17px;
+  top: calc(50% - 17px);
+  width: 30px;
+  height: 34px;
+  z-index: 4;
+  border-radius: 5px;
+  background: radial-gradient(circle at 70% 50%, #5d4316 0 3px, transparent 3.5px), var(--brass);
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 2px rgba(122, 90, 28, 0.55);
+}
+
+/* ── Carnet à spirale ── */
+.book--spiral .book-spine {
+  width: 20px;
+  border-radius: 0;
+  box-shadow: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fafafa'/%3E%3Cstop offset='.45' stop-color='%23b5b5b5'/%3E%3Cstop offset='1' stop-color='%23505050'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='3' y='5.5' width='20' height='5' rx='2.5' fill='url(%23g)'/%3E%3C/svg%3E")
+    0 0 / 20px 16px repeat-y;
+}
+
+.book--spiral .book-spine::after {
+  display: none;
+}
+
+.book--spiral .voyage-card {
+  border: 1.5px solid #cfcfcf !important;
+  border-left: 11px solid var(--spine-color) !important;
+  border-radius: 0 8px 8px 0 !important;
+}
+
+.book--spiral .voyage-card__hero {
+  border-radius: 0 6px 0 0;
+}
+
+.book--spiral .book-page3,
+.book--spiral .book-body::before,
+.book--spiral .book-body::after {
+  border-color: #c8c8c8;
+}
+
+.book--spiral .book-page3 {
+  background: #fbfbfb;
+}
+
+.book--spiral .book-body::before {
+  background: #f0f0f0;
+}
+
+.book--spiral .book-body::after {
+  background: #e3e3e3;
+}
+
+/* Trous de la spirale dans la bande colorée de la couverture (même pas que les anneaux). */
+.book-deco--holes {
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 7px;
+  z-index: 4;
+  background: radial-gradient(circle at 50% 50%, #2b2b2b 0 2.6px, rgba(0, 0, 0, 0.25) 3px, transparent 3.6px) 0 0 / 7px 16px repeat-y;
+}
+
+/* ── Toile reliée ── */
+.book--cloth .book-spine,
+.book--cloth .book-spine::after {
+  background-image:
+    linear-gradient(to bottom, transparent 22px, rgba(0, 0, 0, 0.25) 22px 23px, rgba(255, 255, 255, 0.2) 23px 25px, transparent 25px calc(100% - 25px), rgba(0, 0, 0, 0.25) calc(100% - 25px) calc(100% - 24px), rgba(255, 255, 255, 0.2) calc(100% - 24px) calc(100% - 22px), transparent 0),
+    var(--linen),
+    linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.08));
+}
+
+.book--cloth .voyage-card {
+  border: 8px solid transparent !important;
+  border-radius: 0 6px 6px 0 !important;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    var(--linen) border-box,
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.2)) border-box,
+    var(--spine-color) border-box !important;
+  outline: 1px solid rgba(255, 255, 255, 0.28);
+  outline-offset: -3px;
+}
+
+.book--cloth .voyage-card__hero {
+  border-radius: 0;
+}
+
+.book--cloth .book-page3 {
+  background: #f8f5ee;
+}
+
+.book--cloth .book-body::before {
+  background: #ede7d8;
+}
+
+.book--cloth .book-body::after {
+  background: #e0d7c2;
+}
+
+/* ── Kraft & ficelle ── */
+.book--kraft {
+  --kraft: var(--grain), repeating-linear-gradient(80deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px);
+}
+
+.book--kraft .book-spine,
+.book--kraft .book-spine::after {
+  background-color: #9c7142;
+  background-image:
+    linear-gradient(to bottom, transparent 16px, var(--spine-color) 16px 36px, transparent 36px),
+    var(--grain),
+    linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.05));
+  background-size: auto, 140px 140px, auto;
+}
+
+.book--kraft .book-spine::after {
+  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.35));
+}
+
+.book--kraft .voyage-card {
+  border: 9px solid transparent !important;
+  border-radius: 0 4px 4px 0 !important;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    var(--kraft) border-box,
+    #b98d57 border-box !important;
+}
+
+.book--kraft .voyage-card__hero {
+  border-radius: 0;
+}
+
+.book--kraft .book-page3,
+.book--kraft .book-body::before,
+.book--kraft .book-body::after {
+  border-color: #8f6c3f;
+}
+
+.book--kraft .book-page3 {
+  background: #f1e8d4;
+}
+
+.book--kraft .book-body::before {
+  background: #e4d7bb;
+}
+
+.book--kraft .book-body::after {
+  background: #d6c5a2;
+}
+
+.book--kraft .voyage-card__settings {
+  right: 44px;
+}
+
+.book-deco--twine {
+  top: -6px;
+  bottom: -6px;
+  right: 30px;
+  width: 5px;
+  z-index: 4;
+  border-radius: 3px;
+  background: repeating-linear-gradient(160deg, #dcc092 0 2px, #a5814f 2px 4px);
+  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.book-deco--knot {
+  top: 32%;
+  right: 12px;
+  width: 41px;
+  height: 29px;
+  z-index: 5;
+  fill: #cfae76;
+  stroke: #87673a;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+
+/* Tampon de la poste (pays + année) sur la couverture. */
+.voyage-card__postmark {
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  outline: 1px dashed rgba(255, 255, 255, 0.75);
+  outline-offset: -6px;
+  background: rgba(0, 0, 0, 0.2);
+  color: #fff;
+  transform: rotate(-14deg);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  line-height: 1.1;
+}
+
+.voyage-card__postmark-country {
+  max-width: 60px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.5rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.voyage-card__postmark-year {
+  font-size: 0.85rem;
+  font-weight: 800;
 }
 </style>

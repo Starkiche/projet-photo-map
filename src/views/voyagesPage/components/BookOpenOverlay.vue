@@ -1,7 +1,7 @@
 <template>
   <Teleport to="body">
     <div class="book-overlay" :class="{ 'book-overlay--visible': visible }" :style="colorVars">
-      <div class="book-scene" :class="{ 'book-scene--entered': entered }">
+      <div class="book-scene" :class="[`book-scene--${style}`, { 'book-scene--entered': entered, 'book-scene--released': released }]">
         <!-- Spine fixe -->
         <div class="book-scene__spine" />
 
@@ -16,10 +16,23 @@
             </div>
           </div>
 
+          <!-- Ce qui tient le livre fermé (élastique, fermoir, ficelle) : se défait avant l'ouverture. -->
+          <div v-if="style === 'elastic'" class="ov-deco ov-deco--elastic" />
+          <div v-if="style === 'elastic'" class="ov-deco ov-deco--ribbon" />
+          <div v-else-if="style === 'antique'" class="ov-deco ov-deco--clasp" />
+          <div v-else-if="style === 'kraft'" class="ov-deco ov-deco--twine" />
+
           <!-- Couverture rotative -->
           <div class="book-cover" :class="{ 'book-cover--open': isOpen }">
-            <!-- Face avant (photo) -->
-            <div class="book-cover__front">
+            <!-- Face avant : photo (livres), ou cuir + médaillon (carnet de voyage) -->
+            <div v-if="style === 'travelbook'" class="book-cover__front book-cover__front--travelbook">
+              <div class="tb-eyebrow">Carnet de voyage</div>
+              <div class="tb-title">{{ title }}</div>
+              <div class="tb-medallion"><img :src="picture" :alt="title" /></div>
+              <div class="tb-dates">{{ dates }}</div>
+              <div class="book-cover__fold" />
+            </div>
+            <div v-else class="book-cover__front">
               <img :src="picture" class="book-cover__img" :alt="title" />
               <div class="book-cover__front-overlay">
                 <span class="book-cover__country-chip">{{ country }}</span>
@@ -31,6 +44,12 @@
               <!-- Pli de reliure -->
               <div class="book-cover__fold" />
             </div>
+            <!-- Coins en laiton / trous de spirale : sur la couverture (tournent avec elle). -->
+            <template v-if="style === 'antique'">
+              <span class="ov-corner ov-corner--tr" />
+              <span class="ov-corner ov-corner--br" />
+            </template>
+            <span v-else-if="style === 'spiral'" class="ov-holes" />
             <!-- Face arrière (blanc) -->
             <div class="book-cover__back" />
           </div>
@@ -49,7 +68,13 @@ const props = defineProps<{
   country: string
   dates?: string
   spineColor?: string
+  // Design de l'album (constants/albumCardStyles.ts) : le livre de l'animation lui ressemble.
+  cardStyle?: string
 }>()
+
+const style = computed(() => props.cardStyle || 'classic')
+// Élastique, fermoir ou ficelle à défaire avant d'ouvrir : l'ouverture attend un peu.
+const hasLatch = computed(() => ['elastic', 'antique', 'kraft'].includes(style.value))
 
 const colorVars = computed(() => ({
   '--book-spine-color': props.spineColor || 'var(--book-spine-color)'
@@ -60,13 +85,16 @@ const emit = defineEmits<{ done: [] }>()
 const visible = ref(false)
 const entered = ref(false)
 const isOpen = ref(false)
+const released = ref(false)
 
 onMounted(() => {
+  const openAt = hasLatch.value ? 750 : 350
   requestAnimationFrame(() => {
     visible.value = true
     setTimeout(() => { entered.value = true }, 50)
-    setTimeout(() => { isOpen.value = true }, 350)
-    setTimeout(() => { emit('done') }, 350 + 1300 + 250)
+    setTimeout(() => { released.value = true }, 380)
+    setTimeout(() => { isOpen.value = true }, openAt)
+    setTimeout(() => { emit('done') }, openAt + 1300 + 250)
   })
 })
 </script>
@@ -279,6 +307,377 @@ onMounted(() => {
 
   .book-cover__dates {
     font-size: 0.8rem;
+  }
+}
+
+/* ══ Variantes (constants/albumCardStyles.ts) : mêmes matières que la carte de l'album ══════════ */
+.book-scene {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --linen: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
+  --brass: linear-gradient(135deg, #f6e19a 0%, #c9a046 38%, #8a6420 62%, #e2bf66 100%);
+  --kraft-color: #b98d57;
+}
+
+.ov-deco,
+.ov-corner,
+.ov-holes {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Posés sur la couverture en 3D : un cheveu devant elle, cachés une fois retournée. */
+.ov-corner,
+.ov-holes {
+  transform: translateZ(1px);
+  backface-visibility: hidden;
+}
+
+/* Couverture encadrée : bordure épaisse dans la matière, photo dans le cadre. */
+.book-scene--leather .book-cover__front,
+.book-scene--antique .book-cover__front,
+.book-scene--cloth .book-cover__front,
+.book-scene--kraft .book-cover__front,
+.book-scene--elastic .book-cover__front {
+  border: 16px solid transparent;
+  border-left: none;
+}
+
+/* ── Cuir cousu ── */
+.book-scene--leather .book-scene__spine,
+.book-scene--travelbook .book-scene__spine {
+  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.1));
+  box-shadow: inset -6px 0 0 -4.5px rgba(255, 236, 214, 0.75);
+}
+
+.book-scene--leather .book-cover__front,
+.book-scene--travelbook .book-cover__front {
+  border: none;
+  background:
+    var(--grain),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.28)),
+    var(--book-spine-color);
+  outline: 2px dashed rgba(255, 236, 214, 0.8);
+  outline-offset: -9px;
+}
+
+.book-scene--leather .book-cover__front {
+  border: 16px solid transparent;
+  border-left: none;
+}
+
+.book-scene--leather .book-cover__back,
+.book-scene--antique .book-cover__back,
+.book-scene--travelbook .book-cover__back {
+  border: 10px solid var(--book-spine-color);
+  border-right: none;
+}
+
+/* ── Carnet à élastique ── */
+.book-scene--elastic .book-scene__spine {
+  width: 26px;
+  border-radius: 22px 0 0 22px;
+  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.05));
+}
+
+.book-scene--elastic .book-cover__front,
+.book-scene--elastic .book-cover__back,
+.book-scene--elastic .book-inner {
+  border-radius: 0 26px 26px 0;
+}
+
+.book-scene--elastic .book-cover__front {
+  background: var(--grain), var(--book-spine-color);
+}
+
+.book-scene--elastic .book-inner {
+  background: #f3eee2;
+}
+
+.ov-deco--elastic {
+  top: -8px;
+  bottom: -8px;
+  right: 44px;
+  width: 18px;
+  z-index: 3;
+  border-radius: 5px;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.18) 45%, rgba(0, 0, 0, 0.3)),
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 4px),
+    color-mix(in srgb, var(--book-spine-color) 45%, #111);
+  box-shadow: -3px 0 8px rgba(0, 0, 0, 0.4);
+  transition:
+    transform 0.4s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.4s ease;
+}
+
+/* L'élastique glisse hors du carnet avant l'ouverture. */
+.book-scene--released .ov-deco--elastic {
+  transform: translateX(90px) scaleY(1.04);
+  opacity: 0;
+}
+
+.ov-deco--ribbon {
+  top: calc(100% - 10px);
+  left: 25%;
+  width: 22px;
+  height: 64px;
+  z-index: 0;
+  background: linear-gradient(to right, #a8781f, #e2b552 50%, #a8781f);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+/* ── Livre ancien ── */
+.book-scene--antique .book-scene__spine {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 70px, rgba(0, 0, 0, 0.45) 70px 73px, rgba(255, 255, 255, 0.22) 73px 79px, rgba(0, 0, 0, 0.4) 79px 82px),
+    linear-gradient(to right, transparent 5px, rgba(226, 191, 102, 0.85) 5px 7px, transparent 7px calc(100% - 7px), rgba(226, 191, 102, 0.85) calc(100% - 7px) calc(100% - 5px), transparent 0),
+    var(--grain),
+    linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.12));
+}
+
+.book-scene--antique .book-cover__front {
+  border-radius: 0 6px 6px 0;
+  background:
+    var(--grain),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.32)),
+    var(--book-spine-color);
+  outline: 1.5px solid rgba(226, 191, 102, 0.9);
+  outline-offset: -8px;
+}
+
+.book-scene--antique .book-inner {
+  background: #f4ead0;
+  border-radius: 0 6px 6px 0;
+  box-shadow:
+    6px 0 0 #d9b75e,
+    11px 0 0 #bf973c;
+}
+
+.book-scene--antique .book-inner__title,
+.book-scene--antique .book-cover__title {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.ov-corner {
+  right: 0;
+  width: 52px;
+  height: 52px;
+  z-index: 2;
+  background: var(--brass);
+}
+
+.ov-corner--tr {
+  top: 0;
+  border-top-right-radius: 8px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.ov-corner--br {
+  bottom: 0;
+  border-bottom-right-radius: 8px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+/* Fermoir en laiton : se détache avant l'ouverture. */
+.ov-deco--clasp {
+  right: -26px;
+  top: calc(50% - 30px);
+  width: 52px;
+  height: 60px;
+  z-index: 3;
+  border-radius: 9px;
+  background: radial-gradient(circle at 70% 50%, #5d4316 0 6px, transparent 7px), var(--brass);
+  box-shadow:
+    0 4px 10px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 3px rgba(122, 90, 28, 0.55);
+  transition:
+    transform 0.35s ease,
+    opacity 0.35s ease;
+}
+
+.book-scene--released .ov-deco--clasp {
+  transform: translateX(40px) rotate(18deg);
+  opacity: 0;
+}
+
+/* ── Carnet à spirale ── */
+.book-scene--spiral .book-scene__spine {
+  width: 34px;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='26'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fafafa'/%3E%3Cstop offset='.45' stop-color='%23b5b5b5'/%3E%3Cstop offset='1' stop-color='%23505050'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='5' y='9' width='34' height='8' rx='4' fill='url(%23g)'/%3E%3C/svg%3E")
+    0 0 / 34px 26px repeat-y;
+}
+
+.book-scene--spiral .book-cover__front {
+  border: 2px solid #cfcfcf;
+  border-left: 18px solid var(--book-spine-color);
+  border-radius: 0 12px 12px 0;
+}
+
+.ov-holes {
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 11px;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 50%, #2b2b2b 0 4px, rgba(0, 0, 0, 0.25) 4.6px, transparent 5.4px) 0 0 / 11px 26px repeat-y;
+}
+
+.book-scene--spiral .book-inner,
+.book-scene--spiral .book-cover__back {
+  border: 2px solid #cfcfcf;
+  border-left: none;
+  background: repeating-linear-gradient(to bottom, #fff 0 31px, rgba(60, 110, 200, 0.2) 31px 32px), #fff;
+}
+
+.book-scene--spiral .book-cover__back {
+  border-left: 2px solid #cfcfcf;
+  border-right: none;
+}
+
+/* ── Toile reliée ── */
+.book-scene--cloth .book-scene__spine {
+  background-image: var(--linen), linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.08));
+}
+
+.book-scene--cloth .book-cover__front {
+  background:
+    var(--linen),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.2)),
+    var(--book-spine-color);
+  outline: 1px solid rgba(255, 255, 255, 0.3);
+  outline-offset: -6px;
+}
+
+/* ── Kraft & ficelle ── */
+.book-scene--kraft .book-scene__spine {
+  background-color: #9c7142;
+  background-image:
+    linear-gradient(to bottom, transparent 30px, var(--book-spine-color) 30px 70px, transparent 70px),
+    var(--grain),
+    linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.05));
+}
+
+.book-scene--kraft .book-cover__front {
+  border-radius: 0 6px 6px 0;
+  background:
+    var(--grain),
+    repeating-linear-gradient(80deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px),
+    var(--kraft-color);
+}
+
+.book-scene--kraft .book-inner {
+  background: #f1e8d4;
+  border-color: #8f6c3f;
+}
+
+.book-scene--kraft .book-cover__back {
+  background: #e4d7bb;
+  border-color: #8f6c3f;
+}
+
+/* Ficelle : se dénoue (remonte et disparaît) avant l'ouverture. */
+.ov-deco--twine {
+  top: -10px;
+  bottom: -10px;
+  right: 60px;
+  width: 8px;
+  z-index: 3;
+  border-radius: 4px;
+  background: repeating-linear-gradient(160deg, #dcc092 0 3px, #a5814f 3px 6px);
+  box-shadow: 2px 0 3px rgba(0, 0, 0, 0.35);
+  transform-origin: top center;
+  transition:
+    transform 0.4s ease,
+    opacity 0.4s ease;
+}
+
+.book-scene--released .ov-deco--twine {
+  transform: scaleY(0);
+  opacity: 0;
+}
+
+/* ── Carnet de voyage : cuir, titre doré, photo en médaillon ── */
+.book-cover__front--travelbook {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px;
+  text-align: center;
+}
+
+.tb-eyebrow,
+.tb-title,
+.tb-dates {
+  color: #e9cf86;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 -1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.tb-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.tb-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.tb-medallion {
+  width: min(42%, 260px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid #e9cf86;
+  box-shadow:
+    0 0 0 6px rgba(0, 0, 0, 0.25),
+    0 0 0 8px rgba(233, 207, 134, 0.6),
+    0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.tb-medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tb-dates {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.book-scene--travelbook .book-inner {
+  background: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(60, 90, 140, 0.18) 31px 32px), #f8f3e6;
+}
+
+@media (max-width: 600px) {
+  .book-scene--leather .book-cover__front,
+  .book-scene--antique .book-cover__front,
+  .book-scene--cloth .book-cover__front,
+  .book-scene--kraft .book-cover__front,
+  .book-scene--elastic .book-cover__front {
+    border-width: 10px;
+    border-left: none;
+  }
+
+  .tb-title {
+    font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-deco {
+    transition: none;
   }
 }
 </style>

@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS voyages (
   day_adresses TEXT,
   spine_color TEXT,
   spine_pattern TEXT,
+  card_style TEXT,
   tags TEXT NOT NULL DEFAULT '[]',
   user_id INTEGER REFERENCES users(id),
   visibility TEXT NOT NULL DEFAULT 'public',

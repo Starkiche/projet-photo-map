@@ -10,10 +10,10 @@
              mobile, pas de bouton "Filtres" (demande explicite) : la recherche et les pré-filtres
              ci-dessous le remplacent. -->
 
-        <!-- Titre de la page : "Mes albums" sur son profil, "Albums de <nom>" sinon (nom d'affichage
+        <!-- Titre de la page : "Ma bibliothèque" sur son profil, "Bibliothèque de <nom>" sinon (nom d'affichage
              du profil, pseudo en attendant / à défaut), avec le nombre d'albums et de pays. -->
         <header class="voyages-title">
-          <span class="voyages-title__icon"><v-icon :icon="mdiBookOpenPageVariantOutline" size="22" /></span>
+          <span class="voyages-title__icon"><v-icon :icon="mdiBookshelf" size="22" /></span>
           <div class="voyages-title__text">
             <h1 class="voyages-title__heading">{{ pageTitle }}</h1>
             <p v-if="allVoyages.length" class="voyages-title__sub">
@@ -196,7 +196,7 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import { getFlagUrl } from '@/helpers/Flag.helper'
 import { getAllPays } from '@/services/paysService'
 import { usersService } from '@/services/usersService'
-import { mdiBagSuitcaseOutline, mdiBookOpenPageVariantOutline, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiBagSuitcaseOutline, mdiBookshelf, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -247,7 +247,7 @@ const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
 
-// Nom d'affichage du profil consulté (titre "Albums de …") — le pseudo en attendant ou à défaut.
+// Nom d'affichage du profil consulté (titre "Bibliothèque de …") — le pseudo en attendant ou à défaut.
 const profileDisplayName = ref<string | undefined>()
 const loadProfileDisplayName = () => {
   profileDisplayName.value = undefined
@@ -259,7 +259,7 @@ const loadProfileDisplayName = () => {
 }
 watch(() => props.username, loadProfileDisplayName, { immediate: true })
 const pageTitle = computed(() =>
-  isOwnProfile.value ? 'Mes albums' : `Albums de ${profileDisplayName.value || props.username}`
+  isOwnProfile.value ? 'Ma bibliothèque' : `Bibliothèque de ${profileDisplayName.value || props.username}`
 )
 
 const openFilters = () => {
@@ -562,8 +562,9 @@ onUnmounted(() => {
   flex-wrap: wrap;
   /* Les cartes ont déjà un padding-right/bottom interne (VoyageCard.vue), mais il est occupé par
      les pseudo-éléments qui dessinent les pages du livre en profondeur — visuellement, deux cartes
-     adjacentes n'ont donc aucun vrai blanc entre elles. Ce gap ajoute un espace réellement visible. */
-  gap: 12px;
+     adjacentes n'ont donc aucun vrai blanc entre elles. Ce gap ajoute un espace réellement visible
+     (un peu plus entre deux lignes qu'entre deux cartes d'une même ligne). */
+  gap: 24px 12px;
   padding: 0 16px;
 }
 
