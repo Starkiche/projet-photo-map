@@ -54,7 +54,7 @@ Bonne découverte !`
 2. Donnez un **titre** à l'album, ses **dates** et le ou les **pays** visités.
 3. Ajoutez un **résumé** si vous le souhaitez (facultatif).
 4. Choisissez jusqu'à **5 thèmes** (plage, montagne, ville…), ou passez l'étape.
-5. Ajoutez vos **photos** (jusqu'à 100 par album) et choisissez **qui peut voir l'album**.
+5. Ajoutez vos **photos** (jusqu'à 300 par album) et choisissez **qui peut voir l'album**.
 
 Une fois l'album créé, vous pourrez ajouter des photos, écrire des notes jour par jour, choisir la couverture et personnaliser la tranche de l'album.
 
@@ -115,7 +115,7 @@ Les **paramètres** (profil, confidentialité, badges, thème, aide) sont access
 1. **L'essentiel** : titre, dates du voyage et pays (10 maximum).
 2. **Résumé** : quelques lignes pour raconter le voyage (facultatif).
 3. **Thèmes** : jusqu'à 5 thèmes, avec une recherche et des catégories. Vous pouvez passer l'étape.
-4. **Photos** : jusqu'à **100 photos et 1 Go par album** (300 photos pour un album partagé). Vous pouvez aussi créer l'album d'abord et **envoyer les photos depuis votre téléphone** par QR code.
+4. **Photos** : jusqu'à **300 photos par album**, sans limite de taille (seul compte votre espace de stockage de 10 Go). Vous pouvez aussi créer l'album d'abord et **envoyer les photos depuis votre téléphone** par QR code.
 5. **Visibilité** : public, abonnés ou privé.
 
 Les photos sont classées par date de prise de vue et placées sur la carte grâce à leur position GPS.`,
@@ -324,7 +324,7 @@ Le panneau d'informations montre la date, l'appareil, le lieu sur une mini-carte
 
 L'album devient **partagé** dès que la première personne accepte. Il doit être **public ou abonnés** (jamais privé).
 
-Un album partagé peut contenir **300 photos**. Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
+Comme tout album, un album partagé peut contenir **300 photos**. Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
       },
       {
         slug: 'rejoindre-album-partage',

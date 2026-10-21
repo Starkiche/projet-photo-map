@@ -13,9 +13,12 @@ import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vu
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import ModalTransferPhotos from '@/views/voyagePage/components/ModalTransferPhotos.vue'
 import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
+import ModalPhotoEditor from '@/views/mainPicturesPage/components/photoEditor/ModalPhotoEditor.vue'
+import type { IPhotoEditResult } from '@/services/photoEditService'
 import {
   mdiFolderMoveOutline,
-  mdiPencil,
+  mdiImageEditOutline,
+  mdiInformationOutline,
   mdiShareVariantOutline,
   mdiStarOffOutline,
   mdiStarOutline,
@@ -104,6 +107,24 @@ export const usePhotoActions = (
         // Les pages appelantes (album, vitrine du profil…) se mettent à jour via l'event bus.
         onPhotoUpdated: (updatedPhoto: IPhoto) => {
           bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: updatedPhoto })
+        }
+      }
+    }, STACKED)
+  }
+
+  // Retoucher (recadrage, réglages, filtres) : la nouvelle version remplace la photo partout
+  // (pages abonnées à PHOTO_UPDATED, et le visualiseur lui-même).
+  const retouchPhoto = (p: IPhoto) => {
+    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    modalStore.open({
+      component: ModalPhotoEditor,
+      componentProps: {
+        photo: p,
+        onSaved: (result: IPhotoEditResult) => {
+          bus.emit(EventBusName.PHOTO_UPDATED, {
+            folder,
+            photo: { ...p, url: result.url, publicId: result.publicId, largeurPX: result.largeurPX, longueurPX: result.longueurPX }
+          })
         }
       }
     }, STACKED)
@@ -227,8 +248,11 @@ export const usePhotoActions = (
     const list: IPhotoAction[] = []
     if (!p) return list
     if (canEditPhoto.value) {
-      // La couverture de l'album se choisit dans la modale "Modifier la photo" (ModalEditPhoto.vue).
-      list.push({ key: 'edit', label: 'Modifier la photo', shortLabel: 'Modifier', icon: mdiPencil, onClick: () => editPhoto(p) })
+      // Titre, date, position, appareil, couverture de l'album… (ModalEditPhoto.vue).
+      list.push({ key: 'edit', label: 'Modifier les informations', shortLabel: 'Info', icon: mdiInformationOutline, onClick: () => editPhoto(p) })
+      if (p.dbId && p.type !== 'video') {
+        list.push({ key: 'retouch', label: 'Retoucher la photo', shortLabel: 'Retoucher', icon: mdiImageEditOutline, onClick: () => retouchPhoto(p) })
+      }
       list.push({
         key: 'tags',
         label: localTags.value.length > 0 ? 'Modifier les tags' : 'Ajouter des tags',

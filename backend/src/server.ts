@@ -14,6 +14,7 @@ import { voyagesRoutes } from './routes/voyages.js'
 import { backfillChallengeSnapshots, purgeExpiredChallengePhotos } from './lib/challengePhotos.js'
 import { sharedAlbumsRoutes } from './routes/sharedAlbums.js'
 import { helpRoutes } from './routes/help.js'
+import { photoEditRoutes } from './routes/photoEdit.js'
 import { adminResourcesRoutes } from './routes/adminResources.js'
 import { seedHelpCenter } from './lib/helpSeed.js'
 import { canViewAlbum } from './lib/sharedAlbums.js'
@@ -196,6 +197,11 @@ app.get('/api/photos/popular-tags', voyagesRoutes.getPopularPhotoTags)
 app.get('/api/photos/by-tag', optionalAuth, feedRoutes.getByTag)
 app.get('/api/photos/community-points', optionalAuth, feedRoutes.getCommunityPhotoPoints)
 app.get('/api/photos/:id/download', optionalAuth, voyagesRoutes.downloadPhoto)
+// Retouche d'une photo (éditeur du site), cf. routes/photoEdit.ts.
+app.get('/api/photos/:id/edit', verifyToken, photoEditRoutes.getEdit)
+app.get('/api/photos/:id/edit/source', verifyToken, photoEditRoutes.getSource)
+app.put('/api/photos/:id/edit', verifyToken, upload.single('image'), photoEditRoutes.saveEdit)
+app.delete('/api/photos/:id/edit', verifyToken, photoEditRoutes.revertEdit)
 // ZIP de toutes les photos d'un album (propriétaire) : jeton court demandé avec la session, puis
 // téléchargement par simple navigation avec ce jeton dans l'URL (pas d'en-tête Authorization).
 app.post('/api/voyages/:folder/download-token', verifyToken, voyagesRoutes.albumDownloadToken)
@@ -438,6 +444,10 @@ async function initDb() {
   // fil (feed.ts), jamais affiché ni réutilisé ailleurs.
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "hiddenFromFeed" BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Retouche de photo (routes/photoEdit.ts) : fichier d'origine conservé ({ key, url, width, height })
+  // et réglages de l'éditeur, tous deux NULL tant que la photo n'a pas été retouchée.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "originalPhoto" TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "editSettings" TEXT`)
   // Likes / commentaires désactivables par le propriétaire d'un album — s'applique à l'album et à
   // toutes ses photos (cf. getInteractionSettings dans ownership.ts).
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "likesDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)

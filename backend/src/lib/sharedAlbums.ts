@@ -12,14 +12,13 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canView, currentUserId, type OwnedRow } from './ownership.js'
 import { deleteR2Object } from './storage.js'
+import { ORIGINAL_KEY_SQL } from './photoOriginal.js'
 import { retireChallengePhotos } from './challengePhotos.js'
 
 export const MAX_ALBUM_MEMBERS = 10
-export const MAX_PHOTOS_PER_ALBUM = 100
-export const MAX_PHOTOS_PER_SHARED_ALBUM = 300
-const GB = 1024 * 1024 * 1024
-export const MAX_ALBUM_BYTES = 1 * GB
-export const MAX_SHARED_ALBUM_BYTES = 3 * GB
+// Même limite de photos pour tous les albums, partagés ou non. Pas de limite de taille par album :
+// seul le quota de stockage de chaque utilisateur compte (USER_STORAGE_QUOTA_MB, lib/storage.ts).
+export const MAX_PHOTOS_PER_ALBUM = 300
 
 export interface AlbumRow extends OwnedRow {
   id: number
@@ -27,9 +26,7 @@ export interface AlbumRow extends OwnedRow {
   is_shared?: boolean
 }
 
-export const albumPhotoLimit = (album: { is_shared?: boolean }) =>
-  album.is_shared ? MAX_PHOTOS_PER_SHARED_ALBUM : MAX_PHOTOS_PER_ALBUM
-export const albumSizeLimit = (album: { is_shared?: boolean }) => (album.is_shared ? MAX_SHARED_ALBUM_BYTES : MAX_ALBUM_BYTES)
+export const albumPhotoLimit = (_album: { is_shared?: boolean }) => MAX_PHOTOS_PER_ALBUM
 
 export type MembershipStatus = 'pending' | 'accepted'
 
@@ -121,8 +118,8 @@ export async function notify(args: {
 // Photos d'un membre dans un album : supprimées (fichiers R2 compris) quand il quitte l'album ou
 // en est retiré. Ses notes du jour aussi.
 export async function deleteMemberContent(voyageId: number, folder: string, userId: number): Promise<void> {
-  const { rows } = await pool.query<{ id: number; publicId: string | null; isMain: boolean; url: string }>(
-    'SELECT id, "publicId", "isMain", url FROM photos WHERE voyage_folder = $1 AND user_id = $2',
+  const { rows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; isMain: boolean; url: string }>(
+    `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "isMain", url FROM photos WHERE voyage_folder = $1 AND user_id = $2`,
     [folder, userId]
   )
   if (rows.length) {
@@ -130,6 +127,7 @@ export async function deleteMemberContent(voyageId: number, folder: string, user
     await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND user_id = $2', [folder, userId])
     for (const r of rows) {
       if (r.publicId) await deleteR2Object(r.publicId).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.publicId, e))
+      if (r.original_key) await deleteR2Object(r.original_key).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.original_key, e))
     }
     // Couverture partie avec ses photos : la première photo restante la remplace.
     const { rows: albumRows } = await pool.query<{ picture: string }>('SELECT picture FROM voyages WHERE id = $1', [voyageId])

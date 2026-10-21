@@ -63,8 +63,8 @@ describe('transferPhotos', () => {
     expect(connectMock).not.toHaveBeenCalled()
   })
 
-  it('rejects when the target album would exceed 100 photos', async () => {
-    mockLookups(target, '100')
+  it('rejects when the target album would exceed 300 photos', async () => {
+    mockLookups(target, '300')
     const res = fakeRes()
     await voyagesRoutes.transferPhotos(req({ mode: 'move', targetVoyageId: 2, photoIds: [3] }), res)
     expect(res.status).toHaveBeenCalledWith(400)

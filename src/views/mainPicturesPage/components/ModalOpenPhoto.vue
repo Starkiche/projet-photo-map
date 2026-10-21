@@ -61,9 +61,11 @@
         <!-- Barre d'actions (style galerie) : une rangée d'actions avec un libellé sous chaque
              icône, sous la photo (pas par-dessus), même fond plein que le visualiseur, toujours
              affichée (pas de transition). "Voir l'album" est dans la feuille de détails. -->
+        <!-- 5 boutons au plus : Informations, Retoucher, Déplacer, Supprimer, puis « Plus » (Tags,
+             Vitrine, Partager) — cf. mobilePrimaryActions. -->
         <div v-if="viewerActions.length" class="mobile-actions-bar" :class="{ 'mobile-actions-bar--dark': isDarkMode }">
           <button
-            v-for="action in viewerActions"
+            v-for="action in mobilePrimaryActions"
             :key="action.key"
             type="button"
             class="mobile-actions-bar__btn"
@@ -75,6 +77,48 @@
             <v-icon :icon="action.icon" size="24" />
             <span v-if="action.shortLabel" class="mobile-actions-bar__label">{{ action.shortLabel }}</span>
           </button>
+          <!-- Carte arrondie au-dessus du bouton, aux couleurs du visualiseur (sombre / clair) :
+               pastille d'icône, libellé et petite description pour chaque action. -->
+          <v-menu
+            v-if="mobileMoreActions.length"
+            v-model="moreActionsOpen"
+            location="top end"
+            :offset="10"
+            transition="scale-transition"
+            content-class="more-actions-menu"
+          >
+            <template #activator="{ props: menuProps }">
+              <button
+                v-bind="menuProps"
+                type="button"
+                class="mobile-actions-bar__btn"
+                :class="{ 'mobile-actions-bar__btn--open': moreActionsOpen }"
+                aria-label="Plus d'actions"
+              >
+                <v-icon :icon="mdiDotsVertical" size="24" />
+                <span class="mobile-actions-bar__label">Plus</span>
+              </button>
+            </template>
+            <div class="more-actions" :class="{ 'more-actions--dark': isDarkMode }">
+              <button
+                v-for="action in mobileMoreActions"
+                :key="action.key"
+                type="button"
+                class="more-actions__item"
+                :class="{ 'more-actions__item--danger': action.danger }"
+                :disabled="action.disabled"
+                @click="runMoreAction(action)"
+              >
+                <span class="more-actions__icon">
+                  <v-icon :icon="action.icon" size="20" />
+                </span>
+                <span class="more-actions__text">
+                  <span class="more-actions__label">{{ action.label }}</span>
+                  <span v-if="MORE_ACTION_HINTS[action.key]" class="more-actions__hint">{{ MORE_ACTION_HINTS[action.key] }}</span>
+                </span>
+              </button>
+            </div>
+          </v-menu>
         </div>
         <!-- Détails ouverts : un appui sur la photo, au-dessus des détails, les referme (et ne
              ferme plus tout le visualiseur). -->
@@ -102,9 +146,24 @@
 
       <!-- Layout desktop -->
       <div v-else class="photo-viewer" @click.self="closeOnMobile">
-        <v-btn v-show="hasPrevious" :icon="mdiChevronLeft" variant="text" color="white" class="nav-btn left" @click="previous" />
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
+            <!-- Toutes les actions de la photo, avec leur libellé, dans une barre verticale à gauche. -->
+            <div v-if="viewerActions.length" class="desktop-actions-bar">
+              <button
+                v-for="action in viewerActions"
+                :key="action.key"
+                type="button"
+                class="desktop-actions-bar__btn"
+                :class="{ 'desktop-actions-bar__btn--danger': action.danger }"
+                :disabled="action.disabled"
+                :title="action.label"
+                @click="action.onClick()"
+              >
+                <v-icon :icon="action.icon" size="22" />
+                <span class="desktop-actions-bar__label">{{ action.shortLabel ?? action.label }}</span>
+              </button>
+            </div>
             <div class="photo-frame" style="position: relative">
               <!-- Zoom (PC), comme sur mobile : molette = zoom centré sur la souris (jusqu'à ×4),
                    double-clic = ×2,5 sur le point cliqué ou retour à la normale, glisser = déplacer
@@ -131,13 +190,19 @@
               <div class="modal-close-btn modal-close-btn--desktop" @click="close()">
                 <v-icon :icon="mdiClose" color="white" size="22" />
               </div>
+              <!-- Photo précédente / suivante : sous la photo, centrées sur elle, avec la position
+                   dans la série entre les deux. -->
+              <div v-if="!props.singlePicture && viewerPhotos.length > 1" class="photo-nav">
+                <v-btn :icon="mdiChevronLeft" variant="text" color="#fff" class="photo-nav__btn" :disabled="!hasPrevious" aria-label="Photo précédente" @click="previous" />
+                <span class="photo-nav__count">{{ currentIndex + 1 }} / {{ viewerPhotos.length }}</span>
+                <v-btn :icon="mdiChevronRight" variant="text" color="#fff" class="photo-nav__btn" :disabled="!hasNext" aria-label="Photo suivante" @click="next" />
+              </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
-              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" class="photo-info" />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" hide-actions class="photo-info" />
             </div>
           </div>
         </Transition>
-        <v-btn v-show="hasNext" :icon="mdiChevronRight" variant="text" color="white" class="nav-btn right" @click="next" />
       </div>
     </template>
   </BaseDialog>
@@ -147,7 +212,7 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'
-import { mdiChevronLeft, mdiChevronRight, mdiClose } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiDotsVertical } from '@mdi/js'
 
 import { resetPageZoom } from '@/helpers/PageZoom.helper'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
@@ -156,7 +221,7 @@ import PhotoInfo from './PhotoInfo.vue'
 import useModalStore from '@/stores/modalStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { storeToRefs } from 'pinia'
-import { extractFolderFromPublicId, usePhotoActions } from '@/composables/photos/usePhotoActions'
+import { extractFolderFromPublicId, usePhotoActions, type IPhotoAction } from '@/composables/photos/usePhotoActions'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 
@@ -479,6 +544,21 @@ const removeFromViewer = (photo: IPhoto) => {
   }
 }
 
+// Photo modifiée depuis le visualiseur (infos, tags, retouche) : affichée aussitôt dans sa
+// nouvelle version, sans rouvrir le visualiseur.
+const onPhotoUpdated = (event: unknown) => {
+  const payload = event as { folder: string; photo: IPhoto }
+  const index = viewerPhotos.value.findIndex((p) =>
+    payload.photo.dbId && p.dbId
+      ? p.dbId === payload.photo.dbId
+      : p.id === payload.photo.id && extractFolderFromPublicId(p.publicId ?? '') === payload.folder
+  )
+  if (index < 0) return
+  const updated = { ...viewerPhotos.value[index]!, ...payload.photo }
+  viewerPhotos.value = viewerPhotos.value.map((p, i) => (i === index ? updated : p))
+  if (index === currentIndex.value) currentPhoto.value = updated
+}
+
 const onPhotoDeleted = (event: unknown) => {
   const payload = event as { folder: string; photoId: number }
   const photo = viewerPhotos.value.find(
@@ -619,6 +699,30 @@ const { viewerActions } = usePhotoActions(currentPhoto, {
   canDeleteAny: () => !!props.canDeleteAny
 })
 
+// Mobile : 5 boutons au plus. Informations, Retoucher, Déplacer, Supprimer en direct ; le reste
+// (Tags, Vitrine, Partager) dans « Plus ». Une seule action secondaire (ex : Partager sur la photo
+// de quelqu'un d'autre) : affichée directement, pas de menu pour un seul choix.
+const MOBILE_PRIMARY_KEYS = ['edit', 'retouch', 'transfer', 'delete']
+const mobileMoreActions = computed(() => {
+  const secondary = viewerActions.value.filter((a) => !MOBILE_PRIMARY_KEYS.includes(a.key))
+  return secondary.length > 1 ? secondary : []
+})
+// Menu « Plus » : une ligne d'explication sous chaque action.
+const MORE_ACTION_HINTS: Record<string, string> = {
+  tags: 'Pour la retrouver par thème',
+  feature: 'Dans la vitrine de votre profil',
+  unfeature: 'Elle quitte la vitrine de votre profil',
+  share: 'Lien, envoi ou téléchargement'
+}
+const moreActionsOpen = ref(false)
+const runMoreAction = (action: IPhotoAction) => {
+  moreActionsOpen.value = false
+  action.onClick()
+}
+const mobilePrimaryActions = computed(() =>
+  mobileMoreActions.value.length ? viewerActions.value.filter((a) => MOBILE_PRIMARY_KEYS.includes(a.key)) : viewerActions.value
+)
+
 const handleSheetTouchStart = (e: TouchEvent) => {
   sheetTouchStartY.value = e.touches[0]?.clientY ?? 0
 }
@@ -659,6 +763,7 @@ watch(
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
   bus.on(EventBusName.PHOTO_DELETED, onPhotoDeleted)
+  bus.on(EventBusName.PHOTO_UPDATED, onPhotoUpdated)
   const byTitle = props.title ? viewerPhotos.value.findIndex((photo) => photo.title === props.title) : -1
   currentIndex.value = byTitle >= 0 ? byTitle : props.startIndex ?? 0
   currentPhoto.value = viewerPhotos.value[currentIndex.value] ?? viewerPhotos.value[0]
@@ -670,6 +775,7 @@ onBeforeUnmount(() => {
   resetPageZoom()
   window.removeEventListener('keydown', onKeydown)
   bus.off(EventBusName.PHOTO_DELETED, onPhotoDeleted)
+  bus.off(EventBusName.PHOTO_UPDATED, onPhotoUpdated)
 })
 </script>
 
@@ -764,6 +870,7 @@ onBeforeUnmount(() => {
 .mobile-actions-bar {
   flex-shrink: 0;
   display: flex;
+  /* 5 boutons au plus (le reste dans « Plus ») : tient toujours sur la largeur. */
   justify-content: space-around;
   align-items: flex-start;
   padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
@@ -798,6 +905,11 @@ onBeforeUnmount(() => {
 
 .mobile-actions-bar__btn--danger {
   color: rgb(var(--v-theme-error));
+}
+
+/* Bouton « Plus » pendant que son menu est ouvert. */
+.mobile-actions-bar__btn--open {
+  background: rgba(128, 128, 128, 0.18);
 }
 
 .mobile-actions-bar__label {
@@ -933,7 +1045,7 @@ onBeforeUnmount(() => {
      les plus larges — là où sans ce calcul elle aurait de toute façon fait déborder l'écran.
      `max()` en garde-fou : évite une largeur d'image absurde/négative si jamais le panneau
      venait à consommer presque tout l'espace disponible. */
-  max-width: max(280px, calc(100vw - clamp(480px, 34vw, 760px) - 48px));
+  max-width: max(280px, calc(100vw - clamp(320px, 23vw, 510px) - 48px - var(--actions-bar-space, 0px)));
   max-height: 80vh;
   object-fit: contain;
   display: block;
@@ -966,46 +1078,123 @@ onBeforeUnmount(() => {
 }
 
 .photo-info {
-  width: clamp(480px, 34vw, 760px);
+  width: clamp(320px, 23vw, 510px);
   height: 100%;
   flex-shrink: 0;
   overflow: visible;
 }
 
+/* Barre d'actions verticale (PC), à gauche de la photo : même carte « verre dépoli » que le
+   panneau de détails à droite (.photo-info-panel, PhotoInfo.vue), calée sur le thème clair/sombre.
+   Sa place (largeur + écart) est retirée de la largeur maximale de la photo. */
+.photo-content:has(.desktop-actions-bar) {
+  --actions-bar-space: 120px;
+}
+
+.desktop-actions-bar {
+  align-self: center;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 96px;
+  padding: 8px 6px;
+  border-radius: 16px;
+  background: rgba(var(--v-theme-surface), 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(var(--v-border-color), 0.15);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.desktop-actions-bar__btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.desktop-actions-bar__btn:hover:not(:disabled) {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.desktop-actions-bar__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.desktop-actions-bar__btn--danger {
+  color: rgb(var(--v-theme-error));
+}
+
+.desktop-actions-bar__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
 @media (max-width: 1400px) {
   .photo-img {
-    max-width: max(280px, calc(100vw - 420px - 48px));
+    max-width: max(280px, calc(100vw - 280px - 48px - var(--actions-bar-space, 0px)));
   }
 
   .photo-info {
-    width: 420px;
+    width: 280px;
   }
 }
 
 /* Même traitement "verre" que .modal-close-btn (fond translucide + flou) : ces flèches n'avaient
    jusque-là aucun fond, juste une icône flottant sur le fond sombre — peu visible, aucune
    affordance de bouton cliquable. */
-.nav-btn {
-  position: fixed;
-  top: 50%;
-  transform: translateY(-50%);
+/* Sous la photo, centrée sur elle (hors du flux : la hauteur de la photo ne change pas). */
+.photo-nav {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.photo-nav__count {
+  min-width: 56px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.photo-nav__btn {
   background: rgba(20, 20, 20, 0.55) !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-.nav-btn:hover {
+.photo-nav__btn:hover {
   background: rgba(20, 20, 20, 0.75) !important;
 }
 
-.nav-btn.left {
-  left: 16px;
-}
-
-.nav-btn.right {
-  right: 16px;
+.photo-nav__btn:disabled,
+.photo-nav__btn.v-btn--disabled {
+  opacity: 0.35;
 }
 
 .slide-next-enter-active,
@@ -1035,5 +1224,98 @@ onBeforeUnmount(() => {
 .slide-prev-leave-to {
   opacity: 0;
   transform: translateX(60px);
+}
+</style>
+
+<!-- Menu « Plus » (mobile) : téléporté hors du composant par v-menu, styles non scopés. -->
+<style>
+.more-actions-menu {
+  border-radius: 20px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+
+.more-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(290px, calc(100vw - 32px));
+  padding: 8px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  color: #1a1a1a;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.more-actions--dark {
+  background: rgba(32, 32, 32, 0.96);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.more-actions__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s ease;
+}
+
+.more-actions__item:active:not(:disabled) {
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.more-actions__item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.more-actions__icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+}
+
+.more-actions--dark .more-actions__icon {
+  background: rgba(168, 208, 141, 0.16);
+  color: #a8d08d;
+}
+
+.more-actions__item--danger .more-actions__icon {
+  background: rgba(var(--v-theme-error), 0.12);
+  color: rgb(var(--v-theme-error));
+}
+
+.more-actions__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.more-actions__label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.more-actions__hint {
+  margin-top: 1px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  opacity: 0.6;
 }
 </style>

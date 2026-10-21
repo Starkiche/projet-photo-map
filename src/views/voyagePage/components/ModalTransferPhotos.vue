@@ -141,7 +141,7 @@ const props = defineProps<{
   onTransferred: (mode: TransferMode, target: { id: number; folder: string; title: string }) => void
 }>()
 
-const MAX_PHOTOS = 100
+const MAX_PHOTOS = 300
 const MODES: { value: TransferMode; label: string; icon: string }[] = [
   { value: 'move', label: 'Déplacer', icon: mdiFolderMoveOutline },
   { value: 'copy', label: 'Copier', icon: mdiContentCopy }

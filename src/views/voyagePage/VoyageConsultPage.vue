@@ -794,12 +794,10 @@ const addPhotos = () => {
     component: ModalAddPhotos,
     componentProps: {
       voyageId: voyageInfo.value?.id,
-      // Les limites (100 photos / 1 Go) portent sur l'album dans son ensemble : le modal a besoin
-      // de connaître ce qui existe déjà pour calculer la marge restante.
+      // La limite de 300 photos porte sur l'album dans son ensemble : le modal a besoin de
+      // connaître ce qui existe déjà pour calculer la marge restante (pas de limite de taille).
       existingPhotosCount: photos.value.length,
-      // Album partagé : 300 photos / 3 Go en tout (cf. backend).
-      maxPhotos: voyageInfo.value?.isShared ? 300 : 100,
-      maxTotalSizeBytes: (voyageInfo.value?.isShared ? 3 : 1) * 1024 * 1024 * 1024,
+      maxPhotos: 300,
       existingTotalSizeBytes: photos.value.reduce((sum, p) => sum + p.size, 0) * 1024 * 1024,
       onAdded: async () => {
         photos.value = await getVoyagePhotos(folder.value)

@@ -52,6 +52,10 @@ export async function copyR2Object(sourceKey: string, targetKey: string): Promis
   await r2Client.send(new CopyObjectCommand({ Bucket: bucket, Key: targetKey, CopySource: `${bucket}/${encodedSource}` }))
 }
 
+export async function putR2Object(key: string, body: Buffer, contentType: string): Promise<void> {
+  await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: body, ContentType: contentType }))
+}
+
 export async function deleteR2Object(key: string): Promise<void> {
   await r2Client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
 }

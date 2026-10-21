@@ -170,6 +170,10 @@ DELETE /api/voyages/:folder/photos/:id      Supprime une photo
 ```
 GET /api/photos/all         Toutes les photos (tous voyages)
 GET /api/photos/:folder     Photos d'un voyage
+GET    /api/photos/:id/edit         Réglages de retouche enregistrés (propriétaire)
+GET    /api/photos/:id/edit/source  Image de départ de l'éditeur (original si déjà retouchée)
+PUT    /api/photos/:id/edit         Enregistre une retouche (image + réglages, multipart)
+DELETE /api/photos/:id/edit         Rétablit l'original
 ```
 
 ### Adresses

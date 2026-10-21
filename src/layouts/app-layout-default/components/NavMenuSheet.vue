@@ -23,12 +23,16 @@
           :key="item.value"
           type="button"
           class="nav-sheet__tile"
-          :class="{ 'nav-sheet__tile--active': item.active, 'nav-sheet__tile--wide': item.wide }"
+          :class="{
+            'nav-sheet__tile--active': item.active,
+            'nav-sheet__tile--wide': item.wide,
+            'nav-sheet__tile--compact': item.compact
+          }"
           :style="{ animationDelay: `${80 + index * 45}ms` }"
           @click="onSelect(item)"
         >
           <span class="nav-sheet__icon">
-            <v-icon :icon="item.icon" size="24" />
+            <v-icon :icon="item.icon" :size="item.compact ? 16 : 24" />
           </span>
           <span class="nav-sheet__text">
             <span class="nav-sheet__label">{{ item.label }}</span>
@@ -50,6 +54,8 @@ export interface INavMenuSheetItem {
   // une entrée principale — ex : le Fil d'actualité dans le panneau Explorer.
   wide?: boolean
   description?: string
+  // Tuile secondaire : même largeur, moins haute (ex : Statistiques / Aide du panneau "Mon profil").
+  compact?: boolean
 }
 
 // `tileLayout` : 'vertical' (icône au-dessus du libellé, panneau "Mon profil") ou 'horizontal'
@@ -220,6 +226,18 @@ const onTouchEnd = (e: TouchEvent) => {
 .nav-sheet__grid--horizontal .nav-sheet__tile:not(.nav-sheet__tile--wide) .nav-sheet__icon {
   width: 36px;
   height: 36px;
+}
+
+/* Tuile compacte : moins haute, pastille d'icône réduite d'autant. */
+.nav-sheet__grid .nav-sheet__tile--compact {
+  height: 52px;
+  min-height: 0;
+}
+
+.nav-sheet__grid .nav-sheet__tile--compact .nav-sheet__icon {
+  width: 28px;
+  height: 28px;
+  box-shadow: none;
 }
 
 .nav-sheet__description {

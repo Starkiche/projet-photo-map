@@ -14,9 +14,10 @@ import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags }
 import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
+import { ORIGINAL_KEY_SQL, originalKeyOf } from '../lib/photoOriginal.js'
 import {
   albumPhotoLimit,
-  albumSizeLimit,
+  MAX_PHOTOS_PER_ALBUM,
   canViewAlbum,
   canViewAlbumContent,
   getMembership,
@@ -31,8 +32,7 @@ const dataRoot = path.resolve(process.cwd())
 
 const RESUME_MAX_LENGTH = 1000
 const RESUME_MAX_LINES = 6
-const PHOTOS_MAX_TOTAL_SIZE_BYTES = 1024 * 1024 * 1024 // 1 Go
-const MAX_PHOTOS_PER_VOYAGE = 100
+
 const MAX_COUNTRIES = 10
 const MAX_TITLE_LENGTH = 120
 // Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
@@ -161,6 +161,7 @@ interface PhotoRow {
   displayedOnHomePageAt: string | null
   tags: string[]
   hiddenFromFeed: boolean
+  originalPhoto: string | null
 }
 
 const r2Client = new S3Client({
@@ -606,15 +607,13 @@ export const voyagesRoutes = {
       }
       const folderName = voyageRows[0].folder
 
-      // Défense en profondeur : les mêmes limites (100 photos / 1 Go) que celles imposées au moment
-      // de la création d'un album (createVoyage) — pour éviter qu'un album déjà bien rempli ne les
-      // contourne en ajoutant des photos après coup, chemin d'upload jamais concerné jusqu'ici.
-      const { rows: statsRows } = await pool.query<{ count: string; totalsize: string }>(
-        'SELECT COUNT(*) as count, COALESCE(SUM(size), 0) as totalsize FROM photos WHERE voyage_folder = $1',
+      // Limite de photos par album (300), vérifiée sur l'album entier, pas seulement sur ce lot. Pas
+      // de limite de taille par album : seul compte le quota de stockage de l'utilisateur (10 Go).
+      const { rows: statsRows } = await pool.query<{ count: string }>(
+        'SELECT COUNT(*) as count FROM photos WHERE voyage_folder = $1',
         [folderName]
       )
       const existingPhotosCount = parseInt(statsRows[0]!.count, 10)
-      const existingSizeBytes = parseFloat(statsRows[0]!.totalsize) * 1024 * 1024
 
       const photoLimit = albumPhotoLimit(voyageRows[0])
       if (existingPhotosCount + files.length > photoLimit) {
@@ -622,11 +621,6 @@ export const voyagesRoutes = {
         return
       }
       const newFilesSizeBytes = files.reduce((sum, f) => sum + f.size, 0)
-      const sizeLimit = albumSizeLimit(voyageRows[0])
-      if (existingSizeBytes + newFilesSizeBytes > sizeLimit) {
-        res.status(400).json({ error: `La taille totale des photos de l'album ne peut pas dépasser ${sizeLimit / 1024 / 1024 / 1024} Go` })
-        return
-      }
       // Les photos appartiennent à celui qui les ajoute (membre d'un album partagé compris) : son quota.
       const uploaderId = currentUserId(req)
       const quotaError = await checkUserStorageQuota(uploaderId, newFilesSizeBytes)
@@ -728,7 +722,14 @@ export const voyagesRoutes = {
         return
       }
 
-      const updatedFields = req.body
+      // Champs liés au fichier stocké : gérés uniquement par le serveur (envoi, retouche via
+      // routes/photoEdit.ts), jamais repris du client. Un client resté sur une ancienne version de la
+      // photo écraserait sinon une retouche, et un publicId arbitraire désignerait un fichier qui
+      // n'est pas le sien (supprimé ensuite avec la photo).
+      const updatedFields = { ...(req.body ?? {}) }
+      for (const field of ['url', 'thumb', 'full', 'publicId', 'size', 'largeurPX', 'longueurPX']) {
+        delete updatedFields[field]
+      }
 
       // Une photo d'un album privé ou abonnés seulement (pas visible par tout le monde) ne peut
       // pas être marquée "affichée sur la page d'accueil" (photos "à la une", visibles par tous)
@@ -902,7 +903,7 @@ export const voyagesRoutes = {
     const photoIds = Array.isArray(body.photoIds)
       ? [...new Set(body.photoIds.map(Number).filter((n) => Number.isInteger(n)))]
       : []
-    if (!mode || !Number.isInteger(targetVoyageId) || !photoIds.length || photoIds.length > MAX_PHOTOS_PER_VOYAGE) {
+    if (!mode || !Number.isInteger(targetVoyageId) || !photoIds.length || photoIds.length > MAX_PHOTOS_PER_ALBUM) {
       res.status(400).json({ error: 'Paramètres invalides' })
       return
     }
@@ -941,9 +942,9 @@ export const voyagesRoutes = {
         return
       }
 
-      // Mêmes limites que l'ajout de photos (100 photos / 1 Go par album, quota pour une copie).
-      const { rows: statsRows } = await pool.query<{ count: string; totalsize: string }>(
-        'SELECT COUNT(*) as count, COALESCE(SUM(size), 0) as totalsize FROM photos WHERE voyage_folder = $1',
+      // Mêmes limites que l'ajout de photos (300 photos par album, quota de stockage pour une copie).
+      const { rows: statsRows } = await pool.query<{ count: string }>(
+        'SELECT COUNT(*) as count FROM photos WHERE voyage_folder = $1',
         [target.folder]
       )
       const targetCount = parseInt(statsRows[0]!.count, 10)
@@ -956,10 +957,6 @@ export const voyagesRoutes = {
         return
       }
       const transferredBytes = photoRows.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * 1024 * 1024
-      if (parseFloat(statsRows[0]!.totalsize) * 1024 * 1024 + transferredBytes > albumSizeLimit(target)) {
-        res.status(400).json({ error: `La taille totale des photos de l'album « ${target.title} » ne peut pas dépasser ${albumSizeLimit(target) / 1024 / 1024 / 1024} Go` })
-        return
-      }
       if (mode === 'copy') {
         const quotaError = await checkUserStorageQuota(target.user_id, transferredBytes)
         if (quotaError) {
@@ -1260,6 +1257,9 @@ export const voyagesRoutes = {
           console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${rows[0].publicId}`, error)
         }
       }
+      // Photo retouchée : son original part avec elle.
+      const originalKey = originalKeyOf(rows[0].originalPhoto)
+      if (originalKey) await deleteFromR2(originalKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', originalKey, e))
       // Photo tirée pour le défi : retirée (à minuit pour le défi du jour), cf. lib/challengePhotos.ts.
       await retireChallengePhotos({ photoIds: [rows[0].id] })
       await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)])
@@ -1458,8 +1458,8 @@ export const voyagesRoutes = {
       }
       const folder = rows[0].folder
 
-      const { rows: photoRows } = await pool.query<{ id: number; publicId: string | null }>(
-        'SELECT id, "publicId" FROM photos WHERE voyage_folder = $1', [folder]
+      const { rows: photoRows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null }>(
+        `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key FROM photos WHERE voyage_folder = $1`, [folder]
       )
       await retireChallengePhotos({ photoIds: photoRows.map((p) => p.id) })
       // Album partagé : ses membres sont prévenus (leurs photos partent avec l'album) ; les
@@ -1471,6 +1471,7 @@ export const voyagesRoutes = {
         await pool.query("DELETE FROM notifications WHERE type = 'album_invite' AND target_id = $1", [voyageId])
       }
       for (const p of photoRows) {
+        if (p.original_key) await deleteFromR2(p.original_key).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', p.original_key, e))
         if (p.publicId) {
           try {
             await deleteFromR2(p.publicId)
@@ -1682,13 +1683,8 @@ export const voyagesRoutes = {
         res.status(400).json({ error: `Maximum ${MAX_COUNTRIES} pays par album` })
         return
       }
-      // multer (upload.array('photos', 100)) plafonne déjà le nombre de fichiers ; ici on ajoute
-      // une limite sur la taille totale, qu'aucune limite existante ne couvre (seulement 100 Mo/fichier).
+      // Pas de limite de taille par album : seul le quota de stockage de l'utilisateur (10 Go) compte.
       const newFilesSizeBytes = files ? files.reduce((sum, f) => sum + f.size, 0) : 0
-      if (newFilesSizeBytes > PHOTOS_MAX_TOTAL_SIZE_BYTES) {
-        res.status(400).json({ error: 'La taille totale des photos ne peut pas dépasser 1 Go' })
-        return
-      }
       const ownerId = currentUserId(req)
       const quotaError = await checkUserStorageQuota(ownerId, newFilesSizeBytes)
       if (quotaError) {
