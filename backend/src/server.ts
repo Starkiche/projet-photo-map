@@ -792,6 +792,8 @@ async function initDb() {
   // Albums partagés (cf. lib/sharedAlbums.ts) : membres invités, notes par auteur, texte figé des
   // notifications (titre d'un album supprimé, nombre de photos ajoutées).
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS is_shared BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Design de la carte de l'album (livre cuir, carnet, spirale…), NULL = livre classique.
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS card_style TEXT`)
   await pool.query(`CREATE TABLE IF NOT EXISTS voyage_members (
     voyage_id INTEGER NOT NULL REFERENCES voyages(id) ON DELETE CASCADE,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

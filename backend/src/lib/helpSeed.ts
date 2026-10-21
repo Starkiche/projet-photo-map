@@ -50,7 +50,7 @@ Bonne découverte !`
         title: 'Créer son premier album',
         summary: 'Les étapes pour publier votre premier voyage.',
         icon: 'mdiImagePlusOutline',
-        content: `1. Ouvrez **Mes albums** et appuyez sur le bouton **+**.
+        content: `1. Ouvrez **Ma bibliothèque** et appuyez sur le bouton **+**.
 2. Donnez un **titre** à l'album, ses **dates** et le ou les **pays** visités.
 3. Ajoutez un **résumé** si vous le souhaitez (facultatif).
 4. Choisissez jusqu'à **5 thèmes** (plage, montagne, ville…), ou passez l'étape.

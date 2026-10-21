@@ -1,76 +1,112 @@
 <template>
-  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: min(480px, 92vw);">
+  <!-- Personnaliser l'album : design du livre (constants/albumCardStyles.ts), couleur, et motif de
+       tranche (design Classique seulement). Aperçu en direct avec la vraie carte de l'album ; chaque
+       design est présenté par une miniature de la carte elle-même. -->
+  <BaseDialog :fullscreen="false" card-class="customizer-card" card-style="width: min(860px, 96vw);">
     <template #dialog-text>
-      <div class="pa-6 d-flex flex-column ga-5">
-        <div class="d-flex align-center justify-space-between">
-          <BaseTypography :variant="ITypographyVariant.h3" text="Personnaliser la tranche" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
-        </div>
+      <div class="customizer">
+        <header class="customizer__header">
+          <div>
+            <div class="customizer__eyebrow">Personnaliser l'album</div>
+            <div class="customizer__title">{{ voyage.title }}</div>
+          </div>
+          <button type="button" class="customizer__close" aria-label="Fermer" @click="close()">
+            <v-icon :icon="mdiClose" size="20" />
+          </button>
+        </header>
 
-        <!-- Aperçu -->
-        <div class="d-flex align-center ga-4">
-          <div class="spine-preview" :style="previewStyle" />
-          <BaseTypography
-            :variant="ITypographyVariant.body2"
-            :text="voyageName"
-            class="font-weight-semiBold text-truncate"
-          />
-        </div>
-
-        <!-- Couleur -->
-        <div>
-          <BaseTypography :variant="ITypographyVariant.body2" text="Couleur" class="font-weight-semiBold mb-2" />
-          <div class="d-flex flex-wrap ga-2 align-center">
-            <div
-              v-for="color in SPINE_COLORS"
-              :key="color"
-              class="color-swatch"
-              :class="{ 'color-swatch--selected': selectedColor === color }"
-              :style="{ backgroundColor: color }"
-              @click="selectedColor = color"
-            />
-            <div
-              class="color-swatch color-swatch--custom"
-              :style="{ backgroundColor: customColor }"
-              @click="colorInputRef?.click()"
-            >
-              <v-icon :icon="mdiPencil" size="13" color="white" />
-              <input
-                ref="colorInputRef"
-                type="color"
-                v-model="customColor"
-                class="hidden-input"
-                @input="selectedColor = customColor"
-              />
+        <div class="customizer__body">
+          <!-- Aperçu -->
+          <div class="customizer__preview">
+            <div class="customizer__preview-inner">
+              <VoyageCard :card-infos="previewVoyage" :max-width="280" :image-height="150" />
             </div>
+          </div>
+
+          <div class="customizer__controls">
+            <!-- Design -->
+            <section>
+              <div class="customizer__label">Design</div>
+              <template v-for="group in STYLE_GROUPS" :key="group.family">
+              <div class="customizer__group">{{ group.label }}</div>
+              <div class="customizer__styles">
+                <button
+                  v-for="style in group.styles"
+                  :key="style.key"
+                  type="button"
+                  class="style-tile"
+                  :class="{ 'style-tile--selected': selectedStyle === style.key }"
+                  :aria-pressed="selectedStyle === style.key"
+                  @click="selectedStyle = style.key"
+                >
+                  <span class="style-tile__thumb">
+                    <span class="style-tile__scaled">
+                      <VoyageCard :card-infos="thumbVoyage(style.key)" :max-width="260" :image-height="120" />
+                    </span>
+                  </span>
+                  <span class="style-tile__name">{{ style.label }}</span>
+                </button>
+              </div>
+              </template>
+              <div class="customizer__hint">{{ selectedStyleInfo.description }}</div>
+            </section>
+
+            <!-- Couleur -->
+            <section>
+              <div class="customizer__label">Couleur</div>
+              <div class="d-flex flex-wrap ga-2 align-center">
+                <button
+                  v-for="color in SPINE_COLORS"
+                  :key="color"
+                  type="button"
+                  class="color-swatch"
+                  :class="{ 'color-swatch--selected': selectedColor === color }"
+                  :style="{ backgroundColor: color }"
+                  :aria-label="`Couleur ${color}`"
+                  @click="selectedColor = color"
+                />
+                <button
+                  type="button"
+                  class="color-swatch color-swatch--custom"
+                  :class="{ 'color-swatch--selected': isCustomColor }"
+                  aria-label="Couleur personnalisée"
+                  @click="colorInputRef?.click()"
+                >
+                  <v-icon :icon="mdiPencil" size="13" color="white" />
+                  <input ref="colorInputRef" v-model="customColor" type="color" class="hidden-input" @input="selectedColor = customColor" />
+                </button>
+              </div>
+            </section>
+
+            <!-- Motif (tranche du design Classique) -->
+            <section v-if="selectedStyleInfo.usesPattern">
+              <div class="customizer__label">Motif de la tranche</div>
+              <div class="d-flex flex-wrap ga-2">
+                <button
+                  v-for="pattern in SPINE_PATTERNS"
+                  :key="pattern.key"
+                  type="button"
+                  class="pattern-swatch"
+                  :class="{ 'pattern-swatch--selected': selectedPattern === pattern.key }"
+                  :style="{
+                    backgroundColor: selectedColor,
+                    backgroundImage: pattern.backgroundImage,
+                    backgroundSize: pattern.backgroundSize || 'auto',
+                    backgroundRepeat: 'repeat'
+                  }"
+                  @click="selectedPattern = pattern.key"
+                >
+                  <span class="pattern-label">{{ pattern.label }}</span>
+                </button>
+              </div>
+            </section>
           </div>
         </div>
 
-        <!-- Motif -->
-        <div>
-          <BaseTypography :variant="ITypographyVariant.body2" text="Motif" class="font-weight-semiBold mb-2" />
-          <div class="d-flex flex-wrap ga-2">
-            <div
-              v-for="pattern in SPINE_PATTERNS"
-              :key="pattern.key"
-              class="pattern-swatch"
-              :class="{ 'pattern-swatch--selected': selectedPattern === pattern.key }"
-              :style="{
-                backgroundColor: selectedColor,
-                backgroundImage: pattern.backgroundImage,
-                backgroundSize: pattern.backgroundSize || 'auto',
-                backgroundRepeat: 'repeat'
-              }"
-              @click="selectedPattern = pattern.key"
-            >
-              <span class="pattern-label">{{ pattern.label }}</span>
-            </div>
-          </div>
-        </div>
-        <div class="d-flex justify-end ga-3">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Sauvegarder" :loading="isLoading" @click="save()" />
-        </div>
+        <footer class="customizer__footer">
+          <BaseBtnPrimary variant="text" text="Annuler" @click="close()" />
+          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="isLoading" @click="save()" />
+        </footer>
       </div>
     </template>
   </BaseDialog>
@@ -78,14 +114,16 @@
 
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useModifyVoyage } from '@/composables/voyages/useModifyVoyage'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import { mdiClose, mdiPencil } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { mdiCheck, mdiClose, mdiPencil } from '@mdi/js'
+import { computed, defineAsyncComponent, ref } from 'vue'
+import { ALBUM_CARD_STYLES, resolveAlbumCardStyle, type AlbumCardStyle } from '../constants/albumCardStyles'
 import { SPINE_COLORS, SPINE_PATTERNS, type SpinePatternKey } from '../constants/spinePatterns'
 import type { IVoyage } from '../interfaces/IVoyage'
+
+// Chargée à la demande : VoyageCard importe elle-même cette modale.
+const VoyageCard = defineAsyncComponent(() => import('./VoyageCard.vue'))
 
 interface IProps {
   voyage: IVoyage
@@ -96,28 +134,41 @@ const props = defineProps<IProps>()
 const { close } = useModalStore()
 const { modifyVoyage, isLoading } = useModifyVoyage()
 
+const selectedStyle = ref<AlbumCardStyle>(resolveAlbumCardStyle(props.voyage.cardStyle))
 const selectedColor = ref<string>(props.voyage.spineColor || SPINE_COLORS[0] || '#44593a')
 const selectedPattern = ref<SpinePatternKey>((props.voyage.spinePattern as SpinePatternKey) || 'plain')
 const customColor = ref<string>(props.voyage.spineColor || SPINE_COLORS[0] || '#44593a')
 const colorInputRef = ref<HTMLInputElement | null>(null)
 
-const voyageName = computed(() => props.voyage.title)
+const STYLE_GROUPS = [
+  { family: 'book', label: 'Livres', styles: ALBUM_CARD_STYLES.filter((s) => s.family === 'book') },
+  { family: 'other', label: 'Autres styles', styles: ALBUM_CARD_STYLES.filter((s) => s.family === 'other') }
+]
 
-const previewStyle = computed(() => {
-  const pattern = SPINE_PATTERNS.find((p) => p.key === selectedPattern.value)
-  return {
-    backgroundColor: selectedColor.value,
-    backgroundImage:
-      pattern?.backgroundImage !== 'none'
-        ? `${pattern?.backgroundImage}, linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.08))`
-        : 'linear-gradient(to right, rgba(0,0,0,0.45), rgba(0,0,0,0.08))',
-    backgroundSize: pattern?.backgroundSize ? `${pattern.backgroundSize}, auto` : 'auto'
-  }
+const isCustomColor = computed(() => !SPINE_COLORS.includes(selectedColor.value))
+const selectedStyleInfo = computed(() => ALBUM_CARD_STYLES.find((s) => s.key === selectedStyle.value)!)
+
+// Aperçu : la vraie carte de l'album avec les choix en cours.
+const previewVoyage = computed<IVoyage>(() => ({
+  ...props.voyage,
+  cardStyle: selectedStyle.value,
+  spineColor: selectedColor.value,
+  spinePattern: selectedPattern.value
+}))
+
+// Miniatures : carte allégée (sans lieux, thèmes ni résumé) dans chaque design, à la couleur choisie.
+const thumbVoyage = (style: AlbumCardStyle): IVoyage => ({
+  ...previewVoyage.value,
+  cardStyle: style,
+  locations: [],
+  tags: [],
+  resume: ''
 })
 
 const save = async () => {
   const updated = await modifyVoyage({
     ...props.voyage,
+    cardStyle: selectedStyle.value,
     spineColor: selectedColor.value,
     spinePattern: selectedPattern.value
   })
@@ -127,39 +178,190 @@ const save = async () => {
 </script>
 
 <style scoped>
-.spine-preview {
-  width: 28px;
-  height: 80px;
-  border-radius: 6px 0 0 6px;
+.customizer {
+  display: flex;
+  flex-direction: column;
+  max-height: min(860px, 92vh);
+}
+
+.customizer__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 14px;
+  border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+.customizer__eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--v-theme-primary));
+}
+
+.customizer__title {
+  margin-top: 2px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.customizer__close {
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.25);
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  color: inherit;
+  cursor: pointer;
+}
+
+.customizer__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+}
+
+/* Aperçu : fond légèrement teinté, carte centrée (place pour les pages et décors qui dépassent). */
+.customizer__preview {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 28px 18px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  border-right: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+.customizer__preview-inner {
+  width: 100%;
+  max-width: 290px;
+  pointer-events: none;
+}
+
+.customizer__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 24px 24px;
+  min-width: 0;
+}
+
+.customizer__label {
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.customizer__group {
+  margin: 4px 0 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.customizer__styles + .customizer__group {
+  margin-top: 14px;
+}
+
+.customizer__hint {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.customizer__styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 10px;
+}
+
+/* Miniature : la carte rendue à sa taille réelle puis réduite. */
+.style-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px 8px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.15s;
+}
+
+.style-tile:hover {
+  transform: translateY(-2px);
+}
+
+.style-tile--selected {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.style-tile__thumb {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.style-tile__scaled {
+  position: absolute;
+  top: 2px;
+  left: 0;
+  width: 260px;
+  transform: scale(0.34);
+  transform-origin: top left;
+}
+
+.style-tile__name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .color-swatch {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  cursor: pointer;
   border: 2px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
   transition:
     transform 0.15s,
     border-color 0.15s;
 }
 
 .color-swatch:hover {
-  transform: scale(1.15);
+  transform: scale(1.12);
 }
 
 .color-swatch--selected {
-  border-color: rgb(var(--v-theme-on-surface));
-  transform: scale(1.15);
+  border-color: rgb(var(--v-theme-surface));
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-on-surface));
+  transform: scale(1.12);
 }
 
 .color-swatch--custom {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f06, #a0f, #06f, #0f6);
+  background: conic-gradient(#f06, #fa0, #ff0, #0c6, #06f, #a0f, #f06);
   position: relative;
 }
 
@@ -174,17 +376,16 @@ const save = async () => {
 .pattern-swatch {
   width: 60px;
   height: 44px;
-  border-radius: 4px;
-  cursor: pointer;
+  border-radius: 6px;
   border: 2px solid transparent;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding-bottom: 3px;
+  cursor: pointer;
   transition:
     transform 0.15s,
     border-color 0.15s;
-  position: relative;
 }
 
 .pattern-swatch:hover {
@@ -202,5 +403,47 @@ const save = async () => {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
   font-weight: 600;
   white-space: nowrap;
+}
+
+.customizer__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+/* Mobile : aperçu réduit en haut, réglages dessous. */
+@media (max-width: 700px) {
+  .customizer__body {
+    grid-template-columns: 1fr;
+  }
+
+  .customizer__preview {
+    border-right: none;
+    border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
+    padding: 18px 12px 8px;
+    height: 290px;
+    overflow: hidden;
+  }
+
+  .customizer__preview-inner {
+    transform: scale(0.72);
+    transform-origin: top center;
+  }
+
+  .customizer__controls {
+    padding: 16px;
+  }
+
+  .customizer__styles {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
+}
+</style>
+
+<style>
+.customizer-card {
+  border-radius: 22px !important;
 }
 </style>

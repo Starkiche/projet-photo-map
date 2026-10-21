@@ -25,7 +25,7 @@
         <BaseBtnPrimary
           v-else
           :prepend-icon="mdiKeyboardReturn"
-          text="Retourner à la liste des albums"
+          text="Retour à la bibliothèque"
           @click="goToVoyagesList()"
         />
       </div>

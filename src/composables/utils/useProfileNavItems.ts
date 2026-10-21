@@ -1,7 +1,7 @@
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { useProfileSidebarUsername } from './useProfileSidebarUsername'
-import { mdiAccountCircleOutline, mdiBagSuitcaseOutline, mdiChartBox, mdiEarth, mdiSilverwareForkKnife } from '@mdi/js'
+import { mdiAccountCircleOutline, mdiBookshelf, mdiChartBox, mdiEarth, mdiSilverwareForkKnife } from '@mdi/js'
 import { computed, type ComputedRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -56,7 +56,7 @@ export const useProfileNavItems = (username: ComputedRef<string>) =>
     if (!username.value) return []
     return [
       { value: 'profil', label: 'PROFIL', icon: mdiAccountCircleOutline, to: { name: RouteName.USER_PROFILE, params: { username: username.value } } },
-      { value: 'albums', label: 'ALBUMS', icon: mdiBagSuitcaseOutline, to: { name: RouteName.VOYAGES, params: { username: username.value } } },
+      { value: 'albums', label: 'BIBLIOTHÈQUE', icon: mdiBookshelf, to: { name: RouteName.VOYAGES, params: { username: username.value } } },
       { value: 'adresses', label: 'ADRESSES', icon: mdiSilverwareForkKnife, to: { name: RouteName.ADRESSES, params: { username: username.value } } },
       { value: 'globe', label: 'GLOBE', icon: mdiEarth, to: { name: RouteName.ALL_PICTURES, params: { username: username.value } } },
       { value: 'stats', label: 'STATISTIQUES', icon: mdiChartBox, to: { name: RouteName.PROFILE_STATS, params: { username: username.value } } }

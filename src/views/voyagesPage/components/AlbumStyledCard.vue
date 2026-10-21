@@ -1,0 +1,956 @@
+<template>
+  <!-- Cartes d'album hors « livre » (constants/albumCardStyles.ts, famille `other`) : Polaroïd,
+       Carte postale, Carnet de voyage, Magazine — chacune avec son animation au survol (PC). Sur
+       mobile, le 1er toucher joue l'animation, le 2e ouvre l'album (ou les boutons « Ouvrir
+       l'album » du verso de la carte postale et de la page du carnet). Le bouton de réglages est
+       posé par VoyageCard. -->
+  <div
+    ref="rootRef"
+    class="styled-card"
+    :class="[`styled-card--${styleKey}`, { 'styled-card--active': active }]"
+    :style="cssVars"
+    role="link"
+    tabindex="0"
+    :aria-label="`Ouvrir l'album ${voyage.title}`"
+    @click="onClick"
+    @keydown.enter="emit('open')"
+  >
+    <!-- ── Polaroïd ── -->
+    <div v-if="styleKey === 'polaroid'" class="pola">
+      <span class="pola__tape" />
+      <div class="pola__photo">
+        <img :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+        <button v-if="isTouch" type="button" class="styled-card__open" tabindex="-1" @click.stop="emit('open')">
+          <v-icon :icon="mdiBookOpenPageVariantOutline" size="18" />
+          Ouvrir l'album
+        </button>
+      </div>
+      <div class="pola__caption">
+        <div class="pola__title">{{ voyage.title }}</div>
+        <div class="pola__sub">{{ countriesLabel }} · {{ monthYear }}</div>
+        <div class="pola__meta">
+          <span>{{ photoCountLabel }}</span>
+          <span class="styled-card__badge" :class="`styled-card__badge--${visibility.color}`">
+            <v-icon :icon="visibility.icon" size="12" />{{ visibility.label }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Carte postale ── -->
+    <div v-else-if="styleKey === 'postcard'" class="pc">
+      <div class="pc__inner">
+        <div class="pc__face pc__front">
+          <img class="pc__img" :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+          <div class="pc__shade" />
+          <div class="pc__greeting">
+            <span class="pc__greeting-small">Souvenirs de</span>
+            <span class="pc__greeting-title">{{ voyage.title }}</span>
+          </div>
+          <div class="pc__stamp">
+            <img v-if="flagUrl" :src="flagUrl" alt="" class="pc__stamp-flag" />
+            <span v-else class="pc__stamp-flag pc__stamp-flag--plain" />
+            <span class="pc__stamp-value">{{ startYear || '—' }}</span>
+          </div>
+          <svg class="pc__postmark" viewBox="0 0 130 64" aria-hidden="true">
+            <circle cx="96" cy="32" r="26" />
+            <circle cx="96" cy="32" r="21" />
+            <text x="96" y="29" text-anchor="middle">{{ shortCountry }}</text>
+            <text x="96" y="41" text-anchor="middle">{{ shortDate }}</text>
+            <path d="M2 18 q8 -6 16 0 t16 0 t16 0 t16 0 M2 32 q8 -6 16 0 t16 0 t16 0 t16 0 M2 46 q8 -6 16 0 t16 0 t16 0 t16 0" />
+          </svg>
+          <span class="pc__hint">
+            <v-icon :icon="mdiRotate3dVariant" size="14" />
+            {{ isTouch ? 'Toucher pour retourner' : 'Survoler pour retourner' }}
+          </span>
+        </div>
+
+        <div class="pc__face pc__back">
+          <div class="pc__note">
+            {{ voyage.resume || `Un beau voyage : ${countriesLabel}, ${voyage.locations?.slice(0, 3).join(', ') || 'et plein de souvenirs'}.` }}
+          </div>
+          <div class="pc__divider" />
+          <div class="pc__address">
+            <span class="pc__stamp-box" />
+            <div class="pc__line pc__line--title">{{ voyage.title }}</div>
+            <div class="pc__line">{{ countriesLabel }}</div>
+            <div class="pc__line">{{ dates }}</div>
+            <div class="pc__footer">
+              <span class="styled-card__badge" :class="`styled-card__badge--${visibility.color}`">
+                <v-icon :icon="visibility.icon" size="12" />{{ visibility.label }}
+              </span>
+              <button type="button" class="pc__open" @click.stop="emit('open')">
+                Ouvrir l'album · {{ photoCountLabel }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Carnet de voyage ── -->
+    <div v-else-if="styleKey === 'travelbook'" class="tb">
+      <!-- Page intérieure, révélée quand la couverture s'entrouvre. -->
+      <div class="tb__page">
+        <div class="tb__page-content">
+          <div class="tb__page-big">{{ voyage.photoCount ?? 0 }}</div>
+          <div class="tb__page-small">photo{{ (voyage.photoCount ?? 0) > 1 ? 's' : '' }}</div>
+          <button type="button" class="tb__open" @click.stop="emit('open')">Ouvrir l'album</button>
+        </div>
+      </div>
+      <div class="tb__cover">
+        <div class="tb__binding" />
+        <div class="tb__eyebrow">Carnet de voyage</div>
+        <div class="tb__title">{{ voyage.title }}</div>
+        <div class="tb__medallion">
+          <img :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+        </div>
+        <div class="tb__stamps">
+          <span v-for="(country, index) in stampCountries" :key="country" class="tb__stamp" :class="`tb__stamp--${index}`">
+            <span class="tb__stamp-country">{{ country }}</span>
+            <span v-if="startYear" class="tb__stamp-year">{{ startYear }}</span>
+          </span>
+        </div>
+        <div class="tb__dates">{{ dates }}</div>
+      </div>
+    </div>
+
+    <!-- ── Magazine ── -->
+    <div v-else class="mag">
+      <img class="mag__img" :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+      <div class="mag__shade" />
+      <div class="mag__top">
+        <div class="mag__issue">N° {{ issueNumber }} · {{ monthYear }}</div>
+        <div class="mag__masthead">{{ voyage.title }}</div>
+        <div class="mag__kicker">{{ countriesLabel }}</div>
+      </div>
+      <div class="mag__bottom">
+        <div class="mag__lines">
+          <div class="mag__big">{{ voyage.photoCount ?? 0 }}</div>
+          <div class="mag__big-label">photo{{ (voyage.photoCount ?? 0) > 1 ? 's' : '' }} exclusives</div>
+          <div v-for="loc in (voyage.locations ?? []).slice(0, 2)" :key="loc" class="mag__line">• {{ loc }}</div>
+        </div>
+        <div class="mag__barcode" aria-hidden="true" />
+      </div>
+      <button v-if="isTouch" type="button" class="styled-card__open" tabindex="-1" @click.stop="emit('open')">
+        <v-icon :icon="mdiBookOpenPageVariantOutline" size="18" />
+        Ouvrir l'album
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import '@fontsource/caveat/500.css'
+import '@fontsource/caveat/700.css'
+import '@fontsource/bebas-neue/400.css'
+import { useCountryCodes } from '@/composables/utils/useCountryCodes'
+import { mdiBookOpenPageVariantOutline, mdiRotate3dVariant } from '@mdi/js'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import type { IVoyage } from '../interfaces/IVoyage'
+
+const props = defineProps<{
+  voyage: IVoyage
+  styleKey: 'polaroid' | 'postcard' | 'travelbook' | 'magazine'
+  imageSrc: string
+  dates: string
+  photoCountLabel: string
+  color: string
+  visibility: { icon: string; color: string; label: string }
+}>()
+
+const emit = defineEmits<{ open: []; 'image-settled': []; 'image-error': [] }>()
+
+const { codeOf } = useCountryCodes()
+
+// Écran tactile (pas de survol) : un toucher sur la carte joue l'animation (comme le survol sur PC)
+// et fait apparaître le bouton « Ouvrir l'album » — seul ce bouton ouvre l'album ; un nouveau
+// toucher sur la carte, ou ailleurs, la remet au repos.
+const isTouch = typeof window !== 'undefined' && window.matchMedia?.('(hover: none)').matches
+const active = ref(false)
+const rootRef = ref<HTMLElement>()
+
+const onPointerDownOutside = (event: PointerEvent) => {
+  if (!rootRef.value?.contains(event.target as Node)) active.value = false
+}
+watch(active, (isActive) => {
+  if (isActive) document.addEventListener('pointerdown', onPointerDownOutside)
+  else document.removeEventListener('pointerdown', onPointerDownOutside)
+})
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDownOutside))
+
+const onClick = () => {
+  if (isTouch) {
+    active.value = !active.value
+    return
+  }
+  emit('open')
+}
+
+const countriesLabel = computed(() => props.voyage.countries.join(', '))
+const startYear = computed(() => /(\d{4})/.exec(props.voyage.startDate ?? '')?.[1] ?? '')
+
+const startDate = computed(() => {
+  const d = props.voyage.startDate ? new Date(props.voyage.startDate) : null
+  return d && !Number.isNaN(d.getTime()) ? d : null
+})
+const monthYear = computed(() => startDate.value?.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) ?? startYear.value)
+const shortDate = computed(() => startDate.value?.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) ?? startYear.value)
+const shortCountry = computed(() => (props.voyage.countries[0] ?? '').toUpperCase().slice(0, 12))
+const flagUrl = computed(() => {
+  const code = codeOf(props.voyage.countries[0])
+  return code ? `https://flagcdn.com/w80/${code.toLowerCase()}.png` : ''
+})
+const stampCountries = computed(() => props.voyage.countries.slice(0, 3))
+const issueNumber = computed(() => String(props.voyage.id).padStart(3, '0'))
+
+// Inclinaison du polaroïd : fixe pour un album donné (pas de hasard à chaque affichage).
+const tilt = computed(() => `${(((props.voyage.id * 47) % 9) - 4) * 0.6}deg`)
+
+const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.value }))
+</script>
+
+<style scoped>
+.styled-card {
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  position: relative;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.styled-card:focus-visible {
+  outline: 3px solid var(--album-color);
+  outline-offset: 4px;
+}
+
+.styled-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+/* Bouton « Ouvrir l'album » posé sur la photo (mobile : polaroïd, magazine), après un toucher. */
+.styled-card__open {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: 'Montserrat Variable', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.85);
+  transition:
+    opacity 0.2s ease,
+    transform 0.25s cubic-bezier(0.3, 1.4, 0.6, 1);
+}
+
+.styled-card--active .styled-card__open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.styled-card__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.styled-card__badge--success {
+  color: #2e7d32;
+}
+
+.styled-card__badge--warning {
+  color: #b26a00;
+}
+
+.styled-card__badge--error {
+  color: #c62828;
+}
+
+/* ══ Polaroïd ══ */
+.pola {
+  position: relative;
+  padding: 12px 12px 0;
+  background: #fdfdfb;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.12),
+    0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  transform: rotate(var(--tilt));
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.35s ease;
+}
+
+.styled-card--active .pola,
+.styled-card:focus-visible .pola {
+  transform: rotate(0deg) translateY(-8px) scale(1.02);
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.12),
+    0 22px 40px -12px rgba(0, 0, 0, 0.45);
+}
+
+/* Morceau de scotch (washi) à la couleur de l'album, bords déchirés. */
+.pola__tape {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 104px;
+  height: 28px;
+  margin-left: -52px;
+  z-index: 2;
+  background: color-mix(in srgb, var(--album-color) 55%, #fff);
+  opacity: 0.85;
+  transform: rotate(-3deg);
+  clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 80%, 96% 100%, 4% 96%, 0 72%, 3% 48%, 0 22%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.pola__photo {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #222;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.pola__photo img {
+  filter: saturate(1.06) contrast(1.03);
+}
+
+.pola__caption {
+  padding: 8px 6px 14px;
+  color: #2b2b2b;
+}
+
+.pola__title {
+  font-family: var(--hand);
+  font-size: 1.95rem;
+  font-weight: 700;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.pola__sub {
+  font-family: var(--hand);
+  font-size: 1.2rem;
+  font-weight: 500;
+  color: #5a5a5a;
+}
+
+.pola__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #777;
+}
+
+/* ══ Carte postale ══ */
+.pc {
+  perspective: 1400px;
+  aspect-ratio: 3 / 2.15;
+}
+
+.pc__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .styled-card:hover .pc__inner {
+    transform: rotateY(180deg);
+    transition-delay: 0.12s;
+  }
+}
+
+.styled-card--active .pc__inner {
+  transform: rotateY(180deg);
+}
+
+.pc__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.45);
+}
+
+.pc__front {
+  border: 8px solid #fbf8f1;
+  background: #fbf8f1;
+}
+
+.pc__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0) 55%);
+}
+
+.pc__greeting {
+  position: absolute;
+  left: 12px;
+  right: 80px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.pc__greeting-small {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.pc__greeting-title {
+  font-family: var(--hand);
+  font-size: 2.3rem;
+  font-weight: 700;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+/* Timbre : bords dentelés (masque : contenu plein + trous dans la marge). */
+.pc__stamp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 54px;
+  height: 64px;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fff;
+  transform: rotate(4deg);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle at 50% 50%, transparent 2px, #000 2.5px) -3.5px -3.5px / 7px 7px;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    radial-gradient(circle at 50% 50%, transparent 2px, #000 2.5px) -3.5px -3.5px / 7px 7px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+}
+
+.pc__stamp-flag {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: cover;
+}
+
+.pc__stamp-flag--plain {
+  background: var(--album-color);
+}
+
+.pc__stamp-value {
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-align: right;
+  color: #333;
+  line-height: 1;
+}
+
+.pc__postmark {
+  position: absolute;
+  top: 20px;
+  right: 48px;
+  width: 112px;
+  height: 56px;
+  fill: none;
+  stroke: rgba(25, 25, 25, 0.55);
+  stroke-width: 1.6;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+.pc__postmark text {
+  fill: rgba(25, 25, 25, 0.6);
+  stroke: none;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.pc__hint {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.styled-card:hover .pc__hint {
+  opacity: 0;
+}
+
+@media (hover: none) {
+  .pc__hint {
+    opacity: 1;
+  }
+}
+
+/* Verso : papier, petit mot à gauche, adresse à droite. */
+.pc__back {
+  transform: rotateY(180deg);
+  display: grid;
+  grid-template-columns: 1.1fr auto 1fr;
+  gap: 12px;
+  padding: 14px;
+  background: linear-gradient(rgba(250, 245, 233, 0.88), rgba(250, 245, 233, 0.88)), var(--grain), #f3ead6;
+  background-size: auto, 140px 140px, auto;
+  color: #2b2b2b;
+}
+
+.pc__note {
+  font-family: var(--hand);
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1.15;
+  color: #23406b;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 8;
+  -webkit-box-orient: vertical;
+}
+
+.pc__divider {
+  width: 1px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.pc__address {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pc__stamp-box {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 38px;
+  height: 46px;
+  border: 1.5px dashed rgba(0, 0, 0, 0.3);
+}
+
+.pc__line {
+  padding-bottom: 2px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  font-size: 0.72rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc__line--title {
+  font-family: var(--hand);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #23406b;
+}
+
+.pc__footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.pc__open {
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 8px;
+  background: var(--album-color);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ══ Carnet de voyage ══ */
+.tb {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  perspective: 1600px;
+}
+
+.tb__page {
+  position: absolute;
+  inset: 4px 0 4px 6px;
+  border-radius: 4px 12px 12px 4px;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 21px, rgba(60, 90, 140, 0.18) 21px 22px),
+    #f8f3e6;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.tb__page-content {
+  width: 22%;
+  padding-right: 6px;
+  text-align: center;
+  color: #23406b;
+  font-family: var(--hand);
+}
+
+.tb__page-big {
+  font-size: 2.4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tb__page-small {
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.tb__cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22px 18px 16px 30px;
+  border-radius: 4px 12px 12px 4px;
+  background:
+    var(--grain),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.3)),
+    var(--album-color);
+  background-size: 140px 140px, auto, auto;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 14px 30px -12px rgba(0, 0, 0, 0.55);
+  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+  backface-visibility: hidden;
+}
+
+.styled-card:focus-visible .tb__cover {
+  transform: rotateY(-42deg);
+}
+
+/* Mobile : ouverture plus franche, la page laisse voir le bouton « Ouvrir l'album ». */
+.styled-card--active .tb__cover {
+  transform: rotateY(-68deg);
+}
+
+.tb__open {
+  display: none;
+  margin: 10px auto 0;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 8px;
+  background: var(--album-color);
+  color: #fff;
+  font-family: 'Montserrat Variable', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.styled-card--active .tb__open {
+  display: block;
+}
+
+.styled-card--active .tb__page-content {
+  width: 44%;
+}
+
+/* Reliure à gauche, avec une couture. */
+.tb__binding {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.15));
+  border-right: 1.5px dashed rgba(233, 207, 134, 0.55);
+}
+
+.tb__eyebrow,
+.tb__title,
+.tb__dates {
+  color: #e9cf86;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.5),
+    0 -1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+
+.tb__eyebrow {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.tb__title {
+  margin-top: 6px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.tb__medallion {
+  width: 58%;
+  aspect-ratio: 1;
+  margin: 14px 0 10px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #e9cf86;
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.25),
+    0 0 0 5px rgba(233, 207, 134, 0.6),
+    0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.tb__stamps {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+}
+
+.tb__stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 8px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  outline: 1px dashed currentColor;
+  outline-offset: -5px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-transform: uppercase;
+  opacity: 0.8;
+  mix-blend-mode: screen;
+}
+
+.tb__stamp--0 {
+  color: #f2a99f;
+  transform: rotate(-8deg);
+}
+
+.tb__stamp--1 {
+  color: #9fd0f2;
+  border-radius: 50%;
+  padding: 6px 8px;
+  transform: rotate(6deg);
+}
+
+.tb__stamp--2 {
+  color: #b5e8bf;
+  transform: rotate(-3deg);
+}
+
+.tb__stamp-country {
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+}
+
+.tb__stamp-year {
+  font-size: 0.72rem;
+}
+
+.tb__dates {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ══ Magazine ══ */
+.mag {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #111;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.55);
+}
+
+.mag__img {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.styled-card--active .mag__img,
+.styled-card:focus-visible .mag__img {
+  transform: scale(1.07);
+}
+
+.mag__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.65));
+}
+
+.mag__top {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  color: #fff;
+}
+
+.mag__issue {
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.mag__masthead {
+  margin-top: 2px;
+  font-family: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
+  font-size: 3.6rem;
+  line-height: 0.88;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+.mag__kicker {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 2px 8px;
+  background: var(--album-color);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.mag__bottom {
+  position: absolute;
+  left: 14px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  color: #fff;
+}
+
+.mag__big {
+  font-family: 'Bebas Neue', Impact, sans-serif;
+  font-size: 2.8rem;
+  line-height: 0.85;
+}
+
+.mag__big-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mag__line {
+  margin-top: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+/* Code-barres de kiosque. */
+.mag__barcode {
+  flex-shrink: 0;
+  width: 54px;
+  height: 34px;
+  border: 3px solid #fff;
+  background: repeating-linear-gradient(90deg, #111 0 1px, #fff 1px 2px, #111 2px 4px, #fff 4px 5px, #111 5px 6px, #fff 6px 8px), #fff;
+}
+
+@media (hover: hover) {
+  .styled-card:hover .pola {
+    transform: rotate(0deg) translateY(-8px) scale(1.02);
+    box-shadow:
+      0 2px 4px rgba(0, 0, 0, 0.12),
+      0 22px 40px -12px rgba(0, 0, 0, 0.45);
+  }
+
+  .styled-card:hover .tb__cover {
+    transform: rotateY(-42deg);
+  }
+
+  .styled-card:hover .mag__img {
+    transform: scale(1.07);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pola,
+  .pc__inner,
+  .tb__cover,
+  .mag__img {
+    transition: none;
+  }
+}
+</style>
