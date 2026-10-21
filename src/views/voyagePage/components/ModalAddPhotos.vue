@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">
-          <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter des photos" class="font-weight-bold" />
+          <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter des photos et vidéos" class="font-weight-bold" />
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
         <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
@@ -33,13 +33,13 @@
               ref="fileInputRef"
               type="file"
               multiple
-              :accept="IMAGE_UPLOAD_ACCEPT"
+              :accept="MEDIA_UPLOAD_ACCEPT"
               style="display: none"
               @change="handleFileSelect"
             />
             <div class="text-center">
               <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
-              <BaseTypography text="Cliquez ou glissez les photos ici" :variant="ITypographyVariant.body2" />
+              <BaseTypography text="Cliquez ou glissez les photos et vidéos ici" :variant="ITypographyVariant.body2" />
               <BaseTypography
                 :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
                 :variant="ITypographyVariant.caption"
@@ -60,7 +60,28 @@
             <v-icon :icon="mdiChevronRight" size="20" class="add-photos-phone__chevron" />
           </button>
 
+          <p class="add-photos-video-hint">
+            <v-icon :icon="mdiVideoOutline" size="16" />
+            Vidéos : {{ MAX_VIDEO_DURATION_S }} s maximum, préparées dans votre navigateur avant l'envoi (720p).
+          </p>
+
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
+
+          <!-- Préparation et envoi des vidéos, une par une. -->
+          <div v-if="videoProgress" class="add-photos-progress">
+            <div class="add-photos-progress__label">
+              {{ videoProgress.step === 'compress' ? 'Préparation' : 'Envoi' }} de la vidéo
+              {{ videoProgress.index }}/{{ videoProgress.total }}
+              <span v-if="videoProgress.step === 'compress'">— {{ videoProgress.percent }} %</span>
+            </div>
+            <v-progress-linear
+              :model-value="videoProgress.step === 'compress' ? videoProgress.percent : undefined"
+              :indeterminate="videoProgress.step === 'upload'"
+              color="primary"
+              rounded
+              height="6"
+            />
+          </div>
 
           <div v-if="photos.length" class="mt-3">
             <div
@@ -68,8 +89,11 @@
               :key="index"
               class="d-flex align-center justify-space-between mb-2 pa-2 bg-blue50 rounded"
             >
-              <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" />
-              <v-icon :icon="mdiClose" size="small" class="cursor-pointer" @click="removeFile(index)" />
+              <span class="d-flex align-center ga-2" style="min-width: 0">
+                <v-icon :icon="isVideoFile(file) ? mdiVideoOutline : mdiImageOutline" size="16" />
+                <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" class="text-truncate" />
+              </span>
+              <v-icon v-if="!isBusy" :icon="mdiClose" size="small" class="cursor-pointer" @click="removeFile(index)" />
             </div>
             <div
               v-if="photos.length > PHOTOS_PREVIEW_COUNT && !showAllPhotos"
@@ -93,8 +117,8 @@
         </v-col>
         </div>
         <div class="d-flex justify-end ga-3 mt-6">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" :loading="isLoading" />
-          <BaseBtnPrimary text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isLoading" />
+          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" :disabled="isBusy" />
+          <BaseBtnPrimary text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isBusy" />
         </div>
       </div>
     </template>
@@ -106,11 +130,21 @@ import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage'
-import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
+import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
+import { MAX_VIDEO_DURATION_S, canCompressVideos, isVideoFile } from '@/composables/photos/videoCompression'
+import { MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
-import { mdiAlertCircleOutline, mdiCellphoneArrowDown, mdiChevronRight, mdiClose, mdiCloudUploadOutline } from '@mdi/js'
-import { computed, ref } from 'vue'
+import {
+  mdiAlertCircleOutline,
+  mdiCellphoneArrowDown,
+  mdiChevronRight,
+  mdiClose,
+  mdiCloudUploadOutline,
+  mdiImageOutline,
+  mdiVideoOutline
+} from '@mdi/js'
+import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
 const props = withDefaults(
@@ -167,6 +201,14 @@ const formatBytes = (bytes: number): string => {
 }
 
 const { addPhotosToVoyage, isLoading } = useAddPhotosToVoyage()
+const { addVideosToVoyage, isLoading: isAddingVideos, progress: videoProgress } = useAddVideosToVoyage()
+const isBusy = computed(() => isLoading.value || isAddingVideos.value)
+
+// Navigateur capable de préparer les vidéos (sinon elles sont refusées dès la sélection).
+const videosSupported = ref(true)
+onMounted(async () => {
+  videosSupported.value = await canCompressVideos()
+})
 const fileInputRef = ref<HTMLInputElement>()
 
 const triggerFileInput = () => {
@@ -180,11 +222,13 @@ const handleFileSelect = (event: Event) => {
 
   // Une nouvelle sélection s'ajoute à celle déjà en cours (rouvrir le sélecteur ne doit pas
   // effacer ce qui a déjà été choisi) — la limite de photos s'applique au total cumulé de l'album.
-  // `IMAGE_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
-  // Photo Picker d'Android : on filtre donc ici les fichiers réellement non-images qu'il laisse
-  // passer en conséquence.
-  const newFiles = Array.from(files).filter((file) => file.type.startsWith('image/'))
-  const rejectedCount = files.length - newFiles.length
+  // `MEDIA_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
+  // Photo Picker d'Android : on filtre donc ici les fichiers qui ne sont ni photo ni vidéo. Vidéos
+  // refusées si ce navigateur ne sait pas les préparer.
+  const all = Array.from(files)
+  const videosRefused = !videosSupported.value ? all.filter((file) => isVideoFile(file)).length : 0
+  const newFiles = all.filter((file) => file.type.startsWith('image/') || (videosSupported.value && isVideoFile(file)))
+  const rejectedCount = files.length - newFiles.length - videosRefused
   const startCount = photos.value.length
   let count = props.existingPhotosCount + photos.value.length
 
@@ -199,8 +243,10 @@ const handleFileSelect = (event: Event) => {
 
   if (count >= MAX_PHOTOS && addedCount < newFiles.length) {
     error.value = `Maximum ${MAX_PHOTOS} photos par album — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
+  } else if (videosRefused > 0) {
+    error.value = `${videosRefused} vidéo(s) ignorée(s) : ce navigateur ne permet pas de les préparer. Essayez avec Chrome, Edge ou Safari à jour.`
   } else if (rejectedCount > 0) {
-    error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont pas des images`
+    error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont ni des photos ni des vidéos`
   } else {
     error.value = ''
   }
@@ -214,7 +260,10 @@ const removeFile = (index: number) => {
 }
 
 const add = async () => {
-  await addPhotosToVoyage(props.voyageId, photos.value)
+  const images = photos.value.filter((file) => !isVideoFile(file))
+  const videos = photos.value.filter((file) => isVideoFile(file))
+  if (images.length) await addPhotosToVoyage(props.voyageId, images)
+  await addVideosToVoyage(props.voyageId, videos)
   props.onAdded?.()
   close()
 }
@@ -235,6 +284,28 @@ const add = async () => {
   text-align: left;
   cursor: pointer;
   transition: background 0.15s ease;
+}
+
+.add-photos-video-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.add-photos-progress {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.add-photos-progress__label {
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .add-photos-phone:hover {

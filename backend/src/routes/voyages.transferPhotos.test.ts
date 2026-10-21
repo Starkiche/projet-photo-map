@@ -94,8 +94,26 @@ describe('transferPhotos', () => {
     expect(input.CopySource).toBe('bucket/photos/voyages/src/a.webp')
     expect(input.Key).toMatch(/^photos\/voyages\/dst\/.+\.webp$/)
     const insert = clientQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO photos'))
-    expect(insert?.[1]).toEqual(['dst', 10, `https://pub-test.r2.dev/${input.Key}`, input.Key, 7, 'private', 5, 50])
+    expect(insert?.[1]).toEqual(['dst', 10, `https://pub-test.r2.dev/${input.Key}`, input.Key, 7, 'private', 5, 50, null, null])
     // La couverture de l'album d'origine ne change pas pour une copie.
     expect(clientQueryMock).not.toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', expect.anything())
+  })
+
+  it('copy: a video gets its own copy of the MP4 file too', async () => {
+    const video = { ...photo, type: 'video', videoKey: 'photos/voyages/src/v.mp4', videoUrl: 'https://pub-test.r2.dev/photos/voyages/src/v.mp4' }
+    queryMock
+      .mockResolvedValueOnce({ rows: [source] })
+      .mockResolvedValueOnce({ rows: [target] })
+      .mockResolvedValueOnce({ rows: [video] })
+      .mockResolvedValueOnce({ rows: [{ count: '10', totalsize: '20' }] })
+    const res = fakeRes()
+    await voyagesRoutes.transferPhotos(req({ mode: 'copy', targetVoyageId: 2, photoIds: [3] }), res)
+
+    expect(sendMock).toHaveBeenCalledTimes(2)
+    const videoCopy = (sendMock.mock.calls[1]![0] as { input: { Key: string; CopySource: string } }).input
+    expect(videoCopy.CopySource).toBe('bucket/photos/voyages/src/v.mp4')
+    expect(videoCopy.Key).toMatch(/^photos\/voyages\/dst\/.+\.mp4$/)
+    const insert = clientQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO photos'))
+    expect(insert?.[1]?.slice(-2)).toEqual([`https://pub-test.r2.dev/${videoCopy.Key}`, videoCopy.Key])
   })
 })

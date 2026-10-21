@@ -23,6 +23,8 @@ export interface IPhoto {
   largeurPX: number //en pixel
   longueurPX: number
   duration?: number // en secondes pour les vidéos
+  // Vidéo (type 'video') : fichier MP4 ; url / thumb restent son image d'aperçu.
+  videoUrl?: string
   linked_address_id?: number
   // Toujours synchronisée avec la visibilité de l'album contenant (backend) — jamais éditée
   // indépendamment côté photo.

@@ -228,3 +228,43 @@ export const getAlbumZipUrl = async (folder: string): Promise<string> => {
   const { token: downloadToken } = (await response.json()) as { token: string }
   return `${API_BASE_URL}/voyages/${encodeURIComponent(folder)}/download?token=${encodeURIComponent(downloadToken)}`
 }
+
+// Vidéo d'album déjà compressée dans le navigateur (composables/photos/videoCompression.ts).
+export const uploadVideoEndpoint = async (
+  voyageId: number,
+  data: {
+    video: Blob
+    poster: Blob
+    title: string
+    duration: number
+    width: number
+    height: number
+    date?: string
+    latitude?: number
+    longitude?: number
+  }
+) => {
+  const formData = new FormData()
+  formData.append('video', data.video, `${data.title.replace(/\.[^.]+$/, '') || 'video'}.mp4`)
+  formData.append('poster', data.poster, 'apercu.jpg')
+  formData.append('title', data.title)
+  formData.append('duration', String(data.duration))
+  formData.append('width', String(data.width))
+  formData.append('height', String(data.height))
+  if (data.date) formData.append('date', data.date)
+  if (data.latitude !== undefined && data.longitude !== undefined) {
+    formData.append('latitude', String(data.latitude))
+    formData.append('longitude', String(data.longitude))
+  }
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/voyages/${voyageId}/videos`, {
+    method: 'PUT',
+    body: formData,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Erreur lors de l'ajout de la vidéo: ${response.statusText}`)
+  }
+  return response.json()
+}

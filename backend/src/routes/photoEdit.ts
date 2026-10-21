@@ -28,6 +28,7 @@ interface EditableRow {
   user_id: number | null
   originalPhoto: string | null
   editSettings: string | null
+  type: string
 }
 
 // Réglages de l'éditeur, stockés tels quels (le serveur ne les interprète pas) : simple garde-fou
@@ -42,7 +43,7 @@ async function loadOwnPhoto(req: AuthRequest, res: Response): Promise<EditableRo
     return null
   }
   const { rows } = await pool.query<EditableRow>(
-    `SELECT id, voyage_folder, url, "publicId", "largeurPX", "longueurPX", user_id, "originalPhoto", "editSettings"
+    `SELECT id, voyage_folder, url, "publicId", "largeurPX", "longueurPX", user_id, "originalPhoto", "editSettings", type
        FROM photos WHERE id = $1`,
     [id]
   )
@@ -55,7 +56,7 @@ async function loadOwnPhoto(req: AuthRequest, res: Response): Promise<EditableRo
     res.status(403).json({ error: 'Seul l\'auteur de la photo peut la retoucher' })
     return null
   }
-  if (!row.publicId || !row.url) {
+  if (!row.publicId || !row.url || row.type === 'video') {
     res.status(400).json({ error: 'Cette photo ne peut pas être retouchée' })
     return null
   }

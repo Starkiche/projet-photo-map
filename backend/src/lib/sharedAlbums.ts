@@ -118,8 +118,8 @@ export async function notify(args: {
 // Photos d'un membre dans un album : supprimées (fichiers R2 compris) quand il quitte l'album ou
 // en est retiré. Ses notes du jour aussi.
 export async function deleteMemberContent(voyageId: number, folder: string, userId: number): Promise<void> {
-  const { rows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; isMain: boolean; url: string }>(
-    `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "isMain", url FROM photos WHERE voyage_folder = $1 AND user_id = $2`,
+  const { rows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; videoKey: string | null; isMain: boolean; url: string }>(
+    `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey", "isMain", url FROM photos WHERE voyage_folder = $1 AND user_id = $2`,
     [folder, userId]
   )
   if (rows.length) {
@@ -127,6 +127,7 @@ export async function deleteMemberContent(voyageId: number, folder: string, user
     await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND user_id = $2', [folder, userId])
     for (const r of rows) {
       if (r.publicId) await deleteR2Object(r.publicId).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.publicId, e))
+      if (r.videoKey) await deleteR2Object(r.videoKey).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.videoKey, e))
       if (r.original_key) await deleteR2Object(r.original_key).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.original_key, e))
     }
     // Couverture partie avec ses photos : la première photo restante la remplace.

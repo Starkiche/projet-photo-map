@@ -3205,7 +3205,7 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 ## Pistes mises de côté
 
 - **Partage d un album privé par lien** (type Google Drive, avec date d expiration) : idée écartée pour l instant.
-- **Vidéos** : pas prioritaire. Étude faite : envoi direct vers le stockage (le serveur Render ne peut pas les recevoir), conversion nécessaire (HEVC iPhone illisible sur Chrome / Windows / Android) via un service type Cloudflare Stream, quota et durée max (ex. 60 s) à définir, position GPS à lire autrement que pour les photos. Si repris : 1re version = vidéos courtes dans les albums seulement (grille, visionneuse, carte), exclues du défi, de la vitrine, de la couverture et du ZIP.
+- **Vidéos** : faites (voir « Vidéos dans les albums » plus bas).
 
 ## Albums partagés (étapes 1 et 2)
 
@@ -3373,3 +3373,15 @@ En plus des 7 livres, le créateur peut choisir pour un album (même personnalis
 - Retours : style **Épuré retiré** (un album qui l'avait repasse en Classique). **Mobile** : sur tous les « autres styles », le 1er toucher joue l'animation (comme le survol sur PC), le 2e ouvre l'album ; un toucher ailleurs remet la carte au repos. **Carnet de voyage** (mobile) : la couverture s'ouvre plus largement et la page affiche un bouton « Ouvrir l'album ». Animations de survol réservées aux écrans qui ont un survol.
 - Liste des albums (PC et mobile) : un peu plus d'espace entre deux lignes de cartes (24px au lieu de 12px).
 - Mobile, « autres styles » : **seul un bouton « Ouvrir l'album » ouvre l'album**. Un toucher sur la carte joue l'animation et fait apparaître ce bouton (Polaroïd et Magazine : bouton avec icône posé sur la photo ; Carte postale : au verso ; Carnet de voyage : sur la page) ; un nouveau toucher sur la carte, ou ailleurs, la remet au repos. Sur PC, inchangé (un clic sur la carte ouvre l'album).
+- Page de détail d'un album : le statut (Public / Abonnés seulement / Privé) reprend la colorimétrie de la liste des albums — texte vert / orange / rouge sur pastille gris foncé translucide (PC et bandeau mobile), au lieu du blanc / vert du thème.
+- Visualiseur photo : **« Télécharger » devient une action à part** (icône téléchargement, JPEG), à côté de « Partager », qui ne garde que « Envoyer la photo » et « Copier le lien ». PC : dans la barre verticale ; mobile : dans le menu « Plus ».
+
+## Nouvelle fonctionnalité : vidéos dans les albums (1re version)
+
+- **Compression dans le navigateur** avant l'envoi (Mediabunny 1.61.3, encodeurs matériels WebCodecs) : MP4 **H.264 720p** (grand côté 1280 px) ~2,5 Mbit/s, AAC 128 kbit/s (Opus si AAC indisponible), 30 images/s max — environ 6 Mo pour 20 s, lisible partout. **60 s maximum** par vidéo. Image d'aperçu (JPEG) tirée de la vidéo ; date et position GPS (métadonnées QuickTime / ISO 6709) lues dans le fichier puis retirées de la version publiée. Aucun service de conversion payant : le MP4 va sur R2 comme les photos (le fichier compressé passe par le serveur, ≤ 40 Mo).
+- Navigateur sans WebCodecs / H.264 (vieux Firefox, vieux Android) : vidéos refusées dès la sélection, avec un message. Vidéo d'iPhone (HEVC) sur un PC qui ne sait pas la décoder : message conseillant de l'envoyer depuis le téléphone.
+- **Où** : fenêtre « Ajouter des photos et vidéos » d'un album et assistant de création (vidéos envoyées après la création). Progression affichée (« Préparation de la vidéo 2/3 — 45 % », puis envoi). Pas encore via le QR code (envoi depuis le téléphone).
+- **Affichage** : pastille ▶ + durée dans les grilles de l'album et les notes du jour ; lecteur vidéo natif dans le visualiseur (PC et mobile, sans zoom), image d'aperçu sur la carte et pour les voisines du carrousel.
+- **Exclues** : défi, vitrine du profil, couverture d'album (et choix de couverture), retouche, téléchargement ZIP de l'album, statistiques photo. « Télécharger » donne le MP4 ; « Partager » envoie la vidéo ou le lien.
+- Comptent dans la limite de 300 éléments par album et dans le quota de 10 Go (taille du MP4 compressé). Copier / dupliquer un album copie aussi le fichier vidéo ; supprimer une photo, un album, un compte ou retirer un membre supprime le fichier vidéo.
+- Serveur : colonnes `photos."videoUrl"`, `"videoKey"`, `duration` ; route `PUT /api/voyages/:voyageId/videos` (MP4 vérifié, durée ≤ 60 s, contributeur de l'album, limites) ; `url` / `publicId` d'une vidéo désignent son aperçu. Correction au passage : le type d'un média renvoyé par l'API n'était jamais « video ».

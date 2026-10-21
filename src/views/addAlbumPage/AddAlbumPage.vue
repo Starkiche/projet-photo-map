@@ -134,7 +134,7 @@
 
       <!-- Photos -->
       <div v-else-if="currentStep.key === 'photos'">
-        <template v-if="isLoading">
+        <template v-if="isLoading || isAddingVideos">
           <div class="d-flex flex-column align-center text-center pa-6">
             <v-progress-circular indeterminate color="primary" size="40" class="mb-4" />
             <BaseTypography
@@ -149,8 +149,24 @@
               :variant="ITypographyVariant.body2"
               class="text-medium-emphasis mb-2"
             />
+            <template v-if="videoProgress">
+              <BaseTypography
+                :text="`${videoProgress.step === 'compress' ? 'Préparation' : 'Envoi'} de la vidéo ${videoProgress.index} / ${videoProgress.total}${videoProgress.step === 'compress' ? ` — ${videoProgress.percent} %` : ''}`"
+                :variant="ITypographyVariant.body2"
+                class="text-medium-emphasis mb-2"
+              />
+              <v-progress-linear
+                :model-value="videoProgress.step === 'compress' ? videoProgress.percent : undefined"
+                :indeterminate="videoProgress.step === 'upload'"
+                color="primary"
+                rounded
+                height="6"
+                class="mb-4"
+                style="width: 320px; max-width: 100%"
+              />
+            </template>
             <v-progress-linear
-              v-if="totalPhotos > 0"
+              v-else-if="totalPhotos > 0"
               :model-value="(uploadedPhotos / totalPhotos) * 100"
               color="primary"
               rounded
@@ -198,13 +214,13 @@
               ref="fileInputRef"
               type="file"
               multiple
-              :accept="IMAGE_UPLOAD_ACCEPT"
+              :accept="MEDIA_UPLOAD_ACCEPT"
               style="display: none"
               @change="handleFileSelect"
             />
             <div class="text-center">
               <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
-              <BaseTypography text="Cliquez ou glissez les photos ici" :variant="ITypographyVariant.body2" />
+              <BaseTypography text="Cliquez ou glissez les photos et vidéos ici" :variant="ITypographyVariant.body2" />
               <BaseTypography
                 :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
                 :variant="ITypographyVariant.caption"
@@ -225,6 +241,10 @@
             <v-icon :icon="mdiChevronRight" size="20" class="add-album-phone__chevron" />
           </button>
 
+          <p class="d-flex align-center ga-1 mt-2 mb-0 text-caption text-medium-emphasis">
+            <v-icon :icon="mdiVideoOutline" size="16" />
+            Vidéos : {{ MAX_VIDEO_DURATION_S }} s maximum, préparées dans votre navigateur avant l'envoi (720p).
+          </p>
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
           <div v-if="form.photos.length" class="mt-3">
             <div
@@ -232,7 +252,10 @@
               :key="index"
               class="d-flex align-center justify-space-between mb-2 pa-2 bg-blue50 rounded"
             >
-              <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" />
+              <span class="d-flex align-center ga-2" style="min-width: 0">
+                <v-icon :icon="isVideoFile(file) ? mdiVideoOutline : mdiImageOutline" size="16" />
+                <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" class="text-truncate" />
+              </span>
               <v-icon :icon="mdiClose" size="small" class="cursor-pointer" @click="removeFile(index)" />
             </div>
             <div
@@ -283,7 +306,9 @@ import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
-import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
+import { MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
+import { canCompressVideos, isVideoFile, MAX_VIDEO_DURATION_S } from '@/composables/photos/videoCompression'
+import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
 import { useCreateVoyage } from '@/composables/voyages/useCreateVoyage'
 import { dateFormat } from '@/helpers/Date.helper'
 import { getFlagUrl } from '@/helpers/Flag.helper'
@@ -305,7 +330,9 @@ import {
   mdiArrowRight,
   mdiClose,
   mdiCloudUploadOutline,
-  mdiLightbulbOnOutline
+  mdiImageOutline,
+  mdiLightbulbOnOutline,
+  mdiVideoOutline
 } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -314,6 +341,12 @@ const props = defineProps<{ username: string }>()
 
 const loaderStore = useLoaderStore()
 const { createVoyage, isLoading, uploadedPhotos, totalPhotos } = useCreateVoyage()
+const { addVideosToVoyage, isLoading: isAddingVideos, progress: videoProgress } = useAddVideosToVoyage()
+// Navigateur capable de préparer les vidéos (sinon elles sont refusées dès la sélection).
+const videosSupported = ref(true)
+onMounted(async () => {
+  videosSupported.value = await canCompressVideos()
+})
 
 const fileInputRef = ref<HTMLInputElement>()
 
@@ -458,11 +491,13 @@ const handleFileSelect = (event: Event) => {
 
   // Une nouvelle sélection s'ajoute aux photos déjà choisies (ré-ouvrir le sélecteur ne doit pas
   // effacer ce qui a déjà été ajouté) — la limite de nombre s'applique au total cumulé.
-  // `IMAGE_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
-  // Photo Picker d'Android : on filtre donc ici les fichiers réellement non-images qu'il laisse
-  // passer en conséquence.
-  const newFiles = Array.from(files).filter((file) => file.type.startsWith('image/'))
-  const rejectedCount = files.length - newFiles.length
+  // `MEDIA_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
+  // Photo Picker d'Android : on filtre donc ici les fichiers qui ne sont ni photo ni vidéo. Vidéos
+  // refusées si ce navigateur ne sait pas les préparer.
+  const all = Array.from(files)
+  const videosRefused = !videosSupported.value ? all.filter((file) => isVideoFile(file)).length : 0
+  const newFiles = all.filter((file) => file.type.startsWith('image/') || (videosSupported.value && isVideoFile(file)))
+  const rejectedCount = files.length - newFiles.length - videosRefused
   const startCount = form.value.photos.length
 
   for (const file of newFiles) {
@@ -475,8 +510,10 @@ const handleFileSelect = (event: Event) => {
 
   if (form.value.photos.length >= MAX_PHOTOS && addedCount < newFiles.length) {
     error.value = `Maximum ${MAX_PHOTOS} photos — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
+  } else if (videosRefused > 0) {
+    error.value = `${videosRefused} vidéo(s) ignorée(s) : ce navigateur ne permet pas de les préparer. Essayez avec Chrome, Edge ou Safari à jour.`
   } else if (rejectedCount > 0) {
-    error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont pas des images`
+    error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont ni des photos ni des vidéos`
   } else {
     error.value = ''
   }
@@ -507,7 +544,10 @@ const goNext = async () => {
     return
   }
 
-  const result = await createVoyage(form.value)
+  // Photos envoyées avec la création de l'album, puis les vidéos (préparées une par une).
+  const videos = form.value.photos.filter((file) => isVideoFile(file))
+  const result = await createVoyage({ ...form.value, photos: form.value.photos.filter((file) => !isVideoFile(file)) })
+  if (videos.length && result?.voyage?.id) await addVideosToVoyage(result.voyage.id, videos)
   await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.voyage.folder } })
 }
 

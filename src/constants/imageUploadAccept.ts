@@ -10,3 +10,6 @@
 // qui ne sera jamais réellement accepté (voir le filtrage sur `file.type` dans handleFileSelect).
 export const IMAGE_UPLOAD_ACCEPT =
   'image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,image/bmp,image/tiff,application/pdf'
+
+// Photos et vidéos (albums) : même astuce `application/pdf` pour éviter le Photo Picker d'Android.
+export const MEDIA_UPLOAD_ACCEPT = `${IMAGE_UPLOAD_ACCEPT},video/mp4,video/quicktime,video/webm,video/3gpp,video/x-m4v`

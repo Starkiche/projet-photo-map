@@ -34,7 +34,18 @@
             :style="{ transform: `translateX(${slide.offset * 100}%)` }"
             @click.self="mobileZoom === 1 && close()"
           >
+            <!-- Vidéo affichée : lecteur natif (pas de zoom). Les voisines restent en image d'aperçu. -->
+            <video
+              v-if="slide.offset === 0 && isVideo(slide.photo)"
+              :src="slide.photo.videoUrl"
+              :poster="slide.photo.url || slide.photo.full"
+              class="photo-img-mobile photo-video"
+              controls
+              playsinline
+              preload="metadata"
+            />
             <img
+              v-else
               :src="slide.photo.url || slide.photo.full"
               class="photo-img-mobile"
               :class="{
@@ -179,7 +190,18 @@
                 @mouseup="handleMouseUp"
                 @mouseleave="handleMouseLeave"
               >
+                <video
+                  v-if="currentPhoto && isVideo(currentPhoto)"
+                  :key="photoKey(currentPhoto)"
+                  :src="currentPhoto.videoUrl"
+                  :poster="currentPhoto.url || currentPhoto.full"
+                  :class="['photo-img', 'photo-video', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
+                  controls
+                  playsinline
+                  preload="metadata"
+                />
                 <img
+                  v-else
                   ref="desktopImgRef"
                   :src="currentPhoto?.url || currentPhoto?.full"
                   :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto), 'photo-img--smooth': !isDragging }]"
@@ -339,11 +361,17 @@ const zoomAround = (point: { x: number; y: number }, nextZoom: number) => {
   clampDesktopPan()
 }
 
+// Vidéo (type 'video' avec son fichier) : lecteur natif, pas de zoom ni de déplacement.
+const isVideo = (photo: IPhoto) => photo.type === 'video' && !!photo.videoUrl
+const isCurrentVideo = computed(() => !!currentPhoto.value && isVideo(currentPhoto.value))
+
 const handleZoom = (e: WheelEvent) => {
+  if (isCurrentVideo.value) return
   zoomAround(fromWrapperCenter(e), zoom.value * (e.deltaY < 0 ? 1.15 : 1 / 1.15))
 }
 
 const handleDoubleClick = (e: MouseEvent) => {
+  if (isCurrentVideo.value) return
   if (zoom.value > 1) zoomAround({ x: 0, y: 0 }, 1)
   else zoomAround(fromWrapperCenter(e), DESKTOP_DOUBLE_CLICK_ZOOM)
 }
@@ -452,6 +480,7 @@ const startPinch = (e: TouchEvent) => {
 }
 
 const toggleDoubleTapZoom = (x: number, y: number) => {
+  if (isCurrentVideo.value) return
   if (mobileZoom.value !== 1) {
     resetZoom()
     return
@@ -468,7 +497,7 @@ const handleTouchStart = (e: TouchEvent) => {
   if (photoInfoOpen.value) return
   if (e.touches.length === 2) {
     isMultiTouch.value = true
-    startPinch(e)
+    if (!isCurrentVideo.value) startPinch(e)
     return
   }
   if (e.touches.length > 2) {
@@ -712,7 +741,8 @@ const MORE_ACTION_HINTS: Record<string, string> = {
   tags: 'Pour la retrouver par thème',
   feature: 'Dans la vitrine de votre profil',
   unfeature: 'Elle quitte la vitrine de votre profil',
-  share: 'Lien, envoi ou téléchargement'
+  share: 'Envoyer la photo ou copier le lien',
+  download: "Enregistrer la photo (JPEG) sur l'appareil"
 }
 const moreActionsOpen = ref(false)
 const runMoreAction = (action: IPhotoAction) => {
@@ -1060,6 +1090,13 @@ onBeforeUnmount(() => {
 .photo-img-vertical {
   max-width: 50vw !important;
   max-height: 90vh !important;
+}
+
+/* Lecteur vidéo : mêmes dimensions que la photo, fond noir derrière les bandes. */
+.photo-video {
+  display: block;
+  background: #000;
+  cursor: default;
 }
 
 /* Limitée à sa zone (au-dessus de la barre d'actions), pas à tout l'écran. */

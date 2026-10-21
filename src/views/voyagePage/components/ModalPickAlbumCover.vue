@@ -8,9 +8,10 @@
         </div>
         <div class="text-body-2 text-medium-emphasis mb-3">Choisissez une photo de l'album.</div>
 
+        <!-- Une vidéo ne peut pas être la couverture (1re version). -->
         <div v-if="photos.length" class="pick-cover__grid">
           <button
-            v-for="photo in photos"
+            v-for="photo in photos.filter((p) => p.type !== 'video')"
             :key="photo.dbId ?? photo.id"
             type="button"
             class="pick-cover__tile"

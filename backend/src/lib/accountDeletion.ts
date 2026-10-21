@@ -41,20 +41,20 @@ export async function deleteUserAccount(userId: number): Promise<void> {
     voyageFolders = voyageRows.map((r) => r.folder)
 
     if (voyageFolders.length > 0) {
-      const { rows: photoRows } = await client.query<{ publicId: string | null; original_key: string | null }>(
-        `SELECT "publicId", ${ORIGINAL_KEY_SQL} AS original_key FROM photos WHERE voyage_folder = ANY($1::text[])`,
+      const { rows: photoRows } = await client.query<{ publicId: string | null; original_key: string | null; videoKey: string | null }>(
+        `SELECT "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey" FROM photos WHERE voyage_folder = ANY($1::text[])`,
         [voyageFolders]
       )
-      photoKeys = photoRows.flatMap((r) => [r.publicId, r.original_key]).filter((k): k is string => !!k)
+      photoKeys = photoRows.flatMap((r) => [r.publicId, r.original_key, r.videoKey]).filter((k): k is string => !!k)
     }
 
     // Ses photos dans les albums partagés des autres, et les membres de ses propres albums partagés
     // (prévenus après coup).
-    const { rows: foreignPhotoRows } = await client.query<{ publicId: string | null; original_key: string | null; voyage_folder: string }>(
-      `SELECT "publicId", ${ORIGINAL_KEY_SQL} AS original_key, voyage_folder FROM photos WHERE user_id = $1 AND NOT (voyage_folder = ANY($2::text[]))`,
+    const { rows: foreignPhotoRows } = await client.query<{ publicId: string | null; original_key: string | null; videoKey: string | null; voyage_folder: string }>(
+      `SELECT "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey", voyage_folder FROM photos WHERE user_id = $1 AND NOT (voyage_folder = ANY($2::text[]))`,
       [userId, voyageFolders]
     )
-    photoKeys.push(...foreignPhotoRows.flatMap((r) => [r.publicId, r.original_key]).filter((k): k is string => !!k))
+    photoKeys.push(...foreignPhotoRows.flatMap((r) => [r.publicId, r.original_key, r.videoKey]).filter((k): k is string => !!k))
     foreignFolders = [...new Set(foreignPhotoRows.map((r) => r.voyage_folder))]
     const { rows: sharedRows } = await client.query<{ title: string; member_id: number }>(
       `SELECT v.title, m.user_id AS member_id FROM voyages v JOIN voyage_members m ON m.voyage_id = v.id
