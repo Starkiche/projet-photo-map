@@ -174,10 +174,10 @@ const currentUsername = computed(() => authStore.currentUsername ?? '')
 const profileNavItems = useProfileNavItems(currentUsername)
 const PROFILE_MENU_LABELS: Record<string, string> = {
   profil: 'Mon profil',
-  albums: 'Ma bibliothèque',
+  albums: 'Bibliothèque',
   adresses: 'Mes adresses',
   globe: 'Mon globe',
-  stats: 'Mes statistiques'
+  stats: 'Statistiques'
 }
 // `active` : tuile mise en avant dans NavMenuSheet (page affichée, sur son propre profil seulement).
 // Statistiques et Aide (entrée en plus, hors menu du profil) en tuiles compactes, en dernier.

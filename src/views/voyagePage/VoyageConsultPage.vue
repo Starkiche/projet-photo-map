@@ -640,7 +640,7 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
   const actions: IAlbumSettingsAction[] = []
   if (canEditAlbum.value) {
     actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: editVoyage })
-    actions.push({ key: 'add', label: 'Ajouter des photos', icon: mdiPlus, onClick: addPhotos })
+    actions.push({ key: 'add', label: 'Ajouter des photos & vidéos', icon: mdiPlus, onClick: addPhotos })
     actions.push({
       key: 'members',
       label: voyageInfo.value?.isShared ? "Membres de l'album" : 'Partager avec des membres',

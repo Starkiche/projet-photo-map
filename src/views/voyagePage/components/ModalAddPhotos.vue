@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">
-          <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter des photos et vidéos" class="font-weight-bold" />
+          <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter des photos & vidéos" class="font-weight-bold" />
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
         <div style="max-height: 65vh; overflow-y: auto" class="pr-1">

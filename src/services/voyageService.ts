@@ -242,6 +242,7 @@ export const uploadVideoEndpoint = async (
     date?: string
     latitude?: number
     longitude?: number
+    cameraModel?: string
   }
 ) => {
   const formData = new FormData()
@@ -252,6 +253,7 @@ export const uploadVideoEndpoint = async (
   formData.append('width', String(data.width))
   formData.append('height', String(data.height))
   if (data.date) formData.append('date', data.date)
+  if (data.cameraModel) formData.append('cameraModel', data.cameraModel)
   if (data.latitude !== undefined && data.longitude !== undefined) {
     formData.append('latitude', String(data.latitude))
     formData.append('longitude', String(data.longitude))

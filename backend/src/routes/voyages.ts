@@ -801,13 +801,14 @@ export const voyagesRoutes = {
              (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date, "publicId",
               "isDisplayedOnHomePage", "isMain", "cameraModel", "largeurPX", "longueurPX", "sizeLevel", user_id, visibility,
               "displayOrder", "videoUrl", "videoKey", duration)
-           VALUES ($1, $2, $3, $4, '', '', 'video', $5, $6, $7, $8, $9, FALSE, FALSE, '', $10, $11, 3, $12, $13, $14, $15, $16, $17)
+           VALUES ($1, $2, $3, $4, '', '', 'video', $5, $6, $7, $8, $9, FALSE, FALSE, $18, $10, $11, 3, $12, $13, $14, $15, $16, $17)
            RETURNING *`,
           [folderName, (maxRows[0]?.maxid ?? 0) + 1, title, posterUpload.url,
            validCoords ? latitude : 0, validCoords ? longitude : 0,
            Math.round((video.size / 1024 / 1024) * 100) / 100, date, posterUpload.key,
            Math.round(num(req.body?.width) ?? 0), Math.round(num(req.body?.height) ?? 0),
-           uploaderId, voyageRows[0].visibility, (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration]
+           uploaderId, voyageRows[0].visibility, (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
+           String(req.body?.cameraModel ?? '').slice(0, 100)]
         )
         inserted = rows[0]!
         await client.query('COMMIT')

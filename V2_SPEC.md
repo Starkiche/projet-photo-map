@@ -3305,7 +3305,7 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 ## Retour utilisateur : panneau « Mon profil » (mobile) refait
 
 - 4 tuiles en grille 2×2, identiques à celles du panneau Explorer (disposition horizontale, mêmes tailles et pastilles d'icône) : Mon profil / Mes albums, Mes adresses / Mon globe.
-- Dessous, 2 tuiles compactes (même largeur, moins hautes : 52px, pastille 28px) : **Mes statistiques** et **Aide** (`/aide` — l'aide est donc finalement aussi accessible depuis ce panneau sur mobile).
+- Dessous, 2 tuiles compactes (même largeur, moins hautes : 52px, pastille 28px) : **Statistiques** et **Aide** (`/aide` — l'aide est donc finalement aussi accessible depuis ce panneau sur mobile).
 - `NavMenuSheet.vue` : nouvelle option `compact` sur un item.
 
 ## Retour utilisateur : 300 photos par album pour tous les albums
@@ -3355,7 +3355,7 @@ Le créateur d'un album choisit son design, album par album (« Personnaliser l'
 ## Retour utilisateur : « Mes albums » devient « Ma bibliothèque »
 
 - Titre de la page liste des albums : **« Ma bibliothèque »** sur son profil, **« Bibliothèque de {nom} »** sur celui d'un autre (icône étagère).
-- Navigation : « BIBLIOTHÈQUE » dans la barre latérale du profil (PC) et les onglets mobiles (icône étagère), « Ma bibliothèque » dans le panneau « Mon profil » mobile.
+- Navigation : « BIBLIOTHÈQUE » dans la barre latérale du profil (PC) et les onglets mobiles (icône étagère), « Bibliothèque » dans le panneau « Mon profil » mobile.
 - Retours depuis un album : « Retour à ma bibliothèque » / « Retour à la bibliothèque de {nom} », bouton « Retour à la bibliothèque ».
 - Aide : « Créer son premier album » mis à jour en base et dans `helpSeed.ts`. Le mot « album(s) » reste pour les albums eux-mêmes ; l'adresse `/u/:username/albums` est inchangée (liens existants).
 
@@ -3385,3 +3385,5 @@ En plus des 7 livres, le créateur peut choisir pour un album (même personnalis
 - **Exclues** : défi, vitrine du profil, couverture d'album (et choix de couverture), retouche, téléchargement ZIP de l'album, statistiques photo. « Télécharger » donne le MP4 ; « Partager » envoie la vidéo ou le lien.
 - Comptent dans la limite de 300 éléments par album et dans le quota de 10 Go (taille du MP4 compressé). Copier / dupliquer un album copie aussi le fichier vidéo ; supprimer une photo, un album, un compte ou retirer un membre supprime le fichier vidéo.
 - Serveur : colonnes `photos."videoUrl"`, `"videoKey"`, `duration` ; route `PUT /api/voyages/:voyageId/videos` (MP4 vérifié, durée ≤ 60 s, contributeur de l'album, limites) ; `url` / `publicId` d'une vidéo désignent son aperçu. Correction au passage : le type d'un média renvoyé par l'API n'était jamais « video ».
+- Vidéos : action de l'album « Ajouter des photos & vidéos » (et titre de la fenêtre) ; fenêtre de suppression et messages de succès / d'échec adaptés (« Supprimer cette vidéo ? », « Vidéo supprimée avec succès ! »…).
+- Vidéos — métadonnées corrigées : la **position** d'une vidéo Android / Samsung (atome « ©xyz » du MP4, que Mediabunny rend en octets bruts) n'était jamais lue ; elle l'est désormais (décodage du texte ISO 6709, toutes clés confondues). L'**appareil** est maintenant lu aussi (iPhone : `com.apple.quicktime.model` ; Android : `com.android.model` / « ©mdl » ; à défaut la marque) et enregistré (`cameraModel`). Les clés trouvées sont affichées dans la console du navigateur (« [Vidéo] métadonnées ») pour diagnostiquer un appareil non reconnu.

@@ -32,6 +32,7 @@ export interface ICompressedVideo {
   date?: string
   latitude?: number
   longitude?: number
+  cameraModel?: string
 }
 
 export class VideoCompressionError extends Error {
@@ -66,16 +67,57 @@ const parseIso6709 = (value: string): { latitude: number; longitude: number } | 
   return { latitude, longitude }
 }
 
+// Valeur d'une métadonnée en texte. Les atomes « udta » d'un MP4 (Android / Samsung : « ©xyz » pour
+// la position, « ©mdl » pour le modèle…) arrivent bruts (Uint8Array) : décodés en Latin-1, le texte
+// utile est entouré de quelques octets de taille / langue, ignorés par les recherches ci-dessous.
+const asText = (value: unknown): string | null => {
+  if (typeof value === 'string') return value
+  if (value instanceof Uint8Array) return new TextDecoder('latin1').decode(value)
+  if (Array.isArray(value)) return value.filter((v) => typeof v === 'string').join(' ')
+  return null
+}
+
 const findLocation = (raw: Record<string, unknown> | undefined) => {
   if (!raw) return null
+  // D'abord les clés connues (iPhone : com.apple.quicktime.location.ISO6709 ; Android : ©xyz)…
   for (const [key, value] of Object.entries(raw)) {
-    if (typeof value !== 'string') continue
-    if (/xyz|location|iso6709/i.test(key)) {
-      const loc = parseIso6709(value)
-      if (loc) return loc
-    }
+    if (!/xyz|location|iso6709|gps/i.test(key)) continue
+    const text = asText(value)
+    const loc = text ? parseIso6709(text) : null
+    if (loc) return loc
+  }
+  // … puis n'importe quelle valeur au format ISO 6709 (« +48.8566+002.3522/ »).
+  for (const value of Object.values(raw)) {
+    const text = asText(value)
+    if (!text || !/[+-]\d{1,3}\.\d+[+-]\d{1,3}\.\d+/.test(text)) continue
+    const loc = parseIso6709(text)
+    if (loc) return loc
   }
   return null
+}
+
+// Modèle de l'appareil : iPhone (com.apple.quicktime.model, ex. « iPhone 15 Pro »), Android
+// (com.android.model, ex. « SM-G780G »), atome « ©mdl » ; à défaut, la marque. Même forme que le
+// modèle lu dans l'EXIF des photos.
+const cleanText = (text: string) =>
+  text
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+const findCameraModel = (raw: Record<string, unknown> | undefined): string | undefined => {
+  if (!raw) return undefined
+  const pick = (pattern: RegExp) => {
+    for (const [key, value] of Object.entries(raw)) {
+      if (!pattern.test(key)) continue
+      const text = asText(value)
+      const cleaned = text ? cleanText(text) : ''
+      // Atome brut : quelques octets d'en-tête en tête de chaîne, on garde la partie lisible.
+      const readable = cleaned.match(/[A-Za-z0-9][\w .()+-]{1,60}$/)?.[0]?.trim()
+      if (readable) return readable
+    }
+    return undefined
+  }
+  return pick(/quicktime\.model|android\.model|©mdl|^model$/i) ?? pick(/quicktime\.make|android\.manufacturer|©mak|^make$/i)
 }
 
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2)
@@ -121,10 +163,15 @@ export const compressVideo = async (file: File, onProgress?: (progress: number) 
   // Date et position lues dans le fichier (avant de les retirer de la version compressée).
   let date: string | undefined
   let location: { latitude: number; longitude: number } | null = null
+  let cameraModel: string | undefined
   try {
     const tags = await input.getMetadataTags()
     if (tags.date && !Number.isNaN(tags.date.getTime())) date = tags.date.toISOString().slice(0, 10)
-    location = findLocation(tags.raw as Record<string, unknown> | undefined)
+    const raw = tags.raw as Record<string, unknown> | undefined
+    location = findLocation(raw)
+    cameraModel = findCameraModel(raw)
+    // Aide au diagnostic (console du navigateur) : métadonnées trouvées dans la vidéo d'origine.
+    console.info('[Vidéo] métadonnées', file.name, { keys: Object.keys(raw ?? {}), location, cameraModel, date })
   } catch {
     // Métadonnées illisibles : la vidéo reste utilisable sans.
   }
@@ -184,6 +231,7 @@ export const compressVideo = async (file: File, onProgress?: (progress: number) 
     width,
     height,
     date,
+    ...(cameraModel && { cameraModel }),
     ...(location ?? {})
   }
 }
