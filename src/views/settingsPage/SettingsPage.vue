@@ -31,7 +31,7 @@
             class="settings-row"
             @click="markOpenedFromList"
           >
-            <span class="settings-row__icon"><v-icon :icon="item.icon" size="20" color="white" /></span>
+            <span class="settings-row__icon" :class="{ 'settings-row__icon--gold': item.gold }"><v-icon :icon="item.icon" size="20" color="white" /></span>
             <span class="settings-row__title">{{ item.title }}</span>
             <v-icon :icon="mdiChevronRight" size="20" class="settings-row__chevron" />
           </router-link>
@@ -81,6 +81,7 @@
           <HomeAccountInfo v-if="activeSection === 'general'" />
           <SettingsProfileInfo v-else-if="activeSection === 'profile'" />
           <SettingsBadges v-else-if="activeSection === 'badges'" />
+          <SettingsSubscription v-else-if="activeSection === 'subscription'" />
           <SettingsAccountOptions v-else />
         </div>
       </div>
@@ -110,7 +111,8 @@
           :prepend-icon="item.icon"
           :title="item.title"
           rounded="lg"
-          color="primary"
+          :color="item.gold ? undefined : 'primary'"
+          :class="{ 'settings-sidebar__gold': item.gold }"
           @click="selectDesktopSection(item.value)"
         />
         <v-list-item :prepend-icon="mdiLifebuoy" title="Aide" rounded="lg" color="primary" :to="{ name: RouteName.HELP }" />
@@ -131,6 +133,7 @@
         <HomeAccountInfo v-if="desktopSection === 'general'" />
         <SettingsProfileInfo v-else-if="desktopSection === 'profile'" />
         <SettingsBadges v-else-if="desktopSection === 'badges'" />
+        <SettingsSubscription v-else-if="desktopSection === 'subscription'" />
         <SettingsAccountOptions v-else />
       </div>
     </div>
@@ -149,6 +152,7 @@ import SettingsAccountOptions from './components/SettingsAccountOptions.vue'
 import SettingsBadges from './components/SettingsBadges.vue'
 import SettingsProfileInfo from './components/SettingsProfileInfo.vue'
 import SettingsStorageBar from './components/SettingsStorageBar.vue'
+import SettingsSubscription from './components/SettingsSubscription.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
@@ -164,6 +168,7 @@ import {
   mdiChevronLeft,
   mdiChevronRight,
   mdiCompassOutline,
+  mdiCrownOutline,
   mdiEmailOutline,
   mdiLogout,
   mdiPencilOutline,
@@ -172,7 +177,7 @@ import {
   mdiThemeLightDark,
   mdiTrophyOutline
 } from '@mdi/js'
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 
@@ -184,14 +189,16 @@ const { homeRoute } = useHomeRoute()
 const { mobile } = useDisplay()
 const isAdmin = computed(() => authStore.isAdmin)
 
-type SettingsSection = 'general' | 'profile' | 'account' | 'badges'
-const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'badges']
+type SettingsSection = 'general' | 'profile' | 'account' | 'badges' | 'subscription'
+const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'subscription']
 
-const accountItems: { value: SettingsSection; title: string; icon: string }[] = [
+// `gold` : Abonnement (offre Premium), en doré.
+const accountItems: { value: SettingsSection; title: string; icon: string; gold?: boolean }[] = [
   { value: 'general', title: 'Informations générales', icon: mdiAccountCogOutline },
   { value: 'profile', title: 'Modifier mon profil', icon: mdiPencilOutline },
   { value: 'account', title: 'Paramètres du compte', icon: mdiShieldAccountOutline },
-  { value: 'badges', title: 'Badges', icon: mdiTrophyOutline }
+  { value: 'badges', title: 'Badges', icon: mdiTrophyOutline },
+  { value: 'subscription', title: 'Abonnement', icon: mdiCrownOutline, gold: true }
 ]
 
 const infoLinks = [
@@ -211,7 +218,7 @@ const activeSection = computed<SettingsSection | null>(() =>
 const desktopSection = computed<SettingsSection>(() => activeSection.value ?? 'general')
 // Sections dont le composant affiche déjà son propre titre (Informations générales, Modifier mon profil,
 // Paramètres du compte, Badges) : pas de second titre sur leur écran (mobile).
-const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'account', 'badges']
+const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'subscription']
 const sectionTitle = computed(() =>
   activeSection.value && !SECTIONS_WITH_OWN_TITLE.includes(activeSection.value)
     ? (accountItems.find((i) => i.value === activeSection.value)?.title ?? '')
@@ -237,13 +244,7 @@ const selectDesktopSection = (section: SettingsSection) => {
   router.replace({ query: { section } })
 }
 
-// La garde du routeur affiche le loader à chaque navigation, et chaque page le masque à son
-// montage — un simple changement de ?section= ne remonte pas cette page : on le masque ici.
-watch(
-  () => route.query.section,
-  () => loaderStore.hide()
-)
-
+// Un changement de ?section= n'affiche pas l'écran de chargement (router/index.ts) : rien à masquer.
 onMounted(() => {
   loaderStore.hide()
 })
@@ -352,6 +353,22 @@ const onLogout = () => {
   gap: 12px;
   min-height: 56px;
   padding: 8px 12px 8px 14px;
+}
+
+.settings-row__icon--gold {
+  background: linear-gradient(135deg, #c9a24a, #e7c873);
+}
+
+.settings-sidebar__gold {
+  color: #a8822b;
+}
+
+.settings-sidebar__gold.v-list-item--active {
+  color: #8a6a1f;
+}
+
+.settings-sidebar__gold :deep(.v-list-item__overlay) {
+  background: #c9a24a;
 }
 
 .settings-row__icon--muted {

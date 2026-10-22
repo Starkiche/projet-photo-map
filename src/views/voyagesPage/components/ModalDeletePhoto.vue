@@ -6,12 +6,12 @@
           <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
         </div>
         <BaseTypography
-          text="Supprimer cette photo ?"
+          :text="isVideo ? 'Supprimer cette vidéo ?' : 'Supprimer cette photo ?'"
           :variant="ITypographyVariant.h3"
           class="font-weight-bold text-center mb-2"
         />
         <BaseTypography
-          text="La photo sera retirée de l'album."
+          :text="`La ${isVideo ? 'vidéo' : 'photo'} sera retirée de l'album.`"
           :variant="ITypographyVariant.body2"
           class="text-medium-emphasis text-center mb-5"
         />
@@ -42,6 +42,7 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { mdiAlertOutline, mdiTrashCanOutline } from '@mdi/js'
+import { computed } from 'vue'
 
 interface IProps {
   photo: IPhoto
@@ -52,6 +53,8 @@ const props = withDefaults(defineProps<IProps>(), {})
 
 const { close } = useModalStore()
 const { deletePhoto, isLoading } = useDeletePhoto()
+
+const isVideo = computed(() => props.photo.type === 'video')
 
 const confirm = async () => {
   try {

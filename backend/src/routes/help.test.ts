@@ -7,7 +7,7 @@ vi.mock('../db.js', () => ({ default: { query: (...args: unknown[]) => queryMock
 vi.mock('../lib/storage.js', () => ({ uploadHelpImageToR2: vi.fn() }))
 
 const { helpRoutes } = await import('./help.js')
-const { HELP_SEED } = await import('../lib/helpSeed.js')
+const { HELP_SEED, PREMIUM_HELP_CATEGORY, seedHelpAdditions } = await import('../lib/helpSeed.js')
 
 function fakeRes(): Response {
   return { json: vi.fn(), status: vi.fn().mockReturnThis() } as unknown as Response
@@ -56,5 +56,28 @@ describe('help center', () => {
     expect(new Set(slugs).size).toBe(slugs.length)
     expect(slugs.length).toBeGreaterThanOrEqual(40)
     HELP_SEED.forEach((c) => c.topics.forEach((t) => expect(t.content.length).toBeGreaterThan(50)))
+  })
+
+  it('adds the Premium category once to an existing help center, before « Compte »', async () => {
+    queryMock.mockImplementation(async (query: unknown) => {
+      const sql = String(query)
+      if (sql.startsWith('SELECT 1 FROM settings')) return { rows: [] }
+      if (sql.startsWith('SELECT slug')) return { rows: [] }
+      if (sql.includes("title = 'Compte'")) return { rows: [{ position: 9 }] }
+      if (sql.startsWith('INSERT INTO help_categories')) return { rows: [{ id: 42 }] }
+      return { rows: [] }
+    })
+    await seedHelpAdditions()
+    const sqls = queryMock.mock.calls.map((c) => String(c[0]))
+    expect(sqls.some((q) => q.startsWith('UPDATE help_categories SET position = position + 1'))).toBe(true)
+    expect(queryMock.mock.calls.find((c) => String(c[0]).startsWith('INSERT INTO help_categories'))![1]).toEqual(['Offre Premium', 'mdiCrownOutline', 9])
+    expect(sqls.filter((q) => q.includes('INSERT INTO help_topics'))).toHaveLength(PREMIUM_HELP_CATEGORY.topics.length)
+    expect(sqls.some((q) => q.startsWith('INSERT INTO settings'))).toBe(true)
+  })
+
+  it('does not re-add the Premium category once done (even if an admin deleted it)', async () => {
+    queryMock.mockResolvedValue({ rows: [{ '?column?': 1 }] })
+    await seedHelpAdditions()
+    expect(queryMock).toHaveBeenCalledTimes(1)
   })
 })

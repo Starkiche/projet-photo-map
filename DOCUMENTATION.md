@@ -220,6 +220,15 @@ DELETE /api/admin/finance/groups/:id            Les sections redeviennent sans g
 ```
 Routes `finance` : `requireAdmin` + scopées par `user_id`.
 
+### Offre Premium
+```
+GET /api/users/me/plan                 Offre du compte { plan, isPremium, limits, premiumUntil, endedAt, deletionAt, usedMb, priceEurPerMonth }
+POST /api/users/me/plan/cancel         Résilier : premium jusqu'à premium_until, sans renouvellement (400 sans date de fin)
+POST /api/users/me/plan/resume         Revenir sur la résiliation
+PUT /api/admin/users/:username/plan    Admin : { plan: 'premium' | 'free', until?: ISO date future | null }
+```
+Limites par offre : `backend/src/lib/plans.ts` (fin du premium, délai de 15 jours et suppression au-delà de 10 Go : `runPremiumLifecycle`, au démarrage puis toutes les heures).
+
 > Toutes les routes de modification nécessitent `Authorization: Bearer <token>`.
 
 ---

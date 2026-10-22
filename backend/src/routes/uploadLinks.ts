@@ -64,7 +64,7 @@ export const uploadLinksRoutes = {
     res.json({
       title: link.voyage.title,
       photoCount: Number(rows[0]?.count ?? 0),
-      maxPhotos: albumPhotoLimit(link.voyage),
+      maxPhotos: await albumPhotoLimit(link.voyage),
       expiresAt: link.expiresAt
     })
   },

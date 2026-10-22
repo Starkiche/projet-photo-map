@@ -99,6 +99,25 @@
   }
 }
 
+.adr-pin__num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-on-surface));
+  color: rgb(var(--v-theme-surface));
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.adr-pin--active .adr-pin__num {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-on-surface));
+}
+
 .adr-pin__top {
   display: flex;
   margin-left: -1px;

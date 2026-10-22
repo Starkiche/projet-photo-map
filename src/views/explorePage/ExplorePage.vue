@@ -22,8 +22,19 @@
            album. -->
       <template v-if="activeTab === 'feed'">
         <div class="feed-content">
-          <div v-if="isLoadingFeed && items.length === 0" class="d-flex justify-center py-8">
-            <v-progress-circular indeterminate color="primary" />
+          <!-- Chargement : des formes de publications (auteur, photo, légende). -->
+          <div v-if="isLoadingFeed && items.length === 0" class="feed-skeleton">
+            <div v-for="n in 3" :key="n" class="feed-skeleton__card">
+              <div class="feed-skeleton__author">
+                <SkeletonBlock width="36px" height="36px" radius="50%" />
+                <div class="feed-skeleton__author-text">
+                  <SkeletonBlock width="140px" height="13px" />
+                  <SkeletonBlock width="90px" height="10px" />
+                </div>
+              </div>
+              <SkeletonBlock aspect-ratio="4 / 3" radius="14px" />
+              <SkeletonBlock width="60%" height="12px" />
+            </div>
           </div>
           <div v-else-if="items.length === 0" class="text-center py-4">
             <BaseTypography
@@ -82,8 +93,14 @@
           </div>
         </div>
 
-        <div v-if="isLoadingUsers && users.length === 0" class="d-flex justify-center py-8">
-          <v-progress-circular indeterminate color="primary" />
+        <div v-if="isLoadingUsers && users.length === 0" class="users-skeleton">
+          <div v-for="n in 6" :key="n" class="users-skeleton__row">
+            <SkeletonBlock width="44px" height="44px" radius="50%" />
+            <div class="feed-skeleton__author-text">
+              <SkeletonBlock width="150px" height="13px" />
+              <SkeletonBlock width="100px" height="10px" />
+            </div>
+          </div>
         </div>
 
         <div v-else-if="users.length === 0" class="text-center py-8">
@@ -113,6 +130,7 @@
 </template>
 
 <script setup lang="ts">
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
@@ -170,11 +188,8 @@ const isGlobeTab = computed(() => activeTab.value === 'communityGlobe')
 // naviguer entre onglets — aucun de ces trois points n'était possible avec un simple ref local.
 watch(activeTab, async (tab) => {
   if (route.query.tab === tab) return
+  // Simple changement de query : le routeur n'affiche pas l'écran de chargement (router/index.ts).
   await router.push({ query: { ...route.query, tab } })
-  // Le guard global (router/index.ts) affiche le loader plein écran sur toute navigation, y
-  // compris ce changement de query sur la même page — un changement d'onglet est instantané
-  // (contenu déjà en mémoire), pas besoin de ce loader ici.
-  loaderStore.hide()
 })
 watch(
   () => route.query.tab,
@@ -274,5 +289,39 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+/* Squelettes du fil et de la liste des utilisateurs pendant le chargement. */
+.feed-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 8px 0 24px;
+}
+
+.feed-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feed-skeleton__author,
+.users-skeleton__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.feed-skeleton__author-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.users-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 12px 4px;
 }
 </style>

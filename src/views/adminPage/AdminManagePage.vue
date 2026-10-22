@@ -39,6 +39,27 @@
                 <span class="manage-user__username">@{{ u.username }}</span>
               </span>
             </router-link>
+            <span v-if="u.isPremium" class="admin-pill admin-pill--premium" :title="u.premiumUntil ? `Jusqu'au ${formatDay(u.premiumUntil)}` : 'Sans date de fin'">
+              <v-icon :icon="mdiCrown" size="12" />
+              Premium<template v-if="u.premiumUntil"> · {{ formatDay(u.premiumUntil) }}</template>
+            </span>
+            <!-- Offre Premium : activée à la main tant que le paiement n'existe pas (PUT /api/admin/users/:username/plan). -->
+            <v-menu location="bottom end">
+              <template #activator="{ props: menuProps }">
+                <v-btn
+                  v-bind="menuProps"
+                  :icon="mdiCrownOutline"
+                  variant="text"
+                  size="small"
+                  :loading="planLoading === u.username"
+                  aria-label="Offre Premium"
+                />
+              </template>
+              <v-list density="compact">
+                <v-list-item v-for="option in PREMIUM_OPTIONS" :key="option.label" :title="option.label" @click="setPlan(u, 'premium', option.months)" />
+                <v-list-item v-if="u.isPremium" title="Retirer le Premium" base-color="error" @click="setPlan(u, 'free')" />
+              </v-list>
+            </v-menu>
             <span v-if="u.isAdmin" class="admin-pill admin-pill--ok">Admin</span>
             <v-btn
               v-else
@@ -118,11 +139,14 @@ import { usersService, type AdminUserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
+import useToast from '@/composables/utils/useToast'
 import {
   mdiAccountGroupOutline,
   mdiAccountPlusOutline,
   mdiArrowRight,
   mdiCogOutline,
+  mdiCrown,
+  mdiCrownOutline,
   mdiDeleteOutline,
   mdiLifebuoy,
   mdiMagnify,
@@ -135,6 +159,7 @@ import AdminLayout from './components/AdminLayout.vue'
 
 const authStore = useAuthStore()
 const modalStore = useModalStore()
+const toast = useToast()
 const { homeRoute } = useHomeRoute()
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
@@ -187,6 +212,38 @@ watch(userSearch, () => {
 onBeforeUnmount(() => {
   if (userSearchTimeout) clearTimeout(userSearchTimeout)
 })
+
+// ─── Offre Premium ───
+const PREMIUM_OPTIONS = [
+  { label: 'Premium 1 mois', months: 1 },
+  { label: 'Premium 1 an', months: 12 },
+  { label: 'Premium sans date de fin', months: null }
+]
+const planLoading = ref<string | null>(null)
+const formatDay = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+
+async function setPlan(user: AdminUserSummary, plan: 'free' | 'premium', months?: number | null) {
+  let until: string | null = null
+  if (plan === 'premium' && months) {
+    const date = new Date()
+    date.setMonth(date.getMonth() + months)
+    until = date.toISOString()
+  }
+  planLoading.value = user.username
+  try {
+    const result = await usersService.adminSetPlan(user.username, plan, until)
+    user.isPremium = result.isPremium
+    user.premiumUntil = result.premiumUntil
+    toast.displaySuccess({
+      message: plan === 'premium' ? `@${user.username} est Premium.` : `@${user.username} repasse à l'offre gratuite.`,
+      hideCloseButton: true
+    })
+  } catch {
+    toast.displayError({ message: "Impossible de modifier l'offre de ce compte." })
+  } finally {
+    planLoading.value = null
+  }
+}
 
 function confirmDeleteUser(username: string) {
   modalStore.open({ component: ModalAdminDeleteUser, componentProps: { username, onDeleted: loadManagedUsers } })
@@ -337,6 +394,14 @@ onMounted(async () => {
   border-radius: 999px;
   font-size: 0.6875rem;
   font-weight: 800;
+}
+
+.admin-pill--premium {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: linear-gradient(135deg, #c9a24a, #e7c873);
+  color: #3b2c07;
 }
 
 .admin-pill--ok {

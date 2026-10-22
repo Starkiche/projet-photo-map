@@ -69,7 +69,7 @@
 
           <!-- Feuille de détails du visualiseur mobile (inViewer) : "Voir l'album", sauf si on est déjà
                sur la page de cet album. Ailleurs : "Accéder à l'album" dans les contextes habituels. -->
-          <div v-if="inViewer ? !isOnThisAlbumPage : isGlobePage || isFeaturedPhotosPage || readOnly" class="d-flex justify-center w-100 mt-2">
+          <div v-if="!hideAlbumLink && (inViewer ? !isOnThisAlbumPage : isGlobePage || isFeaturedPhotosPage || readOnly)" class="d-flex justify-center w-100 mt-2">
             <BaseBtnPrimary
               class="text-decoration-underline"
               :text="inViewer ? 'Voir l\'album' : 'Accéder à l\'album'"
@@ -138,6 +138,8 @@ interface IProps {
   inViewer?: boolean
   // Visualiseur PC : actions déjà dans la barre verticale à gauche de la photo (ModalOpenPhoto.vue).
   hideActions?: boolean
+  // Visualiseur (ModalOpenPhoto.vue) : « Voir l'album » est dans sa barre d'actions.
+  hideAlbumLink?: boolean
 }
 
 const route = useRoute()
@@ -274,12 +276,21 @@ const goToOwnerProfile = () => {
   background: transparent;
 }
 
+/* Bloc du titre : fond primaire et texte blanc, quel que soit le thème (tous les visualiseurs). */
 .photo-info-panel :deep(.v-expansion-panel-title) {
-  border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
+  background: rgb(var(--v-theme-primary)) !important;
+  border-radius: 16px 16px 0 0;
+  opacity: 1 !important;
+}
+
+.photo-info-panel :deep(.v-expansion-panel-title__overlay) {
+  display: none;
 }
 
 .photo-info-title {
   letter-spacing: -0.01em;
+  /* BaseTypography pose sa couleur en style inline : !important pour imposer le blanc. */
+  color: #fff !important;
 }
 
 /* Sur PC : la hauteur du panneau (titre + détails + likes/commentaires, tout en une colonne) est

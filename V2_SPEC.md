@@ -3305,7 +3305,7 @@ Score de départ : 0. Chaque round a 3 étapes, **la bonne réponse est révél�
 ## Retour utilisateur : panneau « Mon profil » (mobile) refait
 
 - 4 tuiles en grille 2×2, identiques à celles du panneau Explorer (disposition horizontale, mêmes tailles et pastilles d'icône) : Mon profil / Mes albums, Mes adresses / Mon globe.
-- Dessous, 2 tuiles compactes (même largeur, moins hautes : 52px, pastille 28px) : **Mes statistiques** et **Aide** (`/aide` — l'aide est donc finalement aussi accessible depuis ce panneau sur mobile).
+- Dessous, 2 tuiles compactes (même largeur, moins hautes : 52px, pastille 28px) : **Statistiques** et **Aide** (`/aide` — l'aide est donc finalement aussi accessible depuis ce panneau sur mobile).
 - `NavMenuSheet.vue` : nouvelle option `compact` sur un item.
 
 ## Retour utilisateur : 300 photos par album pour tous les albums
@@ -3355,7 +3355,7 @@ Le créateur d'un album choisit son design, album par album (« Personnaliser l'
 ## Retour utilisateur : « Mes albums » devient « Ma bibliothèque »
 
 - Titre de la page liste des albums : **« Ma bibliothèque »** sur son profil, **« Bibliothèque de {nom} »** sur celui d'un autre (icône étagère).
-- Navigation : « BIBLIOTHÈQUE » dans la barre latérale du profil (PC) et les onglets mobiles (icône étagère), « Ma bibliothèque » dans le panneau « Mon profil » mobile.
+- Navigation : « BIBLIOTHÈQUE » dans la barre latérale du profil (PC) et les onglets mobiles (icône étagère), « Bibliothèque » dans le panneau « Mon profil » mobile.
 - Retours depuis un album : « Retour à ma bibliothèque » / « Retour à la bibliothèque de {nom} », bouton « Retour à la bibliothèque ».
 - Aide : « Créer son premier album » mis à jour en base et dans `helpSeed.ts`. Le mot « album(s) » reste pour les albums eux-mêmes ; l'adresse `/u/:username/albums` est inchangée (liens existants).
 
@@ -3385,3 +3385,60 @@ En plus des 7 livres, le créateur peut choisir pour un album (même personnalis
 - **Exclues** : défi, vitrine du profil, couverture d'album (et choix de couverture), retouche, téléchargement ZIP de l'album, statistiques photo. « Télécharger » donne le MP4 ; « Partager » envoie la vidéo ou le lien.
 - Comptent dans la limite de 300 éléments par album et dans le quota de 10 Go (taille du MP4 compressé). Copier / dupliquer un album copie aussi le fichier vidéo ; supprimer une photo, un album, un compte ou retirer un membre supprime le fichier vidéo.
 - Serveur : colonnes `photos."videoUrl"`, `"videoKey"`, `duration` ; route `PUT /api/voyages/:voyageId/videos` (MP4 vérifié, durée ≤ 60 s, contributeur de l'album, limites) ; `url` / `publicId` d'une vidéo désignent son aperçu. Correction au passage : le type d'un média renvoyé par l'API n'était jamais « video ».
+- Vidéos : action de l'album « Ajouter des photos & vidéos » (et titre de la fenêtre) ; fenêtre de suppression et messages de succès / d'échec adaptés (« Supprimer cette vidéo ? », « Vidéo supprimée avec succès ! »…).
+- Vidéos — métadonnées corrigées : la **position** d'une vidéo Android / Samsung (atome « ©xyz » du MP4, que Mediabunny rend en octets bruts) n'était jamais lue ; elle l'est désormais (décodage du texte ISO 6709, toutes clés confondues). L'**appareil** est maintenant lu aussi (iPhone : `com.apple.quicktime.model` ; Android : `com.android.model` / « ©mdl » ; à défaut la marque) et enregistré (`cameraModel`). Les clés trouvées sont affichées dans la console du navigateur (« [Vidéo] métadonnées ») pour diagnostiquer un appareil non reconnu.
+
+## Retour utilisateur : écran de chargement trop présent
+
+Investigation des déclencheurs de l'écran de chargement (AppLoader, hors démarrage du serveur) et corrections :
+- **N'apparaît qu'au-delà de 300 ms** (`loaderStore.ts`) : plus de flash pour les chargements rapides (changement de page, photo ouverte depuis le fil…). Filet de sécurité de 5 s conservé.
+- **Plus affiché pour un simple changement de query / hash** sur la page affichée (`router/index.ts`) : changement d'onglet d'Explorer depuis la barre latérale ou le panneau mobile (restait 5 s), fin de visite guidée d'un plan, confirmation d'e-mail, `?photo=` / `?telephone=1` d'un album… Contournements d'Explorer et des réglages retirés.
+- **Album** : masqué dès les 10 premières images chargées (au lieu des 300) ; plus d'écran après « Ajouter des photos & vidéos » (il restait 5 s, les images déjà affichées ne se rechargeant pas). **Bibliothèque** : dès les 6 premières couvertures.
+- **Pages qui ne le masquaient jamais** (5 s à chaque fois) : liste et détail des plans de voyage, page introuvable, accès refusé.
+- Carnet de voyage (liste des albums) : un peu moins haut (format 3/4 comme le Magazine au lieu de 5/7), médaillon légèrement réduit.
+- Magazine et Carnet de voyage encore un peu moins hauts : format 4/5 (au lieu de 3/4), médaillon du carnet réduit à 46 %.
+- Liste des albums (PC) : le haut des cartes « autres styles » est aligné sur celui des livres de la même ligne (marge haute de 14px retirée).
+
+## Retour utilisateur : remplacer l'écran de chargement plein page
+
+- **Fine barre de progression en haut de l'écran** (`AppTopProgress.vue`) à la place de l'écran plein page (`AppLoader.vue`, plus utilisé) : mêmes déclencheurs (`loaderStore`), n'apparaît qu'au-delà de 200 ms, avance vers 90 % puis se complète et s'efface. Rien n'est caché, la navigation reste utilisable. L'écran de démarrage du serveur (ColdStartScreen) est inchangé.
+- **Squelettes** (`SkeletonBlock.vue`, formes grises avec reflet, thème clair / sombre) pendant le chargement : carte du profil (photo, nom, compteurs), bibliothèque (3 livres ; plus de « aucun album » affiché un instant), album (couverture, titre, grille de photos), Explorer (publications du fil, liste des utilisateurs).
+- **Indicateur local** (`MapLoadingOverlay.vue`) sur le globe 3D et la carte de la communauté (« Chargement du globe… »), au lieu de cacher toute la page.
+- Drapeaux des pays (page Statistiques, timbre de la carte postale, pré-filtres de la bibliothèque) : correspondance tolérante commune (`buildCountryCodeLookup`, Flag.helper.ts) — accents, majuscules et tirets ignorés (« Etats-Unis » → États-Unis, « Thailande » → Thaïlande) + nations du Royaume-Uni (« Ecosse » / « Écosse » → drapeau écossais). Vérifié sur tous les pays utilisés en base.
+- Visualiseur photo (mobile) : le panneau des détails se ferme par un glissé vers le bas **depuis n'importe où**, tant que son contenu est défilé tout en haut au début du geste (sinon le geste fait défiler le contenu) ; le panneau suit le doigt, fermeture au-delà de 80 px, retour en place sinon. Poignée et appui sur la photo inchangés.
+- Visualiseur photo : **« Voir l'album »** devient une action de la barre (PC et mobile), en couleur primaire et en tête, sauf si on est déjà sur la page de cet album ; retiré du panneau des détails (« Voir l'album » / « Accéder à l'album »). Mobile : plus de menu « Plus » quand toutes les actions tiennent en 5 boutons (photo de quelqu'un d'autre : Voir l'album, Partager, Télécharger à la racine).
+- Fil d'actualité : un post « photo à la une » n'ouvre que cette photo (plus de défilement vers les autres photos de l'album) ; l'album reste accessible par « Voir l'album ».
+- Panneau de détails d'une photo (tous les visualiseurs, PC et mobile) : bloc du titre en fond primaire, texte blanc, quel que soit le thème.
+
+## Préparation de l'offre Premium (sans paiement)
+
+Offre **Premium à 5 €/mois**, préparée sans paiement en ligne : le premium s'active à la main depuis l'administration (Gestion → comptes → couronne : 1 mois, 1 an, sans date de fin, ou retrait). Limites centralisées dans `backend/src/lib/plans.ts` (qui fait foi) et `src/constants/plans.ts` (affichage) :
+
+| | Gratuit | Premium |
+|---|---|---|
+| Stockage | 10 Go | 50 Go |
+| Qualité des photos (grand côté) | 1400 px | 2560 px |
+| Durée des vidéos | 60 s | 3 min |
+| Photos & vidéos par album | 300 | 600 (selon l'offre du créateur de l'album, ajouts des membres compris) |
+| Photos en vitrine | 50 | 100 |
+| Adresses en vitrine | 6 | 12 |
+| Designs « autres styles » (polaroïd, carte postale, carnet, magazine) | — | Oui (les designs de livre restent gratuits) |
+| Badge Premium sur le profil | — | Oui |
+
+- **Page `/premium`** : présentation, comparaison, statut (« Vous êtes Premium jusqu'au … » ou bouton « Bientôt disponible »). Liens : barre de stockage des réglages (« Passer Premium » / « Premium actif »), designs verrouillés, vitrine pleine, bandeau et notifications de fin.
+- **Designs Premium** : tuiles « Autres styles » avec cadenas dans la personnalisation de l'album ; aperçu possible, enregistrement bloqué avec un lien vers Premium (le serveur refuse aussi : 403 `premium_required`). Un album qui a déjà ce design le garde.
+- **Fin du premium (jour X)** : les albums aux designs Premium reprennent le design Classique (le leur est gardé de côté et rendu si l'utilisateur redevient Premium). Si le stockage dépasse 10 Go : e-mail + notification à X (date de suppression), **bandeau d'alerte** en haut de chaque page pendant 15 jours (masquable pour la session), e-mail + notification de rappel à X+7, puis à **X+15** suppression des photos les plus récentes (derniers albums d'abord) jusqu'à repasser sous 10 Go, avec e-mail + notification du nombre de photos supprimées. Rien n'est supprimé si l'utilisateur est repassé sous la limite ou redevenu Premium entre-temps. Sous 10 Go : un seul e-mail, photos conservées.
+- Traitement serveur (`runPremiumLifecycle`) : au démarrage, toutes les heures, et à la lecture de l'offre d'un compte — le serveur Render qui dort décale au plus le traitement jusqu'à son réveil.
+- Serveur : colonnes `users.plan`, `premium_until`, `premium_ended_at`, `premium_reminder_sent_at`, `premium_cleanup_at`, `voyages.premium_card_style` ; routes `GET /api/users/me/plan`, `PUT /api/admin/users/:username/plan` ; `photoLimit` renvoyé avec le détail d'un album ; `isPremium` sur le profil public et la liste admin.
+- **Centre d'aide** : nouvelle catégorie « Offre Premium » (avant « Compte ») avec 4 pages : *Ce que comprend Premium*, *S'abonner à Premium*, *Annuler mon abonnement*, *Fin du Premium : mes photos*. Tant que le paiement n'est pas ouvert, les pages S'abonner / Annuler l'indiquent en encadré. Ajoutée une seule fois à un centre d'aide déjà rempli (`seedHelpAdditions`, clé `settings.help_seed_premium` : pas recréée si un admin la supprime). Liens internes des pages d'aide (`/premium`, `/aide/…`) ouverts sans recharger le site. Profil : les adresses en vitrine au-delà de la limite (après une fin de premium) restent affichées.
+- Lien « Passer Premium » / « Premium actif » : centré sous la jauge de stockage (menu du profil sur PC, réglages PC et mobile).
+- Badge « Premium » du profil (le sien ou celui de quelqu'un d'autre) : cliquable, mène à la page Premium. Pastille « Premium » de « Autres styles » (personnalisation de l'album) : idem (ferme la fenêtre).
+- Vitrine pleine (photos ou adresses), offre gratuite : le message ajoute « Vous pouvez ajouter plus de photos / d'adresses à votre vitrine en passant [Premium] », pastille cliquable vers la page Premium (`premiumHint` des toasts ; le serveur signale `reason: 'top_addresses_full'`).
+- **Paramètres › Abonnement** (groupe « Mon compte », en doré, PC et mobile) : offre et statut (Actif / Résilié), « Abonné depuis le … », « Prochain paiement : 5 € le … », « Premium jusqu'au … » une fois résilié, « Premium offert » sans date de fin ; **Résilier mon abonnement** (confirmation ; premium gardé jusqu'à la fin de la période, sans renouvellement) et **Reprendre mon abonnement**. Offre gratuite : bouton « Découvrir Premium ». Mention « aucun prélèvement pour l'instant » tant que le paiement n'existe pas. Serveur : colonnes `users.premium_since`, `premium_cancel_at_period_end` ; routes `POST /api/users/me/plan/cancel` et `/resume` ; `premiumSince`, `cancelAtPeriodEnd`, `nextPaymentAt` dans l'offre. Pages d'aide S'abonner / Annuler mises à jour.
+
+## Retour utilisateur : listes d'adresses plus attractives
+
+- **Explorer › Listes** : nouvelles cartes — mosaïque de 1 à 4 photos des adresses les plus likées de la liste (dégradé vert sans photo), titre posé sur la photo, nombre d'adresses et « Abonnés » (liste réservée aux abonnés) en pastilles, lieux principaux avec drapeau (ville, sinon pays), répartition par type (icônes et couleurs des types d'adresse), créateur + avatars des contributeurs (« + 4 contributeurs »), like. Cartes squelettes pendant le chargement. Serveur : `preview` (`coverPhotos`, `places`, `typeCounts`, `contributors`, `contributorCount`) ajouté à chaque liste de `GET /api/address-lists` (`buildListPreview`, une requête pour la page).
+- **Détail d'une liste** : bandeau en haut (mosaïque, « Liste ouverte à tous / aux abonnés », titre, créateur ; chiffres clés adresses · contributeurs, like, lieux avec drapeau (ville, sinon pays), types nommés avec leur nombre — une adresse à plusieurs types compte dans chacun, description, « Ajouter des adresses », suppression pour le créateur) ; adresses en **cartes numérotées** (photo, icône du type, lieu, ajoutée par, like) avec le **même numéro sur la pastille de la carte** ; carte arrondie ; squelettes pendant le chargement.
+- **Pas de doublon dans une liste partagée** : chacun ajoute ses propres fiches, donc deux membres pouvaient ajouter le même lieu. Même lieu = même lien Google Maps, ou moins de 100 m avec un nom semblable (accents / casse ignorés, ou l'un contenu dans l'autre, 4 caractères min.) — `lib/addressDuplicates.ts` (copie côté site : `helpers/addressDuplicates.ts`). Le serveur refuse (409 `duplicate_place`, « « MIMO » est déjà dans la liste (ajoutée par Martin) ») ; « Ajouter depuis mon répertoire » grise ces adresses avec « Déjà dans la liste · ajoutée par … ».
+- **Créateur d'une liste** : pouvait déjà retirer n'importe quelle adresse ; l'auteur de l'ajout est désormais **notifié** (« Martin a retiré votre adresse « MIMO » de la liste « … » », clic → la liste ; notification `address_list_item_removed`).

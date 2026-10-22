@@ -622,7 +622,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 /* ══ Carnet de voyage ══ */
 .tb {
   position: relative;
-  aspect-ratio: 5 / 7;
+  /* Même format que la couverture Magazine (4/5), aligné sur les autres cartes de la liste. */
+  aspect-ratio: 4 / 5;
   perspective: 1600px;
 }
 
@@ -750,9 +751,9 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 }
 
 .tb__medallion {
-  width: 58%;
+  width: 46%;
   aspect-ratio: 1;
-  margin: 14px 0 10px;
+  margin: 12px 0 8px;
   border-radius: 50%;
   overflow: hidden;
   border: 3px solid #e9cf86;
@@ -826,7 +827,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 /* ══ Magazine ══ */
 .mag {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 4px;
   background: #111;

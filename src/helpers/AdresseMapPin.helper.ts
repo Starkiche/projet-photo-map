@@ -17,7 +17,8 @@ const truncateTitle = (title: string) =>
   title.length > MARKER_TITLE_MAX_LENGTH ? `${title.slice(0, MARKER_TITLE_MAX_LENGTH)}...` : title
 
 // Icône du type + début du titre (+ étoile si top adresse). `isActive` : pastille inversée.
-export const buildAdresseIcon = (adresse: IAdresse, isActive: boolean) => {
+// `number` : numéro de l'adresse dans une liste (détail d'une liste d'adresses), repris sur sa carte.
+export const buildAdresseIcon = (adresse: IAdresse, isActive: boolean, number?: number) => {
   const typeConfig = getAdresseTypeConfig(adresse.typeOfAdress?.[0])
   const title = adresse.title ?? ''
   return L.divIcon({
@@ -26,6 +27,7 @@ export const buildAdresseIcon = (adresse: IAdresse, isActive: boolean) => {
         <span class="adr-pin__icon">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${typeConfig.icon}"></path></svg>
         </span>
+        ${number ? `<span class="adr-pin__num">${number}</span>` : ''}
         <span class="adr-pin__label">${escapeHtml(truncateTitle(title))}</span>
         ${adresse.isTopAddress ? `<span class="adr-pin__top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${mdiStar}"></path></svg></span>` : ''}
       </div>

@@ -21,6 +21,12 @@ vi.mock('@aws-sdk/client-s3', () => {
 })
 vi.mock('../lib/storage.js', () => ({ getUserPhotosUsageMb: vi.fn().mockResolvedValue(0), USER_STORAGE_QUOTA_MB: 10240 }))
 
+// Offre du compte : limites gratuites (sans requête en base).
+vi.mock('../lib/plans.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/plans.js')>()
+  return { ...actual, getPlanLimits: vi.fn().mockResolvedValue(actual.PLAN_LIMITS.free) }
+})
+
 process.env.R2_PUBLIC_URL = 'https://pub-test.r2.dev'
 process.env.R2_BUCKET_NAME = 'bucket'
 
@@ -90,7 +96,7 @@ describe('addVideoToVoyage', () => {
       })
     )
     const res = fakeRes()
-    await voyagesRoutes.addVideoToVoyage(req({ duration: '12.4', width: '1280', height: '720', date: '2024-05-03', latitude: '32.7', longitude: '-16.9' }), res)
+    await voyagesRoutes.addVideoToVoyage(req({ duration: '12.4', width: '1280', height: '720', date: '2024-05-03', latitude: '32.7', longitude: '-16.9', cameraModel: 'SM-G780G' }), res)
 
     expect(res.status).toHaveBeenCalledWith(201)
     const keys = sendMock.mock.calls.map(([cmd]) => (cmd as { input: { Key: string; ContentType: string } }).input)
@@ -102,7 +108,8 @@ describe('addVideoToVoyage', () => {
     const params = insert[1] as unknown[]
     expect(params.slice(0, 2)).toEqual(['madere', 5])
     expect(params.slice(4, 6)).toEqual([32.7, -16.9])
-    expect(params.slice(-3)).toEqual([`https://pub-test.r2.dev/${keys[1]!.Key}`, keys[1]!.Key, 12.4])
+    expect(params.at(-1)).toBe('SM-G780G')
+    expect(params.slice(-4, -1)).toEqual([`https://pub-test.r2.dev/${keys[1]!.Key}`, keys[1]!.Key, 12.4])
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ type: 'video', videoUrl: 'v', duration: 12.4 }))
   })
 })

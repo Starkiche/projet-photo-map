@@ -9,6 +9,13 @@
         <div class="storage-gradient" />
         <div class="storage-mask" :style="{ left: `${pct}%` }" />
       </div>
+      <!-- Offre du compte : lien vers la page Premium (50 Go au lieu de 10), centré sous la jauge. -->
+      <div class="storage-plan-row">
+        <RouterLink :to="{ name: RouteName.PREMIUM }" class="storage-plan" :class="{ 'storage-plan--active': planStore.isPremium }">
+          <v-icon :icon="planStore.isPremium ? mdiCrown : mdiCrownOutline" size="16" />
+          {{ planStore.isPremium ? 'Premium actif' : 'Passer Premium' }}
+        </RouterLink>
+      </div>
     </div>
     <BaseTypography
       v-if="!hideQuotaHint"
@@ -23,11 +30,16 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { usersService, type StorageUsage } from '@/services/usersService'
+import RouteName from '@/router/RouteName'
+import { usePlanStore } from '@/stores/planStore'
+import { mdiCrown, mdiCrownOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 
 defineProps<{ hideQuotaHint?: boolean }>()
 
 const usage = ref<StorageUsage>()
+const planStore = usePlanStore()
 
 const pct = computed(() => (usage.value ? Math.min(100, (usage.value.usedMb / usage.value.quotaMb) * 100) : 0))
 const usedGb = computed(() => (usage.value ? Math.round((usage.value.usedMb / 1024) * 10) / 10 : 0))
@@ -39,6 +51,30 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.storage-plan-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.storage-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.storage-plan--active {
+  background: linear-gradient(135deg, #c9a24a, #e7c873);
+  color: #3b2c07;
+}
+
 .storage-bar-wrapper {
   width: 100%;
   max-width: 480px;

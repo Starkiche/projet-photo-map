@@ -29,6 +29,17 @@
           @click="goToVoyagesList()"
         />
       </div>
+      <!-- Chargement : couverture, titre et grille de photos en formes grises. -->
+      <div v-else-if="isAlbumLoading" class="album-skeleton" :class="{ 'album-skeleton--mobile': mobile }">
+        <SkeletonBlock :height="mobile ? '240px' : '300px'" radius="18px" />
+        <div class="album-skeleton__lines">
+          <SkeletonBlock width="38%" height="24px" />
+          <SkeletonBlock width="22%" height="13px" />
+        </div>
+        <div class="album-skeleton__grid">
+          <SkeletonBlock v-for="n in 12" :key="n" aspect-ratio="1" :radius="mobile ? '4px' : '12px'" />
+        </div>
+      </div>
       <div v-else>
         <VoyageConsultActionBar
           :voyage-info="voyageInfo"
@@ -371,6 +382,7 @@
 </template>
 
 <script setup lang="ts">
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import VideoBadge from '@/components/app/VideoBadge.vue'
 import {
   mdiPlus,
@@ -640,7 +652,7 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
   const actions: IAlbumSettingsAction[] = []
   if (canEditAlbum.value) {
     actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: editVoyage })
-    actions.push({ key: 'add', label: 'Ajouter des photos', icon: mdiPlus, onClick: addPhotos })
+    actions.push({ key: 'add', label: 'Ajouter des photos & vidéos', icon: mdiPlus, onClick: addPhotos })
     actions.push({
       key: 'members',
       label: voyageInfo.value?.isShared ? "Membres de l'album" : 'Partager avec des membres',
@@ -729,12 +741,18 @@ const openDeleteNotesModal = () => {
   })
 }
 
+// Écran de chargement masqué dès que les premières images sont là (pas les 300 de l'album) : le
+// reste continue de charger en arrière-plan, sous la page déjà utilisable.
+const FIRST_IMAGES_TO_WAIT = 10
+// Squelette affiché tant que l'album (infos + liste des photos) n'est pas arrivé.
+const isAlbumLoading = ref(true)
 const settledCount = ref(0)
+const imagesToWait = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 
 const onImageSettled = () => {
   settledCount.value++
-  if (settledCount.value >= photos.value.length) {
+  if (settledCount.value >= imagesToWait.value) {
     if (loaderTimeout) {
       clearTimeout(loaderTimeout)
     }
@@ -744,6 +762,7 @@ const onImageSettled = () => {
 
 const startLoader = (count: number) => {
   settledCount.value = 0
+  imagesToWait.value = Math.min(count, FIRST_IMAGES_TO_WAIT)
   if (!count) {
     loaderStore.hide()
     return
@@ -801,11 +820,11 @@ const addPhotos = () => {
       // La limite de 300 photos porte sur l'album dans son ensemble : le modal a besoin de
       // connaître ce qui existe déjà pour calculer la marge restante (pas de limite de taille).
       existingPhotosCount: photos.value.length,
-      maxPhotos: 300,
+      maxPhotos: voyageInfo.value?.photoLimit ?? 300,
       existingTotalSizeBytes: photos.value.reduce((sum, p) => sum + p.size, 0) * 1024 * 1024,
+      // Album déjà affiché : pas d'écran de chargement, les nouvelles photos apparaissent en place.
       onAdded: async () => {
         photos.value = await getVoyagePhotos(folder.value)
-        startLoader(photos.value.length)
       },
       onOpenPhoneUpload: openPhoneUpload
     }
@@ -862,6 +881,7 @@ const loadVoyageData = async (folderValue: string) => {
   if (!folderValue) {
     return
   }
+  isAlbumLoading.value = true
   activeTab.value = 'photos'
   try {
     voyageInfo.value = await getVoyageBannerInfos(folderValue)
@@ -870,6 +890,7 @@ const loadVoyageData = async (folderValue: string) => {
     // le propriétaire par un autre biais pour savoir vers quel profil pointer leurs liens.
     setProfileSidebarFallbackUsername(voyageInfo.value.ownerUsername ?? '')
     photos.value = await getVoyagePhotos(folderValue)
+    isAlbumLoading.value = false
     authorFilter.value = null
     await loadMembers()
     startLoader(photos.value.length)
@@ -885,6 +906,7 @@ const loadVoyageData = async (folderValue: string) => {
     // jamais positionner errorMessage, avec `voyageInfo`/`photos` restés à leurs valeurs par
     // défaut affichées comme si l'album existait réellement.
     loaderStore.hide()
+    isAlbumLoading.value = false
     errorMessage.value = "Cet album n'existe pas ou n'a pas pu être récupéré"
   }
 }
@@ -1675,6 +1697,30 @@ watch(folder, async (newFolder) => {
   flex: 1;
   display: flex;
   flex-direction: column;
+}
+
+.album-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.album-skeleton__lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.album-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+
+.album-skeleton--mobile .album-skeleton__grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
 }
 
 .masonry-item {

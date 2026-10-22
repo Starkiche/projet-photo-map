@@ -11,13 +11,13 @@ import pool from '../db.js'
 import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
-import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
+import { getUserPhotosUsageMb } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { ORIGINAL_KEY_SQL, originalKeyOf } from '../lib/photoOriginal.js'
+import { getPlanLimits, PLAN_LIMITS, PREMIUM_CARD_STYLES } from '../lib/plans.js'
 import {
   albumPhotoLimit,
-  MAX_PHOTOS_PER_ALBUM,
   canViewAlbum,
   canViewAlbumContent,
   getMembership,
@@ -35,9 +35,9 @@ const RESUME_MAX_LINES = 6
 
 const MAX_COUNTRIES = 10
 // Designs de carte d'album (livres), choisis album par album (cf. albumCardStyles.ts côté frontend).
-// Vidéos d'album : 60 s max, compressées dans le navigateur (720p ~2,5 Mbit/s ≈ 20 Mo pour 60 s).
-const MAX_VIDEO_DURATION_S = 60
-const MAX_VIDEO_BYTES = 40 * 1024 * 1024
+// Vidéos d'album compressées dans le navigateur (720p ~2,5 Mbit/s ≈ 20 Mo pour 60 s) ; durée max
+// selon l'offre (lib/plans.ts). Taille acceptée : ~0,65 Mo par seconde (2x la normale).
+const MAX_VIDEO_BYTES_PER_SECOND = 0.65 * 1024 * 1024
 const ALBUM_CARD_STYLES = ['classic', 'leather', 'elastic', 'antique', 'spiral', 'cloth', 'kraft', 'polaroid', 'postcard', 'travelbook', 'magazine']
 const MAX_TITLE_LENGTH = 120
 // Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
@@ -54,12 +54,14 @@ const ALBUM_ZIP_SCOPE = 'album-zip'
 async function checkUserStorageQuota(ownerId: number | null, newFilesBytes: number): Promise<{ error: string } | null> {
   const usedMb = await getUserPhotosUsageMb(ownerId)
   const newFilesMb = newFilesBytes / 1024 / 1024
-  if (usedMb + newFilesMb <= USER_STORAGE_QUOTA_MB) return null
+  // Quota selon l'offre du propriétaire (lib/plans.ts : 10 Go gratuit, 50 Go premium).
+  const quotaMb = (await getPlanLimits(ownerId)).storageMb
+  if (usedMb + newFilesMb <= quotaMb) return null
 
   const usedGb = (usedMb / 1024).toFixed(2)
-  const remainingGb = Math.max(0, USER_STORAGE_QUOTA_MB - usedMb) / 1024
+  const remainingGb = Math.max(0, quotaMb - usedMb) / 1024
   return {
-    error: `Vous avez atteint votre quota de 10 Go de photos (${usedGb} Go déjà utilisés, ${remainingGb.toFixed(2)} Go restants). Supprimez des photos existantes pour libérer de la place.`
+    error: `Vous avez atteint votre quota de ${Math.round(quotaMb / 1024)} Go de photos (${usedGb} Go déjà utilisés, ${remainingGb.toFixed(2)} Go restants). Supprimez des photos existantes pour libérer de la place.`
   }
 }
 
@@ -351,11 +353,12 @@ async function extractExifData(buffer: Buffer): Promise<{
   return { latitude, longitude, width, height, model, date, iso, aperture, shutterSpeed, focalLength }
 }
 
-async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string): Promise<{ key: string; url: string }> {
+// `maxSide` : grand côté maximal, selon l'offre de celui qui envoie (lib/plans.ts : 1400 / 2560 px).
+async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string, maxSide = PLAN_LIMITS.free.photoMaxSide): Promise<{ key: string; url: string }> {
   console.log(`[Voyages] 🗜️ Resize ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
   const resized = await sharp(buffer)
     .rotate()
-    .resize(1400, 1400, { fit: 'inside', withoutEnlargement: true })
+    .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 82 })
     .toBuffer()
   console.log(`[Voyages] ✅ Resized: ${(resized.length / 1024 / 1024).toFixed(1)} MB`)
@@ -643,7 +646,7 @@ export const voyagesRoutes = {
       )
       const existingPhotosCount = parseInt(statsRows[0]!.count, 10)
 
-      const photoLimit = albumPhotoLimit(voyageRows[0])
+      const photoLimit = await albumPhotoLimit(voyageRows[0])
       if (existingPhotosCount + files.length > photoLimit) {
         res.status(400).json({ error: `Maximum ${photoLimit} photos par album (${existingPhotosCount} déjà présentes)` })
         return
@@ -667,7 +670,7 @@ export const voyagesRoutes = {
         const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
         try {
-          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
+          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname, (await getPlanLimits(currentUserId(req))).photoMaxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
         } catch (uploadError) {
@@ -739,14 +742,16 @@ export const voyagesRoutes = {
         res.status(400).json({ error: 'Vidéo ou aperçu manquant' })
         return
       }
-      // MP4 (signature « ftyp ») de taille raisonnable pour 60 s en 720p.
-      if (video.size > MAX_VIDEO_BYTES || video.buffer.subarray(4, 8).toString('latin1') !== 'ftyp') {
+      // Durée maximale selon l'offre de celui qui envoie (lib/plans.ts : 60 s / 3 min).
+      const maxVideoSeconds = (await getPlanLimits(currentUserId(req))).videoMaxSeconds
+      // MP4 (signature « ftyp ») de taille raisonnable pour cette durée en 720p (~2,6 Mbit/s + marge).
+      if (video.size > maxVideoSeconds * MAX_VIDEO_BYTES_PER_SECOND || video.buffer.subarray(4, 8).toString('latin1') !== 'ftyp') {
         res.status(400).json({ error: 'Vidéo invalide ou trop lourde' })
         return
       }
       const duration = Number(req.body?.duration)
-      if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_VIDEO_DURATION_S + 1) {
-        res.status(400).json({ error: `Une vidéo ne peut pas dépasser ${MAX_VIDEO_DURATION_S} secondes` })
+      if (!Number.isFinite(duration) || duration <= 0 || duration > maxVideoSeconds + 1) {
+        res.status(400).json({ error: `Une vidéo ne peut pas dépasser ${maxVideoSeconds >= 120 ? `${maxVideoSeconds / 60} minutes` : `${maxVideoSeconds} secondes`}` })
         return
       }
 
@@ -762,7 +767,7 @@ export const voyagesRoutes = {
       const folderName = voyageRows[0].folder
       const { rows: statsRows } = await pool.query<{ count: string }>('SELECT COUNT(*) as count FROM photos WHERE voyage_folder = $1', [folderName])
       const existingCount = parseInt(statsRows[0]!.count, 10)
-      const limit = albumPhotoLimit(voyageRows[0])
+      const limit = await albumPhotoLimit(voyageRows[0])
       if (existingCount + 1 > limit) {
         res.status(400).json({ error: `Maximum ${limit} photos et vidéos par album (${existingCount} déjà présentes)` })
         return
@@ -801,13 +806,14 @@ export const voyagesRoutes = {
              (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date, "publicId",
               "isDisplayedOnHomePage", "isMain", "cameraModel", "largeurPX", "longueurPX", "sizeLevel", user_id, visibility,
               "displayOrder", "videoUrl", "videoKey", duration)
-           VALUES ($1, $2, $3, $4, '', '', 'video', $5, $6, $7, $8, $9, FALSE, FALSE, '', $10, $11, 3, $12, $13, $14, $15, $16, $17)
+           VALUES ($1, $2, $3, $4, '', '', 'video', $5, $6, $7, $8, $9, FALSE, FALSE, $18, $10, $11, 3, $12, $13, $14, $15, $16, $17)
            RETURNING *`,
           [folderName, (maxRows[0]?.maxid ?? 0) + 1, title, posterUpload.url,
            validCoords ? latitude : 0, validCoords ? longitude : 0,
            Math.round((video.size / 1024 / 1024) * 100) / 100, date, posterUpload.key,
            Math.round(num(req.body?.width) ?? 0), Math.round(num(req.body?.height) ?? 0),
-           uploaderId, voyageRows[0].visibility, (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration]
+           uploaderId, voyageRows[0].visibility, (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
+           String(req.body?.cameraModel ?? '').slice(0, 100)]
         )
         inserted = rows[0]!
         await client.query('COMMIT')
@@ -897,9 +903,10 @@ export const voyagesRoutes = {
             'SELECT COUNT(*) FROM photos WHERE user_id = $1 AND "isDisplayedOnHomePage" = TRUE',
             [rows[0].user_id]
           )
-          if (Number(countRows[0]?.count ?? 0) >= MAX_FEATURED_PHOTOS) {
+          const maxFeatured = (await getPlanLimits(rows[0].user_id)).featuredPhotos
+          if (Number(countRows[0]?.count ?? 0) >= maxFeatured) {
             res.status(400).json({
-              error: `Votre vitrine est pleine (${MAX_FEATURED_PHOTOS} photos maximum). Retirez-en une pour en ajouter une autre.`,
+              error: `Votre vitrine est pleine (${maxFeatured} photos maximum). Retirez-en une pour en ajouter une autre.`,
               reason: 'featured_limit_reached'
             })
             return
@@ -1048,7 +1055,7 @@ export const voyagesRoutes = {
     const photoIds = Array.isArray(body.photoIds)
       ? [...new Set(body.photoIds.map(Number).filter((n) => Number.isInteger(n)))]
       : []
-    if (!mode || !Number.isInteger(targetVoyageId) || !photoIds.length || photoIds.length > MAX_PHOTOS_PER_ALBUM) {
+    if (!mode || !Number.isInteger(targetVoyageId) || !photoIds.length || photoIds.length > PLAN_LIMITS.premium.photosPerAlbum) {
       res.status(400).json({ error: 'Paramètres invalides' })
       return
     }
@@ -1093,7 +1100,7 @@ export const voyagesRoutes = {
         [target.folder]
       )
       const targetCount = parseInt(statsRows[0]!.count, 10)
-      const targetLimit = albumPhotoLimit(target)
+      const targetLimit = await albumPhotoLimit(target)
       if (targetCount + photoRows.length > targetLimit) {
         const room = Math.max(0, targetLimit - targetCount)
         res.status(400).json({
@@ -1505,7 +1512,8 @@ export const voyagesRoutes = {
     console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${rows[0].id})`)
     // Invitation / adhésion du visiteur à cet album (bandeau d'invitation, même avant qu'il soit partagé).
     const myMembership = await getMembership(rows[0].id, currentUserId(req))
-    res.json({ ...rowToVoyage(rows[0]), ...(myMembership && { myMembership }) })
+    // Limite d'éléments selon l'offre du créateur de l'album (ajout de photos par un membre compris).
+    res.json({ ...rowToVoyage(rows[0]), photoLimit: await albumPhotoLimit(rows[0]), ...(myMembership && { myMembership }) })
   },
 
   modifyVoyageInDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
@@ -1553,6 +1561,14 @@ export const voyagesRoutes = {
       return
     }
 
+    // Design de la carte : « autres styles » réservés au premium (changement refusé sinon ; un design
+    // premium déjà en place et inchangé reste accepté, cf. fin de premium dans lib/plans.ts).
+    const requestedStyle = ALBUM_CARD_STYLES.includes(updated.cardStyle as string) && updated.cardStyle !== 'classic' ? (updated.cardStyle as string) : null
+    if (requestedStyle && PREMIUM_CARD_STYLES.includes(requestedStyle) && requestedStyle !== rows[0].card_style && !(await getPlanLimits(currentUserId(req))).premiumCardStyles) {
+      res.status(403).json({ error: 'Ce design est réservé à l\'offre Premium', reason: 'premium_required' })
+      return
+    }
+    const cardStyleToStore = requestedStyle
     await pool.query(
       `UPDATE voyages SET
          title=$1, resume=$2, countries=$3,
@@ -1575,7 +1591,7 @@ export const voyagesRoutes = {
        visibility,
        updated.likesDisabled === true,
        updated.commentsDisabled === true,
-       ALBUM_CARD_STYLES.includes(updated.cardStyle as string) && updated.cardStyle !== 'classic' ? updated.cardStyle : null,
+       cardStyleToStore,
        updated.id]
     )
     // Un album privé ou abonnés seulement (pas visible par tout le monde) ne peut avoir de photo
@@ -1708,7 +1724,7 @@ export const voyagesRoutes = {
 
         let photoKey = '', photoUrl = ''
         try {
-          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
+          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname, (await getPlanLimits(currentUserId(req))).photoMaxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
         } catch (uploadError) {
@@ -1893,7 +1909,7 @@ export const voyagesRoutes = {
         const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
         try {
-          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname)
+          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname, (await getPlanLimits(currentUserId(req))).photoMaxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
         } catch (uploadError) {

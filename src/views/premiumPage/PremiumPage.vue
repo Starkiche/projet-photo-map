@@ -1,0 +1,352 @@
+<template>
+  <!-- Offre Premium : présentation, comparaison avec l'offre gratuite et statut du compte. Le
+       paiement n'est pas encore branché (bouton « Bientôt disponible ») : le premium est activé à la
+       main depuis l'administration. -->
+  <div class="premium-page">
+    <section class="premium-hero">
+      <div class="premium-hero__glow" />
+      <div class="premium-hero__eyebrow">
+        <v-icon :icon="mdiCrownOutline" size="16" />
+        Photo Map Premium
+      </div>
+      <h1 class="premium-hero__title">Plus de place pour vos voyages</h1>
+      <p class="premium-hero__subtitle">
+        5 fois plus de stockage, des photos en haute qualité, des vidéos plus longues et des designs d'album exclusifs.
+      </p>
+      <div class="premium-hero__price">
+        <span class="premium-hero__amount">{{ PREMIUM_PRICE_EUR_PER_MONTH }} €</span>
+        <span class="premium-hero__period">/ mois</span>
+      </div>
+
+      <!-- Statut du compte -->
+      <div v-if="planStore.isPremium" class="premium-status premium-status--active">
+        <v-icon :icon="mdiCheckDecagram" size="20" />
+        <span>
+          Vous êtes Premium
+          <template v-if="planStore.plan?.premiumUntil">jusqu'au {{ formatDate(planStore.plan.premiumUntil) }}</template>
+        </span>
+      </div>
+      <template v-else>
+        <button type="button" class="premium-cta" disabled>
+          <v-icon :icon="mdiClockOutline" size="18" />
+          Bientôt disponible
+        </button>
+        <p class="premium-hero__note">Le paiement en ligne arrive prochainement.</p>
+      </template>
+    </section>
+
+    <!-- Fin de premium : photos qui seront supprimées -->
+    <div v-if="planStore.deletionPending && planStore.plan?.deletionAt" class="premium-warning">
+      <v-icon :icon="mdiAlertOutline" size="22" />
+      <div>
+        <div class="premium-warning__title">Votre offre Premium est terminée</div>
+        <div class="premium-warning__text">
+          Vous utilisez {{ formatGb(planStore.plan.usedMb) }} sur les {{ formatStorage(PLAN_LIMITS.free.storageMb) }} de l'offre gratuite.
+          Le <strong>{{ formatDate(planStore.plan.deletionAt) }}</strong>, vos photos les plus récentes seront supprimées (en
+          commençant par vos derniers albums) jusqu'à repasser sous la limite. Téléchargez vos albums ou supprimez des photos
+          pour garder celles de votre choix.
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparaison -->
+    <section class="premium-compare">
+      <div class="premium-compare__head">
+        <span />
+        <span class="premium-compare__plan">Gratuit</span>
+        <span class="premium-compare__plan premium-compare__plan--premium">
+          <v-icon :icon="mdiCrownOutline" size="14" />
+          Premium
+        </span>
+      </div>
+      <div v-for="row in rows" :key="row.label" class="premium-compare__row">
+        <span class="premium-compare__label">
+          <v-icon :icon="row.icon" size="18" />
+          {{ row.label }}
+        </span>
+        <span class="premium-compare__value">{{ row.free }}</span>
+        <span class="premium-compare__value premium-compare__value--premium">{{ row.premium }}</span>
+      </div>
+    </section>
+
+    <p class="premium-footnote">
+      Si votre offre Premium prend fin, vos photos restent visibles. Si votre stockage dépasse alors {{ formatStorage(PLAN_LIMITS.free.storageMb) }},
+      vous aurez {{ PREMIUM_GRACE_DAYS }} jours pour faire de la place ou repasser Premium avant que vos photos les plus récentes ne
+      soient supprimées. Les albums aux designs Premium reprennent leur design Classique, et retrouvent le leur si vous redevenez Premium.
+    </p>
+  </div>
+</template>
+
+<script setup lang="ts">
+import {
+  formatStorage,
+  formatVideoDuration,
+  PLAN_LIMITS,
+  PREMIUM_GRACE_DAYS,
+  PREMIUM_PRICE_EUR_PER_MONTH
+} from '@/constants/plans'
+import { useLoaderStore } from '@/stores/loaderStore'
+import { usePlanStore } from '@/stores/planStore'
+import {
+  mdiAlertOutline,
+  mdiBookshelf,
+  mdiCheckDecagram,
+  mdiClockOutline,
+  mdiCloudOutline,
+  mdiCrownOutline,
+  mdiImageFilterHdr,
+  mdiImageMultipleOutline,
+  mdiSilverwareForkKnife,
+  mdiStarOutline,
+  mdiVideoOutline
+} from '@mdi/js'
+import { onMounted } from 'vue'
+
+const planStore = usePlanStore()
+
+const { free, premium } = PLAN_LIMITS
+const rows = [
+  { label: 'Stockage', icon: mdiCloudOutline, free: formatStorage(free.storageMb), premium: formatStorage(premium.storageMb) },
+  { label: 'Qualité des photos', icon: mdiImageFilterHdr, free: `${free.photoMaxSide} px`, premium: `${premium.photoMaxSide} px` },
+  { label: 'Durée des vidéos', icon: mdiVideoOutline, free: formatVideoDuration(free.videoMaxSeconds), premium: formatVideoDuration(premium.videoMaxSeconds) },
+  { label: 'Photos & vidéos par album', icon: mdiImageMultipleOutline, free: String(free.photosPerAlbum), premium: String(premium.photosPerAlbum) },
+  { label: 'Photos en vitrine', icon: mdiStarOutline, free: String(free.featuredPhotos), premium: String(premium.featuredPhotos) },
+  { label: 'Adresses en vitrine', icon: mdiSilverwareForkKnife, free: String(free.topAddresses), premium: String(premium.topAddresses) },
+  { label: "Designs d'album exclusifs", icon: mdiBookshelf, free: '—', premium: 'Oui' },
+  { label: 'Badge Premium sur le profil', icon: mdiCrownOutline, free: '—', premium: 'Oui' }
+]
+
+const formatDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const formatGb = (mb: number) => `${(mb / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
+
+onMounted(async () => {
+  try {
+    await planStore.refresh()
+  } finally {
+    useLoaderStore().hide()
+  }
+})
+</script>
+
+<style scoped>
+.premium-page {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 20px 64px;
+}
+
+.premium-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 36px 28px 30px;
+  border-radius: 28px;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
+    linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
+  box-shadow: 0 18px 40px -18px rgba(47, 63, 40, 0.65);
+}
+
+.premium-hero__glow {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  right: -80px;
+  top: -110px;
+  border-radius: 50%;
+  background: rgba(255, 214, 140, 0.25);
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.premium-hero__eyebrow {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.premium-hero__title {
+  position: relative;
+  margin: 14px 0 8px;
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.premium-hero__subtitle {
+  position: relative;
+  max-width: 520px;
+  margin: 0 auto;
+  font-size: 0.95rem;
+  opacity: 0.88;
+}
+
+.premium-hero__price {
+  position: relative;
+  margin: 20px 0 18px;
+}
+
+.premium-hero__amount {
+  font-size: 2.6rem;
+  font-weight: 800;
+}
+
+.premium-hero__period {
+  margin-left: 4px;
+  font-size: 1rem;
+  opacity: 0.85;
+}
+
+.premium-cta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 26px;
+  border: none;
+  border-radius: 999px;
+  background: #fff;
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.premium-cta:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.premium-hero__note {
+  position: relative;
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+.premium-status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-weight: 700;
+}
+
+.premium-warning {
+  display: flex;
+  gap: 14px;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgba(var(--v-theme-error), 0.08);
+  border: 1px solid rgba(var(--v-theme-error), 0.3);
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.premium-warning .v-icon {
+  color: rgb(var(--v-theme-error));
+  flex-shrink: 0;
+}
+
+.premium-warning__title {
+  font-weight: 800;
+}
+
+.premium-warning__text {
+  margin-top: 4px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.premium-compare {
+  margin-top: 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(var(--v-border-color), 0.15);
+  overflow: hidden;
+  background: rgb(var(--v-theme-surface));
+}
+
+.premium-compare__head,
+.premium-compare__row {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1.2fr;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+}
+
+.premium-compare__head {
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.premium-compare__row + .premium-compare__row {
+  border-top: 1px solid rgba(var(--v-border-color), 0.1);
+}
+
+.premium-compare__plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.premium-compare__plan--premium {
+  color: rgb(var(--v-theme-primary));
+}
+
+.premium-compare__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.premium-compare__value {
+  font-size: 0.88rem;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.premium-compare__value--premium {
+  font-weight: 800;
+  color: rgb(var(--v-theme-primary));
+}
+
+.premium-footnote {
+  margin: 16px 4px 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+@media (max-width: 600px) {
+  .premium-compare__head,
+  .premium-compare__row {
+    grid-template-columns: 1.4fr 0.8fr 1fr;
+    padding: 10px 12px;
+  }
+
+  .premium-compare__label {
+    font-size: 0.8rem;
+  }
+
+  .premium-compare__value {
+    font-size: 0.8rem;
+  }
+}
+</style>

@@ -13,6 +13,7 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { canView, currentUserId, type OwnedRow } from './ownership.js'
 import { deleteR2Object } from './storage.js'
 import { ORIGINAL_KEY_SQL } from './photoOriginal.js'
+import { getPlanLimits } from './plans.js'
 import { retireChallengePhotos } from './challengePhotos.js'
 
 export const MAX_ALBUM_MEMBERS = 10
@@ -26,7 +27,8 @@ export interface AlbumRow extends OwnedRow {
   is_shared?: boolean
 }
 
-export const albumPhotoLimit = (_album: { is_shared?: boolean }) => MAX_PHOTOS_PER_ALBUM
+// Photos et vidéos par album : selon l'offre du créateur de l'album (lib/plans.ts : 300 / 600).
+export const albumPhotoLimit = async (album: { user_id: number | null }) => (await getPlanLimits(album.user_id)).photosPerAlbum
 
 export type MembershipStatus = 'pending' | 'accepted'
 

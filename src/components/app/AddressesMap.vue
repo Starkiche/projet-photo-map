@@ -41,6 +41,8 @@ interface IProps {
   // Zoom de la vue d'ensemble réglé par le créateur de la liste (bouton "Enregistrer ce zoom" côté
   // appelant) — remplace le cadrage automatique sur toutes les adresses quand fourni.
   defaultZoom?: number | null
+  // Numéro de chaque adresse (ordre de `addresses`) sur sa pastille, repris dans la liste à côté.
+  numbered?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), { height: 420 })
@@ -64,6 +66,7 @@ const DEFAULT_VIEW = { lat: 46.6, lng: 2.5, zoom: 5 } // France par défaut
 const HOVER_ZOOM = 17
 
 const validAddresses = () => addresses.value.filter((a) => a.latitude && a.longitude)
+const numberOf = (address: IAdresse) => (props.numbered ? addresses.value.indexOf(address) + 1 : undefined)
 
 // Vue d'ensemble : zoom enregistré par le créateur (centré sur la moyenne des adresses), sinon
 // cadrage automatique sur toutes les adresses.
@@ -116,7 +119,7 @@ const createMap = async () => {
   const newMarkers = validAddresses().map((address) => {
     const isActive = address.id === props.hoveredAddressId
     const marker = L.marker([address.latitude, address.longitude], {
-      icon: buildAdresseIcon(address, isActive),
+      icon: buildAdresseIcon(address, isActive, numberOf(address)),
       zIndexOffset: isActive ? 1000 : 0,
       riseOnHover: true
     })
@@ -137,7 +140,7 @@ const setActive = (id: number | null | undefined, isActive: boolean) => {
   const address = addresses.value.find((a) => a.id === id)
   const marker = markers.get(id)
   if (!address || !marker) return
-  marker.setIcon(buildAdresseIcon(address, isActive))
+  marker.setIcon(buildAdresseIcon(address, isActive, numberOf(address)))
   marker.setZIndexOffset(isActive ? 1000 : 0)
 }
 

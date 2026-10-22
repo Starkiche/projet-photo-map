@@ -4,6 +4,8 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, currentUserId, isFollowing } from '../lib/ownership.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { rowToAddress, type AddressRow } from './addresses.js'
+import { isSamePlace } from '../lib/addressDuplicates.js'
+import { notify } from '../lib/sharedAlbums.js'
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
@@ -51,6 +53,96 @@ function rowToBrowseItem(r: AddressListRow) {
     likeCount: Number(r.like_count),
     createdAt: r.created_at
   }
+}
+
+// Aperçu d'une liste pour sa carte (Explorer › Listes) : photos de quelques adresses, lieux et types
+// les plus présents, contributeurs. Calculé à partir des adresses de la page de listes affichée.
+export interface AddressListPreview {
+  coverPhotos: string[]
+  places: { name: string; country: string; count: number }[]
+  typeCounts: { type: string; count: number }[]
+  contributors: { username: string; displayName?: string; avatarUrl?: string }[]
+  contributorCount: number
+}
+
+interface PreviewRow {
+  list_id: number
+  mainPicSrc: string
+  typeOfAdress: string
+  country: string
+  city: string | null
+  username: string
+  display_name: string | null
+  avatar_url: string | null
+}
+
+const COVER_PHOTOS = 4
+const PREVIEW_PLACES = 2
+const PREVIEW_TYPES = 4
+const PREVIEW_CONTRIBUTORS = 3
+
+const topCounts = <T>(values: T[], key: (v: T) => string): { value: T; count: number }[] => {
+  const counts = new Map<string, { value: T; count: number }>()
+  for (const v of values) {
+    const k = key(v)
+    const entry = counts.get(k)
+    if (entry) entry.count++
+    else counts.set(k, { value: v, count: 1 })
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count)
+}
+
+export const buildListPreview = (rows: PreviewRow[]): AddressListPreview => {
+  const photos = [...new Set(rows.map((r) => r.mainPicSrc).filter(Boolean))]
+  // Lieu = ville si renseignée, sinon pays.
+  const places = topCounts(
+    rows.map((r) => ({ name: r.city?.trim() || r.country, country: r.country })),
+    (p) => p.name.toLowerCase()
+  )
+  const types = topCounts(
+    rows.flatMap((r) => {
+      try {
+        const parsed = JSON.parse(r.typeOfAdress) as unknown
+        return Array.isArray(parsed) ? parsed.filter((t): t is string => typeof t === 'string') : []
+      } catch {
+        return []
+      }
+    }),
+    (t) => t
+  )
+  const contributors = topCounts(rows, (r) => r.username)
+  return {
+    coverPhotos: photos.slice(0, COVER_PHOTOS),
+    places: places.slice(0, PREVIEW_PLACES).map((p) => ({ ...p.value, count: p.count })),
+    typeCounts: types.slice(0, PREVIEW_TYPES).map((t) => ({ type: t.value, count: t.count })),
+    contributors: contributors.slice(0, PREVIEW_CONTRIBUTORS).map(({ value: r }) => ({
+      username: r.username,
+      displayName: r.display_name ?? undefined,
+      avatarUrl: r.avatar_url ?? undefined
+    })),
+    contributorCount: contributors.length
+  }
+}
+
+async function loadListPreviews(listIds: number[]): Promise<Map<number, AddressListPreview>> {
+  const previews = new Map<number, AddressListPreview>()
+  if (!listIds.length) return previews
+  // Adresses les plus likées d'abord (même ordre que le détail de la liste) : les photos de
+  // couverture sont celles de ses meilleures adresses.
+  const { rows } = await pool.query<PreviewRow>(
+    `SELECT ali.list_id, a."mainPicSrc", a."typeOfAdress", a.country, a.city,
+            u.username, u.display_name, u.avatar_url
+     FROM address_list_items ali
+     JOIN addresses a ON a.id = ali.address_id
+     JOIN users u ON u.id = ali.added_by
+     LEFT JOIN (SELECT target_id, COUNT(*) AS like_count FROM likes WHERE target_type = 'address' GROUP BY target_id) lc
+       ON lc.target_id = a.id
+     WHERE ali.list_id = ANY($1::int[])
+     ORDER BY COALESCE(lc.like_count, 0) DESC, ali.id ASC`,
+    [listIds]
+  )
+  for (const id of listIds) previews.set(id, buildListPreview(rows.filter((r) => r.list_id === id)))
+  return previews
 }
 
 interface AddressListItemRow extends AddressRow {
@@ -106,7 +198,11 @@ export const addressListsRoutes = {
        LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
       [...whereParams, limit, offset]
     )
-    res.json({ items: rows.map(rowToBrowseItem), total: rows[0] ? Number(rows[0].total_count) : 0 })
+    const previews = await loadListPreviews(rows.map((r) => r.id))
+    res.json({
+      items: rows.map((r) => ({ ...rowToBrowseItem(r), preview: previews.get(r.id) })),
+      total: rows[0] ? Number(rows[0].total_count) : 0
+    })
   },
 
   // Pas de canView() ici : une liste est toujours visible par tout le monde, par construction (pas
@@ -242,7 +338,13 @@ export const addressListsRoutes = {
       return
     }
 
-    const { rows: addressRows } = await pool.query<{ user_id: number | null }>('SELECT user_id FROM addresses WHERE id = $1', [addressId])
+    const { rows: addressRows } = await pool.query<{
+      user_id: number | null
+      title: string
+      latitude: number
+      longitude: number
+      googleMapsLink: string | null
+    }>('SELECT user_id, title, latitude, longitude, "googleMapsLink" FROM addresses WHERE id = $1', [addressId])
     const address = addressRows[0]
     if (!address) {
       res.status(404).json({ error: 'Adresse introuvable' })
@@ -258,6 +360,31 @@ export const addressListsRoutes = {
       isOwner || list.contribution_scope === 'everyone' || (list.contribution_scope === 'followers' && (await isFollowing(userId, list.user_id)))
     if (!canContribute) {
       res.status(403).json({ error: "Vous ne pouvez pas ajouter d'adresse à cette liste" })
+      return
+    }
+
+    // Même lieu déjà ajouté par quelqu'un (sa propre fiche du même endroit) : refusé (cf. addressDuplicates.ts).
+    const { rows: existing } = await pool.query<{
+      title: string
+      latitude: number
+      longitude: number
+      googleMapsLink: string | null
+      username: string
+      display_name: string | null
+    }>(
+      `SELECT a.title, a.latitude, a.longitude, a."googleMapsLink", u.username, u.display_name
+       FROM address_list_items ali
+       JOIN addresses a ON a.id = ali.address_id
+       JOIN users u ON u.id = ali.added_by
+       WHERE ali.list_id = $1`,
+      [listId]
+    )
+    const duplicate = existing.find((e) => isSamePlace(e, address))
+    if (duplicate) {
+      res.status(409).json({
+        error: `« ${duplicate.title} » est déjà dans la liste (ajoutée par ${duplicate.display_name || duplicate.username}).`,
+        reason: 'duplicate_place'
+      })
       return
     }
 
@@ -278,10 +405,11 @@ export const addressListsRoutes = {
   removeItem: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)!
     const { id, itemId } = req.params
-    const { rows } = await pool.query<{ added_by: number; list_owner: number }>(
-      `SELECT ali.added_by, al.user_id AS list_owner
+    const { rows } = await pool.query<{ added_by: number; list_owner: number; address_title: string }>(
+      `SELECT ali.added_by, al.user_id AS list_owner, a.title AS address_title
        FROM address_list_items ali
        JOIN address_lists al ON al.id = ali.list_id
+       JOIN addresses a ON a.id = ali.address_id
        WHERE ali.id = $1 AND ali.list_id = $2`,
       [parseInt(itemId), parseInt(id)]
     )
@@ -295,6 +423,17 @@ export const addressListsRoutes = {
       return
     }
     await pool.query('DELETE FROM address_list_items WHERE id = $1', [parseInt(itemId)])
+    // Adresse de quelqu'un d'autre retirée (par le créateur de la liste ou un admin) : il est prévenu.
+    if (item.added_by !== userId) {
+      await notify({
+        recipientId: item.added_by,
+        actorId: userId,
+        type: 'address_list_item_removed',
+        targetType: 'list',
+        targetId: parseInt(id),
+        meta: { addressTitle: item.address_title }
+      })
+    }
     res.json({ success: true })
   }
 }

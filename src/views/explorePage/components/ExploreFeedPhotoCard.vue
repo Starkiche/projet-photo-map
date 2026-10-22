@@ -134,7 +134,9 @@ const goToProfile = () => {
   router.push({ name: RouteName.USER_PROFILE, params: { username: props.photo.ownerUsername } })
 }
 
-const openPhotoModal = () => openFeedPhotoModal(props.photo, isOwn.value)
+// Post « photo à la une » : seule cette photo s'ouvre, pas le reste de l'album (accessible via
+// « Voir l'album » dans la barre d'actions du visualiseur).
+const openPhotoModal = () => openFeedPhotoModal(props.photo, isOwn.value, { carousel: false })
 
 // Masque uniquement l'apparition de cette photo dans le fil — la photo elle-même (mise à la une,
 // tags, visibilité...) n'est pas touchée, voir modifyPhotoMeta côté backend. Erreur laissée

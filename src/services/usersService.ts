@@ -1,4 +1,5 @@
 import axios from 'axios'
+import type { IUserPlan } from '@/constants/plans'
 
 export interface MeStats {
   voyageCount: number
@@ -56,6 +57,8 @@ export interface PublicProfile {
   photoCount: number
   badgeCatalog: BadgeCatalogEntry[]
   challengeAchievements?: ChallengeAchievement[]
+  // Badge « Premium » du profil.
+  isPremium?: boolean
 }
 
 export interface FollowSummary {
@@ -88,6 +91,8 @@ export interface AdminUserSummary {
   displayName?: string
   avatarUrl?: string
   isAdmin: boolean
+  isPremium?: boolean
+  premiumUntil?: string | null
 }
 
 export interface AdminUserSearchResult {
@@ -160,6 +165,29 @@ export const usersService = {
 
   async getMeAccount(): Promise<MeAccount> {
     const { data } = await axios.get<MeAccount>(`${API_URL}/users/me/account`)
+    return data
+  },
+
+  // Offre du compte (gratuit / premium), cf. stores/planStore.ts.
+  async getMePlan(): Promise<IUserPlan> {
+    const { data } = await axios.get<IUserPlan>(`${API_URL}/users/me/plan`)
+    return data
+  },
+
+  // Résilier son abonnement (premium jusqu'à la fin de la période) / revenir sur la résiliation.
+  async cancelMyPremium(): Promise<IUserPlan> {
+    const { data } = await axios.post<IUserPlan>(`${API_URL}/users/me/plan/cancel`)
+    return data
+  },
+
+  async resumeMyPremium(): Promise<IUserPlan> {
+    const { data } = await axios.post<IUserPlan>(`${API_URL}/users/me/plan/resume`)
+    return data
+  },
+
+  // Admin : passer un compte en premium (date de fin optionnelle) ou en gratuit.
+  async adminSetPlan(username: string, plan: 'free' | 'premium', until?: string | null): Promise<IUserPlan> {
+    const { data } = await axios.put<IUserPlan>(`${API_URL}/admin/users/${encodeURIComponent(username)}/plan`, { plan, until: until ?? null })
     return data
   },
 

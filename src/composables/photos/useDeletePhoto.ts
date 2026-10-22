@@ -12,15 +12,17 @@ export const useDeletePhoto = () => {
     isLoading.value = true
     error.value = null
 
+    // Vidéo ou photo : messages adaptés.
+    const isVideo = photo.type === 'video'
     try {
       await deletePhotoEndpoint(photo.id, folder)
-      toast.displaySuccess({ message: 'Photo supprimée avec succès !', hideCloseButton: true })
+      toast.displaySuccess({ message: isVideo ? 'Vidéo supprimée avec succès !' : 'Photo supprimée avec succès !', hideCloseButton: true })
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage
-      console.error('❌ Erreur lors de la suppression de la photo:', errorMessage)
+      console.error(`❌ Erreur lors de la suppression de la ${isVideo ? 'vidéo' : 'photo'}:`, errorMessage)
       toast.displayError({
-        message: `Erreur lors de la suppression: ${errorMessage}`
+        message: `Erreur lors de la suppression de la ${isVideo ? 'vidéo' : 'photo'} : ${errorMessage}`
       })
       throw err
     } finally {

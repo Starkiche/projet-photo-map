@@ -30,7 +30,7 @@ export const defaultToast: Record<TOAST_TYPE, IToast> = {
   }
 }
 
-type ToastArg = { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean }
+type ToastArg = { message: string; keepWhenPageChange?: boolean; hideCloseButton?: boolean; premiumHint?: string }
 
 const useToast = () => {
   const store = toastStore()
@@ -43,7 +43,8 @@ const useToast = () => {
       ...defaultToast[type],
       ...arg,
       keepWhenPageChange: arg?.keepWhenPageChange ?? false,
-      hideCloseButton: arg?.hideCloseButton ?? false
+      hideCloseButton: arg?.hideCloseButton ?? false,
+      premiumHint: arg?.premiumHint
     })
   }
 

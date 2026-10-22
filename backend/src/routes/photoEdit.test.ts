@@ -24,6 +24,12 @@ vi.mock('sharp', () => ({
   }
 }))
 
+// Offre du compte : limites gratuites (sans requête en base).
+vi.mock('../lib/plans.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/plans.js')>()
+  return { ...actual, getPlanLimits: vi.fn().mockResolvedValue(actual.PLAN_LIMITS.free) }
+})
+
 process.env.R2_PUBLIC_URL = 'https://pub-test.r2.dev'
 
 const { photoEditRoutes } = await import('./photoEdit.js')

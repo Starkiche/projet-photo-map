@@ -90,7 +90,20 @@
           </v-chip>
         </div>
 
-        <template v-if="displayedVoyages.length">
+        <!-- Chargement : des formes de livres à la place des albums. -->
+        <div v-if="isListLoading" class="voyages-grid voyages-grid--skeleton">
+          <div v-for="n in 3" :key="n" class="voyages-grid__item voyage-skeleton">
+            <SkeletonBlock width="22px" height="100%" radius="6px 0 0 6px" class="voyage-skeleton__spine" />
+            <div class="voyage-skeleton__body">
+              <SkeletonBlock height="220px" radius="0 10px 0 0" />
+              <SkeletonBlock width="55%" height="16px" />
+              <SkeletonBlock width="80%" height="12px" />
+              <SkeletonBlock width="70%" height="12px" />
+              <SkeletonBlock height="40px" radius="10px" class="mt-auto" />
+            </div>
+          </div>
+        </div>
+        <template v-else-if="displayedVoyages.length">
           <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
             <v-row class="my-6 justify-center">
               <v-col class="text-center">
@@ -175,6 +188,7 @@
 </template>
 
 <script setup lang="ts">
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -193,7 +207,7 @@ import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { getFlagUrl } from '@/helpers/Flag.helper'
+import { buildCountryCodeLookup, getFlagUrl } from '@/helpers/Flag.helper'
 import { getAllPays } from '@/services/paysService'
 import { usersService } from '@/services/usersService'
 import { mdiBagSuitcaseOutline, mdiBookshelf, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
@@ -266,6 +280,8 @@ const openFilters = () => {
   toggle_sidebar.value = true
 }
 
+// Squelette affiché tant que la liste n'est pas arrivée (sinon « aucun album » s'affichait un instant).
+const isListLoading = ref(true)
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
 
@@ -278,19 +294,12 @@ const onVoyageUpdated = (updated: IVoyage) => {
   updateFilters()
 }
 
-// Pré-filtres mobiles (cf. template). `paysCodes` : nom de pays normalisé (sans accents ni casse,
-// cf. normalizeText) → code ISO, pour afficher le drapeau. Les albums ne stockent que le nom, pas
-// toujours orthographié comme dans la table `pays` (ex. "Etats-Unis" vs "États-Unis").
-// Nations britanniques absentes de la table `pays` (seul "Royaume-Uni" y figure) : codes flagcdn.
-const UK_NATION_CODES: Record<string, string> = {
-  ecosse: 'gb-sct',
-  angleterre: 'gb-eng',
-  'pays de galles': 'gb-wls',
-  'irlande du nord': 'gb-nir'
-}
+// Pré-filtres mobiles (cf. template). Drapeau d'un pays d'après son nom : les albums ne stockent que
+// le nom, pas toujours orthographié comme dans la table `pays` (ex. "Etats-Unis" vs "États-Unis") —
+// correspondance tolérante et nations du Royaume-Uni, cf. buildCountryCodeLookup (Flag.helper.ts).
 const searchQuery = ref<string | null>('')
 const selectedYear = ref<number | null>(null)
-const paysCodes = ref<Record<string, string>>({ ...UK_NATION_CODES })
+const countryCodeOf = ref(buildCountryCodeLookup([]))
 const selectedCountry = computed(() => (voyageListFilter.value?.country ?? '').toUpperCase())
 
 const normalizeText = (s: string) =>
@@ -303,7 +312,7 @@ const getVoyageYear = (voyage: IVoyage) => Number(voyage.startDate?.split('-')[2
 const countryPrefilters = computed(() => {
   const names = new Map<string, string>()
   allVoyages.value.forEach((v) => (v.countries ?? []).forEach((c) => names.set(c.toUpperCase(), c)))
-  return Array.from(names, ([value, label]) => ({ value, label, code: paysCodes.value[normalizeText(label).trim()] }))
+  return Array.from(names, ([value, label]) => ({ value, label, code: countryCodeOf.value(label) }))
     .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
 })
 
@@ -317,12 +326,15 @@ const toggleCountry = (value: string) => {
   setVoyageListFilter({ ...current, country: selectedCountry.value === value ? '' : value, location: '' })
 }
 
+// Écran de chargement masqué dès les premières couvertures chargées (pas toutes celles de la
+// bibliothèque, souvent hors de l'écran).
+const FIRST_COVERS_TO_WAIT = 6
 const settledCount = ref(0)
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 
 const onImageSettled = () => {
   settledCount.value++
-  if (settledCount.value >= displayedVoyages.value.length) {
+  if (settledCount.value >= Math.min(displayedVoyages.value.length, FIRST_COVERS_TO_WAIT)) {
     if (loaderTimeout) clearTimeout(loaderTimeout)
     loaderStore.hide()
   }
@@ -453,16 +465,14 @@ watch(mobile, (isMobile) => {
 onMounted(async () => {
   // Drapeaux des pré-filtres pays : sans incidence sur la liste si l'appel échoue (chips sans drapeau).
   getAllPays()
-    .then(
-      (pays) =>
-        (paysCodes.value = {
-          ...Object.fromEntries(pays.map((p) => [normalizeText(p.nom).trim(), p.code])),
-          ...UK_NATION_CODES
-        })
-    )
+    .then((pays) => (countryCodeOf.value = buildCountryCodeLookup(pays)))
     .catch(() => {})
   loaderStore.show()
-  await reloadList()
+  try {
+    await reloadList()
+  } finally {
+    isListLoading.value = false
+  }
   if (!displayedVoyages.value.length) {
     loaderStore.hide()
     return
@@ -580,6 +590,28 @@ onUnmounted(() => {
 
 /* flex: 0 0 360px fige la largeur à son maximum (jamais étirée, jamais réduite) — max-width: 100%
    ne sert qu'à éviter un dépassement horizontal sur un viewport plus étroit que 360px. */
+.voyage-skeleton {
+  display: flex;
+  height: 440px;
+  padding: 0 18px 18px 0;
+}
+
+.voyage-skeleton__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-radius: 0 10px 10px 0;
+  border: 1px solid rgba(var(--v-border-color), 0.12);
+  overflow: hidden;
+}
+
+.voyage-skeleton__body > :not(:first-child) {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+
 .voyages-grid__item {
   flex: 0 0 360px;
   max-width: 100%;

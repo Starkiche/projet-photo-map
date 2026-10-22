@@ -57,6 +57,7 @@ import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import ModalCreateTripPlan from './components/ModalCreateTripPlan.vue'
 import { mdiMapMarkerPath, mdiPlus } from '@mdi/js'
+import { useLoaderStore } from '@/stores/loaderStore'
 import { onMounted } from 'vue'
 
 const { isLoading, plans, load } = useTripPlansList()
@@ -66,7 +67,14 @@ const openCreateModal = () => {
   open({ component: ModalCreateTripPlan })
 }
 
-onMounted(load)
+// Écran de chargement (affiché par le routeur) masqué une fois la liste chargée.
+onMounted(async () => {
+  try {
+    await load()
+  } finally {
+    useLoaderStore().hide()
+  }
+})
 </script>
 
 <style scoped>

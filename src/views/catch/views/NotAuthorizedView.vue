@@ -26,9 +26,14 @@
 <script lang="ts" setup>
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useLoaderStore } from '@/stores/loaderStore'
+import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
+
+// Page statique : rien à charger, l'écran de chargement du routeur est masqué tout de suite.
+onMounted(() => useLoaderStore().hide())
 const { homeRoute } = useHomeRoute()
 
 const goHome = () => {

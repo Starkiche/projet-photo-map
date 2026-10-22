@@ -13,7 +13,8 @@ import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type Voy
 import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
 import { getChallengeAchievements } from '../lib/challengeAchievements.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
-import { getUserPhotosUsageMb, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
+import { getUserPhotosUsageMb } from '../lib/storage.js'
+import { endPremium, getUserPlan, grantPremium, premiumUserIds, PREMIUM_PRICE_EUR_PER_MONTH, setPremiumCancelAtPeriodEnd } from '../lib/plans.js'
 
 const MAX_BIO_LENGTH = 500
 const MAX_DISPLAY_NAME_LENGTH = 50
@@ -272,6 +273,8 @@ export const usersRoutes = {
         addressCount: Number(addressCount.rows[0]?.count ?? 0),
         photoCount: Number(photoCount.rows[0]?.count ?? 0),
         badgeCatalog,
+        // Badge « Premium » du profil.
+        isPremium: (await premiumUserIds([user.id])).has(user.id),
         // Succès du Défi quotidien (badges ponctuels, cf. lib/challengeAchievements.ts).
         challengeAchievements: await getChallengeAchievements(user.id)
       })
@@ -450,7 +453,9 @@ export const usersRoutes = {
     const userId = currentUserId(req)
     try {
       const usedMb = await getUserPhotosUsageMb(userId)
-      res.json({ usedMb, quotaMb: USER_STORAGE_QUOTA_MB })
+      // Quota selon l'offre (lib/plans.ts : 10 Go gratuit, 50 Go premium).
+      const { limits } = await getUserPlan(userId)
+      res.json({ usedMb, quotaMb: limits.storageMb })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load storage usage', details: error instanceof Error ? error.message : 'Unknown error' })
     }
@@ -906,8 +911,8 @@ export const usersRoutes = {
         where = 'WHERE username ILIKE $1 OR display_name ILIKE $1'
       }
 
-      const { rows } = await pool.query<{ username: string; display_name: string | null; avatar_url: string | null; is_admin: boolean }>(
-        `SELECT username, display_name, avatar_url, is_admin FROM users
+      const { rows } = await pool.query<{ username: string; display_name: string | null; avatar_url: string | null; is_admin: boolean; plan: string; premium_until: Date | null }>(
+        `SELECT username, display_name, avatar_url, is_admin, plan, premium_until FROM users
          ${where}
          ORDER BY ${search ? 'username ASC' : 'created_at DESC'}
          LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
@@ -920,12 +925,89 @@ export const usersRoutes = {
           username: r.username,
           displayName: r.display_name ?? undefined,
           avatarUrl: r.avatar_url ?? undefined,
-          isAdmin: r.is_admin
+          isAdmin: r.is_admin,
+          isPremium: r.plan === 'premium' && (!r.premium_until || r.premium_until.getTime() > Date.now()),
+          premiumUntil: r.plan === 'premium' && r.premium_until ? r.premium_until.toISOString() : null
         })),
         total: Number(countRows[0]?.count ?? 0)
       })
     } catch (error) {
       res.status(500).json({ error: 'Failed to list users', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Offre du compte connecté : limites, échéance, et période de grâce après la fin d'un premium
+  // (bandeau d'alerte, page Premium). Applique au passage une fin de premium échue.
+  getMePlan: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const userId = currentUserId(req)
+      const plan = await getUserPlan(userId)
+      const usedMb = await getUserPhotosUsageMb(userId)
+      res.json({ ...plan, usedMb, priceEurPerMonth: PREMIUM_PRICE_EUR_PER_MONTH })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load plan', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Résilier son abonnement (premium jusqu'à la fin de la période en cours) / revenir sur la résiliation.
+  // Paiement pas encore branché : seul l'état de l'abonnement change.
+  cancelMyPremium: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const userId = currentUserId(req)
+      if (userId === null || !(await setPremiumCancelAtPeriodEnd(userId, true))) {
+        res.status(400).json({ error: "Aucun abonnement Premium à résilier" })
+        return
+      }
+      res.json({ ...(await getUserPlan(userId)), usedMb: await getUserPhotosUsageMb(userId), priceEurPerMonth: PREMIUM_PRICE_EUR_PER_MONTH })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to cancel plan', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  resumeMyPremium: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const userId = currentUserId(req)
+      if (userId === null || !(await setPremiumCancelAtPeriodEnd(userId, false))) {
+        res.status(400).json({ error: "Aucun abonnement Premium en cours" })
+        return
+      }
+      res.json({ ...(await getUserPlan(userId)), usedMb: await getUserPhotosUsageMb(userId), priceEurPerMonth: PREMIUM_PRICE_EUR_PER_MONTH })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to resume plan', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Admin : passer un compte en premium (avec ou sans date de fin) ou le repasser en gratuit (fin du
+  // premium aujourd'hui : période de grâce, emails… cf. lib/plans.ts). En attendant le paiement.
+  adminSetPlan: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { username } = req.params
+    const { plan, until } = (req.body ?? {}) as { plan?: string; until?: string | null }
+    try {
+      const { rows } = await pool.query(
+        'SELECT id, username, email, first_name, display_name, plan, premium_until, premium_ended_at, premium_reminder_sent_at, premium_cleanup_at FROM users WHERE username = $1',
+        [username]
+      )
+      const target = rows[0]
+      if (!target) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+      if (plan === 'premium') {
+        const untilDate = until ? new Date(until) : null
+        if (untilDate && (Number.isNaN(untilDate.getTime()) || untilDate.getTime() <= Date.now())) {
+          res.status(400).json({ error: 'La date de fin doit être dans le futur' })
+          return
+        }
+        await grantPremium(target.id, untilDate)
+      } else if (plan === 'free') {
+        if (target.plan === 'premium') await endPremium(target, new Date())
+      } else {
+        res.status(400).json({ error: 'Offre inconnue' })
+        return
+      }
+      res.json(await getUserPlan(target.id))
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to update plan', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 

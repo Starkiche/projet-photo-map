@@ -62,7 +62,8 @@ import {
   mdiCalendarOutline,
   mdiLightbulbOnOutline,
   mdiInformationOutline,
-  mdiStarFourPointsOutline
+  mdiStarFourPointsOutline,
+  mdiCrownOutline
 } from '@mdi/js'
 
 export const HELP_ICONS: Record<string, string> = {
@@ -126,7 +127,8 @@ export const HELP_ICONS: Record<string, string> = {
   mdiCalendarOutline,
   mdiLightbulbOnOutline,
   mdiInformationOutline,
-  mdiStarFourPointsOutline
+  mdiStarFourPointsOutline,
+  mdiCrownOutline
 }
 
 export const helpIcon = (name: string | undefined): string => (name && HELP_ICONS[name]) || mdiHelpCircleOutline

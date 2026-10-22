@@ -13,8 +13,16 @@
       </div>
     </div>
 
-    <div v-if="isLoading && lists.length === 0" class="d-flex justify-center py-8">
-      <v-progress-circular indeterminate color="primary" />
+    <!-- Chargement : cartes squelettes (même gabarit que ExploreAddressListCard). -->
+    <div v-if="isLoading && lists.length === 0" class="address-lists-grid">
+      <div v-for="n in 6" :key="n" class="list-skeleton">
+        <SkeletonBlock height="170px" radius="0" />
+        <div class="list-skeleton__body">
+          <SkeletonBlock width="45%" />
+          <SkeletonBlock width="85%" />
+          <SkeletonBlock width="60%" height="22px" radius="999px" />
+        </div>
+      </div>
     </div>
 
     <div v-else-if="lists.length === 0" class="text-center py-8">
@@ -53,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAddressListsBrowse } from '@/composables/addressLists/useAddressListsBrowse'
@@ -86,8 +95,22 @@ onMounted(() => {
 <style scoped>
 .address-lists-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+}
+
+.list-skeleton {
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(var(--v-border-color), 0.1);
+  background: rgb(var(--v-theme-surface));
+}
+
+.list-skeleton__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
 }
 
 /* 1er étage des boutons flottants (pas de ScrollToTopButton sur cet onglet) : juste au-dessus des

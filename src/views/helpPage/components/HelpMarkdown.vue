@@ -1,6 +1,7 @@
 <template>
   <!-- Contenu Markdown d'un sujet d'aide (saisi par les admins). Un clic sur une capture l'ouvre
-       en grand dans la visionneuse (zoom). -->
+       en grand dans la visionneuse (zoom) ; un lien interne (ex. « /premium ») navigue dans le site
+       sans recharger la page. -->
   <div class="help-markdown" @click="onClick" v-html="html" />
 </template>
 
@@ -10,14 +11,23 @@ import useModalStore from '@/stores/modalStore'
 import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import { marked } from 'marked'
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 
 const props = defineProps<{ content: string }>()
 const modalStore = useModalStore()
+const router = useRouter()
 
 const html = computed(() => marked.parse(props.content ?? '', { async: false, gfm: true }) as string)
 
 const onClick = (e: MouseEvent) => {
   const target = e.target as HTMLElement
+  const link = target.closest('a')
+  const href = link?.getAttribute('href')
+  if (href?.startsWith('/') && !href.startsWith('//')) {
+    e.preventDefault()
+    router.push(href)
+    return
+  }
   if (target.tagName !== 'IMG') return
   const src = (target as HTMLImageElement).src
   const photo = { id: 1, url: src, full: src, title: '' } as unknown as IPhoto

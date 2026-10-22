@@ -15,6 +15,7 @@ import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { isOwner } from '../lib/ownership.js'
+import { getPlanLimits } from '../lib/plans.js'
 import { deleteR2Object, putR2Object } from '../lib/storage.js'
 import { parseOriginal, type OriginalPhoto } from '../lib/photoOriginal.js'
 
@@ -140,9 +141,11 @@ export const photoEditRoutes = {
         }
       }
 
+      // Même qualité que l'envoi des photos, selon l'offre du propriétaire (lib/plans.ts).
+      const maxSide = (await getPlanLimits(row.user_id)).photoMaxSide
       const { data, info } = await sharp(file.buffer)
         .rotate()
-        .resize(1400, 1400, { fit: 'inside', withoutEnlargement: true })
+        .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 82 })
         .toBuffer({ resolveWithObject: true })
       const key = `${keyDirectory(row)}/${randomUUID()}.webp`

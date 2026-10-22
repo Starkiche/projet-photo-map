@@ -87,7 +87,8 @@ export const setTopAddress = async (id: number, isTopAddress: boolean): Promise<
   })
   if (!res.ok) {
     const body = await res.json().catch(() => null)
-    throw new Error(body?.error || 'Impossible de mettre à jour cette adresse')
+    // `reason` : 'top_addresses_full' quand la vitrine est pleine (invitation à passer Premium).
+    throw Object.assign(new Error(body?.error || 'Impossible de mettre à jour cette adresse'), { reason: body?.reason as string | undefined })
   }
 }
 

@@ -22,6 +22,101 @@ interface SeedCategory {
   topics: SeedTopic[]
 }
 
+
+// Offre Premium (lib/plans.ts). Ajoutée après coup : insérée une seule fois dans un centre d'aide
+// déjà rempli (cf. seedHelpAdditions), puis gérée par les admins comme le reste.
+export const PREMIUM_HELP_CATEGORY: SeedCategory = {
+  title: 'Offre Premium',
+  icon: 'mdiCrownOutline',
+  topics: [
+    {
+      slug: 'premium-avantages',
+      title: 'Ce que comprend Premium',
+      summary: 'Plus de stockage, meilleure qualité, vidéos plus longues, designs exclusifs.',
+      icon: 'mdiCrownOutline',
+      content: `L'offre **Premium** coûte **5 € par mois**. Elle agrandit les limites de votre compte :
+
+| | Gratuit | Premium |
+|---|---|---|
+| Stockage | 10 Go | **50 Go** |
+| Qualité des photos (grand côté) | 1400 px | **2560 px** |
+| Durée des vidéos | 60 s | **3 min** |
+| Photos et vidéos par album | 300 | **600** |
+| Photos en vitrine | 50 | **100** |
+| Adresses en vitrine | 6 | **12** |
+| Designs « Autres styles » | — | **Polaroïd, carte postale, carnet de voyage, magazine** |
+| Badge Premium sur le profil | — | **Oui** |
+
+Les designs de **livre** restent gratuits pour tout le monde.
+
+## Bon à savoir
+
+- La **qualité** s'applique aux photos envoyées pendant que vous êtes Premium : les photos déjà en ligne ne sont pas renvoyées en meilleure qualité.
+- La limite de **600 éléments** dépend de l'offre du **créateur de l'album** : dans un album partagé, c'est son offre qui compte, pour tous les membres.
+
+Tout est résumé sur la page [Premium](/premium).`
+    },
+    {
+      slug: 'premium-souscrire',
+      title: "S'abonner à Premium",
+      summary: 'Passer de l’offre gratuite à Premium.',
+      icon: 'mdiCashMultiple',
+      content: `> Le **paiement en ligne n'est pas encore ouvert** : le bouton de la page Premium affiche « Bientôt disponible ». Cette page sera complétée à son ouverture.
+
+## Où s'abonner
+
+- Depuis la page [Premium](/premium).
+- Depuis les **paramètres** : lien **Passer Premium** sous la jauge de stockage.
+- Depuis les messages qui vous le proposent : vitrine pleine, design d'album réservé, vidéo trop longue.
+
+## Après l'abonnement
+
+Les nouvelles limites s'appliquent **tout de suite** : plus de stockage, designs « Autres styles » débloqués dans **Personnaliser l'album**, badge Premium sur votre profil.
+
+Votre abonnement se suit dans **Paramètres → Abonnement** : date de début, prochain paiement, résiliation.`
+    },
+    {
+      slug: 'premium-annuler',
+      title: 'Annuler mon abonnement',
+      summary: 'Arrêter Premium, et ce que vous gardez.',
+      icon: 'mdiAccountRemoveOutline',
+      content: `> Le **paiement en ligne n'est pas encore ouvert** : aucun prélèvement n'est effectué pour l'instant.
+
+Vous pouvez résilier **à tout moment**, sans frais : **Paramètres → Abonnement → Résilier mon abonnement**, puis confirmez.
+
+Votre Premium reste **actif jusqu'à la fin de la période déjà payée** (la date est indiquée dans Paramètres → Abonnement), sans nouveau paiement, puis votre compte repasse à l'offre gratuite. Changé d'avis avant cette date ? **Reprendre mon abonnement**, au même endroit.
+
+## Ce que vous gardez
+
+- **Toutes vos photos et vidéos** restent en ligne, si votre stockage est sous **10 Go**.
+- Au-delà de 10 Go, vous avez **15 jours** pour faire de la place : voir [Fin du Premium](/aide/premium-fin).
+- Les albums aux designs Premium reprennent le design **Classique**. Leur design est **gardé de côté** et revient si vous repassez Premium.
+- Les photos et adresses en vitrine au-delà des limites gratuites restent affichées, mais vous ne pouvez plus en ajouter tant que vous êtes au-dessus.
+- Le **badge Premium** disparaît de votre profil.`
+    },
+    {
+      slug: 'premium-fin',
+      title: 'Fin du Premium : mes photos',
+      summary: 'Les 15 jours pour repasser sous 10 Go.',
+      icon: 'mdiDatabaseOutline',
+      content: `Quand votre Premium se termine alors que vous utilisez **plus de 10 Go**, vos photos ne sont pas supprimées tout de suite.
+
+## Le calendrier
+
+1. **Le jour de la fin** : vous recevez un **e-mail** et une **notification** avec la date de suppression. Un **bandeau** s'affiche en haut du site.
+2. **7 jours après** : un **rappel** par e-mail et par notification.
+3. **15 jours après** : vos photos **les plus récentes** sont supprimées, en commençant par vos **derniers albums**, jusqu'à repasser sous 10 Go. Un e-mail vous indique combien de photos ont été supprimées.
+
+## Pour garder vos photos
+
+- **Repassez Premium** avant la date : rien n'est supprimé.
+- Ou **faites de la place** : téléchargez vos albums (bouton **Télécharger** de l'album), puis supprimez des photos ou des albums. Dès que vous êtes sous 10 Go, plus rien n'est supprimé.
+
+L'espace utilisé est visible dans les **paramètres** (jauge de stockage) et sur la page [Premium](/premium).`
+    }
+  ]
+}
+
 export const HELP_SEED: SeedCategory[] = [
   {
     title: 'Bien démarrer',
@@ -659,6 +754,7 @@ Le plan s'organise **jour par jour** en blocs : villes et lieux à visiter, traj
       }
     ]
   },
+  PREMIUM_HELP_CATEGORY,
   {
     title: 'Compte',
     icon: 'mdiCogOutline',
@@ -666,9 +762,9 @@ Le plan s'organise **jour par jour** en blocs : villes et lieux à visiter, traj
       {
         slug: 'espace-stockage',
         title: 'Mon espace de stockage',
-        summary: '10 Go pour vos photos.',
+        summary: '10 Go pour vos photos (50 Go avec Premium).',
         icon: 'mdiDatabaseOutline',
-        content: `Chaque compte dispose de **10 Go** pour ses photos. La jauge en bas des paramètres montre l'espace utilisé.
+        content: `Chaque compte dispose de **10 Go** pour ses photos (**50 Go** avec l'offre [Premium](/premium)). La jauge en bas des paramètres montre l'espace utilisé.
 
 Ce qui compte : les photos de vos albums, les **copies** de photos (Copier, Dupliquer un album) et vos photos ajoutées dans des **albums partagés**. Supprimer des photos libère de la place.`
       },
@@ -712,10 +808,60 @@ const extractSectionImages = (markdown: string, section: string): string[] => {
   return match ? (match.match(/!\[[^\]]*\]\([^)]+\)/g) ?? []) : []
 }
 
-// Insère le contenu de départ si le centre d'aide est vide (premier démarrage).
+// Catégories ajoutées après la mise en ligne du centre d'aide : insérées une seule fois (clé
+// `settings`), même si un admin les supprime ensuite. Les sujets dont le slug existe déjà sont ignorés.
+const HELP_ADDITIONS: { key: string; category: SeedCategory }[] = [{ key: 'help_seed_premium', category: PREMIUM_HELP_CATEGORY }]
+
+const markAdditionsDone = async () => {
+  for (const { key } of HELP_ADDITIONS) {
+    await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
+  }
+}
+
+export async function seedHelpAdditions(): Promise<void> {
+  for (const { key, category } of HELP_ADDITIONS) {
+    const { rows: done } = await pool.query('SELECT 1 FROM settings WHERE key = $1', [key])
+    if (done.length) continue
+    const { rows: existing } = await pool.query<{ slug: string }>('SELECT slug FROM help_topics WHERE slug = ANY($1)', [
+      category.topics.map((t) => t.slug)
+    ])
+    const topics = category.topics.filter((t) => !existing.some((e) => e.slug === t.slug))
+    if (topics.length) {
+      // Placée avant la catégorie « Compte » si elle existe encore, sinon à la fin.
+      const { rows: account } = await pool.query<{ position: number }>("SELECT position FROM help_categories WHERE title = 'Compte' LIMIT 1")
+      let position: number
+      if (account[0]) {
+        position = account[0].position
+        await pool.query('UPDATE help_categories SET position = position + 1 WHERE position >= $1', [position])
+      } else {
+        const { rows: max } = await pool.query<{ max: number | null }>('SELECT MAX(position) AS max FROM help_categories')
+        position = (max[0]?.max ?? -1) + 1
+      }
+      const { rows: catRows } = await pool.query<{ id: number }>(
+        'INSERT INTO help_categories (title, icon, position) VALUES ($1, $2, $3) RETURNING id',
+        [category.title, category.icon, position]
+      )
+      for (const [topicIndex, topic] of topics.entries()) {
+        await pool.query(
+          `INSERT INTO help_topics (category_id, slug, title, summary, icon, content, position, published)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)`,
+          [catRows[0]!.id, topic.slug, topic.title, topic.summary, topic.icon, topic.content, topicIndex]
+        )
+      }
+      console.log(`[Help] ✅ Catégorie « ${category.title} » ajoutée`)
+    }
+    await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
+  }
+}
+
+// Insère le contenu de départ si le centre d'aide est vide (premier démarrage) ; sinon, seulement
+// les catégories ajoutées depuis (seedHelpAdditions).
 export async function seedHelpCenter(): Promise<void> {
   const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) FROM help_categories')
-  if (Number(rows[0]?.count ?? 0) > 0) return
+  if (Number(rows[0]?.count ?? 0) > 0) {
+    await seedHelpAdditions()
+    return
+  }
 
   const { rows: tutorialRows } = await pool.query<{ key: string; value: string | null }>(
     "SELECT key, value FROM settings WHERE key LIKE 'tutorial_%'"
@@ -738,5 +884,7 @@ export async function seedHelpCenter(): Promise<void> {
       )
     }
   }
+  // Le contenu de départ contient déjà les catégories ajoutées après coup.
+  await markAdditionsDone()
   console.log('[Help] ✅ Centre d\'aide initialisé')
 }

@@ -28,7 +28,19 @@
             <section>
               <div class="customizer__label">Design</div>
               <template v-for="group in STYLE_GROUPS" :key="group.family">
-              <div class="customizer__group">{{ group.label }}</div>
+              <div class="customizer__group">
+                {{ group.label }}
+                <RouterLink
+                  v-if="group.family === 'other'"
+                  :to="{ name: RouteName.PREMIUM }"
+                  class="customizer__premium-tag"
+                  title="Découvrir l'offre Premium"
+                  @click="close()"
+                >
+                  <v-icon :icon="mdiCrownOutline" size="12" />
+                  Premium
+                </RouterLink>
+              </div>
               <div class="customizer__styles">
                 <button
                   v-for="style in group.styles"
@@ -44,11 +56,20 @@
                       <VoyageCard :card-infos="thumbVoyage(style.key)" :max-width="260" :image-height="120" />
                     </span>
                   </span>
+                  <span v-if="isLocked(style.key)" class="style-tile__lock" aria-label="Réservé à l'offre Premium">
+                    <v-icon :icon="mdiLockOutline" size="13" />
+                  </span>
                   <span class="style-tile__name">{{ style.label }}</span>
                 </button>
               </div>
               </template>
               <div class="customizer__hint">{{ selectedStyleInfo.description }}</div>
+              <!-- Design Premium choisi sans l'offre : aperçu possible, enregistrement bloqué. -->
+              <div v-if="isLocked(selectedStyle)" class="customizer__premium-notice">
+                <v-icon :icon="mdiCrownOutline" size="18" />
+                <span>Ce design est réservé à l'offre Premium.</span>
+                <RouterLink :to="{ name: RouteName.PREMIUM }" class="customizer__premium-link" @click="close()">Découvrir Premium</RouterLink>
+              </div>
             </section>
 
             <!-- Couleur -->
@@ -105,7 +126,7 @@
 
         <footer class="customizer__footer">
           <BaseBtnPrimary variant="text" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="isLoading" @click="save()" />
+          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="isLoading" :disabled="isLocked(selectedStyle)" @click="save()" />
         </footer>
       </div>
     </template>
@@ -115,9 +136,13 @@
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { useModifyVoyage } from '@/composables/voyages/useModifyVoyage'
+import { PREMIUM_CARD_STYLES } from '@/constants/plans'
+import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
-import { mdiCheck, mdiClose, mdiPencil } from '@mdi/js'
+import { usePlanStore } from '@/stores/planStore'
+import { mdiCheck, mdiClose, mdiCrownOutline, mdiLockOutline, mdiPencil } from '@mdi/js'
 import { computed, defineAsyncComponent, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { ALBUM_CARD_STYLES, resolveAlbumCardStyle, type AlbumCardStyle } from '../constants/albumCardStyles'
 import { SPINE_COLORS, SPINE_PATTERNS, type SpinePatternKey } from '../constants/spinePatterns'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -144,6 +169,12 @@ const STYLE_GROUPS = [
   { family: 'book', label: 'Livres', styles: ALBUM_CARD_STYLES.filter((s) => s.family === 'book') },
   { family: 'other', label: 'Autres styles', styles: ALBUM_CARD_STYLES.filter((s) => s.family === 'other') }
 ]
+
+// « Autres styles » réservés au premium (le serveur refuse aussi, cf. modifyVoyage) ; un album qui a
+// déjà ce design le garde (cas d'un design gardé de côté puis rendu, cf. lib/plans.ts).
+const planStore = usePlanStore()
+const isLocked = (style: string) =>
+  !planStore.isPremium && (PREMIUM_CARD_STYLES as readonly string[]).includes(style) && style !== props.voyage.cardStyle
 
 const isCustomColor = computed(() => !SPINE_COLORS.includes(selectedColor.value))
 const selectedStyleInfo = computed(() => ALBUM_CARD_STYLES.find((s) => s.key === selectedStyle.value)!)
@@ -268,6 +299,47 @@ const save = async () => {
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
 
+.customizer__premium-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.customizer__premium-tag:hover {
+  background: rgba(var(--v-theme-primary), 0.22);
+}
+
+.customizer__premium-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.customizer__premium-notice .v-icon {
+  color: rgb(var(--v-theme-primary));
+}
+
+.customizer__premium-link {
+  margin-left: auto;
+  font-weight: 800;
+  color: rgb(var(--v-theme-primary));
+}
+
 .customizer__styles + .customizer__group {
   margin-top: 14px;
 }
@@ -309,6 +381,25 @@ const save = async () => {
 .style-tile--selected {
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.style-tile {
+  position: relative;
+}
+
+.style-tile__lock {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-surface), 0.92);
+  color: rgb(var(--v-theme-primary));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
 }
 
 .style-tile__thumb {

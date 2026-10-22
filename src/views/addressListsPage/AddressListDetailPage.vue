@@ -8,15 +8,33 @@
       @click="goBackToExplore()"
     />
 
-    <div v-if="isLoading && !list" class="d-flex justify-center py-12">
-      <v-progress-circular indeterminate color="primary" />
+    <!-- Chargement : bandeau et cartes squelettes. -->
+    <div v-if="isLoading && !list" class="d-flex flex-column ga-4">
+      <SkeletonBlock height="300px" radius="24px" />
+      <div class="address-list-split">
+        <div class="address-list-split__panel d-flex flex-column ga-3">
+          <SkeletonBlock v-for="n in 4" :key="n" height="104px" radius="16px" />
+        </div>
+        <div class="address-list-split__map">
+          <SkeletonBlock :height="`${mapHeight}px`" radius="16px" />
+        </div>
+      </div>
     </div>
 
     <div v-else-if="!list" class="text-center py-12">
       <BaseTypography text="Liste introuvable" :variant="ITypographyVariant.h3" class="text-medium-emphasis" />
     </div>
 
-    <div v-else class="address-list-split">
+    <template v-else>
+    <AddressListHero
+      :list="list"
+      :items="items"
+      class="mb-6"
+      @delete-list="onDeleteList"
+      @add-addresses="onAddAddresses"
+      @edit-description="onEditDescription"
+    />
+    <div class="address-list-split">
       <div class="address-list-split__panel">
         <AddressListPanel
           :list="list"
@@ -26,9 +44,7 @@
           @leave="hoveredAddressId = null"
           @open="openItem"
           @remove="onRemoveItem"
-          @delete-list="onDeleteList"
           @add-addresses="onAddAddresses"
-          @update-description="onUpdateDescription"
         />
       </div>
       <div class="address-list-split__map">
@@ -47,10 +63,13 @@
           :hovered-address-id="hoveredAddressId"
           :height="mapHeight"
           :default-zoom="list.defaultZoom"
+          numbered
+          class="address-list-map"
           @marker-click="onMarkerClick"
         />
       </div>
     </div>
+    </template>
 
     <AdresseCardSidebar :adresse="selectedAdresse" hide-map :is-own-profile="selectedIsOwnAddress" @close="selectedAdresse = null" />
 
@@ -78,7 +97,10 @@ import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import type { IAddressListItem } from '@/views/addressListsPage/interfaces/IAddressListItem'
 import ModalAddAddressesToList from './components/ModalAddAddressesToList.vue'
 import ModalDeleteAddressList from './components/ModalDeleteAddressList.vue'
+import AddressListHero from './components/AddressListHero.vue'
 import AddressListPanel from './components/AddressListPanel.vue'
+import ModalEditAddressListDescription from './components/ModalEditAddressListDescription.vue'
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import { mdiArrowLeft, mdiMagnifyPlusOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -123,8 +145,18 @@ const onMarkerClick = (addressId: number) => {
   if (item) openItem(item)
 }
 
-const onUpdateDescription = (description: string) => {
-  if (list.value) list.value.description = description
+const onEditDescription = () => {
+  if (!list.value) return
+  modalStore.open({
+    component: ModalEditAddressListDescription,
+    componentProps: {
+      listId: list.value.id,
+      initialDescription: list.value.description,
+      onUpdated: (description: string) => {
+        if (list.value) list.value.description = description
+      }
+    }
+  })
 }
 
 // Le créateur zoome/dézoome la carte librement (molette, boutons +/-) jusqu'à la vue qu'il veut
@@ -160,7 +192,7 @@ const onAddAddresses = () => {
     component: ModalAddAddressesToList,
     componentProps: {
       listId: listId.value,
-      existingAddressIds: items.value.map((i) => i.address.id),
+      existingItems: items.value,
       onAdded: () => load(listId.value)
     }
   })
@@ -201,6 +233,12 @@ onMounted(async () => {
   min-width: 0;
   position: sticky;
   top: 24px;
+}
+
+.address-list-map {
+  overflow: hidden;
+  border-radius: 20px;
+  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.35);
 }
 
 @media (max-width: 900px) {

@@ -243,7 +243,7 @@
 
           <p class="d-flex align-center ga-1 mt-2 mb-0 text-caption text-medium-emphasis">
             <v-icon :icon="mdiVideoOutline" size="16" />
-            Vidéos : {{ MAX_VIDEO_DURATION_S }} s maximum, préparées dans votre navigateur avant l'envoi (720p).
+            Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi (720p).
           </p>
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
           <div v-if="form.photos.length" class="mt-3">
@@ -307,7 +307,9 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
-import { canCompressVideos, isVideoFile, MAX_VIDEO_DURATION_S } from '@/composables/photos/videoCompression'
+import { canCompressVideos, isVideoFile } from '@/composables/photos/videoCompression'
+import { formatVideoDuration } from '@/constants/plans'
+import { usePlanStore } from '@/stores/planStore'
 import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
 import { useCreateVoyage } from '@/composables/voyages/useCreateVoyage'
 import { dateFormat } from '@/helpers/Date.helper'
@@ -342,6 +344,7 @@ const props = defineProps<{ username: string }>()
 const loaderStore = useLoaderStore()
 const { createVoyage, isLoading, uploadedPhotos, totalPhotos } = useCreateVoyage()
 const { addVideosToVoyage, isLoading: isAddingVideos, progress: videoProgress } = useAddVideosToVoyage()
+const videoMaxSeconds = computed(() => usePlanStore().limits.videoMaxSeconds)
 // Navigateur capable de préparer les vidéos (sinon elles sont refusées dès la sélection).
 const videosSupported = ref(true)
 onMounted(async () => {
@@ -453,7 +456,8 @@ const isLastStep = computed(() => currentStepIndex.value === steps.length - 1)
 // Messages de l'étape photos (limites, fichiers ignorés).
 const error = ref('')
 
-const MAX_PHOTOS = 300
+// Selon l'offre (300 / 600).
+const MAX_PHOTOS = usePlanStore().limits.photosPerAlbum
 const PHOTOS_PREVIEW_COUNT = 10
 
 const showAllPhotos = ref(false)
