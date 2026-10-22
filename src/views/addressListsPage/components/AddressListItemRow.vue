@@ -1,55 +1,76 @@
 <template>
+  <!-- Adresse d'une liste : numéro (repris sur la pastille de la carte), photo avec l'icône de son
+       type, nom, lieu, puis qui l'a ajoutée et ses likes. Survol = mise en avant sur la carte. -->
   <div
-    class="address-item-row pa-3 cursor-pointer"
-    :class="{ 'address-item-row--hovered': isHovered }"
+    class="list-item"
+    :class="{ 'list-item--hovered': isHovered }"
+    role="button"
+    tabindex="0"
     @mouseenter="$emit('hover')"
     @mouseleave="$emit('leave')"
     @click="$emit('open')"
+    @keydown.enter="$emit('open')"
   >
-    <div class="d-flex align-center justify-space-between">
-      <div style="min-width: 0" class="flex-grow-1">
-        <BaseTypography :text="item.address.title" :variant="ITypographyVariant.body1" class="font-weight-semiBold text-truncate" />
-        <BaseTypography :text="item.address.locationName" :variant="ITypographyVariant.caption" class="text-medium-emphasis text-truncate" />
-      </div>
-      <v-btn
-        v-if="canRemove"
-        :icon="mdiClose"
-        variant="text"
-        size="small"
-        title="Retirer de la liste"
-        @click.stop="$emit('remove')"
-      />
+    <div class="list-item__media">
+      <img v-if="item.address.mainPicSrc" :src="item.address.mainPicSrc" alt="" loading="lazy" class="list-item__photo" />
+      <div v-else class="list-item__photo list-item__photo--empty" :style="{ background: typeConfig.hexColor }" />
+      <span class="list-item__number">{{ number }}</span>
+      <span class="list-item__type" :style="{ background: typeConfig.hexColor }" :title="item.address.typeOfAdress?.[0]">
+        <v-icon :icon="typeConfig.icon" size="13" color="white" />
+      </span>
     </div>
 
-    <div class="d-flex align-center justify-space-between mt-2">
-      <div class="d-flex align-center ga-2 cursor-pointer" @click.stop="goToProfile()">
-        <v-avatar size="20" :color="item.addedByAvatarUrl ? undefined : 'primary'">
-          <v-img v-if="item.addedByAvatarUrl" :src="item.addedByAvatarUrl" cover />
-          <span v-else class="text-caption font-weight-bold text-white">{{ addedByInitial }}</span>
-        </v-avatar>
-        <BaseTypography :text="`Ajoutée par ${addedByName}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+    <div class="list-item__content">
+      <div class="list-item__head">
+        <span class="list-item__title">{{ item.address.title }}</span>
+        <v-btn
+          v-if="canRemove"
+          :icon="mdiClose"
+          variant="text"
+          size="x-small"
+          title="Retirer de la liste"
+          class="list-item__remove"
+          @click.stop="$emit('remove')"
+        />
       </div>
-      <div @click.stop>
-        <LikeButton target-type="address" :target-id="item.address.id" />
+      <span class="list-item__place">
+        <v-icon :icon="mdiMapMarkerOutline" size="13" />
+        {{ placeLabel }}
+      </span>
+      <div class="list-item__foot">
+        <button type="button" class="list-item__by" @click.stop="goToProfile()">
+          <v-avatar size="18" color="primary">
+            <v-img v-if="item.addedByAvatarUrl" :src="item.addedByAvatarUrl" cover />
+            <span v-else class="list-item__initial">{{ addedByInitial }}</span>
+          </v-avatar>
+          {{ addedByName }}
+        </button>
+        <div @click.stop>
+          <LikeButton target-type="address" :target-id="item.address.id" />
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IAddressListItem } from '@/views/addressListsPage/interfaces/IAddressListItem'
-import { mdiClose } from '@mdi/js'
+import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
+import { mdiClose, mdiMapMarkerOutline } from '@mdi/js'
 import { computed } from 'vue'
 
-const props = defineProps<{ item: IAddressListItem; canRemove: boolean; isHovered: boolean }>()
+const props = defineProps<{ item: IAddressListItem; number: number; canRemove: boolean; isHovered: boolean }>()
 
 defineEmits<{ hover: []; leave: []; open: []; remove: [] }>()
 
+const typeConfig = computed(() => getAdresseTypeConfig(props.item.address.typeOfAdress?.[0]))
+const placeLabel = computed(() => {
+  const { city, country, locationName } = props.item.address
+  return city ? `${city}${country ? `, ${country}` : ''}` : locationName || country
+})
 const addedByName = computed(() => props.item.addedByDisplayName || props.item.addedByUsername)
 const addedByInitial = computed(() => addedByName.value.charAt(0).toUpperCase())
 
@@ -59,15 +80,138 @@ const goToProfile = () => {
 </script>
 
 <style scoped>
-.address-item-row {
-  border-radius: 8px;
-  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  transition: background-color 0.1s ease, border-color 0.1s ease;
+.list-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--v-border-color), 0.1);
+  background: rgb(var(--v-theme-surface));
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
-.address-item-row:hover,
-.address-item-row--hovered {
-  background: rgba(var(--v-theme-primary), 0.06);
+.list-item:hover,
+.list-item--hovered {
   border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.05);
+}
+
+.list-item__media {
+  position: relative;
+  flex-shrink: 0;
+  width: 84px;
+  height: 84px;
+}
+
+.list-item__photo {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  display: block;
+}
+
+.list-item__photo--empty {
+  opacity: 0.25;
+}
+
+.list-item__number {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 2px solid rgb(var(--v-theme-surface));
+  background: rgb(var(--v-theme-on-surface));
+  color: rgb(var(--v-theme-surface));
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.list-item__type {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgb(var(--v-theme-surface));
+}
+
+.list-item__content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.list-item__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.list-item__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.list-item__remove {
+  margin: -4px -4px 0 0;
+}
+
+.list-item__place {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.list-item__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.list-item__by {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.list-item__initial {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #fff;
 }
 </style>

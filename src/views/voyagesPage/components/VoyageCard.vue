@@ -810,12 +810,14 @@ const handleImageError = () => {
    survol (une transformation déplacerait l'arc). */
 .styled-wrapper {
   position: relative;
-  /* Place pour l'ombre, l'inclinaison du polaroïd et le scotch qui dépasse. */
-  padding: 14px 8px 12px;
+  /* Pas de marge en haut : le haut de la carte s'aligne sur celui des livres de la même ligne (le
+     scotch du polaroïd dépasse simplement dans l'espace entre deux lignes). En bas, la même place
+     que les pages du livre (18px) ; sur les côtés, de quoi laisser respirer l'ombre. */
+  padding: 0 8px 18px;
 }
 
 .styled-wrapper .voyage-card__settings {
-  top: 22px;
+  top: 10px;
   right: 18px;
 }
 

@@ -2,11 +2,14 @@ import { compressVideo } from '@/composables/photos/videoCompression'
 import { uploadVideoEndpoint } from '@/services/voyageService'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
+import { usePlanStore } from '@/stores/planStore'
 
 // Vidéos d'un album : chacune est compressée dans le navigateur (720p, cf. videoCompression.ts) puis
 // envoyée, l'une après l'autre (mémoire du téléphone). Une vidéo en échec n'empêche pas les suivantes.
 export const useAddVideosToVoyage = () => {
   const toast = useToast()
+  // Durée maximale des vidéos selon l'offre (60 s / 3 min).
+  const planStore = usePlanStore()
   const isLoading = ref(false)
   // Avancement affiché pendant l'envoi : vidéo en cours (1-based), total, étape et pourcentage.
   const progress = ref<{ index: number; total: number; step: 'compress' | 'upload'; percent: number } | null>(null)
@@ -20,9 +23,13 @@ export const useAddVideosToVoyage = () => {
       for (const [i, file] of videos.entries()) {
         progress.value = { index: i + 1, total: videos.length, step: 'compress', percent: 0 }
         try {
-          const compressed = await compressVideo(file, (p) => {
-            if (progress.value) progress.value = { ...progress.value, percent: Math.round(p * 100) }
-          })
+          const compressed = await compressVideo(
+            file,
+            (p) => {
+              if (progress.value) progress.value = { ...progress.value, percent: Math.round(p * 100) }
+            },
+            planStore.limits.videoMaxSeconds
+          )
           progress.value = { index: i + 1, total: videos.length, step: 'upload', percent: 100 }
           await uploadVideoEndpoint(voyageId, { ...compressed, title: file.name })
           added++

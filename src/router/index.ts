@@ -23,6 +23,7 @@ import { tripPlansPageRoutes } from '@/views/tripPlansPage/router/tripPlansPageR
 import { challengeRoutes } from '@/views/challengePage/router/challengeRoutes'
 import { phoneUploadRoutes } from '@/views/phoneUploadPage/router/phoneUploadRoutes'
 import { helpRoutes } from '@/views/helpPage/router/helpRoutes'
+import { premiumRoutes } from '@/views/premiumPage/router/premiumRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import catchRouteName from '@/views/catch/router/routeName'
@@ -64,6 +65,7 @@ const routes: RouteRecordRaw[] = [
   ...challengeRoutes,
   ...phoneUploadRoutes,
   ...helpRoutes,
+  ...premiumRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
@@ -97,7 +99,10 @@ router.beforeEach(async (to, from) => {
   const loaderStore = useLoaderStore()
   const authStore = useAuthStore()
 
-  loaderStore.show()
+  // Écran de chargement seulement pour un changement de page : un simple changement de query /
+  // hash sur la page affichée (onglet d'Explorer, section des réglages, ?photo=…) ne la recharge
+  // pas, et personne ne masquerait alors l'écran (il resterait 5 s par-dessus une page prête).
+  if (!from.name || to.path !== from.path) loaderStore.show()
 
   // Liste blanche explicite (demande utilisateur) : tout le reste exige une session, quelle que
   // soit l'URL — inverse du comportement précédent où une route était publique par défaut sauf

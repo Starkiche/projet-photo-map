@@ -145,3 +145,62 @@ export async function sendPasswordResetEmail(to: string, username: string, reset
   }
   await logEmailSent('password_reset')
 }
+
+// Emails liés à l'offre Premium (fin, rappel, suppression) : même mise en page que les autres.
+const frontendUrl = () => process.env.FRONTEND_URL || 'https://projet-photo-map.pages.dev'
+
+function planEmailHtml(greeting: string, paragraphs: string[], cta?: { label: string; url: string }): string {
+  const body = paragraphs
+    .map((p) => `<p style="font-size:15px;color:#444444;line-height:1.5;margin:0 0 16px;">${p}</p>`)
+    .join('')
+  const button = cta
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px auto 0;">
+         <tr><td style="border-radius:8px;background-color:${PRIMARY_COLOR};">
+           <a href="${cta.url}" style="display:inline-block;padding:14px 32px;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;border-radius:8px;">${cta.label}</a>
+         </td></tr>
+       </table>`
+    : ''
+  return `
+<!DOCTYPE html>
+<html>
+  <body style="margin:0;padding:0;background-color:#f4f4f2;font-family:Arial,Helvetica,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f2;padding:32px 0;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="480" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border-radius:16px;overflow:hidden;">
+            <tr>
+              <td style="background-color:${PRIMARY_COLOR};padding:28px 32px;text-align:center;">
+                <span style="color:#ffffff;font-size:20px;font-weight:bold;">Photo Map</span>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:32px;">
+                <p style="font-size:16px;color:#222222;margin:0 0 16px;">Bonjour ${greeting},</p>
+                ${body}
+                ${button}
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`
+}
+
+export async function sendPlanEmail(
+  to: string,
+  email: { subject: string; greeting: string; paragraphs: string[]; cta?: { label: string; path: string }; kind: string }
+): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY
+  const cta = email.cta ? { label: email.cta.label, url: `${frontendUrl()}${email.cta.path}` } : undefined
+  if (!apiKey) {
+    console.log(`📧 [dev] Email « ${email.subject} » non envoyé (RESEND_API_KEY absente) pour ${to}.`)
+    return
+  }
+  const resend = new Resend(apiKey)
+  const from = process.env.RESEND_FROM_EMAIL || 'Photo Map <onboarding@resend.dev>'
+  const { error } = await resend.emails.send({ from, to, subject: email.subject, html: planEmailHtml(email.greeting, email.paragraphs, cta) })
+  if (error) throw new Error(`Échec de l'envoi de l'email « ${email.subject} » : ${error.message}`)
+  await logEmailSent(email.kind)
+}

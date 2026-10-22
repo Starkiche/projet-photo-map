@@ -2,11 +2,12 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import type { IArcAction } from '@/components/app/ArcActionMenu.vue'
 import useToast from '@/composables/utils/useToast'
-import { MAX_FEATURED_PHOTOS } from '@/constants/featuredPhotos'
 import type { IPhoto } from '@/interfaces/IPhoto'
+import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { downloadPhotoFile, modifyPhotoEndpoint } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
+import { usePlanStore } from '@/stores/planStore'
 import { useModalStore } from '@/stores/modalStore'
 import ModalSharePhoto from '@/views/mainPicturesPage/components/ModalSharePhoto.vue'
 import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vue'
@@ -17,6 +18,7 @@ import ModalPhotoEditor from '@/views/mainPicturesPage/components/photoEditor/Mo
 import type { IPhotoEditResult } from '@/services/photoEditService'
 import {
   mdiDownload,
+  mdiImageMultiple,
   mdiFolderMoveOutline,
   mdiImageEditOutline,
   mdiInformationOutline,
@@ -34,6 +36,8 @@ import { useRoute } from 'vue-router'
 // sous l'icône de chaque action.
 export interface IPhotoAction extends IArcAction {
   shortLabel?: string
+  // Action mise en avant (couleur primaire) dans les barres du visualiseur : « Voir l'album ».
+  primary?: boolean
 }
 
 /**
@@ -87,10 +91,12 @@ export const usePhotoActions = (
 
   // La visibilité de la photo est toujours synchronisée avec celle de son album (backend).
   const isFeaturedUnavailable = computed(() => photo.value?.visibility === 'private' || photo.value?.visibility === 'followers')
-  // Vitrine pleine (MAX_FEATURED_PHOTOS) : impossible d'y ajouter une photo de plus (le backend le
+  // Vitrine pleine (limite de l'offre) : impossible d'y ajouter une photo de plus (le backend le
   // refuse de toute façon, avec un message explicite si ce compteur local n'était pas à jour).
   // Le bouton n'est pas grisé : un message s'affiche au clic (openFeatureModal).
-  const isVitrineFull = computed(() => authStore.featuredPhotoCount >= MAX_FEATURED_PHOTOS)
+  // Limite selon l'offre (50 / 100, stores/planStore.ts).
+  const planStore = usePlanStore()
+  const isVitrineFull = computed(() => authStore.featuredPhotoCount >= planStore.limits.featuredPhotos)
 
   // Les modales ouvertes depuis une photo s'empilent sur le visualiseur au lieu de le remplacer :
   // en les fermant, on revient sur la photo consultée (cf. modalStore, AppLayoutModal.vue).
@@ -157,7 +163,8 @@ export const usePhotoActions = (
     // peut pas aller plus loin plutôt que d'ouvrir la modale de tags pour rien.
     if (isVitrineFull.value) {
       toast.displayInfo({
-        message: `Votre vitrine est pleine (${MAX_FEATURED_PHOTOS} photos maximum). Retirez-en une depuis votre profil pour en ajouter une autre.`
+        message: `Votre vitrine est pleine (${planStore.limits.featuredPhotos} photos maximum). Retirez-en une depuis votre profil pour en ajouter une autre.`,
+        premiumHint: planStore.isPremium ? undefined : 'Vous pouvez ajouter plus de photos à votre vitrine en passant'
       })
       return
     }
@@ -307,12 +314,25 @@ export const usePhotoActions = (
     return list
   })
 
-  // Visualiseur : actions de gestion + partage et téléchargement (pour tout visiteur connecté qui
-  // voit la photo), placés avant la suppression.
+  // « Voir l'album » : ouvre l'album de la photo (sauf si on y est déjà). Ferme le visualiseur.
+  const photoFolder = (p: IPhoto) => extractFolderFromPublicId(p.publicId ?? '')
+  const goToAlbum = async (p: IPhoto) => {
+    modalStore.close()
+    await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: photoFolder(p) } })
+  }
+
+  // Visualiseur : « Voir l'album » en tête, puis actions de gestion + partage et téléchargement (pour
+  // tout visiteur connecté qui voit la photo), placés avant la suppression.
   const viewerActions = computed<IPhotoAction[]>(() => {
     const p = photo.value
     if (!p) return []
-    const list = actions.value.filter((a) => a.key !== 'delete')
+    const list: IPhotoAction[] = []
+    const folder = photoFolder(p)
+    const isOnThisAlbumPage = route.name === RouteName.VOYAGE_CONSULT && route.params.folder === folder
+    if (folder && !isOnThisAlbumPage) {
+      list.push({ key: 'album', label: "Voir l'album", shortLabel: "Voir l'album", icon: mdiImageMultiple, primary: true, onClick: () => goToAlbum(p) })
+    }
+    list.push(...actions.value.filter((a) => a.key !== 'delete'))
     // Réservés aux utilisateurs connectés : un visiteur arrivé par un lien partagé n'a aucune action
     // sur les photos. Sur mobile, tous deux vont dans le menu « Plus » (ModalOpenPhoto.vue).
     if (p.dbId && authStore.isAuthenticated) {

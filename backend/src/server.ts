@@ -12,6 +12,7 @@ import { addressesRoutes } from './routes/addresses.js'
 import { addressListsRoutes } from './routes/addressLists.js'
 import { voyagesRoutes } from './routes/voyages.js'
 import { backfillChallengeSnapshots, purgeExpiredChallengePhotos } from './lib/challengePhotos.js'
+import { runPremiumLifecycle } from './lib/plans.js'
 import { sharedAlbumsRoutes } from './routes/sharedAlbums.js'
 import { helpRoutes } from './routes/help.js'
 import { photoEditRoutes } from './routes/photoEdit.js'
@@ -70,6 +71,9 @@ app.get('/api/invites/:code', invitesRoutes.validate)
 app.get('/api/users', optionalAuth, usersRoutes.list)
 app.get('/api/users/me/account', verifyToken, usersRoutes.getMeAccount)
 app.get('/api/users/me/storage', verifyToken, usersRoutes.getMeStorage)
+app.get('/api/users/me/plan', verifyToken, usersRoutes.getMePlan)
+app.post('/api/users/me/plan/cancel', verifyToken, usersRoutes.cancelMyPremium)
+app.post('/api/users/me/plan/resume', verifyToken, usersRoutes.resumeMyPremium)
 app.patch('/api/users/me', verifyToken, usersRoutes.updateMe)
 app.delete('/api/users/me', verifyToken, usersRoutes.deleteMe)
 app.patch('/api/users/me/avatar', verifyToken, upload.single('avatar'), usersRoutes.uploadAvatar)
@@ -330,6 +334,7 @@ app.post('/api/admin/help/image', requireAdmin, upload.single('image'), helpRout
 // ─── Gestion des comptes (board admin) ────────────────────────────────────────
 app.get('/api/admin/users', requireAdmin, usersRoutes.adminListUsers)
 app.delete('/api/admin/users/:username', requireAdmin, usersRoutes.adminDeleteUser)
+app.put('/api/admin/users/:username/plan', requireAdmin, usersRoutes.adminSetPlan)
 
 // ─── Finances perso (relevés bancaires, admin uniquement) ─────────────────────
 app.get('/api/admin/finance/transactions', requireAdmin, financeRoutes.listTransactions)
@@ -801,6 +806,18 @@ async function initDb() {
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS is_shared BOOLEAN NOT NULL DEFAULT FALSE`)
   // Design de la carte de l'album (livre cuir, carnet, spirale…), NULL = livre classique.
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS card_style TEXT`)
+  // Design « autres styles » mis de côté à la fin d'un premium (rétabli s'il redevient premium).
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS premium_card_style TEXT`)
+  // Offre du compte (lib/plans.ts) : gratuit / premium, date de fin, et suivi de la fin de premium
+  // (jour X, rappel à X+7, suppression à X+15).
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS plan TEXT NOT NULL DEFAULT 'free'`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until TIMESTAMPTZ`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_ended_at TIMESTAMPTZ`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_reminder_sent_at TIMESTAMPTZ`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_cleanup_at TIMESTAMPTZ`)
+  // Abonnement (réglages › Abonnement) : début du premium en cours, résiliation à la fin de la période.
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_since TIMESTAMPTZ`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_cancel_at_period_end BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`CREATE TABLE IF NOT EXISTS voyage_members (
     voyage_id INTEGER NOT NULL REFERENCES voyages(id) ON DELETE CASCADE,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -957,4 +974,8 @@ initDb().then(() => {
   })
   // En arrière-plan : copies des photos des défis déjà tirés, purge des retraits échus.
   void backfillChallengeSnapshots().then(() => purgeExpiredChallengePhotos())
+  // Fins de premium, rappels et suppressions (cf. lib/plans.ts) : au démarrage puis toutes les heures
+  // (le serveur peut être en veille : chaque consultation de l'offre d'un compte l'applique aussi).
+  void runPremiumLifecycle()
+  setInterval(() => void runPremiumLifecycle(), 3600 * 1000)
 })

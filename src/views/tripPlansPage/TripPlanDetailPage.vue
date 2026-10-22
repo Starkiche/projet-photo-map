@@ -164,6 +164,7 @@ import {
 } from '@mdi/js'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
+import { useLoaderStore } from '@/stores/loaderStore'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -386,7 +387,14 @@ const onTourDone = () => {
   router.replace({ query: {} })
 }
 
-onMounted(() => load(planId.value))
+// Écran de chargement (affiché par le routeur) masqué une fois le plan chargé.
+onMounted(async () => {
+  try {
+    await load(planId.value)
+  } finally {
+    useLoaderStore().hide()
+  }
+})
 </script>
 
 <style scoped>

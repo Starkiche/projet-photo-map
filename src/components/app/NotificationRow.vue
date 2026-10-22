@@ -7,6 +7,7 @@
     <v-avatar size="36" color="primary" class="flex-shrink-0">
       <!-- Notification sans auteur (photo tirée pour le défi) : icône du Défi. -->
       <v-icon v-if="notif.type === 'challenge_photo'" :icon="mdiMapMarkerQuestionOutline" size="20" color="#fff" />
+      <v-icon v-else-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="#fff" />
       <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="text-body-2 font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
@@ -50,7 +51,7 @@ import { useNotificationsStore } from '@/stores/notificationsStore'
 import useToast from '@/composables/utils/useToast'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { mdiMapMarkerQuestionOutline, mdiTrashCanOutline } from '@mdi/js'
+import { mdiCrownOutline, mdiMapMarkerQuestionOutline, mdiTrashCanOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{ notif: Notification }>()
@@ -63,6 +64,10 @@ const isResponding = ref(false)
 const actorName = computed(() => props.notif.actor?.displayName || props.notif.actor?.username || 'Quelqu\'un')
 const actorInitial = computed(() => actorName.value.charAt(0).toUpperCase())
 const relativeTime = computed(() => formatDistanceToNow(new Date(props.notif.createdAt), { addSuffix: true, locale: fr }))
+
+// Notifications de fin de premium (sans auteur) : icône de couronne, et lien vers la page Premium.
+const isPremiumNotif = computed(() => props.notif.type.startsWith('premium_'))
+const formatDay = (iso: string) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '')
 
 const albumTitle = computed(() => (props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''))
 
@@ -105,6 +110,18 @@ const notificationText = computed(() => {
       return `L'album partagé${albumTitle.value} a été supprimé par son créateur, avec toutes ses photos.`
     case 'challenge_photo':
       return 'Une de vos photos est dans le défi du jour ! Saurez-vous la retrouver ?'
+    case 'premium_ended':
+      return props.notif.meta?.deletionAt
+        ? `Votre offre Premium est terminée. Vous dépassez les 10 Go gratuits : vos photos les plus récentes seront supprimées le ${formatDay(String(props.notif.meta.deletionAt))}.`
+        : 'Votre offre Premium est terminée. Vos photos sont conservées.'
+    case 'premium_reminder':
+      return `Rappel : vos photos les plus récentes seront supprimées le ${formatDay(String(props.notif.meta?.deletionAt ?? ''))} si vous dépassez toujours les 10 Go gratuits.`
+    case 'premium_cleanup': {
+      const count = Number(props.notif.meta?.deletedCount ?? 0)
+      return `${count} photo${count > 1 ? 's ont été supprimées' : ' a été supprimée'} de vos albums les plus récents pour repasser sous les 10 Go gratuits.`
+    }
+    case 'address_list_item_removed':
+      return `${name} a retiré votre adresse${props.notif.meta?.addressTitle ? ` « ${props.notif.meta.addressTitle} »` : ''} de la liste${albumTitle.value}.`
     case 'new_address':
       return `${name} a ajouté une nouvelle adresse${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     default:
@@ -120,6 +137,11 @@ const onClick = async () => {
     return
   }
   await store.markRead(props.notif.id)
+  if (isPremiumNotif.value) {
+    emit('close')
+    router.push({ name: RouteName.PREMIUM })
+    return
+  }
   if (props.notif.type === 'challenge_photo') {
     emit('close')
     router.push({ name: RouteName.CHALLENGES })
@@ -135,7 +157,7 @@ const onClick = async () => {
   // Pas de "folder" pour une liste d'adresses ou une adresse (pas de notion d'album) — le CASE
   // backend (notifications.ts) ne résout donc jamais targetFolder pour ces deux types, il faut
   // naviguer directement plutôt que de passer par la branche générique ci-dessous.
-  if (props.notif.type === 'new_address_list' && props.notif.targetId) {
+  if ((props.notif.type === 'new_address_list' || props.notif.type === 'address_list_item_removed') && props.notif.targetId) {
     emit('close')
     router.push({ name: RouteName.ADDRESS_LIST_DETAIL, params: { id: props.notif.targetId } })
     return

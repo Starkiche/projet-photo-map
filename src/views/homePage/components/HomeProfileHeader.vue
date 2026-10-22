@@ -45,6 +45,11 @@
       <div class="profile-header-name-row">
         <div class="profile-header-name-group">
           <BaseTypography :text="displayName" :variant="ITypographyVariant.h4" class="profile-header-name" />
+          <!-- Badge de l'offre Premium (lib/plans.ts côté serveur). -->
+          <RouterLink v-if="isPremium" :to="{ name: RouteName.PREMIUM }" class="profile-header-premium" title="Membre Premium — découvrir l'offre">
+            <v-icon :icon="mdiCrown" size="13" />
+            Premium
+          </RouterLink>
           <ProfileBadges :catalog="props.badgeCatalog" :achievements="props.challengeAchievements" class="profile-header-badges" />
         </div>
         <!-- Plus de bouton Paramètres ici : bouton flottant au-dessus de ScrollToTopButton sur son
@@ -63,14 +68,16 @@ import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import type { BadgeCatalogEntry, ChallengeAchievement } from '@/services/usersService'
-import { mdiCameraOutline, mdiDeleteOutline } from '@mdi/js'
+import { mdiCameraOutline, mdiCrown, mdiDeleteOutline } from '@mdi/js'
+import RouteName from '@/router/RouteName'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 // Carré : l'avatar est ensuite masqué en cercle par le CSS (border-radius du v-avatar), un crop
 // carré garantit que ce masque ne recadre plus rien d'inattendu après coup.
 const AVATAR_ASPECT_RATIO = 1
 
-const props = defineProps<{ username: string; displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[]; challengeAchievements?: ChallengeAchievement[] }>()
+const props = defineProps<{ username: string; displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[]; challengeAchievements?: ChallengeAchievement[]; isPremium?: boolean }>()
 
 const emit = defineEmits<{
   (e: 'avatar-updated', avatarUrl: string | undefined): void
@@ -236,6 +243,26 @@ defineExpose({ triggerAvatarInput })
 
 .profile-header-badges {
   justify-content: flex-start;
+}
+
+.profile-header-premium {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c9a24a, #e7c873);
+  color: #3b2c07;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 6px -2px rgba(150, 110, 20, 0.6);
+  text-decoration: none;
+  transition: transform 0.15s;
+}
+
+.profile-header-premium:hover {
+  transform: translateY(-1px);
 }
 
 .profile-header-name {

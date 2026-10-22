@@ -20,12 +20,23 @@
           />
         </div>
         <div v-else style="max-height: 50vh; overflow-y: auto">
-          <div v-for="adresse in filteredAddresses" :key="adresse.id" class="d-flex align-center justify-space-between py-2 px-1 address-row">
+          <div
+            v-for="adresse in filteredAddresses"
+            :key="adresse.id"
+            class="d-flex align-center justify-space-between ga-2 py-2 px-1 address-row"
+            :class="{ 'address-row--duplicate': duplicateOf(adresse) }"
+          >
             <div style="min-width: 0">
               <BaseTypography :text="adresse.title" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-truncate" />
               <BaseTypography :text="adresse.locationName" :variant="ITypographyVariant.caption" class="text-medium-emphasis text-truncate" />
             </div>
+            <!-- Même lieu déjà ajouté par un autre membre (sa propre fiche) : pas de doublon. -->
+            <span v-if="duplicateOf(adresse)" class="address-row__duplicate">
+              Déjà dans la liste<br />
+              <span class="text-medium-emphasis">ajoutée par {{ duplicateOf(adresse) }}</span>
+            </span>
             <BaseBtnPrimary
+              v-else
               size="small"
               variant="outlined"
               text="Ajouter"
@@ -48,15 +59,24 @@ import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
+import { isSamePlace } from '@/helpers/addressDuplicates'
+import type { IAddressListItem } from '@/views/addressListsPage/interfaces/IAddressListItem'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import { mdiClose, mdiMagnify } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
   listId: number
-  existingAddressIds: number[]
+  existingItems: IAddressListItem[]
   onAdded: () => void
 }>()
+
+const existingAddressIds = computed(() => props.existingItems.map((i) => i.address.id))
+// Nom de qui a déjà ajouté ce lieu à la liste (fiche d'un autre membre), sinon undefined.
+const duplicateOf = (adresse: IAdresse) => {
+  const item = props.existingItems.find((i) => isSamePlace(i.address, adresse))
+  return item ? item.addedByDisplayName || item.addedByUsername : undefined
+}
 
 const { close } = useModalStore()
 const authStore = useAuthStore()
@@ -71,7 +91,7 @@ const addingId = ref<number | null>(null)
 const filteredAddresses = computed(() => {
   const term = search.value.trim().toLowerCase()
   return myAddresses.value.filter(
-    (a) => !props.existingAddressIds.includes(a.id) && !addedIds.value.has(a.id) && (!term || a.title.toLowerCase().includes(term))
+    (a) => !existingAddressIds.value.includes(a.id) && !addedIds.value.has(a.id) && (!term || a.title.toLowerCase().includes(term))
   )
 })
 
@@ -92,6 +112,18 @@ const onAdd = async (addressId: number) => {
 </script>
 
 <style scoped>
+.address-row--duplicate {
+  opacity: 0.6;
+}
+
+.address-row__duplicate {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: right;
+}
+
 .address-row:hover {
   background: rgba(var(--v-theme-primary), 0.05);
   border-radius: 8px;

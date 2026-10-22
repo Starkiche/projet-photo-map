@@ -280,7 +280,7 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
-import { getFlagUrl } from '@/helpers/Flag.helper'
+import { buildCountryCodeLookup, getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { getAllPays } from '@/services/paysService'
 import { usersService, type ProfileStats, type PublicProfile } from '@/services/usersService'
@@ -326,7 +326,8 @@ const isLoading = ref(true)
 // remplissent, compteurs).
 const isReady = ref(false)
 const stats = ref<ProfileStats>()
-const countryCodeByName = ref<Map<string, string>>(new Map())
+// Code drapeau d'un nom de pays (correspondance tolérante : « Etats-Unis », « Écosse »…).
+const countryCodeOf = ref<(name?: string) => string | undefined>(() => undefined)
 
 const isEmpty = computed(
   () =>
@@ -378,7 +379,7 @@ const highlights = computed(() => {
   const list: { label: string; value: string; detail: string; icon: string; flag?: string }[] = []
   const topCountry = s.topCountries[0]
   if (topCountry) {
-    const code = countryCodeByName.value.get(topCountry.name)
+    const code = countryCodeOf.value(topCountry.name)
     list.push({
       label: 'Pays le plus photographié',
       value: topCountry.name,
@@ -499,7 +500,7 @@ const exifTiles = computed(() => {
 })
 
 const flagFor = (countryName: string): string | undefined => {
-  const code = countryCodeByName.value.get(countryName)
+  const code = countryCodeOf.value(countryName)
   return code ? getFlagUrl(code) : undefined
 }
 
@@ -520,7 +521,7 @@ onMounted(async () => {
       usersService.getByUsername(username).catch(() => null)
     ])
     stats.value = statsResult
-    countryCodeByName.value = new Map(pays.map((p) => [p.nom, p.code]))
+    countryCodeOf.value = buildCountryCodeLookup(pays)
     profile.value = profileResult
   } finally {
     isLoading.value = false

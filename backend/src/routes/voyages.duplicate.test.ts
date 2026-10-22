@@ -20,6 +20,12 @@ vi.mock('@aws-sdk/client-s3', () => {
 })
 vi.mock('../lib/storage.js', () => ({ getUserPhotosUsageMb: vi.fn().mockResolvedValue(0), USER_STORAGE_QUOTA_MB: 10240 }))
 
+// Offre du compte : limites gratuites (sans requête en base).
+vi.mock('../lib/plans.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/plans.js')>()
+  return { ...actual, getPlanLimits: vi.fn().mockResolvedValue(actual.PLAN_LIMITS.free) }
+})
+
 process.env.R2_PUBLIC_URL = 'https://pub-test.r2.dev'
 process.env.R2_BUCKET_NAME = 'bucket'
 

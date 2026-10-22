@@ -14,6 +14,7 @@
           :is-own-profile="isOwnProfile"
           :badge-catalog="profile.badgeCatalog"
           :challenge-achievements="profile.challengeAchievements"
+          :is-premium="profile.isPremium"
           @avatar-updated="onAvatarUpdated"
         />
         <HomeFollowBar
@@ -30,6 +31,19 @@
           @open-followers="openFollowList('followers')"
           @open-following="openFollowList('following')"
         />
+      </v-card>
+      <!-- Chargement : la forme de la carte de profil (photo, nom, compteurs) en attendant les données. -->
+      <v-card v-else variant="outlined" rounded="lg" class="profile-card profile-card--skeleton mx-auto">
+        <div class="profile-skeleton">
+          <SkeletonBlock width="112px" height="112px" radius="50%" class="profile-skeleton__avatar" />
+          <div class="profile-skeleton__text">
+            <SkeletonBlock width="180px" height="22px" />
+            <SkeletonBlock width="110px" height="12px" />
+          </div>
+        </div>
+        <div class="profile-skeleton__stats">
+          <SkeletonBlock v-for="n in 4" :key="n" height="52px" radius="12px" />
+        </div>
       </v-card>
       <v-divider
         v-if="profile && isOwnProfile && !isProfileComplete(profile)"
@@ -68,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import { useFollow } from '@/composables/users/useFollow'
 import { usersService, type PublicProfile } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
@@ -287,5 +302,32 @@ onUnmounted(() => {
   .masonry-container {
     column-count: 1;
   }
+}
+
+/* Squelette de la carte de profil pendant le chargement. */
+.profile-skeleton {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  padding: 0 20px;
+}
+
+.profile-skeleton__avatar {
+  margin-top: -56px;
+  border: 4px solid rgb(var(--v-theme-surface));
+}
+
+.profile-skeleton__text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.profile-skeleton__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: 20px;
 }
 </style>

@@ -71,7 +71,7 @@
 
         <!-- Barre d'actions (style galerie) : une rangée d'actions avec un libellé sous chaque
              icône, sous la photo (pas par-dessus), même fond plein que le visualiseur, toujours
-             affichée (pas de transition). "Voir l'album" est dans la feuille de détails. -->
+             affichée (pas de transition). "Voir l'album" y figure, en couleur primaire. -->
         <!-- 5 boutons au plus : Informations, Retoucher, Déplacer, Supprimer, puis « Plus » (Tags,
              Vitrine, Partager) — cf. mobilePrimaryActions. -->
         <div v-if="viewerActions.length" class="mobile-actions-bar" :class="{ 'mobile-actions-bar--dark': isDarkMode }">
@@ -80,7 +80,7 @@
             :key="action.key"
             type="button"
             class="mobile-actions-bar__btn"
-            :class="{ 'mobile-actions-bar__btn--danger': action.danger }"
+            :class="{ 'mobile-actions-bar__btn--danger': action.danger, 'mobile-actions-bar__btn--primary': action.primary }"
             :disabled="action.disabled"
             :aria-label="action.label"
             @click="action.onClick()"
@@ -135,21 +135,26 @@
              ferme plus tout le visualiseur). -->
         <div v-if="photoInfoOpen" class="mobile-info-dismiss" @click="photoInfoOpen = false" />
         <Transition name="slide-up-sheet">
-          <div v-if="photoInfoOpen" class="mobile-info-sheet">
-            <!-- Glisser vers le bas pour fermer : seulement depuis la poignée en haut des détails
-                 (faire défiler les détails ne les ferme plus). Un appui dessus les ferme aussi. -->
-            <div
-              class="sheet-handle-area"
-              @click="photoInfoOpen = false"
-              @touchstart.passive="handleSheetTouchStart"
-              @touchend.passive="handleSheetTouchEnd"
-            >
+          <!-- Glisser vers le bas pour fermer, depuis n'importe où dans les détails, tant qu'ils sont
+               défilés tout en haut (sinon le geste fait simplement remonter le contenu). Le panneau
+               suit le doigt ; un appui sur la poignée le ferme aussi. -->
+          <div
+            v-if="photoInfoOpen"
+            class="mobile-info-sheet"
+            :class="{ 'mobile-info-sheet--dragging': sheetDragY > 0 }"
+            :style="sheetDragY > 0 ? { transform: `translateY(${sheetDragY}px)` } : undefined"
+            @touchstart.passive="handleSheetTouchStart"
+            @touchmove.passive="handleSheetTouchMove"
+            @touchend.passive="handleSheetTouchEnd"
+            @touchcancel.passive="resetSheetDrag"
+          >
+            <div class="sheet-handle-area" @click="photoInfoOpen = false">
               <div class="sheet-handle" />
             </div>
-            <div class="sheet-body">
+            <div ref="sheetBodyRef" class="sheet-body">
               <!-- in-viewer : pas de bouton d'actions (déjà dans la barre du visualiseur), et "Voir l'album"
                    au lieu de "Accéder à l'album" (cf. PhotoInfo.vue). -->
-              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" in-viewer />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" in-viewer hide-album-link />
             </div>
           </div>
         </Transition>
@@ -166,7 +171,7 @@
                 :key="action.key"
                 type="button"
                 class="desktop-actions-bar__btn"
-                :class="{ 'desktop-actions-bar__btn--danger': action.danger }"
+                :class="{ 'desktop-actions-bar__btn--danger': action.danger, 'desktop-actions-bar__btn--primary': action.primary }"
                 :disabled="action.disabled"
                 :title="action.label"
                 @click="action.onClick()"
@@ -221,7 +226,7 @@
               </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
-              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" hide-actions class="photo-info" />
+              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" hide-actions hide-album-link class="photo-info" />
             </div>
           </div>
         </Transition>
@@ -731,8 +736,11 @@ const { viewerActions } = usePhotoActions(currentPhoto, {
 // Mobile : 5 boutons au plus. Informations, Retoucher, Déplacer, Supprimer en direct ; le reste
 // (Tags, Vitrine, Partager) dans « Plus ». Une seule action secondaire (ex : Partager sur la photo
 // de quelqu'un d'autre) : affichée directement, pas de menu pour un seul choix.
-const MOBILE_PRIMARY_KEYS = ['edit', 'retouch', 'transfer', 'delete']
+const MOBILE_PRIMARY_KEYS = ['album', 'edit', 'retouch', 'transfer', 'delete']
+const MOBILE_MAX_BUTTONS = 5
 const mobileMoreActions = computed(() => {
+  // Tout tient dans la barre (ex. photo de quelqu'un d'autre : Album, Partager, Télécharger) : pas de menu.
+  if (viewerActions.value.length <= MOBILE_MAX_BUTTONS) return []
   const secondary = viewerActions.value.filter((a) => !MOBILE_PRIMARY_KEYS.includes(a.key))
   return secondary.length > 1 ? secondary : []
 })
@@ -753,13 +761,44 @@ const mobilePrimaryActions = computed(() =>
   mobileMoreActions.value.length ? viewerActions.value.filter((a) => MOBILE_PRIMARY_KEYS.includes(a.key)) : viewerActions.value
 )
 
+// Fermeture des détails par un glissé vers le bas, depuis n'importe où dans le panneau : seulement si
+// le contenu est défilé tout en haut au début du geste (sinon c'est un défilement normal), et si le
+// geste est plus vertical qu'horizontal.
+const sheetBodyRef = ref<HTMLElement>()
+const sheetDragY = ref(0)
+let sheetTouchStartX = 0
+let sheetCanClose = false
+const SHEET_CLOSE_THRESHOLD = 80
+
 const handleSheetTouchStart = (e: TouchEvent) => {
   sheetTouchStartY.value = e.touches[0]?.clientY ?? 0
+  sheetTouchStartX = e.touches[0]?.clientX ?? 0
+  sheetCanClose = e.touches.length === 1 && (sheetBodyRef.value?.scrollTop ?? 0) <= 0
+  sheetDragY.value = 0
 }
 
-const handleSheetTouchEnd = (e: TouchEvent) => {
-  const deltaY = (e.changedTouches[0]?.clientY ?? 0) - sheetTouchStartY.value
-  if (deltaY > 60) photoInfoOpen.value = false
+const handleSheetTouchMove = (e: TouchEvent) => {
+  if (!sheetCanClose) return
+  const deltaY = (e.touches[0]?.clientY ?? 0) - sheetTouchStartY.value
+  const deltaX = (e.touches[0]?.clientX ?? 0) - sheetTouchStartX
+  // Le contenu a défilé (geste vers le haut) ou geste plutôt horizontal : ce n'est pas une fermeture.
+  if ((sheetBodyRef.value?.scrollTop ?? 0) > 0 || (sheetDragY.value === 0 && Math.abs(deltaX) > Math.abs(deltaY))) {
+    sheetCanClose = false
+    sheetDragY.value = 0
+    return
+  }
+  sheetDragY.value = Math.max(0, deltaY)
+}
+
+const resetSheetDrag = () => {
+  sheetCanClose = false
+  sheetDragY.value = 0
+}
+
+const handleSheetTouchEnd = () => {
+  const shouldClose = sheetCanClose && sheetDragY.value > SHEET_CLOSE_THRESHOLD
+  resetSheetDrag()
+  if (shouldClose) photoInfoOpen.value = false
 }
 
 watch(
@@ -937,6 +976,17 @@ onBeforeUnmount(() => {
   color: rgb(var(--v-theme-error));
 }
 
+/* « Voir l'album » : pastille pleine, couleur primaire. */
+.mobile-actions-bar__btn--primary {
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+.mobile-actions-bar__btn--primary:active:not(:disabled) {
+  background: rgb(var(--v-theme-primary));
+  filter: brightness(1.1);
+}
+
 /* Bouton « Plus » pendant que son menu est ouvert. */
 .mobile-actions-bar__btn--open {
   background: rgba(128, 128, 128, 0.18);
@@ -990,10 +1040,21 @@ onBeforeUnmount(() => {
 .sheet-body {
   flex: 1;
   overflow-y: auto;
+  /* Tirer vers le bas en haut du contenu ferme le panneau : pas de rebond ni de « tirer pour rafraîchir ». */
+  overscroll-behavior: contain;
   /* Défilement vertical des détails conservé malgré le touch-action: none du visualiseur. */
   touch-action: pan-y;
   scrollbar-width: thin;
   padding-bottom: 24px;
+}
+
+/* Retour en place (geste relâché sans fermer) ; pas de transition pendant que le doigt tire. */
+.mobile-info-sheet {
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.mobile-info-sheet--dragging {
+  transition: none;
 }
 
 .slide-up-sheet-enter-active,
@@ -1170,6 +1231,17 @@ onBeforeUnmount(() => {
 
 .desktop-actions-bar__btn--danger {
   color: rgb(var(--v-theme-error));
+}
+
+/* « Voir l'album » : bouton plein, couleur primaire. */
+.desktop-actions-bar__btn--primary,
+.desktop-actions-bar__btn--primary:hover:not(:disabled) {
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+.desktop-actions-bar__btn--primary:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
 
 .desktop-actions-bar__label {

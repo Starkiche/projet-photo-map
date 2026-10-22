@@ -20,6 +20,12 @@ export type NotificationType =
   | 'album_member_removed'
   | 'shared_photos_added'
   | 'shared_album_deleted'
+  // Fin de l'offre Premium (backend/src/lib/plans.ts, sans auteur d'action).
+  | 'premium_ended'
+  | 'premium_reminder'
+  | 'premium_cleanup'
+  // Adresse retirée d'une liste d'adresses par son créateur (meta.addressTitle).
+  | 'address_list_item_removed'
 
 export interface NotificationActor {
   username: string
@@ -36,7 +42,7 @@ export interface Notification {
   targetTitle?: string
   targetFolder?: string
   // Texte figé côté serveur : titre d'un album supprimé, nombre de photos ajoutées.
-  meta?: { title?: string; count?: number }
+  meta?: { title?: string; count?: number; deletionAt?: string; deletedCount?: number; addressTitle?: string }
   read: boolean
   createdAt: string
 }

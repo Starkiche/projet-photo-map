@@ -74,6 +74,8 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
+import { PLAN_LIMITS } from '@/constants/plans'
+import { usePlanStore } from '@/stores/planStore'
 import useModalStore from '@/stores/modalStore'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
@@ -83,10 +85,13 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import HomeSectionHeader from './HomeSectionHeader.vue'
 import ModalPickTopAddress from './ModalPickTopAddress.vue'
 
-// Jusqu'à 6 adresses mises en avant sur le profil (colonne addresses."isTopAddress", route
+// Adresses mises en avant sur le profil (colonne addresses."isTopAddress", route
 // PATCH /api/addresses/:id/top, publiques uniquement). Section recréée après la refonte du profil,
 // qui avait supprimé l'ancienne (HomeAdresses.vue).
-const MAX_TOP_ADDRESSES = 6
+// Selon l'offre : 6 / 12 cases sur son profil. Toutes les adresses en vitrine restent affichées
+// (au plus 12, ex. après la fin du premium) ; chez quelqu'un d'autre, sans case vide.
+const planStore = usePlanStore()
+const MAX_TOP_ADDRESSES = computed(() => planStore.limits.topAddresses)
 
 // `displayName` : nom affiché du profil consulté (ou son pseudo), pour le titre de la section.
 const props = defineProps<{ username: string; isOwnProfile: boolean; displayName?: string }>()
@@ -98,8 +103,8 @@ const allAdresses = ref<IAdresse[]>([])
 const loaded = ref(false)
 const selectedAdresse = ref<IAdresse | null>(null)
 
-const topAddresses = computed(() => allAdresses.value.filter((a) => a.isTopAddress).slice(0, MAX_TOP_ADDRESSES))
-const emptySlots = computed(() => Math.max(0, MAX_TOP_ADDRESSES - topAddresses.value.length))
+const topAddresses = computed(() => allAdresses.value.filter((a) => a.isTopAddress).slice(0, PLAN_LIMITS.premium.topAddresses))
+const emptySlots = computed(() => (props.isOwnProfile ? Math.max(0, MAX_TOP_ADDRESSES.value - topAddresses.value.length) : 0))
 
 // Section affichée : toujours sur son propre profil, sinon seulement avec au moins une top adresse.
 // (Chaque section du profil a son propre trait de séparation au-dessus de son titre.)

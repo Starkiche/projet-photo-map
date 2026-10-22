@@ -17,7 +17,16 @@
       <span class="app-toast__icon">
         <v-icon :icon="style.icon" size="18" />
       </span>
-      <span class="app-toast__message">{{ message }}</span>
+      <span class="app-toast__message">
+        {{ message }}
+        <!-- Limite de l'offre gratuite atteinte : invitation à passer Premium. -->
+        <span v-if="toast.premiumHint" class="app-toast__premium">
+          {{ toast.premiumHint }}
+          <v-chip size="small" color="primary" variant="flat" :prepend-icon="mdiCrownOutline" class="app-toast__premium-chip" @click="goPremium">
+            Premium
+          </v-chip>
+        </span>
+      </span>
       <button v-if="!toast.hideCloseButton" type="button" class="app-toast__close" aria-label="Fermer" @click="hideToast()">
         <v-icon :icon="mdiClose" size="18" />
       </button>
@@ -29,12 +38,20 @@
 import { defaultToast } from '@/composables/utils/useToast'
 import { TOAST_TYPE } from '@/interfaces/IToast'
 import { toastStore } from '@/stores/toastStore'
-import { mdiAlertCircleOutline, mdiAlertOutline, mdiCheckCircleOutline, mdiClose, mdiInformationOutline } from '@mdi/js'
+import RouteName from '@/router/RouteName'
+import { mdiAlertCircleOutline, mdiAlertOutline, mdiCheckCircleOutline, mdiClose, mdiCrownOutline, mdiInformationOutline } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 
 const { toast } = storeToRefs(toastStore())
 const { hideToast } = toastStore()
+const router = useRouter()
+
+const goPremium = () => {
+  hideToast()
+  router.push({ name: RouteName.PREMIUM })
+}
 // Décalage depuis le bas de l'écran (AppLayoutDefault.vue : au-dessus de la bottom nav, des
 // onglets du profil ou d'un album sur mobile).
 defineProps<{ bottomOffset?: string }>()
@@ -130,6 +147,18 @@ watch(showToast, (visible) => {
   font-size: 0.875rem;
   line-height: 1.35;
   font-weight: 500;
+}
+
+.app-toast__premium {
+  display: block;
+  margin-top: 6px;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+.app-toast__premium-chip {
+  margin-left: 4px;
+  font-weight: 800;
+  vertical-align: middle;
 }
 
 .app-toast__close {

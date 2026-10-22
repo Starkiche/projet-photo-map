@@ -4,10 +4,10 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
+import { getPlanLimits } from '../lib/plans.js'
 
 // Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
 // profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
-const MAX_TOP_ADDRESSES = 6
 
 export interface Address {
   id: number
@@ -360,8 +360,13 @@ export const addressesRoutes = {
           'SELECT COUNT(*) FROM addresses WHERE user_id = $1 AND "isTopAddress" = TRUE',
           [rows[0].user_id]
         )
-        if (Number(countRows[0]?.count ?? 0) >= MAX_TOP_ADDRESSES) {
-          res.status(400).json({ error: `Vous avez déjà ${MAX_TOP_ADDRESSES} adresses mises en avant — retirez-en une avant d'en ajouter une nouvelle` })
+        // Selon l'offre (lib/plans.ts : 6 / 12).
+        const maxTop = (await getPlanLimits(currentUserId(req))).topAddresses
+        if (Number(countRows[0]?.count ?? 0) >= maxTop) {
+          res.status(400).json({
+            error: `Vous avez déjà ${maxTop} adresses mises en avant — retirez-en une avant d'en ajouter une nouvelle`,
+            reason: 'top_addresses_full'
+          })
           return
         }
       }

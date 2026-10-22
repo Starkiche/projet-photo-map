@@ -27,6 +27,7 @@ import * as NotFoundViewAnimationData from '@/assets/lottie/Travel.json'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import lottie from 'lottie-web'
+import { useLoaderStore } from '@/stores/loaderStore'
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -40,6 +41,7 @@ const goHome = () => {
 }
 
 onMounted(() => {
+  useLoaderStore().hide()
   lottie.loadAnimation({
     container: applottie.value,
     renderer: 'svg',

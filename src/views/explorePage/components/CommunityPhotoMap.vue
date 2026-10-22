@@ -1,6 +1,7 @@
 <template>
   <div class="community-map-container">
     <div :id="mapContainerId" class="community-map"></div>
+    <MapLoadingOverlay :show="!hasLoaded" label="Chargement de la carte…" />
     <!-- Titre posé par-dessus la carte (carte flottante translucide), centré en haut : la carte
          garde tout l'écran, et reste manipulable autour. -->
     <header class="community-map-title">
@@ -31,6 +32,7 @@
 </template>
 
 <script setup lang="ts">
+import MapLoadingOverlay from '@/components/app/MapLoadingOverlay.vue'
 // Carte 2D (Leaflet) des photos géolocalisées de toute la communauté (Explorer, onglet
 // "communityGlobe") — remplace l'ancien globe Cesium. Même principe que le globe de profil
 // (PhotoGlobeCesium.vue) : chaque photo est une vignette, les photos proches forment une "pile"

@@ -1,6 +1,7 @@
 <template>
   <div class="photo-globe-container" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
     <div :id="globeContainerId" class="cesium-container"></div>
+    <MapLoadingOverlay :show="!globeReady" label="Chargement du globe…" />
     <!-- Vignettes HTML superposées au canvas (voir updatePhotoMarkers) plutôt que des billboards
          Cesium — les images R2 ne renvoient pas d'en-têtes CORS, donc inutilisables comme textures
          WebGL, alors qu'un simple <img> n'en a pas besoin. Styles partagés : photoPile.scss. -->
@@ -70,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import MapLoadingOverlay from '@/components/app/MapLoadingOverlay.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
 import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
 import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
@@ -131,6 +133,9 @@ const openAddVoyageModal = () => {
 let loaderTimeout: ReturnType<typeof setTimeout> | null = null
 const photosLoaded = ref(false)
 const globeLoaded = ref(false)
+// Indicateur dans la zone du globe : jusqu'à ce que le globe et les photos soient prêts (ou en cas d'échec).
+const globeFailed = ref(false)
+const globeReady = computed(() => globeFailed.value || (globeLoaded.value && photosLoaded.value))
 
 const checkAllLoaded = () => {
   if (photosLoaded.value && globeLoaded.value) {
@@ -499,6 +504,7 @@ onMounted(async () => {
     window.addEventListener('resize', onWindowResize)
   } catch (error) {
     console.error("Erreur lors de l'initialisation de Cesium:", error)
+    globeFailed.value = true
     loaderStore.hide()
     if (loaderTimeout) {
       clearTimeout(loaderTimeout)

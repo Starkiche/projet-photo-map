@@ -62,7 +62,7 @@
 
           <p class="add-photos-video-hint">
             <v-icon :icon="mdiVideoOutline" size="16" />
-            Vidéos : {{ MAX_VIDEO_DURATION_S }} s maximum, préparées dans votre navigateur avant l'envoi (720p).
+            Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi (720p).
           </p>
 
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
@@ -131,7 +131,9 @@ import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage'
 import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
-import { MAX_VIDEO_DURATION_S, canCompressVideos, isVideoFile } from '@/composables/photos/videoCompression'
+import { canCompressVideos, isVideoFile } from '@/composables/photos/videoCompression'
+import { formatVideoDuration } from '@/constants/plans'
+import { usePlanStore } from '@/stores/planStore'
 import { MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
@@ -203,6 +205,7 @@ const formatBytes = (bytes: number): string => {
 const { addPhotosToVoyage, isLoading } = useAddPhotosToVoyage()
 const { addVideosToVoyage, isLoading: isAddingVideos, progress: videoProgress } = useAddVideosToVoyage()
 const isBusy = computed(() => isLoading.value || isAddingVideos.value)
+const videoMaxSeconds = computed(() => usePlanStore().limits.videoMaxSeconds)
 
 // Navigateur capable de préparer les vidéos (sinon elles sont refusées dès la sélection).
 const videosSupported = ref(true)

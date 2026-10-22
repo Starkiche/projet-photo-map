@@ -30,7 +30,8 @@ const RouteName = {
   HELP: 'help',
   HELP_TOPIC: 'help_topic',
   ADMIN_MANAGE: 'admin_manage',
-  ADMIN_RESOURCES: 'admin_resources'
+  ADMIN_RESOURCES: 'admin_resources',
+  PREMIUM: 'premium'
 }
 
 export default RouteName

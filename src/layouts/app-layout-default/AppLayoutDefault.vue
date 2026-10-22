@@ -28,6 +28,8 @@
       :max-height="mainMaxHeight"
     >
       <div id="content" class="flex-grow-1">
+        <!-- Fin de premium : photos bientôt supprimées (cf. stores/planStore.ts). -->
+        <PremiumGraceBanner v-if="isAuthenticated" />
         <slot></slot>
       </div>
 
@@ -42,7 +44,8 @@
       <BaseSnackbar :bottom-offset="fabLayoutVars['--fab-bottom']" />
     </Teleport>
 
-    <AppLoader />
+    <!-- Chargement : fine barre en haut de l'écran (plus d'écran plein page, cf. loaderStore.ts). -->
+    <AppTopProgress />
     <!-- Mobile : proposition d'installer l'app sur l'écran d'accueil (s'affiche d'elle-même). -->
     <InstallAppBanner />
     <!-- App installée sur mobile : "tirer pour rafraîchir" (absent nativement en mode installé). -->
@@ -52,7 +55,9 @@
 
 <script setup lang="ts">
 import AppLayoutModal from '@/components/app/AppLayoutModal.vue'
-import AppLoader from '@/components/app/AppLoader.vue'
+import AppTopProgress from '@/components/app/AppTopProgress.vue'
+import PremiumGraceBanner from '@/components/app/PremiumGraceBanner.vue'
+import { usePlanStore } from '@/stores/planStore'
 import InstallAppBanner from '@/components/app/InstallAppBanner.vue'
 import PullToRefresh from '@/components/app/PullToRefresh.vue'
 import { isStandalone } from '@/composables/utils/useInstallPrompt'
@@ -60,7 +65,7 @@ import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useFabLayoutStore } from '@/stores/fabLayoutStore'
 import { storeToRefs } from 'pinia'
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AppFooter from './components/app-footer/AppFooter.vue'
@@ -79,6 +84,14 @@ const isInstalledApp = isStandalone()
 const authStore = useAuthStore()
 const route = useRoute()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
+
+// Offre du compte (limites, premium, période de grâce) : chargée à la connexion, oubliée à la déconnexion.
+const planStore = usePlanStore()
+watch(
+  isAuthenticated,
+  (authenticated) => (authenticated ? void planStore.refresh() : planStore.reset()),
+  { immediate: true }
+)
 const showProfileSidebar = computed(() => !!route.meta.showProfileSidebar)
 const showProfileMobileTabsBar = useShowProfileMobileTabsBar()
 const isExplorePage = computed(() => route.name === RouteName.EXPLORE)

@@ -109,6 +109,7 @@
 </template>
 
 <script setup lang="ts">
+import { usePlanStore } from '@/stores/planStore'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import useToast from '@/composables/utils/useToast'
@@ -141,7 +142,8 @@ const props = defineProps<{
   onTransferred: (mode: TransferMode, target: { id: number; folder: string; title: string }) => void
 }>()
 
-const MAX_PHOTOS = 300
+// Albums cibles = les siens : limite selon son offre (300 / 600).
+const MAX_PHOTOS = usePlanStore().limits.photosPerAlbum
 const MODES: { value: TransferMode; label: string; icon: string }[] = [
   { value: 'move', label: 'Déplacer', icon: mdiFolderMoveOutline },
   { value: 'copy', label: 'Copier', icon: mdiContentCopy }

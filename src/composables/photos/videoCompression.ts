@@ -16,6 +16,7 @@ import {
   canEncodeVideo
 } from 'mediabunny'
 
+// Durée maximale par défaut (offre gratuite) ; l'appelant passe celle de son offre (60 s / 3 min).
 export const MAX_VIDEO_DURATION_S = 60
 const MAX_VIDEO_SIDE = 1280
 const VIDEO_BITRATE = 2_500_000
@@ -129,7 +130,11 @@ const canvasToJpeg = async (canvas: HTMLCanvasElement | OffscreenCanvas): Promis
   )
 }
 
-export const compressVideo = async (file: File, onProgress?: (progress: number) => void): Promise<ICompressedVideo> => {
+export const compressVideo = async (
+  file: File,
+  onProgress?: (progress: number) => void,
+  maxDurationSeconds = MAX_VIDEO_DURATION_S
+): Promise<ICompressedVideo> => {
   if (!(await canCompressVideos())) {
     throw new VideoCompressionError(
       'Votre navigateur ne permet pas de préparer les vidéos. Essayez avec Chrome, Edge ou Safari à jour.',
@@ -147,9 +152,10 @@ export const compressVideo = async (file: File, onProgress?: (progress: number) 
     throw new VideoCompressionError(`« ${file.name} » n'a pas pu être lue.`, 'unreadable')
   }
   if (!videoTrack) throw new VideoCompressionError(`« ${file.name} » ne contient pas de vidéo.`, 'unreadable')
-  if (duration > MAX_VIDEO_DURATION_S + 0.5) {
+  if (duration > maxDurationSeconds + 0.5) {
+    const maxLabel = maxDurationSeconds >= 120 ? `${maxDurationSeconds / 60} min` : `${maxDurationSeconds} s`
     throw new VideoCompressionError(
-      `« ${file.name} » dure ${Math.round(duration)} s : ${MAX_VIDEO_DURATION_S} s maximum par vidéo.`,
+      `« ${file.name} » dure ${Math.round(duration)} s : ${maxLabel} maximum par vidéo${maxDurationSeconds < 180 ? ' (3 min avec Premium)' : ''}.`,
       'too_long'
     )
   }

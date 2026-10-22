@@ -1,9 +1,9 @@
 <template>
   <HomeSectionHeader :icon="mdiCamera" title="Vitrine" />
-  <!-- Compteur réservé au propriétaire : la vitrine est limitée à MAX_FEATURED_PHOTOS photos. -->
+  <!-- Compteur réservé au propriétaire : vitrine limitée selon l'offre (50 / 100 photos). -->
   <BaseTypography
     v-if="isOwnProfile && !isLoading && photos.length"
-    :text="isFull ? `Vitrine pleine · ${photos.length} / ${MAX_FEATURED_PHOTOS} photos` : `${photos.length} / ${MAX_FEATURED_PHOTOS} photos`"
+    :text="isFull ? `Vitrine pleine · ${photos.length} / ${maxFeatured} photos` : `${photos.length} / ${maxFeatured} photos`"
     :variant="ITypographyVariant.caption"
     class="featured-count"
     :class="isFull ? 'text-warning' : 'text-medium-emphasis'"
@@ -91,7 +91,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { useAuthStore } from '@/stores/authStore'
-import { MAX_FEATURED_PHOTOS } from '@/constants/featuredPhotos'
+import { usePlanStore } from '@/stores/planStore'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import draggable from 'vuedraggable'
@@ -111,7 +111,10 @@ const photos = ref<IPhoto[]>([])
 const isLoading = ref(true)
 const visibleCount = ref(PAGE_SIZE)
 
-const isFull = computed(() => photos.value.length >= MAX_FEATURED_PHOTOS)
+// Limite selon l'offre (50 / 100).
+const planStore = usePlanStore()
+const maxFeatured = computed(() => planStore.limits.featuredPhotos)
+const isFull = computed(() => photos.value.length >= maxFeatured.value)
 
 // Sur son propre profil, la liste chargée fait foi : on recale le compteur du store (qui
 // désactive "Afficher sur mon profil" une fois la vitrine pleine, cf. usePhotoActions).
