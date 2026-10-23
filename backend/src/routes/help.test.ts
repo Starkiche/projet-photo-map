@@ -78,7 +78,8 @@ describe('help center', () => {
   it('refreshes the trip plans help once: existing topics updated, new ones added', async () => {
     queryMock.mockImplementation(async (query: unknown, params?: unknown[]) => {
       const sql = String(query)
-      if (sql.startsWith('SELECT 1 FROM settings')) return { rows: [] }
+      // v2 à faire, v3 (archivage) déjà faite.
+      if (sql.startsWith('SELECT 1 FROM settings')) return { rows: params?.[0] === 'help_seed_trip_plans_v2' ? [] : [{}] }
       if (sql.startsWith('SELECT id FROM help_categories')) return { rows: [{ id: 7 }] }
       // 2 sujets existaient déjà (mis à jour), les autres sont nouveaux.
       if (sql.startsWith('UPDATE help_topics')) return { rowCount: ['creer-plan-voyage', 'participants-budget'].includes(String(params?.[4])) ? 1 : 0 }
@@ -89,6 +90,20 @@ describe('help center', () => {
     expect(inserts).toHaveLength(TRIP_PLANS_HELP_CATEGORY.topics.length - 2)
     expect(inserts.every((c) => (c[1] as unknown[])[0] === 7)).toBe(true)
     expect(queryMock.mock.calls.some((c) => String(c[0]).startsWith('INSERT INTO settings'))).toBe(true)
+  })
+
+  it('trip plans help v3: only the duplicate / archive topic is updated', async () => {
+    queryMock.mockImplementation(async (query: unknown, params?: unknown[]) => {
+      const sql = String(query)
+      if (sql.startsWith('SELECT 1 FROM settings')) return { rows: params?.[0] === 'help_seed_trip_plans_v3' ? [] : [{}] }
+      if (sql.startsWith('SELECT id FROM help_categories')) return { rows: [{ id: 7 }] }
+      if (sql.startsWith('UPDATE help_topics')) return { rowCount: 1 }
+      return { rows: [] }
+    })
+    await refreshTripPlansHelp()
+    const updates = queryMock.mock.calls.filter((c) => String(c[0]).startsWith('UPDATE help_topics'))
+    expect(updates.map((c) => (c[1] as unknown[])[4])).toEqual(['dupliquer-supprimer-plan'])
+    expect(String((updates[0]![1] as unknown[])[3])).toContain('Archiver')
   })
 
   it('does not re-add the Premium category once done (even if an admin deleted it)', async () => {

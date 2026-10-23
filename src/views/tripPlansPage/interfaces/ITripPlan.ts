@@ -11,6 +11,8 @@ export interface ITripPlanSummary {
   invitePending?: boolean
   // Plan d'exemple donné à chaque compte (modifiable et supprimable comme un autre).
   isExample?: boolean
+  // Archivé par soi (onglet « Archivés »).
+  archived?: boolean
   // Modèle du plan d'exemple (badge « Modèle »).
   isTemplate?: boolean
   // Suppression permise (créateur ; modèle : admin seulement).
@@ -191,6 +193,8 @@ export interface ITripPlanDetail {
   myInvitePending?: boolean
   isTemplate?: boolean
   canDelete?: boolean
+  // Archivé par soi (bandeau « Voyage archivé »).
+  archived?: boolean
   participants: ITripParticipant[]
   // Participant du compte connecté (« J'y vais »).
   meParticipantId?: number

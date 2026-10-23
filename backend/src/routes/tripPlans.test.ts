@@ -386,6 +386,23 @@ describe('tripPlans', () => {
     expect(update[1]).toEqual([null, null, 1])
   })
 
+  it('archiver : pour soi seulement (sa ligne de participant), puis désarchiver', async () => {
+    access()
+    queryMock.mockResolvedValue({ rows: [] })
+    const r = res()
+    await tripPlansRoutes.archive({ userId: '2', params: { id: '3' }, body: { archived: true } } as never, r as never)
+    const update = queryMock.mock.calls.find((c) => String(c[0]).startsWith('UPDATE trip_participants SET archived_at'))!
+    expect(String(update[0])).toContain('NOW()')
+    expect(update[1]).toEqual([6])
+    expect(r.json).toHaveBeenCalledWith({ archived: true })
+    queryMock.mockClear()
+    access()
+    queryMock.mockResolvedValue({ rows: [] })
+    const r2 = res()
+    await tripPlansRoutes.archive({ userId: '2', params: { id: '3' }, body: { archived: false } } as never, r2 as never)
+    expect(String(queryMock.mock.calls.find((c) => String(c[0]).startsWith('UPDATE trip_participants'))![0])).toContain('NULL')
+  })
+
   it('le créateur ne peut pas quitter son voyage', async () => {
     access()
     const r = res()

@@ -256,6 +256,7 @@ GET    /api/public/trip-plans/:token              Aperçu public, sans compte (c
 PATCH  /api/trip-plans/:id/participants/:pid      { displayName } — renommer un participant sans compte (créateur)
 POST   /api/trip-plans/:id/invitation             { accept: boolean } — réponse de l'invité (refus : retiré de partout, ses fichiers supprimés)
 POST   /api/trip-plans/:id/leave                  Quitter le voyage (pas le créateur), même nettoyage
+POST   /api/trip-plans/:id/archive                { archived: boolean } — archiver / désarchiver pour soi (onglet « Archivés » de la liste)
 ```
 Invités en attente (`trip_participants.invite_status = 'pending'`) : voyage visible, pas modifiable. Plan d'exemple : copie du modèle `TRIP_EXAMPLE_PLAN_SLUG` (env, par défaut `WhLbqWbDKVaUAXB1`) donnée une fois par compte à la 1re visite de la liste (`users.trip_example_seeded`) ; le modèle n'est supprimable que par un admin.
 

@@ -159,6 +159,7 @@ app.get('/api/trip-plans/:id', verifyToken, tripPlansRoutes.getById)
 app.post('/api/trip-plans/:id/duplicate', verifyToken, tripPlansRoutes.duplicate)
 app.post('/api/trip-plans/:id/invitation', verifyToken, tripPlansRoutes.respondInvitation)
 app.post('/api/trip-plans/:id/leave', verifyToken, tripPlansRoutes.leave)
+app.post('/api/trip-plans/:id/archive', verifyToken, tripPlansRoutes.archive)
 app.post('/api/trip-plans/:id/public-link', verifyToken, tripPlansRoutes.createPublicLink)
 app.delete('/api/trip-plans/:id/public-link', verifyToken, tripPlansRoutes.removePublicLink)
 // Aperçu public d'un voyage (lien secret, sans compte).
@@ -811,6 +812,8 @@ async function initDb() {
   await pool.query(`ALTER TABLE trip_plans ADD COLUMN IF NOT EXISTS slug TEXT UNIQUE`)
   // Invitation d'un compte à un voyage : 'pending' tant qu'il n'a pas accepté (NULL : membre).
   await pool.query(`ALTER TABLE trip_participants ADD COLUMN IF NOT EXISTS invite_status TEXT`)
+  // Voyage archivé par un participant (pour lui seul).
+  await pool.query(`ALTER TABLE trip_participants ADD COLUMN IF NOT EXISTS archived_at TIMESTAMP`)
   // Plan d'exemple : copie du voyage modèle, donnée une fois à chaque compte (tripPlans.ts).
   await pool.query(`ALTER TABLE trip_plans ADD COLUMN IF NOT EXISTS is_example BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS trip_example_seeded BOOLEAN NOT NULL DEFAULT FALSE`)

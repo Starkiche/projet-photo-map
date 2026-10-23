@@ -91,12 +91,13 @@ Choisissez d'abord **pour qui** est le fichier (un participant, ou « Pour le gr
     },
     {
       slug: 'dupliquer-supprimer-plan',
-      title: 'Dupliquer ou supprimer un voyage',
+      title: 'Dupliquer, archiver ou supprimer un voyage',
       summary: 'Repartir d’un voyage existant, ou faire le ménage.',
       icon: 'mdiContentDuplicate',
       content: `Dans la liste des voyages, le bouton **⋮** d'une carte propose :
 
 - **Dupliquer** : une copie « … (copie) » avec toutes les étapes, adresses, billets, notes et hébergements. Vous en êtes le créateur ; les participants sans compte sont gardés, pas ceux qui ont un compte. Les fichiers joints ne sont pas copiés.
+- **Archiver** : le voyage passe dans l'onglet **Archivés** de la liste (les voyages en cours restent dans **Actifs**). L'archivage ne concerne que vous : les autres participants ne voient aucun changement. Un voyage archivé s'ouvre et se modifie comme avant ; **Désarchiver** le remet dans les actifs.
 - **Supprimer** (créateur du voyage) : définitif, pour tous les participants.
 
 Le **plan d'exemple** est un voyage comme un autre : modifiez-le à votre guise, ou supprimez-le.`
@@ -914,14 +915,22 @@ export async function seedHelpAdditions(): Promise<void> {
 
 // Contenu « Planifier un voyage » refait : appliqué une seule fois (clé `settings`) — sujets existants
 // mis à jour, nouveaux ajoutés à la catégorie ; une modification faite ensuite par un admin est gardée.
-const TRIP_PLANS_HELP_KEY = 'help_seed_trip_plans_v2'
+// Chaque mise à jour (clé) porte sur une liste de sujets ; v3 : archivage.
+const TRIP_PLANS_HELP_REFRESHES: { key: string; slugs?: string[] }[] = [
+  { key: 'help_seed_trip_plans_v2' },
+  { key: 'help_seed_trip_plans_v3', slugs: ['dupliquer-supprimer-plan'] }
+]
 export async function refreshTripPlansHelp(): Promise<void> {
-  const { rows: done } = await pool.query('SELECT 1 FROM settings WHERE key = $1', [TRIP_PLANS_HELP_KEY])
+  for (const refresh of TRIP_PLANS_HELP_REFRESHES) await refreshTripPlansHelpOnce(refresh.key, refresh.slugs)
+}
+async function refreshTripPlansHelpOnce(key: string, slugs?: string[]): Promise<void> {
+  const { rows: done } = await pool.query('SELECT 1 FROM settings WHERE key = $1', [key])
   if (done.length) return
   const { rows: catRows } = await pool.query<{ id: number }>('SELECT id FROM help_categories WHERE title = $1 LIMIT 1', [TRIP_PLANS_HELP_CATEGORY.title])
   const categoryId = catRows[0]?.id
   if (categoryId) {
     for (const [index, topic] of TRIP_PLANS_HELP_CATEGORY.topics.entries()) {
+      if (slugs && !slugs.includes(topic.slug)) continue
       const { rowCount } = await pool.query('UPDATE help_topics SET title = $1, summary = $2, icon = $3, content = $4 WHERE slug = $5', [
         topic.title,
         topic.summary,
@@ -937,9 +946,9 @@ export async function refreshTripPlansHelp(): Promise<void> {
         )
       }
     }
-    console.log('[Help] ✅ Aide « Planifier un voyage » mise à jour')
+    console.log(`[Help] ✅ Aide « Planifier un voyage » mise à jour (${key})`)
   }
-  await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [TRIP_PLANS_HELP_KEY])
+  await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
 }
 
 // Insère le contenu de départ si le centre d'aide est vide (premier démarrage) ; sinon, seulement
@@ -975,6 +984,8 @@ export async function seedHelpCenter(): Promise<void> {
   }
   // Le contenu de départ contient déjà les catégories ajoutées après coup.
   await markAdditionsDone()
-  await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [TRIP_PLANS_HELP_KEY])
+  for (const { key } of TRIP_PLANS_HELP_REFRESHES) {
+    await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
+  }
   console.log('[Help] ✅ Centre d\'aide initialisé')
 }
