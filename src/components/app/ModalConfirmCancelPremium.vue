@@ -1,6 +1,6 @@
 <template>
-  <!-- Confirmation de la résiliation de l'abonnement Premium (Paramètres › Abonnement). -->
   <BaseDialog :fullscreen="false" card-class="rounded-xl">
+    <!-- Confirmation de la résiliation de l'abonnement Premium (Paramètres › Abonnement). -->
     <template #dialog-text>
       <div class="confirm-cancel-premium">
         <div class="confirm-cancel-premium__icon">

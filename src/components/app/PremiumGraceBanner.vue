@@ -1,8 +1,8 @@
 <template>
-  <!-- Fin d'un premium avec un stockage au-dessus du gratuit : rappel en haut de chaque page pendant
-       les 15 jours avant la suppression des photos les plus récentes (cf. lib/plans.ts côté serveur).
-       Masquable pour la session en cours. -->
   <div v-if="visible" class="grace-banner" role="alert">
+    <!-- Fin d'un premium avec un stockage au-dessus du gratuit : rappel en haut de chaque page pendant
+         les 15 jours avant la suppression des photos les plus récentes (cf. lib/plans.ts côté serveur).
+         Masquable pour la session en cours. -->
     <v-icon :icon="mdiAlertOutline" size="20" class="grace-banner__icon" />
     <div class="grace-banner__text">
       Votre offre Premium est terminée et vous dépassez les {{ formatStorage(PLAN_LIMITS.free.storageMb) }} gratuits : vos photos les

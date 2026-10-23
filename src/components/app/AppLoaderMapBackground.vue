@@ -1,5 +1,5 @@
 <template>
-  <div class="map-bg">
+  <div class="map-bg" :style="size">
     <img :src="mapUrl" class="map-bg__image" alt="" />
 
     <svg class="map-bg__route-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -9,26 +9,25 @@
       <circle :cx="pointB.x" :cy="pointB.y" r="0.7" class="map-bg__point map-bg__point--b" vector-effect="non-scaling-stroke" />
     </svg>
 
-    <div v-if="traveler" class="map-bg__traveler" :style="travelerStyle">
+    <div class="map-bg__traveler" :style="travelerStyle">
       <div class="map-bg__traveler-avatar">
         <div class="map-bg__traveler-avatar-inner" :class="{ 'map-bg__traveler-avatar-inner--flip': facingLeft }">
-          <img v-if="traveler.avatarUrl" :src="traveler.avatarUrl" :alt="traveler.displayName" />
-          <span v-else>{{ travelerInitial }}</span>
+          <v-icon :icon="traveler.icon" size="24" color="white" />
         </div>
       </div>
-      <span class="map-bg__traveler-name">{{ traveler.displayName }}</span>
+      <span class="map-bg__traveler-name">{{ traveler.label }}</span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-// Carte affichée sur l'écran de chargement (AppLoader.vue, sous le logo) : une carte illustrée
-// tirée au sort parmi assets/maps/, avec un trajet en pointillés entre deux points tirés au sort
-// et, quand l'utilisateur est connecté, son avatar + son nom qui se déplacent le long de ce
-// trajet. Ce composant est remonté à chaque affichage du loader (celui-ci est derrière un v-if
-// côté parent) — un simple appel au niveau racine du <script setup> suffit donc à tout retirer au
-// sort à chaque fois, sans watcher.
-import { useOwnProfilePreview } from '@/composables/users/useOwnProfilePreview'
+// Carte animée de l'écran de démarrage du serveur (ColdStartScreen.vue ; avant, de l'ancien écran
+// de chargement AppLoader.vue) : une carte illustrée tirée au sort parmi assets/maps/, avec un
+// trajet en pointillés entre deux points tirés au sort, parcouru par une pastille (appareil photo,
+// carte, localisation ou album, tirée au sort) et son nom. Le composant est remonté à chaque
+// affichage (v-if côté parent) : un simple appel au niveau racine du <script setup> suffit donc à
+// tout retirer au sort à chaque fois, sans watcher.
+import { mdiBookOpenPageVariantOutline, mdiCameraOutline, mdiMapMarkerOutline, mdiMapOutline } from '@mdi/js'
 import map1 from '@/assets/maps/map1.svg?url'
 import map2 from '@/assets/maps/map2.svg?url'
 import map3 from '@/assets/maps/map3.svg?url'
@@ -36,6 +35,16 @@ import map4 from '@/assets/maps/map4.svg?url'
 import map5 from '@/assets/maps/map5.svg?url'
 import mapMasks from '@/assets/maps/mapMasks.json'
 import { computed, onUnmounted, ref } from 'vue'
+
+// Taille de la carte (par défaut, la grande carte de l'ancien écran de chargement). `fit` : cadre aux
+// proportions des cartes (4:3, assets/maps/), la carte est alors visible en entier, même sur un
+// écran étroit (la hauteur découle de la largeur).
+const props = withDefaults(defineProps<{ width?: string; height?: string; fit?: boolean }>(), {
+  width: 'min(88vw, 980px)',
+  height: 'min(58vh, 620px)',
+  fit: false
+})
+const size = computed(() => (props.fit ? { width: props.width, aspectRatio: '4 / 3' } : { width: props.width, height: props.height }))
 
 // Masque terre/mer associé à chaque carte (généré hors-ligne par échantillonnage des pixels de
 // chaque SVG, cf. script de génération) : une grille de '1' (terre) / '0' (mer), pour que les
@@ -158,15 +167,18 @@ const travelerStyle = computed(() => ({
   top: `${travelerPos.value.y}%`
 }))
 
-const { preview: traveler } = useOwnProfilePreview()
-const travelerInitial = computed(() => (traveler.value?.displayName || '?').charAt(0).toUpperCase())
+const TRAVELERS = [
+  { icon: mdiCameraOutline, label: 'Appareil photo' },
+  { icon: mdiMapOutline, label: 'Carte' },
+  { icon: mdiMapMarkerOutline, label: 'Localisation' },
+  { icon: mdiBookOpenPageVariantOutline, label: 'Album' }
+]
+const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 </script>
 
 <style scoped lang="scss">
 .map-bg {
   position: relative;
-  width: min(88vw, 980px);
-  height: min(58vh, 620px);
   overflow: hidden;
   border-radius: 20px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);

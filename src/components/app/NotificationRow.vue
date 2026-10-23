@@ -90,6 +90,14 @@ const notificationText = computed(() => {
       return `${name} a publié un nouvel album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     case 'new_address_list':
       return `${name} a créé une nouvelle liste d'adresses${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'trip_invite':
+      return `${name} vous invite au voyage${albumTitle.value}. Ouvrez-le pour accepter ou refuser.`
+    case 'trip_invite_accepted':
+      return `${name} a rejoint votre voyage${albumTitle.value}.`
+    case 'trip_invite_declined':
+      return `${name} a refusé votre invitation au voyage${albumTitle.value}.`
+    case 'trip_member_left':
+      return `${name} a quitté votre voyage${albumTitle.value}.`
     case 'album_invite':
       return `${name} vous invite à ajouter vos photos à l'album${albumTitle.value}.`
     case 'album_invite_joined':
@@ -140,6 +148,16 @@ const onClick = async () => {
   if (isPremiumNotif.value) {
     emit('close')
     router.push({ name: RouteName.PREMIUM })
+    return
+  }
+  // Voyage : sa page (invitation → bandeau Accepter / Refuser). Refus : plus rien à ouvrir côté invité,
+  // mais le créateur garde l'accès.
+  if (props.notif.type.startsWith('trip_')) {
+    const key = props.notif.meta?.slug ?? props.notif.targetId
+    if (key) {
+      emit('close')
+      router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: key } })
+    }
     return
   }
   if (props.notif.type === 'challenge_photo') {

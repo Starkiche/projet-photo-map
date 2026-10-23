@@ -163,3 +163,51 @@
     transform: scale(1.1);
   }
 }
+
+// Carte d'un voyage (TripPlanOverviewMap.vue) : jour, moment et prix au-dessus de la pastille.
+.trip-pin {
+  overflow: visible;
+}
+
+.trip-pin__meta {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+// Adresse conseillée sur la carte d'un voyage : rond gris discret, icône du type au milieu.
+.trip-reco-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(120, 120, 120, 0.85);
+  border: 1.5px solid #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: #fff;
+  }
+
+  &:hover {
+    transform: scale(1.15);
+    background: rgba(90, 90, 90, 0.95);
+  }
+}

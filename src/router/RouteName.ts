@@ -24,6 +24,8 @@ const RouteName = {
   LANDING: 'landing',
   TRIP_PLANS: 'trip_plans',
   TRIP_PLAN_DETAIL: 'trip_plan_detail',
+  TRIP_PLAN_PREVIEW: 'trip_plan_preview',
+  TRIP_PLAN_PUBLIC: 'trip_plan_public',
   CHALLENGES: 'challenges',
   CHALLENGE_GAME: 'challenge_game',
   PHONE_UPLOAD: 'phone_upload',

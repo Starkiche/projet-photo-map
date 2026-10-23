@@ -193,6 +193,11 @@
           />
         </div>
 
+        <!-- Action propre à la page appelante (ex. « Ajouter à mon voyage », plans de voyage). -->
+        <div v-if="$slots.actions" class="mt-2">
+          <slot name="actions" />
+        </div>
+
         <div v-if="!isOwnProfile && isAuthenticated" class="mt-2">
           <BaseBtnPrimary
             text="Ajouter à mes adresses"

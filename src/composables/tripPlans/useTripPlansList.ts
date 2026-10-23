@@ -19,7 +19,7 @@ export const useTripPlansList = () => {
     }
   }
 
-  const create = async (data: { title?: string; destination: string; startDate?: string; endDate?: string; latitude?: number; longitude?: number }) => {
+  const create = async (data: { title?: string; destination?: string; startDate?: string; endDate?: string; latitude?: number; longitude?: number }) => {
     try {
       return await tripPlansService.create(data)
     } catch (err) {
@@ -28,5 +28,14 @@ export const useTripPlansList = () => {
     }
   }
 
-  return { isLoading, plans, load, create }
+  const duplicate = async (id: number) => {
+    try {
+      return await tripPlansService.duplicate(id)
+    } catch (err) {
+      toast.displayError({ message: `Erreur lors de la duplication du plan: ${err instanceof Error ? err.message : String(err)}` })
+      return null
+    }
+  }
+
+  return { isLoading, plans, load, create, duplicate }
 }

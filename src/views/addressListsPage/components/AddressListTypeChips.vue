@@ -1,8 +1,8 @@
 <template>
-  <!-- Répartition des adresses d'une liste par type : icône, nom du type et nombre d'adresses de ce
-       type (adresseTypeConfig.ts). Une adresse peut avoir plusieurs types (ex. Restaurant et Bar) :
-       elle compte alors dans chacun. -->
   <div v-if="types.length" class="list-types">
+    <!-- Répartition des adresses d'une liste par type : icône, nom du type et nombre d'adresses de ce
+         type (adresseTypeConfig.ts). Une adresse peut avoir plusieurs types (ex. Restaurant et Bar) :
+         elle compte alors dans chacun. -->
     <span
       v-for="t in types"
       :key="t.type"

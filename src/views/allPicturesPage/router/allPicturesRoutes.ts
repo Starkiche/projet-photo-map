@@ -11,6 +11,8 @@ export const allPicturesRoutes: RouteRecordRaw[] = [
     meta: {
       layout: AppLayoutDefault,
       showProfileSidebar: true,
+      // Globe sur toute la place disponible (PC) : pas de pied de page.
+      hideFooter: true,
       // Sur mobile, la navigation tactile sur le globe (pan/zoom Cesium) déclenchait aussi le
       // scroll de la page elle-même (#main), le globe n'occupant pas exactement toute la hauteur
       // visible — cf. AppLayoutDefault.vue, qui bloque le scroll de page sur cette route précise.

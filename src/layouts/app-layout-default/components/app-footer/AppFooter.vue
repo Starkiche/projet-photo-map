@@ -1,11 +1,8 @@
 <template>
-  <v-footer id="footer" class="text-center d-flex flex-column border-t border-opacity-30">
-    <v-row class="d-flex justify-center align-center w-100">
-      <v-col class="d-flex justify-center">
-        <img :src="logoImage" class="justify-center" id="nav_home_logo" height="72px" alt="photo-map-logo" />
-      </v-col>
-    </v-row>
-    <div class="d-flex justify-center ga-4 footer-links">
+  <!-- Pied de page (PC uniquement) : une seule ligne fine, petit logo et liens côte à côte. -->
+  <v-footer id="footer" class="border-t border-opacity-30">
+    <div class="footer-row">
+      <img :src="logoImage" class="footer-logo" alt="photo-map-logo" />
       <router-link :to="{ name: RouteName.ABOUT }" class="footer-link">À propos</router-link>
       <router-link :to="{ name: RouteName.CONTACT }" class="footer-link">Contact</router-link>
       <router-link :to="{ name: RouteName.MENTIONS_LEGALES }" class="footer-link">Mentions légales</router-link>
@@ -21,12 +18,23 @@ import RouteName from '@/router/RouteName'
 <style scoped>
 #footer {
   background-color: rgb(var(--v-theme-white));
-  height: 180px !important;
-  max-height: 180px !important;
+  height: 72px !important;
+  max-height: 72px !important;
+  min-height: 0;
+  padding: 0 16px;
+  justify-content: center;
 }
 
-.footer-links {
-  padding-bottom: 12px;
+.footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.footer-logo {
+  height: 32px;
+  width: auto;
 }
 
 .footer-link {

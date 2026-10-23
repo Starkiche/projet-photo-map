@@ -26,6 +26,11 @@ export type NotificationType =
   | 'premium_cleanup'
   // Adresse retirée d'une liste d'adresses par son créateur (meta.addressTitle).
   | 'address_list_item_removed'
+  // Plans de voyage (meta.title, meta.slug) : invitation, réponse, départ.
+  | 'trip_invite'
+  | 'trip_invite_accepted'
+  | 'trip_invite_declined'
+  | 'trip_member_left'
 
 export interface NotificationActor {
   username: string
@@ -37,12 +42,12 @@ export interface Notification {
   id: number
   actor?: NotificationActor
   type: NotificationType
-  targetType?: 'voyage' | 'photo' | 'list' | 'address'
+  targetType?: 'voyage' | 'photo' | 'list' | 'address' | 'trip_plan'
   targetId?: number
   targetTitle?: string
   targetFolder?: string
   // Texte figé côté serveur : titre d'un album supprimé, nombre de photos ajoutées.
-  meta?: { title?: string; count?: number; deletionAt?: string; deletedCount?: number; addressTitle?: string }
+  meta?: { title?: string; count?: number; deletionAt?: string; deletedCount?: number; addressTitle?: string; slug?: string }
   read: boolean
   createdAt: string
 }

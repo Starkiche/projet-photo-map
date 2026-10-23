@@ -1,7 +1,7 @@
 <template>
-  <!-- Bandeau du détail d'une liste d'adresses : mosaïque des photos de ses meilleures adresses,
-       titre, créateur, chiffres clés (adresses, lieux, contributeurs), types, puis actions. -->
   <section class="list-hero">
+    <!-- Bandeau du détail d'une liste d'adresses : mosaïque des photos de ses meilleures adresses,
+         titre, créateur, chiffres clés (adresses, lieux, contributeurs), types, puis actions. -->
     <div class="list-hero__cover">
       <AddressListMosaic :photos="coverPhotos" />
       <div class="list-hero__shade" />

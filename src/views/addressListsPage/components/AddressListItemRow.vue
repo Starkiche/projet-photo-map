@@ -1,6 +1,4 @@
 <template>
-  <!-- Adresse d'une liste : numéro (repris sur la pastille de la carte), photo avec l'icône de son
-       type, nom, lieu, puis qui l'a ajoutée et ses likes. Survol = mise en avant sur la carte. -->
   <div
     class="list-item"
     :class="{ 'list-item--hovered': isHovered }"
@@ -11,6 +9,8 @@
     @click="$emit('open')"
     @keydown.enter="$emit('open')"
   >
+    <!-- Adresse d'une liste : numéro (repris sur la pastille de la carte), photo avec l'icône de son
+         type, nom, lieu, puis qui l'a ajoutée et ses likes. Survol = mise en avant sur la carte. -->
     <div class="list-item__media">
       <img v-if="item.address.mainPicSrc" :src="item.address.mainPicSrc" alt="" loading="lazy" class="list-item__photo" />
       <div v-else class="list-item__photo list-item__photo--empty" :style="{ background: typeConfig.hexColor }" />

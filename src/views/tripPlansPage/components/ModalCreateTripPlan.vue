@@ -1,52 +1,42 @@
 <template>
-  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 520px; max-width: 95vw;">
+  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 480px; max-width: 95vw;">
+    <!-- Création d'un voyage (nom, date de départ, date de retour facultative ; les lieux s'ajoutent
+         ensuite sur la page du voyage) — ou modification de ces informations (`plan` fourni). -->
     <template #dialog-text>
-      <div class="pa-6">
-        <div class="d-flex align-center justify-space-between mb-4">
-          <BaseTypography :variant="ITypographyVariant.h3" text="Planifier un voyage" class="font-weight-bold" />
+      <div class="trip-form">
+        <div class="d-flex align-center justify-space-between mb-1">
+          <BaseTypography :variant="ITypographyVariant.h3" :text="isEdit ? 'Modifier le voyage' : 'Planifier un voyage'" class="font-weight-bold" />
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
+        <p v-if="!isEdit" class="trip-form__hint">
+          <v-icon :icon="mdiInformationOutline" size="16" />
+          Vous pourrez modifier ces informations plus tard, et ajouter les lieux du voyage ensuite.
+        </p>
 
-        <BaseTypography text="Lieu de départ" :variant="ITypographyVariant.body2" class="font-weight-semiBold mb-2" />
         <BaseInputTextFields
-          v-model="searchQuery"
-          label="Rechercher une ville"
-          placeholder="Ex : Turin"
-          :prepend-inner-icon="mdiMagnify"
+          v-model="title"
+          label="Nom du voyage"
+          placeholder="Ex : Road trip en Italie"
+          :prepend-inner-icon="mdiBagSuitcaseOutline"
           autofocus
-          class="mb-2"
-        />
-        <div v-if="isSearching" class="d-flex justify-center py-4">
-          <v-progress-circular indeterminate color="primary" size="24" />
-        </div>
-        <div v-else-if="searchResults.length && !selectedPlace" class="d-flex flex-column ga-2 mb-3">
-          <v-card
-            v-for="result in searchResults"
-            :key="`${result.latitude}-${result.longitude}`"
-            variant="outlined"
-            class="pa-3 cursor-pointer"
-            @click="selectPlace(result)"
-          >
-            <BaseTypography :text="result.title" :variant="ITypographyVariant.body1" class="font-weight-semiBold" />
-            <BaseTypography :text="result.locationName" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-          </v-card>
-        </div>
-        <v-chip v-else-if="selectedPlace" closable color="primary" variant="tonal" class="mb-3" @click:close="clearPlace">
-          {{ selectedPlace.title }}
-        </v-chip>
-
-        <BaseInputDate
-          v-model:selected-dates="selectedDatesRange"
-          :datepicker="{ multiple: 'range', max: maxDate }"
-          label="Dates du voyage"
-          class="mb-2"
+          class="mb-4"
         />
 
-        <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red" />
+        <div class="trip-form__dates">
+          <BaseInputDate v-model:selected-dates="startDates" :datepicker="{ max: maxDate }" label="Date de départ" />
+          <BaseInputDate
+            :key="returnPickerKey"
+            v-model:selected-dates="endDates"
+            :datepicker="{ max: maxDate, min: startDates[0] }"
+            label="Date de retour (facultative)"
+          />
+        </div>
 
-        <div class="d-flex justify-end ga-3 mt-4">
+        <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-2" />
+
+        <div class="d-flex justify-end ga-3 mt-6">
           <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Créer le plan" :loading="isCreating" @click="confirm()" />
+          <BaseBtnPrimary :text="isEdit ? 'Enregistrer' : 'Créer le voyage'" :loading="isSaving" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -58,79 +48,107 @@ import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useSearchPlaces } from '@/composables/adresses/useSearchPlaces'
 import { useTripPlansList } from '@/composables/tripPlans/useTripPlansList'
 import { dateFormat } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
-import type { GeocodeResult } from '@/services/geocodeService'
-import { mdiClose, mdiMagnify } from '@mdi/js'
-import { ref, watch } from 'vue'
+import { parseDashDate } from '@/views/tripPlansPage/tripDays'
+import { mdiBagSuitcaseOutline, mdiClose, mdiInformationOutline } from '@mdi/js'
+import { computed, ref, watch } from 'vue'
+
+const props = defineProps<{
+  // Modification d'un voyage existant : valeurs actuelles, et enregistrement par l'appelant.
+  plan?: { title: string; startDate?: string; endDate?: string }
+  onSave?: (data: { title: string; startDate: string | null; endDate: string | null }) => Promise<void> | void
+}>()
 
 const { close } = useModalStore()
 const { create } = useTripPlansList()
-const { search, isLoading: isSearching } = useSearchPlaces()
 
-const searchQuery = ref('')
-const searchResults = ref<GeocodeResult[]>([])
-const selectedPlace = ref<GeocodeResult | null>(null)
-const selectedDatesRange = ref<Date[]>([])
-const isCreating = ref(false)
+const isEdit = computed(() => !!props.plan)
+const toDates = (value?: string) => {
+  const date = parseDashDate(value)
+  return date ? [date] : []
+}
+const title = ref(props.plan?.title ?? '')
+const startDates = ref<Date[]>(toDates(props.plan?.startDate))
+const endDates = ref<Date[]>(toDates(props.plan?.endDate))
+const isSaving = ref(false)
 const error = ref('')
 
-// Autorise la sélection de dates FUTURES (à l'inverse de VoyageFormFields.vue, qui plafonne à
-// aujourd'hui pour un album déjà vécu) — un plan de voyage sert justement à préparer un séjour à
-// venir.
+// Dates FUTURES autorisées (à l'inverse d'un album, déjà vécu) : un voyage se prépare à l'avance.
 const maxDate = new Date(new Date().setFullYear(new Date().getFullYear() + 3))
-
-let debounceTimer: ReturnType<typeof setTimeout> | undefined
-watch(searchQuery, (value) => {
-  if (debounceTimer) clearTimeout(debounceTimer)
-  selectedPlace.value = null
-  const trimmed = value.trim()
-  if (trimmed.length < 3) {
-    searchResults.value = []
-    return
-  }
-  debounceTimer = setTimeout(async () => {
-    searchResults.value = await search(trimmed)
-  }, 400)
+// Le calendrier du retour ne lit sa date minimale qu'à son montage : remonté quand le départ change.
+const returnPickerKey = ref(0)
+watch(startDates, () => {
+  returnPickerKey.value++
+  const [start] = startDates.value
+  const [end] = endDates.value
+  if (start && end && end < start) endDates.value = []
 })
 
-const selectPlace = (result: GeocodeResult) => {
-  selectedPlace.value = result
-  searchResults.value = []
-  error.value = ''
-}
-
-const clearPlace = () => {
-  selectedPlace.value = null
-  searchQuery.value = ''
-}
-
 const confirm = async () => {
-  if (!selectedPlace.value) {
-    error.value = 'Choisissez un lieu de départ'
+  const name = title.value.trim()
+  if (!name) {
+    error.value = 'Donnez un nom à votre voyage'
     return
   }
-  isCreating.value = true
+  const [start] = startDates.value
+  const [end] = endDates.value
+  if (start && end && end < start) {
+    error.value = 'La date de retour doit suivre la date de départ'
+    return
+  }
+  error.value = ''
+  isSaving.value = true
   try {
-    const [start, end] = selectedDatesRange.value
-    const result = await create({
-      destination: selectedPlace.value.title,
-      startDate: start ? dateFormat(start) : undefined,
-      endDate: end ? dateFormat(end) : undefined,
-      latitude: selectedPlace.value.latitude,
-      longitude: selectedPlace.value.longitude
-    })
+    const data = { title: name, startDate: start ? dateFormat(start) : null, endDate: end ? dateFormat(end) : null }
+    if (props.onSave) {
+      await props.onSave(data)
+      close()
+      return
+    }
+    const result = await create({ title: data.title, startDate: data.startDate ?? undefined, endDate: data.endDate ?? undefined })
     if (result) {
       close()
-      router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: result.id }, query: { tour: '1' } })
+      router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: result.slug ?? result.id }, query: { tour: '1' } })
     }
   } finally {
-    isCreating.value = false
+    isSaving.value = false
   }
 }
 </script>
+
+<style scoped>
+.trip-form {
+  padding: 24px;
+}
+
+.trip-form__hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0 0 18px;
+  font-size: 0.85rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.trip-form__hint .v-icon {
+  margin-top: 2px;
+  color: rgb(var(--v-theme-primary));
+}
+
+.trip-form__dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .trip-form__dates {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

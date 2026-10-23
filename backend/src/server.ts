@@ -30,7 +30,7 @@ import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
-import { tripPlansRoutes } from './routes/tripPlans.js'
+import { newPlanSlug, tripPlansRoutes } from './routes/tripPlans.js'
 import { challengesRoutes } from './routes/challenges.js'
 import { uploadLinksRoutes } from './routes/uploadLinks.js'
 import { financeRoutes } from './routes/finance.js'
@@ -154,7 +154,15 @@ app.get('/api/challenges/:date/rounds/:round/photo', challengesRoutes.photo)
 
 app.post('/api/trip-plans', verifyToken, tripPlansRoutes.create)
 app.get('/api/trip-plans', verifyToken, tripPlansRoutes.browse)
+app.get('/api/trip-plans/resolve/:key', verifyToken, tripPlansRoutes.resolve)
 app.get('/api/trip-plans/:id', verifyToken, tripPlansRoutes.getById)
+app.post('/api/trip-plans/:id/duplicate', verifyToken, tripPlansRoutes.duplicate)
+app.post('/api/trip-plans/:id/invitation', verifyToken, tripPlansRoutes.respondInvitation)
+app.post('/api/trip-plans/:id/leave', verifyToken, tripPlansRoutes.leave)
+app.post('/api/trip-plans/:id/public-link', verifyToken, tripPlansRoutes.createPublicLink)
+app.delete('/api/trip-plans/:id/public-link', verifyToken, tripPlansRoutes.removePublicLink)
+// Aperçu public d'un voyage (lien secret, sans compte).
+app.get('/api/public/trip-plans/:token', tripPlansRoutes.getPublic)
 app.patch('/api/trip-plans/:id', verifyToken, tripPlansRoutes.update)
 app.delete('/api/trip-plans/:id', verifyToken, tripPlansRoutes.remove)
 app.post('/api/trip-plans/:id/items', verifyToken, tripPlansRoutes.addItem)
@@ -164,13 +172,36 @@ app.delete('/api/trip-plans/:id/items/:itemId', verifyToken, tripPlansRoutes.rem
 app.get('/api/trip-plans/:id/items/:itemId/recommended', verifyToken, tripPlansRoutes.recommendedPlaces)
 app.post('/api/trip-plans/:id/items/:itemId/places', verifyToken, tripPlansRoutes.addPlace)
 app.patch('/api/trip-plans/:id/items/:itemId/places/reorder', verifyToken, tripPlansRoutes.reorderPlaces)
+app.patch('/api/trip-plans/:id/items/:itemId/agenda-order', verifyToken, tripPlansRoutes.reorderAgenda)
 app.patch('/api/trip-plans/:id/places/:placeId', verifyToken, tripPlansRoutes.updatePlace)
+app.post('/api/trip-plans/:id/places/:placeId/join', verifyToken, tripPlansRoutes.joinPlace)
 app.delete('/api/trip-plans/:id/places/:placeId', verifyToken, tripPlansRoutes.removePlace)
 app.post('/api/trip-plans/:id/items/:itemId/tickets', verifyToken, tripPlansRoutes.addTicket)
 app.patch('/api/trip-plans/:id/items/:itemId/tickets/reorder', verifyToken, tripPlansRoutes.reorderTickets)
 app.patch('/api/trip-plans/:id/tickets/:ticketId', verifyToken, tripPlansRoutes.updateTicket)
+app.post('/api/trip-plans/:id/tickets/:ticketId/join', verifyToken, tripPlansRoutes.joinTicket)
 app.delete('/api/trip-plans/:id/tickets/:ticketId', verifyToken, tripPlansRoutes.removeTicket)
+app.post('/api/trip-plans/:id/tickets/:ticketId/files', verifyToken, upload.single('file'), tripPlansRoutes.uploadTicketFile)
+app.post('/api/trip-plans/:id/places/:placeId/files', verifyToken, upload.single('file'), tripPlansRoutes.uploadPlaceFile)
+app.get('/api/trip-plans/:id/places/:placeId/files/:fileId', verifyToken, tripPlansRoutes.getPlaceFile)
+app.patch('/api/trip-plans/:id/places/:placeId/files/:fileId', verifyToken, tripPlansRoutes.updatePlaceFile)
+app.delete('/api/trip-plans/:id/places/:placeId/files/:fileId', verifyToken, tripPlansRoutes.removePlaceFile)
+app.post('/api/trip-plans/:id/items/:itemId/day-notes', verifyToken, tripPlansRoutes.addDayNote)
+app.post('/api/trip-plans/:id/items/:itemId/stays', verifyToken, tripPlansRoutes.addStay)
+app.patch('/api/trip-plans/:id/stays/:stayId', verifyToken, tripPlansRoutes.updateStay)
+app.delete('/api/trip-plans/:id/stays/:stayId', verifyToken, tripPlansRoutes.removeStay)
+app.post('/api/trip-plans/:id/stays/:stayId/join', verifyToken, tripPlansRoutes.joinStay)
+app.post('/api/trip-plans/:id/stays/:stayId/files', verifyToken, upload.single('file'), tripPlansRoutes.uploadStayFile)
+app.get('/api/trip-plans/:id/stays/:stayId/files/:fileId', verifyToken, tripPlansRoutes.getStayFile)
+app.patch('/api/trip-plans/:id/stays/:stayId/files/:fileId', verifyToken, tripPlansRoutes.updateStayFile)
+app.delete('/api/trip-plans/:id/stays/:stayId/files/:fileId', verifyToken, tripPlansRoutes.removeStayFile)
+app.patch('/api/trip-plans/:id/day-notes/:noteId', verifyToken, tripPlansRoutes.updateDayNote)
+app.delete('/api/trip-plans/:id/day-notes/:noteId', verifyToken, tripPlansRoutes.removeDayNote)
+app.get('/api/trip-plans/:id/tickets/:ticketId/files/:fileId', verifyToken, tripPlansRoutes.getTicketFile)
+app.patch('/api/trip-plans/:id/tickets/:ticketId/files/:fileId', verifyToken, tripPlansRoutes.updateTicketFile)
+app.delete('/api/trip-plans/:id/tickets/:ticketId/files/:fileId', verifyToken, tripPlansRoutes.removeTicketFile)
 app.post('/api/trip-plans/:id/participants', verifyToken, tripPlansRoutes.addParticipant)
+app.patch('/api/trip-plans/:id/participants/:participantId', verifyToken, tripPlansRoutes.renameParticipant)
 app.delete('/api/trip-plans/:id/participants/:participantId', verifyToken, tripPlansRoutes.removeParticipant)
 app.patch('/api/trip-plans/:id/participants/:participantId/link', verifyToken, tripPlansRoutes.linkParticipant)
 
@@ -702,6 +733,104 @@ async function initDb() {
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_tickets_item ON trip_tickets(trip_item_id)`)
+  // Billets : sans jour tant qu'ils sont dans « À visiter », placés à un moment de la journée, et
+  // fichier joint (PDF ou image du billet, stocké sur R2, servi seulement aux membres du voyage).
+  await pool.query(`ALTER TABLE trip_tickets ALTER COLUMN day_date DROP NOT NULL`)
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS time_of_day TEXT`)
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS attachment_key TEXT`)
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS attachment_name TEXT`)
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS attachment_type TEXT`)
+  // Prix d'une adresse / d'un billet : par personne (chaque inscrit le paie) ou total (partagé entre
+  // les inscrits) ; NULL = ancien prix, total. Les inscrits sont `payer_participant_ids`.
+  await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS price_mode TEXT`)
+  // Adresse ajoutée à la main : adresse en texte, position facultative (pas trouvée par la recherche).
+  await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS address_text TEXT`)
+  await pool.query(`ALTER TABLE trip_places ALTER COLUMN latitude DROP NOT NULL`)
+  await pool.query(`ALTER TABLE trip_places ALTER COLUMN longitude DROP NOT NULL`)
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS price_mode TEXT`)
+  // Trajet en voiture : carburant estimé et péages (le prix du billet est leur somme).
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS fuel_amount NUMERIC(10, 2)`)
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS toll_amount NUMERIC(10, 2)`)
+  // Fichiers d'un billet (plusieurs : un par voyageur, rattaché à un participant ou non). Les anciens
+  // fichiers uniques (trip_tickets.attachment_*) y sont repris une fois.
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_ticket_files (
+    id SERIAL PRIMARY KEY,
+    ticket_id INTEGER NOT NULL REFERENCES trip_tickets(id) ON DELETE CASCADE,
+    participant_id INTEGER REFERENCES trip_participants(id) ON DELETE SET NULL,
+    r2_key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_ticket_files_ticket ON trip_ticket_files(ticket_id)`)
+  // Billets joints à une adresse (entrée d'un musée…), comme ceux d'un billet de transport.
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_place_files (
+    id SERIAL PRIMARY KEY,
+    place_id INTEGER NOT NULL REFERENCES trip_places(id) ON DELETE CASCADE,
+    participant_id INTEGER REFERENCES trip_participants(id) ON DELETE SET NULL,
+    r2_key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_place_files_place ON trip_place_files(place_id)`)
+  // Notes d'une journée d'étape : à un moment (matin, midi…) ou « À caler » (time_of_day NULL).
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_day_notes (
+    id SERIAL PRIMARY KEY,
+    trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+    day_date DATE NOT NULL,
+    time_of_day TEXT,
+    text TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_day_notes_item ON trip_day_notes(trip_item_id)`)
+  // Hébergements d'une étape : nuits de check_in_date (incluse) à check_out_date (exclue), prix
+  // (total par défaut) et inscrits (« qui dort là »).
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_stays (
+    id SERIAL PRIMARY KEY,
+    trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    check_in_date DATE NOT NULL,
+    check_out_date DATE NOT NULL,
+    check_in_time TEXT,
+    check_out_time TEXT,
+    link TEXT,
+    note_text TEXT,
+    amount NUMERIC(10, 2),
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    price_mode TEXT NOT NULL DEFAULT 'total',
+    payer_participant_ids TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_stays_item ON trip_stays(trip_item_id)`)
+  // Lien public de l'aperçu d'un voyage (secret, désactivable).
+  await pool.query(`ALTER TABLE trip_plans ADD COLUMN IF NOT EXISTS share_token TEXT UNIQUE`)
+  // Identifiant aléatoire des adresses des pages (/plans/<slug>) : donné aux voyages qui n'en ont pas.
+  await pool.query(`ALTER TABLE trip_plans ADD COLUMN IF NOT EXISTS slug TEXT UNIQUE`)
+  // Invitation d'un compte à un voyage : 'pending' tant qu'il n'a pas accepté (NULL : membre).
+  await pool.query(`ALTER TABLE trip_participants ADD COLUMN IF NOT EXISTS invite_status TEXT`)
+  // Plan d'exemple : copie du voyage modèle, donnée une fois à chaque compte (tripPlans.ts).
+  await pool.query(`ALTER TABLE trip_plans ADD COLUMN IF NOT EXISTS is_example BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS trip_example_seeded BOOLEAN NOT NULL DEFAULT FALSE`)
+  const { rows: plansWithoutSlug } = await pool.query<{ id: number }>('SELECT id FROM trip_plans WHERE slug IS NULL')
+  for (const { id } of plansWithoutSlug) await pool.query('UPDATE trip_plans SET slug = $1 WHERE id = $2', [newPlanSlug(), id])
+  // Réservation d'un hébergement (PDF, photo), comme les billets.
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_stay_files (
+    id SERIAL PRIMARY KEY,
+    stay_id INTEGER NOT NULL REFERENCES trip_stays(id) ON DELETE CASCADE,
+    participant_id INTEGER REFERENCES trip_participants(id) ON DELETE SET NULL,
+    r2_key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_stay_files_stay ON trip_stay_files(stay_id)`)
+  await pool.query(`INSERT INTO trip_ticket_files (ticket_id, r2_key, name, type)
+    SELECT id, attachment_key, COALESCE(attachment_name, 'billet'), COALESCE(attachment_type, 'application/pdf')
+    FROM trip_tickets WHERE attachment_key IS NOT NULL`)
+  await pool.query(`UPDATE trip_tickets SET attachment_key = NULL, attachment_name = NULL, attachment_type = NULL WHERE attachment_key IS NOT NULL`)
 
   // Finances perso (page admin, cf. routes/finance.ts)
   await pool.query(`CREATE TABLE IF NOT EXISTS finance_sections (

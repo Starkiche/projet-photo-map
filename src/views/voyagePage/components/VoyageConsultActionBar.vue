@@ -246,8 +246,9 @@ interface IProps {
 const props = defineProps<IProps>()
 // Clic sur une vignette de la carte (bloc carte ou carte plein écran) : la page ouvre la photo
 // dans le visualiseur (VoyageConsultPage.vue, qui connaît le propriétaire de l'album).
-const emit = defineEmits<{ 'open-photo': [photo: IPhoto] }>()
-const onPhotoClick = (photo: IPhoto) => emit('open-photo', photo)
+// `pile` : photos de la pile de la carte d'où vient la photo (seules à parcourir ensuite).
+const emit = defineEmits<{ 'open-photo': [photo: IPhoto, pile?: IPhoto[]] }>()
+const onPhotoClick = (photo: IPhoto, pile?: IPhoto[]) => emit('open-photo', photo, pile)
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isOwner = computed(() => !!props.canEditCover)

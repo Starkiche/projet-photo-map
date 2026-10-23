@@ -12,6 +12,8 @@ export const adressesPageRoutes: RouteRecordRaw[] = [
     meta: {
       layout: AppLayoutDefault,
       showProfileSidebar: true,
+      // Carte pleine page : pas de pied de page (PC), il la tronquait en bas.
+      hideFooter: true,
       sidebar: {
         component: AdressesSideFilter,
         title: 'Filtres'

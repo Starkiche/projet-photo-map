@@ -34,3 +34,43 @@ export const getDaysBetween = (startDate?: string, endDate?: string): string[] =
   }
   return days
 }
+
+// Dates d'un voyage pour l'affichage (« 7 – 16 juillet 2027 », « 30 juin – 4 juillet 2027 »,
+// « Départ le 7 juillet 2027 », « Dates à définir »), à partir des chaînes "DD/MM/YYYY".
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+export const formatTripDates = (startDate?: string, endDate?: string): string => {
+  const start = parseDashDate(startDate)
+  const end = parseDashDate(endDate)
+  const day = (d: Date) => (d.getDate() === 1 ? '1er' : String(d.getDate()))
+  const full = (d: Date) => `${day(d)} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+  if (!start) return end ? `Retour le ${full(end)}` : 'Dates à définir'
+  if (!end || end.getTime() === start.getTime()) return end ? `Le ${full(start)}` : `Départ le ${full(start)}`
+  if (start.getFullYear() !== end.getFullYear()) return `${full(start)} – ${full(end)}`
+  if (start.getMonth() !== end.getMonth()) return `${day(start)} ${MONTHS[start.getMonth()]} – ${full(end)}`
+  return `${day(start)} – ${full(end)}`
+}
+
+// Durée en jours (bornes incluses), ou null sans les deux dates.
+export const tripDurationDays = (startDate?: string, endDate?: string): number | null => {
+  const start = parseDashDate(startDate)
+  const end = parseDashDate(endDate)
+  if (!start || !end || end < start) return null
+  return Math.round((end.getTime() - start.getTime()) / 86400000) + 1
+}
+
+// Dates possibles pour une étape : pas avant le départ du voyage, ni après son retour s'il est
+// renseigné (sinon jusqu'à 3 ans, comme à la création du voyage).
+export const tripStageDateBounds = (planStartDate?: string, planEndDate?: string): { min?: Date; max: Date } => ({
+  min: parseDashDate(planStartDate),
+  max: parseDashDate(planEndDate) ?? new Date(new Date().setFullYear(new Date().getFullYear() + 3))
+})
+
+// Message d'erreur si une plage de dates d'étape sort du voyage, sinon null.
+export const tripStageDatesError = (start: Date | undefined, end: Date | undefined, planStartDate?: string, planEndDate?: string): string | null => {
+  const planStart = parseDashDate(planStartDate)
+  const planEnd = parseDashDate(planEndDate)
+  const label = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  if (planStart && start && start < planStart) return `Les dates ne peuvent pas être avant le départ du voyage (${label(planStart)}).`
+  if (planEnd && (end ?? start) && (end ?? start)! > planEnd) return `Les dates ne peuvent pas être après le retour du voyage (${label(planEnd)}).`
+  return null
+}

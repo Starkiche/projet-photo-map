@@ -925,13 +925,18 @@ const openPhoto = (photo: IPhoto) => {
 // Clic sur une vignette de la carte de l'album : visualiseur positionné sur cette photo, parmi
 // toutes les photos de l'album. Ouvert en mode empilé : depuis la carte plein écran, fermer la
 // photo ramène à la carte.
-const openPhotoFromMap = (photo: IPhoto) => {
-  const index = photos.value.findIndex((p) => (p.dbId ?? p.id) === (photo.dbId ?? photo.id))
+// Photo ouverte depuis la carte : on ne parcourt que les photos de sa pile (bandeau d'une pile), dans
+// l'ordre de l'album, ou la photo seule (vignette seule) ; sans pile fournie, tout l'album.
+const openPhotoFromMap = (photo: IPhoto, pile?: IPhoto[]) => {
+  const keyOf = (p: IPhoto) => p.dbId ?? p.id
+  const pileKeys = pile?.length ? new Set(pile.map(keyOf)) : null
+  const viewerPhotos = pileKeys ? photos.value.filter((p) => pileKeys.has(keyOf(p))) : photos.value
+  const index = viewerPhotos.findIndex((p) => keyOf(p) === keyOf(photo))
   modalStore.open(
     {
       component: ModalOpenPhoto,
       componentProps: {
-        photos: photos.value,
+        photos: viewerPhotos,
         startIndex: Math.max(0, index),
         ...viewerRights()
       }
