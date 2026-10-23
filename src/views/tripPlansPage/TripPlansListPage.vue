@@ -5,6 +5,52 @@
       <BaseBtnPrimary text="Planifier un voyage" :prepend-icon="mdiPlus" @click="openCreateModal()" />
     </div>
 
+    <!-- À quoi sert la page. -->
+    <section class="trip-intro">
+      <p class="trip-intro__text">
+        Préparez vos voyages étape par étape : les adresses à ne pas manquer, les trajets, les hébergements, le budget, et partagez-les
+        avec ceux qui partent avec vous.
+      </p>
+      <div class="trip-intro__features">
+        <span v-for="feature in FEATURES" :key="feature.label" class="trip-intro__feature">
+          <v-icon :icon="feature.icon" size="16" />
+          {{ feature.label }}
+        </span>
+      </div>
+    </section>
+
+    <!-- Invitations en attente : réponse sans ouvrir le voyage. -->
+    <section v-if="pendingInvites.length" class="trip-invites">
+      <h2 class="trip-section-title">
+        <v-icon :icon="mdiEmailOutline" size="18" />
+        {{ pendingInvites.length > 1 ? `${pendingInvites.length} invitations` : '1 invitation' }}
+      </h2>
+      <div v-for="plan in pendingInvites" :key="plan.id" class="trip-invites__row">
+        <v-avatar size="36" color="primary" class="flex-shrink-0">
+          <v-img v-if="ownerOf(plan)?.avatarUrl" :src="ownerOf(plan)!.avatarUrl" cover />
+          <span v-else class="trip-card__initial">{{ (ownerOf(plan)?.displayName ?? '?').charAt(0).toUpperCase() }}</span>
+        </v-avatar>
+        <div class="trip-invites__text">
+          <span><strong>{{ ownerOf(plan)?.displayName ?? 'Quelqu’un' }}</strong> vous invite à <strong>« {{ plan.title }} »</strong></span>
+          <span class="trip-invites__sub">
+            <template v-if="decliningId === plan.id">Vous serez retiré du voyage, des adresses et billets où vous étiez inscrit, et vos billets joints seront supprimés.</template>
+            <template v-else>{{ formatTripDates(plan.startDate, plan.endDate) }}</template>
+          </span>
+        </div>
+        <div class="trip-invites__actions">
+          <template v-if="decliningId === plan.id">
+            <BaseBtnPrimary text="Annuler" variant="text" size="small" :disabled="respondingId === plan.id" @click="decliningId = null" />
+            <BaseBtnPrimary text="Refuser" color="error" size="small" :loading="respondingId === plan.id" @click="respondInvite(plan, false)" />
+          </template>
+          <template v-else>
+            <BaseBtnPrimary text="Voir" variant="text" size="small" @click="openPlan(plan.slug ?? plan.id)" />
+            <BaseBtnPrimary text="Refuser" variant="outlined" size="small" :disabled="respondingId === plan.id" @click="decliningId = plan.id" />
+            <BaseBtnPrimary text="Accepter" size="small" :loading="respondingId === plan.id" @click="respondInvite(plan, true)" />
+          </template>
+        </div>
+      </div>
+    </section>
+
     <!-- Voyages en cours / archivés (archivage personnel, menu ⋮ d'une carte). -->
     <div v-if="plans.length" class="trip-tabs">
       <button type="button" class="trip-tabs__btn" :class="{ 'trip-tabs__btn--active': tab === 'active' }" @click="setTab('active')">
@@ -36,15 +82,37 @@
       @cta-click="openCreateModal()"
     />
 
+    <!-- Prochain voyage (en cours, sinon le plus proche à venir) mis en avant. -->
+    <article
+      v-if="tab === 'active' && nextTrip"
+      class="trip-next"
+      role="link"
+      tabindex="0"
+      @click="openPlan(nextTrip.plan.slug ?? nextTrip.plan.id)"
+      @keydown.enter="openPlan(nextTrip.plan.slug ?? nextTrip.plan.id)"
+    >
+      <div class="trip-next__badge">
+        <v-icon :icon="mdiCalendarClockOutline" size="18" />
+        {{ nextTrip.label }}
+      </div>
+      <h2 class="trip-next__title">{{ nextTrip.plan.title }}</h2>
+      <p class="trip-next__dates">
+        <v-icon :icon="mdiCalendarRange" size="15" />
+        {{ formatTripDates(nextTrip.plan.startDate, nextTrip.plan.endDate) }}
+      </p>
+      <p v-if="nextTrip.plan.stops?.length" class="trip-next__stops">{{ nextTrip.plan.stops.map((stop) => stop.title).join(' → ') }}</p>
+      <span class="trip-next__open">Ouvrir le voyage <v-icon :icon="mdiArrowRight" size="16" /></span>
+    </article>
+
     <p v-if="plans.length && !visiblePlans.length" class="trip-tabs__empty">
       {{ tab === 'archived' ? 'Aucun voyage archivé. Archivez un voyage terminé depuis le menu ⋮ de sa carte.' : 'Aucun voyage en cours : vos voyages archivés sont dans l\'onglet Archivés.' }}
     </p>
 
     <!-- Carte d'un voyage : nom, dates et durée, étapes dans l'ordre (Turin → Sacra di San Michele
          → Florence), participants. -->
-    <div v-else class="trip-plans-grid">
+    <div v-if="plans.length && (gridPlans.length || tab === 'active')" class="trip-plans-grid">
       <article
-        v-for="plan in visiblePlans"
+        v-for="plan in gridPlans"
         :key="plan.id"
         class="trip-card"
         role="link"
@@ -131,7 +199,19 @@
           </span>
         </footer>
       </article>
+
+      <!-- Nouveau voyage, à la suite des cartes (onglet Actifs). -->
+      <button v-if="tab === 'active'" type="button" class="trip-card trip-card--new" @click="openCreateModal()">
+        <span class="trip-card--new__icon"><v-icon :icon="mdiPlus" size="26" /></span>
+        <span class="trip-card--new__title">Planifier un voyage</span>
+        <span class="trip-card--new__sub">Un nom, des dates, et c'est parti</span>
+      </button>
     </div>
+
+    <RouterLink :to="{ name: RouteName.HELP_TOPIC, params: { slug: 'creer-plan-voyage' } }" class="trip-help">
+      <v-icon :icon="mdiHelpCircleOutline" size="17" />
+      Comment ça marche ? Voir l'aide « Planifier un voyage »
+    </RouterLink>
   </div>
 </template>
 
@@ -147,8 +227,15 @@ import useModalStore from '@/stores/modalStore'
 import ModalCreateTripPlan from './components/ModalCreateTripPlan.vue'
 import ModalDeleteTripPlan from './components/ModalDeleteTripPlan.vue'
 import type { ITripPlanSummary } from './interfaces/ITripPlan'
-import { formatTripDates, tripDurationDays } from './tripDays'
+import { formatTripDates, parseDashDate, tripDurationDays } from './tripDays'
 import {
+  mdiAccountGroupOutline,
+  mdiCalendarClockOutline,
+  mdiCalendarMonthOutline,
+  mdiCashMultiple,
+  mdiEmailOutline,
+  mdiFilePdfBox,
+  mdiHelpCircleOutline,
   mdiArchiveArrowDownOutline,
   mdiArchiveArrowUpOutline,
   mdiArchiveOutline,
@@ -167,7 +254,7 @@ import {
 import { useLoaderStore } from '@/stores/loaderStore'
 import { computed, onMounted, ref } from 'vue'
 import { tripPlansService } from '@/services/tripPlansService'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import useToast from '@/composables/utils/useToast'
 
 const { isLoading, plans, load, duplicate } = useTripPlansList()
@@ -180,9 +267,63 @@ const setTab = (value: 'active' | 'archived') => {
   tab.value = value
   router.replace({ query: { ...route.query, onglet: value === 'archived' ? 'archives' : undefined } })
 }
-const activePlans = computed(() => plans.value.filter((p) => !p.archived))
+// Invitations en attente : à part (encart du haut), pas dans les onglets.
+const activePlans = computed(() => plans.value.filter((p) => !p.archived && !p.invitePending))
 const archivedPlans = computed(() => plans.value.filter((p) => p.archived))
 const visiblePlans = computed(() => (tab.value === 'archived' ? archivedPlans.value : activePlans.value))
+// Grille : sans le prochain voyage, déjà mis en avant au-dessus.
+const gridPlans = computed(() => (tab.value === 'active' && nextTrip.value ? visiblePlans.value.filter((p) => p.id !== nextTrip.value!.plan.id) : visiblePlans.value))
+
+const FEATURES = [
+  { icon: mdiCalendarMonthOutline, label: 'Agenda jour par jour' },
+  { icon: mdiAccountGroupOutline, label: 'À plusieurs' },
+  { icon: mdiCashMultiple, label: 'Budget partagé' },
+  { icon: mdiFilePdfBox, label: 'Export PDF' }
+]
+
+// ─── Prochain voyage : en cours, sinon le plus proche à venir ─────
+const DAY_MS = 86400000
+const nextTrip = computed(() => {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const dated = activePlans.value
+    .map((plan) => ({ plan, start: parseDashDate(plan.startDate), end: parseDashDate(plan.endDate) ?? parseDashDate(plan.startDate) }))
+    .filter((t): t is { plan: ITripPlanSummary; start: Date; end: Date } => !!t.start && !!t.end)
+  const ongoing = dated.find((t) => t.start <= today && today <= t.end)
+  if (ongoing) {
+    const day = Math.round((today.getTime() - ongoing.start.getTime()) / DAY_MS) + 1
+    const total = Math.round((ongoing.end.getTime() - ongoing.start.getTime()) / DAY_MS) + 1
+    return { plan: ongoing.plan, label: total > 1 ? `En cours · jour ${day} sur ${total}` : "Aujourd'hui" }
+  }
+  const upcoming = dated.filter((t) => t.start > today).sort((a, b) => a.start.getTime() - b.start.getTime())[0]
+  if (!upcoming) return null
+  const days = Math.round((upcoming.start.getTime() - today.getTime()) / DAY_MS)
+  return { plan: upcoming.plan, label: days === 1 ? 'Départ demain' : `Départ dans ${days} jours` }
+})
+
+// ─── Invitations ─────
+const pendingInvites = computed(() => plans.value.filter((p) => p.invitePending))
+const ownerOf = (plan: ITripPlanSummary) => plan.participants?.find((p) => p.role === 'owner')
+const decliningId = ref<number | null>(null)
+const respondingId = ref<number | null>(null)
+const respondInvite = async (plan: ITripPlanSummary, accept: boolean) => {
+  respondingId.value = plan.id
+  try {
+    await tripPlansService.respondInvitation(plan.id, accept)
+    if (accept) {
+      plan.invitePending = undefined
+      toast.displaySuccess({ message: `Vous avez rejoint « ${plan.title} ».`, hideCloseButton: true })
+    } else {
+      plans.value = plans.value.filter((p) => p.id !== plan.id)
+      toast.displaySuccess({ message: 'Invitation refusée.', hideCloseButton: true })
+    }
+  } catch {
+    toast.displayError({ message: "Impossible de répondre à l'invitation." })
+  } finally {
+    respondingId.value = null
+    decliningId.value = null
+  }
+}
 
 // Archiver / désarchiver (pour soi) : la carte change d'onglet tout de suite.
 const onArchive = async (plan: ITripPlanSummary, archived: boolean) => {
@@ -279,6 +420,180 @@ onMounted(async () => {
 
 .trip-card--skeleton {
   cursor: default;
+}
+
+.trip-intro {
+  margin: -8px 0 20px;
+}
+
+.trip-intro__text {
+  max-width: 720px;
+  margin: 0 0 10px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  line-height: 1.5;
+}
+
+.trip-intro__features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trip-intro__feature {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.trip-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.trip-invites {
+  margin-bottom: 22px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: rgba(var(--v-theme-primary), 0.06);
+  border: 1px solid rgba(var(--v-theme-primary), 0.25);
+}
+
+.trip-invites__row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 8px 0;
+}
+
+.trip-invites__row + .trip-invites__row {
+  border-top: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+.trip-invites__text {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+}
+
+.trip-invites__sub {
+  font-size: 0.78rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.trip-invites__actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Prochain voyage */
+.trip-next {
+  position: relative;
+  margin-bottom: 20px;
+  padding: 22px 24px;
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgba(var(--v-theme-primary), 0.72));
+  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.trip-next:hover {
+  transform: translateY(-2px);
+}
+
+.trip-next__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.trip-next__title {
+  margin: 10px 0 2px;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.trip-next__dates,
+.trip-next__stops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  opacity: 0.9;
+}
+
+.trip-next__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 14px;
+  font-weight: 800;
+}
+
+/* Carte « Planifier un voyage » en fin de grille */
+.trip-card--new {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 180px;
+  border: 2px dashed rgba(var(--v-theme-primary), 0.35);
+  background: rgba(var(--v-theme-primary), 0.03);
+  box-shadow: none;
+  color: rgb(var(--v-theme-primary));
+  font: inherit;
+}
+
+.trip-card--new__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.trip-card--new__title {
+  font-weight: 800;
+}
+
+.trip-card--new__sub {
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.trip-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 28px;
+  color: rgba(var(--v-theme-on-surface), 0.65);
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.trip-help:hover {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: underline;
 }
 
 .trip-tabs {
