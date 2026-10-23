@@ -129,6 +129,8 @@ interface PhotoData {
   longitude: number
   size: number
   date: string
+  // Heure de prise de vue "HH:MM:SS" (EXIF ou nom de fichier), si connue.
+  takenTime?: string
   publicId?: string
   isDisplayedOnHomePage: boolean
   isMain: boolean
@@ -160,6 +162,7 @@ interface PhotoRow {
   longitude: number
   size: number
   date: string
+  takenTime?: string | null
   publicId: string | null
   isDisplayedOnHomePage: boolean
   isMain: boolean
@@ -258,6 +261,7 @@ function rowToPhotoData(row: PhotoRow): PhotoData {
     longitude: row.longitude,
     size: row.size,
     date: row.date,
+    ...(row.takenTime && { takenTime: row.takenTime }),
     publicId: row.publicId ?? undefined,
     isDisplayedOnHomePage: row.isDisplayedOnHomePage,
     isMain: row.isMain,
@@ -280,18 +284,18 @@ function decodeFilename(filename: string): string {
   return Buffer.from(filename, 'latin1').toString('utf8')
 }
 
-function extractDateFromFilename(filename: string): { date: string } | null {
-  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_\d{2}\d{2}\d{2}/)
+function extractDateFromFilename(filename: string): { date: string; time: string } | null {
+  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
   if (!match) return null
-  const [, year, month, day] = match
-  return { date: `${year}-${month}-${day}` }
+  const [, year, month, day, hh, mi, ss] = match
+  return { date: `${year}-${month}-${day}`, time: `${hh}:${mi}:${ss}` }
 }
 
 async function extractExifData(buffer: Buffer): Promise<{
-  latitude: number; longitude: number; width: number; height: number; model: string; date: string
+  latitude: number; longitude: number; width: number; height: number; model: string; date: string; time: string
   iso: number | null; aperture: number | null; shutterSpeed: number | null; focalLength: number | null
 }> {
-  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = ''
+  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = '', time = ''
   let iso: number | null = null, aperture: number | null = null
   let shutterSpeed: number | null = null, focalLength: number | null = null
 
@@ -342,6 +346,9 @@ async function extractExifData(buffer: Buffer): Promise<{
       const mm = String(exifDate.getMonth() + 1).padStart(2, '0')
       const yyyy = exifDate.getFullYear()
       date = `${yyyy}-${mm}-${dd}`
+      // Heure de prise de vue (heure de l'appareil) : ordre des photos d'un même jour.
+      const pad = (n: number) => String(n).padStart(2, '0')
+      time = `${pad(exifDate.getHours())}:${pad(exifDate.getMinutes())}:${pad(exifDate.getSeconds())}`
     }
 
     // Mêmes gardes anti-NaN/valeur absurde que pour le GPS ci-dessus — un tag EXIF mal formé chez
@@ -357,7 +364,7 @@ async function extractExifData(buffer: Buffer): Promise<{
     console.warn('[Voyages] Could not extract EXIF data:', error)
   }
 
-  return { latitude, longitude, width, height, model, date, iso, aperture, shutterSpeed, focalLength }
+  return { latitude, longitude, width, height, model, date, time, iso, aperture, shutterSpeed, focalLength }
 }
 
 // `maxSide` : grand côté maximal, selon l'offre de celui qui envoie (lib/plans.ts : 1400 / 2560 px).
@@ -420,8 +427,8 @@ async function insertPhotosToDb(
           (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude,
            size, date, "publicId", "isDisplayedOnHomePage", "isMain",
            "cameraModel", "iso", "aperture", "shutterSpeed", "focalLength",
-           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility, "displayOrder")
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
+           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility, "displayOrder", "takenTime")
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
          ON CONFLICT (voyage_folder, photo_id) DO UPDATE SET
            title = EXCLUDED.title, url = EXCLUDED.url, thumb = EXCLUDED.thumb,
            "full" = EXCLUDED."full", latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
@@ -431,13 +438,13 @@ async function insertPhotosToDb(
            "iso" = EXCLUDED."iso", "aperture" = EXCLUDED."aperture",
            "shutterSpeed" = EXCLUDED."shutterSpeed", "focalLength" = EXCLUDED."focalLength",
            "largeurPX" = EXCLUDED."largeurPX", "longueurPX" = EXCLUDED."longueurPX",
-           "sizeLevel" = EXCLUDED."sizeLevel"`,
+           "sizeLevel" = EXCLUDED."sizeLevel", "takenTime" = EXCLUDED."takenTime"`,
         [voyageFolder, p.id, p.title, p.url ?? '', p.thumb, p.full, p.type,
          p.latitude, p.longitude, p.size, p.date, p.publicId ?? null,
          p.isDisplayedOnHomePage, p.isMain,
          p.cameraModel, p.iso ?? null, p.aperture ?? null, p.shutterSpeed ?? null, p.focalLength ?? null,
          p.largeurPX, p.longueurPX, p.sizeLevel ?? 1,
-         ownerId, visibility, nextOrder]
+         ownerId, visibility, nextOrder, p.takenTime ?? null]
       )
       nextOrder++
     }
@@ -692,6 +699,7 @@ export const voyagesRoutes = {
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
+          takenTime: filenameDate ? filenameDate.time : exifData.time || undefined,
           isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,
@@ -1171,11 +1179,11 @@ export const voyagesRoutes = {
                  (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
                   "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                  user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration)
+                  user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime")
                SELECT $1, $2, title, $3, thumb, "full", type, latitude, longitude, size, date,
                   $4, FALSE, FALSE, "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                  $5, $6, $7, tags, COALESCE(copied_from, id), $9, $10, duration
+                  $5, $6, $7, tags, COALESCE(copied_from, id), $9, $10, duration, "takenTime"
                FROM photos WHERE id = $8`,
               [target.folder, nextId, copy.url, copy.key, target.user_id, target.visibility, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null]
             )
@@ -1313,11 +1321,11 @@ export const voyagesRoutes = {
                (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
                 "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration)
+                user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime")
              SELECT $1, photo_id, title, $2, thumb, "full", type, latitude, longitude, size, date,
                 $3, FALSE, "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id), $5, $6, duration
+                user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id), $5, $6, duration, "takenTime"
              FROM photos WHERE id = $4`,
             [folder, copy.url, copy.key, p.id, copy.video?.url ?? null, copy.video?.key ?? null]
           )
@@ -1751,6 +1759,7 @@ export const voyagesRoutes = {
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
+          takenTime: filenameDate ? filenameDate.time : exifData.time || undefined,
           isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,
@@ -1936,6 +1945,7 @@ export const voyagesRoutes = {
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
+          takenTime: filenameDate ? filenameDate.time : exifData.time || undefined,
           isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,

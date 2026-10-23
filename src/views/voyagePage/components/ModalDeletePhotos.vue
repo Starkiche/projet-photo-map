@@ -24,8 +24,23 @@
           />
         </div>
         <ChallengePhotoNotice :photo-db-ids="photos.map((p) => p.dbId)" />
+        <!-- En cours : progression ; « Arrêter » interrompt après la photo en cours. -->
+        <div v-if="isDeleting" class="w-100 mt-5">
+          <v-progress-linear :model-value="(done / count) * 100" color="error" rounded height="6" />
+          <p class="delete-photos-progress">
+            {{ stopRequested ? 'Arrêt après la photo en cours…' : `${done} / ${count} photos supprimées` }}
+          </p>
+        </div>
         <div class="d-flex ga-3 w-100 mt-6">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isDeleting" @click="close()" />
+          <BaseBtnPrimary
+            v-if="isDeleting"
+            class="flex-grow-1"
+            variant="outlined"
+            text="Arrêter"
+            :disabled="stopRequested"
+            @click="stopRequested = true"
+          />
+          <BaseBtnPrimary v-else class="flex-grow-1" variant="outlined" text="Annuler" @click="close()" />
           <BaseBtnPrimary
             class="flex-grow-1"
             :text="isDeleting ? `Suppression ${done}/${count}…` : 'Supprimer'"
@@ -63,11 +78,14 @@ const toast = useToast()
 const count = props.photos.length
 const done = ref(0)
 const isDeleting = ref(false)
+// « Arrêter » pendant la suppression : les photos déjà supprimées le restent, les autres sont gardées.
+const stopRequested = ref(false)
 
 const confirm = async () => {
   isDeleting.value = true
   const deleted: IPhoto[] = []
   for (const photo of props.photos) {
+    if (stopRequested.value) break
     try {
       const result = await deletePhotoEndpoint(photo.id, props.folder)
       if (result?.success === true) deleted.push(photo)
@@ -77,8 +95,14 @@ const confirm = async () => {
     done.value++
   }
   isDeleting.value = false
-  const failed = count - deleted.length
-  if (failed > 0) {
+  const attempted = done.value
+  const failed = attempted - deleted.length
+  if (stopRequested.value && attempted < count) {
+    toast.displaySuccess({
+      message: `Suppression arrêtée : ${deleted.length} photo${deleted.length > 1 ? 's supprimées' : ' supprimée'}, ${count - deleted.length} conservée${count - deleted.length > 1 ? 's' : ''}.`,
+      hideCloseButton: true
+    })
+  } else if (failed > 0) {
     toast.displayError({ message: `${failed} photo${failed > 1 ? 's n\'ont' : ' n\'a'} pas pu être supprimée${failed > 1 ? 's' : ''}.` })
   } else {
     toast.displaySuccess({ message: `${count} photo${count > 1 ? 's supprimées' : ' supprimée'}.`, hideCloseButton: true })
@@ -107,6 +131,13 @@ const confirm = async () => {
   align-items: center;
   justify-content: center;
   margin-bottom: 16px;
+}
+
+.delete-photos-progress {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), 0.65);
 }
 
 .delete-photos-warning {

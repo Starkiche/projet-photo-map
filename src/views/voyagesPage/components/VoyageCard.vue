@@ -363,7 +363,7 @@ interface IProps {
   isOwnProfile?: boolean
 }
 
-const emit = defineEmits<{ 'image-settled': []; 'voyage-updated': [voyage: IVoyage] }>()
+const emit = defineEmits<{ 'image-settled': []; 'voyage-updated': [voyage: IVoyage]; 'voyage-deleted': [id: number] }>()
 
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
@@ -456,7 +456,9 @@ const openDeleteModal = () => {
     componentProps: {
       voyageId: props.cardInfos.id,
       voyageTitle: props.cardInfos.title,
-      folder: props.cardInfos.folder
+      folder: props.cardInfos.folder,
+      // Retiré tout de suite de la liste qui l'affiche (sans attendre son rechargement).
+      onDeleted: () => emit('voyage-deleted', props.cardInfos.id)
     }
   })
 }

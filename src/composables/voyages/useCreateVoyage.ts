@@ -3,6 +3,7 @@ import EventBusName from '@/bus/EventBusName'
 import useToast from '../utils/useToast'
 import { addPhotosToVoyageEndpoint, createVoyageEndpoint } from '@/services/voyageService'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
+import { useAlbumUploadStore } from '@/stores/albumUploadStore'
 import { ref } from 'vue'
 
 // Photos envoyées par requête. Le backend garde en mémoire tous les fichiers d'une requête
@@ -25,11 +26,18 @@ export const useCreateVoyage = () => {
   const uploadedPhotos = ref(0)
   const totalPhotos = ref(0)
 
+  const uploadStore = useAlbumUploadStore()
+
   const createVoyage = async (formData: IVoyageCreateForm) => {
     isLoading.value = true
     const [firstBatch = [], ...otherBatches] = chunkFiles(formData.photos)
     uploadedPhotos.value = 0
     totalPhotos.value = formData.photos.length
+    // Progression visible partout dans l'appli (l'envoi continue si on quitte la page).
+    const uploadKey = formData.photos.length ? uploadStore.start(formData.title || 'Nouvel album', formData.photos.length) : null
+    const report = (patch: Parameters<typeof uploadStore.update>[1]) => {
+      if (uploadKey !== null) uploadStore.update(uploadKey, patch)
+    }
 
     try {
       // 1. Création de l'album avec le premier lot : la 1re photo reste la couverture, et les
@@ -59,6 +67,7 @@ export const useCreateVoyage = () => {
       }
       const result = await response.json()
       uploadedPhotos.value = firstBatch.length
+      report({ uploaded: uploadedPhotos.value, folder: result?.voyage?.folder })
 
       // 2. Lots suivants, un par un, via la route d'ajout de photos à un album existant.
       const voyageId: number | undefined = result?.voyage?.id
@@ -78,7 +87,9 @@ export const useCreateVoyage = () => {
           console.error("❌ Lot de photos non envoyé:", batchError)
           failedPhotos += batch.length
         }
+        report({ uploaded: uploadedPhotos.value, failed: failedPhotos })
       }
+      if (uploadKey !== null) uploadStore.finish(uploadKey)
 
       if (failedPhotos > 0) {
         toast.displayError({
@@ -93,6 +104,7 @@ export const useCreateVoyage = () => {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error('❌ Erreur:', errorMessage)
+      if (uploadKey !== null) uploadStore.dismiss(uploadKey)
       toast.displayError({ message: `Création album échouée: ${errorMessage}` })
       throw new Error(`Création album échouée: ${errorMessage}`)
     } finally {

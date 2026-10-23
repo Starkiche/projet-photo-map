@@ -1,6 +1,6 @@
 <template>
   <!-- Page ouverte sur le téléphone en scannant le QR code (ModalPhoneUpload.vue, sur PC) : envoi de
-       photos dans un album sans se connecter, grâce au lien signé à durée limitée. -->
+       photos et de vidéos dans un album sans se connecter, grâce au lien signé à durée limitée. -->
   <div class="phone-upload-page">
     <div class="phone-upload-page__card">
       <img :src="logoImage" alt="Photo Map" class="phone-upload-page__logo" />
@@ -19,14 +19,23 @@
       </template>
 
       <template v-else>
-        <div class="phone-upload-page__eyebrow">Ajouter des photos à</div>
+        <div class="phone-upload-page__eyebrow">Ajouter des photos et vidéos à</div>
         <h1 class="phone-upload-page__title">{{ info.title }}</h1>
-        <p class="phone-upload-page__text">{{ info.photoCount }} / {{ info.maxPhotos }} photos dans l'album</p>
+        <p class="phone-upload-page__text">{{ info.photoCount }} / {{ info.maxPhotos }} photos et vidéos dans l'album</p>
+        <!-- Limites des vidéos (selon l'offre de l'auteur du lien). -->
+        <p v-if="videosSupported" class="phone-upload-page__limits">
+          <v-icon :icon="mdiVideoOutline" size="15" />
+          Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées sur votre téléphone avant l'envoi (720p).
+        </p>
+        <p v-else class="phone-upload-page__limits">
+          <v-icon :icon="mdiVideoOffOutline" size="15" />
+          Ce navigateur ne permet pas de préparer les vidéos : seules les photos peuvent être envoyées.
+        </p>
 
         <!-- Envoi terminé -->
         <div v-if="sentCount > 0 && !files.length && !isSending" class="phone-upload-page__done">
           <v-icon :icon="mdiCheckCircle" size="44" color="#2e7d32" />
-          <div class="font-weight-bold">{{ sentCount }} photo{{ sentCount > 1 ? 's' : '' }} ajoutée{{ sentCount > 1 ? 's' : '' }} !</div>
+          <div class="font-weight-bold">{{ sentCount }} {{ sentCount > 1 ? 'fichiers ajoutés' : 'fichier ajouté' }} !</div>
           <div class="text-body-2 text-medium-emphasis">Elles apparaissent déjà dans l'album sur votre ordinateur.</div>
         </div>
 
@@ -37,7 +46,9 @@
         <!-- Photos choisies (aperçu) -->
         <div v-if="files.length" class="phone-upload-page__grid">
           <div v-for="(file, index) in files" :key="index" class="phone-upload-page__thumb">
-            <img :src="previews[index]" alt="" />
+            <video v-if="isVideoFile(file)" :src="previews[index]" muted playsinline preload="metadata" />
+            <img v-else :src="previews[index]" alt="" />
+            <span v-if="isVideoFile(file)" class="phone-upload-page__video-badge"><v-icon :icon="mdiVideoOutline" size="14" color="#fff" /></span>
             <button v-if="!isSending" type="button" class="phone-upload-page__remove" aria-label="Retirer" @click="removeFile(index)">
               <v-icon :icon="mdiClose" size="14" color="#fff" />
             </button>
@@ -46,17 +57,23 @@
 
         <div v-if="isSending" class="phone-upload-page__progress">
           <v-progress-linear :model-value="(sentInRun / Math.max(1, runTotal)) * 100" color="primary" height="8" rounded />
-          <div class="text-body-2 mt-2">{{ sentInRun }} / {{ runTotal }} photos envoyées…</div>
+          <div class="text-body-2 mt-2">
+            <template v-if="videoStep">
+              {{ videoStep.step === 'compress' ? 'Préparation' : 'Envoi' }} de la vidéo {{ videoStep.index }} / {{ videoStep.total }}
+              <template v-if="videoStep.step === 'compress'"> — {{ videoStep.percent }} %</template>
+            </template>
+            <template v-else>{{ sentInRun }} / {{ runTotal }} fichiers envoyés…</template>
+          </div>
         </div>
 
         <p v-if="errorMessage" class="phone-upload-page__error">{{ errorMessage }}</p>
 
-        <input ref="fileInputRef" type="file" multiple :accept="IMAGE_UPLOAD_ACCEPT" class="d-none" @change="onFilesSelected" />
+        <input ref="fileInputRef" type="file" multiple :accept="videosSupported ? MEDIA_UPLOAD_ACCEPT : IMAGE_UPLOAD_ACCEPT" class="d-none" @change="onFilesSelected" />
 
         <div class="phone-upload-page__actions">
           <BaseBtnPrimary
             v-if="files.length"
-            :text="`Envoyer ${files.length} photo${files.length > 1 ? 's' : ''}`"
+            :text="`Envoyer ${files.length} ${files.length > 1 ? 'fichiers' : 'fichier'}`"
             :prepend-icon="mdiCloudUploadOutline"
             size="large"
             block
@@ -64,7 +81,7 @@
             @click="send()"
           />
           <BaseBtnPrimary
-            :text="files.length ? 'Ajouter d\'autres photos' : sentCount > 0 ? 'Envoyer d\'autres photos' : 'Choisir mes photos'"
+            :text="files.length ? 'Ajouter d\'autres photos ou vidéos' : sentCount > 0 ? 'Envoyer d\'autres photos ou vidéos' : 'Choisir mes photos et vidéos'"
             :prepend-icon="mdiImageMultipleOutline"
             :variant="files.length ? 'outlined' : 'flat'"
             size="large"
@@ -83,7 +100,9 @@
 import logoImage from '@/assets/images/app_logo/logo.png'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import { chunkFiles } from '@/composables/voyages/useCreateVoyage'
-import { IMAGE_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
+import { IMAGE_UPLOAD_ACCEPT, MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
+import { canCompressVideos, compressVideo } from '@/composables/photos/videoCompression'
+import { formatVideoDuration, PLAN_LIMITS } from '@/constants/plans'
 import { uploadLinkService, type UploadLinkInfo } from '@/services/uploadLinkService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import {
@@ -91,7 +110,9 @@ import {
   mdiClose,
   mdiCloudUploadOutline,
   mdiImageMultipleOutline,
-  mdiTimerOffOutline
+  mdiTimerOffOutline,
+  mdiVideoOffOutline,
+  mdiVideoOutline
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -107,6 +128,11 @@ const sentInRun = ref(0)
 const runTotal = ref(0)
 const sentCount = ref(0)
 const errorMessage = ref('')
+// Vidéos : préparées ici (720p) si le navigateur le permet, durée maximale selon l'offre.
+const videosSupported = ref(true)
+const videoMaxSeconds = computed(() => info.value?.videoMaxSeconds ?? PLAN_LIMITS.free.videoMaxSeconds)
+const videoStep = ref<{ index: number; total: number; step: 'compress' | 'upload'; percent: number } | null>(null)
+const isVideoFile = (file: File) => file.type.startsWith('video/')
 
 const remainingLabel = computed(() => {
   if (!info.value?.expiresAt) return 'quelques minutes'
@@ -124,11 +150,11 @@ const loadInfo = async () => {
 
 const onFilesSelected = (event: Event) => {
   const input = event.target as HTMLInputElement
-  // Uniquement des images (le sélecteur peut laisser passer d'autres fichiers, cf. IMAGE_UPLOAD_ACCEPT).
-  const images = Array.from(input.files ?? []).filter((f) => f.type.startsWith('image/'))
+  // Photos et vidéos seulement (le sélecteur peut laisser passer d'autres fichiers, cf. IMAGE_UPLOAD_ACCEPT).
+  const picked = Array.from(input.files ?? []).filter((f) => f.type.startsWith('image/') || (videosSupported.value && isVideoFile(f)))
   input.value = ''
-  files.value = [...files.value, ...images]
-  previews.value = [...previews.value, ...images.map((f) => URL.createObjectURL(f))]
+  files.value = [...files.value, ...picked]
+  previews.value = [...previews.value, ...picked.map((f) => URL.createObjectURL(f))]
   errorMessage.value = ''
 }
 
@@ -138,31 +164,53 @@ const removeFile = (index: number) => {
   previews.value = previews.value.filter((_, i) => i !== index)
 }
 
-// Envoi par lots (mémoire du serveur limitée, cf. useCreateVoyage.ts) ; un lot refusé arrête l'envoi
-// (lien expiré, album plein, quota…) avec le message du serveur.
+// Photos par lots (mémoire du serveur limitée, cf. useCreateVoyage.ts), puis vidéos une par une
+// (préparées ici). Un envoi refusé arrête tout (lien expiré, album plein, quota, vidéo trop longue…)
+// avec le message du serveur ; les fichiers non envoyés restent sélectionnés, pour réessayer.
 const send = async () => {
   if (!files.value.length || isSending.value) return
   isSending.value = true
   errorMessage.value = ''
   sentInRun.value = 0
   runTotal.value = files.value.length
-  const toSend = [...files.value]
+  const images = files.value.filter((f) => !isVideoFile(f))
+  const videos = files.value.filter((f) => isVideoFile(f))
+  const sentFiles = new Set<File>()
   try {
-    for (const batch of chunkFiles(toSend)) {
+    for (const batch of chunkFiles(images)) {
       const formData = new FormData()
       batch.forEach((file) => formData.append('photos', file))
       await uploadLinkService.upload(props.token, formData)
+      batch.forEach((file) => sentFiles.add(file))
       sentInRun.value += batch.length
+    }
+    for (const [i, file] of videos.entries()) {
+      videoStep.value = { index: i + 1, total: videos.length, step: 'compress', percent: 0 }
+      const compressed = await compressVideo(
+        file,
+        (p) => {
+          if (videoStep.value) videoStep.value = { ...videoStep.value, percent: Math.round(p * 100) }
+        },
+        videoMaxSeconds.value
+      )
+      videoStep.value = { index: i + 1, total: videos.length, step: 'upload', percent: 100 }
+      await uploadLinkService.uploadVideo(props.token, { ...compressed, title: file.name })
+      sentFiles.add(file)
+      sentInRun.value++
     }
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : "L'envoi a échoué"
   } finally {
-    // Photos envoyées retirées de la sélection (celles en échec restent, pour réessayer).
-    const sent = sentInRun.value
-    sentCount.value += sent
-    previews.value.slice(0, sent).forEach((url) => URL.revokeObjectURL(url))
-    files.value = files.value.slice(sent)
-    previews.value = previews.value.slice(sent)
+    videoStep.value = null
+    // Fichiers envoyés retirés de la sélection (ceux en échec restent, pour réessayer).
+    sentCount.value += sentFiles.size
+    const kept = files.value.map((file, index) => ({ file, preview: previews.value[index]! })).filter(({ file, preview }) => {
+      if (!sentFiles.has(file)) return true
+      URL.revokeObjectURL(preview)
+      return false
+    })
+    files.value = kept.map((k) => k.file)
+    previews.value = kept.map((k) => k.preview)
     isSending.value = false
     await loadInfo()
   }
@@ -170,6 +218,7 @@ const send = async () => {
 
 onMounted(async () => {
   useLoaderStore().hide()
+  videosSupported.value = await canCompressVideos()
   await loadInfo()
   isLoading.value = false
 })
@@ -185,6 +234,28 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   justify-content: center;
   padding: calc(24px + env(safe-area-inset-top)) 16px 32px;
   background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.phone-upload-page__limits {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  margin: -4px 0 12px;
+  font-size: 0.78rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.phone-upload-page__video-badge {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
 }
 
 .phone-upload-page__card {
@@ -260,7 +331,8 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   background: rgba(var(--v-theme-on-surface), 0.08);
 }
 
-.phone-upload-page__thumb img {
+.phone-upload-page__thumb img,
+.phone-upload-page__thumb video {
   width: 100%;
   height: 100%;
   object-fit: cover;

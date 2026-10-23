@@ -7,14 +7,14 @@
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="onClose()" />
         </div>
         <p class="phone-upload__intro">
-          Scannez ce QR code avec l'appareil photo de votre téléphone : vous pourrez y choisir vos photos et les ajouter à
+          Scannez ce QR code avec l'appareil photo de votre téléphone : vous pourrez y choisir vos photos et vidéos et les ajouter à
           <strong>{{ title }}</strong>, sans vous connecter.
         </p>
 
         <div class="phone-upload__qr-wrap">
           <v-progress-circular v-if="isCreating" indeterminate color="primary" size="40" />
           <template v-else-if="qrDataUrl && !isExpired">
-            <img :src="qrDataUrl" alt="QR code d'envoi de photos" class="phone-upload__qr" />
+            <img :src="qrDataUrl" alt="QR code d'envoi de photos et vidéos" class="phone-upload__qr" />
           </template>
           <div v-else class="phone-upload__expired">
             <v-icon :icon="mdiTimerOffOutline" size="32" class="mb-2" />
@@ -34,8 +34,8 @@
         <!-- Photos arrivées depuis le téléphone pendant que la fenêtre est ouverte. -->
         <div class="phone-upload__received" :class="{ 'phone-upload__received--active': receivedCount > 0 }">
           <v-icon :icon="receivedCount > 0 ? mdiCheckCircleOutline : mdiCellphoneArrowDown" size="22" />
-          <span v-if="receivedCount > 0">{{ receivedCount }} photo{{ receivedCount > 1 ? 's' : '' }} reçue{{ receivedCount > 1 ? 's' : '' }}</span>
-          <span v-else>En attente des photos de votre téléphone…</span>
+          <span v-if="receivedCount > 0">{{ receivedCount }} {{ receivedCount > 1 ? 'fichiers reçus' : 'fichier reçu' }}</span>
+          <span v-else>En attente des photos et vidéos de votre téléphone…</span>
         </div>
 
         <div class="d-flex justify-end mt-4">

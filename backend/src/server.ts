@@ -294,6 +294,8 @@ app.put('/api/voyages/:voyageId/videos', verifyToken, upload.fields([{ name: 'vi
 app.post('/api/voyages/:voyageId/upload-link', verifyToken, uploadLinksRoutes.create)
 app.get('/api/upload-links/:token', uploadLinksRoutes.info)
 app.put('/api/upload-links/:token/photos', uploadLinksRoutes.authorizeUpload, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
+// Vidéo préparée sur le téléphone (720p), même route que depuis l'album.
+app.put('/api/upload-links/:token/videos', uploadLinksRoutes.authorizeUpload, upload.fields([{ name: 'video', maxCount: 1 }, { name: 'poster', maxCount: 1 }]), voyagesRoutes.addVideoToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
 app.put('/api/voyages/:folder/photos/order', verifyToken, voyagesRoutes.reorderPhotos)
 // Déplacer / copier des photos vers un autre album du même propriétaire.
@@ -492,6 +494,8 @@ async function initDb() {
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "videoUrl" TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "videoKey" TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS duration DOUBLE PRECISION`)
+  // Heure de prise de vue ("HH:MM:SS") : ordre des photos d'un même jour (tri par date d'un album).
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS "takenTime" TEXT`)
   // Likes / commentaires désactivables par le propriétaire d'un album — s'applique à l'album et à
   // toutes ses photos (cf. getInteractionSettings dans ownership.ts).
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "likesDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)

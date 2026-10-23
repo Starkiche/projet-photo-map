@@ -29,8 +29,9 @@
 
     <BaseExpansionPanels :open="true" disabled :hide-actions="true" class="photo-info-panel">
       <template #expansion-panel-title>
-        <div class="d-flex justify-center align-center w-100">
-          <BaseTypography :variant="ITypographyVariant.h4" :text="photo?.title" class="font-weight-bold photo-info-title" />
+        <!-- Nom trop long : une ligne, tronqué avec « … » (nom complet au survol). -->
+        <div class="d-flex justify-center align-center w-100 photo-info-title-wrap">
+          <BaseTypography :variant="ITypographyVariant.h4" :text="photo?.title" :title="photo?.title" class="font-weight-bold photo-info-title" />
         </div>
       </template>
 
@@ -281,13 +282,25 @@ const goToOwnerProfile = () => {
   background: rgb(var(--v-theme-primary)) !important;
   border-radius: 16px 16px 0 0;
   opacity: 1 !important;
+  /* Le titre peut rétrécir (nom tronqué au lieu de déborder). */
+  min-width: 0;
+  overflow: hidden;
 }
 
 .photo-info-panel :deep(.v-expansion-panel-title__overlay) {
   display: none;
 }
 
+.photo-info-title-wrap {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .photo-info-title {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   letter-spacing: -0.01em;
   /* BaseTypography pose sa couleur en style inline : !important pour imposer le blanc. */
   color: #fff !important;

@@ -1,10 +1,14 @@
-// Envoi de photos depuis un téléphone via QR code (cf. backend routes/uploadLinks.ts).
+// Envoi de photos et vidéos depuis un téléphone via QR code (cf. backend routes/uploadLinks.ts).
+import { buildVideoFormData, type IVideoUploadData } from './voyageService'
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
 export interface UploadLinkInfo {
   title: string
   photoCount: number
   maxPhotos: number
+  // Durée maximale des vidéos (s), selon l'offre.
+  videoMaxSeconds?: number
   expiresAt: string | null
 }
 
@@ -41,6 +45,15 @@ export const uploadLinkService = {
       body: formData
     })
     if (!response.ok) throw await errorOf(response, "Erreur lors de l'envoi des photos")
+  },
+
+  // Téléphone : une vidéo préparée (720p) avec son aperçu.
+  async uploadVideo(linkToken: string, data: IVideoUploadData): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/upload-links/${encodeURIComponent(linkToken)}/videos`, {
+      method: 'PUT',
+      body: buildVideoFormData(data)
+    })
+    if (!response.ok) throw await errorOf(response, "Erreur lors de l'envoi de la vidéo")
   },
 
   // Adresse de la page d'envoi, encodée dans le QR code.

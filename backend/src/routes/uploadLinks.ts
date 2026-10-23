@@ -3,14 +3,16 @@
 // Le propriétaire (sur PC, connecté) demande un lien d'envoi pour un de ses albums : un jeton signé
 // (portée dédiée, jamais accepté comme session — cf. signScopedToken), valable UPLOAD_LINK_TTL, qui ne
 // permet QUE d'ajouter des photos à CET album. Le téléphone ouvre /envoi/<jeton> et envoie ses
-// photos à PUT /api/upload-links/:token/photos : la même route d'ajout que depuis l'album
-// (voyagesRoutes.addPhotosToVoyage), exécutée au nom du propriétaire — mêmes règles (images
-// seulement, 300 photos par album, quota de stockage).
+// photos à PUT /api/upload-links/:token/photos et ses vidéos (préparées sur le téléphone) à
+// …/videos : les mêmes routes d'ajout que depuis l'album (voyagesRoutes.addPhotosToVoyage /
+// addVideoToVoyage), exécutées au nom de l'auteur du lien — mêmes règles (300 photos et vidéos par
+// album, 600 en Premium ; durée des vidéos selon l'offre ; quota de stockage).
 import type { NextFunction, Response } from 'express'
 import pool from '../db.js'
 import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middleware/auth.js'
 import { currentUserId } from '../lib/ownership.js'
 import { albumPhotoLimit, getMembership, isContributor } from '../lib/sharedAlbums.js'
+import { getPlanLimits } from '../lib/plans.js'
 
 const UPLOAD_LINK_SCOPE = 'album-upload'
 const UPLOAD_LINK_TTL = '30m'
@@ -65,6 +67,8 @@ export const uploadLinksRoutes = {
       title: link.voyage.title,
       photoCount: Number(rows[0]?.count ?? 0),
       maxPhotos: await albumPhotoLimit(link.voyage),
+      // Durée maximale des vidéos (offre de l'auteur du lien), pour les préparer sur le téléphone.
+      videoMaxSeconds: (await getPlanLimits(link.userId)).videoMaxSeconds,
       expiresAt: link.expiresAt
     })
   },
