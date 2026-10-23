@@ -12,12 +12,18 @@ export interface UploadLinkInfo {
   expiresAt: string | null
 }
 
+export type UploadLinkError = Error & { reason?: string; status?: number }
+
 const errorOf = async (response: Response, fallback: string) => {
   const body = await response.json().catch(() => null)
-  const error = new Error(body?.error || fallback) as Error & { reason?: string }
+  const error = new Error(body?.error || fallback) as UploadLinkError
   error.reason = body?.reason
+  error.status = response.status
   return error
 }
+
+// Lien vraiment expiré (et non une erreur passagère : réseau, serveur occupé ou qui redémarre).
+export const isExpiredLinkError = (err: unknown) => (err as UploadLinkError | undefined)?.reason === 'expired_link' || (err as UploadLinkError | undefined)?.status === 410
 
 export const uploadLinkService = {
   // Propriétaire connecté (PC) : nouveau lien d'envoi pour son album.

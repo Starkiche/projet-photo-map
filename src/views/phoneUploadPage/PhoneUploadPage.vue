@@ -5,9 +5,18 @@
     <div class="phone-upload-page__card">
       <img :src="logoImage" alt="Photo Map" class="phone-upload-page__logo" />
 
-      <div v-if="isLoading" class="d-flex justify-center py-8">
+      <div v-if="isLoading" class="d-flex flex-column align-center py-8 ga-3">
         <v-progress-circular indeterminate color="primary" size="36" />
+        <p v-if="slowLoading" class="phone-upload-page__text">Connexion au serveur… cela peut prendre jusqu'à une minute s'il était en veille.</p>
       </div>
+
+      <!-- Serveur injoignable (réseau, serveur qui démarre) : on réessaie, le lien reste bon. -->
+      <template v-else-if="!info && !linkExpired">
+        <v-icon :icon="mdiWifiOff" size="40" class="mb-2 text-medium-emphasis" />
+        <h1 class="phone-upload-page__title">Connexion impossible</h1>
+        <p class="phone-upload-page__text">Le serveur ne répond pas pour l'instant. Vérifiez votre connexion puis réessayez.</p>
+        <BaseBtnPrimary text="Réessayer" :prepend-icon="mdiRefresh" class="mt-3" @click="retryLoad" />
+      </template>
 
       <!-- Lien expiré ou invalide -->
       <template v-else-if="!info">
@@ -66,6 +75,7 @@
           </div>
         </div>
 
+        <p v-if="retryNotice && isSending" class="phone-upload-page__retry">{{ retryNotice }}</p>
         <p v-if="errorMessage" class="phone-upload-page__error">{{ errorMessage }}</p>
 
         <input ref="fileInputRef" type="file" multiple :accept="videosSupported ? MEDIA_UPLOAD_ACCEPT : IMAGE_UPLOAD_ACCEPT" class="d-none" @change="onFilesSelected" />
@@ -103,7 +113,7 @@ import { chunkFiles } from '@/composables/voyages/useCreateVoyage'
 import { IMAGE_UPLOAD_ACCEPT, MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { canCompressVideos, compressVideo } from '@/composables/photos/videoCompression'
 import { formatVideoDuration, PLAN_LIMITS } from '@/constants/plans'
-import { uploadLinkService, type UploadLinkInfo } from '@/services/uploadLinkService'
+import { isExpiredLinkError, uploadLinkService, type UploadLinkInfo } from '@/services/uploadLinkService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import {
   mdiCheckCircle,
@@ -111,8 +121,10 @@ import {
   mdiCloudUploadOutline,
   mdiImageMultipleOutline,
   mdiTimerOffOutline,
+  mdiRefresh,
   mdiVideoOffOutline,
-  mdiVideoOutline
+  mdiVideoOutline,
+  mdiWifiOff
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -140,13 +152,48 @@ const remainingLabel = computed(() => {
   return `encore ${minutes} min`
 })
 
+// Lien expiré seulement si le serveur le dit ; une erreur passagère (réseau, serveur occupé ou qui
+// redémarre) garde la page telle quelle (ou propose « Réessayer » au premier chargement).
+const linkExpired = ref(false)
+const slowLoading = ref(false)
 const loadInfo = async () => {
   try {
     info.value = await uploadLinkService.info(props.token)
-  } catch {
-    info.value = null
+  } catch (err) {
+    if (isExpiredLinkError(err)) {
+      linkExpired.value = true
+      info.value = null
+    }
   }
 }
+const retryLoad = async () => {
+  isLoading.value = true
+  await loadInfo()
+  isLoading.value = false
+}
+
+// Envoi : jusqu'à 3 essais par lot / vidéo en cas d'erreur passagère (pas pour un refus du serveur :
+// lien expiré, album plein, quota…).
+const retryNotice = ref('')
+const isTransient = (err: unknown) => {
+  const status = (err as { status?: number } | undefined)?.status
+  return status === undefined || status >= 500 || status === 408 || status === 429
+}
+const withRetry = async <T>(action: () => Promise<T>): Promise<T> => {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const result = await action()
+      retryNotice.value = ''
+      return result
+    } catch (err) {
+      if (isExpiredLinkError(err) || !isTransient(err) || attempt >= 3) throw err
+      retryNotice.value = 'Le serveur est occupé, nouvel essai dans quelques secondes…'
+      await new Promise((resolve) => setTimeout(resolve, attempt * 4000))
+    }
+  }
+}
+// Petits lots : requêtes plus courtes sur le réseau mobile et moins de mémoire côté serveur.
+const PHONE_BATCH_SIZE = 2
 
 const onFilesSelected = (event: Event) => {
   const input = event.target as HTMLInputElement
@@ -177,10 +224,10 @@ const send = async () => {
   const videos = files.value.filter((f) => isVideoFile(f))
   const sentFiles = new Set<File>()
   try {
-    for (const batch of chunkFiles(images)) {
+    for (const batch of chunkFiles(images, PHONE_BATCH_SIZE)) {
       const formData = new FormData()
       batch.forEach((file) => formData.append('photos', file))
-      await uploadLinkService.upload(props.token, formData)
+      await withRetry(() => uploadLinkService.upload(props.token, formData))
       batch.forEach((file) => sentFiles.add(file))
       sentInRun.value += batch.length
     }
@@ -194,13 +241,18 @@ const send = async () => {
         videoMaxSeconds.value
       )
       videoStep.value = { index: i + 1, total: videos.length, step: 'upload', percent: 100 }
-      await uploadLinkService.uploadVideo(props.token, { ...compressed, title: file.name })
+      await withRetry(() => uploadLinkService.uploadVideo(props.token, { ...compressed, title: file.name }))
       sentFiles.add(file)
       sentInRun.value++
     }
   } catch (err) {
+    if (isExpiredLinkError(err)) {
+      linkExpired.value = true
+      info.value = null
+    }
     errorMessage.value = err instanceof Error ? err.message : "L'envoi a échoué"
   } finally {
+    retryNotice.value = ''
     videoStep.value = null
     // Fichiers envoyés retirés de la sélection (ceux en échec restent, pour réessayer).
     sentCount.value += sentFiles.size
@@ -219,7 +271,11 @@ const send = async () => {
 onMounted(async () => {
   useLoaderStore().hide()
   videosSupported.value = await canCompressVideos()
+  // Serveur en veille : message après quelques secondes (l'écran « le serveur démarre » ne s'affiche
+  // pas sur cette page).
+  const slowTimer = setTimeout(() => (slowLoading.value = true), 4000)
   await loadInfo()
+  clearTimeout(slowTimer)
   isLoading.value = false
 })
 
@@ -234,6 +290,12 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   justify-content: center;
   padding: calc(24px + env(safe-area-inset-top)) 16px 32px;
   background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.phone-upload-page__retry {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), 0.65);
 }
 
 .phone-upload-page__limits {
