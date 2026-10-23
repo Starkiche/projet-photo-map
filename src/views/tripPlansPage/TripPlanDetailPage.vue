@@ -31,6 +31,13 @@
 
       <TripInviteBanner v-if="plan.myInvitePending" :participants="plan.participants" :on-respond="respondInvitation" />
 
+      <!-- Archivé par soi : rappel, et retour dans les voyages actifs. -->
+      <div v-if="plan.archived" class="trip-archived">
+        <v-icon :icon="mdiArchiveOutline" size="18" />
+        <span>Voyage archivé : il est rangé dans l'onglet « Archivés » de votre liste.</span>
+        <BaseBtnPrimary text="Désarchiver" size="small" variant="outlined" @click="unarchive" />
+      </div>
+
       <TripPlanOverviewMap
         v-if="view === 'map'"
         :items="plan.items"
@@ -224,6 +231,7 @@ import { TRIP_AGENDA_KEY } from '@/views/tripPlansPage/tripAgenda'
 import { TRIP_DAY_NOTES_KEY, TRIP_STAYS_KEY, TRIP_DRAGGING_KIND_KEY, TRIP_JOIN_EVERYONE_KEY, TRIP_JOIN_KEY, TRIP_FILES_KEY, TRIP_ME_PARTICIPANT_KEY, TRIP_PLAN_ID_KEY } from '@/views/tripPlansPage/tripPlaceDrag'
 import type { ITripItem, ITripPlace, ITripRecommendedPlace, ITripStayInput, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import {
+  mdiArchiveOutline,
   mdiCityVariantOutline,
   mdiMapMarkerPath,
   mdiMapMarkerPlusOutline,
@@ -580,6 +588,16 @@ const respondInvitation = async (accept: boolean) => {
   }
 }
 
+const unarchive = async () => {
+  try {
+    await tripPlansService.archive(planId.value, false)
+    if (plan.value) plan.value.archived = undefined
+    toast.displaySuccess({ message: 'Voyage remis dans les voyages actifs.', hideCloseButton: true })
+  } catch {
+    toast.displayError({ message: 'Impossible de désarchiver ce voyage.' })
+  }
+}
+
 // Quitter le voyage (fenêtre des participants) : retour à la liste.
 const leavePlan = async () => {
   try {
@@ -790,6 +808,23 @@ onMounted(async () => {
 
 /* Bascule Itinéraire / Carte. */
 /* Itinéraire à gauche, « Ajouter des adresses » à droite (collé sous la barre du voyage). */
+.trip-archived {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-on-surface), 0.05);
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  font-size: 0.86rem;
+}
+
+.trip-archived span {
+  flex: 1 1 220px;
+}
+
 .trip-plan-split {
   display: flex;
   align-items: flex-start;

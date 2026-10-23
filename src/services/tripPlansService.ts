@@ -298,6 +298,11 @@ export const tripPlansService = {
     await axios.post(`${API_URL}/trip-plans/${planId}/invitation`, { accept })
   },
 
+  // Archiver / désarchiver un voyage (pour soi seulement).
+  async archive(planId: number, archived: boolean): Promise<void> {
+    await axios.post(`${API_URL}/trip-plans/${planId}/archive`, { archived })
+  },
+
   // Quitter un voyage (pas son créateur).
   async leave(planId: number): Promise<void> {
     await axios.post(`${API_URL}/trip-plans/${planId}/leave`)

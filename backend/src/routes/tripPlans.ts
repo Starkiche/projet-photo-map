@@ -34,6 +34,8 @@ interface TripParticipantRow {
   role: string
   // Compte invité qui n'a pas encore accepté ('pending') ; null : membre (ou sans compte).
   invite_status?: string | null
+  // Voyage archivé par ce participant (onglet « Archivés » de sa liste) ; null : actif.
+  archived_at?: string | null
   username: string | null
   avatar_url: string | null
 }
@@ -758,6 +760,8 @@ async function buildPlanDetail(planId: number, access: NonNullable<Awaited<Retur
     canEdit,
     // Invitation à accepter ou refuser (bandeau en haut du voyage).
     myInvitePending: access.invitePending || undefined,
+    // Archivé par soi (bandeau « Voyage archivé »).
+    archived: (userId !== null && participants.some((p) => p.user_id === userId && p.archived_at)) || undefined,
     participants: participantDtos,
     // Participant du compte connecté (« J'y vais » sur les adresses et billets).
     meParticipantId: myParticipantId(participants, userId) ?? undefined,
@@ -972,8 +976,8 @@ export const tripPlansRoutes = {
   browse: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)!
     await ensureExamplePlan(userId)
-    const { rows } = await pool.query<TripPlanRow & { item_count: string; place_count: string; my_invite_status: string | null }>(
-      `SELECT DISTINCT tp.*, pt.invite_status AS my_invite_status,
+    const { rows } = await pool.query<TripPlanRow & { item_count: string; place_count: string; my_invite_status: string | null; my_archived_at: string | null }>(
+      `SELECT DISTINCT tp.*, pt.invite_status AS my_invite_status, pt.archived_at AS my_archived_at,
               (SELECT COUNT(*) FROM trip_items WHERE trip_plan_id = tp.id) AS item_count,
               (SELECT COUNT(*) FROM trip_places pl JOIN trip_items it ON it.id = pl.trip_item_id WHERE it.trip_plan_id = tp.id) AS place_count
        FROM trip_plans tp
@@ -1011,6 +1015,8 @@ export const tripPlansRoutes = {
         invitePending: (r.user_id !== userId && r.my_invite_status === 'pending') || undefined,
         // Plan d'exemple (copie du modèle) : signalé dans la liste.
         isExample: r.is_example || undefined,
+        // Archivé par soi (onglet « Archivés »).
+        archived: r.my_archived_at !== null || undefined,
         isTemplate: isExampleTemplate(r) || undefined,
         canDelete: (r.user_id === userId || !!req.isAdmin) && (!isExampleTemplate(r) || !!req.isAdmin),
         itemCount: Number(r.item_count),
@@ -2194,6 +2200,22 @@ export const tripPlansRoutes = {
   },
 
   // Quitter un voyage (pas son créateur) : même nettoyage qu'un refus.
+  // Archiver / désarchiver un voyage, pour soi seulement (les autres participants ne voient pas de
+  // changement) : il passe dans l'onglet « Archivés » de la liste.
+  archive: async (req: AuthRequest, res: Response): Promise<void> => {
+    const planId = parseInt(req.params.id!)
+    const userId = currentUserId(req)!
+    const access = await loadPlanAccess(planId, userId)
+    const me = access?.participants.find((p) => p.user_id === userId)
+    if (!access || !me) {
+      res.status(404).json({ error: 'Plan introuvable' })
+      return
+    }
+    const archived = (req.body as { archived?: unknown }).archived !== false
+    await pool.query(`UPDATE trip_participants SET archived_at = ${archived ? 'NOW()' : 'NULL'} WHERE id = $1`, [me.id])
+    res.json({ archived })
+  },
+
   leave: async (req: AuthRequest, res: Response): Promise<void> => {
     const planId = parseInt(req.params.id!)
     const userId = currentUserId(req)!

@@ -1,38 +1,37 @@
 <template>
-  <div v-if="usage" class="d-flex align-center flex-wrap ga-6">
-    <div class="storage-bar-wrapper">
-      <div class="d-flex justify-space-between align-baseline mb-1">
-        <BaseTypography text="Stockage utilisé" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
-        <BaseTypography :text="`${usedGb} Go / ${quotaGb} Go`" :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
+  <!-- Stockage du compte : utilisé / quota, jauge, et l'offre (lien vers Premium). Bas des réglages
+       (PC) : carte avec ce qui compte dans le stockage ; ailleurs (`hide-quota-hint` : barre latérale,
+       liste mobile) : version compacte. -->
+  <div v-if="usage" class="storage" :class="{ 'storage--card': !hideQuotaHint }">
+    <div class="storage__head">
+      <span v-if="!hideQuotaHint" class="storage__icon"><v-icon :icon="mdiDatabaseOutline" size="20" /></span>
+      <div class="storage__titles">
+        <span class="storage__title">Stockage</span>
+        <span class="storage__sub">{{ usedLabel }} utilisés sur {{ quotaGb }} Go</span>
       </div>
-      <div class="storage-track">
-        <div class="storage-gradient" />
-        <div class="storage-mask" :style="{ left: `${pct}%` }" />
-      </div>
-      <!-- Offre du compte : lien vers la page Premium (50 Go au lieu de 10), centré sous la jauge. -->
-      <div class="storage-plan-row">
-        <RouterLink :to="{ name: RouteName.PREMIUM }" class="storage-plan" :class="{ 'storage-plan--active': planStore.isPremium }">
-          <v-icon :icon="planStore.isPremium ? mdiCrown : mdiCrownOutline" size="16" />
-          {{ planStore.isPremium ? 'Premium actif' : 'Passer Premium' }}
-        </RouterLink>
-      </div>
+      <span class="storage__pct" :class="{ 'storage__pct--high': pct >= 90 }">{{ pctLabel }}</span>
     </div>
-    <BaseTypography
-      v-if="!hideQuotaHint"
-      :text="`Vous avez droit à ${quotaGb}Go de stockage de photo`"
-      :variant="ITypographyVariant.caption"
-      class="font-italic text-medium-emphasis"
-    />
+
+    <div class="storage-track">
+      <div class="storage-gradient" />
+      <div class="storage-mask" :style="{ left: `${pct}%` }" />
+    </div>
+
+    <div class="storage__foot">
+      <span v-if="!hideQuotaHint" class="storage__hint">Photos de vos albums, copies de photos et photos ajoutées dans des albums partagés.</span>
+      <RouterLink :to="{ name: RouteName.PREMIUM }" class="storage-plan" :class="{ 'storage-plan--active': planStore.isPremium }">
+        <v-icon :icon="planStore.isPremium ? mdiCrown : mdiCrownOutline" size="16" />
+        {{ planStore.isPremium ? 'Premium actif' : 'Passer à 50 Go avec Premium' }}
+      </RouterLink>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { usersService, type StorageUsage } from '@/services/usersService'
 import RouteName from '@/router/RouteName'
 import { usePlanStore } from '@/stores/planStore'
-import { mdiCrown, mdiCrownOutline } from '@mdi/js'
+import { mdiCrown, mdiCrownOutline, mdiDatabaseOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
@@ -42,7 +41,12 @@ const usage = ref<StorageUsage>()
 const planStore = usePlanStore()
 
 const pct = computed(() => (usage.value ? Math.min(100, (usage.value.usedMb / usage.value.quotaMb) * 100) : 0))
-const usedGb = computed(() => (usage.value ? Math.round((usage.value.usedMb / 1024) * 10) / 10 : 0))
+// « 350 Mo » sous 1 Go, sinon « 2,3 Go ».
+const usedLabel = computed(() => {
+  const mb = usage.value?.usedMb ?? 0
+  return mb < 1024 ? `${Math.round(mb)} Mo` : `${String(Math.round((mb / 1024) * 10) / 10).replace('.', ',')} Go`
+})
+const pctLabel = computed(() => (pct.value > 0 && pct.value < 1 ? '< 1 %' : `${Math.round(pct.value)} %`))
 const quotaGb = computed(() => (usage.value ? Math.round(usage.value.quotaMb / 1024) : 0))
 
 onMounted(async () => {
@@ -51,10 +55,88 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.storage-plan-row {
+.storage {
+  width: 100%;
+  max-width: 480px;
+}
+
+/* Bas des réglages (PC) : carte pleine largeur. */
+.storage--card {
+  max-width: none;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+/* Masque de la jauge : couleur du fond de la carte. */
+.storage--card .storage-mask {
+  background: rgb(var(--v-theme-surface));
+}
+
+.storage__head {
   display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.storage__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+}
+
+.storage__titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.storage__title {
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.storage__sub {
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), 0.65);
+}
+
+.storage__pct {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+.storage__pct--high {
+  color: rgb(var(--v-theme-error));
+}
+
+.storage__foot {
+  display: flex;
+  align-items: center;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
   margin-top: 12px;
+}
+
+.storage--card .storage__foot {
+  justify-content: space-between;
+}
+
+.storage__hint {
+  flex: 1 1 260px;
+  font-size: 0.78rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .storage-plan {
@@ -73,11 +155,6 @@ onMounted(async () => {
 .storage-plan--active {
   background: linear-gradient(135deg, #c9a24a, #e7c873);
   color: #3b2c07;
-}
-
-.storage-bar-wrapper {
-  width: 100%;
-  max-width: 480px;
 }
 
 .storage-track {

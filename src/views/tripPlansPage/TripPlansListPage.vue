@@ -5,6 +5,17 @@
       <BaseBtnPrimary text="Planifier un voyage" :prepend-icon="mdiPlus" @click="openCreateModal()" />
     </div>
 
+    <!-- Voyages en cours / archivés (archivage personnel, menu ⋮ d'une carte). -->
+    <div v-if="plans.length" class="trip-tabs">
+      <button type="button" class="trip-tabs__btn" :class="{ 'trip-tabs__btn--active': tab === 'active' }" @click="setTab('active')">
+        Actifs <span class="trip-tabs__count">{{ activePlans.length }}</span>
+      </button>
+      <button type="button" class="trip-tabs__btn" :class="{ 'trip-tabs__btn--active': tab === 'archived' }" @click="setTab('archived')">
+        <v-icon :icon="mdiArchiveOutline" size="16" />
+        Archivés <span class="trip-tabs__count">{{ archivedPlans.length }}</span>
+      </button>
+    </div>
+
     <!-- Chargement : cartes squelettes. -->
     <div v-if="isLoading && !plans.length" class="trip-plans-grid">
       <div v-for="n in 3" :key="n" class="trip-card trip-card--skeleton">
@@ -25,11 +36,15 @@
       @cta-click="openCreateModal()"
     />
 
+    <p v-if="plans.length && !visiblePlans.length" class="trip-tabs__empty">
+      {{ tab === 'archived' ? 'Aucun voyage archivé. Archivez un voyage terminé depuis le menu ⋮ de sa carte.' : 'Aucun voyage en cours : vos voyages archivés sont dans l\'onglet Archivés.' }}
+    </p>
+
     <!-- Carte d'un voyage : nom, dates et durée, étapes dans l'ordre (Turin → Sacra di San Michele
          → Florence), participants. -->
     <div v-else class="trip-plans-grid">
       <article
-        v-for="plan in plans"
+        v-for="plan in visiblePlans"
         :key="plan.id"
         class="trip-card"
         role="link"
@@ -76,6 +91,11 @@
             </template>
             <v-list density="compact">
               <v-list-item :prepend-icon="mdiContentCopy" title="Dupliquer" @click="onDuplicate(plan)" />
+              <v-list-item
+                :prepend-icon="plan.archived ? mdiArchiveArrowUpOutline : mdiArchiveArrowDownOutline"
+                :title="plan.archived ? 'Désarchiver' : 'Archiver'"
+                @click="onArchive(plan, !plan.archived)"
+              />
               <!-- Supprimer : créateur seulement (comme dans la page du voyage). -->
               <v-list-item v-if="plan.canDelete ?? plan.isOwner" :prepend-icon="mdiTrashCanOutline" title="Supprimer" base-color="error" @click="onDelete(plan)" />
             </v-list>
@@ -129,6 +149,9 @@ import ModalDeleteTripPlan from './components/ModalDeleteTripPlan.vue'
 import type { ITripPlanSummary } from './interfaces/ITripPlan'
 import { formatTripDates, tripDurationDays } from './tripDays'
 import {
+  mdiArchiveArrowDownOutline,
+  mdiArchiveArrowUpOutline,
+  mdiArchiveOutline,
   mdiArrowRight,
   mdiBagSuitcaseOutline,
   mdiCalendarRange,
@@ -142,11 +165,36 @@ import {
   mdiPlus
 } from '@mdi/js'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { tripPlansService } from '@/services/tripPlansService'
+import { useRoute } from 'vue-router'
 import useToast from '@/composables/utils/useToast'
 
 const { isLoading, plans, load, duplicate } = useTripPlansList()
 const toast = useToast()
+
+// ─── Onglets Actifs / Archivés (dans l'URL : ?onglet=archives, pour le retour arrière) ─────
+const route = useRoute()
+const tab = ref<'active' | 'archived'>(route.query.onglet === 'archives' ? 'archived' : 'active')
+const setTab = (value: 'active' | 'archived') => {
+  tab.value = value
+  router.replace({ query: { ...route.query, onglet: value === 'archived' ? 'archives' : undefined } })
+}
+const activePlans = computed(() => plans.value.filter((p) => !p.archived))
+const archivedPlans = computed(() => plans.value.filter((p) => p.archived))
+const visiblePlans = computed(() => (tab.value === 'archived' ? archivedPlans.value : activePlans.value))
+
+// Archiver / désarchiver (pour soi) : la carte change d'onglet tout de suite.
+const onArchive = async (plan: ITripPlanSummary, archived: boolean) => {
+  plan.archived = archived
+  try {
+    await tripPlansService.archive(plan.id, archived)
+    toast.displaySuccess({ message: archived ? `« ${plan.title} » archivé.` : `« ${plan.title} » remis dans les voyages actifs.`, hideCloseButton: true })
+  } catch {
+    plan.archived = !archived
+    toast.displayError({ message: archived ? "Impossible d'archiver ce voyage." : 'Impossible de désarchiver ce voyage.' })
+  }
+}
 
 // Suppression confirmée : la carte disparaît de la liste.
 const onDelete = (plan: ITripPlanSummary) => {
@@ -231,6 +279,49 @@ onMounted(async () => {
 
 .trip-card--skeleton {
   cursor: default;
+}
+
+.trip-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.trip-tabs__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trip-tabs__btn--active {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-primary));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.trip-tabs__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.trip-tabs__empty {
+  margin: 8px 0 0;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .trip-card__menu {
