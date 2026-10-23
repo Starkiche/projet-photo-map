@@ -533,11 +533,12 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* PC : toute la place sous la barre du haut (4rem), à droite du menu du profil. */
 .photo-globe-container {
-  width: 80%;
-  height: 80vh;
+  width: 100%;
+  height: calc(100vh - 4rem);
   position: relative;
-  border-radius: 8px;
+  border-radius: 0;
   overflow: hidden;
   background-color: #000;
 }

@@ -42,7 +42,7 @@
             multiple
             density="compact"
             hide-details
-            placeholder="Tout le monde paie"
+            placeholder="Pour tout le monde"
             style="max-width: 220px"
           />
         </div>

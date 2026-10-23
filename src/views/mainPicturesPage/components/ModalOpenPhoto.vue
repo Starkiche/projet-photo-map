@@ -132,8 +132,11 @@
           </v-menu>
         </div>
         <!-- Détails ouverts : un appui sur la photo, au-dessus des détails, les referme (et ne
-             ferme plus tout le visualiseur). -->
-        <div v-if="photoInfoOpen" class="mobile-info-dismiss" @click="photoInfoOpen = false" />
+             ferme plus tout le visualiseur). Dès le contact du doigt (touchstart) et pas au « click » :
+             juste après le glissé qui a ouvert les détails, le navigateur avalait le premier appui
+             (pas de click), il fallait appuyer deux fois. `.prevent` : pas de click ensuite, qui
+             tomberait sur la photo dessous et fermerait le visualiseur. -->
+        <div v-if="photoInfoOpen" class="mobile-info-dismiss" @touchstart.prevent="photoInfoOpen = false" @click="photoInfoOpen = false" />
         <Transition name="slide-up-sheet">
           <!-- Glisser vers le bas pour fermer, depuis n'importe où dans les détails, tant qu'ils sont
                défilés tout en haut (sinon le geste fait simplement remonter le contenu). Le panneau

@@ -1,8 +1,8 @@
 <template>
-  <!-- Carte d'une liste d'adresses (Explorer › Listes) : mosaïque des photos de ses meilleures
-       adresses avec le titre posé dessus, lieux (drapeau), répartition par type et contributeurs.
-       Aperçu calculé par le serveur (routes/addressLists.ts, buildListPreview). -->
   <article class="list-card" role="link" tabindex="0" @click="goToDetail()" @keydown.enter="goToDetail()">
+    <!-- Carte d'une liste d'adresses (Explorer › Listes) : mosaïque des photos de ses meilleures
+         adresses avec le titre posé dessus, lieux (drapeau), répartition par type et contributeurs.
+         Aperçu calculé par le serveur (routes/addressLists.ts, buildListPreview). -->
     <div class="list-card__cover">
       <AddressListMosaic :photos="preview.coverPhotos" />
       <div class="list-card__shade" />

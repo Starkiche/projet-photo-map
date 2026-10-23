@@ -1,7 +1,7 @@
 <template>
-  <!-- Mosaïque des photos d'une liste d'adresses (carte d'Explorer, bandeau du détail) : 1 à 4
-       photos, disposition selon leur nombre ; sans photo, un dégradé avec l'icône des listes. -->
   <div class="list-mosaic" :class="`list-mosaic--${Math.min(photos.length, 4)}`">
+    <!-- Mosaïque des photos d'une liste d'adresses (carte d'Explorer, bandeau du détail) : 1 à 4
+         photos, disposition selon leur nombre ; sans photo, un dégradé avec l'icône des listes. -->
     <img
       v-for="(src, index) in photos.slice(0, 4)"
       :key="src"

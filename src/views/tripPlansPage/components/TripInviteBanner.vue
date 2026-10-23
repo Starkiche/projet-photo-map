@@ -1,0 +1,82 @@
+<template>
+  <div class="trip-invite">
+    <!-- Invitation à un voyage (compte invité, pas encore accepté) : accepter pour pouvoir le
+         modifier ; refuser le retire du voyage (inscriptions et fichiers joints compris). -->
+    <v-avatar size="40" color="primary" class="flex-shrink-0">
+      <v-img v-if="owner?.avatarUrl" :src="owner.avatarUrl" cover />
+      <span v-else class="text-white font-weight-bold">{{ (owner?.displayName ?? '?').charAt(0).toUpperCase() }}</span>
+    </v-avatar>
+    <div class="trip-invite__text">
+      <template v-if="!confirmingDecline">
+        <strong>{{ owner?.displayName ?? 'On' }} t'invite à ce voyage.</strong>
+        <span>Accepte pour pouvoir le modifier avec les autres participants.</span>
+      </template>
+      <template v-else>
+        <strong>Refuser l'invitation ?</strong>
+        <span>Tu seras retiré du voyage, des adresses et billets où tu étais inscrit, et tes billets joints seront supprimés.</span>
+      </template>
+    </div>
+    <div class="trip-invite__actions">
+      <template v-if="!confirmingDecline">
+        <BaseBtnPrimary text="Refuser" variant="outlined" size="small" :disabled="isBusy" @click="confirmingDecline = true" />
+        <BaseBtnPrimary text="Accepter" size="small" :loading="isBusy" @click="respond(true)" />
+      </template>
+      <template v-else>
+        <BaseBtnPrimary text="Annuler" variant="text" size="small" :disabled="isBusy" @click="confirmingDecline = false" />
+        <BaseBtnPrimary text="Refuser" color="error" size="small" :loading="isBusy" @click="respond(false)" />
+      </template>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { ITripParticipant } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import { computed, ref } from 'vue'
+
+const props = defineProps<{ participants: ITripParticipant[]; onRespond: (accept: boolean) => Promise<void> }>()
+
+const owner = computed(() => props.participants.find((p) => p.role === 'owner'))
+const confirmingDecline = ref(false)
+const isBusy = ref(false)
+
+const respond = async (accept: boolean) => {
+  isBusy.value = true
+  try {
+    await props.onRespond(accept)
+  } finally {
+    isBusy.value = false
+  }
+}
+</script>
+
+<style scoped>
+.trip-invite {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  border: 1px solid rgba(var(--v-theme-primary), 0.3);
+}
+
+.trip-invite__text {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+}
+
+.trip-invite__text span {
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.trip-invite__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+</style>

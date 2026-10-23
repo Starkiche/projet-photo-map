@@ -220,6 +220,45 @@ DELETE /api/admin/finance/groups/:id            Les sections redeviennent sans g
 ```
 Routes `finance` : `requireAdmin` + scopées par `user_id`.
 
+### Plans de voyage — billets
+```
+POST   /api/trip-plans/:id/items/:itemId/tickets           { dayDate?, timeOfDay?, transportType?, ... } — sans dayDate : dans « À visiter »
+PATCH  /api/trip-plans/:id/tickets/:ticketId               { dayDate?: ISO | null, timeOfDay?: morning|noon|afternoon|evening|night|null, ... }
+POST   /api/trip-plans/:id/places/:placeId/join          { join: boolean, participantId? } — « J'y vais » (soi, ou un autre participant)
+POST   /api/trip-plans/:id/tickets/:ticketId/join        idem pour un billet
+POST   /api/trip-plans/:id/tickets/:ticketId/files          multipart file (+ participantId) : PDF / JPEG / PNG / WebP, 10 Mo, 10 fichiers max
+GET    /api/trip-plans/:id/tickets/:ticketId/files/:fileId  Fichier (privé, membres du voyage)
+PATCH  /api/trip-plans/:id/tickets/:ticketId/files/:fileId  { participantId: number | null }
+DELETE /api/trip-plans/:id/tickets/:ticketId/files/:fileId
+PATCH  /api/trip-plans/:id/items/:itemId/agenda-order       { entries: [{ kind: 'place' | 'ticket', id }] } — ordre mêlé d'un moment
+POST   /api/trip-plans/:id/items/:itemId/stays              Hébergement { title, checkInDate, checkOutDate (exclue), checkInTime?, checkOutTime?, link?, noteText?, amount?, currency?, priceMode?, latitude?, longitude? }
+PATCH  /api/trip-plans/:id/stays/:stayId                   mêmes champs (partiels)
+DELETE /api/trip-plans/:id/stays/:stayId
+POST   /api/trip-plans/:id/stays/:stayId/join              { join, participantId? } ou { everyone } — qui dort là
+POST   /api/trip-plans/:id/items/:itemId/day-notes          { dayDate, timeOfDay?, text } — note de journée (sans timeOfDay : « À caler »)
+PATCH  /api/trip-plans/:id/day-notes/:noteId               { text?, timeOfDay? }
+DELETE /api/trip-plans/:id/day-notes/:noteId
+POST   /api/trip-plans/:id/places/:placeId/files          Billet joint à une adresse (comme …/tickets/:ticketId/files)
+GET|PATCH|DELETE /api/trip-plans/:id/places/:placeId/files/:fileId
+POST   /api/trip-plans/:id/stays/:stayId/files            Réservation jointe à un hébergement
+GET|PATCH|DELETE /api/trip-plans/:id/stays/:stayId/files/:fileId
+```
+
+### Plans de voyage — adresses, accès, partage
+```
+POST   /api/trip-plans/:id/items/:itemId/places   { title, typeOfAdress?, latitude?, longitude? (ensemble ou rien), addressText?, addressId?, photoUrl?, dayDate?, timeOfDay? } — tous les participants inscrits
+PATCH  /api/trip-plans/:id/places/:placeId        { noteText?, amount?, currency?, priceMode?, dayDate?, timeOfDay?, typeOfAdress? }
+GET    /api/trip-plans/resolve/:key               Adresse d'une page (slug, ou ancien numéro) → { id, slug } (participants ; sinon 404)
+POST   /api/trip-plans/:id/duplicate              Copie « … (copie) » → { id, slug }
+POST   /api/trip-plans/:id/public-link            Lien public de l'aperçu → { token } (créé ou repris)
+DELETE /api/trip-plans/:id/public-link            Désactive le lien (participants pouvant modifier)
+GET    /api/public/trip-plans/:token              Aperçu public, sans compte (comptes et noms de fichiers masqués)
+PATCH  /api/trip-plans/:id/participants/:pid      { displayName } — renommer un participant sans compte (créateur)
+POST   /api/trip-plans/:id/invitation             { accept: boolean } — réponse de l'invité (refus : retiré de partout, ses fichiers supprimés)
+POST   /api/trip-plans/:id/leave                  Quitter le voyage (pas le créateur), même nettoyage
+```
+Invités en attente (`trip_participants.invite_status = 'pending'`) : voyage visible, pas modifiable. Plan d'exemple : copie du modèle `TRIP_EXAMPLE_PLAN_SLUG` (env, par défaut `WhLbqWbDKVaUAXB1`) donnée une fois par compte à la 1re visite de la liste (`users.trip_example_seeded`) ; le modèle n'est supprimable que par un admin.
+
 ### Offre Premium
 ```
 GET /api/users/me/plan                 Offre du compte { plan, isPremium, limits, premiumUntil, endedAt, deletionAt, usedMb, priceEurPerMonth }
@@ -255,6 +294,7 @@ R2_PUBLIC_URL=https://pub-xxx.r2.dev
 
 CF_API_TOKEN=...        # Optionnel — stats R2 dans la page profil
 CF_ANALYTICS_SITE_TAG=... # Optionnel
+TRIP_EXAMPLE_PLAN_SLUG=... # Optionnel — voyage modèle du plan d'exemple (défaut : WhLbqWbDKVaUAXB1)
 ```
 
 ### Frontend (`.env`)

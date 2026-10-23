@@ -1,7 +1,16 @@
 <template>
-  <div class="trip-plan-detail-page pa-5">
-    <div v-if="isLoading && !plan" class="d-flex justify-center py-12">
-      <v-progress-circular indeterminate color="primary" />
+  <div class="trip-plan-detail-page px-5 pb-6">
+    <!-- Chargement : barre et itinéraire squelettes. -->
+    <div v-if="isLoading && !plan" class="pt-4 d-flex flex-column ga-4">
+      <SkeletonBlock height="68px" radius="20px" />
+      <div class="trip-plan-split">
+        <div class="trip-plan-split__panel d-flex flex-column ga-3">
+          <SkeletonBlock v-for="n in 3" :key="n" height="120px" radius="18px" />
+        </div>
+        <div class="trip-plan-split__side">
+          <SkeletonBlock :height="`${mapHeight}px`" radius="20px" />
+        </div>
+      </div>
     </div>
 
     <div v-else-if="!plan" class="text-center py-12">
@@ -9,57 +18,56 @@
     </div>
 
     <template v-else>
-      <BaseBtnPrimary variant="text" :prepend-icon="mdiArrowLeft" text="Mes plans" class="mb-3" @click="router.push({ name: RouteName.TRIP_PLANS })" />
+      <TripPlanActionBar
+        :plan="plan"
+        @back="router.push({ name: RouteName.TRIP_PLANS })"
+        @edit="openEditPlan()"
+        @share="sharePlan()"
+        @participants="openParticipants()"
+        @delete="onDeletePlan()"
+        v-model:view="view"
+        @preview="router.push({ name: RouteName.TRIP_PLAN_PREVIEW, params: { id: plan.slug ?? planId } })"
+      />
 
-      <div class="trip-plan-header mb-4">
-        <div class="trip-plan-header__title">
-          <template v-if="!isEditingPlan">
-            <div class="d-flex align-center ga-1">
-              <BaseTypography :text="plan.title" :variant="ITypographyVariant.h2" class="font-weight-bold" />
-              <!-- Indépendant du titre/dates du 1er bloc (demande explicite) : ne modifie que
-                   `trip_plans`, jamais les blocs (cf. useTripPlanDetail.ts::updatePlan). -->
-              <v-btn v-if="plan.canEdit" :icon="mdiPencil" size="x-small" variant="text" @click="onStartEditPlan()" />
-            </div>
-            <BaseTypography
-              v-if="plan.startDate || plan.endDate"
-              :text="`${plan.startDate ?? '?'} → ${plan.endDate ?? '?'}`"
-              :variant="ITypographyVariant.body2"
-              class="text-medium-emphasis"
-            />
-          </template>
-          <template v-else>
-            <BaseInputTextFields v-model="draftPlanTitle" density="compact" hide-details label="Nom du plan" class="trip-plan-header__title-input" />
-            <BaseInputDate v-model:selected-dates="draftPlanDatesRange" :datepicker="{ multiple: 'range', max: maxPlanDate }" label="Dates" class="mt-2" />
-            <div class="d-flex ga-2 mt-2">
-              <BaseBtnPrimary text="Annuler" variant="outlined" size="small" @click="isEditingPlan = false" />
-              <BaseBtnPrimary text="Valider" size="small" @click="onValidateEditPlan()" />
-            </div>
-          </template>
-        </div>
-        <div class="trip-plan-header__actions">
-          <TripBudgetSummary :budget="plan.budget" />
-          <v-btn
-            v-if="plan.isOwner"
-            data-tour="trip-plan-participants"
-            variant="tonal"
-            :prepend-icon="mdiAccountMultiplePlus"
-            rounded="lg"
-            @click="openParticipants()"
-          >
-            {{ plan.participants.length }}
-          </v-btn>
-          <v-btn v-if="plan.isOwner" :icon="mdiDelete" variant="text" color="error" @click="onDeletePlan()" />
-        </div>
-      </div>
+      <TripInviteBanner v-if="plan.myInvitePending" :participants="plan.participants" :on-respond="respondInvitation" />
 
-      <div class="trip-plan-split">
+      <TripPlanOverviewMap
+        v-if="view === 'map'"
+        :items="plan.items"
+        :recommended-by-item="recommendedByItem"
+        @place-click="openPlaceInfo"
+        @recommendation-click="openRecommendationInfo"
+      />
+
+      <div v-else class="trip-plan-split">
         <div class="trip-plan-split__panel">
+          <div class="trip-itinerary-head">
+            <span class="trip-itinerary-head__label">Itinéraire</span>
+            <span v-if="stopCount" class="trip-itinerary-head__count">
+              {{ stopCount }} étape{{ stopCount > 1 ? 's' : '' }} · {{ placeCount }} adresse{{ placeCount > 1 ? 's' : '' }}
+            </span>
+          </div>
+
+          <!-- Aucune étape (voyage tout juste créé) : invitation à ajouter la première. -->
+          <div v-if="!plan.items.length" class="trip-empty">
+            <span class="trip-empty__icon"><v-icon :icon="mdiMapMarkerPath" size="28" /></span>
+            <span class="trip-empty__title">Votre itinéraire est vide</span>
+            <span class="trip-empty__text">Ajoutez une première étape : une ville ou un lieu, avec ses adresses et ses dates.</span>
+          </div>
+
+          <!-- Trajet pour rejoindre la 1re étape (avion, train… depuis chez soi). -->
+          <button v-if="plan.canEdit && plan.items[0]?.type === 'block'" type="button" class="trip-transfer-first" @click="onAddTransferBeforeFirst()">
+            <v-icon :icon="mdiTransitConnectionVariant" size="17" />
+            Ajouter un trajet avant {{ plan.items[0].title || 'la 1re étape' }}
+          </button>
+
+          <!-- Étapes reliées par un fil (frise du voyage), réordonnables par glisser-déposer. -->
           <draggable
             v-if="plan.items.length"
             :model-value="plan.items"
             item-key="id"
             handle=".trip-item-drag-handle"
-            class="d-flex flex-column ga-3 mb-4"
+            class="trip-itinerary d-flex flex-column ga-3 mb-4"
             :animation="200"
             :disabled="!plan.canEdit"
             @update:model-value="onReorderItems"
@@ -71,18 +79,33 @@
                 :plan-id="planId"
                 :participants="plan.participants"
                 :can-edit="plan.canEdit"
+                :plan-start-date="plan.startDate"
+                :plan-end-date="plan.endDate"
+                :recommended-places="recommendedByItem[item.id] ?? []"
+                :show-pool="mobile"
+                :active="!mobile && activeItem?.id === item.id"
+                @activate="activeItemId = item.id"
                 @update-item="(data) => onUpdateItem(item.id, data)"
                 @remove-item="onRemoveItem(item.id)"
                 @add-place="(data) => onAddPlace(item.id, data)"
                 @update-place="(placeId, data) => onUpdatePlace(placeId, data)"
                 @remove-place="(placeId) => onRemovePlace(placeId)"
-                @reorder-places="(orderedIds) => onReorderPlaces(item.id, orderedIds)"
-                @focus-place="(lat, lng, dayDate) => onFocusPlace(lat, lng, dayDate)"
-                @add-ticket="(dayDate) => onAddTicket(item.id, dayDate)"
+                @place-info="openPlaceInfo"
+                @recommendation-info="(rec) => openRecommendationInfo(rec, item.id)"
+                @add-ticket="onAddTicket(item.id)"
                 @update-ticket="(ticketId, data) => onUpdateTicket(ticketId, data)"
                 @remove-ticket="(ticketId) => onRemoveTicket(ticketId)"
-                @reorder-tickets="(orderedIds) => onReorderTickets(item.id, orderedIds)"
-                @detail="(addressId) => openAddressDetail(addressId)"
+                @add-transfer="onAddTransfer(item)"
+              />
+              <TripTransferCard
+                v-else-if="item.type === 'transfer'"
+                :item="item"
+                :participants="plan.participants"
+                :can-edit="plan.canEdit"
+                :plan-start-date="plan.startDate"
+                :plan-end-date="plan.endDate"
+                @update-ticket="(ticketId, data) => onUpdateTicket(ticketId, data)"
+                @remove-item="onRemoveItem(item.id)"
               />
               <TripNoteCard
                 v-else
@@ -95,37 +118,75 @@
             </template>
           </draggable>
 
-          <div v-if="plan.canEdit" class="d-flex ga-2 flex-wrap">
+          <div v-if="plan.canEdit" class="trip-add-actions">
             <BaseBtnPrimary data-tour="trip-plan-add-block" :prepend-icon="mdiCityVariantOutline" text="Ajouter une ville / un lieu" @click="onAddBlock()" />
+            <BaseBtnPrimary variant="outlined" :prepend-icon="mdiTransitConnectionVariant" text="Ajouter un trajet" @click="onAddTransfer()" />
             <BaseBtnPrimary data-tour="trip-plan-add-note" variant="outlined" :prepend-icon="mdiNoteTextOutline" text="Ajouter une note" @click="onAddNote()" />
           </div>
         </div>
-        <div class="trip-plan-split__map">
-          <div class="trip-map-header">
-            <BaseTypography
-              v-if="mapMode === 'byDay' && mapDayLabel"
-              :text="`Jour : ${mapDayLabel}`"
-              :variant="ITypographyVariant.body1"
-              class="font-weight-semiBold"
+
+        <!-- PC : « Ajouter des adresses » de l'étape choisie (à visiter + conseillées par catégorie),
+             à glisser dans les jours de gauche. Mobile : dans chaque étape (TripBlockCard.vue). -->
+        <aside v-if="!mobile" class="trip-plan-split__side">
+          <div class="trip-side">
+            <header class="trip-side__head">
+              <span class="trip-side__title">
+                <v-icon :icon="mdiMapMarkerPlusOutline" size="20" />
+                Ajouter des adresses
+              </span>
+              <div v-if="blocks.length > 1" class="trip-side__stages">
+                <button
+                  v-for="block in blocks"
+                  :key="block.id"
+                  type="button"
+                  class="trip-side__stage"
+                  :class="{ 'trip-side__stage--active': activeItem?.id === block.id }"
+                  @click="activeItemId = block.id"
+                >
+                  {{ block.title || 'Sans titre' }}
+                </button>
+              </div>
+            </header>
+            <p v-if="!activeItem" class="trip-side__empty">Ajoutez une étape à votre voyage pour y ajouter des adresses.</p>
+            <TripPlacePool
+              v-else
+              :key="activeItem.id"
+              :item-id="activeItem.id"
+              :stage-title="activeItem.title || 'cette étape'"
+              :places="activePoolPlaces"
+              :tickets="activePoolTickets"
+              :all-places="activeItem.places"
+              :participants="plan.participants"
+              :can-edit="plan.canEdit"
+              :has-days="activeDays.length > 0"
+              :recommended-places="recommendedByItem[activeItem.id] ?? []"
+              @add-place="(data) => onAddPlace(activeItem!.id, data)"
+              @update-place="(placeId, data) => onUpdatePlace(placeId, data)"
+              @remove-place="(placeId) => onRemovePlace(placeId)"
+              @place-info="openPlaceInfo"
+              @recommendation-info="(rec) => openRecommendationInfo(rec, activeItem!.id)"
+              @add-ticket="onAddTicket(activeItem.id)"
+              @update-ticket="(ticketId, data) => onUpdateTicket(ticketId, data)"
+              @remove-ticket="(ticketId) => onRemoveTicket(ticketId)"
             />
-            <v-spacer v-else />
-            <v-btn-toggle v-model="mapMode" density="compact" mandatory color="primary" variant="outlined">
-              <v-btn value="all" size="small">Tout</v-btn>
-              <v-btn value="byDay" size="small">Jour par jour</v-btn>
-            </v-btn-toggle>
           </div>
-          <TripPlanMap
-            ref="mapRef"
-            :items="plan.items"
-            :height="mapHeight"
-            :day-filter="mapMode === 'byDay' ? mapDayDate : null"
-            @marker-click="(addressId) => openAddressDetail(addressId)"
-          />
-        </div>
+        </aside>
       </div>
     </template>
 
-    <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isSelectedAdresseOwnProfile" @close="selectedAdresse = null" />
+    <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isSelectedAdresseOwnProfile" @close="closeAddressDetail">
+      <!-- Adresse conseillée (carte, lignes par catégorie) : ajout dans « À visiter » de son étape. -->
+      <template v-if="pendingRecommendation && plan?.canEdit" #actions>
+        <BaseBtnPrimary
+          :text="`Ajouter à mon voyage (${pendingRecommendation.stageTitle})`"
+          :prepend-icon="mdiPlus"
+          block
+          size="small"
+          :loading="isAddingRecommendation"
+          @click="addPendingRecommendation"
+        />
+      </template>
+    </AdresseCardSidebar>
 
     <GuidedTour v-if="showTour" :steps="tourSteps" @done="onTourDone" />
   </div>
@@ -133,13 +194,19 @@
 
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
-import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
+import useToast from '@/composables/utils/useToast'
 import GuidedTour from '@/components/app/GuidedTour.vue'
 import TripBlockCard from './components/TripBlockCard.vue'
 import TripNoteCard from './components/TripNoteCard.vue'
-import TripPlanMap from './components/TripPlanMap.vue'
-import TripBudgetSummary from './components/TripBudgetSummary.vue'
+import TripTransferCard from './components/TripTransferCard.vue'
+import TripPlanOverviewMap from './components/TripPlanOverviewMap.vue'
+import TripPlacePool from './components/TripPlacePool.vue'
+import TripPlanActionBar from './components/TripPlanActionBar.vue'
+import TripInviteBanner from './components/TripInviteBanner.vue'
+import ModalCreateTripPlan from './components/ModalCreateTripPlan.vue'
+import ModalAddTripBlock from './components/ModalAddTripBlock.vue'
+import ModalTripStay from './components/ModalTripStay.vue'
 import ModalManageParticipants from './components/ModalManageParticipants.vue'
 import ModalDeleteTripPlan from './components/ModalDeleteTripPlan.vue'
 import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
@@ -147,25 +214,25 @@ import { getAddressById } from '@/services/adressesService'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import { useAuthStore } from '@/stores/authStore'
 import { useTripPlanDetail } from '@/composables/tripPlans/useTripPlanDetail'
-import { dateFormat } from '@/helpers/Date.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
-import { parseDashDate } from '@/views/tripPlansPage/tripDays'
-import type { ITripItem, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import { tripPlansService } from '@/services/tripPlansService'
+import { getDaysBetween } from '@/views/tripPlansPage/tripDays'
+import { TRIP_AGENDA_KEY } from '@/views/tripPlansPage/tripAgenda'
+import { TRIP_DAY_NOTES_KEY, TRIP_STAYS_KEY, TRIP_DRAGGING_KIND_KEY, TRIP_JOIN_EVERYONE_KEY, TRIP_JOIN_KEY, TRIP_FILES_KEY, TRIP_ME_PARTICIPANT_KEY, TRIP_PLAN_ID_KEY } from '@/views/tripPlansPage/tripPlaceDrag'
+import type { ITripItem, ITripPlace, ITripRecommendedPlace, ITripStayInput, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import {
-  mdiAccountMultiplePlus,
-  mdiArrowLeft,
   mdiCityVariantOutline,
-  mdiDelete,
+  mdiMapMarkerPath,
+  mdiMapMarkerPlusOutline,
   mdiNoteTextOutline,
-  mdiPencil
+  mdiPlus,
+  mdiTransitConnectionVariant
 } from '@mdi/js'
-import { format } from 'date-fns'
-import { fr } from 'date-fns/locale'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import draggable from 'vuedraggable'
@@ -189,77 +256,141 @@ const {
   addPlace,
   updatePlace,
   removePlace,
-  reorderPlaces,
+  moveAgendaEntry,
+  reorderAgenda,
   addTicket,
   updateTicket,
   removeTicket,
-  reorderTickets,
+  joinItem,
+  joinEveryone,
+  uploadFile,
+  updateFile,
+  removeFile,
+  addDayNote,
+  addStay,
+  updateStay,
+  removeStay,
+  updateDayNote,
+  removeDayNote,
   addParticipant,
   removeParticipant,
+  renameParticipant,
   linkParticipant
 } = useTripPlanDetail()
 
 const mapHeight = computed(() => (mobile.value ? 320 : 640))
-const mapRef = ref<InstanceType<typeof TripPlanMap> | null>(null)
 
-// ─── Affichage de la carte : "Tout" (par défaut, comportement historique) ou "Jour par jour"
-// (demande explicite) — dans ce 2e mode, cliquer sur une adresse d'un jour filtre la carte aux
-// adresses de CE jour et affiche son libellé au-dessus. ─────
-const mapMode = ref<'all' | 'byDay'>('all')
-const mapDayDate = ref<string | null>(null)
-const mapDayLabel = computed(() => {
-  if (!mapDayDate.value) return ''
-  const date = parseDashDate(mapDayDate.value.split('-').reverse().join('/'))
-  if (!date) return mapDayDate.value
-  const label = format(date, 'EEEE dd MMMM yyyy', { locale: fr })
-  return label.charAt(0).toUpperCase() + label.slice(1)
+// ─── Itinéraire ou carte du voyage ─────
+const view = ref<'itinerary' | 'map'>('itinerary')
+
+// Pour les listes d'adresses et de billets (étapes et panneau de droite) : voyage et type d'élément
+// en cours de glisser-déposer (cf. tripPlaceDrag.ts).
+provide(TRIP_PLAN_ID_KEY, planId.value)
+provide(
+  TRIP_ME_PARTICIPANT_KEY,
+  computed(() => plan.value?.meParticipantId ?? null)
+)
+provide(TRIP_JOIN_KEY, (kind, id, join, participantId) => void joinItem(planId.value, kind, id, join, participantId))
+provide(TRIP_JOIN_EVERYONE_KEY, (kind, id, everyone) => void joinEveryone(planId.value, kind, id, everyone))
+provide(TRIP_FILES_KEY, {
+  upload: (kind, ownerId, file, participantId) => uploadFile(planId.value, kind, ownerId, file, participantId),
+  assign: (kind, ownerId, fileId, participantId) => updateFile(planId.value, kind, ownerId, fileId, participantId),
+  remove: (kind, ownerId, fileId) => removeFile(planId.value, kind, ownerId, fileId)
 })
+provide(TRIP_AGENDA_KEY, {
+  move: (itemId, entry, target, ordered) => void moveAgendaEntry(planId.value, itemId, entry, target, ordered),
+  reorder: (itemId, ordered) => void reorderAgenda(planId.value, itemId, ordered)
+})
+provide(TRIP_STAYS_KEY, {
+  edit: (itemId, nightDate, stay) =>
+    open({
+      component: ModalTripStay,
+      componentProps: {
+        stay,
+        nightDate,
+        planStartDate: plan.value?.startDate,
+        planEndDate: plan.value?.endDate,
+        onSave: (data: ITripStayInput) => (stay ? updateStay(planId.value, stay.id, data) : addStay(planId.value, itemId, data))
+      }
+    }),
+  remove: (stayId) => removeStay(planId.value, stayId)
+})
+provide(TRIP_DAY_NOTES_KEY, {
+  add: (itemId, dayDate, timeOfDay, text) => addDayNote(planId.value, itemId, { dayDate, timeOfDay, text }),
+  update: (noteId, data) => updateDayNote(planId.value, noteId, data),
+  remove: (noteId) => removeDayNote(planId.value, noteId)
+})
+provide(TRIP_DRAGGING_KIND_KEY, ref<'place' | 'ticket' | null>(null))
 
-// Tous les jours disponibles (toutes adresses de tous les blocs), triés — sert à préremplir un jour
-// dès le passage en mode "Jour par jour", pour ne pas laisser la carte vide avant le premier clic.
-const allPlaceDays = computed(() => {
-  const days = new Set<string>()
-  for (const item of plan.value?.items ?? []) {
-    for (const place of item.places) {
-      if (place.dayDate) days.add(place.dayDate)
+// ─── Adresses conseillées de chaque étape (rechargées si l'étape change de nom) ─────
+const blocks = computed(() => plan.value?.items.filter((i) => i.type === 'block') ?? [])
+const recommendedByItem = ref<Record<number, ITripRecommendedPlace[]>>({})
+const loadedRecommendations = new Map<number, string>()
+watch(
+  () => blocks.value.map((b) => `${b.id}:${b.title ?? ''}`).join('|'),
+  () => {
+    for (const block of blocks.value) {
+      const key = block.title ?? ''
+      if (loadedRecommendations.get(block.id) === key) continue
+      loadedRecommendations.set(block.id, key)
+      tripPlansService
+        .recommendedPlaces(planId.value, block.id)
+        .then((recs) => (recommendedByItem.value = { ...recommendedByItem.value, [block.id]: recs }))
+        .catch(() => undefined)
+    }
+  },
+  { immediate: true }
+)
+
+// ─── Étape affichée dans le panneau de droite (PC) : la 1re par défaut, ou celle cliquée ─────
+const activeItemId = ref<number | null>(null)
+const activeItem = computed(() => blocks.value.find((b) => b.id === activeItemId.value) ?? blocks.value[0] ?? null)
+const activeDays = computed(() => (activeItem.value ? getDaysBetween(activeItem.value.startDate, activeItem.value.endDate) : []))
+// Sans jour, ou d'un jour hors des dates de l'étape : « À visiter » (même règle que TripBlockCard.vue).
+const activePoolPlaces = computed(() => activeItem.value?.places.filter((p) => !p.dayDate || !activeDays.value.includes(p.dayDate)) ?? [])
+const activePoolTickets = computed(() => activeItem.value?.tickets.filter((t) => !t.dayDate || !activeDays.value.includes(t.dayDate)) ?? [])
+
+// Itinéraire : nombre d'étapes (blocs) et d'adresses.
+const stopCount = computed(() => plan.value?.items.filter((i) => i.type === 'block').length ?? 0)
+const placeCount = computed(() => plan.value?.items.reduce((sum, i) => sum + i.places.length, 0) ?? 0)
+
+// ─── Nom et dates du voyage (indépendants des blocs, demande explicite) : même fenêtre qu'à la
+// création (ModalCreateTripPlan.vue), en mode modification. ─────
+const openEditPlan = () => {
+  if (!plan.value) return
+  open({
+    component: ModalCreateTripPlan,
+    componentProps: {
+      plan: { title: plan.value.title, startDate: plan.value.startDate, endDate: plan.value.endDate },
+      onSave: (data: { title: string; startDate: string | null; endDate: string | null }) => updatePlan(planId.value, data)
+    }
+  })
+}
+
+// ─── Envoyer : partage natif (téléphone) ou lien copié. Seuls les participants avec un compte
+// peuvent ouvrir le voyage. ─────
+const toast = useToast()
+const sharePlan = async () => {
+  if (!plan.value) return
+  const url = window.location.origin + router.resolve({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: plan.value.slug ?? planId.value } }).href
+  const title = plan.value.title
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text: `Notre voyage « ${title} » sur Photo Map`, url })
+      return
+    } catch (err) {
+      if ((err as DOMException)?.name === 'AbortError') return
     }
   }
-  return [...days].sort()
-})
-
-watch(mapMode, (mode) => {
-  if (mode === 'byDay' && !mapDayDate.value) {
-    mapDayDate.value = allPlaceDays.value[0] ?? null
+  try {
+    await navigator.clipboard.writeText(url)
+    toast.displaySuccess({
+      message: 'Lien du voyage copié. Seuls les participants invités avec leur compte peuvent l’ouvrir.',
+      hideCloseButton: true
+    })
+  } catch {
+    toast.displayError({ message: `Impossible de copier le lien : ${url}` })
   }
-})
-
-const onFocusPlace = (lat: number, lng: number, dayDate?: string) => {
-  mapRef.value?.focusOn(lat, lng)
-  if (mapMode.value === 'byDay' && dayDate) mapDayDate.value = dayDate
-}
-
-// ─── Titre/dates du plan (indépendants des blocs, demande explicite) ─────
-const isEditingPlan = ref(false)
-const draftPlanTitle = ref('')
-const draftPlanDatesRange = ref<Date[]>([])
-const maxPlanDate = new Date(new Date().setFullYear(new Date().getFullYear() + 3))
-
-const onStartEditPlan = () => {
-  if (!plan.value) return
-  draftPlanTitle.value = plan.value.title
-  const dates = [parseDashDate(plan.value.startDate), parseDashDate(plan.value.endDate)].filter((d): d is Date => d instanceof Date)
-  draftPlanDatesRange.value = dates.length === 2 ? dates : []
-  isEditingPlan.value = true
-}
-
-const onValidateEditPlan = () => {
-  const [start, end] = draftPlanDatesRange.value
-  updatePlan(planId.value, {
-    title: draftPlanTitle.value.trim() || undefined,
-    startDate: start ? dateFormat(start) : null,
-    endDate: end ? dateFormat(end) : null
-  })
-  isEditingPlan.value = false
 }
 
 // ─── Fiche détail d'une adresse (panneau AdresseCardSidebar.vue, patron AdressesPage.vue) —
@@ -277,6 +408,64 @@ const openAddressDetail = async (addressId: number) => {
   }
 }
 
+// Adresse du voyage : sa fiche si elle vient d'une adresse enregistrée, sinon une fiche simple
+// (nom, type, photo, lien Google Maps) pour un lieu ajouté par la recherche.
+const openPlaceInfo = (place: ITripPlace) => {
+  pendingRecommendation.value = null
+  if (place.addressId) {
+    void openAddressDetail(place.addressId)
+    return
+  }
+  selectedAdresse.value = {
+    id: -place.id,
+    typeOfAdress: place.typeOfAdress as IAdresse['typeOfAdress'],
+    title: place.title,
+    pointsForts: [],
+    locationName: place.addressText ?? '',
+    country: '',
+    latitude: place.latitude ?? 0,
+    longitude: place.longitude ?? 0,
+    mainPicSrc: place.photoUrl ?? '',
+    additionalPicsSrc: [],
+    description: place.noteText ?? '',
+    googleMapsLink: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.latitude != null ? `${place.title} ${place.latitude},${place.longitude}` : `${place.title} ${place.addressText ?? ''}`.trim())}`
+  }
+}
+
+// Adresse conseillée : sa fiche, avec « Ajouter à mon voyage » (dans « À visiter » de son étape).
+const pendingRecommendation = ref<{ rec: ITripRecommendedPlace; itemId: number; stageTitle: string } | null>(null)
+const isAddingRecommendation = ref(false)
+const openRecommendationInfo = (rec: ITripRecommendedPlace, itemId: number) => {
+  const stage = blocks.value.find((b) => b.id === itemId)
+  pendingRecommendation.value = { rec, itemId, stageTitle: stage?.title || 'étape' }
+  void openAddressDetail(rec.addressId)
+}
+const addPendingRecommendation = async () => {
+  const pending = pendingRecommendation.value
+  if (!pending) return
+  isAddingRecommendation.value = true
+  try {
+    const ok = await addPlace(planId.value, pending.itemId, {
+      addressId: pending.rec.addressId,
+      title: pending.rec.title,
+      latitude: pending.rec.latitude,
+      longitude: pending.rec.longitude,
+      photoUrl: pending.rec.photoUrl,
+      typeOfAdress: pending.rec.typeOfAdress
+    })
+    if (ok) {
+      toast.displaySuccess({ message: `« ${pending.rec.title} » ajoutée à « ${pending.stageTitle} » (À visiter).`, hideCloseButton: true })
+      closeAddressDetail()
+    }
+  } finally {
+    isAddingRecommendation.value = false
+  }
+}
+const closeAddressDetail = () => {
+  selectedAdresse.value = null
+  pendingRecommendation.value = null
+}
+
 const onReorderItems = (newOrder: ITripItem[]) => {
   reorderItems(
     planId.value,
@@ -287,16 +476,62 @@ const onReorderItems = (newOrder: ITripItem[]) => {
 const onUpdateItem = (itemId: number, data: Record<string, unknown>) => updateItem(planId.value, itemId, data)
 const onRemoveItem = (itemId: number) => removeItem(planId.value, itemId)
 
-const onAddBlock = () => addItem(planId.value, { type: 'block', title: 'Nouveau lieu' })
+// Nouvelle étape : nom et dates demandés dans une fenêtre (dates comprises dans celles du voyage).
+const onAddBlock = () => {
+  if (!plan.value) return
+  open({
+    component: ModalAddTripBlock,
+    componentProps: {
+      planStartDate: plan.value.startDate,
+      planEndDate: plan.value.endDate,
+      onAdd: (data: { title: string; startDate?: string; endDate?: string; latitude?: number; longitude?: number }) =>
+        addItem(planId.value, { type: 'block', ...data })
+    }
+  })
+}
 const onAddNote = () => addItem(planId.value, { type: 'note', noteText: '' })
+
+// Trajet pour rejoindre la 1re étape : en tête de l'itinéraire, arrivée = la 1re étape, date = son
+// premier jour.
+const onAddTransferBeforeFirst = () => {
+  const first = plan.value?.items[0]
+  if (!first) return
+  addItem(planId.value, {
+    type: 'transfer',
+    atStart: true,
+    transportType: 'train',
+    arrivalPlace: first.title ?? undefined,
+    dayDate: getDaysBetween(first.startDate, first.endDate)[0]
+  })
+}
+
+// Trajet entre deux étapes : juste après `after` (sinon à la fin), départ = cette étape, arrivée =
+// l'étape suivante, date = dernier jour de l'étape.
+const onAddTransfer = (after?: ITripItem) => {
+  const items = plan.value?.items ?? []
+  const from = after ?? [...items].reverse().find((i) => i.type === 'block')
+  const fromIndex = from ? items.indexOf(from) : -1
+  const next = fromIndex >= 0 ? items.slice(fromIndex + 1).find((i) => i.type === 'block') : undefined
+  const fromDays = from ? getDaysBetween(from.startDate, from.endDate) : []
+  const lastDay = fromDays[fromDays.length - 1]
+  addItem(planId.value, {
+    type: 'transfer',
+    afterItemId: after?.id,
+    transportType: 'train',
+    departurePlace: from?.title ?? undefined,
+    arrivalPlace: next?.title ?? undefined,
+    dayDate: lastDay
+  })
+}
 
 const onAddPlace = (
   itemId: number,
   data: {
     addressId?: number
     title: string
-    latitude: number
-    longitude: number
+    latitude?: number
+    longitude?: number
+    addressText?: string
     photoUrl?: string
     typeOfAdress?: string[]
     dayDate?: string
@@ -305,12 +540,12 @@ const onAddPlace = (
 ) => addPlace(planId.value, itemId, data)
 const onUpdatePlace = (
   placeId: number,
-  data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; timeOfDay?: ITripItem['places'][number]['timeOfDay'] }
+  data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripItem['places'][number]['timeOfDay']; typeOfAdress?: string[] }
 ) => updatePlace(planId.value, placeId, data)
 const onRemovePlace = (placeId: number) => removePlace(planId.value, placeId)
-const onReorderPlaces = (itemId: number, orderedIds: number[]) => reorderPlaces(planId.value, itemId, orderedIds)
 
-const onAddTicket = (itemId: number, dayDate: string) => addTicket(planId.value, itemId, { dayDate, transportType: 'train' })
+// Nouveau billet : dans « À visiter » de l'étape, à placer ensuite dans un jour.
+const onAddTicket = (itemId: number) => addTicket(planId.value, itemId, { transportType: 'train' })
 const onUpdateTicket = (
   ticketId: number,
   data: {
@@ -323,10 +558,40 @@ const onUpdateTicket = (
     amount?: number | null
     currency?: string
     payerParticipantIds?: number[]
+    priceMode?: 'per_person' | 'total'
   }
 ) => updateTicket(planId.value, ticketId, data)
 const onRemoveTicket = (ticketId: number) => removeTicket(planId.value, ticketId)
-const onReorderTickets = (itemId: number, orderedIds: number[]) => reorderTickets(planId.value, itemId, orderedIds)
+
+// Invitation : accepter → voyage modifiable ; refuser → retour à la liste.
+const respondInvitation = async (accept: boolean) => {
+  try {
+    await tripPlansService.respondInvitation(planId.value, accept)
+  } catch {
+    toast.displayError({ message: "Impossible de répondre à l'invitation." })
+    return
+  }
+  if (accept) {
+    toast.displaySuccess({ message: 'Bienvenue dans le voyage ! Tu peux maintenant le modifier.', hideCloseButton: true })
+    await load(planId.value)
+  } else {
+    toast.displaySuccess({ message: 'Invitation refusée.', hideCloseButton: true })
+    router.push({ name: RouteName.TRIP_PLANS })
+  }
+}
+
+// Quitter le voyage (fenêtre des participants) : retour à la liste.
+const leavePlan = async () => {
+  try {
+    await tripPlansService.leave(planId.value)
+  } catch {
+    toast.displayError({ message: 'Impossible de quitter le voyage.' })
+    return false
+  }
+  toast.displaySuccess({ message: 'Tu as quitté le voyage.', hideCloseButton: true })
+  router.push({ name: RouteName.TRIP_PLANS })
+  return true
+}
 
 const openParticipants = () => {
   if (!plan.value) return
@@ -334,6 +599,13 @@ const openParticipants = () => {
     component: ModalManageParticipants,
     componentProps: {
       participants: plan.value.participants,
+      // Créateur : gère les participants ; les autres voient la liste et peuvent quitter.
+      canManage: plan.value.isOwner,
+      meParticipantId: plan.value.meParticipantId,
+      onLeave: leavePlan,
+      // Liste à jour après chaque changement (le plan est rechargé).
+      liveParticipants: () => plan.value?.participants ?? [],
+      onRename: async (participantId: number, displayName: string) => renameParticipant(planId.value, participantId, displayName),
       onAdd: async (data: { displayName?: string; username?: string }) => addParticipant(planId.value, data),
       onRemoveParticipant: async (participantId: number) => removeParticipant(planId.value, participantId),
       onLink: async (participantId: number, username: string) => linkParticipant(planId.value, participantId, username)
@@ -356,15 +628,11 @@ const onDeletePlan = () => {
 // ─── Tuto live à la création d'un plan (?tour=1, posé par ModalCreateTripPlan.vue) ─────
 const showTour = ref(route.query.tour === '1')
 const tourSteps = [
-  {
-    selector: '[data-tour="trip-plan-search"]',
-    title: 'Ajoute tes premières adresses',
-    text: 'Recherche un restaurant, un musée, un hôtel... il s\'ajoute directement sur la carte à droite, dans ce bloc.'
-  },
+  // Voyage créé sans étape : on commence par en ajouter une (la recherche d'adresses est dans l'étape).
   {
     selector: '[data-tour="trip-plan-add-block"]',
-    title: 'Ajoute une étape',
-    text: 'Un nouveau bloc pour une autre ville ou un lieu hors de ce bloc. Glisse-le où tu veux pour changer l\'ordre du voyage.'
+    title: 'Ajoute ta première étape',
+    text: 'Une ville ou un lieu de ton voyage. Dans chaque étape, recherche un restaurant, un musée, un hôtel... il s\'ajoute directement sur la carte. Glisse les étapes pour changer leur ordre.'
   },
   {
     selector: '[data-tour="trip-plan-add-note"]',
@@ -403,66 +671,216 @@ onMounted(async () => {
   margin: 0 auto;
 }
 
-.trip-plan-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.trip-plan-header__title-input {
-  max-width: 320px;
-}
-
-.trip-plan-header__actions {
+.trip-transfer-first {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - 22px);
+  margin: 0 0 12px 22px;
+  padding: 9px;
+  border-radius: 12px;
+  border: 1px dashed rgba(var(--v-theme-primary), 0.45);
+  background: none;
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
 }
 
+.trip-transfer-first:hover {
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.trip-itinerary-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 4px 12px;
+}
+
+.trip-itinerary-head__label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.trip-itinerary-head__count {
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+/* Frise : un fil vertical relie les étapes, une pastille devant chacune. */
+.trip-itinerary {
+  position: relative;
+  padding-left: 22px;
+}
+
+.trip-itinerary::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 18px;
+  bottom: 18px;
+  width: 2px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, rgba(var(--v-theme-primary), 0.5), rgba(var(--v-theme-primary), 0.15));
+}
+
+.trip-itinerary > :deep(*) {
+  position: relative;
+}
+
+.trip-itinerary > :deep(*)::before {
+  content: '';
+  position: absolute;
+  left: -21px;
+  top: 18px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid rgb(var(--v-theme-surface));
+  background: rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 1px rgba(var(--v-theme-primary), 0.4);
+}
+
+.trip-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 20px;
+  margin-bottom: 16px;
+  border-radius: 20px;
+  border: 1px dashed rgba(var(--v-border-color), 0.35);
+  text-align: center;
+}
+
+.trip-empty__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.trip-empty__title {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.trip-empty__text {
+  max-width: 340px;
+  font-size: 0.88rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.trip-add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-left: 22px;
+}
+
+/* Bascule Itinéraire / Carte. */
+/* Itinéraire à gauche, « Ajouter des adresses » à droite (collé sous la barre du voyage). */
 .trip-plan-split {
   display: flex;
   align-items: flex-start;
-  gap: 32px;
+  gap: 24px;
 }
 
 .trip-plan-split__panel {
-  flex: 0 1 45%;
-  min-width: 320px;
-  max-height: 80vh;
-  overflow-y: auto;
-}
-
-.trip-plan-split__map {
-  flex: 1 1 55%;
+  flex: 1 1 58%;
   min-width: 0;
-  position: sticky;
-  top: 24px;
 }
 
-.trip-map-header {
+.trip-plan-split__side {
+  flex: 0 0 40%;
+  min-width: 360px;
+  max-width: 560px;
+  position: sticky;
+  top: 104px;
+}
+
+.trip-side {
+  max-height: calc(100vh - 4rem - 120px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 20px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.1);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35);
+}
+
+.trip-side__head {
+  margin-bottom: 12px;
+}
+
+.trip-side__title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  min-height: 32px;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
 }
 
-@media (max-width: 900px) {
+.trip-side__title .v-icon {
+  color: rgb(var(--v-theme-primary));
+}
+
+.trip-side__stages {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-top: 10px;
+  padding-bottom: 2px;
+}
+
+.trip-side__stage {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--v-border-color), 0.2);
+  background: none;
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trip-side__stage--active {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+}
+
+.trip-side__empty {
+  margin: 0;
+  font-size: 0.88rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+@media (max-width: 1100px) {
   .trip-plan-split {
     flex-direction: column;
+    align-items: stretch;
   }
 
-  .trip-plan-split__panel {
-    max-height: none;
-    width: 100%;
-  }
-
-  .trip-plan-split__map {
+  .trip-plan-split__side {
     position: static;
-    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .trip-side {
+    max-height: none;
   }
 }
 </style>

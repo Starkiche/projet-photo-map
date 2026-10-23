@@ -1,4 +1,4 @@
-import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
@@ -54,6 +54,12 @@ export async function copyR2Object(sourceKey: string, targetKey: string): Promis
 
 export async function putR2Object(key: string, body: Buffer, contentType: string): Promise<void> {
   await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: body, ContentType: contentType }))
+}
+
+// Contenu d'un objet privé (servi par le serveur après contrôle d'accès, ex. billet d'un voyage).
+export async function getR2Object(key: string): Promise<Buffer> {
+  const result = await r2Client.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
+  return Buffer.from(await result.Body!.transformToByteArray())
 }
 
 export async function deleteR2Object(key: string): Promise<void> {

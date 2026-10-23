@@ -23,6 +23,87 @@ interface SeedCategory {
 }
 
 
+// Plans de voyage. Contenu refait après coup : appliqué une seule fois à un centre d'aide déjà rempli
+// (cf. refreshTripPlansHelp), puis géré par les admins comme le reste.
+export const TRIP_PLANS_HELP_CATEGORY: SeedCategory = {
+  title: 'Planifier un voyage',
+  icon: 'mdiMapMarkerPath',
+  topics: [
+    {
+      slug: 'creer-plan-voyage',
+      title: 'Créer un plan de voyage',
+      summary: 'Étapes, agenda jour par jour, adresses, trajets, hébergements.',
+      icon: 'mdiMapMarkerPath',
+      content: `Dans **Planifier**, créez un voyage : son nom, sa date de départ et, si vous la connaissez, sa date de retour (modifiables ensuite avec **Modifier**). Un **plan d'exemple** vous attend déjà dans la liste pour voir à quoi ressemble un voyage complet.
+
+**Étapes** : ajoutez les villes ou lieux du voyage, avec leurs dates (comprises dans le voyage). Glissez-les pour changer leur ordre.
+
+**Agenda** : chaque étape a une zone **À visiter** (ce qui n'a pas encore de jour), puis chaque jour avec ses moments **Matin, Midi, Après-midi, Soir**, et **À caler** pour ce qui est prévu ce jour-là sans heure précise. Glissez adresses et billets d'un endroit à l'autre, dans l'ordre que vous voulez.
+
+**Adresses** : recherchez un lieu, ajoutez une adresse conseillée, ou **ajoutez-la à la main** si elle n'est pas trouvée (nom, catégorie, adresse facultative). Touchez la pastille de couleur d'une adresse pour **changer sa catégorie**. Chaque adresse peut avoir une note et un prix.
+
+**Notes du jour** : un « + note » sous chaque moment pour un rappel (« Acheter la Torino Card »).
+
+**Trajets** : entre deux étapes (ou avant la première), avec le transport (avion, train, bus, voiture, bateau), la date et les horaires. En voiture, le prix est le carburant estimé plus les péages.
+
+**Hébergements** : en bas de chaque journée, ajoutez l'hôtel ou le logement de la nuit (arrivée, nombre de nuits, horaires, prix, lien de réservation, note).
+
+**Carte** : le bouton **Itinéraire / Carte**, en haut, affiche tout le voyage sur une carte, jour par jour, avec les adresses conseillées à proximité.`
+    },
+    {
+      slug: 'participants-budget',
+      title: 'Participants, invitations et budget',
+      summary: 'Préparer le voyage à plusieurs.',
+      icon: 'mdiCashMultiple',
+      content: `**Participants** : le créateur du voyage ajoute des voyageurs par leur prénom (sans compte, juste pour le budget : leur nom se modifie avec le crayon), ou **invite** parmi ses abonnés des personnes qui ont un compte.
+
+**Invitation** : la personne invitée reçoit une notification, et le voyage apparaît dans sa liste avec le badge **Invitation**. En l'ouvrant, elle **accepte** (elle peut alors modifier le voyage) ou **refuse** (elle est retirée du voyage, des adresses et billets où elle était inscrite, et ses billets joints sont supprimés).
+
+**Quitter un voyage** : touchez les participants, en haut du voyage, puis **Quitter le voyage**.
+
+**Qui vient** : chaque adresse, billet ou hébergement a ses inscrits. À l'ajout, tout le monde est inscrit ; chacun peut se retirer (« Je n'y vais plus »), et le menu « Qui vient ? » inscrit ou retire les autres.
+
+**Prix** : **par personne** (chaque inscrit le paie) ou **total** (partagé entre les inscrits). Le **budget** du voyage, en haut, fait le total par devise et la part de chacun.`
+    },
+    {
+      slug: 'billets-fichiers',
+      title: 'Billets et fichiers joints',
+      summary: 'Billets de train, entrées de musée, réservations d’hôtel.',
+      icon: 'mdiTicketOutline',
+      content: `Joignez vos billets en **PDF ou en photo** (10 Mo par fichier, 10 fichiers maximum) :
+
+- sur un **billet de transport** ou un trajet : bouton « Joindre un billet » ;
+- sur une **adresse** (entrée d'un musée, réservation d'un restaurant) : icône **trombone** ;
+- sur un **hébergement** : « Joindre la réservation ».
+
+Choisissez d'abord **pour qui** est le fichier (un participant, ou « Pour le groupe »). Touchez un fichier pour l'ouvrir. Les fichiers sont **privés** : seuls les participants du voyage peuvent les ouvrir.`
+    },
+    {
+      slug: 'apercu-pdf-partage',
+      title: 'Aperçu, export PDF et partage',
+      summary: 'Un itinéraire propre à imprimer ou à envoyer.',
+      icon: 'mdiFileEyeOutline',
+      content: `Le bouton **Aperçu**, en haut du voyage, affiche l'itinéraire complet en lecture seule : les étapes jour par jour, les adresses, les billets, les hébergements, qui vient, et le budget.
+
+**Exporter en PDF** : ouvre l'impression ; choisissez « Enregistrer au format PDF ». À la fin du document sont ajoutés **tous les fichiers joints** (billets, réservations), page par page.
+
+**Partager** : crée un **lien public** (WhatsApp, Facebook, e-mail, ou copier le lien). Toute personne qui a le lien voit l'itinéraire, sans compte et sans pouvoir le modifier ; les fichiers joints restent privés. **Désactiver le lien** le rend inutilisable (un nouveau sera créé au prochain partage).`
+    },
+    {
+      slug: 'dupliquer-supprimer-plan',
+      title: 'Dupliquer ou supprimer un voyage',
+      summary: 'Repartir d’un voyage existant, ou faire le ménage.',
+      icon: 'mdiContentDuplicate',
+      content: `Dans la liste des voyages, le bouton **⋮** d'une carte propose :
+
+- **Dupliquer** : une copie « … (copie) » avec toutes les étapes, adresses, billets, notes et hébergements. Vous en êtes le créateur ; les participants sans compte sont gardés, pas ceux qui ont un compte. Les fichiers joints ne sont pas copiés.
+- **Supprimer** (créateur du voyage) : définitif, pour tous les participants.
+
+Le **plan d'exemple** est un voyage comme un autre : modifiez-le à votre guise, ou supprimez-le.`
+    }
+  ]
+}
+
 // Offre Premium (lib/plans.ts). Ajoutée après coup : insérée une seule fois dans un centre d'aide
 // déjà rempli (cf. seedHelpAdditions), puis gérée par les admins comme le reste.
 export const PREMIUM_HELP_CATEGORY: SeedCategory = {
@@ -730,30 +811,7 @@ Votre profil présente aussi vos derniers albums, vos photos à la une et vos me
       }
     ]
   },
-  {
-    title: 'Planifier un voyage',
-    icon: 'mdiMapMarkerPath',
-    topics: [
-      {
-        slug: 'creer-plan-voyage',
-        title: 'Créer un plan de voyage',
-        summary: 'Organiser votre prochain voyage étape par étape.',
-        icon: 'mdiMapMarkerPath',
-        content: `Dans **Planifier**, créez un plan : nom, dates du voyage et lieu de départ.
-
-Le plan s'organise **jour par jour** en blocs : villes et lieux à visiter, trajets (départ, arrivée, horaires, transport), notes. Tout s'affiche sur une **carte** du voyage, jour par jour, avec des **lieux recommandés** à proximité.`
-      },
-      {
-        slug: 'participants-budget',
-        title: 'Participants, budget et billets',
-        summary: 'Préparer le voyage à plusieurs.',
-        icon: 'mdiCashMultiple',
-        content: `- **Participants** : ajoutez les voyageurs (par prénom), et invitez parmi vos abonnés des **collaborateurs** qui pourront modifier le plan.
-- **Budget** : indiquez le coût d'un bloc, d'un lieu ou d'un billet, et qui paie. Le **budget total** est calculé par devise.
-- **Billets** : rangez vos réservations (avec une note libre, ex : numéro de réservation).`
-      }
-    ]
-  },
+  TRIP_PLANS_HELP_CATEGORY,
   PREMIUM_HELP_CATEGORY,
   {
     title: 'Compte',
@@ -854,12 +912,43 @@ export async function seedHelpAdditions(): Promise<void> {
   }
 }
 
+// Contenu « Planifier un voyage » refait : appliqué une seule fois (clé `settings`) — sujets existants
+// mis à jour, nouveaux ajoutés à la catégorie ; une modification faite ensuite par un admin est gardée.
+const TRIP_PLANS_HELP_KEY = 'help_seed_trip_plans_v2'
+export async function refreshTripPlansHelp(): Promise<void> {
+  const { rows: done } = await pool.query('SELECT 1 FROM settings WHERE key = $1', [TRIP_PLANS_HELP_KEY])
+  if (done.length) return
+  const { rows: catRows } = await pool.query<{ id: number }>('SELECT id FROM help_categories WHERE title = $1 LIMIT 1', [TRIP_PLANS_HELP_CATEGORY.title])
+  const categoryId = catRows[0]?.id
+  if (categoryId) {
+    for (const [index, topic] of TRIP_PLANS_HELP_CATEGORY.topics.entries()) {
+      const { rowCount } = await pool.query('UPDATE help_topics SET title = $1, summary = $2, icon = $3, content = $4 WHERE slug = $5', [
+        topic.title,
+        topic.summary,
+        topic.icon,
+        topic.content,
+        topic.slug
+      ])
+      if (!rowCount) {
+        await pool.query(
+          `INSERT INTO help_topics (category_id, slug, title, summary, icon, content, position, published)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)`,
+          [categoryId, topic.slug, topic.title, topic.summary, topic.icon, topic.content, index]
+        )
+      }
+    }
+    console.log('[Help] ✅ Aide « Planifier un voyage » mise à jour')
+  }
+  await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [TRIP_PLANS_HELP_KEY])
+}
+
 // Insère le contenu de départ si le centre d'aide est vide (premier démarrage) ; sinon, seulement
 // les catégories ajoutées depuis (seedHelpAdditions).
 export async function seedHelpCenter(): Promise<void> {
   const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) FROM help_categories')
   if (Number(rows[0]?.count ?? 0) > 0) {
     await seedHelpAdditions()
+    await refreshTripPlansHelp()
     return
   }
 
@@ -886,5 +975,6 @@ export async function seedHelpCenter(): Promise<void> {
   }
   // Le contenu de départ contient déjà les catégories ajoutées après coup.
   await markAdditionsDone()
+  await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [TRIP_PLANS_HELP_KEY])
   console.log('[Help] ✅ Centre d\'aide initialisé')
 }

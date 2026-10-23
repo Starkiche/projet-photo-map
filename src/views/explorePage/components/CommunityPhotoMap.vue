@@ -161,10 +161,26 @@ const zoomOnPile = () => {
 
 const initMap = async () => {
   await nextTick()
-  const instance = L.map(mapContainerId, { zoomControl: false, minZoom: 2, worldCopyJump: true }).setView(
-    [DEFAULT_VIEW.lat, DEFAULT_VIEW.lng],
-    DEFAULT_VIEW.zoom
-  )
+  // Pas de zones grises au-dessus / au-dessous du monde : déplacement bloqué aux pôles (limite de la
+  // projection, ±85,05°) mais libre en longitude (tour du monde), et zoom arrière limité pour que le
+  // monde remplisse toujours la hauteur de la carte (recalculé au redimensionnement).
+  const WORLD_LAT = 85.0511
+  const instance = L.map(mapContainerId, {
+    zoomControl: false,
+    minZoom: 2,
+    worldCopyJump: true,
+    maxBounds: L.latLngBounds([-WORLD_LAT, -1e6], [WORLD_LAT, 1e6]),
+    maxBoundsViscosity: 1
+  })
+  const fitMinZoom = () => {
+    const height = instance.getSize().y
+    const minZoom = Math.max(2, Math.ceil(Math.log2(Math.max(height, 1) / 256)))
+    instance.setMinZoom(minZoom)
+    if (instance.getZoom() < minZoom) instance.setZoom(minZoom, { animate: false })
+  }
+  instance.setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom)
+  fitMinZoom()
+  instance.on('resize', fitMinZoom)
   L.control.zoom({ position: 'topright' }).addTo(instance)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors',

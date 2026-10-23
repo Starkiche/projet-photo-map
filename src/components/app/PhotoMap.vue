@@ -17,7 +17,7 @@
         v-if="props.thumbnails && selectedPile"
         :items="selectedPile.map((p) => ({ key: p.dbId ?? p.id, src: photoImage(p) }))"
         :can-zoom="canZoomOnPile"
-        @select="(index) => openPhoto(selectedPile![index]!)"
+        @select="(index) => openPhoto(selectedPile![index]!, selectedPile!)"
         @zoom="zoomOnPile"
         @close="selectedPile = null"
       />
@@ -44,8 +44,9 @@ interface IProps {
   // une pile (vignette de couverture + compteur) — même principe que la carte de la communauté
   // (CommunityPhotoMap.vue). Sans ce mode : simple repère bleu (+ popup).
   thumbnails?: boolean
-  // Mode vignettes : appelé au clic sur une vignette ou sur une photo du bandeau d'une pile.
-  onPhotoClick?: (photo: IPhoto) => void
+  // Mode vignettes : appelé au clic sur une vignette ou sur une photo du bandeau d'une pile ; dans
+  // `pile` = les photos de la pile (ou la vignette seule), seules à parcourir ensuite dans le visualiseur.
+  onPhotoClick?: (photo: IPhoto, pile?: IPhoto[]) => void
   // Déplacement à un doigt sur mobile (carte plein écran) ; sinon 2 doigts.
   oneFingerDrag?: boolean
 }
@@ -81,8 +82,8 @@ const currentZoom = ref(0)
 const canZoomOnPile = computed(() => !!map.value && currentZoom.value < map.value.getMaxZoom())
 const photoImage = (photo: IPhoto) => photo.thumb || photo.url || photo.full
 
-const openPhoto = (photo: IPhoto) => {
-  props.onPhotoClick?.(photo)
+const openPhoto = (photo: IPhoto, pile?: IPhoto[]) => {
+  props.onPhotoClick?.(photo, pile)
 }
 
 const zoomOnPile = () => {
@@ -122,7 +123,7 @@ const addThumbnailMarkers = (instance: L.Map, validPhotos: IPhoto[]) => {
       const marker = L.marker([photo.latitude, photo.longitude], { icon: buildPhotoMarkerIcon(photoImage(photo)) })
       marker.on('click', () => {
         selectedPile.value = null
-        openPhoto(photo)
+        openPhoto(photo, [photo])
       })
       photoByMarker.set(marker, photo)
       return marker

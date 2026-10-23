@@ -7,7 +7,7 @@ vi.mock('../db.js', () => ({ default: { query: (...args: unknown[]) => queryMock
 vi.mock('../lib/storage.js', () => ({ uploadHelpImageToR2: vi.fn() }))
 
 const { helpRoutes } = await import('./help.js')
-const { HELP_SEED, PREMIUM_HELP_CATEGORY, seedHelpAdditions } = await import('../lib/helpSeed.js')
+const { HELP_SEED, PREMIUM_HELP_CATEGORY, TRIP_PLANS_HELP_CATEGORY, refreshTripPlansHelp, seedHelpAdditions } = await import('../lib/helpSeed.js')
 
 function fakeRes(): Response {
   return { json: vi.fn(), status: vi.fn().mockReturnThis() } as unknown as Response
@@ -73,6 +73,22 @@ describe('help center', () => {
     expect(queryMock.mock.calls.find((c) => String(c[0]).startsWith('INSERT INTO help_categories'))![1]).toEqual(['Offre Premium', 'mdiCrownOutline', 9])
     expect(sqls.filter((q) => q.includes('INSERT INTO help_topics'))).toHaveLength(PREMIUM_HELP_CATEGORY.topics.length)
     expect(sqls.some((q) => q.startsWith('INSERT INTO settings'))).toBe(true)
+  })
+
+  it('refreshes the trip plans help once: existing topics updated, new ones added', async () => {
+    queryMock.mockImplementation(async (query: unknown, params?: unknown[]) => {
+      const sql = String(query)
+      if (sql.startsWith('SELECT 1 FROM settings')) return { rows: [] }
+      if (sql.startsWith('SELECT id FROM help_categories')) return { rows: [{ id: 7 }] }
+      // 2 sujets existaient déjà (mis à jour), les autres sont nouveaux.
+      if (sql.startsWith('UPDATE help_topics')) return { rowCount: ['creer-plan-voyage', 'participants-budget'].includes(String(params?.[4])) ? 1 : 0 }
+      return { rows: [] }
+    })
+    await refreshTripPlansHelp()
+    const inserts = queryMock.mock.calls.filter((c) => String(c[0]).includes('INSERT INTO help_topics'))
+    expect(inserts).toHaveLength(TRIP_PLANS_HELP_CATEGORY.topics.length - 2)
+    expect(inserts.every((c) => (c[1] as unknown[])[0] === 7)).toBe(true)
+    expect(queryMock.mock.calls.some((c) => String(c[0]).startsWith('INSERT INTO settings'))).toBe(true)
   })
 
   it('does not re-add the Premium category once done (even if an admin deleted it)', async () => {

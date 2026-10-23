@@ -8,25 +8,40 @@
         </div>
 
         <div class="d-flex flex-column ga-2 mb-4">
-          <div v-for="participant in participants" :key="participant.id">
+          <div v-for="participant in list" :key="participant.id">
             <div class="d-flex align-center ga-2">
               <v-avatar size="32" color="primary">
                 <v-img v-if="participant.avatarUrl" :src="participant.avatarUrl" cover />
                 <span v-else class="text-caption font-weight-bold text-white">{{ participant.displayName.charAt(0).toUpperCase() }}</span>
               </v-avatar>
-              <div class="flex-grow-1">
+              <!-- Sans compte : nom modifiable (crayon). -->
+              <div v-if="renamingId === participant.id" class="flex-grow-1 d-flex align-center ga-2">
+                <BaseInputTextFields v-model="renameValue" density="compact" hide-details autofocus maxlength="50" @keydown.enter="onRename(participant.id)" @keydown.esc="renamingId = null" />
+                <v-btn :icon="mdiCheck" size="x-small" variant="tonal" color="primary" aria-label="Valider le nom" :loading="isRenaming" @click="onRename(participant.id)" />
+                <v-btn :icon="mdiClose" size="x-small" variant="text" aria-label="Annuler" @click="renamingId = null" />
+              </div>
+              <div v-else class="flex-grow-1">
                 <BaseTypography :text="participant.displayName" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
                 <BaseTypography :text="roleLabel(participant)" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
               </div>
               <v-btn
-                v-if="!participant.hasAccount"
+                v-if="canManage && !participant.hasAccount && renamingId !== participant.id"
+                :icon="mdiPencilOutline"
+                size="x-small"
+                variant="text"
+                title="Modifier le nom"
+                aria-label="Modifier le nom"
+                @click="startRename(participant)"
+              />
+              <v-btn
+                v-if="canManage && !participant.hasAccount"
                 :icon="mdiAccountArrowRight"
                 size="x-small"
                 variant="text"
                 title="Associer un compte"
                 @click="toggleLinking(participant.id)"
               />
-              <v-btn v-if="participant.role !== 'owner'" :icon="mdiClose" size="x-small" variant="text" @click="onRemove(participant.id)" />
+              <v-btn v-if="canManage && participant.role !== 'owner'" :icon="mdiClose" size="x-small" variant="text" @click="onRemove(participant.id)" />
             </div>
             <!-- "Participant sans compte" auquel on peut associer un compte a posteriori, s'il s'en
                  est finalement créé un entre-temps (demande explicite). Même liste de followers
@@ -47,6 +62,25 @@
           </div>
         </div>
 
+        <!-- Pas créateur : quitter le voyage (désinscrit partout, billets joints supprimés). -->
+        <div v-if="!canManage" class="leave-trip">
+          <template v-if="!confirmingLeave">
+            <BaseBtnPrimary text="Quitter le voyage" variant="outlined" color="error" size="small" :prepend-icon="mdiExitRun" @click="confirmingLeave = true" />
+          </template>
+          <template v-else>
+            <BaseTypography
+              text="Tu seras retiré du voyage, des adresses et billets où tu es inscrit, et tes billets joints seront supprimés."
+              :variant="ITypographyVariant.caption"
+              class="text-medium-emphasis mb-2"
+            />
+            <div class="d-flex ga-2">
+              <BaseBtnPrimary text="Annuler" variant="text" size="small" :disabled="isLeaving" @click="confirmingLeave = false" />
+              <BaseBtnPrimary text="Quitter" color="error" size="small" :loading="isLeaving" @click="onLeaveTrip" />
+            </div>
+          </template>
+        </div>
+
+        <template v-if="canManage">
         <v-divider class="mb-4" />
 
         <BaseTypography text="Inviter un utilisateur (collaborateur)" :variant="ITypographyVariant.body2" class="font-weight-semiBold mb-1" />
@@ -78,6 +112,7 @@
           <BaseInputTextFields v-model="displayName" placeholder="Prénom" persistent-placeholder density="compact" hide-details />
           <BaseBtnPrimary text="Ajouter" size="small" :loading="isAdding" @click="onAddByName" />
         </div>
+        </template>
 
         <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-2" />
       </div>
@@ -94,7 +129,7 @@ import { usersService } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import type { ITripParticipant } from '@/views/tripPlansPage/interfaces/ITripPlan'
-import { mdiAccountArrowRight, mdiClose } from '@mdi/js'
+import { mdiAccountArrowRight, mdiCheck, mdiClose, mdiExitRun, mdiPencilOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{
@@ -102,7 +137,43 @@ const props = defineProps<{
   onAdd: (data: { displayName?: string; username?: string }) => Promise<boolean>
   onRemoveParticipant: (participantId: number) => Promise<boolean>
   onLink: (participantId: number, username: string) => Promise<boolean>
+  onRename?: (participantId: number, displayName: string) => Promise<boolean>
+  liveParticipants?: () => ITripParticipant[]
+  // Créateur (par défaut) : ajoute, renomme, retire. Sinon : liste en lecture et « Quitter ».
+  canManage?: boolean
+  meParticipantId?: number
+  onLeave?: () => Promise<boolean>
 }>()
+
+const canManage = computed(() => props.canManage !== false)
+const confirmingLeave = ref(false)
+const isLeaving = ref(false)
+const onLeaveTrip = async () => {
+  if (!props.onLeave) return
+  isLeaving.value = true
+  const ok = await props.onLeave()
+  isLeaving.value = false
+  if (ok) close()
+}
+
+const list = computed(() => props.liveParticipants?.() ?? props.participants)
+
+// Renommer un participant sans compte.
+const renamingId = ref<number | null>(null)
+const renameValue = ref('')
+const isRenaming = ref(false)
+const startRename = (participant: ITripParticipant) => {
+  renamingId.value = participant.id
+  renameValue.value = participant.displayName
+}
+const onRename = async (participantId: number) => {
+  const name = renameValue.value.trim()
+  if (!name || !props.onRename) return
+  isRenaming.value = true
+  const ok = await props.onRename(participantId, name)
+  isRenaming.value = false
+  if (ok) renamingId.value = null
+}
 
 const { close } = useModalStore()
 const authStore = useAuthStore()
@@ -120,7 +191,7 @@ const error = ref('')
 const followers = ref<{ username: string; displayName?: string }[]>([])
 const followerOptions = computed(() =>
   followers.value
-    .filter((f) => !props.participants.some((p) => p.username === f.username))
+    .filter((f) => !list.value.some((p) => p.username === f.username))
     .map((f) => ({ username: f.username, label: f.displayName ? `${f.displayName} (@${f.username})` : f.username }))
 )
 
@@ -134,8 +205,10 @@ onMounted(async () => {
 })
 
 const roleLabel = (p: ITripParticipant) => {
-  if (p.role === 'owner') return 'Créateur du plan'
-  if (p.hasAccount) return `Collaborateur (@${p.username})`
+  const me = p.id === props.meParticipantId ? ' · moi' : ''
+  if (p.role === 'owner') return `Créateur du plan${me}`
+  if (p.invitePending) return `Invitation en attente (@${p.username})${me}`
+  if (p.hasAccount) return `Collaborateur (@${p.username})${me}`
   return 'Participant (pas de compte)'
 }
 

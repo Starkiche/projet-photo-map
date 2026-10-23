@@ -11,7 +11,15 @@
           <img :src="logoImage" alt="Photo Map" class="cold-start__logo" />
         </div>
 
+        <!-- Carte animée (celle de l'ancien écran de chargement) : trajet parcouru par une pastille.
+             Visible en entière (4:3), bornée en largeur et en hauteur. -->
+        <AppLoaderMapBackground fit width="min(100%, 560px, calc(46vh * 4 / 3))" class="cold-start__map" />
+
         <h1 class="cold-start__title">Le serveur est en cours de démarrage</h1>
+        <!-- Pourquoi : hébergement gratuit (Render) mis en veille après 15 min sans visite. -->
+        <p class="cold-start__subtitle">
+          Après 15 minutes sans activité, le serveur se met en veille. Son redémarrage prend environ 30 secondes.
+        </p>
 
         <div class="cold-start__progress">
           <v-progress-linear :model-value="progress" color="primary" height="8" rounded />
@@ -30,6 +38,7 @@
 
 <script setup lang="ts">
 import logoImage from '@/assets/images/app_logo/logo.png'
+import AppLoaderMapBackground from '@/components/app/AppLoaderMapBackground.vue'
 import { useColdStartStore } from '@/stores/coldStartStore'
 import { mdiRefresh } from '@mdi/js'
 import { storeToRefs } from 'pinia'
@@ -59,7 +68,8 @@ const { retryNow } = coldStartStore
   display: flex;
   flex-direction: column;
   align-items: center;
-  max-width: 420px;
+  width: 100%;
+  max-width: 680px;
   text-align: center;
 }
 
@@ -68,16 +78,16 @@ const { retryNow } = coldStartStore
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 120px;
-  height: 120px;
-  margin-bottom: 28px;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 18px;
 }
 
 .cold-start__logo {
   position: relative;
   z-index: 1;
-  width: 84px;
-  height: 84px;
+  width: 66px;
+  height: 66px;
   object-fit: contain;
 }
 
@@ -105,10 +115,22 @@ const { retryNow } = coldStartStore
   }
 }
 
+.cold-start__map {
+  margin-bottom: 22px;
+}
+
 .cold-start__title {
-  margin: 0 0 24px;
+  margin: 0 0 8px;
   font-size: 1.5rem;
   font-weight: 800;
+}
+
+.cold-start__subtitle {
+  max-width: 360px;
+  margin: 0 0 24px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .cold-start__progress {

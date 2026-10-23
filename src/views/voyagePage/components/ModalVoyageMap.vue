@@ -21,7 +21,7 @@ import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 
 // `onPhotoClick` : ouverture d'une photo depuis une vignette (fournie par VoyageConsultActionBar.vue).
-const props = defineProps<{ photos: IPhoto[]; onPhotoClick?: (photo: IPhoto) => void }>()
+const props = defineProps<{ photos: IPhoto[]; onPhotoClick?: (photo: IPhoto, pile?: IPhoto[]) => void }>()
 
 const { close } = useModalStore()
 // Réactif au redimensionnement de la fenêtre (Vuetify) — PhotoMap n'accepte qu'une hauteur en px,

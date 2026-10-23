@@ -59,7 +59,7 @@ const getMonth = (isBirthdate: boolean): number | undefined => {
     return pickerDates.value[0]?.getMonth()
   }
 
-  if (props.initial?.month) {
+  if (props.initial?.month !== undefined) {
     return props.initial.month
   }
 
@@ -75,8 +75,9 @@ const getYear = (isBirthdate: boolean): number | undefined => {
     return pickerDates.value[0]?.getFullYear()
   }
 
-  if (props.initial?.month) {
-    return props.initial.month
+  // (Renvoyait le mois au lieu de l'année.)
+  if (props.initial?.year !== undefined) {
+    return props.initial.year
   }
 
   if (isBirthdate) {

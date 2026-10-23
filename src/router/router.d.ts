@@ -14,6 +14,8 @@ declare module 'vue-router' {
     // Affiche AppProfileSidebar (nav persistante entre les pages d'un profil, cf.
     // AppLayoutDefault.vue) tant que la route consultée porte ce flag.
     showProfileSidebar?: boolean
+    // Pas de pied de page (PC) : pages carte / globe plein cadre (cf. AppLayoutDefault.vue).
+    hideFooter?: boolean
     // Bloque le scroll vertical de #main sur mobile (cf. AppLayoutDefault.vue) — pour une page
     // dont le contenu doit occuper exactement l'écran sans scroll de page (ex: le globe Cesium,
     // dont la navigation tactile déclenchait sinon aussi un scroll de la page).

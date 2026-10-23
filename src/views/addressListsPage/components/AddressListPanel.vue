@@ -1,7 +1,7 @@
 <template>
-  <!-- Adresses d'une liste (détail, à côté de la carte) : cartes numérotées comme les pastilles de la
-       carte. Titre, chiffres clés et actions de la liste : AddressListHero.vue, au-dessus. -->
   <div class="address-list-panel">
+    <!-- Adresses d'une liste (détail, à côté de la carte) : cartes numérotées comme les pastilles de la
+         carte. Titre, chiffres clés et actions de la liste : AddressListHero.vue, au-dessus. -->
     <div class="address-list-panel__label">Les adresses</div>
 
     <div v-if="items.length === 0" class="address-list-panel__empty">

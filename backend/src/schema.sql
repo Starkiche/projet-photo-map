@@ -299,7 +299,8 @@ CREATE INDEX IF NOT EXISTS idx_trip_places_item ON trip_places(trip_item_id);
 CREATE TABLE IF NOT EXISTS trip_tickets (
   id SERIAL PRIMARY KEY,
   trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
-  day_date DATE NOT NULL,
+  day_date DATE,
+  time_of_day TEXT,
   position INTEGER NOT NULL DEFAULT 0,
   transport_type TEXT NOT NULL DEFAULT 'train',
   departure_place TEXT,
@@ -313,6 +314,57 @@ CREATE TABLE IF NOT EXISTS trip_tickets (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_trip_tickets_item ON trip_tickets(trip_item_id);
+-- Hébergements d'une étape (nuits de check_in_date incluse à check_out_date exclue).
+CREATE TABLE IF NOT EXISTS trip_stays (
+    id SERIAL PRIMARY KEY,
+    trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    check_in_date DATE NOT NULL,
+    check_out_date DATE NOT NULL,
+    check_in_time TEXT,
+    check_out_time TEXT,
+    link TEXT,
+    note_text TEXT,
+    amount NUMERIC(10, 2),
+    currency TEXT NOT NULL DEFAULT 'EUR',
+    price_mode TEXT NOT NULL DEFAULT 'total',
+    payer_participant_ids TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+
+-- Notes d'une journée d'étape (moment, ou « À caler » si time_of_day est NULL).
+CREATE TABLE IF NOT EXISTS trip_day_notes (
+  id SERIAL PRIMARY KEY,
+  trip_item_id INTEGER NOT NULL REFERENCES trip_items(id) ON DELETE CASCADE,
+  day_date DATE NOT NULL,
+  time_of_day TEXT,
+  text TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- Billets joints à une adresse (même principe que ceux d'un billet).
+CREATE TABLE IF NOT EXISTS trip_place_files (
+    id SERIAL PRIMARY KEY,
+    place_id INTEGER NOT NULL REFERENCES trip_places(id) ON DELETE CASCADE,
+    participant_id INTEGER REFERENCES trip_participants(id) ON DELETE SET NULL,
+    r2_key TEXT NOT NULL,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  );
+
+-- Fichiers des billets (plusieurs par billet, rattachés ou non à un participant).
+CREATE TABLE IF NOT EXISTS trip_ticket_files (
+  id SERIAL PRIMARY KEY,
+  ticket_id INTEGER NOT NULL REFERENCES trip_tickets(id) ON DELETE CASCADE,
+  participant_id INTEGER REFERENCES trip_participants(id) ON DELETE SET NULL,
+  r2_key TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
 
 -- Table de référence en lecture seule (liste des pays du monde), utilisée pour l'autocomplete
 -- du champ "pays" des albums. Peuplée par un seed idempotent au démarrage (voir server.ts).

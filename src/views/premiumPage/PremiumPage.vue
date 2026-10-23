@@ -1,8 +1,8 @@
 <template>
-  <!-- Offre Premium : présentation, comparaison avec l'offre gratuite et statut du compte. Le
-       paiement n'est pas encore branché (bouton « Bientôt disponible ») : le premium est activé à la
-       main depuis l'administration. -->
   <div class="premium-page">
+    <!-- Offre Premium : présentation, comparaison avec l'offre gratuite et statut du compte. Le
+         paiement n'est pas encore branché (bouton « Bientôt disponible ») : le premium est activé à la
+         main depuis l'administration. -->
     <section class="premium-hero">
       <div class="premium-hero__glow" />
       <div class="premium-hero__eyebrow">

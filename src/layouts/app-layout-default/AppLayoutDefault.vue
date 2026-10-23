@@ -33,7 +33,7 @@
         <slot></slot>
       </div>
 
-      <AppFooter v-if="!mobile" />
+      <AppFooter v-if="!mobile && !hideFooter" />
       <AppSidebar />
     </v-main>
     <Teleport to="#modal">
@@ -104,6 +104,9 @@ const isExplorePage = computed(() => route.name === RouteName.EXPLORE)
 // sous-menu Explorer est actif. Contrairement au globe de profil, celui-ci est plein cadre sur PC
 // aussi (demande explicite) : pas de scroll possible quel que soit l'appareil.
 const isCommunityGlobeTab = computed(() => isExplorePage.value && route.query.tab === 'communityGlobe')
+// Pas de pied de page (PC) sur les pages carte / globe plein cadre : meta.hideFooter (adresses,
+// globe du profil) et onglet Globe d'Explorer (pas de route dédiée, cf. ci-dessus).
+const hideFooter = computed(() => !!route.meta.hideFooter || isCommunityGlobeTab.value)
 const mainNoScroll = computed(() => (mobile.value && !!route.meta.mobileNoScroll) || isCommunityGlobeTab.value)
 
 // AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav, mobile uniquement, profil de

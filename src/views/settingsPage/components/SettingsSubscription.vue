@@ -1,9 +1,9 @@
 <template>
-  <!-- Paramètres › Abonnement : statut de l'offre Premium (depuis quand, prochain paiement, fin),
-       résiliation à la fin de la période en cours. Le paiement en ligne n'est pas encore branché :
-       aucun prélèvement réel, le premium est activé depuis l'administration. Styles :
-       settingsSections.scss. -->
   <section class="settings-section">
+    <!-- Paramètres › Abonnement : statut de l'offre Premium (depuis quand, prochain paiement, fin),
+         résiliation à la fin de la période en cours. Le paiement en ligne n'est pas encore branché :
+         aucun prélèvement réel, le premium est activé depuis l'administration. Styles :
+         settingsSections.scss. -->
     <header class="settings-section__header">
       <span class="settings-section__icon subscription__header-icon"><v-icon :icon="mdiCrownOutline" size="24" /></span>
       <div>
