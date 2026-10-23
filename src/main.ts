@@ -118,9 +118,12 @@ const coldStartStore = useColdStartStore()
 // c'est son réveil qu'on veut signaler, et une requête tierce lente ou bloquée ne doit pas
 // afficher (ni bloquer) cet écran.
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
+// Envoi depuis le téléphone (/api/upload-links/…, page /envoi) : pas compté. Le serveur y travaille
+// longtemps (photos lourdes) : une requête lente ne veut pas dire qu'il démarre, et la page a sa
+// propre attente.
 const isApiRequest = (input: RequestInfo | URL) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-  return url.startsWith(API_BASE) || url.includes('/api/')
+  return (url.startsWith(API_BASE) || url.includes('/api/')) && !url.includes('/upload-links/')
 }
 const _originalFetch = window.fetch.bind(window)
 // Le store interroge lui-même le serveur pendant l'attente, avec le fetch d'origine (non compté).

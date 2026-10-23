@@ -932,27 +932,29 @@ const openNotesModal = () => {
 
 const folder = computed(() => String(route.params.folder ?? ''))
 
-// ─── Tri des photos (« Toutes les photos ») : retenu par album, sur cet appareil ─────
+// ─── Tri des photos (« Toutes les photos ») : plus récentes d'abord par défaut, choix retenu par album
+// sur cet appareil ─────
 type PhotoSort = 'custom' | 'date-desc' | 'date-asc'
 const PHOTO_SORT_OPTIONS: { value: PhotoSort; label: string; icon: string }[] = [
   { value: 'custom', label: 'Ordre personnalisé', icon: mdiDrag },
   { value: 'date-desc', label: 'Plus récentes d’abord', icon: mdiSortCalendarDescending },
   { value: 'date-asc', label: 'Plus anciennes d’abord', icon: mdiSortCalendarAscending }
 ]
+const DEFAULT_PHOTO_SORT: PhotoSort = 'date-desc'
 const sortStorageKey = (albumFolder: string) => `photomap:album-sort:${albumFolder}`
 const readPhotoSort = (albumFolder: string): PhotoSort => {
   try {
     const saved = localStorage.getItem(sortStorageKey(albumFolder))
-    return PHOTO_SORT_OPTIONS.some((o) => o.value === saved) ? (saved as PhotoSort) : 'custom'
+    return PHOTO_SORT_OPTIONS.some((o) => o.value === saved) ? (saved as PhotoSort) : DEFAULT_PHOTO_SORT
   } catch {
-    return 'custom'
+    return DEFAULT_PHOTO_SORT
   }
 }
 const photoSort = ref<PhotoSort>(readPhotoSort(folder.value))
 watch(folder, (albumFolder) => (photoSort.value = readPhotoSort(albumFolder)))
 watch(photoSort, (value) => {
   try {
-    if (value === 'custom') localStorage.removeItem(sortStorageKey(folder.value))
+    if (value === DEFAULT_PHOTO_SORT) localStorage.removeItem(sortStorageKey(folder.value))
     else localStorage.setItem(sortStorageKey(folder.value), value)
   } catch {
     // Stockage indisponible (navigation privée…) : le tri vaut pour cette visite.
@@ -1611,16 +1613,17 @@ watch(folder, async (newFolder) => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
+/* Tri centré sous la barre des likes / commentaires (avec de l'air), filtre par auteur au-dessus. */
 .photos-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-bottom: 12px;
+  gap: 10px;
+  margin: 20px 0 16px;
 }
 
 .photos-head .author-filter {
-  flex: 1 1 auto;
+  align-self: stretch;
   min-width: 0;
   margin-bottom: 0;
 }
@@ -1628,9 +1631,9 @@ watch(folder, async (newFolder) => {
 .photos-sort {
   display: flex;
   align-items: center;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-left: auto;
 }
 
 .photos-sort__btn {

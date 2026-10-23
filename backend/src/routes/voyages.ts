@@ -299,22 +299,17 @@ async function extractExifData(buffer: Buffer): Promise<{
   let iso: number | null = null, aperture: number | null = null
   let shutterSpeed: number | null = null, focalLength: number | null = null
 
-  // Dimensions affichées : dérivées de sharp (déjà utilisé pour le resize juste après) plutôt que
-  // recalculées à la main à partir du tag Orientation. sharp/libvips applique le pivot EXIF de
-  // façon fiable et éprouvée sur de nombreux formats — une réimplémentation manuelle (ex: swap
-  // largeur/hauteur seulement si Orientation vaut 6 ou 8) suppose que tous les appareils stockent
-  // les pixels "bruts" avec un tag de rotation à appliquer, ce qui n'est pas universel : certains
-  // (notamment beaucoup de téléphones Android) enregistrent déjà les pixels correctement orientés
-  // et mettent Orientation=1, d'autres (iPhone, DSLR...) laissent les pixels en orientation capteur
-  // et posent 6/8 — d'où des largeurs/hauteurs parfois inversées selon le modèle avec l'ancienne logique.
-  // Important : `.metadata()` seule N'APPLIQUE PAS la rotation demandée par `.rotate()` — elle reste
-  // en file d'attente tant que les pixels ne sont pas réellement traités. Il faut donc matérialiser
-  // la sortie (ici en `raw`, sans recompression JPEG, juste pour lire les dimensions réelles) pour
-  // obtenir la largeur/hauteur telles qu'un visualiseur les afficherait après rotation EXIF.
+  // Dimensions affichées : lues dans l'en-tête de l'image (`metadata()`, sans décoder les pixels) et
+  // échangées quand l'orientation EXIF fait pivoter l'image d'un quart de tour (valeurs 5 à 8) —
+  // exactement ce que fait `.rotate()` à l'affichage. Une photo dont les pixels sont déjà dans le
+  // bon sens a Orientation=1 : rien à échanger. Avant, l'image entière était décodée pour lire ces
+  // dimensions : 150 à 600 Mo de mémoire pour une photo de téléphone récent (50 à 200 Mpx), de quoi
+  // faire tomber le serveur pendant un envoi.
   try {
-    const { info } = await sharp(buffer).rotate().raw().toBuffer({ resolveWithObject: true })
-    width = info.width
-    height = info.height
+    const meta = await sharp(buffer).metadata()
+    const quarterTurn = (meta.orientation ?? 1) >= 5
+    width = (quarterTurn ? meta.height : meta.width) ?? 0
+    height = (quarterTurn ? meta.width : meta.height) ?? 0
   } catch (error) {
     console.warn('[Voyages] Could not read image dimensions:', error)
   }
