@@ -230,21 +230,22 @@ export const getAlbumZipUrl = async (folder: string): Promise<string> => {
 }
 
 // Vidéo d'album déjà compressée dans le navigateur (composables/photos/videoCompression.ts).
-export const uploadVideoEndpoint = async (
-  voyageId: number,
-  data: {
-    video: Blob
-    poster: Blob
-    title: string
-    duration: number
-    width: number
-    height: number
-    date?: string
-    latitude?: number
-    longitude?: number
-    cameraModel?: string
-  }
-) => {
+export interface IVideoUploadData {
+  video: Blob
+  poster: Blob
+  title: string
+  duration: number
+  width: number
+  height: number
+  date?: string
+  latitude?: number
+  longitude?: number
+  cameraModel?: string
+}
+
+// Formulaire d'envoi d'une vidéo préparée (fichier, aperçu, métadonnées) : depuis l'album, ou depuis
+// le téléphone par QR code (uploadLinkService.uploadVideo).
+export const buildVideoFormData = (data: IVideoUploadData): FormData => {
   const formData = new FormData()
   formData.append('video', data.video, `${data.title.replace(/\.[^.]+$/, '') || 'video'}.mp4`)
   formData.append('poster', data.poster, 'apercu.jpg')
@@ -258,6 +259,11 @@ export const uploadVideoEndpoint = async (
     formData.append('latitude', String(data.latitude))
     formData.append('longitude', String(data.longitude))
   }
+  return formData
+}
+
+export const uploadVideoEndpoint = async (voyageId: number, data: IVideoUploadData) => {
+  const formData = buildVideoFormData(data)
   const token = localStorage.getItem('authToken')
   const response = await fetch(`${API_BASE_URL}/voyages/${voyageId}/videos`, {
     method: 'PUT',

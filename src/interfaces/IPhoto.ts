@@ -12,6 +12,8 @@ export interface IPhoto {
   longitude: number
   size: number // taille en Mo
   date: string // format YYYY-MM-DD (imposé)
+  // Heure de prise de vue "HH:MM:SS" (EXIF ou nom de fichier), si connue.
+  takenTime?: string
   publicId?: string
   isDisplayedOnHomePage: boolean
   isMain: boolean // true si c'est la photo principale du voyage

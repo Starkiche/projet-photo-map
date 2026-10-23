@@ -104,7 +104,8 @@
           </div>
         </div>
         <template v-else-if="displayedVoyages.length">
-          <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
+          <!-- Une année d'albums n'est dessinée qu'à l'approche de l'écran (content-visibility). -->
+          <div v-for="[year, groupedByYear] in voyagesByYear" :key="year" class="voyages-year">
             <v-row class="my-6 justify-center">
               <v-col class="text-center">
                 <BaseDivider class="ma-5" />
@@ -126,6 +127,7 @@
                   :is-own-profile="isOwnProfile"
                   @image-settled="onImageSettled"
                   @voyage-updated="onVoyageUpdated"
+                  @voyage-deleted="onVoyageDeleted"
                 />
               </div>
             </div>
@@ -288,6 +290,12 @@ const allVoyages = ref<IVoyage[]>([])
 // Album modifié depuis sa carte (bouton Modifier, ModalEditVoyage.vue) : mis à jour sur place.
 // Fusion avec l'existant : la réponse du backend ne contient pas les champs calculés de la liste
 // (nombre de photos, propriétaire…).
+// Album supprimé : sa carte disparaît aussitôt.
+const onVoyageDeleted = (id: number) => {
+  allVoyages.value = allVoyages.value.filter((v) => v.id !== id)
+  displayedVoyages.value = displayedVoyages.value.filter((v) => v.id !== id)
+}
+
 const onVoyageUpdated = (updated: IVoyage) => {
   allVoyages.value = allVoyages.value.map((v) => (v.id === updated.id ? { ...v, ...updated } : v))
   // Ce qui est affiché (`displayedVoyages`) n'est recalculé que par updateFilters() (cf. reloadList).
@@ -307,7 +315,10 @@ const normalizeText = (s: string) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-const getVoyageYear = (voyage: IVoyage) => Number(voyage.startDate?.split('-')[2]) || 0
+// Date de référence d'un album ("DD-MM-YYYY") : sa date de fin, sinon de début — un album de 2023 à
+// 2026 est rangé en 2026 (année, ordre dans la liste, filtre par année).
+const albumDate = (voyage: IVoyage) => voyage.endDate || voyage.startDate || ''
+const getVoyageYear = (voyage: IVoyage) => Number(albumDate(voyage).split('-')[2]) || 0
 
 const countryPrefilters = computed(() => {
   const names = new Map<string, string>()
@@ -344,11 +355,7 @@ const voyagesByYear = computed(() => {
   const grouped: Record<number, IVoyage[]> = {}
 
   displayedVoyages.value.forEach((voyage) => {
-    const parseDate = (dateStr: string) => {
-      const parts = dateStr.split('-').map(Number)
-      return parts[2] || 0
-    }
-    const year = parseDate(voyage.startDate)
+    const year = getVoyageYear(voyage)
     if (!grouped[year]) {
       grouped[year] = []
     }
@@ -368,9 +375,9 @@ const voyagesByYear = computed(() => {
     )
 })
 
-bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, async () => {
-  reloadList()
-})
+// Album créé / supprimé ailleurs : liste rechargée (écouteur retiré en quittant la page).
+const onTriggerSearch = () => void reloadList()
+bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, onTriggerSearch)
 
 const reloadList = async () => {
   allVoyages.value = await getVoyagesList(props.username)
@@ -436,13 +443,13 @@ const updateFilters = async () => {
     return match
   })
 
-  // Trier par date de début du plus récent au plus ancien
+  // Du plus récent au plus ancien, par date de fin (sinon de début)
   displayedVoyages.value.sort((a: IVoyage, b: IVoyage) => {
     const parseDate = (dateStr: string) => {
       const [day, month, year] = dateStr.split('-').map(Number)
       return new Date(year || 0, (month || 1) - 1, day || 1).getTime()
     }
-    return parseDate(b.startDate) - parseDate(a.startDate)
+    return parseDate(albumDate(b)) - parseDate(albumDate(a))
   })
 }
 
@@ -481,6 +488,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  bus.off(EventBusName.TRIGGER_SEARCH_VOYAGES, onTriggerSearch)
   if (loaderTimeout) {
     clearTimeout(loaderTimeout)
   }
@@ -610,6 +618,20 @@ onUnmounted(() => {
 .voyage-skeleton__body > :not(:first-child) {
   margin-left: 12px;
   margin-right: 12px;
+}
+
+/* Années hors écran : pas dessinées (défilement fluide avec beaucoup d'albums) ; la place est
+   réservée (dernière hauteur connue, sinon ~900 px). Par année et non par carte : le menu des
+   cartes déborde de la carte et serait rogné. */
+.voyages-year {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* Menu ⋮ ouvert sur une carte de cette année : rendu normal, sinon la carte reste sous le voile flou
+   (la mise en cache de l'année l'empêche de passer au premier plan). */
+.voyages-year:has(.book-wrapper--menu-open, .styled-wrapper--menu-open) {
+  content-visibility: visible;
 }
 
 .voyages-grid__item {

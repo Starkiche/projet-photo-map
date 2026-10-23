@@ -19,7 +19,7 @@
     <div v-if="styleKey === 'polaroid'" class="pola">
       <span class="pola__tape" />
       <div class="pola__photo">
-        <img :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+        <img :src="imageSrc" alt="" draggable="false" decoding="async" @load="emit('image-settled')" @error="emit('image-error')" />
         <button v-if="isTouch" type="button" class="styled-card__open" tabindex="-1" @click.stop="emit('open')">
           <v-icon :icon="mdiBookOpenPageVariantOutline" size="18" />
           Ouvrir l'album
@@ -41,7 +41,7 @@
     <div v-else-if="styleKey === 'postcard'" class="pc">
       <div class="pc__inner">
         <div class="pc__face pc__front">
-          <img class="pc__img" :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+          <img class="pc__img" :src="imageSrc" alt="" draggable="false" decoding="async" @load="emit('image-settled')" @error="emit('image-error')" />
           <div class="pc__shade" />
           <div class="pc__greeting">
             <span class="pc__greeting-small">Souvenirs de</span>
@@ -103,7 +103,7 @@
         <div class="tb__eyebrow">Carnet de voyage</div>
         <div class="tb__title">{{ voyage.title }}</div>
         <div class="tb__medallion">
-          <img :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+          <img :src="imageSrc" alt="" draggable="false" decoding="async" @load="emit('image-settled')" @error="emit('image-error')" />
         </div>
         <div class="tb__stamps">
           <span v-for="(country, index) in stampCountries" :key="country" class="tb__stamp" :class="`tb__stamp--${index}`">
@@ -117,7 +117,7 @@
 
     <!-- ── Magazine ── -->
     <div v-else class="mag">
-      <img class="mag__img" :src="imageSrc" alt="" draggable="false" @load="emit('image-settled')" @error="emit('image-error')" />
+      <img class="mag__img" :src="imageSrc" alt="" draggable="false" decoding="async" @load="emit('image-settled')" @error="emit('image-error')" />
       <div class="mag__shade" />
       <div class="mag__top">
         <div class="mag__issue">N° {{ issueNumber }} · {{ monthYear }}</div>
@@ -212,7 +212,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 <style scoped>
 .styled-card {
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Grain : petite image toute prête (un filtre SVG de bruit était recalculé pour chaque carte, coûteux au défilement). */
+  --grain: url('@/assets/images/grain.png');
   --hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
   position: relative;
   cursor: pointer;

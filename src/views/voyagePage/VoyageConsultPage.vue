@@ -154,35 +154,65 @@
             </template>
           </draggable>
 
-          <!-- Album partagé : filtre par auteur des photos. -->
-          <div v-if="!isReordering && photoAuthors.length > 1" class="author-filter">
-            <button
-              type="button"
-              class="author-filter__chip"
-              :class="{ 'author-filter__chip--active': !authorFilter }"
-              @click="authorFilter = null"
-            >
-              Tous
-            </button>
-            <button
-              v-for="author in photoAuthors"
-              :key="author.username"
-              type="button"
-              class="author-filter__chip"
-              :class="{ 'author-filter__chip--active': authorFilter === author.username }"
-              @click="authorFilter = authorFilter === author.username ? null : author.username"
-            >
-              <span class="author-filter__avatar">
-                <img v-if="author.avatarUrl" :src="author.avatarUrl" alt="" />
-                <span v-else>{{ (author.displayName || author.username).charAt(0).toUpperCase() }}</span>
-              </span>
-              {{ author.displayName || author.username }}
-            </button>
+          <!-- En-tête de la grille : filtre par auteur (album partagé), tri des photos, et
+               « Réorganiser les photos » en tri personnalisé (créateur de l'album). -->
+          <div v-if="!isReordering && photos.length" class="photos-head">
+            <!-- Album partagé : filtre par auteur des photos. -->
+            <div v-if="photoAuthors.length > 1" class="author-filter">
+              <button
+                type="button"
+                class="author-filter__chip"
+                :class="{ 'author-filter__chip--active': !authorFilter }"
+                @click="authorFilter = null"
+              >
+                Tous
+              </button>
+              <button
+                v-for="author in photoAuthors"
+                :key="author.username"
+                type="button"
+                class="author-filter__chip"
+                :class="{ 'author-filter__chip--active': authorFilter === author.username }"
+                @click="authorFilter = authorFilter === author.username ? null : author.username"
+              >
+                <span class="author-filter__avatar">
+                  <img v-if="author.avatarUrl" :src="author.avatarUrl" alt="" />
+                  <span v-else>{{ (author.displayName || author.username).charAt(0).toUpperCase() }}</span>
+                </span>
+                {{ author.displayName || author.username }}
+              </button>
+            </div>
+            <div v-if="photos.length > 1" class="photos-sort">
+              <v-menu location="bottom start">
+                <template #activator="{ props: menuProps }">
+                  <button v-bind="menuProps" type="button" class="photos-sort__btn">
+                    <v-icon :icon="mdiSortVariant" size="18" />
+                    {{ PHOTO_SORT_OPTIONS.find((o) => o.value === photoSort)?.label }}
+                    <v-icon :icon="mdiChevronDown" size="16" />
+                  </button>
+                </template>
+                <v-list density="compact">
+                  <v-list-subheader>Trier les photos</v-list-subheader>
+                  <v-list-item
+                    v-for="option in PHOTO_SORT_OPTIONS"
+                    :key="option.value"
+                    :title="option.label"
+                    :prepend-icon="option.icon"
+                    :active="photoSort === option.value"
+                    @click="photoSort = option.value"
+                  />
+                </v-list>
+              </v-menu>
+              <button v-if="photoSort === 'custom' && canEditAlbum" type="button" class="photos-sort__btn" @click="startReorder">
+                <v-icon :icon="mdiDrag" size="18" />
+                Réorganiser les photos
+              </button>
+            </div>
           </div>
 
           <!-- Grille mobile style galerie téléphone -->
           <div
-            v-else-if="smAndDown"
+            v-if="!isReordering && smAndDown"
             class="mobile-photo-grid"
             :style="{ gridTemplateColumns: `repeat(${mobileColumns}, 1fr)`, gap: mobileColumns === 1 ? '12px' : '2px' }"
             @touchstart.passive="onGridTouchStart"
@@ -227,7 +257,7 @@
           </div>
 
           <!-- Masonry desktop -->
-          <div v-else class="masonry-container">
+          <div v-else-if="!isReordering" class="masonry-container">
             <div v-for="(col, colIndex) in masonryColumns" :key="colIndex" class="masonry-col">
               <div v-for="photo in col" :key="photo.id" class="masonry-item position-relative">
                 <!-- PC : case ronde au survol (propriétaire / admin) pour sélectionner, comme sur Google
@@ -382,6 +412,7 @@
 </template>
 
 <script setup lang="ts">
+import { PLAN_LIMITS } from '@/constants/plans'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import VideoBadge from '@/components/app/VideoBadge.vue'
 import {
@@ -415,7 +446,16 @@ import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import ModalDeletePhotos from './components/ModalDeletePhotos.vue'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiAlertCircleOutline, mdiKeyboardReturn, mdiLoginVariant, mdiTrashCanOutline } from '@mdi/js'
+import {
+  mdiAlertCircleOutline,
+  mdiChevronDown,
+  mdiKeyboardReturn,
+  mdiLoginVariant,
+  mdiSortCalendarAscending,
+  mdiSortCalendarDescending,
+  mdiSortVariant,
+  mdiTrashCanOutline
+} from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -543,9 +583,25 @@ const photoAuthors = computed(() => {
   photos.value.forEach((p) => p.addedBy && !seen.has(p.addedBy.username) && seen.set(p.addedBy.username, p.addedBy))
   return [...seen.values()]
 })
-const displayedPhotos = computed(() =>
-  authorFilter.value ? photos.value.filter((p) => p.addedBy?.username === authorFilter.value) : photos.value
-)
+// Heure de prise de vue : enregistrée à l'envoi, sinon lue dans le nom du fichier (photos plus
+// anciennes) — « IMG_20240512_143015 », « PXL_20240512_143015123 », « 2024-05-12 14.30.15 ».
+const timeFromTitle = (title: string): string => {
+  const match = title.match(/\d{8}[_-](\d{2})(\d{2})(\d{2})/) ?? title.match(/\d{4}-\d{2}-\d{2}[ _T](\d{2})[.:h-](\d{2})[.:m-](\d{2})/)
+  return match ? `${match[1]}:${match[2]}:${match[3]}` : ''
+}
+const takenAt = (photo: IPhoto) => `${photo.date}T${photo.takenTime || timeFromTitle(photo.title ?? '')}`
+
+// Tri (par date et heure de prise de vue, ou ordre de l'album choisi par son créateur), puis filtre
+// par auteur. Sans heure connue, l'ordre de l'album départage ; sans date, en fin de liste.
+const displayedPhotos = computed(() => {
+  const list = authorFilter.value ? photos.value.filter((p) => p.addedBy?.username === authorFilter.value) : photos.value
+  if (photoSort.value === 'custom') return list
+  const direction = photoSort.value === 'date-desc' ? -1 : 1
+  return [...list].sort((a, b) => {
+    if (!a.date || !b.date) return a.date ? -1 : b.date ? 1 : 0
+    return takenAt(a).localeCompare(takenAt(b)) * direction
+  })
+})
 
 const respondInvite = async (accept: boolean) => {
   if (!voyageInfo.value) return
@@ -662,9 +718,6 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
     // Un album partagé n'est pas duplicable.
     if (!voyageInfo.value?.isShared) {
       actions.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
-    }
-    if (photos.value.length > 1) {
-      actions.push({ key: 'reorder', label: 'Réorganiser les photos', icon: mdiDrag, onClick: startReorder })
     }
     // Une fois les notes créées, elles se modifient bloc par bloc dans l'onglet Notes
     // (VoyageNotes.vue) : l'action ne sert plus qu'à les ajouter la première fois.
@@ -817,10 +870,12 @@ const addPhotos = () => {
     component: ModalAddPhotos,
     componentProps: {
       voyageId: voyageInfo.value?.id,
-      // La limite de 300 photos porte sur l'album dans son ensemble : le modal a besoin de
+      albumTitle: voyageInfo.value?.title,
+      albumFolder: voyageInfo.value?.folder,
+      // La limite (300, 600 si le créateur est Premium) porte sur l'album dans son ensemble : le modal a besoin de
       // connaître ce qui existe déjà pour calculer la marge restante (pas de limite de taille).
       existingPhotosCount: photos.value.length,
-      maxPhotos: voyageInfo.value?.photoLimit ?? 300,
+      maxPhotos: voyageInfo.value?.photoLimit ?? PLAN_LIMITS.free.photosPerAlbum,
       existingTotalSizeBytes: photos.value.reduce((sum, p) => sum + p.size, 0) * 1024 * 1024,
       // Album déjà affiché : pas d'écran de chargement, les nouvelles photos apparaissent en place.
       onAdded: async () => {
@@ -876,6 +931,33 @@ const openNotesModal = () => {
 }
 
 const folder = computed(() => String(route.params.folder ?? ''))
+
+// ─── Tri des photos (« Toutes les photos ») : retenu par album, sur cet appareil ─────
+type PhotoSort = 'custom' | 'date-desc' | 'date-asc'
+const PHOTO_SORT_OPTIONS: { value: PhotoSort; label: string; icon: string }[] = [
+  { value: 'custom', label: 'Ordre personnalisé', icon: mdiDrag },
+  { value: 'date-desc', label: 'Plus récentes d’abord', icon: mdiSortCalendarDescending },
+  { value: 'date-asc', label: 'Plus anciennes d’abord', icon: mdiSortCalendarAscending }
+]
+const sortStorageKey = (albumFolder: string) => `photomap:album-sort:${albumFolder}`
+const readPhotoSort = (albumFolder: string): PhotoSort => {
+  try {
+    const saved = localStorage.getItem(sortStorageKey(albumFolder))
+    return PHOTO_SORT_OPTIONS.some((o) => o.value === saved) ? (saved as PhotoSort) : 'custom'
+  } catch {
+    return 'custom'
+  }
+}
+const photoSort = ref<PhotoSort>(readPhotoSort(folder.value))
+watch(folder, (albumFolder) => (photoSort.value = readPhotoSort(albumFolder)))
+watch(photoSort, (value) => {
+  try {
+    if (value === 'custom') localStorage.removeItem(sortStorageKey(folder.value))
+    else localStorage.setItem(sortStorageKey(folder.value), value)
+  } catch {
+    // Stockage indisponible (navigation privée…) : le tri vaut pour cette visite.
+  }
+})
 
 const loadVoyageData = async (folderValue: string) => {
   if (!folderValue) {
@@ -938,7 +1020,9 @@ const openPhotoFromMap = (photo: IPhoto, pile?: IPhoto[]) => {
       componentProps: {
         photos: viewerPhotos,
         startIndex: Math.max(0, index),
-        ...viewerRights()
+        // Depuis la carte : consultation seule, sans actions sur les photos.
+        readOnly: true,
+        hideActions: true
       }
     },
     { stacked: true }
@@ -1525,6 +1609,47 @@ watch(folder, async (newFolder) => {
   font-weight: 600;
   white-space: nowrap;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.photos-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.photos-head .author-filter {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.photos-sort {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.photos-sort__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(var(--v-border-color), 0.2);
+  border-radius: 999px;
+  background: rgb(var(--v-theme-surface));
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.photos-sort__btn:hover {
+  border-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary));
 }
 
 .author-filter {

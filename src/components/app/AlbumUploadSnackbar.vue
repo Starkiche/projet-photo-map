@@ -1,0 +1,181 @@
+<template>
+  <!-- Envoi des photos d'un album, où qu'on soit dans l'appli (cf. albumUploadStore.ts) : « 120 / 300
+       photos » pendant l'envoi, puis « Voir l'album ». Masqué sur la page de création, qui a son
+       propre compteur. -->
+  <transition-group v-if="visibleUploads.length" tag="div" name="album-upload" class="album-upload-stack">
+    <div v-for="upload in visibleUploads" :key="upload.key" class="album-upload" role="status" aria-live="polite">
+      <span class="album-upload__icon" :class="{ 'album-upload__icon--done': upload.status === 'done' }">
+        <v-progress-circular v-if="upload.status === 'uploading'" indeterminate size="20" width="2" />
+        <v-icon v-else :icon="upload.failed ? mdiAlertCircleOutline : mdiCheck" size="20" />
+      </span>
+      <div class="album-upload__body">
+        <span class="album-upload__title">Album « {{ upload.title }} »</span>
+        <span class="album-upload__text">{{ statusText(upload) }}</span>
+        <v-progress-linear
+          v-if="upload.status === 'uploading'"
+          :model-value="upload.total ? (upload.uploaded / upload.total) * 100 : 0"
+          color="primary"
+          rounded
+          height="4"
+          class="mt-1"
+        />
+      </div>
+      <button v-if="upload.folder" type="button" class="album-upload__link" @click="openAlbum(upload)">Voir l'album</button>
+      <button v-if="upload.status === 'done'" type="button" class="album-upload__close" aria-label="Fermer" @click="store.dismiss(upload.key)">
+        <v-icon :icon="mdiClose" size="18" />
+      </button>
+    </div>
+  </transition-group>
+</template>
+
+<script setup lang="ts">
+import RouteName from '@/router/RouteName'
+import { useAlbumUploadStore, type IAlbumUpload } from '@/stores/albumUploadStore'
+import { mdiAlertCircleOutline, mdiCheck, mdiClose } from '@mdi/js'
+import { storeToRefs } from 'pinia'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+const store = useAlbumUploadStore()
+const { uploads } = storeToRefs(store)
+const route = useRoute()
+const router = useRouter()
+
+const visibleUploads = computed(() =>
+  uploads.value.filter((u) => !u.hidden && (route.name !== RouteName.ADD_ALBUM || u.status === 'done'))
+)
+
+const statusText = (upload: IAlbumUpload) => {
+  if (upload.status === 'uploading') return `${upload.uploaded} / ${upload.total} photos ajoutées…`
+  const added = upload.total - upload.failed
+  return upload.failed
+    ? `${added} / ${upload.total} photos ajoutées, ${upload.failed} non envoyée${upload.failed > 1 ? 's' : ''} (à rajouter depuis l'album)`
+    : `${upload.total} photo${upload.total > 1 ? 's' : ''} ajoutée${upload.total > 1 ? 's' : ''}`
+}
+
+const openAlbum = (upload: IAlbumUpload) => {
+  if (upload.status === 'done') store.dismiss(upload.key)
+  router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: upload.folder } })
+}
+
+// Terminé sans erreur : disparaît seul après quelques secondes.
+const autoDismissed = new Set<number>()
+watch(
+  uploads,
+  (list) => {
+    for (const upload of list) {
+      if (upload.status !== 'done' || upload.failed || autoDismissed.has(upload.key)) continue
+      autoDismissed.add(upload.key)
+      setTimeout(() => store.dismiss(upload.key), 8000)
+    }
+  },
+  { deep: true }
+)
+</script>
+
+<style scoped>
+/* Au-dessus de la barre de navigation mobile et des barres du bas (--fab-bottom, AppLayoutDefault.vue). */
+.album-upload-stack {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--fab-bottom, 20px) + 4px);
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(520px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.album-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  border-radius: 16px;
+  background: rgb(var(--v-theme-surface));
+  border: 1px solid rgba(var(--v-border-color), 0.14);
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.album-upload__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
+}
+
+.album-upload__icon--done {
+  color: #fff;
+  background: rgb(var(--v-theme-primary));
+}
+
+.album-upload__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.album-upload__title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.album-upload__text {
+  font-size: 0.78rem;
+  color: rgba(var(--v-theme-on-surface), 0.68);
+}
+
+.album-upload__link {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.album-upload__link:hover {
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.album-upload__close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  cursor: pointer;
+}
+
+.album-upload-enter-active,
+.album-upload-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.album-upload-enter-from,
+.album-upload-leave-to {
+  opacity: 0;
+  transform: translateY(12px);
+}
+</style>

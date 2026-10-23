@@ -67,6 +67,30 @@
 
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
 
+          <!-- Envoi des photos : progression, et on peut continuer ailleurs dans l'appli. -->
+          <template v-if="isLoading && totalPhotos > 0">
+            <div class="add-photos-progress">
+              <div class="add-photos-progress__label">{{ uploadedPhotos }} / {{ totalPhotos }} photos envoyées</div>
+              <v-progress-linear :model-value="(uploadedPhotos / totalPhotos) * 100" color="primary" rounded height="6" />
+            </div>
+            <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 mt-3 text-left">
+              <div class="d-flex ga-3">
+                <v-icon :icon="mdiCompassOutline" color="primary" class="flex-shrink-0" />
+                <div>
+                  <BaseTypography
+                    text="Vous pouvez fermer cette fenêtre et continuer à utiliser l'appli : vos photos s'ajoutent à l'album petit à petit, avec la progression affichée en bas de l'écran."
+                    :variant="ITypographyVariant.body2"
+                  />
+                  <BaseTypography
+                    text="Gardez simplement l'appli ouverte (ne fermez pas l'onglet ni l'appli sur votre téléphone) jusqu'à la fin de l'envoi."
+                    :variant="ITypographyVariant.caption"
+                    class="text-medium-emphasis mt-1"
+                  />
+                </div>
+              </div>
+            </v-card>
+          </template>
+
           <!-- Préparation et envoi des vidéos, une par une. -->
           <div v-if="videoProgress" class="add-photos-progress">
             <div class="add-photos-progress__label">
@@ -117,7 +141,9 @@
         </v-col>
         </div>
         <div class="d-flex justify-end ga-3 mt-6">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" :disabled="isBusy" />
+          <!-- Pendant l'envoi des photos : fermer sans l'interrompre (suite dans la barre du bas). -->
+          <BaseBtnPrimary v-if="isLoading" variant="outlined" text="Continuer en arrière-plan" @click="continueInBackground" />
+          <BaseBtnPrimary v-else variant="outlined" text="Annuler" @click="close()" :disabled="isBusy" />
           <BaseBtnPrimary text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isBusy" />
         </div>
       </div>
@@ -144,9 +170,8 @@ import {
   mdiClose,
   mdiCloudUploadOutline,
   mdiImageOutline,
-  mdiVideoOutline
-} from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+  mdiVideoOutline, mdiCompassOutline } from '@mdi/js'
+import { computed, onMounted, ref, onBeforeUnmount } from 'vue'
 import { useDisplay } from 'vuetify'
 
 const props = withDefaults(
@@ -157,7 +182,10 @@ const props = withDefaults(
     onAdded?: () => void
     // Ouvre l'envoi depuis le téléphone (QR code), fourni par la page de l'album.
     onOpenPhoneUpload?: () => void
-    // Limite de photos de l'album (300). Pas de limite de taille par album : seul le quota de
+    // Album (titre et dossier) : barre de progression du bas si on ferme pendant l'envoi.
+    albumTitle?: string
+    albumFolder?: string
+    // Limite de photos de l'album (300, 600 en Premium). Pas de limite de taille par album : seul le quota de
     // stockage du compte (10 Go) compte, vérifié par le serveur à l'envoi.
     maxPhotos?: number
   }>(),
@@ -183,7 +211,7 @@ const visiblePhotos = computed(() => {
 
 const newPhotosSizeBytes = computed(() => photos.value.reduce((sum, f) => sum + f.size, 0))
 
-// La limite de 300 photos porte sur l'album dans son ensemble, pas seulement sur ce lot ajouté — un
+// La limite de photos (300, 600 si le créateur est Premium) porte sur l'album dans son ensemble, pas seulement sur ce lot ajouté — un
 // album déjà bien rempli doit voir sa marge restante réduite en conséquence. La taille totale est
 // affichée à titre indicatif.
 const albumPhotosCount = computed(() => props.existingPhotosCount + photos.value.length)
@@ -202,7 +230,14 @@ const formatBytes = (bytes: number): string => {
   return `${Math.round(bytes / MB)} Mo`
 }
 
-const { addPhotosToVoyage, isLoading } = useAddPhotosToVoyage()
+const {
+  addPhotosToVoyage,
+  isLoading,
+  uploaded: uploadedPhotos,
+  total: totalPhotos,
+  showInBackground,
+  dismissUpload
+} = useAddPhotosToVoyage()
 const { addVideosToVoyage, isLoading: isAddingVideos, progress: videoProgress } = useAddVideosToVoyage()
 const isBusy = computed(() => isLoading.value || isAddingVideos.value)
 const videoMaxSeconds = computed(() => usePlanStore().limits.videoMaxSeconds)
@@ -262,12 +297,31 @@ const removeFile = (index: number) => {
   error.value = ''
 }
 
+// Fermé pendant l'envoi : l'envoi continue, sa progression passe dans la barre du bas.
+let closedEarly = false
+const continueInBackground = () => {
+  closedEarly = true
+  showInBackground()
+  close()
+}
+
+// Fermé autrement pendant l'envoi (clic à côté, Échap) : même suite en arrière-plan.
+onBeforeUnmount(() => {
+  if (isLoading.value && !closedEarly) {
+    closedEarly = true
+    showInBackground()
+  }
+})
+
 const add = async () => {
   const images = photos.value.filter((file) => !isVideoFile(file))
   const videos = photos.value.filter((file) => isVideoFile(file))
-  if (images.length) await addPhotosToVoyage(props.voyageId, images)
+  if (images.length) await addPhotosToVoyage(props.voyageId, images, { title: props.albumTitle ?? 'Album', folder: props.albumFolder })
   await addVideosToVoyage(props.voyageId, videos)
   props.onAdded?.()
+  // Déjà fermé (« Continuer en arrière-plan ») : ne pas fermer une autre fenêtre ouverte depuis.
+  if (closedEarly) return
+  dismissUpload()
   close()
 }
 </script>

@@ -37,8 +37,10 @@ export async function deleteUserAccount(userId: number): Promise<void> {
   try {
     await client.query('BEGIN')
 
-    const { rows: voyageRows } = await client.query<{ folder: string }>('SELECT folder FROM voyages WHERE user_id = $1', [userId])
+    const { rows: voyageRows } = await client.query<{ folder: string; cover_thumb: string | null }>('SELECT folder, cover_thumb FROM voyages WHERE user_id = $1', [userId])
     voyageFolders = voyageRows.map((r) => r.folder)
+    // Miniatures des couvertures (lib/coverThumbs.ts) : supprimées avec les albums.
+    profileImageUrls.push(...voyageRows.map((r) => r.cover_thumb).filter((u): u is string => !!u))
 
     if (voyageFolders.length > 0) {
       const { rows: photoRows } = await client.query<{ publicId: string | null; original_key: string | null; videoKey: string | null }>(

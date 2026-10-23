@@ -1,0 +1,58 @@
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+
+// Envoi des photos d'un album en cours de création (useCreateVoyage.ts) : il continue quand on quitte
+// la page de création. Progression affichée partout dans l'appli (AlbumUploadSnackbar.vue), et
+// avertissement si on ferme l'onglet avant la fin (les photos restantes ne partiraient pas).
+
+export interface IAlbumUpload {
+  key: number
+  title: string
+  // Connus une fois l'album créé (1er lot envoyé).
+  folder?: string
+  uploaded: number
+  total: number
+  failed: number
+  status: 'uploading' | 'done'
+  // Affiché ailleurs (modal d'ajout de photos ouvert) : pas dans la barre du bas.
+  hidden?: boolean
+}
+
+let nextKey = 1
+
+export const useAlbumUploadStore = defineStore('albumUpload', () => {
+  const uploads = ref<IAlbumUpload[]>([])
+
+  const isUploading = computed(() => uploads.value.some((u) => u.status === 'uploading'))
+
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    event.preventDefault()
+    // Ancien navigateurs : message (non affiché par les récents, qui montrent le leur).
+    event.returnValue = ''
+  }
+  const syncUnloadGuard = () => {
+    window.removeEventListener('beforeunload', onBeforeUnload)
+    if (isUploading.value) window.addEventListener('beforeunload', onBeforeUnload)
+  }
+
+  const start = (title: string, total: number, extra: Partial<Pick<IAlbumUpload, 'folder' | 'hidden'>> = {}): number => {
+    const key = nextKey++
+    uploads.value = [...uploads.value, { key, title, uploaded: 0, total, failed: 0, status: 'uploading', ...extra }]
+    syncUnloadGuard()
+    return key
+  }
+
+  const update = (key: number, patch: Partial<Omit<IAlbumUpload, 'key'>>) => {
+    uploads.value = uploads.value.map((u) => (u.key === key ? { ...u, ...patch } : u))
+    syncUnloadGuard()
+  }
+
+  const finish = (key: number) => update(key, { status: 'done' })
+
+  const dismiss = (key: number) => {
+    uploads.value = uploads.value.filter((u) => u.key !== key)
+    syncUnloadGuard()
+  }
+
+  return { uploads, isUploading, start, update, finish, dismiss }
+})

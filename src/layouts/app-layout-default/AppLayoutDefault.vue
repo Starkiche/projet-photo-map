@@ -46,6 +46,8 @@
 
     <!-- Chargement : fine barre en haut de l'écran (plus d'écran plein page, cf. loaderStore.ts). -->
     <AppTopProgress />
+    <!-- Envoi des photos d'un album en cours (continue hors de la page de création). -->
+    <AlbumUploadSnackbar v-if="isAuthenticated" />
     <!-- Mobile : proposition d'installer l'app sur l'écran d'accueil (s'affiche d'elle-même). -->
     <InstallAppBanner />
     <!-- App installée sur mobile : "tirer pour rafraîchir" (absent nativement en mode installé). -->
@@ -59,6 +61,7 @@ import AppTopProgress from '@/components/app/AppTopProgress.vue'
 import PremiumGraceBanner from '@/components/app/PremiumGraceBanner.vue'
 import { usePlanStore } from '@/stores/planStore'
 import InstallAppBanner from '@/components/app/InstallAppBanner.vue'
+import AlbumUploadSnackbar from '@/components/app/AlbumUploadSnackbar.vue'
 import PullToRefresh from '@/components/app/PullToRefresh.vue'
 import { isStandalone } from '@/composables/utils/useInstallPrompt'
 import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'

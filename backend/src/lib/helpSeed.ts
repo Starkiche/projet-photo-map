@@ -231,7 +231,7 @@ Bonne découverte !`
 2. Donnez un **titre** à l'album, ses **dates** et le ou les **pays** visités.
 3. Ajoutez un **résumé** si vous le souhaitez (facultatif).
 4. Choisissez jusqu'à **5 thèmes** (plage, montagne, ville…), ou passez l'étape.
-5. Ajoutez vos **photos** (jusqu'à 300 par album) et choisissez **qui peut voir l'album**.
+5. Ajoutez vos **photos** (jusqu'à 300 par album, 600 avec [Premium](/premium)) et choisissez **qui peut voir l'album**.
 
 Une fois l'album créé, vous pourrez ajouter des photos, écrire des notes jour par jour, choisir la couverture et personnaliser la tranche de l'album.
 
@@ -292,7 +292,7 @@ Les **paramètres** (profil, confidentialité, badges, thème, aide) sont access
 1. **L'essentiel** : titre, dates du voyage et pays (10 maximum).
 2. **Résumé** : quelques lignes pour raconter le voyage (facultatif).
 3. **Thèmes** : jusqu'à 5 thèmes, avec une recherche et des catégories. Vous pouvez passer l'étape.
-4. **Photos** : jusqu'à **300 photos par album**, sans limite de taille (seul compte votre espace de stockage de 10 Go). Vous pouvez aussi créer l'album d'abord et **envoyer les photos depuis votre téléphone** par QR code.
+4. **Photos** : jusqu'à **300 photos par album** (**600** avec l'offre [Premium](/premium)), sans limite de taille (seul compte votre espace de stockage de 10 Go). Vous pouvez aussi créer l'album d'abord et **envoyer les photos depuis votre téléphone** par QR code.
 5. **Visibilité** : public, abonnés ou privé.
 
 Les photos sont classées par date de prise de vue et placées sur la carte grâce à leur position GPS.`,
@@ -320,15 +320,17 @@ Ouvrez une photo dans l'album : si elle a une position, une mini-carte s'affiche
       {
         slug: 'envoyer-depuis-telephone',
         title: 'Envoyer ses photos depuis son téléphone',
-        summary: 'Un QR code pour ajouter des photos sans se connecter sur le téléphone.',
+        summary: 'Un QR code pour ajouter photos et vidéos sans se connecter sur le téléphone.',
         icon: 'mdiQrcodeScan',
         content: `Vous êtes sur PC mais vos photos sont sur votre téléphone ?
 
 1. Dans l'album, ouvrez **Ajouter des photos**, puis **Vos photos sont sur votre téléphone ?**
 2. **Scannez le QR code** avec l'appareil photo du téléphone.
-3. Sur le téléphone, choisissez vos photos et appuyez sur **Envoyer**.
+3. Sur le téléphone, choisissez vos **photos et vidéos** et appuyez sur **Envoyer**.
 
-Pas besoin de vous connecter sur le téléphone. Le lien est valable **30 minutes** et ne permet que d'ajouter des photos à cet album. Les photos apparaissent sur le PC au fur et à mesure.
+Pas besoin de vous connecter sur le téléphone. Le lien est valable **30 minutes** et ne permet que d'ajouter des photos et vidéos à cet album. Elles apparaissent sur le PC au fur et à mesure.
+
+Les **vidéos** sont préparées sur le téléphone avant l'envoi (720p) : **1 minute** maximum (**3 minutes** avec [Premium](/premium)). Les mêmes limites que depuis l'album s'appliquent : 300 photos et vidéos par album (600 avec Premium) et votre espace de stockage.
 
 C'est aussi proposé à la fin de la création d'un album.`
       },
@@ -501,7 +503,7 @@ Le panneau d'informations montre la date, l'appareil, le lieu sur une mini-carte
 
 L'album devient **partagé** dès que la première personne accepte. Il doit être **public ou abonnés** (jamais privé).
 
-Comme tout album, un album partagé peut contenir **300 photos**. Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
+Comme tout album, un album partagé peut contenir **300 photos** (**600** si son créateur est [Premium](/premium) : c'est son offre qui compte pour tous les membres). Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
       },
       {
         slug: 'rejoindre-album-partage',
@@ -951,6 +953,27 @@ async function refreshTripPlansHelpOnce(key: string, slugs?: string[]): Promise<
   await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
 }
 
+// Sujets dont le contenu a changé après coup : réécrits une seule fois (clé `settings`) dans un centre
+// d'aide déjà rempli ; une modification faite ensuite par un admin est gardée.
+const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
+  // Limite de photos par album : 600 avec Premium.
+  { key: 'help_seed_album_limit_v1', slugs: ['premier-album', 'creer-un-album', 'partager-avec-abonnes'] },
+  // Vidéos par QR code.
+  { key: 'help_seed_phone_videos_v1', slugs: ['envoyer-depuis-telephone'] }
+]
+export async function refreshHelpTopics(): Promise<void> {
+  const topics = HELP_SEED.flatMap((category) => category.topics)
+  for (const { key, slugs } of HELP_TOPIC_REFRESHES) {
+    const { rows: done } = await pool.query('SELECT 1 FROM settings WHERE key = $1', [key])
+    if (done.length) continue
+    for (const slug of slugs) {
+      const topic = topics.find((t) => t.slug === slug)
+      if (topic) await pool.query('UPDATE help_topics SET summary = $1, content = $2 WHERE slug = $3', [topic.summary, topic.content, slug])
+    }
+    await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
+  }
+}
+
 // Insère le contenu de départ si le centre d'aide est vide (premier démarrage) ; sinon, seulement
 // les catégories ajoutées depuis (seedHelpAdditions).
 export async function seedHelpCenter(): Promise<void> {
@@ -958,6 +981,7 @@ export async function seedHelpCenter(): Promise<void> {
   if (Number(rows[0]?.count ?? 0) > 0) {
     await seedHelpAdditions()
     await refreshTripPlansHelp()
+    await refreshHelpTopics()
     return
   }
 
@@ -984,7 +1008,7 @@ export async function seedHelpCenter(): Promise<void> {
   }
   // Le contenu de départ contient déjà les catégories ajoutées après coup.
   await markAdditionsDone()
-  for (const { key } of TRIP_PLANS_HELP_REFRESHES) {
+  for (const { key } of [...TRIP_PLANS_HELP_REFRESHES, ...HELP_TOPIC_REFRESHES]) {
     await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
   }
   console.log('[Help] ✅ Centre d\'aide initialisé')

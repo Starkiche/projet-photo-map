@@ -174,6 +174,23 @@
               class="mb-4"
               style="max-width: 320px"
             />
+            <!-- L'envoi continue hors de cette page (barre de progression en bas de l'écran). -->
+            <v-card v-if="totalPhotos > 0 && uploadedPhotos > 0" variant="tonal" color="primary" rounded="lg" class="pa-4 text-left mb-3 upload-free-note">
+              <div class="d-flex ga-3">
+                <v-icon :icon="mdiCompassOutline" color="primary" class="flex-shrink-0" />
+                <div>
+                  <BaseTypography
+                    text="Vous pouvez quitter cette page et continuer à utiliser l'appli : vos photos s'ajoutent à l'album petit à petit, avec la progression affichée en bas de l'écran."
+                    :variant="ITypographyVariant.body2"
+                  />
+                  <BaseTypography
+                    text="Gardez simplement l'appli ouverte (ne fermez pas l'onglet ni l'appli sur votre téléphone) jusqu'à la fin de l'envoi."
+                    :variant="ITypographyVariant.caption"
+                    class="text-medium-emphasis mt-1"
+                  />
+                </div>
+              </div>
+            </v-card>
             <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 text-left">
               <div class="d-flex ga-3">
                 <v-icon :icon="mdiLightbulbOnOutline" color="primary" class="flex-shrink-0" />
@@ -334,8 +351,7 @@ import {
   mdiCloudUploadOutline,
   mdiImageOutline,
   mdiLightbulbOnOutline,
-  mdiVideoOutline
-} from '@mdi/js'
+  mdiVideoOutline, mdiCompassOutline } from '@mdi/js'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
@@ -457,7 +473,10 @@ const isLastStep = computed(() => currentStepIndex.value === steps.length - 1)
 const error = ref('')
 
 // Selon l'offre (300 / 600).
-const MAX_PHOTOS = usePlanStore().limits.photosPerAlbum
+// Limite de l'offre (300, ou 600 en Premium) : suivie une fois l'offre chargée (sinon 300 par défaut).
+const planStore = usePlanStore()
+void planStore.ensureLoaded()
+const MAX_PHOTOS = computed(() => planStore.limits.photosPerAlbum)
 const PHOTOS_PREVIEW_COUNT = 10
 
 const showAllPhotos = ref(false)
@@ -473,10 +492,10 @@ const totalPhotosSizeBytes = computed(() => form.value.photos.reduce((sum, f) =>
 
 // Pas de limite de taille par album : seul le quota de stockage du compte (10 Go) compte, vérifié
 // par le serveur à l'envoi.
-const isSelectionLimitReached = computed(() => form.value.photos.length >= MAX_PHOTOS)
+const isSelectionLimitReached = computed(() => form.value.photos.length >= MAX_PHOTOS.value)
 
 const limitReachedMessage = computed(
-  () => `La limite de ${MAX_PHOTOS} photos est atteinte. Vous devez supprimer des photos pour pouvoir en ajouter d'autres.`
+  () => `La limite de ${MAX_PHOTOS.value} photos est atteinte. Vous devez supprimer des photos pour pouvoir en ajouter d'autres.`
 )
 
 const formatBytes = (bytes: number): string => {
@@ -505,15 +524,15 @@ const handleFileSelect = (event: Event) => {
   const startCount = form.value.photos.length
 
   for (const file of newFiles) {
-    if (form.value.photos.length >= MAX_PHOTOS) break
+    if (form.value.photos.length >= MAX_PHOTOS.value) break
     form.value.photos.push(file)
   }
 
   input.value = ''
   const addedCount = form.value.photos.length - startCount
 
-  if (form.value.photos.length >= MAX_PHOTOS && addedCount < newFiles.length) {
-    error.value = `Maximum ${MAX_PHOTOS} photos — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
+  if (form.value.photos.length >= MAX_PHOTOS.value && addedCount < newFiles.length) {
+    error.value = `Maximum ${MAX_PHOTOS.value} photos — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
   } else if (videosRefused > 0) {
     error.value = `${videosRefused} vidéo(s) ignorée(s) : ce navigateur ne permet pas de les préparer. Essayez avec Chrome, Edge ou Safari à jour.`
   } else if (rejectedCount > 0) {
@@ -552,6 +571,8 @@ const goNext = async () => {
   const videos = form.value.photos.filter((file) => isVideoFile(file))
   const result = await createVoyage({ ...form.value, photos: form.value.photos.filter((file) => !isVideoFile(file)) })
   if (videos.length && result?.voyage?.id) await addVideosToVoyage(result.voyage.id, videos)
+  // Parti ailleurs pendant l'envoi : on ne l'y ramène pas (la barre du bas propose « Voir l'album »).
+  if (router.currentRoute.value.name !== RouteName.ADD_ALBUM) return
   await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.voyage.folder } })
 }
 
