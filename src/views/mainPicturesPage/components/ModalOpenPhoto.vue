@@ -74,7 +74,7 @@
              affichée (pas de transition). "Voir l'album" y figure, en couleur primaire. -->
         <!-- 5 boutons au plus : Informations, Retoucher, Déplacer, Supprimer, puis « Plus » (Tags,
              Vitrine, Partager) — cf. mobilePrimaryActions. -->
-        <div v-if="viewerActions.length" class="mobile-actions-bar" :class="{ 'mobile-actions-bar--dark': isDarkMode }">
+        <div v-if="viewerActions.length && !props.hideActions" class="mobile-actions-bar" :class="{ 'mobile-actions-bar--dark': isDarkMode }">
           <button
             v-for="action in mobilePrimaryActions"
             :key="action.key"
@@ -168,7 +168,7 @@
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
             <!-- Toutes les actions de la photo, avec leur libellé, dans une barre verticale à gauche. -->
-            <div v-if="viewerActions.length" class="desktop-actions-bar">
+            <div v-if="viewerActions.length && !props.hideActions" class="desktop-actions-bar">
               <button
                 v-for="action in viewerActions"
                 :key="action.key"
@@ -276,6 +276,8 @@ interface IProps {
   // Créateur d'un album partagé : peut retirer les photos des membres.
   canDeleteAny?: boolean
   readOnly?: boolean
+  // Aucune barre d'actions (ex. photo ouverte depuis la carte d'un album) : la photo seule.
+  hideActions?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
 const photoInfoOpen = ref(false)

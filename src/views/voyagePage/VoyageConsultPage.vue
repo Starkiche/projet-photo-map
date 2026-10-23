@@ -938,7 +938,9 @@ const openPhotoFromMap = (photo: IPhoto, pile?: IPhoto[]) => {
       componentProps: {
         photos: viewerPhotos,
         startIndex: Math.max(0, index),
-        ...viewerRights()
+        // Depuis la carte : consultation seule, sans actions sur les photos.
+        readOnly: true,
+        hideActions: true
       }
     },
     { stacked: true }

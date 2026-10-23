@@ -104,7 +104,8 @@
           </div>
         </div>
         <template v-else-if="displayedVoyages.length">
-          <div v-for="[year, groupedByYear] in voyagesByYear" :key="year">
+          <!-- Une année d'albums n'est dessinée qu'à l'approche de l'écran (content-visibility). -->
+          <div v-for="[year, groupedByYear] in voyagesByYear" :key="year" class="voyages-year">
             <v-row class="my-6 justify-center">
               <v-col class="text-center">
                 <BaseDivider class="ma-5" />
@@ -610,6 +611,14 @@ onUnmounted(() => {
 .voyage-skeleton__body > :not(:first-child) {
   margin-left: 12px;
   margin-right: 12px;
+}
+
+/* Années hors écran : pas dessinées (défilement fluide avec beaucoup d'albums) ; la place est
+   réservée (dernière hauteur connue, sinon ~900 px). Par année et non par carte : le menu des
+   cartes déborde de la carte et serait rogné. */
+.voyages-year {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
 }
 
 .voyages-grid__item {

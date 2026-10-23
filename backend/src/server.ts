@@ -814,6 +814,9 @@ async function initDb() {
   await pool.query(`ALTER TABLE trip_participants ADD COLUMN IF NOT EXISTS invite_status TEXT`)
   // Voyage archivé par un participant (pour lui seul).
   await pool.query(`ALTER TABLE trip_participants ADD COLUMN IF NOT EXISTS archived_at TIMESTAMP`)
+  // Miniature de la couverture d'un album (lib/coverThumbs.ts) et couverture dont elle provient.
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS cover_thumb TEXT`)
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS cover_thumb_src TEXT`)
   // Plan d'exemple : copie du voyage modèle, donnée une fois à chaque compte (tripPlans.ts).
   await pool.query(`ALTER TABLE trip_plans ADD COLUMN IF NOT EXISTS is_example BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS trip_example_seeded BOOLEAN NOT NULL DEFAULT FALSE`)

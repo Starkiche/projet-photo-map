@@ -1,3 +1,5 @@
+import { deleteR2ObjectByUrl } from '../lib/storage.js'
+import { queueCoverThumbs } from '../lib/coverThumbs.js'
 import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import archiver from 'archiver'
@@ -110,6 +112,9 @@ export interface VoyageRow {
   commentsDisabled?: boolean
   // Album partagé (membres invités, cf. lib/sharedAlbums.ts).
   is_shared?: boolean
+  // Miniature de la couverture (lib/coverThumbs.ts) et couverture dont elle provient.
+  cover_thumb?: string | null
+  cover_thumb_src?: string | null
 }
 
 interface PhotoData {
@@ -222,6 +227,8 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.startDate !== null && { startDate: row.startDate }),
     ...(row.endDate !== null && { endDate: row.endDate }),
     picture: row.picture,
+    // Miniature à jour de la couverture (cartes d'albums) ; sinon les cartes prennent `picture`.
+    ...(row.cover_thumb && row.cover_thumb_src === row.picture && { coverThumb: row.cover_thumb }),
     ...(row.notes !== null && { notes: JSON.parse(row.notes) }),
     ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) }),
     ...(row.spine_color !== null && { spineColor: row.spine_color }),
@@ -1447,6 +1454,8 @@ export const voyagesRoutes = {
        FROM voyages LEFT JOIN users u ON u.id = voyages.user_id WHERE ${where}`,
       params
     )
+    // Miniatures manquantes ou périmées : générées en arrière-plan (prêtes au prochain affichage).
+    queueCoverThumbs(rows)
     res.json(rows.map(rowToVoyage))
   },
 
@@ -1666,6 +1675,8 @@ export const voyagesRoutes = {
       } finally {
         client.release()
       }
+
+      await deleteR2ObjectByUrl(rows[0].cover_thumb).catch(() => undefined)
 
       const voyageFolderPath = path.join(dataRoot, `data/voyages/${folder}`)
       if (fs.existsSync(voyageFolderPath)) {

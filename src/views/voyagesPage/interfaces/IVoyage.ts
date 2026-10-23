@@ -3,6 +3,8 @@ export interface IVoyage {
   folder: string
   title: string
   picture: string
+  // Miniature de la couverture (720 px) pour les cartes ; absente tant qu'elle n'est pas générée.
+  coverThumb?: string
   resume: string
   countries: string[]
   locations: string[]

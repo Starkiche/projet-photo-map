@@ -519,7 +519,8 @@ const imageSrc = computed(() => {
   if (imageFailed.value || !props.cardInfos.picture || props.cardInfos.picture === 'Photo') {
     return noPhotoImg
   }
-  return props.cardInfos.picture
+  // Miniature (720 px) si elle est prête : 5 à 10 fois plus légère que la couverture d'origine.
+  return props.cardInfos.coverThumb ?? props.cardInfos.picture
 })
 
 const photoCountLabel = computed(() => {
@@ -888,7 +889,8 @@ const handleImageError = () => {
    (--spine-color) teinte la matière principale. Couverture « encadrée » : bordure épaisse texturée
    (fond en border-box) autour du contenu blanc (padding-box). */
 .book-wrapper {
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Grain : petite image toute prête (un filtre SVG de bruit était recalculé pour chaque carte, coûteux au défilement). */
+  --grain: url('@/assets/images/grain.png');
   --linen: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
   --brass: linear-gradient(135deg, #f6e19a 0%, #c9a046 38%, #8a6420 62%, #e2bf66 100%);
