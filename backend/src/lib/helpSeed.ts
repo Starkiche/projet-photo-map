@@ -44,7 +44,7 @@ export const TRIP_PLANS_HELP_CATEGORY: SeedCategory = {
 
 **Notes du jour** : un « + note » sous chaque moment pour un rappel (« Acheter la Torino Card »).
 
-**Trajets** : entre deux étapes (ou avant la première), avec le transport (avion, train, bus, voiture, bateau), la date et les horaires. En voiture, le prix est le carburant estimé plus les péages.
+**Trajets** : entre deux étapes (ou avant la première), avec le transport (avion, train, bus, voiture, bateau), la date et les horaires. En voiture, le prix est la location (voiture de location), plus le carburant estimé et les péages, partagé entre ceux qui viennent.
 
 **Hébergements** : en bas de chaque journée, ajoutez l'hôtel ou le logement de la nuit (arrivée, nombre de nuits, horaires, prix, lien de réservation, note).
 
@@ -299,6 +299,26 @@ Les photos sont classées par date de prise de vue et placées sur la carte grâ
         images: [{ from: 'tutorial_albums', section: "Création d'un album" }]
       },
       {
+        slug: 'retoucher-photo-video',
+        title: 'Retoucher une photo ou une vidéo',
+        summary: 'Recadrer, régler la lumière, filtres ; découper une vidéo, couper le son.',
+        icon: 'mdiMovieEditOutline',
+        content: `Ouvrez une de vos photos ou vidéos, puis **Retoucher la photo** / **Retoucher la vidéo** dans ses actions.
+
+- **Recadrer** : formats (carré, 4:5, 16:9…), pivoter, miroir, redresser.
+- **Réglages** : exposition, luminosité, contraste, hautes lumières, ombres, saturation, température…
+- **Filtres** : Vif, Chaud, Noir & blanc, Vintage… avec leur intensité.
+
+Pour une **vidéo**, deux outils en plus :
+
+- **Découper** : choisissez le début et la fin du passage à garder.
+- **Son** : coupez le son de la vidéo, pour tout le monde.
+
+Les réglages s'appliquent à toute la vidéo ; le bouton de lecture permet de la regarder avant d'enregistrer. À l'enregistrement, la vidéo est recalculée sur votre appareil (cela peut prendre un moment pour une longue vidéo).
+
+Rien n'est perdu : l'**original** est conservé. Vous pouvez rouvrir l'éditeur pour changer vos retouches, ou choisir **Rétablir l'original** dans son menu.`
+      },
+      {
         slug: 'position-gps',
         title: 'Garder la position GPS de ses photos',
         summary: 'Pour que vos photos apparaissent bien sur la carte.',
@@ -377,8 +397,8 @@ Sur la liste de vos albums, le petit bouton palette sur la tranche permet de cho
       },
       {
         slug: 'gerer-les-photos',
-        title: 'Sélectionner, réorganiser, supprimer des photos',
-        summary: 'Gérer plusieurs photos d’un coup.',
+        title: 'Trier, sélectionner, réorganiser, supprimer des photos',
+        summary: 'Ordre des photos de l’album, et gérer plusieurs photos d’un coup.',
         icon: 'mdiCheckboxMultipleMarkedOutline',
         content: `## Sélectionner plusieurs photos
 
@@ -387,9 +407,19 @@ Sur la liste de vos albums, le petit bouton palette sur la tranche permet de cho
 
 En mode sélection, chaque clic coche ou décoche une photo. La barre du haut permet de tout sélectionner, de **déplacer / copier** vers un autre album ou de **supprimer** la sélection.
 
+## Trier les photos
+
+Au-dessus des photos de **votre** album, le bouton de tri propose :
+
+- **Plus récentes d'abord** (par défaut) ;
+- **Plus anciennes d'abord** ;
+- **Ordre personnalisé** : l'ordre que vous avez choisi.
+
+Les dates suivent la date et l'heure de prise de vue. Le tri choisi s'applique à **tous les visiteurs** de l'album : eux voient les photos dans cet ordre, sans pouvoir le changer. Dans un album partagé, c'est le créateur qui le choisit.
+
 ## Réorganiser
 
-Bouton réglages de l'album → **Réorganiser les photos** : glissez-déposez les photos puis validez l'ordre.
+En **Ordre personnalisé**, le bouton **Réorganiser les photos** apparaît à côté du tri : glissez-déposez les photos puis validez l'ordre.
 
 ## Modifier une photo
 
@@ -530,7 +560,7 @@ Une fois membre, vous pouvez ajouter vos photos (bouton réglages → **Ajouter 
 
 ## Le créateur, en plus
 
-- modifie les infos, la couverture, l'ordre des photos ;
+- modifie les infos, la couverture, le tri et l'ordre des photos ;
 - invite et retire des membres ;
 - peut retirer les photos et notes des autres ;
 - est le seul à pouvoir **supprimer l'album**.
@@ -959,16 +989,39 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   // Limite de photos par album : 600 avec Premium.
   { key: 'help_seed_album_limit_v1', slugs: ['premier-album', 'creer-un-album', 'partager-avec-abonnes'] },
   // Vidéos par QR code.
-  { key: 'help_seed_phone_videos_v1', slugs: ['envoyer-depuis-telephone'] }
+  { key: 'help_seed_phone_videos_v1', slugs: ['envoyer-depuis-telephone'] },
+  // Location de voiture dans un trajet.
+  { key: 'help_seed_car_rental_v1', slugs: ['creer-plan-voyage'] },
+  // Retouche des photos et vidéos (nouveau sujet, ajouté à la catégorie Albums).
+  { key: 'help_seed_retouch_v1', slugs: ['retoucher-photo-video'] },
+  // Tri des photos d'un album (choisi par le créateur pour tous).
+  { key: 'help_seed_photo_sort_v1', slugs: ['gerer-les-photos', 'droits-album-partage'] }
 ]
 export async function refreshHelpTopics(): Promise<void> {
-  const topics = HELP_SEED.flatMap((category) => category.topics)
   for (const { key, slugs } of HELP_TOPIC_REFRESHES) {
     const { rows: done } = await pool.query('SELECT 1 FROM settings WHERE key = $1', [key])
     if (done.length) continue
     for (const slug of slugs) {
-      const topic = topics.find((t) => t.slug === slug)
-      if (topic) await pool.query('UPDATE help_topics SET summary = $1, content = $2 WHERE slug = $3', [topic.summary, topic.content, slug])
+      const category = HELP_SEED.find((c) => c.topics.some((t) => t.slug === slug))
+      const topic = category?.topics.find((t) => t.slug === slug)
+      if (!category || !topic) continue
+      const { rowCount } = await pool.query('UPDATE help_topics SET title = $1, summary = $2, content = $3 WHERE slug = $4', [
+        topic.title,
+        topic.summary,
+        topic.content,
+        slug
+      ])
+      // Sujet nouveau : ajouté à sa catégorie (si elle existe toujours), à sa place dans le contenu de départ.
+      if (!rowCount) {
+        const { rows: catRows } = await pool.query<{ id: number }>('SELECT id FROM help_categories WHERE title = $1 LIMIT 1', [category.title])
+        if (catRows[0]) {
+          await pool.query(
+            `INSERT INTO help_topics (category_id, slug, title, summary, icon, content, position, published)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, TRUE)`,
+            [catRows[0].id, topic.slug, topic.title, topic.summary, topic.icon, topic.content, category.topics.indexOf(topic)]
+          )
+        }
+      }
     }
     await pool.query("INSERT INTO settings (key, value) VALUES ($1, 'done') ON CONFLICT (key) DO NOTHING", [key])
   }

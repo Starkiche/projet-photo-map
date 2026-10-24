@@ -26,7 +26,8 @@ import {
   mdiStarOffOutline,
   mdiStarOutline,
   mdiTagOutline,
-  mdiTrashCanOutline
+  mdiTrashCanOutline,
+  mdiMovieEditOutline
 } from '@mdi/js'
 import { computed, ref, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -130,7 +131,16 @@ export const usePhotoActions = (
         onSaved: (result: IPhotoEditResult) => {
           bus.emit(EventBusName.PHOTO_UPDATED, {
             folder,
-            photo: { ...p, url: result.url, publicId: result.publicId, largeurPX: result.largeurPX, longueurPX: result.longueurPX }
+            photo: {
+              ...p,
+              url: result.url,
+              publicId: result.publicId,
+              largeurPX: result.largeurPX,
+              longueurPX: result.longueurPX,
+              // Vidéo : nouveau fichier et nouvelle durée (découpe).
+              ...(result.videoUrl && { videoUrl: result.videoUrl }),
+              ...(result.duration != null && { duration: result.duration })
+            }
           })
         }
       }
@@ -274,6 +284,9 @@ export const usePhotoActions = (
       list.push({ key: 'edit', label: 'Modifier les informations', shortLabel: 'Info', icon: mdiInformationOutline, onClick: () => editPhoto(p) })
       if (p.dbId && p.type !== 'video') {
         list.push({ key: 'retouch', label: 'Retoucher la photo', shortLabel: 'Retoucher', icon: mdiImageEditOutline, onClick: () => retouchPhoto(p) })
+      } else if (p.dbId && p.videoUrl) {
+        // Vidéo : découpe, recadrage, réglages, filtres, son (même éditeur que les photos).
+        list.push({ key: 'retouch', label: 'Retoucher la vidéo', shortLabel: 'Retoucher', icon: mdiMovieEditOutline, onClick: () => retouchPhoto(p) })
       }
       list.push({
         key: 'tags',
@@ -283,7 +296,7 @@ export const usePhotoActions = (
         onClick: () => openTagsModal(p)
       })
       if (p.type === 'video') {
-        // Vidéo : ni vitrine du profil ni retouche (1re version).
+        // Vidéo : pas de vitrine du profil.
       } else if (localIsFeatured.value) {
         list.push({
           key: 'unfeature',

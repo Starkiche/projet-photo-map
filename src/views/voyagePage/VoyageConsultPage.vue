@@ -156,7 +156,7 @@
 
           <!-- En-tête de la grille : filtre par auteur (album partagé), tri des photos, et
                « Réorganiser les photos » en tri personnalisé (créateur de l'album). -->
-          <div v-if="!isReordering && photos.length" class="photos-head">
+          <div v-if="!isReordering && (photoAuthors.length > 1 || showSortControls)" class="photos-head">
             <!-- Album partagé : filtre par auteur des photos. -->
             <div v-if="photoAuthors.length > 1" class="author-filter">
               <button
@@ -182,7 +182,8 @@
                 {{ author.displayName || author.username }}
               </button>
             </div>
-            <div v-if="photos.length > 1" class="photos-sort">
+            <!-- Tri : choisi par le créateur, appliqué à tous les visiteurs (qui ne le voient pas). -->
+            <div v-if="showSortControls" class="photos-sort">
               <v-menu location="bottom start">
                 <template #activator="{ props: menuProps }">
                   <button v-bind="menuProps" type="button" class="photos-sort__btn">
@@ -199,7 +200,7 @@
                     :title="option.label"
                     :prepend-icon="option.icon"
                     :active="photoSort === option.value"
-                    @click="photoSort = option.value"
+                    @click="setPhotoSort(option.value)"
                   />
                 </v-list>
               </v-menu>
@@ -487,7 +488,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useFabLayoutStore } from '@/stores/fabLayoutStore'
 import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { useComments } from '@/composables/social/useComments'
-import { reorderVoyagePhotosEndpoint } from '@/services/voyageService'
+import { reorderVoyagePhotosEndpoint, setVoyagePhotoSortEndpoint } from '@/services/voyageService'
 import useToast from '@/composables/utils/useToast'
 
 const route = useRoute()
@@ -932,34 +933,28 @@ const openNotesModal = () => {
 
 const folder = computed(() => String(route.params.folder ?? ''))
 
-// ─── Tri des photos (« Toutes les photos ») : plus récentes d'abord par défaut, choix retenu par album
-// sur cet appareil ─────
+// ─── Tri des photos (« Toutes les photos ») : choisi par le créateur de l'album, le même pour tous les
+// visiteurs (plus récentes d'abord par défaut) ─────
 type PhotoSort = 'custom' | 'date-desc' | 'date-asc'
 const PHOTO_SORT_OPTIONS: { value: PhotoSort; label: string; icon: string }[] = [
   { value: 'custom', label: 'Ordre personnalisé', icon: mdiDrag },
   { value: 'date-desc', label: 'Plus récentes d’abord', icon: mdiSortCalendarDescending },
   { value: 'date-asc', label: 'Plus anciennes d’abord', icon: mdiSortCalendarAscending }
 ]
-const DEFAULT_PHOTO_SORT: PhotoSort = 'date-desc'
-const sortStorageKey = (albumFolder: string) => `photomap:album-sort:${albumFolder}`
-const readPhotoSort = (albumFolder: string): PhotoSort => {
+const photoSort = computed<PhotoSort>(() => voyageInfo.value?.photoSort ?? 'date-desc')
+const showSortControls = computed(() => canEditAlbum.value && photos.value.length > 1)
+// Affiché tout de suite, puis enregistré (rétabli en cas d'échec).
+const setPhotoSort = async (value: PhotoSort) => {
+  if (!voyageInfo.value || value === photoSort.value) return
+  const previous = photoSort.value
+  voyageInfo.value = { ...voyageInfo.value, photoSort: value }
   try {
-    const saved = localStorage.getItem(sortStorageKey(albumFolder))
-    return PHOTO_SORT_OPTIONS.some((o) => o.value === saved) ? (saved as PhotoSort) : DEFAULT_PHOTO_SORT
-  } catch {
-    return DEFAULT_PHOTO_SORT
+    await setVoyagePhotoSortEndpoint(voyageInfo.value.id, value)
+  } catch (err) {
+    voyageInfo.value = { ...voyageInfo.value, photoSort: previous }
+    toast.displayError({ message: err instanceof Error ? err.message : 'Erreur lors du changement de tri' })
   }
 }
-const photoSort = ref<PhotoSort>(readPhotoSort(folder.value))
-watch(folder, (albumFolder) => (photoSort.value = readPhotoSort(albumFolder)))
-watch(photoSort, (value) => {
-  try {
-    if (value === DEFAULT_PHOTO_SORT) localStorage.removeItem(sortStorageKey(folder.value))
-    else localStorage.setItem(sortStorageKey(folder.value), value)
-  } catch {
-    // Stockage indisponible (navigation privée…) : le tri vaut pour cette visite.
-  }
-})
 
 const loadVoyageData = async (folderValue: string) => {
   if (!folderValue) {

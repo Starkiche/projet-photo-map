@@ -16,6 +16,7 @@ import { runPremiumLifecycle } from './lib/plans.js'
 import { sharedAlbumsRoutes } from './routes/sharedAlbums.js'
 import { helpRoutes } from './routes/help.js'
 import { photoEditRoutes } from './routes/photoEdit.js'
+import { videoEditRoutes } from './routes/videoEdit.js'
 import { adminResourcesRoutes } from './routes/adminResources.js'
 import { seedHelpCenter } from './lib/helpSeed.js'
 import { canViewAlbum } from './lib/sharedAlbums.js'
@@ -215,6 +216,8 @@ app.post('/api/voyages/photos', verifyToken, upload.array('photos', 100), voyage
 app.delete('/api/voyages/:id/notes', verifyToken, voyagesRoutes.deleteVoyageNotes)
 app.patch('/api/voyages/:id/notes', verifyToken, voyagesRoutes.updateVoyageNotes)
 app.patch('/api/voyages/:id/hidden-from-feed', verifyToken, voyagesRoutes.setVoyageHiddenFromFeed)
+// Tri des photos de l'album, choisi par son créateur pour tous les visiteurs.
+app.patch('/api/voyages/:id/photo-sort', verifyToken, voyagesRoutes.setVoyagePhotoSort)
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
 app.post('/api/voyages/:id/duplicate', verifyToken, voyagesRoutes.duplicateVoyage)
 // Albums partagés : membres, invitations, notes par auteur.
@@ -238,6 +241,11 @@ app.get('/api/photos/:id/edit', verifyToken, photoEditRoutes.getEdit)
 app.get('/api/photos/:id/edit/source', verifyToken, photoEditRoutes.getSource)
 app.put('/api/photos/:id/edit', verifyToken, upload.single('image'), photoEditRoutes.saveEdit)
 app.delete('/api/photos/:id/edit', verifyToken, photoEditRoutes.revertEdit)
+// Retouche d'une vidéo (découpe, recadrage, réglages, filtres, son coupé), cf. routes/videoEdit.ts.
+app.get('/api/photos/:id/video-edit', verifyToken, videoEditRoutes.getEdit)
+app.get('/api/photos/:id/video-edit/source', verifyToken, videoEditRoutes.getSource)
+app.put('/api/photos/:id/video-edit', verifyToken, upload.fields([{ name: 'video', maxCount: 1 }, { name: 'poster', maxCount: 1 }]), videoEditRoutes.saveEdit)
+app.post('/api/photos/:id/video-edit/revert', verifyToken, upload.fields([{ name: 'poster', maxCount: 1 }]), videoEditRoutes.revertEdit)
 // ZIP de toutes les photos d'un album (propriétaire) : jeton court demandé avec la session, puis
 // téléchargement par simple navigation avec ce jeton dans l'URL (pas d'en-tête Authorization).
 app.post('/api/voyages/:folder/download-token', verifyToken, voyagesRoutes.albumDownloadToken)
@@ -499,6 +507,9 @@ async function initDb() {
   // Likes / commentaires désactivables par le propriétaire d'un album — s'applique à l'album et à
   // toutes ses photos (cf. getInteractionSettings dans ownership.ts).
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "likesDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Tri des photos de l'album (choisi par son créateur, le même pour tous) : 'date-desc' (plus récentes
+  // d'abord, par défaut), 'date-asc' ou 'custom' (ordre réorganisé).
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS photo_sort TEXT NOT NULL DEFAULT 'date-desc'`)
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "commentsDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)
   // "Top adresses" du profil : jusqu'à 6 adresses mises en avant par leur propriétaire, affichées
   // en cartes dédiées à la fin de la section adresses du profil. Plafond appliqué côté backend
@@ -756,6 +767,8 @@ async function initDb() {
   // Trajet en voiture : carburant estimé et péages (le prix du billet est leur somme).
   await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS fuel_amount NUMERIC(10, 2)`)
   await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS toll_amount NUMERIC(10, 2)`)
+  // Voiture de location : prix de la location (le prix du trajet = location + carburant + péages).
+  await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS rental_amount NUMERIC(10, 2)`)
   // Fichiers d'un billet (plusieurs : un par voyageur, rattaché à un participant ou non). Les anciens
   // fichiers uniques (trip_tickets.attachment_*) y sont repris une fois.
   await pool.query(`CREATE TABLE IF NOT EXISTS trip_ticket_files (

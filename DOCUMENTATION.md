@@ -260,6 +260,15 @@ POST   /api/trip-plans/:id/archive                { archived: boolean } — arch
 ```
 Invités en attente (`trip_participants.invite_status = 'pending'`) : voyage visible, pas modifiable. Plan d'exemple : copie du modèle `TRIP_EXAMPLE_PLAN_SLUG` (env, par défaut `WhLbqWbDKVaUAXB1`) donnée une fois par compte à la 1re visite de la liste (`users.trip_example_seeded`) ; le modèle n'est supprimable que par un admin.
 
+### Retouche des vidéos
+```
+GET    /api/photos/:id/video-edit             Réglages enregistrés + dimensions / durée de la vidéo de départ
+GET    /api/photos/:id/video-edit/source      Vidéo de départ (l'original si déjà retouchée)
+PUT    /api/photos/:id/video-edit             multipart video (MP4) + poster (JPEG) + settings, width, height, duration
+POST   /api/photos/:id/video-edit/revert      multipart poster — rétablit l'original
+```
+Propriétaire de la vidéo seulement. Original conservé dans `photos."originalPhoto"` (supprimé avec la vidéo).
+
 ### Offre Premium
 ```
 GET /api/users/me/plan                 Offre du compte { plan, isPremium, limits, premiumUntil, endedAt, deletionAt, usedMb, priceEurPerMonth }

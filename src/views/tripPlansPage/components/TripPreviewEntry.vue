@@ -26,11 +26,7 @@
         <p v-if="entry.ticket.noteText" class="tp-entry__line tp-entry__note">{{ entry.ticket.noteText }}</p>
         <p v-if="entry.ticket.amount" class="tp-entry__line">
           {{ formatTripPrice(entry.ticket.amount, entry.ticket.currency, entry.ticket.priceMode, entry.ticket.payerParticipantIds, participants) }}
-          <template v-if="entry.ticket.transportType === 'car' && (entry.ticket.fuelAmount || entry.ticket.tollAmount)">
-            (<template v-if="entry.ticket.fuelAmount">carburant ≈ {{ entry.ticket.fuelAmount }} {{ currencySymbol(entry.ticket.currency) }}</template
-            ><template v-if="entry.ticket.fuelAmount && entry.ticket.tollAmount">, </template
-            ><template v-if="entry.ticket.tollAmount">péages {{ entry.ticket.tollAmount }} {{ currencySymbol(entry.ticket.currency) }}</template>)
-          </template>
+          <template v-if="entry.ticket.transportType === 'car' && carCosts">({{ carCosts }})</template>
         </p>
         <TripPreviewPeople :ids="entry.ticket.payerParticipantIds" :participants="participants" />
         <p v-if="entry.ticket.files.length" class="tp-entry__line">{{ filesLabel(entry.ticket.files.length) }}</p>
@@ -58,6 +54,20 @@ const color = computed(() => {
   if (props.entry.kind === 'ticket') return '#2e7d32'
   const hex = getAdresseTypeConfig(props.entry.place.typeOfAdress[0] as IAdresseType | undefined).hexColor
   return hex === '#000000' ? '#555' : hex
+})
+
+// Voiture : « location 250 €, carburant ≈ 62 €, péages 24 € ».
+const carCosts = computed(() => {
+  if (props.entry.kind !== 'ticket') return ''
+  const { rentalAmount, fuelAmount, tollAmount, currency } = props.entry.ticket
+  const unit = currencySymbol(currency)
+  return [
+    rentalAmount ? `location ${rentalAmount} ${unit}` : '',
+    fuelAmount ? `carburant ≈ ${fuelAmount} ${unit}` : '',
+    tollAmount ? `péages ${tollAmount} ${unit}` : ''
+  ]
+    .filter(Boolean)
+    .join(', ')
 })
 
 const transportLabel = computed(() => {

@@ -88,6 +88,7 @@ interface TripTicketRow {
   price_mode?: string | null
   fuel_amount?: string | null
   toll_amount?: string | null
+  rental_amount?: string | null
   position: number
   transport_type: string
   departure_place: string | null
@@ -599,7 +600,8 @@ function rowToTicket(r: TripTicketRow) {
     priceMode: priceModeOf(r.price_mode),
     // Voiture : détail du prix (carburant estimé + péages).
     fuelAmount: r.fuel_amount != null ? Number(r.fuel_amount) : undefined,
-    tollAmount: r.toll_amount != null ? Number(r.toll_amount) : undefined
+    tollAmount: r.toll_amount != null ? Number(r.toll_amount) : undefined,
+    rentalAmount: r.rental_amount != null ? Number(r.rental_amount) : undefined
   }
 }
 
@@ -659,7 +661,7 @@ async function buildPlanDetail(planId: number, access: NonNullable<Awaited<Retur
             tk.transport_type, tk.departure_place, tk.arrival_place, tk.departure_time, tk.arrival_time,
             tk.note_text, tk.amount, tk.currency, tk.payer_participant_ids,
             tk.time_of_day, tk.attachment_key, tk.attachment_name, tk.attachment_type, tk.price_mode,
-            tk.fuel_amount, tk.toll_amount
+            tk.fuel_amount, tk.toll_amount, tk.rental_amount
      FROM trip_tickets tk
      JOIN trip_items it ON it.id = tk.trip_item_id
      WHERE it.trip_plan_id = $1
@@ -1703,7 +1705,7 @@ export const tripPlansRoutes = {
       `SELECT tk.id, tk.trip_item_id, ${dayDateSelect('tk.day_date')}, tk.position,
               tk.transport_type, tk.departure_place, tk.arrival_place, tk.departure_time, tk.arrival_time,
               tk.note_text, tk.amount, tk.currency, tk.payer_participant_ids, tk.time_of_day, tk.price_mode,
-              tk.fuel_amount, tk.toll_amount
+              tk.fuel_amount, tk.toll_amount, tk.rental_amount
        FROM trip_tickets tk JOIN trip_items it ON it.id = tk.trip_item_id WHERE tk.id = $1 AND it.trip_plan_id = $2`,
       [ticketId, planId]
     )
@@ -1727,19 +1729,23 @@ export const tripPlansRoutes = {
       priceMode?: unknown
       fuelAmount?: unknown
       tollAmount?: unknown
+      rentalAmount?: unknown
     }
     // Voiture : carburant estimé et péages ; le prix devient leur somme.
     const money = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : null)
     // Hors voiture, le front les efface (null) et le prix saisi est gardé tel quel.
     const isCar = (typeof body.transportType === 'string' ? body.transportType : existing.transport_type) === 'car'
-    const hasCarCosts = isCar && (body.fuelAmount !== undefined || body.tollAmount !== undefined)
+    const hasCarCosts = isCar && (body.fuelAmount !== undefined || body.tollAmount !== undefined || body.rentalAmount !== undefined)
     const fuel = body.fuelAmount !== undefined ? money(body.fuelAmount) : existing.fuel_amount != null ? Number(existing.fuel_amount) : null
     const toll = body.tollAmount !== undefined ? money(body.tollAmount) : existing.toll_amount != null ? Number(existing.toll_amount) : null
-    if (hasCarCosts) body.amount = fuel === null && toll === null ? null : (fuel ?? 0) + (toll ?? 0)
+    const rental = body.rentalAmount !== undefined ? money(body.rentalAmount) : existing.rental_amount != null ? Number(existing.rental_amount) : null
+    // Voiture : prix = location + carburant + péages.
+    if (hasCarCosts) body.amount = fuel === null && toll === null && rental === null ? null : (fuel ?? 0) + (toll ?? 0) + (rental ?? 0)
     const next = {
       price_mode: normalizePriceMode(body.priceMode) ?? existing.price_mode ?? null,
       fuel_amount: fuel,
       toll_amount: toll,
+      rental_amount: rental,
       // null : billet remis dans « À visiter » (sans jour ni moment).
       day_date: body.dayDate === null ? null : body.dayDate !== undefined ? normalizeDayDate(body.dayDate) ?? existing.day_date : existing.day_date,
       time_of_day: body.timeOfDay !== undefined ? normalizeTimeOfDay(body.timeOfDay) : existing.time_of_day ?? null,
@@ -1761,7 +1767,7 @@ export const tripPlansRoutes = {
     await pool.query(
       `UPDATE trip_tickets SET day_date = $1, transport_type = $2, departure_place = $3, arrival_place = $4,
               departure_time = $5, arrival_time = $6, note_text = $7, amount = $8, currency = $9, payer_participant_ids = $10,
-              time_of_day = $12, price_mode = $13, fuel_amount = $14, toll_amount = $15
+              time_of_day = $12, price_mode = $13, fuel_amount = $14, toll_amount = $15, rental_amount = $16
        WHERE id = $11`,
       [
         next.day_date,
@@ -1778,7 +1784,8 @@ export const tripPlansRoutes = {
         next.day_date ? next.time_of_day : null,
         next.price_mode,
         next.fuel_amount,
-        next.toll_amount
+        next.toll_amount,
+        next.rental_amount
       ]
     )
     res.json({ success: true })

@@ -136,6 +136,8 @@ export interface ITripTicket {
   // Voiture : carburant estimé et péages (le prix est leur somme).
   fuelAmount?: number
   tollAmount?: number
+  // Voiture de location : prix de la location (prix = location + carburant + péages).
+  rentalAmount?: number
 }
 
 // « transfer » : trajet entre deux étapes, avec un billet complet (`tickets[0]`).
