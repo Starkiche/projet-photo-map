@@ -45,6 +45,12 @@
           <SkeletonBlock v-for="n in 4" :key="n" height="52px" radius="12px" />
         </div>
       </v-card>
+      <!-- Badges : bloc dédié sous les statistiques (plus à côté du nom, trop chargé sur mobile). -->
+      <HomeBadges
+        v-if="profile"
+        :catalog="profile.badgeCatalog"
+        :achievements="profile.challengeAchievements"
+      />
       <v-divider
         v-if="profile && isOwnProfile && !isProfileComplete(profile)"
         color="primary"
@@ -95,6 +101,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeProfileHeader from './components/HomeProfileHeader.vue'
+import HomeBadges from './components/HomeBadges.vue'
 import ProfileSettingsFab from './components/ProfileSettingsFab.vue'
 import HomeTopAddresses from './components/HomeTopAddresses.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'

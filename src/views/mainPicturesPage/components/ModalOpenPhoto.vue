@@ -1158,11 +1158,17 @@ onBeforeUnmount(() => {
   max-height: 90vh !important;
 }
 
-/* Lecteur vidéo : mêmes dimensions que la photo, fond noir derrière les bandes. */
+/* Lecteur vidéo : mêmes dimensions que la photo, fond noir derrière les bandes. Jamais plus haute
+   que le cadre (80vh) : en vertical (90vh, .photo-img-vertical), le bas de la vidéo — et donc sa barre
+   de lecture, son, plein écran — était coupé. */
 .photo-video {
   display: block;
   background: #000;
   cursor: default;
+}
+
+.photo-wrapper .photo-video {
+  max-height: 80vh !important;
 }
 
 /* Limitée à sa zone (au-dessus de la barre d'actions), pas à tout l'écran. */

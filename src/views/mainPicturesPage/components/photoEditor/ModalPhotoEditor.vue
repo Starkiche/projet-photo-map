@@ -2,7 +2,9 @@
   <!-- Éditeur de photo plein écran (fond sombre, comme les éditeurs des téléphones). Mobile : photo en
        haut, outils en bas, onglets tout en bas. PC : photo à gauche, panneau d'outils à droite.
        Onglets : Recadrer (formats, rotation, miroir, redressement), Réglages (lumière, couleur,
-       détails), Filtres. Rendu en direct par le GPU (photoEditRenderer.ts). -->
+       détails), Filtres. Rendu en direct par le GPU (photoEditRenderer.ts). Vidéo : mêmes outils,
+       appliqués à chaque image, plus Découper (passage gardé) et Son (couper le son) ; lecture de
+       l'aperçu, et vidéo recalculée à l'enregistrement (videoEditExport.ts). -->
   <BaseDialog fullscreen transparent persistent>
     <template #dialog-text>
       <div class="photo-editor" :class="{ 'photo-editor--desktop': isDesktop }">
@@ -11,7 +13,7 @@
             <v-icon :icon="mdiClose" size="22" />
           </button>
           <!-- Titre seulement sur PC : sur mobile, la place va aux actions. -->
-          <div class="pe-topbar__title">{{ isDesktop ? 'Retoucher' : '' }}</div>
+          <div class="pe-topbar__title">{{ isDesktop ? (isVideo ? 'Retoucher la vidéo' : 'Retoucher') : '' }}</div>
           <div class="pe-topbar__actions">
             <button type="button" class="pe-icon-btn" aria-label="Annuler" :disabled="!canUndo" @click="undo">
               <v-icon :icon="mdiUndo" size="20" />
@@ -41,7 +43,8 @@
             <button type="button" class="pe-save-btn" :disabled="isBusy || !isReady" @click="save">
               <v-progress-circular v-if="saving" indeterminate size="16" width="2" />
               <v-icon v-else :icon="mdiCheck" size="18" />
-              Enregistrer
+              <!-- Vidéo : recalcul image par image, avec sa progression. -->
+              {{ exportProgress !== null ? `${exportProgress} %` : 'Enregistrer' }}
             </button>
           </div>
         </header>
@@ -59,6 +62,14 @@
                 :fine-grid="straightening"
                 @commit="commit"
               />
+            </div>
+            <!-- Vidéo : source lue en arrière-plan (chaque image est rendue dans le canvas), et lecteur. -->
+            <video v-if="isVideo" ref="videoRef" class="pe-video-source" playsinline preload="auto" :muted="!!settings.muted" />
+            <div v-if="isVideo && isReady" class="pe-player">
+              <button type="button" class="pe-player__btn" :aria-label="playing ? 'Pause' : 'Lecture'" @click="togglePlay">
+                <v-icon :icon="playing ? mdiPause : mdiPlay" size="20" />
+              </button>
+              <span class="pe-player__time">{{ formatTime(currentTime - trimRange.start) }} / {{ formatTime(trimRange.end - trimRange.start) }}</span>
             </div>
             <div v-if="!isReady && !loadError" class="pe-stage__overlay">
               <v-progress-circular indeterminate color="white" />
@@ -86,8 +97,46 @@
 
           <aside class="pe-panel">
             <div class="pe-tab-content">
+              <!-- ===== Découper (vidéo) : début et fin du passage gardé ===== -->
+              <template v-if="tab === 'trim'">
+                <div class="pe-slider-block">
+                  <div class="pe-slider-head">
+                    <span>Passage gardé</span>
+                    <span class="pe-slider-value">{{ formatTime(trimRange.end - trimRange.start) }}</span>
+                  </div>
+                  <v-range-slider
+                    :model-value="[trimRange.start, trimRange.end]"
+                    :min="0"
+                    :max="videoDuration"
+                    :step="0.1"
+                    strict
+                    hide-details
+                    color="white"
+                    track-color="rgba(255,255,255,0.25)"
+                    thumb-size="18"
+                    @update:model-value="onTrimInput"
+                    @end="commit"
+                  />
+                  <div class="pe-trim-labels">
+                    <span>Début {{ formatTime(trimRange.start) }}</span>
+                    <span>Fin {{ formatTime(trimRange.end) }}</span>
+                  </div>
+                </div>
+              </template>
+
+              <!-- ===== Son (vidéo) ===== -->
+              <template v-else-if="tab === 'audio'">
+                <button type="button" class="pe-audio-toggle" :class="{ 'pe-audio-toggle--active': settings.muted }" @click="toggleMuted">
+                  <v-icon :icon="settings.muted ? mdiVolumeOff : mdiVolumeHigh" size="24" />
+                  <span>
+                    <strong>{{ settings.muted ? 'Son coupé' : 'Son conservé' }}</strong>
+                    <small>{{ settings.muted ? 'La vidéo enregistrée sera sans son, pour tout le monde.' : 'Touchez pour couper le son de la vidéo.' }}</small>
+                  </span>
+                </button>
+              </template>
+
               <!-- ===== Recadrer ===== -->
-              <template v-if="tab === 'crop'">
+              <template v-else-if="tab === 'crop'">
                 <div class="pe-chips">
                   <button
                     v-for="a in ASPECTS"
@@ -274,9 +323,9 @@
               </template>
             </div>
 
-            <nav class="pe-tabs">
+            <nav class="pe-tabs" :class="{ 'pe-tabs--many': tabs.length > 3 }">
               <button
-                v-for="t in TABS"
+                v-for="t in tabs"
                 :key="t.id"
                 type="button"
                 class="pe-tab"
@@ -312,7 +361,18 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { getPhotoEdit, getPhotoEditSource, revertPhotoEdit, savePhotoEdit, type IPhotoEditResult } from '@/services/photoEditService'
+import {
+  getPhotoEdit,
+  getPhotoEditSource,
+  getVideoEdit,
+  getVideoEditSource,
+  revertPhotoEdit,
+  revertVideoEdit,
+  savePhotoEdit,
+  saveVideoEdit,
+  type IPhotoEditResult
+} from '@/services/photoEditService'
+import { exportEditedVideo, originalPoster } from './videoEditExport'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiAutoFix,
@@ -329,6 +389,11 @@ import {
   mdiFlipVertical,
   mdiImageEditOutline,
   mdiImageFilterCenterFocusWeak,
+  mdiContentCut,
+  mdiPause,
+  mdiPlay,
+  mdiVolumeHigh,
+  mdiVolumeOff,
   mdiPaletteOutline,
   mdiPlusMinusVariant,
   mdiRedo,
@@ -370,13 +435,21 @@ const props = defineProps<{
   onSaved?: (result: IPhotoEditResult) => void
 }>()
 
-type TabId = 'crop' | 'adjust' | 'filters'
+type TabId = 'trim' | 'crop' | 'adjust' | 'filters' | 'audio'
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'crop', label: 'Recadrer', icon: mdiCrop },
   { id: 'adjust', label: 'Réglages', icon: mdiTune },
   { id: 'filters', label: 'Filtres', icon: mdiAutoFix }
 ]
+// Vidéo : découpe en premier, son en dernier.
+const VIDEO_TABS: { id: TabId; label: string; icon: string }[] = [
+  { id: 'trim', label: 'Découper', icon: mdiContentCut },
+  ...TABS,
+  { id: 'audio', label: 'Son', icon: mdiVolumeHigh }
+]
+const isVideo = props.photo.type === 'video'
+const tabs = isVideo ? VIDEO_TABS : TABS
 
 const TOOL_ICONS: Record<AdjustmentKey, string> = {
   exposure: mdiPlusMinusVariant,
@@ -403,7 +476,7 @@ const stageRef = ref<HTMLElement>()
 const canvasRef = ref<HTMLCanvasElement>()
 
 const settings = reactive<IPhotoEditSettings>(defaultSettings())
-const tab = ref<TabId>('adjust')
+const tab = ref<TabId>(isVideo ? 'trim' : 'adjust')
 const activeToolKey = ref<AdjustmentKey>('exposure')
 const activeTool = computed(() => ADJUSTMENT_TOOLS.find((t) => t.key === activeToolKey.value)!)
 const showOriginal = ref(false)
@@ -451,7 +524,10 @@ const redo = () => {
   restore(history.value[historyIndex.value]!)
 }
 
-const isCurrentIdentity = computed(() => isIdentity(settings))
+// Vidéo : aussi sans découpe ni son coupé.
+const isCurrentIdentity = computed(
+  () => isIdentity(settings) && (!isVideo || (!settings.muted && trimRange.value.start <= 0.05 && trimRange.value.end >= videoDuration.value - 0.05))
+)
 const isDirty = computed(() => isReady.value && snapshot() !== initialSnapshot)
 
 // --- Géométrie ---
@@ -519,7 +595,81 @@ const selectFilter = (id: string | null) => {
 }
 
 const resetAll = () => {
-  Object.assign(settings, defaultSettings())
+  Object.assign(settings, defaultSettings(), isVideo ? { trim: { start: 0, end: videoDuration.value }, muted: false } : {})
+  commit()
+}
+
+// --- Vidéo : lecture de l'aperçu, découpe, son ---
+const videoRef = ref<HTMLVideoElement>()
+const videoDuration = ref(0)
+const currentTime = ref(0)
+const playing = ref(false)
+const exportProgress = ref<number | null>(null)
+let videoBlob: Blob | null = null
+const trimRange = computed(() => settings.trim ?? { start: 0, end: videoDuration.value })
+
+const formatTime = (seconds: number) => {
+  const s = Math.max(0, seconds)
+  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}.${Math.floor((s % 1) * 10)}`
+}
+
+// Image actuelle de la vidéo → aperçu (et rendu des vignettes de filtres).
+const pushVideoFrame = () => {
+  const video = videoRef.value
+  if (!video || !renderer || !video.videoWidth) return
+  renderer.setSource(video, video.videoWidth, video.videoHeight)
+  currentTime.value = video.currentTime
+  scheduleRender()
+}
+
+let frameLoopId = 0
+const frameLoop = () => {
+  const video = videoRef.value
+  if (!video || !playing.value) return
+  // Lecture en boucle sur le passage gardé.
+  if (video.currentTime >= trimRange.value.end || video.currentTime < trimRange.value.start - 0.05) video.currentTime = trimRange.value.start
+  pushVideoFrame()
+  frameLoopId = requestAnimationFrame(frameLoop)
+}
+
+const seekTo = (time: number) =>
+  new Promise<void>((resolve) => {
+    const video = videoRef.value
+    if (!video) return resolve()
+    video.addEventListener('seeked', () => resolve(), { once: true })
+    video.currentTime = Math.min(Math.max(0, time), Math.max(0, videoDuration.value - 0.05))
+  })
+
+const pause = () => {
+  videoRef.value?.pause()
+  playing.value = false
+  cancelAnimationFrame(frameLoopId)
+}
+
+const togglePlay = async () => {
+  const video = videoRef.value
+  if (!video) return
+  if (playing.value) {
+    pause()
+    return
+  }
+  if (video.currentTime >= trimRange.value.end - 0.05 || video.currentTime < trimRange.value.start) await seekTo(trimRange.value.start)
+  await video.play().catch(() => undefined)
+  playing.value = true
+  frameLoopId = requestAnimationFrame(frameLoop)
+}
+
+// Curseurs de découpe : l'aperçu montre l'image du curseur déplacé.
+const onTrimInput = (value: number[]) => {
+  const [start = 0, end = videoDuration.value] = value
+  const previous = trimRange.value
+  settings.trim = { start: Math.round(start * 10) / 10, end: Math.round(end * 10) / 10 }
+  pause()
+  void seekTo(start !== previous.start ? start : end)
+}
+
+const toggleMuted = () => {
+  settings.muted = !settings.muted
   commit()
 }
 
@@ -563,6 +713,8 @@ watch([() => snapshot(), tab, showOriginal, canvasBox], scheduleRender)
 let thumbsTimer: ReturnType<typeof setTimeout> | undefined
 const renderFilterThumbs = () => {
   if (!exportRenderer || !isReady.value) return
+  // Vidéo : vignettes calculées sur l'image affichée.
+  if (isVideo && videoRef.value?.videoWidth) exportRenderer.setSource(videoRef.value, videoRef.value.videoWidth, videoRef.value.videoHeight)
   const out = outputSize(settings, sourceSize.width, sourceSize.height)
   const scale = 160 / Math.max(out.width, out.height)
   const w = Math.max(1, Math.round(out.width * scale))
@@ -614,6 +766,12 @@ const revert = async () => {
   if (!props.photo.dbId) return
   reverting.value = true
   try {
+    if (isVideo) {
+      pause()
+      // La vidéo chargée est l'original : sa première image sert d'aperçu.
+      finish(await revertVideoEdit(props.photo.dbId, await originalPoster(videoRef.value!)), 'Vidéo d’origine rétablie')
+      return
+    }
     finish(await revertPhotoEdit(props.photo.dbId), 'Photo d’origine rétablie')
   } catch (err) {
     toast.displayError({ message: err instanceof Error ? err.message : String(err) })
@@ -625,7 +783,9 @@ const revert = async () => {
 const askRevert = () => {
   confirmState.value = {
     title: "Rétablir l'original ?",
-    text: 'La photo redeviendra telle que vous l’aviez ajoutée, et toutes ses retouches seront supprimées.',
+    text: isVideo
+      ? 'La vidéo redeviendra telle que vous l’aviez ajoutée (durée, cadrage, couleurs et son), et toutes ses retouches seront supprimées.'
+      : 'La photo redeviendra telle que vous l’aviez ajoutée, et toutes ses retouches seront supprimées.',
     confirmLabel: 'Rétablir',
     onConfirm: revert
   }
@@ -645,6 +805,15 @@ const save = async () => {
   }
   saving.value = true
   try {
+    if (isVideo) {
+      // Vidéo recalculée image par image dans le navigateur, puis envoyée.
+      pause()
+      exportProgress.value = 0
+      const plain = JSON.parse(snapshot()) as IPhotoEditSettings
+      const edited = await exportEditedVideo(videoBlob!, plain, sourceSize.width, sourceSize.height, (p) => (exportProgress.value = Math.round(p * 100)))
+      finish(await saveVideoEdit(props.photo.dbId, edited, plain), 'Vidéo retouchée')
+      return
+    }
     const out = outputSize(settings, sourceSize.width, sourceSize.height)
     exportRenderer.render(settings, out.width, out.height, { params: renderParams(settings) })
     const blob = await exportRenderer.toBlob('image/jpeg', 0.95)
@@ -653,6 +822,7 @@ const save = async () => {
     toast.displayError({ message: err instanceof Error ? err.message : String(err) })
   } finally {
     saving.value = false
+    exportProgress.value = null
   }
 }
 
@@ -683,6 +853,36 @@ const loadImage = (blob: Blob) =>
 
 let resizeObserver: ResizeObserver | undefined
 
+// Vidéo de départ (l'original si déjà retouchée), réglages enregistrés, première image du passage.
+const loadVideo = async (dbId: number) => {
+  try {
+    const [info, blob] = await Promise.all([getVideoEdit(dbId), getVideoEditSource(dbId)])
+    videoBlob = blob
+    const video = videoRef.value!
+    sourceUrl = URL.createObjectURL(blob)
+    await new Promise<void>((resolve, reject) => {
+      video.addEventListener('loadeddata', () => resolve(), { once: true })
+      video.addEventListener('error', () => reject(new Error('Vidéo illisible')), { once: true })
+      video.src = sourceUrl
+    })
+    sourceSize.width = video.videoWidth
+    sourceSize.height = video.videoHeight
+    videoDuration.value = Number.isFinite(video.duration) ? Math.round(video.duration * 10) / 10 : (info.source.duration ?? 0)
+    isEdited.value = info.isEdited
+    const saved = normalizeSettings(info.settings)
+    Object.assign(settings, saved, { trim: saved.trim ?? { start: 0, end: videoDuration.value }, muted: !!saved.muted })
+    initialSnapshot = snapshot()
+    history.value = [initialSnapshot]
+    historyIndex.value = 0
+    video.addEventListener('seeked', pushVideoFrame)
+    await seekTo(trimRange.value.start)
+    isReady.value = true
+    pushVideoFrame()
+  } catch (err) {
+    loadError.value = err instanceof Error ? err.message : 'Impossible de charger la vidéo.'
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('keydown', onKeydown)
   if (stageRef.value) {
@@ -693,7 +893,7 @@ onMounted(async () => {
     resizeObserver.observe(stageRef.value)
   }
   if (!props.photo.dbId) {
-    loadError.value = 'Cette photo ne peut pas être retouchée.'
+    loadError.value = isVideo ? 'Cette vidéo ne peut pas être retouchée.' : 'Cette photo ne peut pas être retouchée.'
     return
   }
   try {
@@ -701,6 +901,10 @@ onMounted(async () => {
     exportRenderer = new PhotoEditRenderer(document.createElement('canvas'), { preserveDrawingBuffer: true })
   } catch {
     loadError.value = 'Votre navigateur ne permet pas de retoucher les photos.'
+    return
+  }
+  if (isVideo) {
+    await loadVideo(props.photo.dbId)
     return
   }
   try {
@@ -727,6 +931,7 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   cancelAnimationFrame(rafId)
   clearTimeout(thumbsTimer)
+  pause()
   renderer?.dispose()
   exportRenderer?.dispose()
   if (sourceUrl) URL.revokeObjectURL(sourceUrl)
@@ -865,6 +1070,78 @@ onBeforeUnmount(() => {
 
 .pe-stage__overlay--error {
   color: var(--pe-muted);
+}
+
+/* Vidéo : source invisible (ses images sont rendues dans le canvas). */
+.pe-video-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pe-player {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-player__btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+}
+
+.pe-trim-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--pe-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pe-audio-toggle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  text-align: left;
+}
+
+.pe-audio-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pe-audio-toggle small {
+  color: var(--pe-muted);
+}
+
+.pe-audio-toggle--active {
+  border-color: var(--pe-accent);
+}
+
+.pe-audio-toggle--active .v-icon {
+  color: var(--pe-accent);
 }
 
 .pe-compare {
@@ -1135,6 +1412,15 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 14px 4px;
   font-size: 0.8rem;
+}
+
+/* Vidéo (5 onglets) : icône au-dessus du libellé, pour tout faire tenir dans le panneau. */
+.photo-editor--desktop .pe-tabs--many .pe-tab {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 2px;
+  font-size: 0.72rem;
 }
 
 .photo-editor--desktop .pe-tab-content {

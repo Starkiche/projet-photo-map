@@ -235,6 +235,7 @@ export const useTripPlanDetail = () => {
       dayDate?: string | null
       fuelAmount?: number | null
       tollAmount?: number | null
+      rentalAmount?: number | null
     }
   ) => withReload(id, () => tripPlansService.updateTicket(id, ticketId, data), 'Erreur lors de la modification du billet')
 

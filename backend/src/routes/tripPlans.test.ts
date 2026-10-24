@@ -261,16 +261,16 @@ describe('tripPlans', () => {
     expect(String(queryMock.mock.calls.find((c) => String(c[0]).includes('INSERT INTO trip_items'))![1]![1])).toBe('transfer')
   })
 
-  it('voiture : prix = carburant estimé + péages', async () => {
+  it('voiture : prix = location + carburant estimé + péages', async () => {
     access()
     queryMock
       .mockResolvedValueOnce({ rows: [{ id: 9, trip_item_id: 30, day_date: null, position: 0, transport_type: 'car', departure_place: null, arrival_place: null, departure_time: null, arrival_time: null, note_text: null, amount: null, currency: 'EUR', payer_participant_ids: null, time_of_day: null, price_mode: 'total', fuel_amount: null, toll_amount: null }] })
       .mockResolvedValue({ rows: [] })
     const r = res()
-    await tripPlansRoutes.updateTicket({ userId: '1', params: { id: '3', ticketId: '9' }, body: { fuelAmount: 62.5, tollAmount: 24 } } as never, r as never)
+    await tripPlansRoutes.updateTicket({ userId: '1', params: { id: '3', ticketId: '9' }, body: { fuelAmount: 62.5, tollAmount: 24, rentalAmount: 250 } } as never, r as never)
     const update = queryMock.mock.calls.find((c) => String(c[0]).startsWith('UPDATE trip_tickets'))!
-    expect(update[1]![7]).toBe(86.5)
-    expect(update[1]!.slice(-2)).toEqual([62.5, 24])
+    expect(update[1]![7]).toBe(336.5)
+    expect(update[1]!.slice(-3)).toEqual([62.5, 24, 250])
   })
 
   it('train : le prix saisi est gardé (carburant / péages effacés à null)', async () => {

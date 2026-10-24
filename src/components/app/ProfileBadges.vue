@@ -1,6 +1,6 @@
 <template>
   <div v-if="unlockedBadges.length || unlockedAchievements.length" class="profile-badges">
-    <v-tooltip v-for="badge in unlockedBadges" :key="badge.category" location="bottom">
+    <v-tooltip v-for="badge in unlockedBadges" :key="badge.category" location="bottom" :open-on-click="nameOnly" :open-on-hover="!nameOnly || !isTouchScreen">
       <template #activator="{ props: tooltipProps }">
         <div
           v-bind="tooltipProps"
@@ -12,7 +12,7 @@
       </template>
       <div class="profile-badge-tooltip">
         <div class="font-weight-bold">{{ badge.label }} ({{ BADGE_TIER_LABELS[badge.tier] }})</div>
-        <div class="text-caption">
+        <div v-if="!nameOnly" class="text-caption">
           {{ badge.count }} {{ BADGE_CATEGORY_UNIT_LABELS[badge.category] }}{{
             nextThresholdFor(badge) ? ` — prochain palier : ${nextThresholdFor(badge)}` : ' — palier maximum atteint'
           }}
@@ -20,7 +20,7 @@
       </div>
     </v-tooltip>
     <!-- Succès du Défi quotidien débloqués (disque violet). -->
-    <v-tooltip v-for="achievement in unlockedAchievements" :key="achievement.key" location="bottom">
+    <v-tooltip v-for="achievement in unlockedAchievements" :key="achievement.key" location="bottom" :open-on-click="nameOnly" :open-on-hover="!nameOnly || !isTouchScreen">
       <template #activator="{ props: tooltipProps }">
         <div
           v-bind="tooltipProps"
@@ -32,7 +32,7 @@
       </template>
       <div class="profile-badge-tooltip">
         <div class="font-weight-bold">{{ achievement.label }} (Défi)</div>
-        <div class="text-caption">{{ achievement.description }}</div>
+        <div v-if="!nameOnly" class="text-caption">{{ achievement.description }}</div>
       </div>
     </v-tooltip>
   </div>
@@ -52,10 +52,15 @@ import { computed } from 'vue'
 
 // `size` : diamètre d'un badge en px (28 par défaut ; plus petit sur les cartes de l'annuaire,
 // ExploreUserCard.vue).
-const props = withDefaults(defineProps<{ catalog: BadgeCatalogEntry[]; achievements?: ChallengeAchievement[]; size?: number }>(), {
+// `nameOnly` (profil) : infobulle réduite au nom du badge, ouverte aussi au toucher (mobile).
+const props = withDefaults(defineProps<{ catalog: BadgeCatalogEntry[]; achievements?: ChallengeAchievement[]; size?: number; nameOnly?: boolean }>(), {
   size: 28,
   achievements: () => []
 })
+
+// Écran tactile : pas d'ouverture au « survol » (un toucher le simule puis clique : l'infobulle
+// s'ouvrait et se refermait aussitôt, il fallait toucher deux fois).
+const isTouchScreen = typeof window !== 'undefined' && window.matchMedia('(hover: none)').matches
 
 const unlockedAchievements = computed(() => props.achievements.filter((a) => a.unlocked))
 

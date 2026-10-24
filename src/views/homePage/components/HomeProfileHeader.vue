@@ -50,7 +50,6 @@
             <v-icon :icon="mdiCrown" size="13" />
             Premium
           </RouterLink>
-          <ProfileBadges :catalog="props.badgeCatalog" :achievements="props.challengeAchievements" class="profile-header-badges" />
         </div>
         <!-- Plus de bouton Paramètres ici : bouton flottant au-dessus de ScrollToTopButton sur son
              propre profil (ProfileSettingsFab.vue, cf. HomePage.vue). Plus de bouton Statistiques
@@ -63,7 +62,6 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ModalCropImage from '@/components/app/ModalCropImage.vue'
-import ProfileBadges from '@/components/app/ProfileBadges.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
@@ -241,10 +239,6 @@ defineExpose({ triggerAvatarInput })
   min-width: 0;
 }
 
-.profile-header-badges {
-  justify-content: flex-start;
-}
-
 .profile-header-premium {
   display: inline-flex;
   align-items: center;
@@ -298,8 +292,11 @@ defineExpose({ triggerAvatarInput })
     gap: 4px;
   }
 
-  .profile-header-badges {
+  /* Badge Premium sous le nom, les deux centrés. */
+  .profile-header-name-group {
+    flex-direction: column;
     justify-content: center;
+    gap: 6px;
   }
 }
 </style>

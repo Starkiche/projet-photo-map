@@ -198,14 +198,16 @@ export class PhotoEditRenderer {
     return this.uniforms.get(name)!
   }
 
-  setSource(image: TexImageSource & { width: number; height: number }) {
+  // Image, ou image d'une vidéo (élément <video>, VideoFrame : dimensions passées à part).
+  setSource(image: TexImageSource, width?: number, height?: number) {
     const gl = this.gl
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image)
-    this.sourceWidth = image.width
-    this.sourceHeight = image.height
+    const sized = image as { width?: number; height?: number }
+    this.sourceWidth = width ?? sized.width ?? 1
+    this.sourceHeight = height ?? sized.height ?? 1
   }
 
   // Dessine dans le canvas, redimensionné à `width` × `height` pixels.

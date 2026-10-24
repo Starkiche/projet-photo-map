@@ -100,6 +100,7 @@ export interface VoyageRow {
   notes: string | null
   day_adresses: string | null
   spine_color: string | null
+  photo_sort?: string | null
   spine_pattern: string | null
   card_style: string | null
   tags: string
@@ -235,6 +236,8 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.notes !== null && { notes: JSON.parse(row.notes) }),
     ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) }),
     ...(row.spine_color !== null && { spineColor: row.spine_color }),
+    // Tri des photos choisi par le créateur (le même pour tous les visiteurs).
+    photoSort: row.photo_sort ?? 'date-desc',
     ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern }),
     ...(row.card_style && { cardStyle: row.card_style }),
     tags: JSON.parse(row.tags),
@@ -1819,6 +1822,27 @@ export const voyagesRoutes = {
   // Masque le post de cet album dans le fil d'actualité — l'album lui-même (visibilité, contenu...)
   // n'est pas modifié, il disparaît juste de /api/feed pour tout le monde. Symétrique de
   // modifyPhotoMeta's "hiddenFromFeed" pour les photos à la une.
+  // Tri des photos de l'album : créateur seulement, appliqué à tous les visiteurs.
+  setVoyagePhotoSort: async (req: AuthRequest, res: Response): Promise<void> => {
+    const id = parseInt(req.params.id!)
+    const { sort } = req.body as { sort?: unknown }
+    if (sort !== 'date-desc' && sort !== 'date-asc' && sort !== 'custom') {
+      res.status(400).json({ error: 'Tri invalide' })
+      return
+    }
+    const { rows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [id])
+    if (!rows[0]) {
+      res.status(404).json({ error: 'Voyage not found' })
+      return
+    }
+    if (!isOwner(rows[0], req)) {
+      res.status(403).json({ error: "Seul le créateur de l'album choisit le tri des photos" })
+      return
+    }
+    await pool.query('UPDATE voyages SET photo_sort = $1 WHERE id = $2', [sort, id])
+    res.json({ photoSort: sort })
+  },
+
   setVoyageHiddenFromFeed: async (req: AuthRequest, res: Response): Promise<void> => {
     const { id } = req.params
     const { hidden } = req.body as { hidden?: unknown }

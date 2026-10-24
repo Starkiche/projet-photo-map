@@ -182,6 +182,20 @@ export const updateVoyageNotesEndpoint = async (
   })
 }
 
+// Tri des photos de l'album (créateur), appliqué à tous les visiteurs.
+export const setVoyagePhotoSortEndpoint = async (id: number, sort: 'date-desc' | 'date-asc' | 'custom'): Promise<void> => {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/voyages/${id}/photo-sort`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify({ sort })
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || 'Erreur lors du changement de tri')
+  }
+}
+
 export const setVoyageHiddenFromFeedEndpoint = async (id: number, hidden: boolean): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${id}/hidden-from-feed`
   const token = localStorage.getItem('authToken')

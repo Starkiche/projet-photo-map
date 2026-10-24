@@ -40,6 +40,9 @@ export interface IPhotoEditSettings {
   crop: ICropRect
   adjust: IPhotoEditAdjustments
   filter: { id: string | null; intensity: number }
+  // Vidéo : passage gardé (secondes) et son coupé.
+  trim?: { start: number; end: number }
+  muted?: boolean
 }
 
 export const FULL_CROP: ICropRect = { x: 0, y: 0, w: 1, h: 1 }

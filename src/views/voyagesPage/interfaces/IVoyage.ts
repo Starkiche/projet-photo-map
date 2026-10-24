@@ -18,6 +18,8 @@ export interface IVoyage {
   cardStyle?: string
   // Détail d'un album : nombre max de photos et vidéos (offre de son créateur, 300 / 600).
   photoLimit?: number
+  // Tri des photos choisi par le créateur, le même pour tous les visiteurs.
+  photoSort?: 'date-desc' | 'date-asc' | 'custom'
   tags: string[]
   visibility?: 'public' | 'private' | 'followers'
   ownerUsername?: string

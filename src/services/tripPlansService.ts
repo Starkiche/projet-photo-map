@@ -221,6 +221,7 @@ export const tripPlansService = {
       priceMode?: ITripPriceMode
       fuelAmount?: number | null
       tollAmount?: number | null
+      rentalAmount?: number | null
     }
   ): Promise<void> {
     await axios.patch(`${API_URL}/trip-plans/${planId}/tickets/${ticketId}`, data)

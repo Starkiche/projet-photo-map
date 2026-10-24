@@ -22,7 +22,8 @@
           {{ priceDetail }}
         </p>
         <!-- Voiture : détail du prix. -->
-        <p v-if="ticket.transportType === 'car' && (ticket.fuelAmount || ticket.tollAmount)" class="trip-ticket-row__car-costs">
+        <p v-if="ticket.transportType === 'car' && (ticket.fuelAmount || ticket.tollAmount || ticket.rentalAmount)" class="trip-ticket-row__car-costs">
+          <span v-if="ticket.rentalAmount"><v-icon :icon="mdiCarKey" size="13" /> Location {{ ticket.rentalAmount }} {{ currencySymbol(ticket.currency) }}</span>
           <span v-if="ticket.fuelAmount"><v-icon :icon="mdiGasStation" size="13" /> Carburant ≈ {{ ticket.fuelAmount }} {{ currencySymbol(ticket.currency) }}</span>
           <span v-if="ticket.tollAmount"><v-icon :icon="mdiBoomGate" size="13" /> Péages {{ ticket.tollAmount }} {{ currencySymbol(ticket.currency) }}</span>
         </p>
@@ -78,8 +79,9 @@
             Total
           </button>
         </div>
-        <!-- Voiture : carburant estimé + péages (le prix est leur somme). -->
+        <!-- Voiture : location + carburant estimé + péages (le prix est leur somme). -->
         <div v-if="isCar" class="d-flex align-center ga-2 flex-wrap mt-2">
+          <BaseInputTextFields v-model.number="draftRental" type="number" min="0" label="Location" :prepend-inner-icon="mdiCarKey" density="compact" hide-details style="max-width: 150px" />
           <BaseInputTextFields v-model.number="draftFuel" type="number" min="0" label="Carburant (estimé)" :prepend-inner-icon="mdiGasStation" density="compact" hide-details style="max-width: 190px" />
           <BaseInputTextFields v-model.number="draftToll" type="number" min="0" label="Péages" :prepend-inner-icon="mdiBoomGate" density="compact" hide-details style="max-width: 150px" />
           <v-select v-model="draftCurrency" :items="TRIP_CURRENCY_OPTIONS" density="compact" hide-details style="max-width: 90px" />
@@ -114,7 +116,7 @@ import TripParticipants from './TripParticipants.vue'
 import TripTimeSelect from './TripTimeSelect.vue'
 import TripFileAttach from './TripFileAttach.vue'
 import TripFileChips from './TripFileChips.vue'
-import { mdiBoomGate, mdiCashMultiple, mdiClose, mdiDrag, mdiGasStation, mdiPencil } from '@mdi/js'
+import { mdiBoomGate, mdiCarKey, mdiCashMultiple, mdiClose, mdiDrag, mdiGasStation, mdiPencil } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 
 const NOTE_MAX_LENGTH = 150
@@ -178,6 +180,7 @@ const emit = defineEmits<{
       dayDate?: string | null
       fuelAmount?: number | null
       tollAmount?: number | null
+      rentalAmount?: number | null
     }
   ]
   remove: []
@@ -199,12 +202,12 @@ const draftPriceMode = ref<ITripPriceMode>(defaultPriceMode(props.ticket))
 const draftDate = ref<Date[]>(dateOf(props.ticket.dayDate))
 const draftFuel = ref<number | null>(props.ticket.fuelAmount ?? null)
 const draftToll = ref<number | null>(props.ticket.tollAmount ?? null)
+const draftRental = ref<number | null>(props.ticket.rentalAmount ?? null)
 const isCar = computed(() => draftTransportType.value === 'car')
 const toNumber = (value: number | null | string) => (value === null || value === '' ? null : Math.max(0, Number(value)))
 const carTotal = computed(() => {
-  const fuel = toNumber(draftFuel.value)
-  const toll = toNumber(draftToll.value)
-  return fuel === null && toll === null ? 0 : Math.round(((fuel ?? 0) + (toll ?? 0)) * 100) / 100
+  const parts = [toNumber(draftRental.value), toNumber(draftFuel.value), toNumber(draftToll.value)]
+  return parts.every((p) => p === null) ? 0 : Math.round(parts.reduce<number>((sum, p) => sum + (p ?? 0), 0) * 100) / 100
 })
 // Passage en voiture sans prix : « total » proposé.
 watch(isCar, (car) => {
@@ -230,6 +233,7 @@ watch(
     draftDate.value = dateOf(t.dayDate)
     draftFuel.value = t.fuelAmount ?? null
     draftToll.value = t.tollAmount ?? null
+    draftRental.value = t.rentalAmount ?? null
   }
 )
 
@@ -251,8 +255,8 @@ const onValidate = () => {
     noteText: draftNoteText.value,
     // Voiture : le serveur calcule le prix (carburant + péages).
     ...(isCar.value
-      ? { fuelAmount: toNumber(draftFuel.value), tollAmount: toNumber(draftToll.value) }
-      : { amount: toNumber(draftAmount.value), fuelAmount: null, tollAmount: null }),
+      ? { fuelAmount: toNumber(draftFuel.value), tollAmount: toNumber(draftToll.value), rentalAmount: toNumber(draftRental.value) }
+      : { amount: toNumber(draftAmount.value), fuelAmount: null, tollAmount: null, rentalAmount: null }),
     ...(props.withDate ? { dayDate: draftDate.value[0] ? dateToISO(draftDate.value[0]) : null } : {}),
     currency: draftCurrency.value,
     priceMode: draftPriceMode.value
