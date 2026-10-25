@@ -18,14 +18,24 @@
         </template>
         <transition name="avatar-actions-fade">
           <div v-if="isOwnProfile && avatarActionsVisible && !isUploadingAvatar" class="profile-header-avatar-actions">
-            <button
-              type="button"
-              class="profile-header-avatar-action"
-              :aria-label="avatarUrl ? 'Modifier la photo de profil' : 'Ajouter une photo de profil'"
-              @click.stop="onEditAvatar"
-            >
-              <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
-            </button>
+            <!-- Nouvelle photo : depuis l'appareil, ou une photo de ses albums. -->
+            <v-menu location="bottom">
+              <template #activator="{ props: menuProps }">
+                <button
+                  v-bind="menuProps"
+                  type="button"
+                  class="profile-header-avatar-action"
+                  :aria-label="avatarUrl ? 'Modifier la photo de profil' : 'Ajouter une photo de profil'"
+                  @click.stop
+                >
+                  <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+                </button>
+              </template>
+            <v-list density="compact">
+              <v-list-item :prepend-icon="mobile ? mdiCellphoneArrowDown : mdiLaptop" :title="mobile ? 'Depuis mon appareil' : 'Depuis mon ordinateur'" @click="onEditAvatar" />
+              <v-list-item :prepend-icon="mdiImageMultipleOutline" title="Choisir dans mes albums" @click="onPickAvatarFromAlbums" />
+            </v-list>
+            </v-menu>
             <button
               v-if="avatarUrl"
               type="button"
@@ -60,20 +70,19 @@
 </template>
 
 <script setup lang="ts">
+import { useDisplay } from 'vuetify'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import ModalCropImage from '@/components/app/ModalCropImage.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
+import { useProfileImageEditor } from '@/composables/users/useProfileImageEditor'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import useModalStore from '@/stores/modalStore'
 import type { BadgeCatalogEntry, ChallengeAchievement } from '@/services/usersService'
-import { mdiCameraOutline, mdiCrown, mdiDeleteOutline } from '@mdi/js'
+import { mdiCameraOutline, mdiCellphoneArrowDown, mdiLaptop, mdiCrown, mdiDeleteOutline, mdiImageMultipleOutline } from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 // Carré : l'avatar est ensuite masqué en cercle par le CSS (border-radius du v-avatar), un crop
 // carré garantit que ce masque ne recadre plus rien d'inattendu après coup.
-const AVATAR_ASPECT_RATIO = 1
 
 const props = defineProps<{ username: string; displayName: string; avatarUrl?: string; isOwnProfile: boolean; badgeCatalog: BadgeCatalogEntry[]; challengeAchievements?: ChallengeAchievement[]; isPremium?: boolean }>()
 
@@ -83,8 +92,10 @@ const emit = defineEmits<{
 
 const initial = computed(() => (props.displayName || '?').charAt(0).toUpperCase())
 
-const { isUploadingAvatar, uploadAvatar, removeAvatar } = useProfileMedia()
-const modalStore = useModalStore()
+const { removeAvatar } = useProfileMedia()
+// PC : « Depuis mon ordinateur » ; mobile : « Depuis mon appareil ».
+const { mobile } = useDisplay()
+const { isUploadingAvatar, cropAndSave, pickFromAlbums } = useProfileImageEditor()
 
 const avatarInputRef = ref<HTMLInputElement>()
 
@@ -98,6 +109,10 @@ const onEditAvatar = () => {
   avatarActionsVisible.value = false
   triggerAvatarInput()
 }
+const onPickAvatarFromAlbums = () => {
+  avatarActionsVisible.value = false
+  pickFromAlbums('avatar')
+}
 
 const onDeleteAvatar = async () => {
   avatarActionsVisible.value = false
@@ -106,6 +121,8 @@ const onDeleteAvatar = async () => {
 
 // Appui en dehors de la photo : les boutons se masquent.
 const onPointerDownOutside = (event: PointerEvent) => {
+  // Choix dans le menu « appareil / albums » (affiché à part) : pas un appui en dehors.
+  if ((event.target as Element | null)?.closest?.('.v-overlay')) return
   if (!avatarWrapperRef.value?.contains(event.target as Node)) avatarActionsVisible.value = false
 }
 watch(avatarActionsVisible, (visible) => {
@@ -118,17 +135,8 @@ const onAvatarSelected = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
   ;(event.target as HTMLInputElement).value = ''
   if (!file) return
-  modalStore.open({
-    component: ModalCropImage,
-    componentProps: {
-      file,
-      aspectRatio: AVATAR_ASPECT_RATIO,
-      onCropped: async (blob: Blob) => {
-        const result = await uploadAvatar(blob)
-        if (result) emit('avatar-updated', result.avatarUrl)
-      }
-    }
-  })
+  // Recadrage puis enregistrement (la page suit via PROFILE_MEDIA_UPDATED).
+  cropAndSave('avatar', file)
 }
 
 const onRemoveAvatar = async () => {

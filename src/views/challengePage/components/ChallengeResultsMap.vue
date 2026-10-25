@@ -10,6 +10,7 @@
 </template>
 
 <script setup lang="ts">
+import { addChallengeBaseLayers } from '../challengeBaseLayers'
 // Carte récapitulative d'une partie du Défi (onglet "Mon score") : pour chaque photo, le lieu exact
 // (vignette de la photo qui pointe dessus) et le repère posé par le joueur (pastille numérotée),
 // reliés par un pointillé avec la distance au milieu. Un appui sur une vignette (ou sur le repère)
@@ -110,7 +111,7 @@ onMounted(() => {
   if (!containerRef.value) return
   // Vue initiale avant d'ajouter quoi que ce soit (sans elle, Leaflet diffère l'ajout des tracés).
   map.value = L.map(containerRef.value, { worldCopyJump: true, minZoom: 1 }).setView([20, 0], 1)
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 18 }).addTo(map.value)
+  addChallengeBaseLayers(map.value)
   render()
 })
 
@@ -162,10 +163,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-/* Même fond noir et blanc que la carte du jeu. */
-.results-map :deep(.leaflet-tile-pane) {
-  filter: grayscale(1) contrast(1.05);
-}
 
 /* Étiquette de distance posée sur le trait. */
 .results-map :deep(.results-map__distance) {

@@ -29,7 +29,9 @@ import {
 } from '../lib/challengeGeo.js'
 
 export const CHALLENGE_ROUNDS = 5
-const POINTS = { continent: 100, country: 300, neighborCountry: 100, place: 600, perKm: 2, exactKm: 1 }
+// Lieu exact : 600 points à moins de 1 km, puis de moins en moins vite en s'éloignant (décroissance
+// exponentielle, distance « caractéristique » placeDecayKm) : ~525 à 100 km, ~400 à 300 km, ~160 à 1000 km.
+const POINTS = { continent: 100, country: 300, neighborCountry: 100, place: 600, placeDecayKm: 750, exactKm: 1 }
 
 // ─── Dates (heure de Paris, parisDate dans lib/challengePhotos.ts) ──────────────────────────
 
@@ -260,7 +262,7 @@ const answerView = (answer: AnswerRow) => ({
   })
 })
 
-export const placePoints = (km: number) => (km < POINTS.exactKm ? POINTS.place : Math.max(0, Math.round(POINTS.place - POINTS.perKm * km)))
+export const placePoints = (km: number) => (km < POINTS.exactKm ? POINTS.place : Math.round(POINTS.place * Math.exp(-km / POINTS.placeDecayKm)))
 
 type StepInput = { continent?: unknown; countryCode?: unknown; latitude?: unknown; longitude?: unknown }
 

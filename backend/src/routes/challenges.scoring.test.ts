@@ -22,14 +22,15 @@ describe('Défi — points', () => {
     expect(scoreStep(paris, 2, { countryCode: 'NOPE' })).toMatchObject({ ok: false })
   })
 
-  it('lieu : 600 sous 1 km, puis −2 pts par km, jamais négatif', () => {
+  it("lieu : 600 sous 1 km, puis de moins en moins vite en s'éloignant", () => {
     expect(placePoints(0.4)).toBe(600)
-    expect(placePoints(10)).toBe(580)
-    expect(placePoints(150)).toBe(300)
-    expect(placePoints(300)).toBe(0)
-    expect(placePoints(2000)).toBe(0)
-    // Paris → Lyon ≈ 391 km : 0 point.
-    expect(scoreStep(paris, 3, { latitude: 45.764, longitude: 4.8357 })).toMatchObject({ ok: true, points: 0 })
+    expect(placePoints(10)).toBe(592)
+    expect(placePoints(100)).toBe(525)
+    expect(placePoints(300)).toBe(402)
+    expect(placePoints(1000)).toBe(158)
+    expect(placePoints(2000)).toBe(42)
+    // Paris → Lyon ≈ 391 km : encore 356 points (0 avec l'ancien barème).
+    expect(scoreStep(paris, 3, { latitude: 45.764, longitude: 4.8357 })).toMatchObject({ ok: true, points: 356 })
     // Quelques centaines de mètres : score plein.
     expect(scoreStep(paris, 3, { latitude: 48.858, longitude: 2.35 })).toMatchObject({ ok: true, points: 600 })
     expect(scoreStep(paris, 3, { latitude: 'abc', longitude: 2 })).toMatchObject({ ok: false })

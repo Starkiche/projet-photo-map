@@ -75,7 +75,9 @@ import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
 import RouteName from '@/router/RouteName'
 import { mdiArrowLeft, mdiChevronDoubleLeft, mdiChevronDoubleRight } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, onUnmounted } from 'vue'
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
 
 const authStore = useAuthStore()
 const collapsed = useProfileSidebarCollapsed()
@@ -103,6 +105,15 @@ const loadProfile = async () => {
 
 onMounted(loadProfile)
 watch(username, loadProfile)
+
+// Sa photo de profil / couverture changée : affichée tout de suite.
+const onProfileMediaUpdated = (payload: unknown) => {
+  const { kind, url } = payload as { kind: 'avatar' | 'cover'; url?: string }
+  if (!isOwnProfile.value || !profile.value) return
+  profile.value = { ...profile.value, ...(kind === 'avatar' ? { avatarUrl: url } : { coverUrl: url }) }
+}
+bus.on(EventBusName.PROFILE_MEDIA_UPDATED, onProfileMediaUpdated)
+onUnmounted(() => bus.off(EventBusName.PROFILE_MEDIA_UPDATED, onProfileMediaUpdated))
 
 const items = useProfileNavItems(username)
 </script>

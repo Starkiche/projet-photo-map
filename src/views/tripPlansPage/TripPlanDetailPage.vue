@@ -127,7 +127,7 @@
 
           <div v-if="plan.canEdit" class="trip-add-actions">
             <BaseBtnPrimary data-tour="trip-plan-add-block" :prepend-icon="mdiCityVariantOutline" text="Ajouter une ville / un lieu" @click="onAddBlock()" />
-            <BaseBtnPrimary variant="outlined" :prepend-icon="mdiTransitConnectionVariant" text="Ajouter un trajet" @click="onAddTransfer()" />
+            <BaseBtnPrimary data-tour="trip-plan-add-transfer" variant="outlined" :prepend-icon="mdiTransitConnectionVariant" text="Ajouter un trajet" @click="onAddTransfer()" />
             <BaseBtnPrimary data-tour="trip-plan-add-note" variant="outlined" :prepend-icon="mdiNoteTextOutline" text="Ajouter une note" @click="onAddNote()" />
           </div>
         </div>
@@ -195,7 +195,12 @@
       </template>
     </AdresseCardSidebar>
 
-    <GuidedTour v-if="showTour" :steps="tourSteps" @done="onTourDone" />
+    <!-- Conseils (bouton « ? ») et retour en haut. -->
+    <template v-if="plan">
+      <HelpTipsFab @click="openTips" />
+      <ScrollToTopButton />
+    </template>
+    <GuidedTour v-if="showTour" :steps="activeTourSteps" @done="onTourDone" />
   </div>
 </template>
 
@@ -204,12 +209,15 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import useToast from '@/composables/utils/useToast'
 import GuidedTour from '@/components/app/GuidedTour.vue'
+import type { GuidedTourStep } from '@/components/app/GuidedTour.vue'
 import TripBlockCard from './components/TripBlockCard.vue'
 import TripNoteCard from './components/TripNoteCard.vue'
 import TripTransferCard from './components/TripTransferCard.vue'
 import TripPlanOverviewMap from './components/TripPlanOverviewMap.vue'
 import TripPlacePool from './components/TripPlacePool.vue'
 import TripPlanActionBar from './components/TripPlanActionBar.vue'
+import HelpTipsFab from '@/components/app/HelpTipsFab.vue'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import TripInviteBanner from './components/TripInviteBanner.vue'
 import ModalCreateTripPlan from './components/ModalCreateTripPlan.vue'
 import ModalAddTripBlock from './components/ModalAddTripBlock.vue'
@@ -240,13 +248,11 @@ import {
   mdiTransitConnectionVariant
 } from '@mdi/js'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { computed, onMounted, provide, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, provide, ref, watch, nextTick } from 'vue'
 import { useDisplay } from 'vuetify'
 import draggable from 'vuedraggable'
 
 const props = defineProps<{ id: string }>()
-const route = useRoute()
 const { mobile } = useDisplay()
 const { open } = useModalStore()
 const authStore = useAuthStore()
@@ -643,19 +649,55 @@ const onDeletePlan = () => {
   })
 }
 
-// ─── Tuto live à la création d'un plan (?tour=1, posé par ModalCreateTripPlan.vue) ─────
-const showTour = ref(route.query.tour === '1')
-const tourSteps = [
-  // Voyage créé sans étape : on commence par en ajouter une (la recherche d'adresses est dans l'étape).
+// ─── Conseils (bouton « ? ») : ceux des zones affichées, dans l'ordre (étapes, puis leur contenu une
+// fois une étape ajoutée : À visiter, conseillées, journée, adresse, hébergement ; puis le reste) ─────
+const showTour = ref(false)
+const activeTourSteps = ref<GuidedTourStep[]>([])
+const tourSteps: GuidedTourStep[] = [
   {
     selector: '[data-tour="trip-plan-add-block"]',
-    title: 'Ajoute ta première étape',
-    text: 'Une ville ou un lieu de ton voyage. Dans chaque étape, recherche un restaurant, un musée, un hôtel... il s\'ajoute directement sur la carte. Glisse les étapes pour changer leur ordre.'
+    title: 'Ajoute tes étapes',
+    text: 'Une ville ou un lieu de ton voyage, avec ses dates. Dans chaque étape, recherche un restaurant, un musée, un hôtel... il s\'ajoute directement sur la carte. Glisse les étapes pour changer leur ordre.'
+  },
+  {
+    selector: '[data-tour="trip-plan-pool"]',
+    title: 'À visiter',
+    text: 'Les adresses et billets pas encore placés dans un jour. Recherche un lieu (ou ajoute-le à la main s\'il n\'est pas trouvé), puis glisse-le dans un moment de la journée.'
+  },
+  {
+    selector: '[data-tour="trip-plan-recos"]',
+    title: 'Adresses conseillées',
+    text: 'Tes adresses et celles de la communauté autour de l\'étape, par catégorie : touche + pour en ajouter une à ton voyage.'
+  },
+  {
+    selector: '[data-tour="trip-plan-day"]',
+    title: 'Ta journée',
+    text: 'Matin, midi, après-midi, soir, et « À caler » pour ce qui n\'a pas d\'heure. Glisse les adresses et billets pour les ordonner, et ajoute des notes au jour.'
+  },
+  {
+    selector: '[data-tour="trip-plan-place"]',
+    title: 'Chaque adresse',
+    text: 'Touche sa pastille de couleur pour changer la catégorie. Ajoute une note, un prix (par personne ou total), indique qui vient, et joins un billet avec le trombone.'
+  },
+  {
+    selector: '[data-tour="trip-plan-stay"]',
+    title: 'Hébergement',
+    text: 'L\'hôtel ou le logement de chaque nuit : arrivée, nombre de nuits, horaires, prix, lien et réservation en PDF.'
+  },
+  {
+    selector: '[data-tour="trip-plan-add-transfer"]',
+    title: 'Ajoute tes trajets',
+    text: 'Train, avion, bus, bateau ou voiture entre deux étapes, avec la date, les horaires et le prix. En voiture : location, carburant et péages. Tu peux y joindre tes billets en PDF.'
   },
   {
     selector: '[data-tour="trip-plan-add-note"]',
     title: 'Ajoute une note libre',
     text: 'Pour un rappel entre deux étapes, comme réserver un train — avec son propre coût si besoin.'
+  },
+  {
+    selector: '[data-tour="trip-plan-view"]',
+    title: 'Itinéraire ou carte',
+    text: 'Ton voyage jour par jour (matin, midi, après-midi, soir), ou toutes tes adresses sur une carte, avec les lieux conseillés autour. Glisse les adresses d\'un jour à l\'autre dans l\'itinéraire.'
   },
   {
     selector: '[data-tour="trip-plan-participants"]',
@@ -666,11 +708,25 @@ const tourSteps = [
     selector: '[data-tour="trip-plan-budget"]',
     title: 'Suis ton budget',
     text: 'Ajoute un montant sur chaque adresse, vol ou train, et choisis qui paie : le total et la part de chacun se calculent automatiquement.'
+  },
+  {
+    selector: '[data-tour="trip-plan-preview"]',
+    title: 'Aperçu, PDF et partage',
+    text: 'Ton itinéraire complet en lecture seule : exporte-le en PDF (avec tes billets à la fin) ou partage un lien public, lisible sans compte.'
   }
 ]
 const onTourDone = () => {
   showTour.value = false
-  router.replace({ query: {} })
+}
+
+// Bouton « ? » : conseils des zones présentes (vue Itinéraire), dans l'ordre.
+const openTips = async () => {
+  if (view.value !== 'itinerary') {
+    view.value = 'itinerary'
+    await nextTick()
+  }
+  activeTourSteps.value = tourSteps.filter((step) => document.querySelector(step.selector))
+  if (activeTourSteps.value.length) showTour.value = true
 }
 
 // Écran de chargement (affiché par le routeur) masqué une fois le plan chargé.

@@ -65,7 +65,7 @@
 
     <!-- Dessous : itinéraire (étapes et agenda) ou carte du voyage, et l'aperçu (lecture seule, PDF). -->
     <div class="trip-bar__sub">
-      <div class="trip-view-switch">
+      <div class="trip-view-switch" data-tour="trip-plan-view">
         <button type="button" class="trip-view-switch__btn" :class="{ 'trip-view-switch__btn--active': view === 'itinerary' }" @click="$emit('update:view', 'itinerary')">
           <v-icon :icon="mdiFormatListBulleted" size="17" />
           Itinéraire
@@ -75,7 +75,7 @@
           Carte
         </button>
       </div>
-      <button type="button" class="trip-bar__preview" title="Aperçu (lecture seule) et export PDF" @click="$emit('preview')">
+      <button type="button" class="trip-bar__preview" data-tour="trip-plan-preview" title="Aperçu (lecture seule) et export PDF" @click="$emit('preview')">
         <v-icon :icon="mdiFileEyeOutline" size="17" />
         Aperçu
       </button>

@@ -182,7 +182,7 @@ const STEP_QUESTIONS: Record<ChallengeStep, string> = {
 const STEP_HINTS: Record<ChallengeStep, string> = {
   1: 'Touchez un pays : tout son continent est sélectionné. 100 pts.',
   2: 'Touchez le pays. 300 pts, ou 100 pour un pays voisin.',
-  3: 'Placez le repère au plus près. 600 pts, moins 2 pts par km d\'écart.'
+  3: 'Placez le repère au plus près : 600 pts, puis de moins en moins en s\'éloignant (≈ 400 pts à 300 km).'
 }
 
 const isLoading = ref(true)
@@ -681,7 +681,7 @@ onMounted(load)
   display: block;
 }
 
-/* Fausse carte : une tuile du monde en noir et blanc, pas une vraie carte (la vraie reste montée
+/* Fausse carte : une tuile du monde (OpenStreetMap, comme la vraie carte), pas une vraie carte (la vraie reste montée
    derrière la photo, avec les sélections). */
 .challenge-thumb__fake-map {
   display: flex;
@@ -689,8 +689,7 @@ onMounted(load)
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: #9aa5ad url('https://tile.openstreetmap.org/1/0/0.png') center / cover;
-  filter: grayscale(1);
+  background: #aad3df url('https://tile.openstreetmap.org/1/0/0.png') center / cover;
 }
 
 .challenge-dock__card {

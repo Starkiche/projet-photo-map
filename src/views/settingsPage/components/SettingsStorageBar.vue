@@ -21,7 +21,7 @@
       <span v-if="!hideQuotaHint" class="storage__hint">Photos de vos albums, copies de photos et photos ajoutées dans des albums partagés.</span>
       <RouterLink :to="{ name: RouteName.PREMIUM }" class="storage-plan" :class="{ 'storage-plan--active': planStore.isPremium }">
         <v-icon :icon="planStore.isPremium ? mdiCrown : mdiCrownOutline" size="16" />
-        {{ planStore.isPremium ? 'Premium actif' : 'Passer à 50 Go avec Premium' }}
+        {{ planStore.isPremium ? 'Premium actif' : 'Passer premium' }}
       </RouterLink>
     </div>
   </div>

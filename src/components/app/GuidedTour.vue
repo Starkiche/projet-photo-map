@@ -1,21 +1,19 @@
 <template>
   <Teleport to="body">
-    <div class="guided-tour-backdrop" @click="next" />
+    <!-- Élément visé pas encore affiché (page en cours de chargement) : tout l'écran assombri. -->
+    <div class="guided-tour-backdrop" :class="{ 'guided-tour-backdrop--dim': !rect }" @click="next" />
     <div class="guided-tour-spotlight" :style="spotlightStyle" />
     <div class="guided-tour-tooltip" :style="tooltipStyle">
       <BaseTypography :text="currentStep.title" :variant="ITypographyVariant.h4" class="font-weight-bold mb-2" />
       <BaseTypography :text="currentStep.text" :variant="ITypographyVariant.body2" class="mb-4" />
       <div class="d-flex align-center justify-space-between">
         <BaseTypography :text="`${currentIndex + 1} sur ${steps.length}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-        <div class="d-flex align-center ga-4">
-          <BaseTypography text="Passer" :variant="ITypographyVariant.body2" class="font-weight-semiBold cursor-pointer text-medium-emphasis" @click.stop="finish" />
-          <BaseTypography
-            :text="isLast ? 'Terminé' : 'Conseil suivant'"
-            :variant="ITypographyVariant.body2"
-            class="font-weight-bold cursor-pointer"
-            style="color: rgb(var(--v-theme-primary))"
-            @click.stop="next"
-          />
+        <div class="d-flex align-center ga-3">
+          <!-- Conseil suivant : bouton plein, bien visible ; « Passer » discret à côté. -->
+          <v-btn color="primary" variant="flat" rounded="lg" class="text-none font-weight-bold" @click.stop="next">
+            {{ isLast ? 'Terminé' : 'Conseil suivant' }}
+          </v-btn>
+          <BaseTypography v-if="!isLast" text="Passer" :variant="ITypographyVariant.body2" class="font-weight-semiBold cursor-pointer text-medium-emphasis" @click.stop="finish" />
         </div>
       </div>
     </div>
@@ -47,7 +45,34 @@ const updateRect = async () => {
   await nextTick()
   const el = document.querySelector(currentStep.value.selector)
   rect.value = el ? el.getBoundingClientRect() : null
-  el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
+
+// Élément du conseil : attendu jusqu'à WAIT_MS (page encore en chargement), amené au centre de l'écran ;
+// introuvable (ex : bouton absent pour ce voyage) : conseil suivant.
+const WAIT_MS = 4000
+let locateToken = 0
+const locate = async () => {
+  const token = ++locateToken
+  rect.value = null
+  const started = Date.now()
+  while (token === locateToken) {
+    await nextTick()
+    const el = document.querySelector(currentStep.value.selector)
+    if (el && el.getBoundingClientRect().width > 0) {
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      rect.value = el.getBoundingClientRect()
+      return
+    }
+    if (Date.now() - started > WAIT_MS) {
+      if (isLast.value) finish()
+      else {
+        currentIndex.value++
+        void locate()
+      }
+      return
+    }
+    await new Promise((resolve) => setTimeout(resolve, 120))
+  }
 }
 
 const spotlightStyle = computed(() => {
@@ -78,7 +103,7 @@ const next = () => {
     return
   }
   currentIndex.value++
-  updateRect()
+  void locate()
 }
 
 const finish = () => emit('done')
@@ -86,11 +111,12 @@ const finish = () => emit('done')
 const onWindowChange = () => updateRect()
 
 onMounted(() => {
-  updateRect()
+  void locate()
   window.addEventListener('resize', onWindowChange)
   window.addEventListener('scroll', onWindowChange, true)
 })
 onUnmounted(() => {
+  locateToken++
   window.removeEventListener('resize', onWindowChange)
   window.removeEventListener('scroll', onWindowChange, true)
 })
@@ -102,6 +128,11 @@ onUnmounted(() => {
   inset: 0;
   z-index: 3000;
   background: transparent;
+  transition: background 0.25s ease;
+}
+
+.guided-tour-backdrop--dim {
+  background: rgba(0, 0, 0, 0.6);
 }
 
 /* Technique du "spotlight" : une box-shadow qui s'étend à l'infini (9999px) assombrit tout l'écran
