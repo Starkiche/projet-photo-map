@@ -5,7 +5,7 @@
       <v-text-field
         v-model="search"
         :prepend-inner-icon="mdiMagnify"
-        placeholder="Rechercher (libellé, commentaire)"
+        placeholder="Rechercher (libellé, commerce, commentaire)"
         variant="solo-filled"
         flat
         rounded="pill"
@@ -23,6 +23,17 @@
       >
         Non classées ({{ unclassifiedCount }})
       </v-chip>
+      <v-chip
+        :prepend-icon="sortOrder === 'desc' ? mdiSortCalendarDescending : mdiSortCalendarAscending"
+        variant="outlined"
+        rounded="pill"
+        :title="
+          sortOrder === 'desc' ? 'Afficher les plus anciennes en premier' : 'Afficher les plus récentes en premier'
+        "
+        @click="toggleSortOrder"
+      >
+        {{ sortOrder === 'desc' ? 'Plus récentes' : 'Plus anciennes' }}
+      </v-chip>
       <v-spacer />
       <template v-if="selectedIds.length">
         <span class="fin-text text-medium-emphasis">{{ selectedIds.length }} sélectionnée(s)</span>
@@ -39,7 +50,7 @@
               Classer dans…
             </v-btn>
           </template>
-          <SectionMenuList :sections="sections" @select="assignSelection" />
+          <SectionMenuList :sections="selectionSections" @select="assignSelection" />
         </v-menu>
         <v-btn :icon="mdiClose" size="small" variant="text" title="Désélectionner" @click="selectedIds = []" />
       </template>
@@ -56,7 +67,12 @@
               @update:model-value="togglePageSelection"
             />
           </th>
-          <th class="col-date">Date</th>
+          <th class="col-date">
+            <button type="button" class="sort-header" @click="toggleSortOrder">
+              Date
+              <v-icon :icon="sortOrder === 'desc' ? mdiArrowDown : mdiArrowUp" size="14" />
+            </button>
+          </th>
           <th>Libellé</th>
           <th class="col-section">Section</th>
           <th class="text-right col-amount">Montant</th>
@@ -84,7 +100,12 @@
             <v-icon :icon="mdiDragVertical" size="16" class="drag-handle mr-1" />{{ formatDate(transaction.date) }}
           </td>
           <td class="label-cell">
-            <span :title="transaction.label">{{ transaction.label }}</span>
+            <!-- Nom du commerce (correspondance) en titre, libellé du relevé derrière un "i" -->
+            <template v-if="aliasFor(transaction.label)">
+              <span class="label-alias">{{ aliasFor(transaction.label) }}</span>
+              <FinanceOriginalLabel :label="transaction.label" />
+            </template>
+            <span v-else :title="transaction.label">{{ transaction.label }}</span>
             <v-icon
               v-if="transaction.source === 'manual'"
               :icon="mdiPencilOutline"
@@ -117,7 +138,7 @@
                 </v-chip>
               </template>
               <SectionMenuList
-                :sections="sections"
+                :sections="sectionsOfMonth(transaction.date.slice(0, 7))"
                 @select="(sectionId) => emit('assign', [transaction.id], sectionId)"
               />
             </v-menu>
@@ -132,6 +153,13 @@
             <FinanceCommentMenu
               :comment="transaction.comment"
               @save="(comment) => emit('comment', transaction.id, comment)"
+            />
+            <v-btn
+              :icon="mdiStorefrontOutline"
+              size="x-small"
+              variant="text"
+              :title="aliasFor(transaction.label) ? 'Modifier le nom du commerce' : 'Nommer le commerce'"
+              @click="emit('alias', transaction)"
             />
             <v-btn
               :icon="mdiPencil"
@@ -169,6 +197,8 @@
 
 <script setup lang="ts">
 import {
+  mdiArrowDown,
+  mdiArrowUp,
   mdiClose,
   mdiCommentTextOutline,
   mdiDeleteOutline,
@@ -177,18 +207,24 @@ import {
   mdiMagnify,
   mdiPencil,
   mdiPencilOutline,
+  mdiSortCalendarAscending,
+  mdiSortCalendarDescending,
+  mdiStorefrontOutline,
   mdiTagOffOutline
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { formatEuro } from '../helpers/financePalette'
 import type { IFinanceSection, IFinanceTransaction } from '../interfaces/IFinance'
 import FinanceCommentMenu from './FinanceCommentMenu.vue'
+import FinanceOriginalLabel from './FinanceOriginalLabel.vue'
 import SectionMenuList from './SectionMenuList.vue'
 
 const props = defineProps<{
   transactions: IFinanceTransaction[]
   sections: IFinanceSection[]
   colorFor: (sectionId: number) => string
+  // Vrai nom du commerce pour un libellé (correspondances), null si aucune
+  aliasFor: (label: string) => string | null
 }>()
 
 const emit = defineEmits<{
@@ -196,6 +232,7 @@ const emit = defineEmits<{
   edit: [transaction: IFinanceTransaction]
   comment: [id: number, comment: string]
   delete: [transaction: IFinanceTransaction]
+  alias: [transaction: IFinanceTransaction]
   'drag-start': []
   'drag-end': []
 }>()
@@ -209,15 +246,51 @@ const selectedIds = ref<number[]>([])
 
 const sectionsById = computed(() => new Map(props.sections.map((s) => [s.id, s])))
 
+// Sections mensuelles : une ligne ne se classe que dans une section de son mois. Une sélection
+// à cheval sur plusieurs mois ne peut qu'être déclassée.
+const sectionsOfMonth = (month: string) => props.sections.filter((s) => s.month === month)
+const selectionSections = computed(() => {
+  const months = new Set(
+    props.transactions.filter((t) => selectedIds.value.includes(t.id)).map((t) => t.date.slice(0, 7))
+  )
+  return months.size === 1 ? sectionsOfMonth([...months][0]!) : []
+})
+
 const unclassifiedCount = computed(() => props.transactions.filter((t) => !t.sectionId).length)
+
+// Ordre des lignes par date (plus récentes d'abord par défaut), mémorisé sur cet appareil
+const SORT_STORAGE_KEY = 'finance-transactions-sort'
+const readSortOrder = (): 'desc' | 'asc' => {
+  try {
+    return localStorage.getItem(SORT_STORAGE_KEY) === 'asc' ? 'asc' : 'desc'
+  } catch {
+    return 'desc'
+  }
+}
+const sortOrder = ref<'desc' | 'asc'>(readSortOrder())
+const toggleSortOrder = () => {
+  sortOrder.value = sortOrder.value === 'desc' ? 'asc' : 'desc'
+  page.value = 1
+  try {
+    localStorage.setItem(SORT_STORAGE_KEY, sortOrder.value)
+  } catch {
+    // stockage indisponible (navigation privée) : l'ordre vaut pour la session seulement
+  }
+}
 
 const filteredItems = computed(() => {
   const query = (search.value ?? '').trim().toLowerCase()
-  return props.transactions.filter(
+  const items = props.transactions.filter(
     (t) =>
       (!onlyUnclassified.value || !t.sectionId) &&
-      (!query || t.label.toLowerCase().includes(query) || t.comment.toLowerCase().includes(query))
+      (!query ||
+        t.label.toLowerCase().includes(query) ||
+        t.comment.toLowerCase().includes(query) ||
+        !!props.aliasFor(t.label)?.toLowerCase().includes(query))
   )
+  // Tri explicite (les lignes ajoutées à la main arrivent en tête de liste côté client)
+  const direction = sortOrder.value === 'desc' ? -1 : 1
+  return items.sort((a, b) => direction * (a.date.localeCompare(b.date) || a.id - b.id))
 })
 
 const pageCount = computed(() => Math.ceil(filteredItems.value.length / PAGE_SIZE))
@@ -346,5 +419,14 @@ watch([search, onlyUnclassified], () => {
   font-weight: 400;
   font-style: italic;
   opacity: 0.75;
+}
+
+.sort-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 </style>

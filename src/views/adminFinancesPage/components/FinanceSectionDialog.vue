@@ -67,7 +67,11 @@
             <tr v-for="t in transactions" :key="t.id">
               <td class="text-no-wrap text-medium-emphasis">{{ t.date.split('-').reverse().join('/') }}</td>
               <td class="label-cell">
-                {{ t.label }}
+                <template v-if="aliasFor(t.label)">
+                  <span class="label-alias">{{ aliasFor(t.label) }}</span>
+                  <FinanceOriginalLabel :label="t.label" />
+                </template>
+                <template v-else>{{ t.label }}</template>
                 <div v-if="t.comment" class="row-comment mt-1">{{ t.comment }}</div>
               </td>
               <td
@@ -104,11 +108,13 @@ import { computed, ref } from 'vue'
 import { formatEuro } from '../helpers/financePalette'
 import type { IFinanceSection, IFinanceTransaction } from '../interfaces/IFinance'
 import FinanceColorPicker from './FinanceColorPicker.vue'
+import FinanceOriginalLabel from './FinanceOriginalLabel.vue'
 
 const props = defineProps<{
   section: IFinanceSection | null
   transactions: IFinanceTransaction[]
   color: string
+  aliasFor: (label: string) => string | null
 }>()
 
 const emit = defineEmits<{

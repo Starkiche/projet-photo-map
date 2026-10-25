@@ -16,6 +16,8 @@ export interface IFinanceSection {
   // Ordre d'affichage global (groupes dans l'ordre, puis sections sans groupe)
   position: number
   groupId: number | null
+  // Mois 'YYYY-MM' : les sections (et groupes) sont propres à un mois
+  month: string
 }
 
 // "Super section" regroupant des sections (ex. "Frais fixes" → "Maison", "Perso")
@@ -24,6 +26,28 @@ export interface IFinanceGroup {
   name: string
   colorIndex: number
   position: number
+  month: string
+}
+
+// Éléments supprimés tels que renvoyés par l'API, de quoi les restaurer avec « Annuler »
+export interface IDeletedTransaction extends IFinanceTransaction {
+  importHash: string | null
+}
+
+export interface IDeletedSection extends IFinanceSection {
+  transactionIds: number[]
+}
+
+export interface IDeletedGroup extends IFinanceGroup {
+  sectionIds: number[]
+}
+
+// Correspondance libellé du relevé → vrai nom du commerce : si le libellé contient pattern
+// (casse et accents ignorés), alias s'affiche après lui, en italique
+export interface IFinanceAlias {
+  id: number
+  pattern: string
+  alias: string
 }
 
 export interface IFinanceLayout {

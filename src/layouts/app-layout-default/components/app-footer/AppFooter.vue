@@ -21,6 +21,9 @@ import RouteName from '@/router/RouteName'
   height: 72px !important;
   max-height: 72px !important;
   min-height: 0;
+  /* #main est une colonne flex de hauteur bornée : sans ça, sur une page plus haute que l'écran, le
+     pied de page était écrasé (logo et liens débordant à moitié dehors) au lieu de défiler */
+  flex-shrink: 0;
   padding: 0 16px;
   justify-content: center;
 }
