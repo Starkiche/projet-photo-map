@@ -95,7 +95,13 @@ const amountText = ref('')
 const sectionId = ref<number | null>(null)
 const comment = ref('')
 
-const sectionItems = computed(() => [{ id: null, name: 'Non classé' }, ...props.sections])
+// Une ligne ne se classe que dans une section de son mois (les sections sont mensuelles)
+const monthSections = computed(() => props.sections.filter((s) => s.month === date.value.slice(0, 7)))
+const sectionItems = computed(() => [{ id: null, name: 'Non classé' }, ...monthSections.value])
+
+watch(monthSections, (list) => {
+  if (sectionId.value !== null && !list.some((s) => s.id === sectionId.value)) sectionId.value = null
+})
 
 const parsedAmount = computed(() => parseFrenchAmount(amountText.value))
 const isValid = computed(() => !!label.value.trim() && /^\d{4}-\d{2}-\d{2}$/.test(date.value) && !!parsedAmount.value)

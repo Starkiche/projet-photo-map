@@ -382,6 +382,10 @@ app.put('/api/admin/users/:username/plan', requireAdmin, usersRoutes.adminSetPla
 app.get('/api/admin/finance/transactions', requireAdmin, financeRoutes.listTransactions)
 app.post('/api/admin/finance/transactions', requireAdmin, financeRoutes.createTransaction)
 app.post('/api/admin/finance/transactions/import', requireAdmin, financeRoutes.importTransactions)
+app.post('/api/admin/finance/transactions/restore', requireAdmin, financeRoutes.restoreTransaction)
+app.post('/api/admin/finance/transactions/delete-many', requireAdmin, financeRoutes.deleteTransactions)
+app.post('/api/admin/finance/sections/restore', requireAdmin, financeRoutes.restoreSection)
+app.post('/api/admin/finance/groups/restore', requireAdmin, financeRoutes.restoreGroup)
 app.patch('/api/admin/finance/transactions/:id', requireAdmin, financeRoutes.updateTransaction)
 app.delete('/api/admin/finance/transactions/:id', requireAdmin, financeRoutes.deleteTransaction)
 app.get('/api/admin/finance/sections', requireAdmin, financeRoutes.listSections)
@@ -389,6 +393,13 @@ app.post('/api/admin/finance/sections', requireAdmin, financeRoutes.createSectio
 app.patch('/api/admin/finance/sections/:id', requireAdmin, financeRoutes.updateSection)
 app.delete('/api/admin/finance/sections/:id', requireAdmin, financeRoutes.deleteSection)
 app.put('/api/admin/finance/layout', requireAdmin, financeRoutes.saveLayout)
+app.get('/api/admin/finance/notes', requireAdmin, financeRoutes.listNotes)
+app.put('/api/admin/finance/notes/:month', requireAdmin, financeRoutes.saveNote)
+app.get('/api/admin/finance/aliases', requireAdmin, financeRoutes.listAliases)
+app.post('/api/admin/finance/aliases', requireAdmin, financeRoutes.createAlias)
+app.patch('/api/admin/finance/aliases/:id', requireAdmin, financeRoutes.updateAlias)
+app.delete('/api/admin/finance/aliases/:id', requireAdmin, financeRoutes.deleteAlias)
+app.post('/api/admin/finance/months/copy', requireAdmin, financeRoutes.copyMonth)
 app.get('/api/admin/finance/groups', requireAdmin, financeRoutes.listGroups)
 app.post('/api/admin/finance/groups', requireAdmin, financeRoutes.createGroup)
 app.patch('/api/admin/finance/groups/:id', requireAdmin, financeRoutes.updateGroup)
@@ -890,6 +901,51 @@ async function initDb() {
   await pool.query(
     `ALTER TABLE finance_sections ADD COLUMN IF NOT EXISTS group_id INTEGER REFERENCES finance_groups(id) ON DELETE SET NULL`
   )
+  // Sections et groupes propres à un mois ('YYYY-MM'). Rattrapage des anciens (sans mois) : le mois
+  // où la section a le plus d'opérations, sinon le dernier mois d'opérations du compte, sinon le mois
+  // de création ; un groupe prend le mois de ses sections. Idempotent (WHERE month IS NULL).
+  await pool.query(`ALTER TABLE finance_sections ADD COLUMN IF NOT EXISTS month TEXT`)
+  await pool.query(`ALTER TABLE finance_groups ADD COLUMN IF NOT EXISTS month TEXT`)
+  await pool.query(`UPDATE finance_sections s SET month = COALESCE(
+      (SELECT to_char(t.date, 'YYYY-MM') FROM finance_transactions t WHERE t.section_id = s.id
+       GROUP BY 1 ORDER BY count(*) DESC, 1 DESC LIMIT 1),
+      (SELECT to_char(max(t.date), 'YYYY-MM') FROM finance_transactions t WHERE t.user_id = s.user_id),
+      to_char(s.created_at, 'YYYY-MM'))
+    WHERE s.month IS NULL`)
+  await pool.query(`UPDATE finance_groups g SET month = COALESCE(
+      (SELECT max(s.month) FROM finance_sections s WHERE s.group_id = g.id),
+      (SELECT to_char(max(t.date), 'YYYY-MM') FROM finance_transactions t WHERE t.user_id = g.user_id),
+      to_char(g.created_at, 'YYYY-MM'))
+    WHERE g.month IS NULL`)
+  // Correspondances libellé du relevé → vrai nom du commerce ("DEYAN" → "Resto turc Conflans"),
+  // appliquées à l'affichage côté client à toutes les lignes dont le libellé contient le motif.
+  await pool.query(`CREATE TABLE IF NOT EXISTS finance_aliases (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pattern TEXT NOT NULL,
+    alias TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_finance_aliases_user_pattern ON finance_aliases(user_id, lower(pattern))`
+  )
+  // Note libre de la page Finances, une par mois ('YYYY-MM'). Reprise de l'ancienne note unique
+  // (finance_notes, éphémère) dans le mois où elle a été écrite, puis suppression de l'ancienne table.
+  await pool.query(`CREATE TABLE IF NOT EXISTS finance_month_notes (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    month TEXT NOT NULL,
+    content TEXT NOT NULL DEFAULT '',
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, month)
+  )`)
+  await pool.query(`DO $$ BEGIN
+    IF to_regclass('finance_notes') IS NOT NULL THEN
+      INSERT INTO finance_month_notes (user_id, month, content, updated_at)
+        SELECT user_id, to_char(updated_at, 'YYYY-MM'), content, updated_at FROM finance_notes WHERE content <> ''
+        ON CONFLICT (user_id, month) DO NOTHING;
+      DROP TABLE finance_notes;
+    END IF;
+  END $$`)
 
   // ─── Défi quotidien (cf. routes/challenges.ts) ────────────────────────────────────────────
   // Un défi par jour (heure de Paris), désactivable par un admin avec un message affiché à tous.

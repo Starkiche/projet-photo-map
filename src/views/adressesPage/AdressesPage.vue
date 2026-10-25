@@ -244,6 +244,11 @@ const locateUser = () => {
 const reloadList = async () => {
   const adressesData = await getAdressesList(username)
   allAdresses.value = adressesData
+  // La fiche ouverte gardait l'ancienne copie de l'adresse : après une modification (type, notes,
+  // photos…), elle restait sur les anciennes valeurs tant qu'on ne la rouvrait pas.
+  if (selectedAdresse.value) {
+    selectedAdresse.value = adressesData.find((a) => a.id === selectedAdresse.value!.id) ?? null
+  }
   updateFilters()
 }
 
