@@ -6,7 +6,9 @@ enum EventBusName {
   PHOTO_DELETED = 'photo_deleted',
   // Photo déplacée vers un autre album depuis le visualiseur : { folder (album d'origine), photo }.
   PHOTO_MOVED = 'photo_moved',
-  PHOTO_UPDATED = 'photo_updated'
+  PHOTO_UPDATED = 'photo_updated',
+  // Photo de profil / couverture changée (useProfileImageEditor.ts) : { kind: 'avatar' | 'cover', url }.
+  PROFILE_MEDIA_UPDATED = 'profile_media_updated'
 }
 
 export default EventBusName

@@ -141,7 +141,49 @@
           </div>
           <p class="note">
             La mise en veille explique l'écran « Le serveur est en cours de démarrage » (environ 30 s). Un seul service tourne : les
-            750 h mensuelles couvrent un mois entier.
+            750 h mensuelles couvrent un mois entier. UptimeRobot (ci-dessous) l'empêche de s'endormir.
+          </p>
+        </AdminProviderCard>
+
+        <!-- UptimeRobot : ping du serveur pour qu'il ne s'endorme pas -->
+        <AdminProviderCard
+          name="UptimeRobot"
+          role="Réveil du serveur (ping régulier)"
+          :icon="mdiHeartPulse"
+          color="#3bd671"
+          dashboard-url="https://dashboard.uptimerobot.com/monitors"
+          pricing-url="https://uptimerobot.com/pricing/"
+          :purpose="USAGE_TEXTS.uptimerobot.purpose"
+          :usages="USAGE_TEXTS.uptimerobot.usages"
+        >
+          <!-- Preuve que le ping marche : le serveur est réveillé depuis plus longtemps que le délai de veille. -->
+          <div class="fact fact--row" :class="pingWorking ? 'ping-status--ok' : 'ping-status--unknown'">
+            <v-icon :icon="pingWorking ? mdiCheckCircleOutline : mdiClockOutline" size="22" class="fact__icon" />
+            <span v-if="pingWorking">
+              <strong>Le ping fonctionne</strong> : serveur éveillé sans interruption depuis {{ formatDuration(data.render.uptimeSeconds) }}.
+            </span>
+            <span v-else>
+              Serveur réveillé il y a {{ formatDuration(data.render.uptimeSeconds) }} : revenez dans un moment pour vérifier qu'il ne se
+              rendort pas.
+            </span>
+          </div>
+          <div class="facts">
+            <div class="fact">
+              <span class="fact__value">{{ PING.intervalMinutes }} min</span>
+              <span class="fact__label">entre deux pings</span>
+            </div>
+            <div class="fact">
+              <span class="fact__value fact__value--small">/health</span>
+              <span class="fact__label">route appelée (sans base de données)</span>
+            </div>
+            <div class="fact">
+              <span class="fact__value">0 €</span>
+              <span class="fact__label">offre gratuite (1 moniteur utilisé sur {{ PING.freeMonitors }})</span>
+            </div>
+          </div>
+          <p class="note">
+            Moniteur HTTP(s) sur {{ PING.url }}. Une alerte par e-mail est envoyée si le serveur ne répond plus (panne, redémarrage
+            qui échoue).
           </p>
         </AdminProviderCard>
 
@@ -296,6 +338,7 @@ import {
   mdiEmailOutline,
   mdiGaugeLow,
   mdiHammerWrench,
+  mdiHeartPulse,
   mdiInfinity,
   mdiMemory,
   mdiRefresh,
@@ -385,7 +428,31 @@ const lastDeploymentLabel = computed(() => {
 })
 
 // À quoi sert chaque service et ce qui consomme ses limites (volet « Ce qui consomme »).
+// Ping du serveur (UptimeRobot) : réglage du moniteur, à tenir à jour si on le change.
+const PING = { url: 'https://photo-map-api.onrender.com/health', intervalMinutes: 10, freeMonitors: 50 }
+// Éveillé depuis plus que le délai de veille (+ marge) : les pings le gardent bien réveillé.
+const pingWorking = computed(() => !!data.value && data.value.render.uptimeSeconds > (data.value.limits.render.sleepAfterMinutes + 5) * 60)
+
 const USAGE_TEXTS = {
+  uptimerobot: {
+    purpose:
+      "Service extérieur qui appelle le serveur toutes les 10 minutes : Render endort le serveur gratuit après 15 min sans requête, et le premier visiteur attendait alors ~30 s (écran « Le serveur est en cours de démarrage »).",
+    usages: [
+      {
+        label: 'Route /health',
+        detail: "Répond « ok » sans toucher à la base : le ping garde le serveur éveillé sans consommer d'heures de calcul Neon."
+      },
+      {
+        label: "Heures d'instance Render",
+        detail:
+          "Serveur allumé en permanence : ~744 h par mois, sous les 750 h gratuites tant qu'il n'y a qu'un service gratuit sur le compte Render."
+      },
+      {
+        label: 'Alertes',
+        detail: "E-mail si le serveur ne répond plus. L'historique (temps de réponse, incidents) est sur le tableau de bord UptimeRobot."
+      }
+    ]
+  },
   r2: {
     purpose:
       "Stocke tous les fichiers images : photos des albums (converties en WebP), copies des photos du Défi, captures du centre d'aide, photos de profil et de couverture, photos des adresses.",
@@ -838,5 +905,14 @@ const checkedAtLabel = computed(() =>
   font-size: 0.75rem;
   text-align: center;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+.ping-status--ok {
+  background: rgba(59, 214, 113, 0.12);
+}
+.ping-status--ok .fact__icon {
+  color: #22a05a;
+}
+.ping-status--unknown .fact__icon {
+  opacity: 0.6;
 }
 </style>

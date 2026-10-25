@@ -48,7 +48,9 @@ export const TRIP_PLANS_HELP_CATEGORY: SeedCategory = {
 
 **Hébergements** : en bas de chaque journée, ajoutez l'hôtel ou le logement de la nuit (arrivée, nombre de nuits, horaires, prix, lien de réservation, note).
 
-**Carte** : le bouton **Itinéraire / Carte**, en haut, affiche tout le voyage sur une carte, jour par jour, avec les adresses conseillées à proximité.`
+**Carte** : le bouton **Itinéraire / Carte**, en haut, affiche tout le voyage sur une carte, jour par jour, avec les adresses conseillées à proximité.
+
+**Conseils** : le bouton rond **?**, en bas à droite du voyage, présente pas à pas chaque zone de la page.`
     },
     {
       slug: 'participants-budget',
@@ -760,7 +762,7 @@ Pour chaque photo, devinez où elle a été prise en **3 étapes** :
 
 1. **Le continent** : 100 points.
 2. **Le pays** : 300 points (100 pour un pays voisin).
-3. **Le lieu exact** sur la carte : jusqu'à 600 points, moins 2 points par km d'écart.
+3. **Le lieu exact** sur la carte : jusqu'à 600 points, puis de moins en moins vite en s'éloignant : environ 525 points à 100 km, 400 à 300 km, 160 à 1 000 km.
 
 Soit **1 000 points par photo** et **5 000 par jour**. La bonne réponse s'affiche après chaque étape. Au début de chaque photo, elle s'affiche en grand quelques secondes, puis reste en vignette : touchez-la pour la revoir en grand.`
       },
@@ -827,6 +829,8 @@ Retrouvez votre progression dans Paramètres → **Badges**. Les badges débloqu
         icon: 'mdiAccountEditOutline',
         content: `- **Photo de profil** : touchez votre avatar sur votre profil pour la changer ou la supprimer.
 - **Couverture** : bouton sur la photo de couverture.
+
+Pour une nouvelle photo de profil ou couverture, choisissez **Depuis mon appareil** ou **Choisir dans mes albums** (un album, puis une de ses photos), puis recadrez-la. Depuis une de vos photos d'album, ses actions proposent aussi **Utiliser comme photo de profil** et **Utiliser comme couverture**.
 - **Nom affiché, bio, centres d'intérêt** : Paramètres → **Modifier mon profil**. Une barre **Enregistrer** apparaît en bas dès que vous modifiez quelque chose.
 
 Votre profil présente aussi vos derniers albums, vos photos à la une et vos meilleures adresses.`,
@@ -995,7 +999,13 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   // Retouche des photos et vidéos (nouveau sujet, ajouté à la catégorie Albums).
   { key: 'help_seed_retouch_v1', slugs: ['retoucher-photo-video'] },
   // Tri des photos d'un album (choisi par le créateur pour tous).
-  { key: 'help_seed_photo_sort_v1', slugs: ['gerer-les-photos', 'droits-album-partage'] }
+  { key: 'help_seed_photo_sort_v1', slugs: ['gerer-les-photos', 'droits-album-partage'] },
+  // Photo de profil / couverture choisie dans ses albums.
+  { key: 'help_seed_profile_images_v1', slugs: ['personnaliser-profil'] },
+  // Bouton « ? » des conseils d'un voyage.
+  { key: 'help_seed_trip_tips_v1', slugs: ['creer-plan-voyage'] },
+  // Défi : nouveau barème du lieu exact.
+  { key: 'help_seed_challenge_scoring_v1', slugs: ['comment-marche-le-defi'] }
 ]
 export async function refreshHelpTopics(): Promise<void> {
   for (const { key, slugs } of HELP_TOPIC_REFRESHES) {

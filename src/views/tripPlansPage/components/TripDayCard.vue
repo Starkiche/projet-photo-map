@@ -1,5 +1,5 @@
 <template>
-  <div class="trip-day">
+  <div class="trip-day" data-tour="trip-plan-day">
     <!-- Un jour de l'étape, en agenda : Matin, Midi, Après-midi, Soir (+ Nuit s'il y a du contenu),
          et à droite « À caler » (prévu ce jour-là, moment pas encore choisi). Chaque zone reçoit les
          billets et adresses glissés depuis « À visiter » (TripPlacePool.vue), une autre zone ou un
@@ -109,7 +109,7 @@
     </div>
 
     <!-- Hébergement de la nuit (arrivée ce soir-là ou nuit suivante d'un séjour). -->
-    <div class="trip-day__stay">
+    <div class="trip-day__stay" data-tour="trip-plan-stay">
       <span class="trip-day__stay-label">
         <v-icon :icon="mdiBedOutline" size="15" />
         Hébergement

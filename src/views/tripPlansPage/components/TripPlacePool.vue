@@ -1,5 +1,5 @@
 <template>
-  <section class="place-pool">
+  <section class="place-pool" data-tour="trip-plan-pool">
     <!-- « À visiter » d'une étape : billets et adresses pas encore placés dans un jour (PC : panneau de
          droite, à côté de l'itinéraire ; mobile : en haut de l'étape). On les ajoute ici (billet,
          recherche, adresses conseillées par catégorie), puis on les glisse dans l'agenda des jours. -->

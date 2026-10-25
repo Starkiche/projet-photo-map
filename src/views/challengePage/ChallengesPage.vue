@@ -38,7 +38,7 @@
           <ol class="challenges-rules__steps">
             <li><strong>Le continent</strong><span>100 pts</span></li>
             <li><strong>Le pays</strong><span>300 pts · 100 pour un pays voisin</span></li>
-            <li><strong>Le lieu exact sur la carte</strong><span>jusqu'à 600 pts · −2 pts par km d'écart</span></li>
+            <li><strong>Le lieu exact sur la carte</strong><span>jusqu'à 600 pts · ≈ 525 à 100 km, 400 à 300 km, 160 à 1000 km</span></li>
           </ol>
           <p>
             La bonne réponse s'affiche après chaque étape. Jusqu'à <strong>1 000 points par photo</strong>, soit

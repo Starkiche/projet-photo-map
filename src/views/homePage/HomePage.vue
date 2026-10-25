@@ -186,6 +186,16 @@ const onCoverUpdated = (coverUrl: string | undefined) => {
   if (profile.value) profile.value.coverUrl = coverUrl
 }
 
+// Photo de profil / couverture changée (appareil, photo d'album…) : son propre profil suit.
+const onProfileMediaUpdated = (payload: unknown) => {
+  const { kind, url } = payload as { kind: 'avatar' | 'cover'; url?: string }
+  if (!isOwnProfile.value) return
+  if (kind === 'avatar') onAvatarUpdated(url)
+  else onCoverUpdated(url)
+}
+bus.on(EventBusName.PROFILE_MEDIA_UPDATED, onProfileMediaUpdated)
+onUnmounted(() => bus.off(EventBusName.PROFILE_MEDIA_UPDATED, onProfileMediaUpdated))
+
 const openAddAlbumModal = () => {
   router.push({ name: RouteName.ADD_ALBUM, params: { username: props.username } })
 }

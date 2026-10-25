@@ -113,7 +113,7 @@ const confirm = async () => {
     const result = await create({ title: data.title, startDate: data.startDate ?? undefined, endDate: data.endDate ?? undefined })
     if (result) {
       close()
-      router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: result.slug ?? result.id }, query: { tour: '1' } })
+      router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: result.slug ?? result.id } })
     }
   } finally {
     isSaving.value = false

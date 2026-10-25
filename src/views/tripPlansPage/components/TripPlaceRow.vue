@@ -1,5 +1,5 @@
 <template>
-  <div class="trip-place">
+  <div class="trip-place" data-tour="trip-plan-place">
     <!-- Adresse d'une étape (« À visiter » ou agenda d'un jour) : poignée pour la glisser, nom, note et
          prix (crayon au bout pour les modifier), billets joints, puis les actions : note + et prix +
          s'il n'y en a pas, trombone pour joindre un billet, supprimer, et ⓘ pour sa fiche. -->

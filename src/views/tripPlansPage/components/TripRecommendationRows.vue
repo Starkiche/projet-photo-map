@@ -1,5 +1,5 @@
 <template>
-  <div class="trip-recos">
+  <div class="trip-recos" data-tour="trip-plan-recos">
     <!-- Adresses conseillées pour une étape (les miennes et celles de la communauté, cf.
          tripPlans.ts::recommendedPlaces), une ligne par catégorie : Restaurants, Bars, Musées… Les
          adresses déjà dans le voyage ne sont plus proposées. -->

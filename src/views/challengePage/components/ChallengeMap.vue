@@ -3,6 +3,7 @@
 </template>
 
 <script setup lang="ts">
+import { addChallengeBaseLayers } from '../challengeBaseLayers'
 // Carte du Défi (Leaflet), en plein écran sous les calques de la page de jeu : frontières des pays
 // (public/challenge/countries.geojson, cf. backend/scripts/buildChallengeGeo.mjs) par-dessus un
 // fond OpenStreetMap en noir et blanc (seul le fond : sélections et réponses restent en couleur).
@@ -69,6 +70,11 @@ const loadCountries = () => {
 }
 
 const COLORS = { correct: '#2e7d32', wrong: '#d32f2f' }
+// Survol et sélection en noir : bien visibles sur la carte en couleurs.
+const SELECTED: L.PathOptions = { fillColor: '#000000', fillOpacity: 0.55, color: '#ffffff', opacity: 1, weight: 1.5 }
+const HOVERED: L.PathOptions = { fillColor: '#000000', fillOpacity: 0.3, color: '#ffffff', opacity: 0.9, weight: 1 }
+// Zone survolée (continent à l'étape 1, pays à l'étape 2).
+const hovered = ref<string | null>(null)
 // Zone réellement visible : la question couvre le haut, la barre d'action et la vignette photo le bas.
 // (+ ~50 px en haut : la vignette du lieu exact dépasse au-dessus de son point.)
 const FIT_PADDING = { paddingTopLeft: [24, 160] as L.PointTuple, paddingBottomRight: [24, 210] as L.PointTuple }
@@ -90,9 +96,8 @@ const styleFor = (feature?: GeoJSON.Feature): L.PathOptions => {
       if (p.continent === selection?.continent) return { ...base, fillColor: COLORS.wrong, fillOpacity: 0.35, color: COLORS.wrong }
       return base
     }
-    if (selection?.continent && p.continent === selection.continent) {
-      return { ...base, fillColor: primary(), fillOpacity: 0.45, color: primary() }
-    }
+    if (selection?.continent && p.continent === selection.continent) return { ...base, ...SELECTED }
+    if (hovered.value && p.continent === hovered.value) return { ...base, ...HOVERED }
   }
   if (props.step === 2) {
     if (reveal?.countryId) {
@@ -100,9 +105,8 @@ const styleFor = (feature?: GeoJSON.Feature): L.PathOptions => {
       if (p.id === selection?.countryId) return { ...base, fillColor: COLORS.wrong, fillOpacity: 0.4, color: COLORS.wrong, weight: 1.5 }
       return base
     }
-    if (selection?.countryId && p.id === selection.countryId) {
-      return { ...base, fillColor: primary(), fillOpacity: 0.5, color: primary(), weight: 1.5 }
-    }
+    if (selection?.countryId && p.id === selection.countryId) return { ...base, ...SELECTED }
+    if (hovered.value && p.id === hovered.value) return { ...base, ...HOVERED }
   }
   return base
 }
@@ -221,20 +225,23 @@ onMounted(async () => {
   map.value = m
   fitMinZoomToHeight()
   m.on('resize', fitMinZoomToHeight)
-  // Zoom (PC) en haut à droite et mention OSM en bas à gauche, décalés sous / au-dessus des calques.
+  // Zoom (PC) en haut à droite, sous la question ; mentions des fonds de carte tout en bas à droite.
   if (!mobile.value) L.control.zoom({ position: 'topright' }).addTo(m)
-  L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(m)
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap',
-    maxZoom: 18
-  }).addTo(m)
+  L.control.attribution({ position: 'bottomright', prefix: false }).addTo(m)
+  // OpenStreetMap en couleurs (challengeBaseLayers.ts).
+  addChallengeBaseLayers(m)
   applyFocus()
 
   const data = await loadCountries()
   if (!map.value) return
   countriesLayer = L.geoJSON(data, {
     style: styleFor,
-    onEachFeature: (feature, layer) => layer.on('click', () => onCountryClick(feature))
+    onEachFeature: (feature, layer) => {
+      layer.on('click', () => onCountryClick(feature))
+      // Survol (PC) : la zone qu'un clic choisirait.
+      layer.on('mouseover', () => setHovered(feature))
+      layer.on('mouseout', () => setHovered(null))
+    }
   }).addTo(m)
   // Étape 3 : un appui n'importe où (pays ou mer) pose le repère.
   m.on('click', (e: L.LeafletMouseEvent) => {
@@ -246,6 +253,14 @@ onMounted(async () => {
   applyFocus()
   renderMarkers()
 })
+
+const setHovered = (feature: GeoJSON.Feature | null) => {
+  const p = feature ? featureProps(feature) : null
+  const key = !p || props.reveal ? null : props.step === 1 ? (p.continent ?? null) : props.step === 2 ? (p.id ?? null) : null
+  if (key === hovered.value) return
+  hovered.value = key
+  countriesLayer?.setStyle(styleFor)
+}
 
 watch(
   () => [props.step, props.selection, props.reveal],
@@ -279,18 +294,23 @@ defineExpose({ invalidateSize: () => map.value?.invalidateSize() })
   background: #aad3df;
 }
 
-/* Fond de carte en noir et blanc (tuiles seulement : pays sélectionnés et repères en couleur). */
-.challenge-map :deep(.leaflet-tile-pane) {
-  filter: grayscale(1) contrast(1.05);
-}
-
 /* Contrôles Leaflet hors des calques (question en haut, barre d'action en bas). */
 .challenge-map :deep(.leaflet-top) {
   top: 96px;
 }
 
+/* Mentions des fonds de carte : tout en bas, dans le coin, discrètes. */
 .challenge-map :deep(.leaflet-bottom) {
-  bottom: 150px;
+  bottom: 0;
+}
+
+.challenge-map :deep(.leaflet-control-attribution) {
+  margin: 0;
+  padding: 1px 6px;
+  border-radius: 6px 0 0 0;
+  background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 10px;
 }
 
 /* Pays cliquables : curseur main (étapes 1 et 2). */

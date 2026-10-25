@@ -2,27 +2,37 @@
   <div
     ref="heroRef"
     class="hero-parallax"
-    :class="{ 'hero-parallax--empty': !coverUrl, 'hero-parallax--tappable': isOwnProfile && mobile }"
+    :class="{ 'hero-parallax--empty': !coverUrl, 'hero-parallax--tappable': isOwnProfile }"
     :style="coverUrl ? { backgroundImage: `url('${coverUrl}')` } : {}"
-    @click="isOwnProfile && mobile && (mobileActionsVisible = !mobileActionsVisible)"
+    @click="isOwnProfile && (mobileActionsVisible = !mobileActionsVisible)"
   >
-    <!-- Mobile (son propre profil) : aucun bouton au repos. Un premier appui sur la photo l'assombrit
-         et affiche les actions au centre ; un appui en dehors des boutons les masque. -->
+    <!-- Son propre profil (mobile et PC) : aucun bouton au repos. Un premier appui / clic sur la photo
+         l'assombrit et affiche les actions au centre ; un appui en dehors des boutons les masque. -->
     <transition name="hero-actions-fade">
-      <div v-if="isOwnProfile && mobile && mobileActionsVisible" class="hero-cover-overlay">
+      <div v-if="isOwnProfile && mobileActionsVisible" class="hero-cover-overlay">
         <!-- Icônes seules, sans libellé (demande explicite) : aria-label pour les lecteurs d'écran. -->
-        <button
-          type="button"
-          class="hero-cover-overlay__action"
-          :aria-label="coverUrl ? 'Modifier la couverture' : 'Ajouter une couverture'"
-          :disabled="isUploadingCover"
-          @click.stop="onMobileEdit"
-        >
-          <span class="hero-cover-overlay__circle">
-            <v-progress-circular v-if="isUploadingCover" indeterminate size="22" width="2" color="white" />
-            <v-icon v-else :icon="mdiCameraOutline" size="24" color="white" />
-          </span>
-        </button>
+        <!-- Nouvelle couverture : depuis l'appareil, ou une photo de ses albums. -->
+        <v-menu location="bottom">
+          <template #activator="{ props: menuProps }">
+            <button
+              v-bind="menuProps"
+              type="button"
+              class="hero-cover-overlay__action"
+              :aria-label="coverUrl ? 'Modifier la couverture' : 'Ajouter une couverture'"
+              :disabled="isUploadingCover"
+              @click.stop
+            >
+              <span class="hero-cover-overlay__circle">
+                <v-progress-circular v-if="isUploadingCover" indeterminate size="22" width="2" color="white" />
+                <v-icon v-else :icon="mdiCameraOutline" size="24" color="white" />
+              </span>
+            </button>
+          </template>
+            <v-list density="compact">
+              <v-list-item :prepend-icon="mobile ? mdiCellphoneArrowDown : mdiLaptop" :title="mobile ? 'Depuis mon appareil' : 'Depuis mon ordinateur'" @click="onMobileEdit" />
+              <v-list-item :prepend-icon="mdiImageMultipleOutline" title="Choisir dans mes albums" @click="onMobilePick" />
+            </v-list>
+        </v-menu>
         <button
           v-if="coverUrl"
           type="button"
@@ -38,42 +48,20 @@
       </div>
     </transition>
 
-    <!-- Desktop : icônes seules (pas de texte), en haut à droite sur la photo. -->
-    <div v-if="isOwnProfile && !mobile" class="hero-cover-actions">
-      <BaseBtnPrimary
-        variant="text"
-        size="small"
-        :icon="mdiCameraOutline"
-        :loading="isUploadingCover"
-        aria-label="Modifier la couverture"
-        @click="triggerCoverInput()"
-      />
-      <BaseBtnPrimary
-        v-if="coverUrl"
-        variant="text"
-        size="small"
-        :icon="mdiDeleteOutline"
-        :loading="isUploadingCover"
-        aria-label="Retirer la couverture"
-        @click="onRemoveCover"
-      />
-    </div>
     <input ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
   </div>
 </template>
 
 <script setup lang="ts">
-import ModalCropImage from '@/components/app/ModalCropImage.vue'
-import { useProfileMedia } from '@/composables/users/useProfileMedia'
-import useModalStore from '@/stores/modalStore'
-import { mdiCameraOutline, mdiDeleteOutline } from '@mdi/js'
-import { onBeforeUnmount, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
+import { useProfileMedia } from '@/composables/users/useProfileMedia'
+import { useProfileImageEditor } from '@/composables/users/useProfileImageEditor'
+import { mdiCameraOutline, mdiCellphoneArrowDown, mdiLaptop, mdiDeleteOutline, mdiImageMultipleOutline } from '@mdi/js'
+import { onBeforeUnmount, ref, watch } from 'vue'
 
 // Même ratio que le redimensionnement serveur existant pour la couverture (1920x640, aligné sur
 // celui déjà utilisé pour les couvertures d'albums) : le cadre du cropper correspond ainsi à la
 // forme réellement conservée après upload.
-const COVER_ASPECT_RATIO = 1920 / 640
 
 defineProps<{ coverUrl?: string; isOwnProfile: boolean }>()
 
@@ -81,9 +69,10 @@ const emit = defineEmits<{
   (e: 'cover-updated', coverUrl: string | undefined): void
 }>()
 
-const { isUploadingCover, uploadCover, removeCover } = useProfileMedia()
-const modalStore = useModalStore()
+const { removeCover } = useProfileMedia()
+// PC : « Depuis mon ordinateur » ; mobile : « Depuis mon appareil ».
 const { mobile } = useDisplay()
+const { isUploadingCover, cropAndSave, pickFromAlbums } = useProfileImageEditor()
 
 // Mobile : actions de la couverture affichées seulement après un premier appui sur la photo.
 const mobileActionsVisible = ref(false)
@@ -91,6 +80,8 @@ const mobileActionsVisible = ref(false)
 // Appui en dehors de la couverture : les boutons se masquent.
 const heroRef = ref<HTMLElement>()
 const onPointerDownOutside = (event: PointerEvent) => {
+  // Choix dans le menu « appareil / albums » (affiché à part) : pas un appui en dehors.
+  if ((event.target as Element | null)?.closest?.('.v-overlay')) return
   if (!heroRef.value?.contains(event.target as Node)) mobileActionsVisible.value = false
 }
 watch(mobileActionsVisible, (visible) => {
@@ -101,6 +92,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointerDownO
 const onMobileEdit = () => {
   mobileActionsVisible.value = false
   triggerCoverInput()
+}
+const onMobilePick = () => {
+  mobileActionsVisible.value = false
+  pickFromAlbums('cover')
 }
 const onMobileRemove = async () => {
   await onRemoveCover()
@@ -115,17 +110,8 @@ const onCoverSelected = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
   ;(event.target as HTMLInputElement).value = ''
   if (!file) return
-  modalStore.open({
-    component: ModalCropImage,
-    componentProps: {
-      file,
-      aspectRatio: COVER_ASPECT_RATIO,
-      onCropped: async (blob: Blob) => {
-        const result = await uploadCover(blob)
-        if (result) emit('cover-updated', result.coverUrl)
-      }
-    }
-  })
+  // Recadrage puis enregistrement (la page suit via PROFILE_MEDIA_UPDATED).
+  cropAndSave('cover', file)
 }
 
 const onRemoveCover = async () => {
@@ -175,23 +161,7 @@ defineExpose({ triggerCoverInput })
   }
 }
 
-/* Fond semi-opaque : garantit le contraste de l'icône blanche quelle que soit la couleur de la
-   photo sous ces icônes. */
-.hero-cover-actions {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  display: flex;
-  gap: 8px;
-  z-index: 1;
-}
-
-.hero-cover-actions .v-btn {
-  color: white !important;
-  background: rgba(0, 0, 0, 0.45) !important;
-}
-
-/* Mobile, son propre profil : la photo est touchable (premier appui = afficher les actions). */
+/* Son propre profil : la photo est cliquable (premier appui / clic = afficher les actions). */
 .hero-parallax--tappable {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
