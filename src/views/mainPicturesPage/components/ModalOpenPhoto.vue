@@ -575,12 +575,12 @@ const removeFromViewer = (photo: IPhoto) => {
   const index = viewerPhotos.value.indexOf(photo)
   if (index < 0) return
   viewerPhotos.value = viewerPhotos.value.filter((p) => p !== photo)
-  if (index < currentIndex.value) {
-    // Index décalé d'un cran : le watch sur currentIndex remet currentPhoto à jour.
-    currentIndex.value -= 1
-  } else {
-    currentPhoto.value = viewerPhotos.value[currentIndex.value]
-  }
+  if (index < currentIndex.value) currentIndex.value -= 1
+  // currentPhoto remis à jour ici, pas par le watch sur currentIndex : sur mobile, la suppression
+  // fait d'abord glisser vers la suivante (index i → i+1) puis retire la photo (i+1 → i) dans le
+  // même tick — le watch ne voit alors aucun changement et currentPhoto restait sur la photo
+  // supprimée (une 2e suppression d'affilée ne faisait plus rien).
+  currentPhoto.value = viewerPhotos.value[currentIndex.value]
 }
 
 // Photo modifiée depuis le visualiseur (infos, tags, retouche) : affichée aussitôt dans sa
