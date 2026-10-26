@@ -29,6 +29,15 @@
               >
             </div>
             <template v-else>
+              <!-- Album pas encore partagé : ses photos restreintes s'ouvriront à tous ceux qui voient l'album -->
+              <div v-if="!voyage.isShared && restrictedPhotoCount" class="members-warning">
+                <v-icon :icon="mdiEyeOutline" size="16" class="flex-shrink-0" />
+                <span>
+                  {{ restrictedPhotoCount > 1 ? `${restrictedPhotoCount} photos sont` : 'Une photo est' }} en abonnés ou
+                  privé{{ restrictedPhotoCount > 1 ? 'es' : 'e' }}. Dès qu'un membre aura accepté, toutes les photos de
+                  l'album seront visibles par ceux qui voient l'album, et leur visibilité ne pourra plus être changée.
+                </span>
+              </div>
               <v-text-field
                 v-model="search"
                 :prepend-inner-icon="mdiAccountSearchOutline"
@@ -155,7 +164,14 @@ import { usersService } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiAccountPlusOutline, mdiAccountSearchOutline, mdiClose, mdiLockOutline, mdiLogoutVariant } from '@mdi/js'
+import {
+  mdiAccountPlusOutline,
+  mdiAccountSearchOutline,
+  mdiClose,
+  mdiEyeOutline,
+  mdiLockOutline,
+  mdiLogoutVariant
+} from '@mdi/js'
 import { computed, defineComponent, h, onMounted, ref } from 'vue'
 
 // Membres d'un album partagé (bouton « Membres » de la page de l'album) : le créateur invite
@@ -163,6 +179,8 @@ import { computed, defineComponent, h, onMounted, ref } from 'vue'
 // quitter supprime les photos et notes du membre dans cet album (cf. backend).
 const props = defineProps<{
   voyage: IVoyage
+  // Photos de l'album en abonnés / privé (avertissement avant la première invitation)
+  restrictedPhotoCount?: number
   // Liste des membres ou partage modifiés (la page relit l'album).
   onChanged?: () => void
   // Le membre a quitté l'album.

@@ -430,7 +430,8 @@ export const usePhotoActions = (
         })
       }
     }
-    if (canEditPhoto.value && p.publicId) {
+    // Album partagé : visibilité des photos non modifiable (toujours celle de l'album)
+    if (canEditPhoto.value && p.publicId && !p.albumShared) {
       const option = photoVisibilityOption(localVisibility.value)
       list.push({
         key: 'visibility',

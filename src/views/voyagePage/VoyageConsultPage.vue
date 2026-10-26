@@ -472,7 +472,7 @@
         </button>
         <!-- Visibilité (public / abonnés / privé) : ses propres photos, ou toutes pour le créateur -->
         <button
-          v-if="canContribute"
+          v-if="canContribute && !voyageInfo?.isShared"
           type="button"
           class="selection-bar__btn"
           aria-label="Changer la visibilité des photos sélectionnées"
@@ -594,7 +594,7 @@ import VisitorBanner from '@/components/app/VisitorBanner.vue'
 import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
 import AlbumSettingsFab, { type IAlbumSettingsAction } from './components/AlbumSettingsFab.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
-import ModalVoyageNotes from './components/ModalVoyageNotes.vue'
+import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
 import ModalTransferPhotos from './components/ModalTransferPhotos.vue'
 import ModalPhotoVisibility from './components/ModalPhotoVisibility.vue'
 import { photoVisibilityOption } from './constants/photoVisibility'
@@ -781,6 +781,8 @@ const openMembersModal = () => {
     component: ModalAlbumMembers,
     componentProps: {
       voyage: voyageInfo.value,
+      // Photos abonnés / privées : deviendront visibles par tous ceux qui voient l'album une fois partagé
+      restrictedPhotoCount: photos.value.filter((p) => (p.visibility ?? 'public') !== 'public').length,
       onChanged: reloadSharedAlbum,
       onLeft: reloadSharedAlbum
     }
@@ -866,7 +868,7 @@ const settingsActions = computed<IAlbumSettingsAction[]>(() => {
     // Une fois les notes créées, elles se modifient bloc par bloc dans l'onglet Notes
     // (VoyageNotes.vue) : l'action ne sert plus qu'à les ajouter la première fois.
     if (!hasNotes.value) {
-      actions.push({ key: 'notes', label: 'Ajouter des notes', icon: mdiNoteTextOutline, onClick: openNotesModal })
+      actions.push({ key: 'notes', label: 'Ajouter des notes', icon: mdiNoteTextOutline, onClick: createNotesTab })
     }
   }
   // Membre d'un album partagé : ses photos, la liste des membres (et quitter l'album).
@@ -1091,23 +1093,22 @@ const onNotesUpdated = (notes: string[], dayAdresses: Record<number, number[]>) 
   if (voyageInfo.value) voyageInfo.value = { ...voyageInfo.value, notes, dayAdresses }
 }
 
-// Ajout des notes (la première fois ; ensuite modification bloc par bloc dans l'onglet Notes)
-const openNotesModal = () => {
-  if (!voyageInfo.value) {
-    return
+// « Notes » : crée l'onglet Notes (notes vides) et l'ouvre ; chaque jour se rédige ensuite
+// directement dans l'onglet (VoyageNotes.vue). Plus de modale de saisie.
+const { updateVoyageNotes } = useUpdateVoyageNotes()
+const isCreatingNotes = ref(false)
+const createNotesTab = async () => {
+  if (!voyageInfo.value || isCreatingNotes.value) return
+  isCreatingNotes.value = true
+  try {
+    await updateVoyageNotes(voyageInfo.value.id, [], voyageInfo.value.dayAdresses ?? {}, { silent: true })
+    voyageInfo.value = { ...voyageInfo.value, notes: [] }
+    activeTab.value = 'notes'
+  } catch {
+    // Erreur déjà affichée par le composable
+  } finally {
+    isCreatingNotes.value = false
   }
-  modalStore.open({
-    component: ModalVoyageNotes,
-    componentProps: {
-      voyage: voyageInfo.value,
-      photos: photos.value,
-      onSaved: (notes: string[], dayAdresses: Record<number, number[]>) => {
-        if (voyageInfo.value) {
-          voyageInfo.value = { ...voyageInfo.value, notes, dayAdresses }
-        }
-      }
-    }
-  })
 }
 
 const folder = computed(() => String(route.params.folder ?? ''))
@@ -1370,7 +1371,10 @@ const openVisibilitySelected = () => {
 
 // Pastille sur la vignette d'une photo restreinte, pour qui peut la gérer (son auteur, le créateur)
 const restrictedBadge = (photo: IPhoto) =>
-  photo.visibility && photo.visibility !== 'public' && (isOwnAlbum.value || isPhotoMine(photo))
+  !voyageInfo.value?.isShared &&
+  photo.visibility &&
+  photo.visibility !== 'public' &&
+  (isOwnAlbum.value || isPhotoMine(photo))
     ? photoVisibilityOption(photo.visibility)
     : null
 

@@ -374,8 +374,10 @@ Chaque album a une visibilité, choisie à la création et modifiable ensuite (*
 Dans un même album, chaque photo a **sa propre visibilité**. Par exemple, pour un voyage entre amis : les paysages en **public** pour que tout le monde les voie, les photos où l'on voit vos amis en **abonnés**, et celles qui ne regardent que vous en **privé**. Un seul album suffit, plus besoin d'en faire trois.
 
 - **Public** (vert) : tous ceux qui voient l'album.
-- **Abonnés** (orange) : vos abonnés, et les membres de l'album s'il est partagé.
-- **Privé** (rouge) : uniquement vous. Ni vos abonnés, ni les membres d'un album partagé, ni son créateur ne la voient.
+- **Abonnés** (orange) : vos abonnés.
+- **Privé** (rouge) : uniquement vous.
+
+Dans un **album partagé**, c'est différent : voir plus bas.
 
 ## L'album décide des choix possibles
 
@@ -400,7 +402,7 @@ Une nouvelle photo (ajoutée depuis l'album ou par QR code) prend la **visibilit
 
 Choisissez **Public**, **Abonnés** ou **Privé** : le choix est **enregistré dès le clic**. Le choix sélectionné prend sa couleur (vert, orange ou rouge), et les choix que l'album n'autorise pas sont grisés. La croix referme sans rien changer.
 
-Dans la grille de l'album, une **pastille** en haut à droite des vignettes (personnes pour abonnés, cadenas pour privé) signale vos photos restreintes. Vous seul la voyez (et le créateur de l'album s'il est partagé).
+Dans la grille de l'album, une **pastille** en haut à droite des vignettes (personnes pour abonnés, cadenas pour privé) signale vos photos restreintes. Vous seul la voyez.
 
 ## Ce que voient les autres
 
@@ -417,8 +419,15 @@ Si la **couverture** de l'album est une photo restreinte, les autres voient à l
 
 - Seules les photos **publiques** d'albums **publics** peuvent être **à la une** sur votre profil. Passer une photo (ou son album) en abonnés ou privé la retire de votre vitrine, et repasser en public ne l'y remet pas.
 - Le **Défi du jour**, la recherche par thème et le globe de la communauté ne prennent que les photos **publiques** d'albums **publics**.
-- Un **album partagé** ne peut être que public ou abonnés. Chaque membre règle la visibilité de ses photos ; le créateur peut aussi changer celle des photos des membres.
-- Dans le téléchargement d'un album partagé (ZIP), les photos privées des autres membres ne sont pas incluses.`,
+
+## Album partagé
+
+Comme un album partagé Google Photos : **tous ceux qui voient l'album voient toutes ses photos**.
+
+- L'album est **public** ou **abonnés** (jamais privé). En abonnés, il est visible par vos abonnés et ceux de chaque membre.
+- Toutes ses photos sont visibles par ceux qui voient l'album, quel que soit leur auteur, et leur visibilité **ne se change pas** (pas de chip ni de bouton œil).
+- Au moment d'inviter, si l'album contient des photos en abonnés ou privées, un message prévient : dès qu'un membre accepte, elles deviennent visibles par tous ceux qui voient l'album.
+- Si l'album n'est plus partagé (plus aucun membre), ses photos restent ainsi, et vous pouvez de nouveau régler leur visibilité une par une.`,
         images: [{ from: 'tutorial_albums', section: "Statut de l'album" }]
       },
       {
@@ -513,8 +522,8 @@ Les photos copiées comptent dans votre espace de stockage. Un album partagé ne
         icon: 'mdiNoteTextOutline',
         content: `L'onglet **Notes** de l'album présente le voyage **jour par jour**, avec les photos de chaque jour.
 
-- Pour commencer : **Notes** dans la barre d'actions (PC) ou bouton réglages (mobile) → **Ajouter des notes**.
-- Ensuite, chaque jour se modifie directement : bouton **Modifier** (ou cliquez sur la note).
+- Pour commencer : **Ajouter des notes** (barre d'actions à droite sur PC, bouton réglages sur mobile). L'onglet **Notes** apparaît et s'ouvre.
+- Chaque jour s'écrit et se modifie directement dans l'onglet : **Ajouter une note** / **Modifier** (ou cliquez sur la note).
 - Vous pouvez **lier des adresses** à chaque jour : elles apparaissent sous la note et s'ouvrent d'un clic.
 
 ## Quels jours ?
@@ -588,7 +597,7 @@ Le panneau d'informations montre la date, l'appareil, le lieu sur une mini-carte
 2. Invitez **jusqu'à 10 personnes parmi vos abonnés**.
 3. Elles reçoivent une notification et peuvent accepter ou refuser.
 
-L'album devient **partagé** dès que la première personne accepte. Il doit être **public ou abonnés** (jamais privé).
+L'album devient **partagé** dès que la première personne accepte. Il doit être **public ou abonnés** (jamais privé), et **toutes ses photos** sont alors visibles par ceux qui voient l'album (leur visibilité ne se règle plus photo par photo). Si l'album contient des photos en abonnés ou privées, vous êtes prévenu au moment d'inviter.
 
 Comme tout album, un album partagé peut contenir **300 photos** (**600** si son créateur est [Premium](/premium) : c'est son offre qui compte pour tous les membres). Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
       },
@@ -611,7 +620,7 @@ Une fois membre, vous pouvez ajouter vos photos (**Ajouter** dans la barre d'act
         icon: 'mdiShieldAccountOutline',
         content: `## Chaque membre
 
-- ajoute, modifie, tague, déplace et supprime **ses** photos, et choisit leur visibilité (public, abonnés ou privé) ;
+- ajoute, modifie, tague, déplace et supprime **ses** photos ;
 - écrit et modifie **sa** note de chaque jour ;
 - peut télécharger l'album et le quitter.
 
@@ -619,12 +628,12 @@ Une fois membre, vous pouvez ajouter vos photos (**Ajouter** dans la barre d'act
 
 - modifie les infos, la couverture, le tri et l'ordre des photos ;
 - invite et retire des membres ;
-- peut retirer les photos et notes des autres, et changer la visibilité de leurs photos ;
+- peut retirer les photos et notes des autres ;
 - est le seul à pouvoir **supprimer l'album**.
 
 Sur chaque photo, l'avatar de son auteur est affiché, et un filtre au-dessus de la grille permet de voir les photos d'un membre en particulier. « Abonnés » concerne les abonnés du créateur **et** ceux des membres.
 
-Une photo **abonnés** est visible par les abonnés de son auteur et par tous les membres de l'album. Une photo **privée** n'est visible que par son auteur, même pour le créateur de l'album.`
+Toutes les photos de l'album sont visibles par tous ceux qui voient l'album (pas de visibilité photo par photo dans un album partagé).`
       },
       {
         slug: 'quitter-album-partage',
@@ -855,7 +864,9 @@ Une seule partie par jour. Après chaque partie, l'onglet **Classement** compare
 
 - **Score parfait** sur une partie ;
 - **Série de 7 jours** joués d'affilée ;
-- un lieu trouvé à **moins d'1 km**.`
+- un lieu trouvé à **moins d'1 km**.
+
+Une **notification** vous prévient dès que vous en débloquez un.`
       }
     ]
   },
@@ -877,7 +888,9 @@ Une seule partie par jour. Après chaque partie, l'onglet **Classement** compare
 | **Photos géolocalisées** | Photographe géolocalisé (20) | Traceur de route (100) | Cartographe photo (1 000) |
 | **Listes de la communauté** (adresses ajoutées) | Contributeur (5) | Curateur (25) | Pilier de la communauté (75) |
 
-Retrouvez votre progression dans Paramètres → **Badges**. Les badges débloqués s'affichent sur votre profil.`
+Retrouvez votre progression dans Paramètres → **Badges**. Les badges débloqués s'affichent sur votre profil.
+
+Chaque nouveau badge (et chaque nouveau palier) vous est annoncé par une **notification** ; la toucher ouvre la page Badges.`
       },
       {
         slug: 'personnaliser-profil',
@@ -1072,8 +1085,15 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   },
   // L'album contraint la visibilité de ses photos (choix possibles, nouvelles photos, ouverture sur demande).
   { key: 'help_seed_photo_visibility_v3', slugs: ['visibilite-album', 'deplacer-copier'] },
+  // Album partagé : toutes les photos visibles par ceux qui voient l'album.
+  {
+    key: 'help_seed_shared_photos_public_v1',
+    slugs: ['visibilite-album', 'partager-avec-abonnes', 'droits-album-partage']
+  },
+  // Notification à chaque nouveau badge / succès.
+  { key: 'help_seed_award_notifications_v1', slugs: ['badges', 'succes-du-defi'] },
   // Notes : album de plus d'un mois, seulement les jours avec des photos.
-  { key: 'help_seed_note_days_v1', slugs: ['notes-du-jour'] },
+  { key: 'help_seed_note_days_v2', slugs: ['notes-du-jour'] },
   // PC : barre d'actions de l'album au-dessus des photos (remplace le bouton réglages).
   {
     key: 'help_seed_album_toolbar_v3',

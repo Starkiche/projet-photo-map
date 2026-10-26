@@ -7,13 +7,19 @@ export const useUpdateVoyageNotes = () => {
   const isLoading = ref(false)
   const error = ref<string | null>(null)
 
-  const updateVoyageNotes = async (id: number, notes: string[], dayAdresses?: Record<number, number[]>): Promise<void> => {
+  // `silent` : pas de message de succès (ex. création de l'onglet Notes, vide)
+  const updateVoyageNotes = async (
+    id: number,
+    notes: string[],
+    dayAdresses?: Record<number, number[]>,
+    options: { silent?: boolean } = {}
+  ): Promise<void> => {
     isLoading.value = true
     error.value = null
 
     try {
       await updateVoyageNotesEndpoint(id, notes, dayAdresses)
-      toast.displaySuccess({ message: 'Notes sauvegardées avec succès !', hideCloseButton: true })
+      if (!options.silent) toast.displaySuccess({ message: 'Notes sauvegardées avec succès !', hideCloseButton: true })
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage

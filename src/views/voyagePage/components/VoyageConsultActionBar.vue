@@ -288,7 +288,7 @@ const coverSrc = computed(() => {
   return coverFailed.value || !picture || picture === 'Photo' ? noPhotoImg : picture
 })
 
-// Dates au format "jj-mm-aaaa" (cf. ModalVoyageNotes.vue).
+// Dates au format "jj-mm-aaaa" (cf. helpers/albumNoteDays.ts).
 const parseDMYDash = (s?: string): Date | null => {
   const [dd, mm, yyyy] = (s ?? '').split('-')
   const date = new Date(Number(yyyy), Number(mm) - 1, Number(dd))

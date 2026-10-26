@@ -107,3 +107,17 @@ describe("setPhotosVisibility — l'album contraint les choix", () => {
     expect(res.status).toHaveBeenCalledWith(400)
   })
 })
+
+describe('setPhotosVisibility — album partagé', () => {
+  beforeEach(() => queryMock.mockReset())
+
+  it('refuse tout changement (photos toujours publiques)', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ ...album, is_shared: true }] })
+      .mockResolvedValueOnce({ rows: [{ id: 50, user_id: 7 }] })
+    const res = fakeRes()
+    await voyagesRoutes.setPhotosVisibility(req(7, { photoIds: [3], visibility: 'private' }), res)
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(queryMock).toHaveBeenCalledTimes(2)
+  })
+})

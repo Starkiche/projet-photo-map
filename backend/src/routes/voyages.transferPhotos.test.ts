@@ -83,8 +83,8 @@ describe('transferPhotos', () => {
     await voyagesRoutes.transferPhotos(req({ mode: 'move', targetVoyageId: 2, photoIds: [3] }), res)
 
     const update = clientQueryMock.mock.calls.find(([sql]) => String(sql).startsWith('UPDATE photos SET voyage_folder'))
-    expect(update?.[0]).toContain(`CASE WHEN $4 IN ('private', 'followers') THEN FALSE`)
-    expect(update?.[1]).toEqual(['dst', 10, 5, 'private', 7, 50])
+    expect(update?.[0]).toContain(`CASE WHEN $7 <> 'public' THEN FALSE`)
+    expect(update?.[1]).toEqual(['dst', 10, 5, 'private', 7, 50, 'private'])
     expect(clientQueryMock).toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', ['b.webp', 1])
     expect(sendMock).not.toHaveBeenCalled() // aucun fichier copié ni supprimé
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true, mode: 'move', count: 1 }))

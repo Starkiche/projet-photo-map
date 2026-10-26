@@ -14,11 +14,13 @@ import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middlew
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
 import { getUserPhotosUsageMb } from '../lib/storage.js'
+import { checkNewAwards } from '../lib/awards.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { ORIGINAL_KEY_SQL, originalKeyOf } from '../lib/photoOriginal.js'
 import {
   albumPhotoCeiling,
+  albumVisibilityKey,
   allowedPhotoVisibilities,
   applyAlbumVisibilityToPhotos,
   applyPhotoVisibilityToAlbums,
@@ -723,7 +725,7 @@ export const voyagesRoutes = {
         })
       }
 
-      await insertPhotosToDb(newPhotos, folderName, uploaderId, voyageRows[0].visibility)
+      await insertPhotosToDb(newPhotos, folderName, uploaderId, albumVisibilityKey(voyageRows[0]))
 
       if (!voyageRows[0].picture && newPhotos.length > 0) {
         await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, parseInt(voyageId)])
@@ -746,6 +748,8 @@ export const voyagesRoutes = {
       }
 
       const { rows: allPhotosRows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folderName])
+      // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+      void checkNewAwards(currentUserId(req))
       res.status(201).json({
         message: 'Photos added to voyage', voyageId,
         photosCount: files.length, totalPhotos: allPhotosRows.length, photos: newPhotos
@@ -842,7 +846,7 @@ export const voyagesRoutes = {
            validCoords ? latitude : 0, validCoords ? longitude : 0,
            Math.round((video.size / 1024 / 1024) * 100) / 100, date, posterUpload.key,
            Math.round(num(req.body?.width) ?? 0), Math.round(num(req.body?.height) ?? 0),
-           uploaderId, albumPhotoCeiling(voyageRows[0].visibility), (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
+           uploaderId, albumPhotoCeiling(albumVisibilityKey(voyageRows[0])), (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
            String(req.body?.cameraModel ?? '').slice(0, 100)]
         )
         inserted = rows[0]!
@@ -1044,6 +1048,8 @@ export const voyagesRoutes = {
       }
 
       console.log(`[Voyages] ✅ Modified photo ${photoId} (${folder})`)
+      // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+      void checkNewAwards(currentUserId(req))
       res.json({ success: true, message: 'Photo metadata updated successfully', photoId })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -1190,9 +1196,9 @@ export const voyagesRoutes = {
             await client.query(
               `UPDATE photos SET voyage_folder = $1, photo_id = $2, "displayOrder" = $3, "isMain" = FALSE,
                  user_id = $5, visibility = ${clampPhotoVisibilitySql('visibility', '$4::text')},
-                 "isDisplayedOnHomePage" = CASE WHEN $4 IN ('private', 'followers') THEN FALSE ELSE "isDisplayedOnHomePage" END
+                 "isDisplayedOnHomePage" = CASE WHEN $7 <> 'public' THEN FALSE ELSE "isDisplayedOnHomePage" END
                WHERE id = $6`,
-              [target.folder, nextId, nextOrder, target.visibility, target.user_id, p.id]
+              [target.folder, nextId, nextOrder, albumVisibilityKey(target), target.user_id, p.id, target.visibility]
             )
             transferredUrls.push(p.url)
           } else {
@@ -1208,7 +1214,7 @@ export const voyagesRoutes = {
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
                   $5, ${clampPhotoVisibilitySql('visibility', '$10::text')}, $6, tags, COALESCE(copied_from, id), $8, $9, duration, "takenTime"
                FROM photos WHERE id = $7`,
-              [target.folder, nextId, copy.url, copy.key, target.user_id, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null, target.visibility]
+              [target.folder, nextId, copy.url, copy.key, target.user_id, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null, albumVisibilityKey(target)]
             )
             transferredUrls.push(copy.url)
           }
@@ -1244,6 +1250,8 @@ export const voyagesRoutes = {
         else await retireChallengePhotos(challengeTarget)
       }
 
+      // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+      void checkNewAwards(currentUserId(req))
       res.json({
         success: true,
         mode,
@@ -1371,6 +1379,8 @@ export const voyagesRoutes = {
            FROM voyages WHERE id = $1`,
         [newVoyageId]
       )
+      // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+      void checkNewAwards(currentUserId(req))
       res.status(201).json({ voyage: rowToVoyage(created[0]!) })
     } catch (error) {
       await Promise.all(copiedKeys.map((key) => deleteFromR2(key).catch(() => undefined)))
@@ -1412,6 +1422,14 @@ export const voyagesRoutes = {
       }
       if (!isOwner(album, req) && photoRows.some((p) => !isOwner(p, req))) {
         res.status(403).json({ error: 'Vous ne pouvez changer la visibilité que de vos propres photos' })
+        return
+      }
+      // Album partagé : photos toujours publiques, visibilité non modifiable
+      if (album.is_shared) {
+        res.status(400).json({
+          error: "Dans un album partagé, toutes les photos sont visibles par ceux qui voient l'album",
+          reason: 'shared_album'
+        })
         return
       }
       // L'album contraint les choix possibles (abonnés : pas de public ; privé : privé seulement)
@@ -1723,7 +1741,13 @@ export const voyagesRoutes = {
     // L'album contraint la visibilité de ses photos (cf. lib/photoVisibility.ts) : passé en privé,
     // toutes privées ; en abonnés, les publiques passent en abonnés. Ouvert (privé → abonnés / public,
     // abonnés → public) : ses photos ne s'ouvrent que sur demande (`openPhotos`).
-    await applyAlbumVisibilityToPhotos(updated.folder, rows[0].visibility, visibility, req.body?.openPhotos === true)
+    // Album partagé : ses photos restent publiques quelle que soit la visibilité de l'album
+    await applyAlbumVisibilityToPhotos(
+      updated.folder,
+      albumVisibilityKey(rows[0]),
+      rows[0].is_shared ? 'shared' : visibility,
+      req.body?.openPhotos === true
+    )
     // Album plus public : ses photos tirées pour le défi en sont retirées (à minuit pour le défi du
     // jour) ; repassé en public avant minuit : le retrait est annulé, pour ses seules photos publiques.
     const { rows: albumPhotoIds } = await pool.query<{ id: number; visibility: string }>(
@@ -1885,8 +1909,10 @@ export const voyagesRoutes = {
         })
       }
 
-      await insertPhotosToDb(photos, folderName, voyageRows[0].user_id, voyageRows[0].visibility)
+      await insertPhotosToDb(photos, folderName, voyageRows[0].user_id, albumVisibilityKey(voyageRows[0]))
       console.log(`[Voyages] ✅ Saved ${photos.length} photos to DB (folder: ${folderName})`)
+      // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+      void checkNewAwards(currentUserId(req))
       res.status(201).json({ message: 'Photos processed and saved successfully', folder: folderName, photosCount: photos.length, photos })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -2055,6 +2081,8 @@ export const voyagesRoutes = {
         if (visibility !== 'private') {
           await notifyFollowersOfNewContent(ownerId!, 'new_voyage', 'voyage', newId, 'notifyNewVoyage')
         }
+        // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+        void checkNewAwards(currentUserId(req))
         res.status(201).json({ message: 'Voyage created successfully without pictures', voyage: rowToVoyage(newVoyageRows[0]), photos: [] })
         return
       }
@@ -2112,6 +2140,8 @@ export const voyagesRoutes = {
       if (visibility !== 'private') {
         await notifyFollowersOfNewContent(ownerId!, 'new_voyage', 'voyage', newId, 'notifyNewVoyage')
       }
+      // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+      void checkNewAwards(currentUserId(req))
       res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)

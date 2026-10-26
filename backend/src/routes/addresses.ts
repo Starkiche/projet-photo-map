@@ -3,6 +3,7 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { visiblePhotoSql } from '../lib/photoVisibility.js'
+import { checkNewAwards } from '../lib/awards.js'
 import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { getPlanLimits } from '../lib/plans.js'
@@ -216,6 +217,7 @@ export const addressesRoutes = {
         )
       }
 
+      void checkNewAwards(currentUserId(req))
       res.status(201).json(newAddress)
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)

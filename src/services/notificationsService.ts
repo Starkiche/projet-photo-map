@@ -31,6 +31,8 @@ export type NotificationType =
   | 'trip_invite_accepted'
   | 'trip_invite_declined'
   | 'trip_member_left'
+  // Nouveau badge (palier bronze / argent / or) ou succès du Défi (backend/src/lib/awards.ts)
+  | 'award_unlocked'
 
 export interface NotificationActor {
   username: string
@@ -47,7 +49,18 @@ export interface Notification {
   targetTitle?: string
   targetFolder?: string
   // Texte figé côté serveur : titre d'un album supprimé, nombre de photos ajoutées.
-  meta?: { title?: string; count?: number; deletionAt?: string; deletedCount?: number; addressTitle?: string; slug?: string }
+  meta?: {
+    title?: string
+    count?: number
+    deletionAt?: string
+    deletedCount?: number
+    addressTitle?: string
+    slug?: string
+    // award_unlocked
+    kind?: 'badge' | 'achievement'
+    label?: string
+    tier?: 'bronze' | 'silver' | 'gold'
+  }
   read: boolean
   createdAt: string
 }

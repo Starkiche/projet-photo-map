@@ -9,6 +9,7 @@
 import type { Response } from 'express'
 import type { PoolClient } from 'pg'
 import pool from '../db.js'
+import { checkNewAwards } from '../lib/awards.js'
 import { deleteR2Object } from '../lib/storage.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId } from '../lib/ownership.js'
@@ -535,6 +536,8 @@ export const challengesRoutes = {
           WHERE id = $5`,
         [totalScore, next?.round ?? round, next?.step ?? step, completed, attempt.id]
       )
+      // Succès du Défi (score parfait, série, moins de 1 km) : notifié, sans bloquer la réponse
+      if (step === 3) void checkNewAwards(userId)
       await client.query('COMMIT')
       res.json({
         points: result.points,

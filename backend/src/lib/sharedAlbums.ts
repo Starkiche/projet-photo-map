@@ -155,9 +155,16 @@ export async function deleteMemberContent(voyageId: number, folder: string, user
 
 // Un album n'est "partagé" qu'à partir du moment où au moins un invité a accepté, et tant qu'il
 // reste au moins un membre (une invitation en attente ne suffit pas).
+// Album devenu partagé : toutes ses photos passent en public (visibles par tous ceux qui voient
+// l'album, cf. lib/photoVisibility.ts) — prévenu au moment d'inviter.
 export async function refreshSharedFlag(voyageId: number): Promise<void> {
-  await pool.query(
-    "UPDATE voyages SET is_shared = EXISTS (SELECT 1 FROM voyage_members WHERE voyage_id = $1 AND status = 'accepted') WHERE id = $1",
+  const { rows } = await pool.query<{ folder: string; is_shared: boolean }>(
+    "UPDATE voyages SET is_shared = EXISTS (SELECT 1 FROM voyage_members WHERE voyage_id = $1 AND status = 'accepted') WHERE id = $1 RETURNING folder, is_shared",
     [voyageId]
   )
+  if (rows[0]?.is_shared) {
+    await pool.query("UPDATE photos SET visibility = 'public' WHERE voyage_folder = $1 AND visibility <> 'public'", [
+      rows[0].folder
+    ])
+  }
 }

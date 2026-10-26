@@ -29,27 +29,41 @@ export function isPhotoVisibility(value: unknown): value is PhotoVisibility {
 // (`openPhotos`) : celles qui avaient l'ancienne visibilité de l'album prennent la nouvelle.
 const RANK: Record<PhotoVisibility, number> = { public: 0, followers: 1, private: 2 }
 
+// Album partagé (comme un album partagé Google Photos) : toutes ses photos sont publiques, c.-à-d.
+// visibles par tous ceux qui voient l'album (public ou abonnés), et leur visibilité n'est pas
+// modifiable. Clé 'shared' à passer à la place de la visibilité de l'album dans les fonctions ci-dessous.
+export const SHARED_ALBUM_KEY = 'shared'
+export const albumVisibilityKey = (album: { visibility: string; is_shared?: boolean | null }) =>
+  album.is_shared ? SHARED_ALBUM_KEY : album.visibility
+
 // Visibilité d'album ramenée à un palier photo ('friends', orphelin, = privé)
 export function albumPhotoCeiling(albumVisibility: string): PhotoVisibility {
-  return albumVisibility === 'public' ? 'public' : albumVisibility === 'followers' ? 'followers' : 'private'
+  return albumVisibility === 'public' || albumVisibility === SHARED_ALBUM_KEY
+    ? 'public'
+    : albumVisibility === 'followers'
+      ? 'followers'
+      : 'private'
 }
 
 const photoRank = (visibility: string) => RANK[isPhotoVisibility(visibility) ? visibility : 'private']
 
 export function allowedPhotoVisibilities(albumVisibility: string): PhotoVisibility[] {
+  if (albumVisibility === SHARED_ALBUM_KEY) return ['public']
   const ceiling = RANK[albumPhotoCeiling(albumVisibility)]
   return PHOTO_VISIBILITIES.filter((v) => RANK[v] >= ceiling)
 }
 
 // La plus restrictive des deux : visibilité d'une photo ramenée dans ce qu'autorise son album
 export function clampPhotoVisibility(photoVisibility: string, albumVisibility: string): PhotoVisibility {
+  if (albumVisibility === SHARED_ALBUM_KEY) return 'public'
   const ceiling = albumPhotoCeiling(albumVisibility)
   return photoRank(photoVisibility) >= RANK[ceiling] ? (isPhotoVisibility(photoVisibility) ? photoVisibility : 'private') : ceiling
 }
 
 // Équivalent SQL de clampPhotoVisibility (colonne `column`, visibilité d'album en paramètre `albumParam`)
 export const clampPhotoVisibilitySql = (column: string, albumParam: string) =>
-  `CASE WHEN ${albumParam} = 'public' THEN ${column}
+  `CASE WHEN ${albumParam} = 'shared' THEN 'public'
+        WHEN ${albumParam} = 'public' THEN ${column}
         WHEN ${albumParam} = 'followers' THEN (CASE WHEN ${column} = 'public' THEN 'followers' ELSE ${column} END)
         ELSE 'private' END`
 

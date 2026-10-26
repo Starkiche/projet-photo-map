@@ -180,7 +180,9 @@ const modalStore = useModalStore()
 
 // Sa propre photo : sa visibilité, en chip cliquable (ouvre la modale de visibilité) dans les détails
 const ownVisibility = computed(() =>
-  props.isOwnContent && !props.readOnly && props.photo?.publicId ? photoVisibilityOption(props.photo.visibility) : null
+  props.isOwnContent && !props.readOnly && props.photo?.publicId && !props.photo.albumShared
+    ? photoVisibilityOption(props.photo.visibility)
+    : null
 )
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)

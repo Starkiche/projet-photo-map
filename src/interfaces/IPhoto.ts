@@ -33,6 +33,8 @@ export interface IPhoto {
   visibility?: 'public' | 'followers' | 'private'
   // Visibilité de son album (renvoyée avec les photos d'un album) : contraint celle de la photo
   albumVisibility?: 'public' | 'followers' | 'private'
+  // Album partagé : photos toujours publiques (visibles par tous ceux qui voient l'album), non modifiable
+  albumShared?: boolean
   // Obligatoire (au moins 1) dès que isDisplayedOnHomePage est vrai — voir ModalPhotoTags.vue.
   tags?: string[]
   // Masque le post de cette photo dans le fil d'actualité, sans rien changer d'autre (visibilité,

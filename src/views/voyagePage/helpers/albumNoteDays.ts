@@ -1,6 +1,6 @@
 import type { IPhoto } from '@/interfaces/IPhoto'
 
-// Jours d'un album où l'on peut écrire une note (onglet Notes, ModalVoyageNotes.vue, VoyageNotes.vue).
+// Jours d'un album où l'on peut écrire une note (onglet Notes, VoyageNotes.vue).
 // Les notes restent stockées par numéro de jour depuis le début de l'album (« Jour N: texte »).
 //  - album d'un mois au plus : tous les jours, du premier au dernier ;
 //  - album plus long : seulement les jours qui ont au moins une photo (un album de 3 ans avec

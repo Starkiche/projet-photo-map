@@ -177,7 +177,7 @@ const nextCeiling = computed(() => ceilingOf(form.value.visibility))
 
 // Album fermé : ce qui arrive à ses photos (automatique)
 const closingNote = computed(() => {
-  if (RANK[nextCeiling.value] <= RANK[previousCeiling] || !albumPhotos.value.length) return ''
+  if (props.voyage.isShared || RANK[nextCeiling.value] <= RANK[previousCeiling] || !albumPhotos.value.length) return ''
   return nextCeiling.value === 'private'
     ? "Toutes les photos de l'album passeront en privé."
     : "Les photos publiques de l'album passeront en abonnés (les privées restent privées)."
@@ -188,7 +188,8 @@ const isOpening = computed(() => RANK[nextCeiling.value] < RANK[previousCeiling]
 const photosToOpenCount = computed(
   () => albumPhotos.value.filter((p) => ceilingOf(p.visibility ?? 'public') === previousCeiling).length
 )
-const needsOpenChoice = computed(() => isOpening.value && photosToOpenCount.value > 0)
+// Album partagé : ses photos sont toujours publiques, rien à demander
+const needsOpenChoice = computed(() => !props.voyage.isShared && isOpening.value && photosToOpenCount.value > 0)
 const openTargetLabel = computed(() => (nextCeiling.value === 'public' ? 'publique' : 'visible par vos abonnés'))
 const openPhotos = ref<boolean | null>(null)
 const showOpenChoiceError = ref(false)

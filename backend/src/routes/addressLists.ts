@@ -1,5 +1,6 @@
 import type { Response } from 'express'
 import pool from '../db.js'
+import { checkNewAwards } from '../lib/awards.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, currentUserId, isFollowing } from '../lib/ownership.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
@@ -397,6 +398,7 @@ export const addressListsRoutes = {
       res.status(409).json({ error: 'Cette adresse est déjà dans la liste.' })
       return
     }
+    void checkNewAwards(currentUserId(req))
     res.status(201).json({ itemId: inserted[0].id })
   },
 

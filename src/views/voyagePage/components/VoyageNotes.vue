@@ -1,5 +1,10 @@
 <template>
   <div class="notes-view">
+    <!-- Album de plus d'un mois sans photo : aucun jour à afficher (cf. albumNoteDays.ts) -->
+    <p v-if="!dayGroups.length" class="text-body-2 text-medium-emphasis text-center py-8">
+      Album de plus d'un mois : seuls les jours où il y a des photos peuvent avoir une note. Ajoutez des photos pour
+      commencer.
+    </p>
     <div v-for="group in dayGroups" :key="group.dayNum" class="day-section">
       <!-- En-tête du jour -->
       <div class="d-flex align-center mb-4">

@@ -39,6 +39,7 @@ import { financeRoutes } from './routes/finance.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
+import { seedAwards } from './lib/awards.js'
 
 const app: Application = express()
 const PORT = process.env.PORT || 3001
@@ -294,6 +295,8 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
       visibility: r.visibility,
       // Visibilité de l'album : contraint les choix possibles pour la photo (cf. lib/photoVisibility.ts)
       albumVisibility: voyageRows[0]!.visibility,
+      // Album partagé : photos toujours publiques, visibilité non modifiable
+      ...(voyageRows[0]!.is_shared && { albumShared: true }),
       tags: r.tags ?? [],
       ...(r.type === 'video' && r.videoUrl && { videoUrl: r.videoUrl, duration: r.duration ?? undefined })
     })))
@@ -943,8 +946,12 @@ async function initDb() {
       SET visibility = CASE WHEN v.visibility = 'followers' THEN 'followers' ELSE 'private' END
      FROM voyages v
     WHERE v.folder = p.voyage_folder
+      AND NOT v.is_shared
       AND ((v.visibility NOT IN ('public', 'followers') AND p.visibility <> 'private')
         OR (v.visibility = 'followers' AND p.visibility = 'public'))`)
+  // Album partagé : toutes ses photos publiques (visibles par tous ceux qui voient l'album). Idempotent.
+  await pool.query(`UPDATE photos p SET visibility = 'public'
+     FROM voyages v WHERE v.folder = p.voyage_folder AND v.is_shared AND p.visibility <> 'public'`)
   // Note libre de la page Finances, une par mois ('YYYY-MM'). Reprise de l'ancienne note unique
   // (finance_notes, éphémère) dans le mois où elle a été écrite, puis suppression de l'ancienne table.
   await pool.query(`CREATE TABLE IF NOT EXISTS finance_month_notes (
@@ -1083,6 +1090,14 @@ async function initDb() {
     updated_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await seedHelpCenter()
+  // Badges et succès déjà obtenus (lib/awards.ts) : notification « Nouveau badge / succès » pour les suivants
+  await pool.query(`CREATE TABLE IF NOT EXISTS user_awards (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    award_key TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, award_key)
+  )`)
+  await seedAwards()
   // Emails envoyés (quotas Resend, page admin « Ressources & limites »).
   await pool.query(`CREATE TABLE IF NOT EXISTS email_log (
     id SERIAL PRIMARY KEY,

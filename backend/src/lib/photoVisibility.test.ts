@@ -6,6 +6,7 @@ vi.mock('../db.js', () => ({ default: { query: (...args: unknown[]) => queryMock
 
 const {
   albumPhotoCeiling,
+  albumVisibilityKey,
   allowedPhotoVisibilities,
   applyAlbumVisibilityToPhotos,
   applyPhotoVisibilityToAlbums,
@@ -191,5 +192,15 @@ describe("l'album contraint la visibilité de ses photos", () => {
     const [sql, params] = queryMock.mock.calls[0]!
     expect(sql).toContain("visibility NOT IN ('public', 'followers')")
     expect(params).toEqual(['followers', 'japon'])
+  })
+})
+
+describe('album partagé : photos toujours publiques', () => {
+  it('nouvelle photo, transfert et choix possibles', () => {
+    expect(albumVisibilityKey({ visibility: 'followers', is_shared: true })).toBe('shared')
+    expect(albumVisibilityKey({ visibility: 'followers', is_shared: false })).toBe('followers')
+    expect(albumPhotoCeiling('shared')).toBe('public')
+    expect(clampPhotoVisibility('private', 'shared')).toBe('public')
+    expect(allowedPhotoVisibilities('shared')).toEqual(['public'])
   })
 })
