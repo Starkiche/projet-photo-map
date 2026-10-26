@@ -74,12 +74,19 @@
               <div class="transfer-album__title">{{ album.title }}</div>
               <div class="transfer-album__meta">
                 <!-- Visibilité toujours indiquée (public compris). -->
-                <span class="transfer-album__visibility" :class="`transfer-album__visibility--${visibilityOf(album).key}`">
+                <span
+                  class="transfer-album__visibility"
+                  :class="`transfer-album__visibility--${visibilityOf(album).key}`"
+                >
                   <v-icon :icon="visibilityOf(album).icon" size="12" />
                   {{ visibilityOf(album).label }}
                 </span>
                 <span>
-                  {{ isFull(album) ? `Pas assez de place (${album.photoCount ?? 0} / ${MAX_PHOTOS} photos)` : `${album.photoCount ?? 0} photo${(album.photoCount ?? 0) > 1 ? 's' : ''}` }}
+                  {{
+                    isFull(album)
+                      ? `Pas assez de place (${album.photoCount ?? 0} / ${MAX_PHOTOS} photos)`
+                      : `${album.photoCount ?? 0} photo${(album.photoCount ?? 0) > 1 ? 's' : ''}`
+                  }}
                 </span>
               </div>
             </div>
@@ -90,11 +97,20 @@
         <!-- Déplacement vers un album non public : les photos "à la une" quittent la vitrine. -->
         <div v-if="loosesFeatured" class="transfer-warning">
           <v-icon :icon="mdiStarOffOutline" size="16" class="flex-shrink-0" />
-          <span>Cet album n'est pas public : {{ featuredCount > 1 ? 'les photos seront retirées' : 'la photo sera retirée' }} de votre vitrine.</span>
+          <span
+            >Cet album n'est pas public :
+            {{ featuredCount > 1 ? 'les photos seront retirées' : 'la photo sera retirée' }} de votre vitrine.</span
+          >
         </div>
 
         <div class="d-flex ga-3 w-100 mt-5">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isSending" @click="close()" />
+          <BaseBtnPrimary
+            class="flex-grow-1"
+            variant="outlined"
+            text="Annuler"
+            :disabled="isSending"
+            @click="close()"
+          />
           <BaseBtnPrimary
             class="flex-grow-1"
             :text="mode === 'move' ? 'Déplacer' : 'Copier'"
@@ -179,7 +195,11 @@ const filteredAlbums = computed(() => {
 
 const featuredCount = computed(() => props.photos.filter((p) => p.isDisplayedOnHomePage).length)
 const loosesFeatured = computed(
-  () => mode.value === 'move' && featuredCount.value > 0 && !!target.value && (target.value.visibility ?? 'public') !== 'public'
+  () =>
+    mode.value === 'move' &&
+    featuredCount.value > 0 &&
+    !!target.value &&
+    (target.value.visibility ?? 'public') !== 'public'
 )
 
 onMounted(async () => {

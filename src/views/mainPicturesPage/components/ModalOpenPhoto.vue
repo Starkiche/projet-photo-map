@@ -21,52 +21,52 @@
         <!-- Zone de la photo : tout l'écran au-dessus de la barre d'actions (la photo ne passe jamais
              dessous). -->
         <div ref="mobileStageRef" class="mobile-stage">
-        <div
-          class="mobile-track"
-          :class="{ 'mobile-track--animating': trackAnimating }"
-          :style="{ transform: `translateX(${trackX}px)` }"
-          @transitionend.self="onTrackTransitionEnd"
-        >
           <div
-            v-for="slide in mobileSlides"
-            :key="photoKey(slide.photo)"
-            class="mobile-slide"
-            :style="{ transform: `translateX(${slide.offset * 100}%)` }"
-            @click.self="mobileZoom === 1 && close()"
+            class="mobile-track"
+            :class="{ 'mobile-track--animating': trackAnimating }"
+            :style="{ transform: `translateX(${trackX}px)` }"
+            @transitionend.self="onTrackTransitionEnd"
           >
-            <!-- Vidéo affichée : lecteur natif (pas de zoom). Les voisines restent en image d'aperçu. -->
-            <video
-              v-if="slide.offset === 0 && isVideo(slide.photo)"
-              :src="slide.photo.videoUrl"
-              :poster="slide.photo.url || slide.photo.full"
-              class="photo-img-mobile photo-video"
-              controls
-              playsinline
-              preload="metadata"
-            />
-            <img
-              v-else
-              :src="slide.photo.url || slide.photo.full"
-              class="photo-img-mobile"
-              :class="{
-                'photo-img-mobile--current': slide.offset === 0,
-                'photo-img-mobile--settling': slide.offset === 0 && !isDraggingDown && !isZoomGesture
-              }"
-              :style="
-                slide.offset !== 0
-                  ? undefined
-                  : mobileZoom !== 1 || isZoomGesture
-                    ? { transform: `translate(${panX}px, ${panY}px) scale(${mobileZoom})` }
-                    : {
-                        transform: `translateY(${dragY}px) scale(${1 - Math.min(dragY / 1500, 0.15)})`,
-                        opacity: 1 - Math.min(dragY / 600, 0.5)
-                      }
-              "
-              draggable="false"
-              alt=""
-            />
+            <div
+              v-for="slide in mobileSlides"
+              :key="photoKey(slide.photo)"
+              class="mobile-slide"
+              :style="{ transform: `translateX(${slide.offset * 100}%)` }"
+              @click.self="mobileZoom === 1 && close()"
+            >
+              <!-- Vidéo affichée : lecteur natif (pas de zoom). Les voisines restent en image d'aperçu. -->
+              <video
+                v-if="slide.offset === 0 && isVideo(slide.photo)"
+                :src="slide.photo.videoUrl"
+                :poster="slide.photo.url || slide.photo.full"
+                class="photo-img-mobile photo-video"
+                controls
+                playsinline
+                preload="metadata"
+              />
+              <img
+                v-else
+                :src="slide.photo.url || slide.photo.full"
+                class="photo-img-mobile"
+                :class="{
+                  'photo-img-mobile--current': slide.offset === 0,
+                  'photo-img-mobile--settling': slide.offset === 0 && !isDraggingDown && !isZoomGesture
+                }"
+                :style="
+                  slide.offset !== 0
+                    ? undefined
+                    : mobileZoom !== 1 || isZoomGesture
+                      ? { transform: `translate(${panX}px, ${panY}px) scale(${mobileZoom})` }
+                      : {
+                          transform: `translateY(${dragY}px) scale(${1 - Math.min(dragY / 1500, 0.15)})`,
+                          opacity: 1 - Math.min(dragY / 600, 0.5)
+                        }
+                "
+                draggable="false"
+                alt=""
+              />
+            </div>
           </div>
-        </div>
         </div>
 
         <!-- Barre d'actions (style galerie) : une rangée d'actions avec un libellé sous chaque
@@ -74,13 +74,20 @@
              affichée (pas de transition). "Voir l'album" y figure, en couleur primaire. -->
         <!-- 5 boutons au plus : Informations, Retoucher, Déplacer, Supprimer, puis « Plus » (Tags,
              Vitrine, Partager) — cf. mobilePrimaryActions. -->
-        <div v-if="viewerActions.length && !props.hideActions" class="mobile-actions-bar" :class="{ 'mobile-actions-bar--dark': isDarkMode }">
+        <div
+          v-if="viewerActions.length && !props.hideActions"
+          class="mobile-actions-bar"
+          :class="{ 'mobile-actions-bar--dark': isDarkMode }"
+        >
           <button
             v-for="action in mobilePrimaryActions"
             :key="action.key"
             type="button"
             class="mobile-actions-bar__btn"
-            :class="{ 'mobile-actions-bar__btn--danger': action.danger, 'mobile-actions-bar__btn--primary': action.primary }"
+            :class="{
+              'mobile-actions-bar__btn--danger': action.danger,
+              'mobile-actions-bar__btn--primary': action.primary
+            }"
             :disabled="action.disabled"
             :aria-label="action.label"
             @click="action.onClick()"
@@ -125,7 +132,9 @@
                 </span>
                 <span class="more-actions__text">
                   <span class="more-actions__label">{{ action.label }}</span>
-                  <span v-if="MORE_ACTION_HINTS[action.key]" class="more-actions__hint">{{ MORE_ACTION_HINTS[action.key] }}</span>
+                  <span v-if="MORE_ACTION_HINTS[action.key]" class="more-actions__hint">{{
+                    MORE_ACTION_HINTS[action.key]
+                  }}</span>
                 </span>
               </button>
             </div>
@@ -136,7 +145,12 @@
              juste après le glissé qui a ouvert les détails, le navigateur avalait le premier appui
              (pas de click), il fallait appuyer deux fois. `.prevent` : pas de click ensuite, qui
              tomberait sur la photo dessous et fermerait le visualiseur. -->
-        <div v-if="photoInfoOpen" class="mobile-info-dismiss" @touchstart.prevent="photoInfoOpen = false" @click="photoInfoOpen = false" />
+        <div
+          v-if="photoInfoOpen"
+          class="mobile-info-dismiss"
+          @touchstart.prevent="photoInfoOpen = false"
+          @click="photoInfoOpen = false"
+        />
         <Transition name="slide-up-sheet">
           <!-- Glisser vers le bas pour fermer, depuis n'importe où dans les détails, tant qu'ils sont
                défilés tout en haut (sinon le geste fait simplement remonter le contenu). Le panneau
@@ -157,7 +171,14 @@
             <div ref="sheetBodyRef" class="sheet-body">
               <!-- in-viewer : pas de bouton d'actions (déjà dans la barre du visualiseur), et "Voir l'album"
                    au lieu de "Accéder à l'album" (cf. PhotoInfo.vue). -->
-              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" in-viewer hide-album-link />
+              <PhotoInfo
+                :photo="currentPhoto"
+                :is-own-content="isCurrentOwn"
+                :can-delete-any="props.canDeleteAny"
+                :read-only="props.readOnly"
+                in-viewer
+                hide-album-link
+              />
             </div>
           </div>
         </Transition>
@@ -167,14 +188,18 @@
       <div v-else class="photo-viewer" @click.self="closeOnMobile">
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
-            <!-- Toutes les actions de la photo, avec leur libellé, dans une barre verticale à gauche. -->
+            <!-- Actions de la photo dans une barre verticale à gauche : les mêmes que sur mobile
+                 (5 au plus, mêmes libellés), le reste dans « Plus ». -->
             <div v-if="viewerActions.length && !props.hideActions" class="desktop-actions-bar">
               <button
-                v-for="action in viewerActions"
+                v-for="action in mobilePrimaryActions"
                 :key="action.key"
                 type="button"
                 class="desktop-actions-bar__btn"
-                :class="{ 'desktop-actions-bar__btn--danger': action.danger, 'desktop-actions-bar__btn--primary': action.primary }"
+                :class="{
+                  'desktop-actions-bar__btn--danger': action.danger,
+                  'desktop-actions-bar__btn--primary': action.primary
+                }"
                 :disabled="action.disabled"
                 :title="action.label"
                 @click="action.onClick()"
@@ -182,6 +207,48 @@
                 <v-icon :icon="action.icon" size="22" />
                 <span class="desktop-actions-bar__label">{{ action.shortLabel ?? action.label }}</span>
               </button>
+              <v-menu
+                v-if="mobileMoreActions.length"
+                v-model="moreActionsOpen"
+                location="end center"
+                :offset="12"
+                transition="scale-transition"
+                content-class="more-actions-menu"
+              >
+                <template #activator="{ props: menuProps }">
+                  <button
+                    v-bind="menuProps"
+                    type="button"
+                    class="desktop-actions-bar__btn"
+                    :class="{ 'desktop-actions-bar__btn--open': moreActionsOpen }"
+                    title="Plus d'actions"
+                  >
+                    <v-icon :icon="mdiDotsVertical" size="22" />
+                    <span class="desktop-actions-bar__label">Plus</span>
+                  </button>
+                </template>
+                <div class="more-actions" :class="{ 'more-actions--dark': isDarkMode }">
+                  <button
+                    v-for="action in mobileMoreActions"
+                    :key="action.key"
+                    type="button"
+                    class="more-actions__item"
+                    :class="{ 'more-actions__item--danger': action.danger }"
+                    :disabled="action.disabled"
+                    @click="runMoreAction(action)"
+                  >
+                    <span class="more-actions__icon">
+                      <v-icon :icon="action.icon" size="20" />
+                    </span>
+                    <span class="more-actions__text">
+                      <span class="more-actions__label">{{ action.label }}</span>
+                      <span v-if="MORE_ACTION_HINTS[action.key]" class="more-actions__hint">{{
+                        MORE_ACTION_HINTS[action.key]
+                      }}</span>
+                    </span>
+                  </button>
+                </div>
+              </v-menu>
             </div>
             <div class="photo-frame" style="position: relative">
               <!-- Zoom (PC), comme sur mobile : molette = zoom centré sur la souris (jusqu'à ×4),
@@ -212,7 +279,10 @@
                   v-else
                   ref="desktopImgRef"
                   :src="currentPhoto?.url || currentPhoto?.full"
-                  :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto), 'photo-img--smooth': !isDragging }]"
+                  :class="[
+                    'photo-img',
+                    { 'photo-img-vertical': isPictureVertical(currentPhoto), 'photo-img--smooth': !isDragging }
+                  ]"
                   :style="{ transform: `translate(${offsetX}px, ${offsetY}px) scale(${zoom})` }"
                   draggable="false"
                 />
@@ -223,13 +293,37 @@
               <!-- Photo précédente / suivante : sous la photo, centrées sur elle, avec la position
                    dans la série entre les deux. -->
               <div v-if="!props.singlePicture && viewerPhotos.length > 1" class="photo-nav">
-                <v-btn :icon="mdiChevronLeft" variant="text" color="#fff" class="photo-nav__btn" :disabled="!hasPrevious" aria-label="Photo précédente" @click="previous" />
+                <v-btn
+                  :icon="mdiChevronLeft"
+                  variant="text"
+                  color="#fff"
+                  class="photo-nav__btn"
+                  :disabled="!hasPrevious"
+                  aria-label="Photo précédente"
+                  @click="previous"
+                />
                 <span class="photo-nav__count">{{ currentIndex + 1 }} / {{ viewerPhotos.length }}</span>
-                <v-btn :icon="mdiChevronRight" variant="text" color="#fff" class="photo-nav__btn" :disabled="!hasNext" aria-label="Photo suivante" @click="next" />
+                <v-btn
+                  :icon="mdiChevronRight"
+                  variant="text"
+                  color="#fff"
+                  class="photo-nav__btn"
+                  :disabled="!hasNext"
+                  aria-label="Photo suivante"
+                  @click="next"
+                />
               </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
-              <PhotoInfo :photo="currentPhoto" :is-own-content="isCurrentOwn" :can-delete-any="props.canDeleteAny" :read-only="props.readOnly" hide-actions hide-album-link class="photo-info" />
+              <PhotoInfo
+                :photo="currentPhoto"
+                :is-own-content="isCurrentOwn"
+                :can-delete-any="props.canDeleteAny"
+                :read-only="props.readOnly"
+                hide-actions
+                hide-album-link
+                class="photo-info"
+              />
             </div>
           </div>
         </Transition>
@@ -341,7 +435,9 @@ const desktopImgRef = ref<HTMLImageElement>()
 // Position de la souris par rapport au centre de la zone photo.
 const fromWrapperCenter = (e: MouseEvent) => {
   const rect = desktopWrapperRef.value?.getBoundingClientRect()
-  return rect ? { x: e.clientX - (rect.left + rect.width / 2), y: e.clientY - (rect.top + rect.height / 2) } : { x: 0, y: 0 }
+  return rect
+    ? { x: e.clientX - (rect.left + rect.width / 2), y: e.clientY - (rect.top + rect.height / 2) }
+    : { x: 0, y: 0 }
 }
 
 // Limite le déplacement pour que l'image agrandie couvre toujours la zone (pas de bord vide).
@@ -529,7 +625,11 @@ const handleTouchStart = (e: TouchEvent) => {
 const mobileSlides = computed(() => {
   const offsets = props.singlePicture ? [0] : [-1, 0, 1]
   return offsets
-    .map((offset) => ({ offset, index: currentIndex.value + offset, photo: viewerPhotos.value[currentIndex.value + offset] }))
+    .map((offset) => ({
+      offset,
+      index: currentIndex.value + offset,
+      photo: viewerPhotos.value[currentIndex.value + offset]
+    }))
     .filter((slide): slide is { offset: number; index: number; photo: IPhoto } => !!slide.photo)
 })
 const trackX = ref(0)
@@ -693,7 +793,11 @@ const handleTouchEnd = (e: TouchEvent) => {
   const isTap = Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10
   if (isTap && (e.target as HTMLElement | null)?.classList?.contains('photo-img-mobile')) {
     const now = Date.now()
-    if (lastTap && now - lastTap.time < DOUBLE_TAP_DELAY && Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < 40) {
+    if (
+      lastTap &&
+      now - lastTap.time < DOUBLE_TAP_DELAY &&
+      Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) < 40
+    ) {
       lastTap = null
       panStart = null
       isZoomGesture.value = false
@@ -738,8 +842,8 @@ const { viewerActions } = usePhotoActions(currentPhoto, {
   canDeleteAny: () => !!props.canDeleteAny
 })
 
-// Mobile : 5 boutons au plus. Informations, Retoucher, Déplacer, Supprimer en direct ; le reste
-// (Tags, Vitrine, Partager) dans « Plus ». Une seule action secondaire (ex : Partager sur la photo
+// Mobile et PC : 5 boutons au plus. Informations, Retoucher, Déplacer, Supprimer en direct ; le reste
+// (Tags, Visibilité, Vitrine, Partager…) dans « Plus ». Une seule action secondaire (ex : Partager sur la photo
 // de quelqu'un d'autre) : affichée directement, pas de menu pour un seul choix.
 const MOBILE_PRIMARY_KEYS = ['album', 'edit', 'retouch', 'transfer', 'delete']
 const MOBILE_MAX_BUTTONS = 5
@@ -755,6 +859,7 @@ const MORE_ACTION_HINTS: Record<string, string> = {
   feature: 'Dans la vitrine de votre profil',
   unfeature: 'Elle quitte la vitrine de votre profil',
   share: 'Envoyer la photo ou copier le lien',
+  visibility: 'Public, abonnés ou privé',
   download: "Enregistrer la photo (JPEG) sur l'appareil"
 }
 const moreActionsOpen = ref(false)
@@ -763,7 +868,9 @@ const runMoreAction = (action: IPhotoAction) => {
   action.onClick()
 }
 const mobilePrimaryActions = computed(() =>
-  mobileMoreActions.value.length ? viewerActions.value.filter((a) => MOBILE_PRIMARY_KEYS.includes(a.key)) : viewerActions.value
+  mobileMoreActions.value.length
+    ? viewerActions.value.filter((a) => MOBILE_PRIMARY_KEYS.includes(a.key))
+    : viewerActions.value
 )
 
 // Fermeture des détails par un glissé vers le bas, depuis n'importe où dans le panneau : seulement si
@@ -839,7 +946,7 @@ onMounted(() => {
   bus.on(EventBusName.PHOTO_DELETED, onPhotoDeleted)
   bus.on(EventBusName.PHOTO_UPDATED, onPhotoUpdated)
   const byTitle = props.title ? viewerPhotos.value.findIndex((photo) => photo.title === props.title) : -1
-  currentIndex.value = byTitle >= 0 ? byTitle : props.startIndex ?? 0
+  currentIndex.value = byTitle >= 0 ? byTitle : (props.startIndex ?? 0)
   currentPhoto.value = viewerPhotos.value[currentIndex.value] ?? viewerPhotos.value[0]
   resetPageZoom()
 })
@@ -869,7 +976,9 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
 }
 
 .modal-close-btn:hover {
@@ -1215,6 +1324,11 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(var(--v-border-color), 0.15);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
   color: rgb(var(--v-theme-on-surface));
+}
+
+/* Bouton « Plus » pendant que son menu est ouvert. */
+.desktop-actions-bar__btn--open {
+  background: rgba(128, 128, 128, 0.18);
 }
 
 .desktop-actions-bar__btn {

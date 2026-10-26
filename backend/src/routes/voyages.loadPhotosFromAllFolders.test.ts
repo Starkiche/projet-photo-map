@@ -18,7 +18,7 @@ describe('voyagesRoutes.loadPhotosFromAllFolders', () => {
   })
 
   it('does not restrict to home-page photos by default', async () => {
-    const req = { query: {} } as unknown as AuthRequest
+    const req = { query: {}, userId: '7' } as unknown as AuthRequest
     await voyagesRoutes.loadPhotosFromAllFolders(req, fakeRes())
 
     expect(queryMock).toHaveBeenCalledTimes(1)
@@ -27,7 +27,7 @@ describe('voyagesRoutes.loadPhotosFromAllFolders', () => {
   })
 
   it('restricts the query to isDisplayedOnHomePage when onHomePage=true, avoiding a full-library fetch', async () => {
-    const req = { query: { onHomePage: 'true' } } as unknown as AuthRequest
+    const req = { query: { onHomePage: 'true' }, userId: '7' } as unknown as AuthRequest
     await voyagesRoutes.loadPhotosFromAllFolders(req, fakeRes())
 
     expect(queryMock).toHaveBeenCalledTimes(1)
@@ -36,7 +36,7 @@ describe('voyagesRoutes.loadPhotosFromAllFolders', () => {
   })
 
   it('ignores any other value for onHomePage (only the literal "true" opts in)', async () => {
-    const req = { query: { onHomePage: 'yes' } } as unknown as AuthRequest
+    const req = { query: { onHomePage: 'yes' }, userId: '7' } as unknown as AuthRequest
     await voyagesRoutes.loadPhotosFromAllFolders(req, fakeRes())
 
     const [sql] = queryMock.mock.calls[0]

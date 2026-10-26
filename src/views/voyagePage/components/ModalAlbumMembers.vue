@@ -23,9 +23,21 @@
           <template v-if="isAlbumOwner">
             <div v-if="voyage.visibility === 'private'" class="members-warning">
               <v-icon :icon="mdiLockOutline" size="16" class="flex-shrink-0" />
-              <span>Un album partagé ne peut pas être privé : passez-le en public ou abonnés (« Modifier les infos de l'album ») pour inviter des membres.</span>
+              <span
+                >Un album partagé ne peut pas être privé : passez-le en public ou abonnés (« Modifier les infos de
+                l'album ») pour inviter des membres.</span
+              >
             </div>
             <template v-else>
+              <!-- Album pas encore partagé : ses photos restreintes s'ouvriront à tous ceux qui voient l'album -->
+              <div v-if="!voyage.isShared && restrictedPhotoCount" class="members-warning">
+                <v-icon :icon="mdiEyeOutline" size="16" class="flex-shrink-0" />
+                <span>
+                  {{ restrictedPhotoCount > 1 ? `${restrictedPhotoCount} photos sont` : 'Une photo est' }} en abonnés ou
+                  privé{{ restrictedPhotoCount > 1 ? 'es' : 'e' }}. Dès qu'un membre aura accepté, toutes les photos de
+                  l'album seront visibles par ceux qui voient l'album, et leur visibilité ne pourra plus être changée.
+                </span>
+              </div>
               <v-text-field
                 v-model="search"
                 :prepend-inner-icon="mdiAccountSearchOutline"
@@ -48,27 +60,42 @@
                   @click="invite(user.username)"
                 >
                   <UserAvatar :user="user" />
-                  <span class="members-row__name">{{ user.displayName || user.username }}<small>@{{ user.username }}</small></span>
+                  <span class="members-row__name"
+                    >{{ user.displayName || user.username }}<small>@{{ user.username }}</small></span
+                  >
                   <v-icon :icon="mdiAccountPlusOutline" size="20" color="primary" />
                 </button>
               </div>
               <p v-else-if="followersLoaded && !invitableFollowers.length" class="members-hint">
-                {{ followers.length ? 'Tous vos abonnés sont déjà membres ou invités.' : 'Vous n\'avez pas encore d\'abonnés à inviter.' }}
+                {{
+                  followers.length
+                    ? 'Tous vos abonnés sont déjà membres ou invités.'
+                    : "Vous n'avez pas encore d'abonnés à inviter."
+                }}
               </p>
             </template>
           </template>
 
-          <div class="members-count">{{ data.members.filter((m) => m.status === 'accepted').length + 1 }} membre{{ data.members.length ? 's' : '' }} · {{ data.members.length }} / {{ data.maxMembers }} invités</div>
+          <div class="members-count">
+            {{ data.members.filter((m) => m.status === 'accepted').length + 1 }} membre{{
+              data.members.length ? 's' : ''
+            }}
+            · {{ data.members.length }} / {{ data.maxMembers }} invités
+          </div>
 
           <div class="members-list">
             <div v-if="data.owner" class="members-row">
               <UserAvatar :user="data.owner" />
-              <span class="members-row__name">{{ data.owner.displayName || data.owner.username }}<small>@{{ data.owner.username }}</small></span>
+              <span class="members-row__name"
+                >{{ data.owner.displayName || data.owner.username }}<small>@{{ data.owner.username }}</small></span
+              >
               <span class="members-badge members-badge--owner">Créateur</span>
             </div>
             <div v-for="member in data.members" :key="member.username" class="members-row">
               <UserAvatar :user="member" />
-              <span class="members-row__name">{{ member.displayName || member.username }}<small>@{{ member.username }}</small></span>
+              <span class="members-row__name"
+                >{{ member.displayName || member.username }}<small>@{{ member.username }}</small></span
+              >
               <span v-if="member.status === 'pending'" class="members-badge">Invitation envoyée</span>
               <button
                 v-if="isAlbumOwner"
@@ -89,7 +116,7 @@
             <span>
               {{
                 pendingRemoval.self
-                  ? 'Quitter l\'album ? Vos photos et vos notes de cet album seront supprimées.'
+                  ? "Quitter l'album ? Vos photos et vos notes de cet album seront supprimées."
                   : pendingRemoval.status === 'pending'
                     ? `Annuler l'invitation de ${pendingRemoval.name} ?`
                     : `Retirer ${pendingRemoval.name} ? Ses photos et ses notes de cet album seront supprimées.`
@@ -126,7 +153,13 @@
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
-import { sharedAlbumErrorOf, sharedAlbumService, type AlbumMember, type AlbumMembers, type AlbumUser } from '@/services/sharedAlbumService'
+import {
+  sharedAlbumErrorOf,
+  sharedAlbumService,
+  type AlbumMember,
+  type AlbumMembers,
+  type AlbumUser
+} from '@/services/sharedAlbumService'
 import { usersService } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
@@ -135,6 +168,7 @@ import {
   mdiAccountPlusOutline,
   mdiAccountSearchOutline,
   mdiClose,
+  mdiEyeOutline,
   mdiLockOutline,
   mdiLogoutVariant
 } from '@mdi/js'
@@ -145,6 +179,8 @@ import { computed, defineComponent, h, onMounted, ref } from 'vue'
 // quitter supprime les photos et notes du membre dans cet album (cf. backend).
 const props = defineProps<{
   voyage: IVoyage
+  // Photos de l'album en abonnés / privé (avertissement avant la première invitation)
+  restrictedPhotoCount?: number
   // Liste des membres ou partage modifiés (la page relit l'album).
   onChanged?: () => void
   // Le membre a quitté l'album.
@@ -171,7 +207,9 @@ const data = ref<AlbumMembers | null>(null)
 const isLoading = ref(true)
 const search = ref<string | null>('')
 const busy = ref<string | null>(null)
-const pendingRemoval = ref<{ username: string; name: string; status: AlbumMember['status']; self: boolean } | null>(null)
+const pendingRemoval = ref<{ username: string; name: string; status: AlbumMember['status']; self: boolean } | null>(
+  null
+)
 
 const isAlbumOwner = computed(() => data.value?.myStatus === 'owner')
 const isFull = computed(() => !!data.value && data.value.members.length >= data.value.maxMembers)
@@ -203,7 +241,11 @@ const invitableFollowers = computed(() => {
   const taken = new Set([data.value?.owner?.username, ...(data.value?.members.map((m) => m.username) ?? [])])
   return followers.value.filter((u) => !taken.has(u.username))
 })
-const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const normalize = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
 const results = computed(() => {
   const q = normalize(search.value?.trim() ?? '')
   const list = q
@@ -228,7 +270,12 @@ const invite = async (username: string) => {
 }
 
 const askRemove = (member: AlbumMember) => {
-  pendingRemoval.value = { username: member.username, name: member.displayName || member.username, status: member.status, self: false }
+  pendingRemoval.value = {
+    username: member.username,
+    name: member.displayName || member.username,
+    status: member.status,
+    self: false
+  }
 }
 
 const askLeave = () => {

@@ -57,7 +57,13 @@
             </span>
           </div>
           <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-desk__actions">
-            <BaseBtnPrimary v-if="isAuthenticated" text="Partager" :prepend-icon="mdiShareVariantOutline" variant="tonal" @click="openShare()" />
+            <BaseBtnPrimary
+              v-if="isAuthenticated"
+              text="Partager"
+              :prepend-icon="mdiShareVariantOutline"
+              variant="tonal"
+              @click="openShare()"
+            />
             <BaseBtnPrimary
               v-if="isOwner && photos.length"
               text="Télécharger"
@@ -67,10 +73,13 @@
             />
           </div>
         </div>
-
       </div>
 
-      <div v-if="hasResume || photosWithLoc.length" class="album-desk-row" :class="{ 'album-desk-row--split': hasResume && photosWithLoc.length }">
+      <div
+        v-if="hasResume || photosWithLoc.length"
+        class="album-desk-row"
+        :class="{ 'album-desk-row--split': hasResume && photosWithLoc.length }"
+      >
         <div v-if="hasResume" class="album-desk__resume">
           <div class="album-body__label">Résumé</div>
           <p class="album-body__text">{{ voyageInfo.resume }}</p>
@@ -86,117 +95,121 @@
 
     <!-- ───────── Mobile ───────── -->
     <template v-else>
-    <div class="album-hero">
-      <v-img :src="coverSrc" cover class="album-hero__img" eager @error="coverFailed = true" />
-      <div class="album-hero__shade" />
+      <div class="album-hero">
+        <v-img :src="coverSrc" cover class="album-hero__img" eager @error="coverFailed = true" />
+        <div class="album-hero__shade" />
 
-      <!-- Mobile, propriétaire : appui sur la couverture = changer de photo de couverture. -->
-      <AlbumCoverOverlay v-if="canEditCover && mobile" :photos="photos" :folder="voyageInfo.folder" />
+        <!-- Mobile, propriétaire : appui sur la couverture = changer de photo de couverture. -->
+        <AlbumCoverOverlay v-if="canEditCover && mobile" :photos="photos" :folder="voyageInfo.folder" />
 
-      <!-- Retour à la liste des albums du propriétaire de l'album (le sien, ou celle de l'autre
+        <!-- Retour à la liste des albums du propriétaire de l'album (le sien, ou celle de l'autre
            utilisateur dont on consulte l'album). Masqué pour un visiteur sans compte (liste privée). -->
-      <button
-        v-if="isAuthenticated && albumsOwner"
-        type="button"
-        class="album-hero__btn album-hero__back"
-        :aria-label="backLabel"
-        :title="backLabel"
-        @click="goToAlbumsList()"
-      >
-        <v-icon :icon="mdiArrowLeft" size="20" color="#fff" />
-      </button>
-
-      <div v-if="canEditCover && !mobile" class="album-hero__actions">
         <button
+          v-if="isAuthenticated && albumsOwner"
           type="button"
-          class="album-hero__btn"
-          aria-label="Changer la couverture"
-          title="Changer la couverture"
-          @click="openCoverPicker()"
+          class="album-hero__btn album-hero__back"
+          :aria-label="backLabel"
+          :title="backLabel"
+          @click="goToAlbumsList()"
         >
-          <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+          <v-icon :icon="mdiArrowLeft" size="20" color="#fff" />
         </button>
-      </div>
 
-      <div class="album-hero__content">
-        <div class="album-hero__text">
-          <h1 class="album-hero__title">{{ voyageInfo.title }}</h1>
-          <div class="album-hero__meta">
-            <span v-if="datesLabel" class="album-hero__dates">{{ datesLabel }}</span>
-            <span class="album-hero__visibility visibility-badge" :class="`visibility-badge--${visibility.color}`">
-              <v-icon :icon="visibility.icon" size="14" />
-              {{ visibility.label }}
-            </span>
+        <div v-if="canEditCover && !mobile" class="album-hero__actions">
+          <button
+            type="button"
+            class="album-hero__btn"
+            aria-label="Changer la couverture"
+            title="Changer la couverture"
+            @click="openCoverPicker()"
+          >
+            <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+          </button>
+        </div>
+
+        <div class="album-hero__content">
+          <div class="album-hero__text">
+            <h1 class="album-hero__title">{{ voyageInfo.title }}</h1>
+            <div class="album-hero__meta">
+              <span v-if="datesLabel" class="album-hero__dates">{{ datesLabel }}</span>
+              <span class="album-hero__visibility visibility-badge" :class="`visibility-badge--${visibility.color}`">
+                <v-icon :icon="visibility.icon" size="14" />
+                {{ visibility.label }}
+              </span>
+            </div>
+          </div>
+          <!-- Partager / télécharger : en bas à droite, alignés sur le titre. -->
+          <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-hero__bottom-actions">
+            <button
+              v-if="isAuthenticated"
+              type="button"
+              class="album-hero__btn"
+              aria-label="Partager l'album"
+              title="Partager l'album"
+              @click="openShare()"
+            >
+              <v-icon :icon="mdiShareVariantOutline" size="20" color="#fff" />
+            </button>
+            <!-- Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG. -->
+            <button
+              v-if="isOwner && photos.length"
+              type="button"
+              class="album-hero__btn"
+              :aria-label="`Télécharger les ${photos.length} photos (ZIP)`"
+              :title="`Télécharger les ${photos.length} photos (ZIP)`"
+              @click="openZipConfirm()"
+            >
+              <v-icon :icon="mdiTrayArrowDown" size="20" color="#fff" />
+            </button>
           </div>
         </div>
-        <!-- Partager / télécharger : en bas à droite, alignés sur le titre. -->
-        <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-hero__bottom-actions">
-          <button
-            v-if="isAuthenticated"
-            type="button"
-            class="album-hero__btn"
-            aria-label="Partager l'album"
-            title="Partager l'album"
-            @click="openShare()"
-          >
-            <v-icon :icon="mdiShareVariantOutline" size="20" color="#fff" />
-          </button>
-          <!-- Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG. -->
-          <button
-            v-if="isOwner && photos.length"
-            type="button"
-            class="album-hero__btn"
-            :aria-label="`Télécharger les ${photos.length} photos (ZIP)`"
-            :title="`Télécharger les ${photos.length} photos (ZIP)`"
-            @click="openZipConfirm()"
-          >
-            <v-icon :icon="mdiTrayArrowDown" size="20" color="#fff" />
+      </div>
+
+      <!-- Chiffres clés (le nombre de photos était auparavant dans la barre like / commentaires). -->
+      <div class="album-stats">
+        <span class="album-stats__item">
+          <v-icon :icon="mdiImageMultipleOutline" size="18" />
+          {{ photos.length }} photo{{ photos.length > 1 ? 's' : '' }}
+        </span>
+        <span v-if="dayCount" class="album-stats__item">
+          <v-icon :icon="mdiCalendarRange" size="18" />
+          {{ dayCount }} jour{{ dayCount > 1 ? 's' : '' }}
+        </span>
+        <span v-if="voyageInfo.countries.length" class="album-stats__item">
+          <v-icon :icon="mdiEarth" size="18" />
+          {{ voyageInfo.countries.join(', ') }}
+        </span>
+        <!-- Un chip par lieu. -->
+        <span v-for="location in voyageInfo.locations" :key="location" class="album-stats__item">
+          <v-icon :icon="mdiMapMarkerOutline" size="18" />
+          {{ location }}
+        </span>
+      </div>
+
+      <!-- Résumé et carte côte à côte (PC) seulement si les deux existent ; bloc résumé absent sans résumé. -->
+      <div
+        v-if="hasResume || photosWithLoc.length"
+        class="album-body"
+        :class="{ 'album-body--with-map': hasResume && photosWithLoc.length && !mobile }"
+      >
+        <div v-if="hasResume" class="album-body__resume">
+          <div class="album-body__label">Résumé</div>
+          <p class="album-body__text">{{ voyageInfo.resume }}</p>
+        </div>
+
+        <div v-if="photosWithLoc.length" class="album-map" :class="{ 'album-map--mobile': mobile }">
+          <PhotoMap
+            :key="mobile ? 'map-consult-mobile' : 'map-consult'"
+            :photos="photosWithLoc"
+            :height="mobile ? 320 : 340"
+            thumbnails
+            :on-photo-click="onPhotoClick"
+          />
+          <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
+            <v-icon :icon="mdiFullscreen" size="20" color="#fff" />
           </button>
         </div>
       </div>
-    </div>
-
-    <!-- Chiffres clés (le nombre de photos était auparavant dans la barre like / commentaires). -->
-    <div class="album-stats">
-      <span class="album-stats__item">
-        <v-icon :icon="mdiImageMultipleOutline" size="18" />
-        {{ photos.length }} photo{{ photos.length > 1 ? 's' : '' }}
-      </span>
-      <span v-if="dayCount" class="album-stats__item">
-        <v-icon :icon="mdiCalendarRange" size="18" />
-        {{ dayCount }} jour{{ dayCount > 1 ? 's' : '' }}
-      </span>
-      <span v-if="voyageInfo.countries.length" class="album-stats__item">
-        <v-icon :icon="mdiEarth" size="18" />
-        {{ voyageInfo.countries.join(', ') }}
-      </span>
-      <!-- Un chip par lieu. -->
-      <span v-for="location in voyageInfo.locations" :key="location" class="album-stats__item">
-        <v-icon :icon="mdiMapMarkerOutline" size="18" />
-        {{ location }}
-      </span>
-    </div>
-
-    <!-- Résumé et carte côte à côte (PC) seulement si les deux existent ; bloc résumé absent sans résumé. -->
-    <div v-if="hasResume || photosWithLoc.length" class="album-body" :class="{ 'album-body--with-map': hasResume && photosWithLoc.length && !mobile }">
-      <div v-if="hasResume" class="album-body__resume">
-        <div class="album-body__label">Résumé</div>
-        <p class="album-body__text">{{ voyageInfo.resume }}</p>
-      </div>
-
-      <div v-if="photosWithLoc.length" class="album-map" :class="{ 'album-map--mobile': mobile }">
-        <PhotoMap
-          :key="mobile ? 'map-consult-mobile' : 'map-consult'"
-          :photos="photosWithLoc"
-          :height="mobile ? 320 : 340"
-          thumbnails
-          :on-photo-click="onPhotoClick"
-        />
-        <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
-          <v-icon :icon="mdiFullscreen" size="20" color="#fff" />
-        </button>
-      </div>
-    </div>
     </template>
   </div>
 </template>
@@ -257,7 +270,9 @@ const isOwner = computed(() => !!props.canEditCover)
 // revenir est la sienne, pas forcément celle de l'utilisateur connecté.
 const albumsOwner = computed(() => props.voyageInfo?.ownerUsername ?? authStore.currentUsername ?? '')
 const backLabel = computed(() =>
-  albumsOwner.value === authStore.currentUsername ? 'Retour à ma bibliothèque' : `Retour à la bibliothèque de ${albumsOwner.value}`
+  albumsOwner.value === authStore.currentUsername
+    ? 'Retour à ma bibliothèque'
+    : `Retour à la bibliothèque de ${albumsOwner.value}`
 )
 const goToAlbumsList = () => {
   if (albumsOwner.value) router.push({ name: RouteName.VOYAGES, params: { username: albumsOwner.value } })
@@ -273,7 +288,7 @@ const coverSrc = computed(() => {
   return coverFailed.value || !picture || picture === 'Photo' ? noPhotoImg : picture
 })
 
-// Dates au format "jj-mm-aaaa" (cf. ModalVoyageNotes.vue).
+// Dates au format "jj-mm-aaaa" (cf. helpers/albumNoteDays.ts).
 const parseDMYDash = (s?: string): Date | null => {
   const [dd, mm, yyyy] = (s ?? '').split('-')
   const date = new Date(Number(yyyy), Number(mm) - 1, Number(dd))
@@ -307,7 +322,9 @@ const VISIBILITY = {
   followers: { icon: mdiLockOpenOutline, label: 'Abonnés seulement', color: 'warning' },
   private: { icon: mdiLockOutline, label: 'Privé', color: 'error' }
 } as const
-const visibility = computed(() => VISIBILITY[(props.voyageInfo?.visibility ?? 'public') as keyof typeof VISIBILITY] ?? VISIBILITY.public)
+const visibility = computed(
+  () => VISIBILITY[(props.voyageInfo?.visibility ?? 'public') as keyof typeof VISIBILITY] ?? VISIBILITY.public
+)
 
 const hasResume = computed(() => !!props.voyageInfo?.resume?.trim())
 
@@ -473,7 +490,13 @@ const openCoverPicker = () => {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.75) 100%);
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0) 30%,
+    rgba(0, 0, 0, 0) 45%,
+    rgba(0, 0, 0, 0.75) 100%
+  );
 }
 
 .album-hero__back {
@@ -620,7 +643,6 @@ const openCoverPicker = () => {
 .album-header--mobile .album-hero__content {
   padding: 16px 20px 14px;
 }
-
 
 .album-header--mobile .album-hero__title {
   font-size: 1.6rem;

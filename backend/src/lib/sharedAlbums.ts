@@ -15,6 +15,7 @@ import { deleteR2Object } from './storage.js'
 import { ORIGINAL_KEY_SQL } from './photoOriginal.js'
 import { getPlanLimits } from './plans.js'
 import { retireChallengePhotos } from './challengePhotos.js'
+import { canSeePhoto, photoViewerContext } from './photoVisibility.js'
 
 export const MAX_ALBUM_MEMBERS = 10
 // Même limite de photos pour tous les albums, partagés ou non. Pas de limite de taille par album :
@@ -74,16 +75,22 @@ export async function canViewAlbum(album: AlbumRow, req: AuthRequest): Promise<b
   return rows.length > 0
 }
 
-// Album d'une photo (par id en base) ou album par id, pour les likes / commentaires.
+// Album par id, ou photo (par id en base) : son album ET la photo elle-même (visibilité photo par
+// photo, cf. lib/photoVisibility.ts) — pour les likes, commentaires et téléchargements.
 export async function canViewAlbumContent(targetType: 'voyage' | 'photo', targetId: number, req: AuthRequest): Promise<boolean> {
-  const { rows } = await pool.query<AlbumRow>(
+  const { rows } = await pool.query<AlbumRow & { photo_visibility?: string; photo_user_id?: number | null }>(
     targetType === 'voyage'
       ? 'SELECT id, folder, user_id, visibility, is_shared FROM voyages WHERE id = $1'
-      : `SELECT v.id, v.folder, v.user_id, v.visibility, v.is_shared FROM photos p
-           JOIN voyages v ON v.folder = p.voyage_folder WHERE p.id = $1`,
+      : `SELECT v.id, v.folder, v.user_id, v.visibility, v.is_shared,
+                p.visibility AS photo_visibility, p.user_id AS photo_user_id
+           FROM photos p JOIN voyages v ON v.folder = p.voyage_folder WHERE p.id = $1`,
     [targetId]
   )
-  return !!rows[0] && (await canViewAlbum(rows[0], req))
+  const album = rows[0]
+  if (!album || !(await canViewAlbum(album, req))) return false
+  if (targetType === 'voyage') return true
+  const ctx = await photoViewerContext(req, album)
+  return canSeePhoto({ visibility: album.photo_visibility ?? 'private', user_id: album.photo_user_id ?? null }, ctx)
 }
 
 // Membres d'un album (créateur exclu), pour notifier.
@@ -148,9 +155,16 @@ export async function deleteMemberContent(voyageId: number, folder: string, user
 
 // Un album n'est "partagé" qu'à partir du moment où au moins un invité a accepté, et tant qu'il
 // reste au moins un membre (une invitation en attente ne suffit pas).
+// Album devenu partagé : toutes ses photos passent en public (visibles par tous ceux qui voient
+// l'album, cf. lib/photoVisibility.ts) — prévenu au moment d'inviter.
 export async function refreshSharedFlag(voyageId: number): Promise<void> {
-  await pool.query(
-    "UPDATE voyages SET is_shared = EXISTS (SELECT 1 FROM voyage_members WHERE voyage_id = $1 AND status = 'accepted') WHERE id = $1",
+  const { rows } = await pool.query<{ folder: string; is_shared: boolean }>(
+    "UPDATE voyages SET is_shared = EXISTS (SELECT 1 FROM voyage_members WHERE voyage_id = $1 AND status = 'accepted') WHERE id = $1 RETURNING folder, is_shared",
     [voyageId]
   )
+  if (rows[0]?.is_shared) {
+    await pool.query("UPDATE photos SET visibility = 'public' WHERE voyage_folder = $1 AND visibility <> 'public'", [
+      rows[0].folder
+    ])
+  }
 }

@@ -3,43 +3,23 @@
     <template #dialog-text>
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">
-          <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter des photos & vidéos" class="font-weight-bold" />
+          <BaseTypography
+            :variant="ITypographyVariant.h3"
+            text="Ajouter des photos & vidéos"
+            class="font-weight-bold"
+          />
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
         <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
-        <v-col cols="12">
-          <PhotoGeoTipAlert />
-          <div
-            v-if="isSelectionLimitReached"
-            class="d-flex flex-column align-center text-center pa-4 rounded"
-            style="border: 2px dashed rgba(0, 0, 0, 0.1)"
-          >
-            <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
-            <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
-            <BaseTypography
-              :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
-              :variant="ITypographyVariant.caption"
-              textColor="grey700"
-              class="mt-1"
-            />
-          </div>
-          <div
-            v-else
-            class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
-            @click="triggerFileInput"
-            style="cursor: pointer; border-color: rgba(0, 0, 0, 0.1)"
-          >
-            <input
-              ref="fileInputRef"
-              type="file"
-              multiple
-              :accept="MEDIA_UPLOAD_ACCEPT"
-              style="display: none"
-              @change="handleFileSelect"
-            />
-            <div class="text-center">
-              <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
-              <BaseTypography text="Cliquez ou glissez les photos et vidéos ici" :variant="ITypographyVariant.body2" />
+          <v-col cols="12">
+            <PhotoGeoTipAlert />
+            <div
+              v-if="isSelectionLimitReached"
+              class="d-flex flex-column align-center text-center pa-4 rounded"
+              style="border: 2px dashed rgba(0, 0, 0, 0.1)"
+            >
+              <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
+              <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
               <BaseTypography
                 :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
                 :variant="ITypographyVariant.caption"
@@ -47,102 +27,157 @@
                 class="mt-1"
               />
             </div>
-          </div>
-
-          <!-- PC : les photos sont souvent sur le téléphone → QR code pour les envoyer depuis celui-ci,
-               sans s'y connecter (ModalPhoneUpload.vue). -->
-          <button v-if="!mobile && onOpenPhoneUpload" type="button" class="add-photos-phone" @click="onOpenPhoneUpload()">
-            <span class="add-photos-phone__icon"><v-icon :icon="mdiCellphoneArrowDown" size="22" /></span>
-            <span class="add-photos-phone__text">
-              <span class="add-photos-phone__title">Vos photos sont sur votre téléphone ?</span>
-              <span class="add-photos-phone__hint">Scannez un QR code pour les envoyer directement, sans vous connecter.</span>
-            </span>
-            <v-icon :icon="mdiChevronRight" size="20" class="add-photos-phone__chevron" />
-          </button>
-
-          <p class="add-photos-video-hint">
-            <v-icon :icon="mdiVideoOutline" size="16" />
-            Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi (720p).
-          </p>
-
-          <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
-
-          <!-- Envoi des photos : progression, et on peut continuer ailleurs dans l'appli. -->
-          <template v-if="isLoading && totalPhotos > 0">
-            <div class="add-photos-progress">
-              <div class="add-photos-progress__label">{{ uploadedPhotos }} / {{ totalPhotos }} photos envoyées</div>
-              <v-progress-linear :model-value="(uploadedPhotos / totalPhotos) * 100" color="primary" rounded height="6" />
-            </div>
-            <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 mt-3 text-left">
-              <div class="d-flex ga-3">
-                <v-icon :icon="mdiCompassOutline" color="primary" class="flex-shrink-0" />
-                <div>
-                  <BaseTypography
-                    text="Vous pouvez fermer cette fenêtre et continuer à utiliser l'appli : vos photos s'ajoutent à l'album petit à petit, avec la progression affichée en bas de l'écran."
-                    :variant="ITypographyVariant.body2"
-                  />
-                  <BaseTypography
-                    text="Gardez simplement l'appli ouverte (ne fermez pas l'onglet ni l'appli sur votre téléphone) jusqu'à la fin de l'envoi."
-                    :variant="ITypographyVariant.caption"
-                    class="text-medium-emphasis mt-1"
-                  />
-                </div>
+            <div
+              v-else
+              class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
+              @click="triggerFileInput"
+              style="cursor: pointer; border-color: rgba(0, 0, 0, 0.1)"
+            >
+              <input
+                ref="fileInputRef"
+                type="file"
+                multiple
+                :accept="MEDIA_UPLOAD_ACCEPT"
+                style="display: none"
+                @change="handleFileSelect"
+              />
+              <div class="text-center">
+                <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
+                <BaseTypography
+                  text="Cliquez ou glissez les photos et vidéos ici"
+                  :variant="ITypographyVariant.body2"
+                />
+                <BaseTypography
+                  :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
+                  :variant="ITypographyVariant.caption"
+                  textColor="grey700"
+                  class="mt-1"
+                />
               </div>
-            </v-card>
-          </template>
-
-          <!-- Préparation et envoi des vidéos, une par une. -->
-          <div v-if="videoProgress" class="add-photos-progress">
-            <div class="add-photos-progress__label">
-              {{ videoProgress.step === 'compress' ? 'Préparation' : 'Envoi' }} de la vidéo
-              {{ videoProgress.index }}/{{ videoProgress.total }}
-              <span v-if="videoProgress.step === 'compress'">— {{ videoProgress.percent }} %</span>
             </div>
-            <v-progress-linear
-              :model-value="videoProgress.step === 'compress' ? videoProgress.percent : undefined"
-              :indeterminate="videoProgress.step === 'upload'"
-              color="primary"
-              rounded
-              height="6"
-            />
-          </div>
 
-          <div v-if="photos.length" class="mt-3">
-            <div
-              v-for="{ file, index } in visiblePhotos"
-              :key="index"
-              class="d-flex align-center justify-space-between mb-2 pa-2 bg-blue50 rounded"
+            <!-- PC : les photos sont souvent sur le téléphone → QR code pour les envoyer depuis celui-ci,
+               sans s'y connecter (ModalPhoneUpload.vue). -->
+            <button
+              v-if="!mobile && onOpenPhoneUpload"
+              type="button"
+              class="add-photos-phone"
+              @click="onOpenPhoneUpload()"
             >
-              <span class="d-flex align-center ga-2" style="min-width: 0">
-                <v-icon :icon="isVideoFile(file) ? mdiVideoOutline : mdiImageOutline" size="16" />
-                <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" class="text-truncate" />
+              <span class="add-photos-phone__icon"><v-icon :icon="mdiCellphoneArrowDown" size="22" /></span>
+              <span class="add-photos-phone__text">
+                <span class="add-photos-phone__title">Vos photos sont sur votre téléphone ?</span>
+                <span class="add-photos-phone__hint"
+                  >Scannez un QR code pour les envoyer directement, sans vous connecter.</span
+                >
               </span>
-              <v-icon v-if="!isBusy" :icon="mdiClose" size="small" class="cursor-pointer" @click="removeFile(index)" />
-            </div>
-            <div
-              v-if="photos.length > PHOTOS_PREVIEW_COUNT && !showAllPhotos"
-              class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
-              @click="showAllPhotos = true"
-            >
-              <BaseTypography
-                :text="`Voir plus (+${photos.length - PHOTOS_PREVIEW_COUNT})`"
-                :variant="ITypographyVariant.caption"
-                class="font-weight-semiBold"
+              <v-icon :icon="mdiChevronRight" size="20" class="add-photos-phone__chevron" />
+            </button>
+
+            <p class="add-photos-video-hint">
+              <v-icon :icon="mdiVideoOutline" size="16" />
+              Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi
+              (720p).
+            </p>
+
+            <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
+
+            <!-- Envoi des photos : progression, et on peut continuer ailleurs dans l'appli. -->
+            <template v-if="isLoading && totalPhotos > 0">
+              <div class="add-photos-progress">
+                <div class="add-photos-progress__label">{{ uploadedPhotos }} / {{ totalPhotos }} photos envoyées</div>
+                <v-progress-linear
+                  :model-value="(uploadedPhotos / totalPhotos) * 100"
+                  color="primary"
+                  rounded
+                  height="6"
+                />
+              </div>
+              <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 mt-3 text-left">
+                <div class="d-flex ga-3">
+                  <v-icon :icon="mdiCompassOutline" color="primary" class="flex-shrink-0" />
+                  <div>
+                    <BaseTypography
+                      text="Vous pouvez fermer cette fenêtre et continuer à utiliser l'appli : vos photos s'ajoutent à l'album petit à petit, avec la progression affichée en bas de l'écran."
+                      :variant="ITypographyVariant.body2"
+                    />
+                    <BaseTypography
+                      text="Gardez simplement l'appli ouverte (ne fermez pas l'onglet ni l'appli sur votre téléphone) jusqu'à la fin de l'envoi."
+                      :variant="ITypographyVariant.caption"
+                      class="text-medium-emphasis mt-1"
+                    />
+                  </div>
+                </div>
+              </v-card>
+            </template>
+
+            <!-- Préparation et envoi des vidéos, une par une. -->
+            <div v-if="videoProgress" class="add-photos-progress">
+              <div class="add-photos-progress__label">
+                {{ videoProgress.step === 'compress' ? 'Préparation' : 'Envoi' }} de la vidéo
+                {{ videoProgress.index }}/{{ videoProgress.total }}
+                <span v-if="videoProgress.step === 'compress'">— {{ videoProgress.percent }} %</span>
+              </div>
+              <v-progress-linear
+                :model-value="videoProgress.step === 'compress' ? videoProgress.percent : undefined"
+                :indeterminate="videoProgress.step === 'upload'"
+                color="primary"
+                rounded
+                height="6"
               />
             </div>
-            <div
-              v-else-if="photos.length > PHOTOS_PREVIEW_COUNT"
-              class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
-              @click="showAllPhotos = false"
-            >
-              <BaseTypography text="Voir moins -" :variant="ITypographyVariant.caption" class="font-weight-semiBold" />
+
+            <div v-if="photos.length" class="mt-3">
+              <div
+                v-for="{ file, index } in visiblePhotos"
+                :key="index"
+                class="d-flex align-center justify-space-between mb-2 pa-2 bg-blue50 rounded"
+              >
+                <span class="d-flex align-center ga-2" style="min-width: 0">
+                  <v-icon :icon="isVideoFile(file) ? mdiVideoOutline : mdiImageOutline" size="16" />
+                  <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" class="text-truncate" />
+                </span>
+                <v-icon
+                  v-if="!isBusy"
+                  :icon="mdiClose"
+                  size="small"
+                  class="cursor-pointer"
+                  @click="removeFile(index)"
+                />
+              </div>
+              <div
+                v-if="photos.length > PHOTOS_PREVIEW_COUNT && !showAllPhotos"
+                class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
+                @click="showAllPhotos = true"
+              >
+                <BaseTypography
+                  :text="`Voir plus (+${photos.length - PHOTOS_PREVIEW_COUNT})`"
+                  :variant="ITypographyVariant.caption"
+                  class="font-weight-semiBold"
+                />
+              </div>
+              <div
+                v-else-if="photos.length > PHOTOS_PREVIEW_COUNT"
+                class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
+                @click="showAllPhotos = false"
+              >
+                <BaseTypography
+                  text="Voir moins -"
+                  :variant="ITypographyVariant.caption"
+                  class="font-weight-semiBold"
+                />
+              </div>
             </div>
-          </div>
-        </v-col>
+          </v-col>
         </div>
         <div class="d-flex justify-end ga-3 mt-6">
           <!-- Pendant l'envoi des photos : fermer sans l'interrompre (suite dans la barre du bas). -->
-          <BaseBtnPrimary v-if="isLoading" variant="outlined" text="Continuer en arrière-plan" @click="continueInBackground" />
+          <BaseBtnPrimary
+            v-if="isLoading"
+            variant="outlined"
+            text="Continuer en arrière-plan"
+            @click="continueInBackground"
+          />
           <BaseBtnPrimary v-else variant="outlined" text="Annuler" @click="close()" :disabled="isBusy" />
           <BaseBtnPrimary text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isBusy" />
         </div>
@@ -170,7 +205,9 @@ import {
   mdiClose,
   mdiCloudUploadOutline,
   mdiImageOutline,
-  mdiVideoOutline, mdiCompassOutline } from '@mdi/js'
+  mdiVideoOutline,
+  mdiCompassOutline
+} from '@mdi/js'
 import { computed, onMounted, ref, onBeforeUnmount } from 'vue'
 import { useDisplay } from 'vuetify'
 
@@ -316,7 +353,8 @@ onBeforeUnmount(() => {
 const add = async () => {
   const images = photos.value.filter((file) => !isVideoFile(file))
   const videos = photos.value.filter((file) => isVideoFile(file))
-  if (images.length) await addPhotosToVoyage(props.voyageId, images, { title: props.albumTitle ?? 'Album', folder: props.albumFolder })
+  if (images.length)
+    await addPhotosToVoyage(props.voyageId, images, { title: props.albumTitle ?? 'Album', folder: props.albumFolder })
   await addVideosToVoyage(props.voyageId, videos)
   props.onAdded?.()
   // Déjà fermé (« Continuer en arrière-plan ») : ne pas fermer une autre fenêtre ouverte depuis.

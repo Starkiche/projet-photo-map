@@ -1,7 +1,8 @@
 import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { feedVisibilityScope } from '../lib/ownership.js'
+import { currentUserId, feedVisibilityScope } from '../lib/ownership.js'
+import { applyPhotoVisibilityToAlbums, photoLevelSql, publicPhotoSql } from '../lib/photoVisibility.js'
 import { rowToVoyage, type VoyageRow } from './voyages.js'
 
 const DEFAULT_LIMIT = 20
@@ -50,13 +51,15 @@ interface FeedPhotoRow {
   owner_avatar_url: string | null
 }
 
-async function getPreviewPhotos(folder: string): Promise<PreviewPhotoRow[]> {
+// Aperçu d'un album du fil : seulement les photos que le visiteur peut voir (visibilité photo par
+// photo, l'album lui-même étant déjà visible).
+async function getPreviewPhotos(folder: string, viewerId: number | null): Promise<PreviewPhotoRow[]> {
   const { rows } = await pool.query<PreviewPhotoRow>(
-    `SELECT photo_id, url, thumb, "full" FROM photos
-     WHERE voyage_folder = $1
-     ORDER BY "displayOrder" ASC, id ASC
+    `SELECT p.photo_id, p.url, p.thumb, p."full" FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+     WHERE p.voyage_folder = $1 AND ${photoLevelSql('p', 'v', viewerId !== null ? '$2' : null)}
+     ORDER BY p."displayOrder" ASC, p.id ASC
      LIMIT ${PREVIEW_PHOTOS_LIMIT}`,
-    [folder]
+    viewerId !== null ? [folder, viewerId] : [folder]
   )
   return rows
 }
@@ -101,7 +104,6 @@ export const feedRoutes = {
       // visibilityParams (0 ou 1 élément) s'applique aux deux clauses à la fois, LIMIT/OFFSET
       // prennent la suite ($1/$2 ou $2/$3 selon le cas).
       const { where: albumWhere, params: visibilityParams } = await feedVisibilityScope(req, 'v')
-      const { where: photoWhere } = await feedVisibilityScope(req, 'p')
 
       // `eligible` : tout ce qui pourrait figurer au fil (sans limite de date). `cutoff` : début de
       // la fenêtre, normalement il y a FEED_WINDOW_DAYS jours, mais reculé jusqu'à la date de la
@@ -115,8 +117,9 @@ export const feedRoutes = {
            WHERE ${albumWhere} AND NOT v."hiddenFromFeed")
           UNION ALL
           (SELECT 'photo'::text AS feed_type, p.id AS ref_id, p."displayedOnHomePageAt" AS sort_ts
-           FROM photos p
-           WHERE p."isDisplayedOnHomePage" = TRUE AND p."displayedOnHomePageAt" IS NOT NULL AND NOT p."hiddenFromFeed" AND ${photoWhere})
+           FROM photos p JOIN voyages pv ON pv.folder = p.voyage_folder
+           WHERE p."isDisplayedOnHomePage" = TRUE AND p."displayedOnHomePageAt" IS NOT NULL AND NOT p."hiddenFromFeed"
+             AND ${publicPhotoSql('p', 'pv')})
         ),
         cutoff AS (
           SELECT LEAST(
@@ -162,6 +165,8 @@ export const feedRoutes = {
            WHERE v.id = ANY($1::int[])`,
           [albumIds]
         )
+        // Nombre de photos et couverture limités à ce que le visiteur peut voir
+        await applyPhotoVisibilityToAlbums(rows, req)
         await Promise.all(
           rows.map(async (r) => {
             albumsById.set(r.id, {
@@ -169,7 +174,7 @@ export const feedRoutes = {
               ownerUsername: r.owner_username,
               ownerDisplayName: r.owner_display_name ?? undefined,
               ownerAvatarUrl: r.owner_avatar_url ?? undefined,
-              previewPhotos: (await getPreviewPhotos(r.folder)).map((p) => ({ id: p.photo_id, url: p.url, thumb: p.thumb, full: p.full }))
+              previewPhotos: (await getPreviewPhotos(r.folder, currentUserId(req))).map((p) => ({ id: p.photo_id, url: p.url, thumb: p.thumb, full: p.full }))
             })
           })
         )
@@ -221,15 +226,18 @@ export const feedRoutes = {
     }
     const { limit, offset } = parsePagination(req)
     try {
-      const { where: photoWhere, params: visibilityParams } = await feedVisibilityScope(req, 'p')
-      const tagsPlaceholder = `$${visibilityParams.length + 1}`
-      const limitPlaceholder = `$${visibilityParams.length + 2}`
-      const offsetPlaceholder = `$${visibilityParams.length + 3}`
+      // Vue communautaire : photos publiques d'albums publics seulement (cf. lib/photoVisibility.ts)
+      const photoWhere = publicPhotoSql('p', 'pv')
+      const visibilityParams: unknown[] = []
+      const tagsPlaceholder = '$1'
+      const limitPlaceholder = '$2'
+      const offsetPlaceholder = '$3'
       const { rows } = await pool.query<FeedPhotoRow & { total_count: string }>(
         `SELECT p.id, p.photo_id, p.voyage_folder, p.title, p.url, p.thumb, p."full", p.tags, p."displayedOnHomePageAt",
                 u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url,
                 COUNT(*) OVER() AS total_count
          FROM photos p
+         JOIN voyages pv ON pv.folder = p.voyage_folder
          JOIN users u ON u.id = p.user_id
          WHERE ${photoWhere}
            AND p.tags @> ${tagsPlaceholder}::jsonb
@@ -250,7 +258,8 @@ export const feedRoutes = {
   // (chargé en un seul appel), juste un plafond défensif.
   getCommunityPhotoPoints: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-      const { where: photoWhere, params: visibilityParams } = await feedVisibilityScope(req, 'p')
+      // Vue communautaire : photos publiques d'albums publics seulement (cf. lib/photoVisibility.ts)
+      const photoWhere = publicPhotoSql('p', 'pv')
       const { rows } = await pool.query<{
         id: number
         db_id: number
@@ -266,10 +275,10 @@ export const feedRoutes = {
         `SELECT p.photo_id AS id, p.id AS db_id, p.voyage_folder AS folder, p.latitude, p.longitude, p.thumb, p.url,
                 u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url
          FROM photos p
+         JOIN voyages pv ON pv.folder = p.voyage_folder
          JOIN users u ON u.id = p.user_id
          WHERE p.type = 'image' AND p.latitude != 0 AND p.longitude != 0 AND ${photoWhere}
-         LIMIT 20000`,
-        visibilityParams
+         LIMIT 20000`
       )
       res.json(
         rows.map((r) => ({

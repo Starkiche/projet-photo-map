@@ -17,10 +17,17 @@
             class="pick-cover__tile"
             :class="{ 'pick-cover__tile--current': photo.isMain }"
             :disabled="savingId !== null"
-            :aria-label="photo.isMain ? 'Couverture actuelle' : `Choisir ${photo.title || 'cette photo'} comme couverture`"
+            :aria-label="
+              photo.isMain ? 'Couverture actuelle' : `Choisir ${photo.title || 'cette photo'} comme couverture`
+            "
             @click="pick(photo)"
           >
-            <img :src="photo.thumb || photo.url || photo.full" :alt="photo.title" loading="lazy" class="pick-cover__img" />
+            <img
+              :src="photo.thumb || photo.url || photo.full"
+              :alt="photo.title"
+              loading="lazy"
+              class="pick-cover__img"
+            />
             <span v-if="photo.isMain" class="pick-cover__badge">
               <v-icon :icon="mdiCheck" size="16" color="#fff" />
             </span>
@@ -30,7 +37,9 @@
           </button>
         </div>
 
-        <div v-else class="text-center py-6 text-medium-emphasis text-body-2">Cet album ne contient pas encore de photo.</div>
+        <div v-else class="text-center py-6 text-medium-emphasis text-body-2">
+          Cet album ne contient pas encore de photo.
+        </div>
       </div>
     </template>
   </BaseDialog>

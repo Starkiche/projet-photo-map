@@ -8,6 +8,13 @@
       <!-- Notification sans auteur (photo tirée pour le défi) : icône du Défi. -->
       <v-icon v-if="notif.type === 'challenge_photo'" :icon="mdiMapMarkerQuestionOutline" size="20" color="#fff" />
       <v-icon v-else-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="#fff" />
+      <!-- Nouveau badge / succès : médaille aux couleurs du palier -->
+      <v-icon
+        v-else-if="notif.type === 'award_unlocked'"
+        :icon="notif.meta?.kind === 'achievement' ? mdiTrophyOutline : mdiMedalOutline"
+        size="20"
+        :color="AWARD_COLORS[notif.meta?.tier ?? ''] ?? '#fff'"
+      />
       <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="text-body-2 font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
@@ -17,22 +24,29 @@
       <BaseTypography :text="relativeTime" :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
       <div v-if="notif.type === 'follow_request'" class="d-flex ga-2 mt-2" @click.stop>
         <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respond('accepted')" />
-        <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :loading="isResponding" @click="respond('declined')" />
+        <BaseBtnPrimary
+          text="Refuser"
+          size="small"
+          variant="outlined"
+          :loading="isResponding"
+          @click="respond('declined')"
+        />
       </div>
       <!-- Invitation à un album partagé : réponse sur place (la notification disparaît ensuite). -->
       <div v-if="notif.type === 'album_invite'" class="d-flex ga-2 mt-2" @click.stop>
         <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respondAlbumInvite(true)" />
-        <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :loading="isResponding" @click="respondAlbumInvite(false)" />
+        <BaseBtnPrimary
+          text="Refuser"
+          size="small"
+          variant="outlined"
+          :loading="isResponding"
+          @click="respondAlbumInvite(false)"
+        />
       </div>
     </div>
     <div class="d-flex flex-column align-center ga-2 flex-shrink-0">
       <div v-if="!notif.read" class="notification-dot" />
-      <v-icon
-        :icon="mdiTrashCanOutline"
-        size="16"
-        class="notification-delete cursor-pointer"
-        @click.stop="onDelete"
-      />
+      <v-icon :icon="mdiTrashCanOutline" size="16" class="notification-delete cursor-pointer" @click.stop="onDelete" />
     </div>
   </div>
 </template>
@@ -51,7 +65,13 @@ import { useNotificationsStore } from '@/stores/notificationsStore'
 import useToast from '@/composables/utils/useToast'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { mdiCrownOutline, mdiMapMarkerQuestionOutline, mdiTrashCanOutline } from '@mdi/js'
+import {
+  mdiCrownOutline,
+  mdiMapMarkerQuestionOutline,
+  mdiMedalOutline,
+  mdiTrashCanOutline,
+  mdiTrophyOutline
+} from '@mdi/js'
 import { computed, ref } from 'vue'
 
 const props = defineProps<{ notif: Notification }>()
@@ -61,13 +81,20 @@ const store = useNotificationsStore()
 const toast = useToast()
 const isResponding = ref(false)
 
-const actorName = computed(() => props.notif.actor?.displayName || props.notif.actor?.username || 'Quelqu\'un')
+const actorName = computed(() => props.notif.actor?.displayName || props.notif.actor?.username || "Quelqu'un")
 const actorInitial = computed(() => actorName.value.charAt(0).toUpperCase())
-const relativeTime = computed(() => formatDistanceToNow(new Date(props.notif.createdAt), { addSuffix: true, locale: fr }))
+const relativeTime = computed(() =>
+  formatDistanceToNow(new Date(props.notif.createdAt), { addSuffix: true, locale: fr })
+)
 
 // Notifications de fin de premium (sans auteur) : icône de couronne, et lien vers la page Premium.
 const isPremiumNotif = computed(() => props.notif.type.startsWith('premium_'))
-const formatDay = (iso: string) => (iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '')
+// Médaille d'un badge : couleur de son palier (succès du Défi : blanc)
+const AWARD_COLORS: Record<string, string> = { bronze: '#e0a46a', silver: '#e3e7ec', gold: '#ffd54a' }
+const AWARD_TIERS: Record<string, string> = { bronze: 'bronze', silver: 'argent', gold: 'or' }
+
+const formatDay = (iso: string) =>
+  iso ? new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : ''
 
 const albumTitle = computed(() => (props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''))
 
@@ -128,6 +155,13 @@ const notificationText = computed(() => {
       const count = Number(props.notif.meta?.deletedCount ?? 0)
       return `${count} photo${count > 1 ? 's ont été supprimées' : ' a été supprimée'} de vos albums les plus récents pour repasser sous les 10 Go gratuits.`
     }
+    case 'award_unlocked': {
+      const label = props.notif.meta?.label ?? ''
+      const tier = props.notif.meta?.tier ? ` (${AWARD_TIERS[props.notif.meta.tier]})` : ''
+      return props.notif.meta?.kind === 'achievement'
+        ? `Nouveau succès débloqué : « ${label} » 🏆`
+        : `Nouveau badge débloqué : « ${label} »${tier} 🎉`
+    }
     case 'address_list_item_removed':
       return `${name} a retiré votre adresse${props.notif.meta?.addressTitle ? ` « ${props.notif.meta.addressTitle} »` : ''} de la liste${albumTitle.value}.`
     case 'new_address':
@@ -160,6 +194,12 @@ const onClick = async () => {
     }
     return
   }
+  // Badge / succès : page Badges des paramètres
+  if (props.notif.type === 'award_unlocked') {
+    emit('close')
+    router.push({ name: RouteName.SETTINGS, query: { section: 'badges' } })
+    return
+  }
   if (props.notif.type === 'challenge_photo') {
     emit('close')
     router.push({ name: RouteName.CHALLENGES })
@@ -175,7 +215,10 @@ const onClick = async () => {
   // Pas de "folder" pour une liste d'adresses ou une adresse (pas de notion d'album) — le CASE
   // backend (notifications.ts) ne résout donc jamais targetFolder pour ces deux types, il faut
   // naviguer directement plutôt que de passer par la branche générique ci-dessous.
-  if ((props.notif.type === 'new_address_list' || props.notif.type === 'address_list_item_removed') && props.notif.targetId) {
+  if (
+    (props.notif.type === 'new_address_list' || props.notif.type === 'address_list_item_removed') &&
+    props.notif.targetId
+  ) {
     emit('close')
     router.push({ name: RouteName.ADDRESS_LIST_DETAIL, params: { id: props.notif.targetId } })
     return
@@ -224,7 +267,7 @@ const respondAlbumInvite = async (accept: boolean) => {
     // La notification devient « Vous avez rejoint / refusé… » côté serveur.
     await store.fetchList()
     if (accept) {
-      toast.displaySuccess({ message: 'Vous avez rejoint l\'album : ajoutez-y vos photos !', hideCloseButton: true })
+      toast.displaySuccess({ message: "Vous avez rejoint l'album : ajoutez-y vos photos !", hideCloseButton: true })
       emit('close')
       router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.folder } })
     }

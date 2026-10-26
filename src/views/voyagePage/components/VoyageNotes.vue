@@ -1,9 +1,14 @@
 <template>
   <div class="notes-view">
+    <!-- Album de plus d'un mois sans photo : aucun jour à afficher (cf. albumNoteDays.ts) -->
+    <p v-if="!dayGroups.length" class="text-body-2 text-medium-emphasis text-center py-8">
+      Album de plus d'un mois : seuls les jours où il y a des photos peuvent avoir une note. Ajoutez des photos pour
+      commencer.
+    </p>
     <div v-for="group in dayGroups" :key="group.dayNum" class="day-section">
       <!-- En-tête du jour -->
       <div class="d-flex align-center mb-4">
-        <div class="day-badge mr-3">
+        <div v-if="!isLong" class="day-badge mr-3">
           <BaseTypography
             :text="String(group.dayNum)"
             :variant="ITypographyVariant.caption"
@@ -11,7 +16,11 @@
           />
         </div>
         <BaseTypography
-          :text="`Jour ${group.dayNum} — ${group.dateFormatted}`"
+          :text="
+            isLong
+              ? group.dateFormatted.charAt(0).toUpperCase() + group.dateFormatted.slice(1)
+              : `Jour ${group.dayNum} — ${group.dateFormatted}`
+          "
           :variant="ITypographyVariant.body1"
           class="text-black600 font-weight-semiBold flex-grow-1"
         />
@@ -74,13 +83,7 @@
 
         <!-- Colonne note -->
         <div v-if="editingDay === group.dayNum" class="note-column note-column--editing">
-          <BaseInputTextarea
-            v-model="editText"
-            :label="`Note du jour ${group.dayNum}`"
-            :rows="4"
-            auto-grow
-            autofocus
-          />
+          <BaseInputTextarea v-model="editText" :label="`Note du jour ${group.dayNum}`" :rows="4" auto-grow autofocus />
           <BaseInputAutocomplete
             :id="`note-adresse-day-${group.dayNum}`"
             :model-value="null"
@@ -107,7 +110,13 @@
           </div>
           <div class="d-flex justify-end ga-2 mt-3">
             <BaseBtnPrimary text="Annuler" variant="outlined" size="small" :disabled="isSaving" @click="cancelEdit()" />
-            <BaseBtnPrimary text="Enregistrer" size="small" :prepend-icon="mdiCheck" :loading="isSaving" @click="saveEdit()" />
+            <BaseBtnPrimary
+              text="Enregistrer"
+              size="small"
+              :prepend-icon="mdiCheck"
+              :loading="isSaving"
+              @click="saveEdit()"
+            />
           </div>
         </div>
         <div v-else class="note-column">
@@ -135,7 +144,9 @@
             @click="canClickToEdit && startEdit(group)"
           >
             <BaseTypography
-              :text="isOwnProfile ? 'Pas de note pour ce jour. Cliquez pour en ajouter une.' : 'Pas de note pour ce jour.'"
+              :text="
+                isOwnProfile ? 'Pas de note pour ce jour. Cliquez pour en ajouter une.' : 'Pas de note pour ce jour.'
+              "
               :variant="ITypographyVariant.body2"
               class="text-grey400 font-italic"
             />
@@ -170,17 +181,38 @@
                   <v-icon :icon="mdiTrashCanOutline" size="16" />
                 </button>
               </div>
-              <div v-if="!(memberNote.author.username === currentUsername && editingMemberDay === group.dayNum)" class="note-text mb-3">
+              <div
+                v-if="!(memberNote.author.username === currentUsername && editingMemberDay === group.dayNum)"
+                class="note-text mb-3"
+              >
                 <BaseTypography :text="memberNote.text" :variant="ITypographyVariant.body2" class="text-black800" />
               </div>
             </div>
 
             <!-- Ma note de membre : édition sur place. -->
             <div v-if="editingMemberDay === group.dayNum" class="member-note-editor">
-              <BaseInputTextarea v-model="memberText" :label="`Ma note du jour ${group.dayNum}`" :rows="3" auto-grow autofocus />
+              <BaseInputTextarea
+                v-model="memberText"
+                :label="`Ma note du jour ${group.dayNum}`"
+                :rows="3"
+                auto-grow
+                autofocus
+              />
               <div class="d-flex justify-end ga-2 mt-2">
-                <BaseBtnPrimary text="Annuler" variant="outlined" size="small" :disabled="isSavingMember" @click="editingMemberDay = null" />
-                <BaseBtnPrimary text="Enregistrer" size="small" :prepend-icon="mdiCheck" :loading="isSavingMember" @click="saveMemberNote(group.dayNum)" />
+                <BaseBtnPrimary
+                  text="Annuler"
+                  variant="outlined"
+                  size="small"
+                  :disabled="isSavingMember"
+                  @click="editingMemberDay = null"
+                />
+                <BaseBtnPrimary
+                  text="Enregistrer"
+                  size="small"
+                  :prepend-icon="mdiCheck"
+                  :loading="isSavingMember"
+                  @click="saveMemberNote(group.dayNum)"
+                />
               </div>
             </div>
             <BaseBtnPrimary
@@ -230,10 +262,7 @@
           class="text-medium-emphasis font-italic ml-2"
         />
       </div>
-      <div
-        class="photos-grid"
-        :style="smAndDown ? { gridTemplateColumns: 'repeat(3, 1fr)', gap: '3px' } : {}"
-      >
+      <div class="photos-grid" :style="smAndDown ? { gridTemplateColumns: 'repeat(3, 1fr)', gap: '3px' } : {}">
         <div
           v-for="(photo, index) in undatedPhotos"
           :key="photo.id"
@@ -270,7 +299,14 @@ import { loadAddresses } from '@/services/adressesService'
 import { useAuthStore } from '@/stores/authStore'
 import { mdiCheck, mdiMapMarkerOutline, mdiPencilOutline, mdiPlus, mdiTrashCanOutline } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
-import { sharedAlbumErrorOf, sharedAlbumService, type AlbumMembers, type AlbumUser, type MemberNote } from '@/services/sharedAlbumService'
+import { isLongAlbum, noteDayNumbers } from '../helpers/albumNoteDays'
+import {
+  sharedAlbumErrorOf,
+  sharedAlbumService,
+  type AlbumMembers,
+  type AlbumUser,
+  type MemberNote
+} from '@/services/sharedAlbumService'
 import useToast from '@/composables/utils/useToast'
 import { useDisplay } from 'vuetify'
 
@@ -331,8 +367,18 @@ function toPhotoDateKey(photoDate: string): string {
 
 const DAYS_FR = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 const MONTHS_FR = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre'
 ]
 
 function formatDate(date: Date): string {
@@ -351,9 +397,12 @@ const voyageDayKeys = computed<string[]>(() => {
   return keys
 })
 
+// Album de plus d'un mois : seuls les jours avec des photos (ou déjà une note) sont affichés
+// (cf. albumNoteDays.ts) — pas des centaines de jours vides.
+const isLong = computed(() => isLongAlbum(props.voyageInfo.startDate, props.voyageInfo.endDate))
+
 const dayGroups = computed<DayGroup[]>(() => {
   const start = parseDMYDash(props.voyageInfo.startDate)
-  const numDays = voyageDayKeys.value.length
 
   const notesMap = new Map<number, string>()
   for (const note of props.voyageInfo.notes ?? []) {
@@ -372,11 +421,17 @@ const dayGroups = computed<DayGroup[]>(() => {
     photosMap.get(key)!.push(photo)
   }
 
+  const daysWithNotes = [
+    ...notesMap.keys(),
+    ...memberNotes.value.map((n) => n.day),
+    ...Object.keys(props.voyageInfo.dayAdresses ?? {}).map(Number)
+  ]
+  const days = noteDayNumbers(props.voyageInfo.startDate, props.voyageInfo.endDate, props.photos, daysWithNotes)
   const groups: DayGroup[] = []
-  for (let i = 0; i < numDays; i++) {
+  for (const dayNum of days) {
+    const i = dayNum - 1
     const date = addDays(start, i)
     const key = voyageDayKeys.value[i]!
-    const dayNum = i + 1
     const linkedIds = props.voyageInfo.dayAdresses?.[dayNum] ?? []
     const linkedAdresses = linkedIds
       .map((id) => props.allAdresses?.find((a) => a.id === id) ?? ownAdresses.value?.find((a) => a.id === id))
@@ -453,7 +508,9 @@ const editAdresses = ref<number[]>([])
 const ownAdresses = ref<IAdresse[] | null>(null)
 
 const adresseOptions = computed(() =>
-  (ownAdresses.value ?? []).filter((a) => !editAdresses.value.includes(a.id)).map((a) => ({ label: a.title, value: a.id }))
+  (ownAdresses.value ?? [])
+    .filter((a) => !editAdresses.value.includes(a.id))
+    .map((a) => ({ label: a.title, value: a.id }))
 )
 const adresseName = (id: number) =>
   ownAdresses.value?.find((a) => a.id === id)?.title ?? props.allAdresses?.find((a) => a.id === id)?.title ?? String(id)
@@ -638,7 +695,9 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .photo-thumb:hover {

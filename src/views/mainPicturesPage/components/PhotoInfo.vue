@@ -31,7 +31,12 @@
       <template #expansion-panel-title>
         <!-- Nom trop long : une ligne, tronqué avec « … » (nom complet au survol). -->
         <div class="d-flex justify-center align-center w-100 photo-info-title-wrap">
-          <BaseTypography :variant="ITypographyVariant.h4" :text="photo?.title" :title="photo?.title" class="font-weight-bold photo-info-title" />
+          <BaseTypography
+            :variant="ITypographyVariant.h4"
+            :text="photo?.title"
+            :title="photo?.title"
+            class="font-weight-bold photo-info-title"
+          />
         </div>
       </template>
 
@@ -49,7 +54,29 @@
               class="font-weight-semiBold"
             />
           </div>
-          <InfoContainer v-if="photo?.date" divider :icon="mdiCalendarBlankOutline" label="Date" :value="formatPhotoDate(photo.date)" />
+          <!-- Sa propre photo : sa visibilité (public / abonnés / privé), au-dessus de la date -->
+          <div v-if="ownVisibility" class="d-flex justify-center mb-3">
+            <!-- Un clic ouvre la modale de visibilité (même action que dans le menu de la photo) -->
+            <v-chip
+              size="small"
+              variant="tonal"
+              :color="ownVisibility.color"
+              class="font-weight-semiBold"
+              title="Changer la visibilité"
+              @click="photo && changeVisibility(photo)"
+            >
+              <v-icon :icon="ownVisibility.icon" size="14" start />
+              {{ ownVisibility.label }}
+              <v-icon :icon="mdiChevronDown" size="14" end />
+            </v-chip>
+          </div>
+          <InfoContainer
+            v-if="photo?.date"
+            divider
+            :icon="mdiCalendarBlankOutline"
+            label="Date"
+            :value="formatPhotoDate(photo.date)"
+          />
           <InfoContainer
             v-if="photo?.cameraModel"
             divider
@@ -70,7 +97,10 @@
 
           <!-- Feuille de détails du visualiseur mobile (inViewer) : "Voir l'album", sauf si on est déjà
                sur la page de cet album. Ailleurs : "Accéder à l'album" dans les contextes habituels. -->
-          <div v-if="!hideAlbumLink && (inViewer ? !isOnThisAlbumPage : isGlobePage || isFeaturedPhotosPage || readOnly)" class="d-flex justify-center w-100 mt-2">
+          <div
+            v-if="!hideAlbumLink && (inViewer ? !isOnThisAlbumPage : isGlobePage || isFeaturedPhotosPage || readOnly)"
+            class="d-flex justify-center w-100 mt-2"
+          >
             <BaseBtnPrimary
               class="text-decoration-underline"
               :text="inViewer ? 'Voir l\'album' : 'Accéder à l\'album'"
@@ -96,6 +126,7 @@ import LikeButton from '@/components/app/social/LikeButton.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { extractFolderFromPublicId, usePhotoActions } from '@/composables/photos/usePhotoActions'
 import { formatPhotoDate } from '@/helpers/Date.helper'
+import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibility'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import PhotoMap from '@/components/app/PhotoMap.vue'
@@ -103,6 +134,7 @@ import { computed, ref } from 'vue'
 import {
   mdiCalendarBlankOutline,
   mdiCameraOutline,
+  mdiChevronDown,
   mdiClose,
   mdiImageMultiple,
   mdiMapMarkerOutline,
@@ -145,6 +177,13 @@ interface IProps {
 
 const route = useRoute()
 const modalStore = useModalStore()
+
+// Sa propre photo : sa visibilité, en chip cliquable (ouvre la modale de visibilité) dans les détails
+const ownVisibility = computed(() =>
+  props.isOwnContent && !props.readOnly && props.photo?.publicId && !props.photo.albumShared
+    ? photoVisibilityOption(props.photo.visibility)
+    : null
+)
 const props = defineProps<IProps>()
 const photo = computed(() => props.photo)
 const { mobile } = useDisplay()
@@ -154,12 +193,19 @@ const isFeaturedPhotosPage = route.name === RouteName.USER_PROFILE
 const isGlobePage = route.name === RouteName.ALL_PICTURES
 // Déjà sur la page de l'album de cette photo : "Voir l'album" n'a pas lieu d'être.
 const isOnThisAlbumPage = computed(
-  () => route.name === RouteName.VOYAGE_CONSULT && route.params.folder === extractFolderFromPublicId(props.photo?.publicId ?? '')
+  () =>
+    route.name === RouteName.VOYAGE_CONSULT &&
+    route.params.folder === extractFolderFromPublicId(props.photo?.publicId ?? '')
 )
 
 // Actions de gestion (modifier, couverture, tags, vitrine, supprimer) : composable partagé avec la
 // barre d'actions du visualiseur mobile (ModalOpenPhoto.vue).
-const { actions: photoActions, hasAnyPhotoAction, localTags } = usePhotoActions(photo, {
+const {
+  actions: photoActions,
+  hasAnyPhotoAction,
+  localTags,
+  changeVisibility
+} = usePhotoActions(photo, {
   isOwnContent: () => !!props.isOwnContent,
   readOnly: () => !!props.readOnly,
   canDeleteAny: () => !!props.canDeleteAny

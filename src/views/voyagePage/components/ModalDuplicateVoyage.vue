@@ -5,7 +5,11 @@
         <div class="duplicate-icon">
           <v-icon :icon="mdiContentDuplicate" size="28" color="primary" />
         </div>
-        <BaseTypography text="Dupliquer l'album" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
+        <BaseTypography
+          text="Dupliquer l'album"
+          :variant="ITypographyVariant.h3"
+          class="font-weight-bold text-center mb-2"
+        />
         <BaseTypography
           :text="`Une copie de « ${voyage.title} » sera créée avec ses photos, ses notes et ses infos.`"
           :variant="ITypographyVariant.body2"
@@ -29,13 +33,19 @@
         <ul class="duplicate-info">
           <li>Les likes et commentaires ne sont pas copiés.</li>
           <li v-if="photoCount">
-            {{ photoCount }} photo{{ photoCount > 1 ? 's' : '' }} copiée{{ photoCount > 1 ? 's' : '' }} : elles comptent dans
-            votre espace de stockage.
+            {{ photoCount }} photo{{ photoCount > 1 ? 's' : '' }} copiée{{ photoCount > 1 ? 's' : '' }} : elles comptent
+            dans votre espace de stockage.
           </li>
         </ul>
 
         <div class="d-flex ga-3 w-100 mt-5">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isSending" @click="close()" />
+          <BaseBtnPrimary
+            class="flex-grow-1"
+            variant="outlined"
+            text="Annuler"
+            :disabled="isSending"
+            @click="close()"
+          />
           <BaseBtnPrimary
             class="flex-grow-1"
             :text="isSending ? 'Duplication…' : 'Dupliquer'"

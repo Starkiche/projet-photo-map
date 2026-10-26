@@ -135,6 +135,30 @@ export const transferPhotosEndpoint = async (
   return response.json()
 }
 
+export type PhotoVisibility = 'public' | 'followers' | 'private'
+
+// Visibilité d'une ou plusieurs photos d'un album (photo_id dans l'album).
+export const setPhotosVisibilityEndpoint = async (
+  folder: string,
+  photoIds: number[],
+  visibility: PhotoVisibility
+): Promise<{ updated: number; visibility: PhotoVisibility }> => {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/voyages/${folder}/photos/visibility`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ photoIds, visibility })
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || 'La visibilité des photos n’a pas pu être modifiée')
+  }
+  return response.json()
+}
+
 export const deleteVoyageEndpoint = async (id: number): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${id}`
   const token = localStorage.getItem('authToken')
@@ -183,7 +207,10 @@ export const updateVoyageNotesEndpoint = async (
 }
 
 // Tri des photos de l'album (créateur), appliqué à tous les visiteurs.
-export const setVoyagePhotoSortEndpoint = async (id: number, sort: 'date-desc' | 'date-asc' | 'custom'): Promise<void> => {
+export const setVoyagePhotoSortEndpoint = async (
+  id: number,
+  sort: 'date-desc' | 'date-asc' | 'custom'
+): Promise<void> => {
   const token = localStorage.getItem('authToken')
   const response = await fetch(`${API_BASE_URL}/voyages/${id}/photo-sort`, {
     method: 'PATCH',
