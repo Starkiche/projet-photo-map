@@ -74,6 +74,9 @@
              affichée (pas de transition). "Voir l'album" y figure, en couleur primaire. -->
         <!-- 5 boutons au plus : Informations, Retoucher, Déplacer, Supprimer, puis « Plus » (Tags,
              Vitrine, Partager) — cf. mobilePrimaryActions. -->
+        <!-- Appui détecté au relâcher du doigt (onBarTap), pas seulement au « click » : après un
+             glissé d'une photo à l'autre, le navigateur avalait le premier appui (pas de click), il
+             fallait appuyer deux fois. -->
         <div
           v-if="viewerActions.length && !props.hideActions"
           class="mobile-actions-bar"
@@ -90,6 +93,8 @@
             }"
             :disabled="action.disabled"
             :aria-label="action.label"
+            @touchstart.passive="onBarTouchStart"
+            @touchend="!action.disabled && onBarTap($event, action.onClick)"
             @click="action.onClick()"
           >
             <v-icon :icon="action.icon" size="24" />
@@ -112,6 +117,8 @@
                 class="mobile-actions-bar__btn"
                 :class="{ 'mobile-actions-bar__btn--open': moreActionsOpen }"
                 aria-label="Plus d'actions"
+                @touchstart.passive="onBarTouchStart"
+                @touchend="onBarTap($event, () => (moreActionsOpen = !moreActionsOpen))"
               >
                 <v-icon :icon="mdiDotsVertical" size="24" />
                 <span class="mobile-actions-bar__label">Plus</span>
@@ -867,6 +874,23 @@ const runMoreAction = (action: IPhotoAction) => {
   moreActionsOpen.value = false
   action.onClick()
 }
+// Appui sur un bouton de la barre (mobile) : action lancée au relâcher si le doigt n'a pas bougé.
+// `preventDefault` : pas de click ensuite (l'action ne part qu'une fois) ; le click reste pour la
+// souris / le clavier.
+let barTouchStart: { x: number; y: number } | null = null
+const onBarTouchStart = (e: TouchEvent) => {
+  const touch = e.touches[0]
+  barTouchStart = touch && e.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null
+}
+const onBarTap = (e: TouchEvent, run: () => void) => {
+  const touch = e.changedTouches[0]
+  const start = barTouchStart
+  barTouchStart = null
+  if (!start || !touch || Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > 10) return
+  e.preventDefault()
+  run()
+}
+
 const mobilePrimaryActions = computed(() =>
   mobileMoreActions.value.length
     ? viewerActions.value.filter((a) => MOBILE_PRIMARY_KEYS.includes(a.key))

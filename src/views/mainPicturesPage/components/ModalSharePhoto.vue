@@ -28,6 +28,14 @@
             </span>
           </button>
 
+          <button v-if="withDownload" type="button" class="share-photo__row" :disabled="downloading" @click="download()">
+            <span class="share-photo__icon"><v-icon :icon="mdiDownload" size="20" /></span>
+            <span class="share-photo__text">
+              <span class="share-photo__title">Télécharger la photo</span>
+              <span class="share-photo__hint">Enregistrer la photo (JPEG) sur l'appareil</span>
+            </span>
+            <v-progress-circular v-if="downloading" indeterminate size="20" width="2" color="primary" />
+          </button>
         </div>
 
         <div v-if="shareUrl && photo.visibility && photo.visibility !== 'public'" class="text-caption text-medium-emphasis mt-3 font-italic">
@@ -43,17 +51,18 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { fetchPhotoFile } from '@/services/photosService'
+import { downloadPhotoFile, fetchPhotoFile } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
-import { mdiCheck, mdiClose, mdiLinkVariant, mdiSendOutline } from '@mdi/js'
+import { mdiCheck, mdiClose, mdiDownload, mdiLinkVariant, mdiSendOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 
 // Partage d'une photo depuis le visualiseur (ModalOpenPhoto.vue, action "Partager") :
 // - "Envoyer la photo" : le fichier JPEG via la feuille de partage native (mobile surtout) ;
 // - "Copier le lien" : /album/<dossier>?photo=<id>, qui ouvre l'album sur cette photo
 //   (VoyageConsultPage.vue).
-// Le téléchargement est une action à part du visualiseur (usePhotoActions.ts).
-const props = defineProps<{ photo: IPhoto; folder: string }>()
+// Le téléchargement est une action à part du visualiseur (usePhotoActions.ts), sauf avec `withDownload`
+// (vitrine de son profil : une seule action « Partager » regroupe partage et téléchargement).
+const props = defineProps<{ photo: IPhoto; folder: string; withDownload?: boolean }>()
 
 const { close } = useModalStore()
 const toast = useToast()
@@ -104,6 +113,19 @@ const sendPhoto = async () => {
     // Feuille de partage fermée sans rien choisir : pas une erreur.
     if (err instanceof DOMException && err.name === 'AbortError') return
     toast.displayError({ message: "Le partage n'a pas pu s'ouvrir sur cet appareil." })
+  }
+}
+
+const downloading = ref(false)
+const download = async () => {
+  if (!props.photo.dbId || downloading.value) return
+  downloading.value = true
+  try {
+    await downloadPhotoFile(props.photo.dbId, props.photo.title)
+  } catch {
+    toast.displayError({ message: 'Téléchargement impossible, réessayez plus tard.' })
+  } finally {
+    downloading.value = false
   }
 }
 

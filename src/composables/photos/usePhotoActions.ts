@@ -339,12 +339,12 @@ export const usePhotoActions = (
     }
   }
 
-  // Partager : envoi de la photo (partage natif) ou copie du lien.
-  const sharePhoto = (p: IPhoto) => {
+  // Partager : envoi de la photo (partage natif) ou copie du lien — et téléchargement avec `withDownload`.
+  const sharePhoto = (p: IPhoto, withDownload = false) => {
     modalStore.open(
       {
         component: ModalSharePhoto,
-        componentProps: { photo: p, folder: extractFolderFromPublicId(p.publicId ?? '') }
+        componentProps: { photo: p, folder: extractFolderFromPublicId(p.publicId ?? ''), withDownload }
       },
       STACKED
     )
@@ -487,6 +487,23 @@ export const usePhotoActions = (
         primary: true,
         onClick: () => goToAlbum(p)
       })
+    }
+    // Vitrine de son propre profil : 5 actions seulement (pas de « Plus ») — Voir l'album, Info, Tags,
+    // Partager (avec le téléchargement dans la même fenêtre) et Retirer de la vitrine.
+    if (isFeaturedPhotosPage && canEditPhoto.value) {
+      const byKey = (key: string) => actions.value.filter((a) => a.key === key)
+      list.push(...byKey('edit'), ...byKey('tags'))
+      if (p.dbId) {
+        list.push({
+          key: 'share',
+          label: 'Partager / télécharger',
+          shortLabel: 'Partager',
+          icon: mdiShareVariantOutline,
+          onClick: () => sharePhoto(p, true)
+        })
+      }
+      list.push(...byKey('unfeature'))
+      return list
     }
     list.push(...actions.value.filter((a) => a.key !== 'delete'))
     // Réservés aux utilisateurs connectés : un visiteur arrivé par un lien partagé n'a aucune action
