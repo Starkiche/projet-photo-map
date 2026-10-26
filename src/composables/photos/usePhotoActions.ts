@@ -13,6 +13,9 @@ import ModalSharePhoto from '@/views/mainPicturesPage/components/ModalSharePhoto
 import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vue'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
 import ModalTransferPhotos from '@/views/voyagePage/components/ModalTransferPhotos.vue'
+import ModalPhotoVisibility from '@/views/voyagePage/components/ModalPhotoVisibility.vue'
+import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibility'
+import type { PhotoVisibility } from '@/services/voyageService'
 import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import ModalPhotoEditor from '@/views/mainPicturesPage/components/photoEditor/ModalPhotoEditor.vue'
 import { useProfileImageEditor, type ProfileImageKind } from '@/composables/users/useProfileImageEditor'
@@ -93,8 +96,13 @@ export const usePhotoActions = (
     localTags.value = p?.tags ?? []
   })
 
-  // La visibilité de la photo est toujours synchronisée avec celle de son album (backend).
-  const isFeaturedUnavailable = computed(() => photo.value?.visibility === 'private' || photo.value?.visibility === 'followers')
+  // Vitrine : photos publiques seulement (visibilité photo par photo ; l'album, lui, est vérifié par
+  // le backend, qui refuse avec un message explicite).
+  const localVisibility = ref<PhotoVisibility>(photo.value?.visibility ?? 'public')
+  watch(photo, (p) => {
+    localVisibility.value = p?.visibility ?? 'public'
+  })
+  const isFeaturedUnavailable = computed(() => localVisibility.value !== 'public')
   // Vitrine pleine (limite de l'offre) : impossible d'y ajouter une photo de plus (le backend le
   // refuse de toute façon, avec un message explicite si ce compteur local n'était pas à jour).
   // Le bouton n'est pas grisé : un message s'affiche au clic (openFeatureModal).
@@ -110,44 +118,50 @@ export const usePhotoActions = (
 
   const editPhoto = (p: IPhoto) => {
     const folder = extractFolderFromPublicId(p.publicId ?? '')
-    modalStore.open({
-      component: ModalEditPhoto,
-      componentProps: {
-        photo: p,
-        folder,
-        // Les pages appelantes (album, vitrine du profil…) se mettent à jour via l'event bus.
-        onPhotoUpdated: (updatedPhoto: IPhoto) => {
-          bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: updatedPhoto })
+    modalStore.open(
+      {
+        component: ModalEditPhoto,
+        componentProps: {
+          photo: p,
+          folder,
+          // Les pages appelantes (album, vitrine du profil…) se mettent à jour via l'event bus.
+          onPhotoUpdated: (updatedPhoto: IPhoto) => {
+            bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: updatedPhoto })
+          }
         }
-      }
-    }, STACKED)
+      },
+      STACKED
+    )
   }
 
   // Retoucher (recadrage, réglages, filtres) : la nouvelle version remplace la photo partout
   // (pages abonnées à PHOTO_UPDATED, et le visualiseur lui-même).
   const retouchPhoto = (p: IPhoto) => {
     const folder = extractFolderFromPublicId(p.publicId ?? '')
-    modalStore.open({
-      component: ModalPhotoEditor,
-      componentProps: {
-        photo: p,
-        onSaved: (result: IPhotoEditResult) => {
-          bus.emit(EventBusName.PHOTO_UPDATED, {
-            folder,
-            photo: {
-              ...p,
-              url: result.url,
-              publicId: result.publicId,
-              largeurPX: result.largeurPX,
-              longueurPX: result.longueurPX,
-              // Vidéo : nouveau fichier et nouvelle durée (découpe).
-              ...(result.videoUrl && { videoUrl: result.videoUrl }),
-              ...(result.duration != null && { duration: result.duration })
-            }
-          })
+    modalStore.open(
+      {
+        component: ModalPhotoEditor,
+        componentProps: {
+          photo: p,
+          onSaved: (result: IPhotoEditResult) => {
+            bus.emit(EventBusName.PHOTO_UPDATED, {
+              folder,
+              photo: {
+                ...p,
+                url: result.url,
+                publicId: result.publicId,
+                largeurPX: result.largeurPX,
+                longueurPX: result.longueurPX,
+                // Vidéo : nouveau fichier et nouvelle durée (découpe).
+                ...(result.videoUrl && { videoUrl: result.videoUrl }),
+                ...(result.duration != null && { duration: result.duration })
+              }
+            })
+          }
         }
-      }
-    }, STACKED)
+      },
+      STACKED
+    )
   }
 
   // Une de ses photos en photo de profil / couverture : récupérée en entier, puis recadrage
@@ -168,21 +182,24 @@ export const usePhotoActions = (
 
   const deletePhoto = (p: IPhoto) => {
     const folder = extractFolderFromPublicId(p.publicId ?? '')
-    modalStore.open({
-      component: ModalDeletePhoto,
-      componentProps: {
-        photo: p,
-        folder,
-        onDeleted: () => {
-          // Une photo de sa propre vitrine supprimée libère une place (pas pour une suppression admin).
-          if (localIsFeatured.value && context.isOwnContent()) authStore.adjustFeaturedPhotoCount(-1)
-          // La modale de suppression (empilée) s'est déjà refermée en revenant sur le visualiseur.
-          // Celui-ci écoute cet événement (ModalOpenPhoto.vue) : il glisse vers la photo suivante
-          // (ou précédente), ou se ferme s'il n'y a plus de photo.
-          bus.emit(EventBusName.PHOTO_DELETED, { folder, photoId: p.id })
+    modalStore.open(
+      {
+        component: ModalDeletePhoto,
+        componentProps: {
+          photo: p,
+          folder,
+          onDeleted: () => {
+            // Une photo de sa propre vitrine supprimée libère une place (pas pour une suppression admin).
+            if (localIsFeatured.value && context.isOwnContent()) authStore.adjustFeaturedPhotoCount(-1)
+            // La modale de suppression (empilée) s'est déjà refermée en revenant sur le visualiseur.
+            // Celui-ci écoute cet événement (ModalOpenPhoto.vue) : il glisse vers la photo suivante
+            // (ou précédente), ou se ferme s'il n'y a plus de photo.
+            bus.emit(EventBusName.PHOTO_DELETED, { folder, photoId: p.id })
+          }
         }
-      }
-    }, STACKED)
+      },
+      STACKED
+    )
   }
 
   // Afficher en vitrine passe par la modale de tags (au moins un est requis côté backend dès que
@@ -198,40 +215,46 @@ export const usePhotoActions = (
       return
     }
     const folder = extractFolderFromPublicId(p.publicId ?? '')
-    modalStore.open({
-      component: ModalPhotoTags,
-      componentProps: {
-        photoId: p.id,
-        folder,
-        initialTags: localTags.value,
-        isFeaturing: true,
-        onConfirmed: (tags: string[]) => {
-          localIsFeatured.value = true
-          authStore.adjustFeaturedPhotoCount(1)
-          localTags.value = tags
-          bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: true, tags } })
+    modalStore.open(
+      {
+        component: ModalPhotoTags,
+        componentProps: {
+          photoId: p.id,
+          folder,
+          initialTags: localTags.value,
+          isFeaturing: true,
+          onConfirmed: (tags: string[]) => {
+            localIsFeatured.value = true
+            authStore.adjustFeaturedPhotoCount(1)
+            localTags.value = tags
+            bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isDisplayedOnHomePage: true, tags } })
+          }
         }
-      }
-    }, STACKED)
+      },
+      STACKED
+    )
   }
 
   // Tags indépendants de la vitrine : n'importe quelle photo peut être taguée pour ressortir dans la
   // recherche par thème.
   const openTagsModal = (p: IPhoto) => {
     const folder = extractFolderFromPublicId(p.publicId ?? '')
-    modalStore.open({
-      component: ModalPhotoTags,
-      componentProps: {
-        photoId: p.id,
-        folder,
-        initialTags: localTags.value,
-        isFeaturing: false,
-        onConfirmed: (tags: string[]) => {
-          localTags.value = tags
-          bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, tags } })
+    modalStore.open(
+      {
+        component: ModalPhotoTags,
+        componentProps: {
+          photoId: p.id,
+          folder,
+          initialTags: localTags.value,
+          isFeaturing: false,
+          onConfirmed: (tags: string[]) => {
+            localTags.value = tags
+            bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, tags } })
+          }
         }
-      }
-    }, STACKED)
+      },
+      STACKED
+    )
   }
 
   const removeFromFeatured = async (p: IPhoto) => {
@@ -257,18 +280,49 @@ export const usePhotoActions = (
   const albumFolder = computed(() => (route.name === RouteName.VOYAGE_CONSULT ? String(route.params.folder ?? '') : ''))
   const transferPhoto = (p: IPhoto) => {
     const folder = albumFolder.value
-    modalStore.open({
-      component: ModalTransferPhotos,
-      componentProps: {
-        photos: [p],
-        folder,
-        onTransferred: (mode: 'move' | 'copy') => {
-          if (mode !== 'move') return
-          bus.emit(EventBusName.PHOTO_MOVED, { folder, photo: p })
-          bus.emit(EventBusName.PHOTO_DELETED, { folder, photoId: p.id })
+    modalStore.open(
+      {
+        component: ModalTransferPhotos,
+        componentProps: {
+          photos: [p],
+          folder,
+          onTransferred: (mode: 'move' | 'copy') => {
+            if (mode !== 'move') return
+            bus.emit(EventBusName.PHOTO_MOVED, { folder, photo: p })
+            bus.emit(EventBusName.PHOTO_DELETED, { folder, photoId: p.id })
+          }
         }
-      }
-    }, STACKED)
+      },
+      STACKED
+    )
+  }
+
+  // Visibilité de la photo (public / abonnés / privé) : propriétaire de la photo.
+  const changeVisibility = (p: IPhoto) => {
+    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    modalStore.open(
+      {
+        component: ModalPhotoVisibility,
+        componentProps: {
+          photos: [{ ...p, visibility: localVisibility.value, isDisplayedOnHomePage: localIsFeatured.value }],
+          folder,
+          onSaved: (visibility: PhotoVisibility) => {
+            localVisibility.value = visibility
+            // Une photo qui n'est plus publique quitte la vitrine (backend)
+            const leavesFeatured = visibility !== 'public' && localIsFeatured.value
+            if (leavesFeatured) {
+              localIsFeatured.value = false
+              authStore.adjustFeaturedPhotoCount(-1)
+            }
+            bus.emit(EventBusName.PHOTO_UPDATED, {
+              folder,
+              photo: { ...p, visibility, ...(leavesFeatured && { isDisplayedOnHomePage: false }) }
+            })
+          }
+        }
+      },
+      STACKED
+    )
   }
 
   // Télécharger : la photo en JPEG sur l'appareil (action à part du partage).
@@ -287,10 +341,13 @@ export const usePhotoActions = (
 
   // Partager : envoi de la photo (partage natif) ou copie du lien.
   const sharePhoto = (p: IPhoto) => {
-    modalStore.open({
-      component: ModalSharePhoto,
-      componentProps: { photo: p, folder: extractFolderFromPublicId(p.publicId ?? '') }
-    }, STACKED)
+    modalStore.open(
+      {
+        component: ModalSharePhoto,
+        componentProps: { photo: p, folder: extractFolderFromPublicId(p.publicId ?? '') }
+      },
+      STACKED
+    )
   }
 
   // Actions de gestion (propriétaire / admin), dans l'ordre d'affichage, suppressions en dernier.
@@ -300,12 +357,30 @@ export const usePhotoActions = (
     if (!p) return list
     if (canEditPhoto.value) {
       // Titre, date, position, appareil, couverture de l'album… (ModalEditPhoto.vue).
-      list.push({ key: 'edit', label: 'Modifier les informations', shortLabel: 'Info', icon: mdiInformationOutline, onClick: () => editPhoto(p) })
+      list.push({
+        key: 'edit',
+        label: 'Modifier les informations',
+        shortLabel: 'Info',
+        icon: mdiInformationOutline,
+        onClick: () => editPhoto(p)
+      })
       if (p.dbId && p.type !== 'video') {
-        list.push({ key: 'retouch', label: 'Retoucher la photo', shortLabel: 'Retoucher', icon: mdiImageEditOutline, onClick: () => retouchPhoto(p) })
+        list.push({
+          key: 'retouch',
+          label: 'Retoucher la photo',
+          shortLabel: 'Retoucher',
+          icon: mdiImageEditOutline,
+          onClick: () => retouchPhoto(p)
+        })
       } else if (p.dbId && p.videoUrl) {
         // Vidéo : découpe, recadrage, réglages, filtres, son (même éditeur que les photos).
-        list.push({ key: 'retouch', label: 'Retoucher la vidéo', shortLabel: 'Retoucher', icon: mdiMovieEditOutline, onClick: () => retouchPhoto(p) })
+        list.push({
+          key: 'retouch',
+          label: 'Retoucher la vidéo',
+          shortLabel: 'Retoucher',
+          icon: mdiMovieEditOutline,
+          onClick: () => retouchPhoto(p)
+        })
       }
       list.push({
         key: 'tags',
@@ -325,7 +400,7 @@ export const usePhotoActions = (
         })
         list.push({
           key: 'as-cover',
-          label: 'Utiliser comme couverture',
+          label: 'Utiliser comme photo de couverture',
           shortLabel: 'Couverture',
           icon: mdiPanorama,
           disabled: settingProfileImage.value,
@@ -347,7 +422,7 @@ export const usePhotoActions = (
       } else {
         list.push({
           key: 'feature',
-          label: isFeaturedUnavailable.value ? 'Profil : album public uniquement' : 'Afficher sur mon profil',
+          label: isFeaturedUnavailable.value ? 'Vitrine : photo publique uniquement' : 'Afficher sur mon profil',
           shortLabel: 'Vitrine',
           icon: mdiStarOutline,
           disabled: isFeaturedUnavailable.value,
@@ -355,11 +430,34 @@ export const usePhotoActions = (
         })
       }
     }
+    if (canEditPhoto.value && p.publicId) {
+      const option = photoVisibilityOption(localVisibility.value)
+      list.push({
+        key: 'visibility',
+        label: `Visibilité : ${option.label}`,
+        shortLabel: 'Visibilité',
+        icon: option.icon,
+        onClick: () => changeVisibility(p)
+      })
+    }
     if (canEditPhoto.value && albumFolder.value) {
-      list.push({ key: 'transfer', label: 'Déplacer / copier vers un album', shortLabel: 'Déplacer', icon: mdiFolderMoveOutline, onClick: () => transferPhoto(p) })
+      list.push({
+        key: 'transfer',
+        label: 'Déplacer / copier vers un album',
+        shortLabel: 'Déplacer',
+        icon: mdiFolderMoveOutline,
+        onClick: () => transferPhoto(p)
+      })
     }
     if (canDeletePhoto.value) {
-      list.push({ key: 'delete', label: p.type === 'video' ? 'Supprimer la vidéo' : 'Supprimer la photo', shortLabel: 'Supprimer', icon: mdiTrashCanOutline, danger: true, onClick: () => deletePhoto(p) })
+      list.push({
+        key: 'delete',
+        label: p.type === 'video' ? 'Supprimer la vidéo' : 'Supprimer la photo',
+        shortLabel: 'Supprimer',
+        icon: mdiTrashCanOutline,
+        danger: true,
+        onClick: () => deletePhoto(p)
+      })
     }
     return list
   })
@@ -380,13 +478,26 @@ export const usePhotoActions = (
     const folder = photoFolder(p)
     const isOnThisAlbumPage = route.name === RouteName.VOYAGE_CONSULT && route.params.folder === folder
     if (folder && !isOnThisAlbumPage) {
-      list.push({ key: 'album', label: "Voir l'album", shortLabel: "Voir l'album", icon: mdiImageMultiple, primary: true, onClick: () => goToAlbum(p) })
+      list.push({
+        key: 'album',
+        label: "Voir l'album",
+        shortLabel: "Voir l'album",
+        icon: mdiImageMultiple,
+        primary: true,
+        onClick: () => goToAlbum(p)
+      })
     }
     list.push(...actions.value.filter((a) => a.key !== 'delete'))
     // Réservés aux utilisateurs connectés : un visiteur arrivé par un lien partagé n'a aucune action
     // sur les photos. Sur mobile, tous deux vont dans le menu « Plus » (ModalOpenPhoto.vue).
     if (p.dbId && authStore.isAuthenticated) {
-      list.push({ key: 'share', label: p.type === 'video' ? 'Partager la vidéo' : 'Partager la photo', shortLabel: 'Partager', icon: mdiShareVariantOutline, onClick: () => sharePhoto(p) })
+      list.push({
+        key: 'share',
+        label: p.type === 'video' ? 'Partager la vidéo' : 'Partager la photo',
+        shortLabel: 'Partager',
+        icon: mdiShareVariantOutline,
+        onClick: () => sharePhoto(p)
+      })
       list.push({
         key: 'download',
         label: p.type === 'video' ? 'Télécharger la vidéo' : 'Télécharger la photo',
@@ -401,5 +512,5 @@ export const usePhotoActions = (
     return list
   })
 
-  return { actions, viewerActions, hasAnyPhotoAction, localTags }
+  return { actions, viewerActions, hasAnyPhotoAction, localTags, changeVisibility }
 }

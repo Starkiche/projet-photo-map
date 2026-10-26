@@ -28,6 +28,50 @@
                   Repasser l'album en public ne {{ featuredCount > 1 ? 'les' : 'la' }} y remettra pas.
                 </span>
               </div>
+              <!-- L'album contraint la visibilité de ses photos (cf. backend lib/photoVisibility.ts) :
+                   en le fermant, ses photos s'alignent ; en l'ouvrant, on demande s'il faut les ouvrir aussi. -->
+              <div v-if="closingNote" class="edit-album__visibility-note">
+                <v-icon :icon="mdiInformationOutline" size="18" class="flex-shrink-0" />
+                <span>{{ closingNote }}</span>
+              </div>
+              <div
+                v-if="needsOpenChoice"
+                class="edit-album__open-photos"
+                :class="{ 'edit-album__open-photos--error': showOpenChoiceError }"
+              >
+                <span class="edit-album__open-photos-text">
+                  {{
+                    photosToOpenCount > 1
+                      ? `${photosToOpenCount} photos de cet album sont`
+                      : 'Une photo de cet album est'
+                  }}
+                  {{ previousCeiling === 'private' ? 'privée' : 'réservée aux abonnés'
+                  }}{{ photosToOpenCount > 1 ? 's' : '' }}. {{ photosToOpenCount > 1 ? 'Les' : 'La' }} rendre
+                  {{ openTargetLabel }}{{ photosToOpenCount > 1 ? 's' : '' }} aussi ?
+                </span>
+                <div class="edit-album__open-photos-choices">
+                  <button
+                    type="button"
+                    class="edit-album__open-photos-btn"
+                    :class="{ 'edit-album__open-photos-btn--active': openPhotos === true }"
+                    @click="chooseOpenPhotos(true)"
+                  >
+                    Oui, {{ photosToOpenCount > 1 ? 'les' : 'la' }} rendre {{ openTargetLabel
+                    }}{{ photosToOpenCount > 1 ? 's' : '' }}
+                  </button>
+                  <button
+                    type="button"
+                    class="edit-album__open-photos-btn"
+                    :class="{ 'edit-album__open-photos-btn--active': openPhotos === false }"
+                    @click="chooseOpenPhotos(false)"
+                  >
+                    Non, garder leur visibilité
+                  </button>
+                </div>
+                <span v-if="showOpenChoiceError" class="edit-album__open-photos-error"
+                  >Choisissez une option pour enregistrer.</span
+                >
+              </div>
               <!-- Interactions des visiteurs sur l'album et toutes ses photos. Désactiver masque les
                    likes / commentaires partout (conservés : ils réapparaissent si on réactive). -->
               <section class="album-form-section">
@@ -40,14 +84,28 @@
                     <span class="edit-album__switch-label">Autoriser les likes</span>
                     <span class="edit-album__switch-hint">Sur l'album et ses photos</span>
                   </span>
-                  <v-switch v-model="likesEnabled" color="primary" density="compact" hide-details inset class="edit-album__switch" />
+                  <v-switch
+                    v-model="likesEnabled"
+                    color="primary"
+                    density="compact"
+                    hide-details
+                    inset
+                    class="edit-album__switch"
+                  />
                 </label>
                 <label class="edit-album__switch-row">
                   <span class="edit-album__switch-text">
                     <span class="edit-album__switch-label">Autoriser les commentaires</span>
                     <span class="edit-album__switch-hint">Les commentaires existants sont masqués, pas supprimés</span>
                   </span>
-                  <v-switch v-model="commentsEnabled" color="primary" density="compact" hide-details inset class="edit-album__switch" />
+                  <v-switch
+                    v-model="commentsEnabled"
+                    color="primary"
+                    density="compact"
+                    hide-details
+                    inset
+                    class="edit-album__switch"
+                  />
                 </label>
               </section>
             </VoyageFormFields>
@@ -70,18 +128,23 @@ import VoyageFormFields from '@/views/voyagesPage/components/VoyageFormFields.vu
 import { useModifyVoyage } from '@/composables/voyages/useModifyVoyage'
 import useModalStore from '@/stores/modalStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiCheck, mdiClose, mdiHeartOutline, mdiStarOffOutline } from '@mdi/js'
+import { mdiCheck, mdiClose, mdiHeartOutline, mdiInformationOutline, mdiStarOffOutline } from '@mdi/js'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { loadPhotosFromFolder } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
 import { invalidateInteractionSettings } from '@/composables/social/useInteractionSettings'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
 // `photos` : photos de l'album si l'appelant les a déjà (page de l'album) ; sinon relues ici pour
 // savoir combien sont "à la une" (carte d'album de la liste).
 // `hasInvites` : invitations en attente (album pas encore partagé) — « Privé » indisponible aussi.
-const props = defineProps<{ voyage: IVoyage; photos?: IPhoto[]; hasInvites?: boolean; onModified?: (voyage: IVoyage) => void }>()
+const props = defineProps<{
+  voyage: IVoyage
+  photos?: IPhoto[]
+  hasInvites?: boolean
+  onModified?: (voyage: IVoyage) => void
+}>()
 
 const { modifyVoyage, isLoading } = useModifyVoyage()
 const { close } = useModalStore()
@@ -91,13 +154,11 @@ const authStore = useAuthStore()
 const wasPublic = (props.voyage.visibility ?? 'public') === 'public'
 const albumPhotos = ref<IPhoto[]>(props.photos ?? [])
 onMounted(async () => {
-  if (props.photos || !wasPublic) return
+  if (props.photos) return
   albumPhotos.value = await loadPhotosFromFolder(props.voyage.folder).catch(() => [])
 })
 const featuredCount = computed(() => albumPhotos.value.filter((p) => p.isDisplayedOnHomePage).length)
 const losesFeatured = computed(() => wasPublic && form.value.visibility !== 'public' && featuredCount.value > 0)
-
-const formFieldsRef = ref<InstanceType<typeof VoyageFormFields>>()
 
 const form = ref<IVoyage>({
   ...props.voyage,
@@ -105,6 +166,42 @@ const form = ref<IVoyage>({
   tags: [...(props.voyage.tags ?? [])],
   visibility: props.voyage.visibility ?? 'public'
 })
+
+// ─── L'album contraint la visibilité de ses photos (même règle que le serveur) ──────────────
+type Ceiling = 'public' | 'followers' | 'private'
+const RANK: Record<Ceiling, number> = { public: 0, followers: 1, private: 2 }
+const ceilingOf = (visibility: string | undefined): Ceiling =>
+  visibility === 'followers' ? 'followers' : visibility === 'private' || visibility === 'friends' ? 'private' : 'public'
+const previousCeiling = ceilingOf(props.voyage.visibility ?? 'public')
+const nextCeiling = computed(() => ceilingOf(form.value.visibility))
+
+// Album fermé : ce qui arrive à ses photos (automatique)
+const closingNote = computed(() => {
+  if (RANK[nextCeiling.value] <= RANK[previousCeiling] || !albumPhotos.value.length) return ''
+  return nextCeiling.value === 'private'
+    ? "Toutes les photos de l'album passeront en privé."
+    : "Les photos publiques de l'album passeront en abonnés (les privées restent privées)."
+})
+
+// Album ouvert : ses photos qui avaient l'ancienne visibilité de l'album peuvent s'ouvrir aussi (au choix)
+const isOpening = computed(() => RANK[nextCeiling.value] < RANK[previousCeiling])
+const photosToOpenCount = computed(
+  () => albumPhotos.value.filter((p) => ceilingOf(p.visibility ?? 'public') === previousCeiling).length
+)
+const needsOpenChoice = computed(() => isOpening.value && photosToOpenCount.value > 0)
+const openTargetLabel = computed(() => (nextCeiling.value === 'public' ? 'publique' : 'visible par vos abonnés'))
+const openPhotos = ref<boolean | null>(null)
+const showOpenChoiceError = ref(false)
+const chooseOpenPhotos = (value: boolean) => {
+  openPhotos.value = value
+  showOpenChoiceError.value = false
+}
+watch(nextCeiling, () => {
+  openPhotos.value = null
+  showOpenChoiceError.value = false
+})
+
+const formFieldsRef = ref<InstanceType<typeof VoyageFormFields>>()
 
 const coverStyle = computed(() => {
   const picture = props.voyage.picture && props.voyage.picture !== 'Photo' ? props.voyage.picture : noPhotoImg
@@ -122,8 +219,14 @@ const commentsEnabled = computed({
 
 const submit = async () => {
   if (!formFieldsRef.value?.validate()) return
+  // Album ouvert avec des photos concernées : la question doit avoir une réponse
+  if (needsOpenChoice.value && openPhotos.value === null) {
+    showOpenChoiceError.value = true
+    return
+  }
   const removedFromVitrine = losesFeatured.value ? featuredCount.value : 0
-  const updated = await modifyVoyage(form.value)
+  const payload: IVoyage & { openPhotos?: boolean } = { ...form.value, openPhotos: openPhotos.value === true }
+  const updated = await modifyVoyage(payload)
   // Places libérées dans la vitrine (même règle que le serveur, cf. modifyVoyageInDataVoyages).
   if (removedFromVitrine) authStore.adjustFeaturedPhotoCount(-removedFromVitrine)
   // Les boutons like / commentaires de l'album et de ses photos relisent leurs réglages.
@@ -134,6 +237,59 @@ const submit = async () => {
 </script>
 
 <style scoped>
+.edit-album__visibility-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.05);
+  font-size: 0.82rem;
+}
+
+.edit-album__open-photos {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(var(--v-theme-primary), 0.35);
+  background: rgba(var(--v-theme-primary), 0.06);
+  font-size: 0.85rem;
+}
+
+.edit-album__open-photos--error {
+  border-color: rgb(var(--v-theme-error));
+}
+
+.edit-album__open-photos-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.edit-album__open-photos-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(var(--v-border-color), 0.25);
+  background: rgb(var(--v-theme-surface));
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-album__open-photos-btn--active {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.12);
+  color: rgb(var(--v-theme-primary));
+}
+
+.edit-album__open-photos-error {
+  color: rgb(var(--v-theme-error));
+  font-size: 0.78rem;
+}
+
 .edit-album__featured-warning {
   display: flex;
   align-items: flex-start;

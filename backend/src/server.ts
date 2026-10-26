@@ -20,6 +20,7 @@ import { videoEditRoutes } from './routes/videoEdit.js'
 import { adminResourcesRoutes } from './routes/adminResources.js'
 import { seedHelpCenter } from './lib/helpSeed.js'
 import { canViewAlbum } from './lib/sharedAlbums.js'
+import { canSeePhoto, photoViewerContext } from './lib/photoVisibility.js'
 import { lieuxRoutes } from './routes/lieux.js'
 import { paysRoutes } from './routes/pays.js'
 import { PAYS_SEED } from './data/paysSeed.js'
@@ -263,9 +264,12 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
     if (!voyageRows[0] || !(await canViewAlbum(voyageRows[0], req))) {
       return res.status(404).json({ error: `Photos not found for folder: ${folder}` })
     }
-    const { rows } = await pool.query<PhotoRow>(
+    const { rows: allRows } = await pool.query<PhotoRow>(
       'SELECT * FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC', [folder]
     )
+    // Visibilité photo par photo : seulement celles que ce visiteur peut voir (cf. lib/photoVisibility.ts)
+    const viewerContext = await photoViewerContext(req, voyageRows[0])
+    const rows = allRows.filter((r) => canSeePhoto(r, viewerContext))
     // Album partagé : auteur de chaque photo (avatar dans la grille, « Ajoutée par » dans la visionneuse).
     const authors = new Map<number, { username: string; displayName?: string; avatarUrl?: string }>()
     if (voyageRows[0].is_shared && rows.length) {
@@ -288,6 +292,8 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
       sizeLevel: r.sizeLevel ?? undefined,
       linked_address_id: r.linked_address_id ?? undefined,
       visibility: r.visibility,
+      // Visibilité de l'album : contraint les choix possibles pour la photo (cf. lib/photoVisibility.ts)
+      albumVisibility: voyageRows[0]!.visibility,
       tags: r.tags ?? [],
       ...(r.type === 'video' && r.videoUrl && { videoUrl: r.videoUrl, duration: r.duration ?? undefined })
     })))
@@ -306,6 +312,8 @@ app.put('/api/upload-links/:token/photos', uploadLinksRoutes.authorizeUpload, up
 app.put('/api/upload-links/:token/videos', uploadLinksRoutes.authorizeUpload, upload.fields([{ name: 'video', maxCount: 1 }, { name: 'poster', maxCount: 1 }]), voyagesRoutes.addVideoToVoyage)
 app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoutes.modifyPhotoMeta)
 app.put('/api/voyages/:folder/photos/order', verifyToken, voyagesRoutes.reorderPhotos)
+// Visibilité photo par photo (public / abonnés / privé), une ou plusieurs photos d'un album.
+app.put('/api/voyages/:folder/photos/visibility', verifyToken, voyagesRoutes.setPhotosVisibility)
 // Déplacer / copier des photos vers un autre album du même propriétaire.
 app.post('/api/voyages/:folder/photos/transfer', verifyToken, voyagesRoutes.transferPhotos)
 app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req: AuthRequest, res) => {
@@ -929,6 +937,14 @@ async function initDb() {
   await pool.query(
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_finance_aliases_user_pattern ON finance_aliases(user_id, lower(pattern))`
   )
+  // Visibilité photo par photo : l'album contraint celle de ses photos (cf. lib/photoVisibility.ts) —
+  // album privé : photos privées ; album abonnés : plus de photo publique. Idempotent.
+  await pool.query(`UPDATE photos p
+      SET visibility = CASE WHEN v.visibility = 'followers' THEN 'followers' ELSE 'private' END
+     FROM voyages v
+    WHERE v.folder = p.voyage_folder
+      AND ((v.visibility NOT IN ('public', 'followers') AND p.visibility <> 'private')
+        OR (v.visibility = 'followers' AND p.visibility = 'public'))`)
   // Note libre de la page Finances, une par mois ('YYYY-MM'). Reprise de l'ancienne note unique
   // (finance_notes, éphémère) dans le mois où elle a été écrite, puis suppression de l'ancienne table.
   await pool.query(`CREATE TABLE IF NOT EXISTS finance_month_notes (

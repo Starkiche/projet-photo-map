@@ -361,19 +361,64 @@ C'est aussi proposé à la fin de la création d'un album.`
         title: 'Public, abonnés ou privé',
         summary: 'Qui peut voir vos albums et vos photos.',
         icon: 'mdiEyeOutline',
-        content: `Chaque album a une visibilité, choisie à la création et modifiable ensuite (**Modifier les infos de l'album**) :
+        content: `## La visibilité d'un album
 
-- **Public** : tout le monde, même sans compte (par exemple avec un lien partagé).
-- **Abonnés** : seulement les personnes qui vous suivent.
-- **Privé** : uniquement vous.
+Chaque album a une visibilité, choisie à la création et modifiable ensuite (**Modifier les infos de l'album**) :
 
-Les photos suivent toujours la visibilité de leur album.
+- **Public** (vert) : tout le monde, même sans compte (par exemple avec un lien partagé).
+- **Abonnés** (orange) : seulement les personnes qui vous suivent.
+- **Privé** (rouge) : uniquement vous.
+
+## La visibilité de chaque photo
+
+Dans un même album, chaque photo a **sa propre visibilité**. Par exemple, pour un voyage entre amis : les paysages en **public** pour que tout le monde les voie, les photos où l'on voit vos amis en **abonnés**, et celles qui ne regardent que vous en **privé**. Un seul album suffit, plus besoin d'en faire trois.
+
+- **Public** (vert) : tous ceux qui voient l'album.
+- **Abonnés** (orange) : vos abonnés, et les membres de l'album s'il est partagé.
+- **Privé** (rouge) : uniquement vous. Ni vos abonnés, ni les membres d'un album partagé, ni son créateur ne la voient.
+
+## L'album décide des choix possibles
+
+Une photo ne peut jamais être plus ouverte que son album :
+
+- album **public** : chaque photo peut être publique, abonnés ou privée ;
+- album **abonnés** : chaque photo est abonnés ou privée (pas de public) ;
+- album **privé** : toutes ses photos sont privées, et on ne peut pas changer leur visibilité.
+
+Une nouvelle photo (ajoutée depuis l'album ou par QR code) prend la **visibilité de son album** : publique dans un album public, abonnés dans un album abonnés, privée dans un album privé. Une photo déplacée ou copiée vers un autre album garde sa visibilité si l'album d'arrivée le permet, sinon elle prend la sienne.
+
+## Changer la visibilité d'un album
+
+- **Vers privé** : toutes ses photos passent en **privé**.
+- **De public vers abonnés** : ses photos publiques passent en **abonnés** ; celles déjà en abonnés ou en privé ne changent pas.
+- **Vers plus ouvert** (privé vers abonnés ou public, abonnés vers public) : rien ne s'ouvre sans votre accord. Avant d'enregistrer, une question vous propose de rendre aussi les photos concernées publiques (ou visibles par vos abonnés), ou de garder leur visibilité. Les photos qui ne s'ouvrent pas peuvent l'être ensuite une par une.
+
+## Changer la visibilité d'une photo
+
+- **Une photo** : ouvrez-la, puis **Visibilité** (dans le menu **Plus** de la barre d'actions, sur PC comme sur mobile). Vous pouvez aussi toucher le **chip coloré** (Public, Abonnés ou Privé) affiché dans les détails de la photo, au-dessus de la date : sur PC à côté de la photo, sur mobile en faisant glisser les détails vers le haut.
+- **Plusieurs photos** : sélectionnez-les dans l'album (case ronde sur PC, appui long sur mobile), puis le bouton **œil** de la barre de sélection.
+
+Choisissez **Public**, **Abonnés** ou **Privé** : le choix est **enregistré dès le clic**. Le choix sélectionné prend sa couleur (vert, orange ou rouge), et les choix que l'album n'autorise pas sont grisés. La croix referme sans rien changer.
+
+Dans la grille de l'album, une **pastille** en haut à droite des vignettes (personnes pour abonnés, cadenas pour privé) signale vos photos restreintes. Vous seul la voyez (et le créateur de l'album s'il est partagé).
+
+## Ce que voient les autres
+
+Une photo que quelqu'un n'a pas le droit de voir n'apparaît **nulle part** pour lui, et rien n'indique qu'elle existe :
+
+- ni dans l'album, ni dans le nombre de photos ;
+- ni sur la carte ou le globe de votre profil, ni dans vos statistiques ;
+- ni dans le fil, ni dans les photos liées à une adresse ;
+- impossible de l'aimer, de la commenter ou de la télécharger.
+
+Si la **couverture** de l'album est une photo restreinte, les autres voient à la place la première photo qu'ils ont le droit de voir.
 
 ## Bon à savoir
 
-- Seules les photos d'albums **publics** peuvent être **à la une** sur votre profil. Passer un album en abonnés ou privé retire ses photos de votre vitrine, et repasser en public ne les y remet pas.
-- Un **album partagé** ne peut être que public ou abonnés.
-- Les photos de vos albums publics peuvent être tirées pour le **Défi du jour** (désactivable dans vos paramètres).`,
+- Seules les photos **publiques** d'albums **publics** peuvent être **à la une** sur votre profil. Passer une photo (ou son album) en abonnés ou privé la retire de votre vitrine, et repasser en public ne l'y remet pas.
+- Le **Défi du jour**, la recherche par thème et le globe de la communauté ne prennent que les photos **publiques** d'albums **publics**.
+- Un **album partagé** ne peut être que public ou abonnés. Chaque membre règle la visibilité de ses photos ; le créateur peut aussi changer celle des photos des membres.
+- Dans le téléchargement d'un album partagé (ZIP), les photos privées des autres membres ne sont pas incluses.`,
         images: [{ from: 'tutorial_albums', section: "Statut de l'album" }]
       },
       {
@@ -381,7 +426,12 @@ Les photos suivent toujours la visibilité de leur album.
         title: 'Modifier un album',
         summary: 'Infos, couverture, tranche personnalisée.',
         icon: 'mdiPencilOutline',
-        content: `Dans l'album, le **bouton réglages** (roue dentée, en bas à droite) ouvre les actions de l'album, dont **Modifier les infos de l'album** : titre, dates, pays, lieux, résumé, thèmes, visibilité, et autorisation des likes et commentaires.
+        content: `## Les actions de l'album
+
+- **Sur PC** : la **barre d'actions** verticale à droite des photos, toujours visible, regroupe toutes les actions : trier, **Modifier**, **Ajouter**, membres, dupliquer, notes, supprimer (libellé complet au survol).
+- **Sur mobile** : le **bouton réglages** (roue dentée, en bas à droite).
+
+**Modifier les infos de l'album** : titre, dates, pays, lieux, résumé, thèmes, visibilité, et autorisation des likes et commentaires.
 
 Depuis la liste de vos albums, la roue dentée d'une carte (au survol sur PC, en touchant la carte sur mobile) propose aussi : modifier, dupliquer, partager, télécharger, supprimer.
 
@@ -407,11 +457,11 @@ Sur la liste de vos albums, le petit bouton palette sur la tranche permet de cho
 - **Sur PC** : survolez une photo et cliquez sur la **case ronde** en haut à gauche.
 - **Sur mobile** : faites un **appui long** sur une photo.
 
-En mode sélection, chaque clic coche ou décoche une photo. La barre du haut permet de tout sélectionner, de **déplacer / copier** vers un autre album ou de **supprimer** la sélection.
+En mode sélection, chaque clic coche ou décoche une photo. La barre du haut permet de tout sélectionner, de **déplacer / copier** vers un autre album, de changer la **visibilité** (bouton œil : public, abonnés ou privé) ou de **supprimer** la sélection.
 
 ## Trier les photos
 
-Au-dessus des photos de **votre** album, le bouton de tri propose :
+Dans **votre** album, le bouton de tri (**Trier** dans la barre d'actions à droite sur PC, au-dessus des photos sur mobile) propose :
 
 - **Plus récentes d'abord** (par défaut) ;
 - **Plus anciennes d'abord** ;
@@ -425,7 +475,7 @@ En **Ordre personnalisé**, le bouton **Réorganiser les photos** apparaît à c
 
 ## Modifier une photo
 
-Ouvrez la photo : son menu permet de la modifier (titre, date, position), de la taguer, de l'afficher sur votre profil ou de la supprimer.`,
+Ouvrez la photo : sa barre d'actions permet de la modifier (titre, date, position), de la retoucher, de la déplacer ou de la supprimer. Le bouton **Plus** regroupe le reste : tags, **visibilité** (public, abonnés ou privé), photo de profil ou de couverture, vitrine, partage et téléchargement.`,
         images: [
           { from: 'tutorial_album', section: 'Ajouter ou supprimer une photo' },
           { from: 'tutorial_album', section: 'Modifier une photo' }
@@ -443,14 +493,14 @@ Choisissez **Déplacer** ou **Copier**, puis l'album de destination parmi vos al
 - **Déplacer** : la photo change d'album avec ses likes et commentaires. Si c'était la couverture, une autre photo la remplace.
 - **Copier** : une copie est ajoutée à l'autre album. Elle compte dans votre espace de stockage et repart sans likes ni commentaires.
 
-Une photo déplacée vers un album qui n'est pas public quitte votre vitrine. Dans un album partagé, vous ne pouvez déplacer que vos propres photos.`
+La photo garde sa visibilité (public, abonnés ou privé) si l'album d'arrivée le permet, sinon elle prend celle de l'album. Une photo déplacée vers un album qui n'est pas public quitte votre vitrine. Dans un album partagé, vous ne pouvez déplacer que vos propres photos.`
       },
       {
         slug: 'dupliquer-album',
         title: 'Dupliquer un album',
         summary: 'Créer une copie complète d’un de vos albums.',
         icon: 'mdiContentDuplicate',
-        content: `Bouton réglages de l'album → **Dupliquer l'album**, puis choisissez le nom de la copie (par défaut « Titre - copie »).
+        content: `Barre d'actions de l'album (PC) ou bouton réglages (mobile) → **Dupliquer l'album**, puis choisissez le nom de la copie (par défaut « Titre - copie »).
 
 La copie reprend les infos, les notes, les thèmes, la tranche et **toutes les photos** (avec la même couverture). Elle ne reprend ni les likes, ni les commentaires, ni les photos à la une.
 
@@ -463,9 +513,14 @@ Les photos copiées comptent dans votre espace de stockage. Un album partagé ne
         icon: 'mdiNoteTextOutline',
         content: `L'onglet **Notes** de l'album présente le voyage **jour par jour**, avec les photos de chaque jour.
 
-- Pour commencer : bouton réglages → **Ajouter des notes**.
+- Pour commencer : **Notes** dans la barre d'actions (PC) ou bouton réglages (mobile) → **Ajouter des notes**.
 - Ensuite, chaque jour se modifie directement : bouton **Modifier** (ou cliquez sur la note).
 - Vous pouvez **lier des adresses** à chaque jour : elles apparaissent sous la note et s'ouvrent d'un clic.
+
+## Quels jours ?
+
+- Album d'**un mois ou moins** : tous les jours, du premier au dernier, même sans photo.
+- Album de **plus d'un mois** : seulement les **jours où il y a au moins une photo**. Par exemple, un album sur 3 ans avec 30 photos prises sur 12 jours différents propose 12 jours de notes. Chaque jour est alors affiché par sa date. Ajouter des photos d'un nouveau jour ouvre ce jour aux notes.
 
 Dans un **album partagé**, chaque membre écrit sa propre note du jour, affichée avec son nom et sa photo.`,
         images: [{ from: 'tutorial_album', section: 'Ajouter des notes' }]
@@ -529,7 +584,7 @@ Le panneau d'informations montre la date, l'appareil, le lieu sur une mini-carte
         icon: 'mdiAccountMultiplePlusOutline',
         content: `Un album partagé rassemble les photos de plusieurs personnes au même endroit et sur la même carte.
 
-1. Dans votre album, bouton réglages → **Partager avec des membres**.
+1. Dans votre album, **Membres** dans la barre d'actions (PC) ou bouton réglages (mobile) → **Partager avec des membres**.
 2. Invitez **jusqu'à 10 personnes parmi vos abonnés**.
 3. Elles reçoivent une notification et peuvent accepter ou refuser.
 
@@ -547,7 +602,7 @@ Comme tout album, un album partagé peut contenir **300 photos** (**600** si son
 - Répondez directement depuis la notification (**Accepter** / **Refuser**),
 - ou ouvrez l'album : un bandeau en bas de l'écran vous propose d'accepter ou de refuser.
 
-Une fois membre, vous pouvez ajouter vos photos (bouton réglages → **Ajouter mes photos**, ou par QR code depuis votre téléphone) et écrire vos notes du jour. L'album apparaît aussi dans la liste de vos albums.`
+Une fois membre, vous pouvez ajouter vos photos (**Ajouter** dans la barre d'actions sur PC, bouton réglages sur mobile, ou par QR code depuis votre téléphone) et écrire vos notes du jour. L'album apparaît aussi dans la liste de vos albums.`
       },
       {
         slug: 'droits-album-partage',
@@ -556,7 +611,7 @@ Une fois membre, vous pouvez ajouter vos photos (bouton réglages → **Ajouter 
         icon: 'mdiShieldAccountOutline',
         content: `## Chaque membre
 
-- ajoute, modifie, tague, déplace et supprime **ses** photos ;
+- ajoute, modifie, tague, déplace et supprime **ses** photos, et choisit leur visibilité (public, abonnés ou privé) ;
 - écrit et modifie **sa** note de chaque jour ;
 - peut télécharger l'album et le quitter.
 
@@ -564,17 +619,19 @@ Une fois membre, vous pouvez ajouter vos photos (bouton réglages → **Ajouter 
 
 - modifie les infos, la couverture, le tri et l'ordre des photos ;
 - invite et retire des membres ;
-- peut retirer les photos et notes des autres ;
+- peut retirer les photos et notes des autres, et changer la visibilité de leurs photos ;
 - est le seul à pouvoir **supprimer l'album**.
 
-Sur chaque photo, l'avatar de son auteur est affiché, et un filtre au-dessus de la grille permet de voir les photos d'un membre en particulier. « Abonnés » concerne les abonnés du créateur **et** ceux des membres.`
+Sur chaque photo, l'avatar de son auteur est affiché, et un filtre au-dessus de la grille permet de voir les photos d'un membre en particulier. « Abonnés » concerne les abonnés du créateur **et** ceux des membres.
+
+Une photo **abonnés** est visible par les abonnés de son auteur et par tous les membres de l'album. Une photo **privée** n'est visible que par son auteur, même pour le créateur de l'album.`
       },
       {
         slug: 'quitter-album-partage',
         title: 'Quitter un album ou retirer un membre',
         summary: 'Ce qui arrive aux photos.',
         icon: 'mdiAccountRemoveOutline',
-        content: `Ouvrez **Membres de l'album** (bandeau « Album partagé » ou bouton réglages).
+        content: `Ouvrez **Membres de l'album** : bandeau « Album partagé », **Membres** dans la barre d'actions (PC) ou bouton réglages (mobile).
 
 - **Quitter l'album** (membre) : vos photos et vos notes de cet album sont **supprimées**.
 - **Retirer un membre** (créateur) : ses photos et ses notes de cet album sont supprimées, et il est prévenu.
@@ -784,9 +841,9 @@ Une seule partie par jour. Après chaque partie, l'onglet **Classement** compare
         title: 'Mes photos dans le défi',
         summary: 'Tirage, retrait et désactivation.',
         icon: 'mdiImageMarkerOutline',
-        content: `Les photos du défi sont tirées parmi les **photos géolocalisées des albums publics**. Si l'une des vôtres est tirée, vous recevez une notification.
+        content: `Les photos du défi sont tirées parmi les **photos publiques et géolocalisées des albums publics**. Si l'une des vôtres est tirée, vous recevez une notification.
 
-- Si vous supprimez la photo ou l'album, ou passez l'album en abonnés / privé, elle reste dans le défi **jusqu'à minuit** (pour que la partie du jour reste la même pour tous), puis elle en est retirée.
+- Si vous supprimez la photo ou l'album, ou passez la photo ou l'album en abonnés / privé, elle reste dans le défi **jusqu'à minuit** (pour que la partie du jour reste la même pour tous), puis elle en est retirée.
 - Pour ne plus jamais être tiré : Paramètres → Paramètres du compte → **Ne pas utiliser mes photos dans le défi**.`
       },
       {
@@ -830,7 +887,7 @@ Retrouvez votre progression dans Paramètres → **Badges**. Les badges débloqu
         content: `- **Photo de profil** : touchez votre avatar sur votre profil pour la changer ou la supprimer.
 - **Couverture** : bouton sur la photo de couverture.
 
-Pour une nouvelle photo de profil ou couverture, choisissez **Depuis mon appareil** ou **Choisir dans mes albums** (un album, puis une de ses photos), puis recadrez-la. Depuis une de vos photos d'album, ses actions proposent aussi **Utiliser comme photo de profil** et **Utiliser comme couverture**.
+Pour une nouvelle photo de profil ou couverture, choisissez **Depuis mon appareil** ou **Choisir dans mes albums** (un album, puis une de ses photos), puis recadrez-la. Depuis une de vos photos d'album, ses actions proposent aussi **Utiliser comme photo de profil** et **Utiliser comme photo de couverture**.
 - **Nom affiché, bio, centres d'intérêt** : Paramètres → **Modifier mon profil**. Une barre **Enregistrer** apparaît en bas dès que vous modifiez quelque chose.
 
 Votre profil présente aussi vos derniers albums, vos photos à la une et vos meilleures adresses.`,
@@ -1005,7 +1062,33 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   // Bouton « ? » des conseils d'un voyage.
   { key: 'help_seed_trip_tips_v1', slugs: ['creer-plan-voyage'] },
   // Défi : nouveau barème du lieu exact.
-  { key: 'help_seed_challenge_scoring_v1', slugs: ['comment-marche-le-defi'] }
+  { key: 'help_seed_challenge_scoring_v1', slugs: ['comment-marche-le-defi'] },
+  // Visibilité photo par photo (public / abonnés / privé dans un même album).
+  { key: 'help_seed_photo_visibility_v1', slugs: ['visibilite-album', 'deplacer-copier', 'gerer-les-photos'] },
+  // Visibilité des photos : aide complète (chip, couleurs, enregistrement au clic, albums partagés, défi).
+  {
+    key: 'help_seed_photo_visibility_v2',
+    slugs: ['visibilite-album', 'gerer-les-photos', 'droits-album-partage', 'mes-photos-dans-le-defi']
+  },
+  // L'album contraint la visibilité de ses photos (choix possibles, nouvelles photos, ouverture sur demande).
+  { key: 'help_seed_photo_visibility_v3', slugs: ['visibilite-album', 'deplacer-copier'] },
+  // Notes : album de plus d'un mois, seulement les jours avec des photos.
+  { key: 'help_seed_note_days_v1', slugs: ['notes-du-jour'] },
+  // PC : barre d'actions de l'album au-dessus des photos (remplace le bouton réglages).
+  {
+    key: 'help_seed_album_toolbar_v3',
+    slugs: [
+      'modifier-un-album',
+      'gerer-les-photos',
+      'dupliquer-album',
+      'notes-du-jour',
+      'partager-avec-abonnes',
+      'rejoindre-album-partage',
+      'quitter-album-partage'
+    ]
+  },
+  // Libellé « Utiliser comme photo de couverture ».
+  { key: 'help_seed_profile_images_v2', slugs: ['personnaliser-profil'] }
 ]
 export async function refreshHelpTopics(): Promise<void> {
   for (const { key, slugs } of HELP_TOPIC_REFRESHES) {

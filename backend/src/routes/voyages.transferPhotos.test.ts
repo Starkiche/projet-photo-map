@@ -100,7 +100,7 @@ describe('transferPhotos', () => {
     expect(input.CopySource).toBe('bucket/photos/voyages/src/a.webp')
     expect(input.Key).toMatch(/^photos\/voyages\/dst\/.+\.webp$/)
     const insert = clientQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO photos'))
-    expect(insert?.[1]).toEqual(['dst', 10, `https://pub-test.r2.dev/${input.Key}`, input.Key, 7, 'private', 5, 50, null, null])
+    expect(insert?.[1]).toEqual(['dst', 10, `https://pub-test.r2.dev/${input.Key}`, input.Key, 7, 5, 50, null, null, 'private'])
     // La couverture de l'album d'origine ne change pas pour une copie.
     expect(clientQueryMock).not.toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', expect.anything())
   })
@@ -120,6 +120,6 @@ describe('transferPhotos', () => {
     expect(videoCopy.CopySource).toBe('bucket/photos/voyages/src/v.mp4')
     expect(videoCopy.Key).toMatch(/^photos\/voyages\/dst\/.+\.mp4$/)
     const insert = clientQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO photos'))
-    expect(insert?.[1]?.slice(-2)).toEqual([`https://pub-test.r2.dev/${videoCopy.Key}`, videoCopy.Key])
+    expect(insert?.[1]?.slice(-3, -1)).toEqual([`https://pub-test.r2.dev/${videoCopy.Key}`, videoCopy.Key])
   })
 })

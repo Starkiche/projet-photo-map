@@ -12,6 +12,7 @@
       :title="disablePrivate && option.value === 'private' ? 'Un album partagé ne peut pas être privé' : undefined"
       class="album-visibility__option"
       :class="{ 'album-visibility__option--active': model === option.value }"
+      :style="{ '--option-color': `var(--v-theme-${option.color})` }"
       @click="model = option.value"
     >
       <v-icon :icon="option.icon" size="22" class="album-visibility__icon" />
@@ -29,10 +30,30 @@ const model = defineModel<AlbumVisibility | undefined>()
 // Album partagé : public ou abonnés seulement.
 defineProps<{ disablePrivate?: boolean }>()
 
-const VISIBILITY_CHOICES: { value: AlbumVisibility; label: string; description: string; icon: string }[] = [
-  { value: 'public', label: 'Public', description: 'Tout le monde, même sans compte', icon: mdiEarth },
-  { value: 'followers', label: 'Abonnés', description: 'Seulement vos abonnés', icon: mdiAccountMultipleOutline },
-  { value: 'private', label: 'Privé', description: 'Uniquement vous', icon: mdiLockOutline }
+// `color` : code couleur de chaque visibilité (le même que les chips des albums), appliqué au choix
+// sélectionné.
+const VISIBILITY_CHOICES: {
+  value: AlbumVisibility
+  label: string
+  description: string
+  icon: string
+  color: string
+}[] = [
+  {
+    value: 'public',
+    label: 'Public',
+    description: 'Tout le monde, même sans compte',
+    icon: mdiEarth,
+    color: 'success'
+  },
+  {
+    value: 'followers',
+    label: 'Abonnés',
+    description: 'Seulement vos abonnés',
+    icon: mdiAccountMultipleOutline,
+    color: 'warning'
+  },
+  { value: 'private', label: 'Privé', description: 'Uniquement vous', icon: mdiLockOutline, color: 'error' }
 ]
 </script>
 
@@ -67,16 +88,17 @@ const VISIBILITY_CHOICES: { value: AlbumVisibility; label: string; description: 
 }
 
 .album-visibility__option--active {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
+  border-color: rgb(var(--option-color));
+  background: rgba(var(--option-color), 0.1);
 }
 
 .album-visibility__icon {
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
-.album-visibility__option--active .album-visibility__icon {
-  color: rgb(var(--v-theme-primary));
+.album-visibility__option--active .album-visibility__icon,
+.album-visibility__option--active .album-visibility__label {
+  color: rgb(var(--option-color));
 }
 
 .album-visibility__label {

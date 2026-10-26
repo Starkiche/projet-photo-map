@@ -2,6 +2,7 @@ import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { visiblePhotoSql } from '../lib/photoVisibility.js'
 import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { getPlanLimits } from '../lib/plans.js'
@@ -96,9 +97,12 @@ export const addressesRoutes = {
     const addressIds = rows.map(row => row.id)
     const photosByAddress: Record<number, string[]> = {}
     if (addressIds.length > 0) {
+      // Seulement les photos que le visiteur peut voir (album ET photo, cf. lib/photoVisibility.ts)
+      const viewerId = currentUserId(req)
       const { rows: linkedPhotos } = await pool.query<{ linked_address_id: number; url: string }>(
-        `SELECT linked_address_id, url FROM photos WHERE linked_address_id = ANY($1) AND url != ''`,
-        [addressIds]
+        `SELECT p.linked_address_id, p.url FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+          WHERE p.linked_address_id = ANY($1) AND p.url != '' AND ${visiblePhotoSql('p', 'v', viewerId !== null ? '$2' : null)}`,
+        viewerId !== null ? [addressIds, viewerId] : [addressIds]
       )
       for (const p of linkedPhotos) {
         photosByAddress[p.linked_address_id] = [...(photosByAddress[p.linked_address_id] ?? []), p.url]
@@ -117,8 +121,11 @@ export const addressesRoutes = {
       res.status(404).json({ error: 'Address not found' })
       return
     }
+    const viewerId = currentUserId(req)
     const { rows: linked } = await pool.query<{ url: string }>(
-      `SELECT url FROM photos WHERE linked_address_id = $1 AND url != ''`, [rows[0].id]
+      `SELECT p.url FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+        WHERE p.linked_address_id = $1 AND p.url != '' AND ${visiblePhotoSql('p', 'v', viewerId !== null ? '$2' : null)}`,
+      viewerId !== null ? [rows[0].id, viewerId] : [rows[0].id]
     )
     const { rows: ownerRows } = await pool.query<{ username: string }>(
       'SELECT username FROM users WHERE id = $1', [rows[0].user_id]

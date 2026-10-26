@@ -19,10 +19,13 @@ async function assertCanViewTarget(
   }
   const target = await getTargetOwnership(targetType, id)
   // Contenu d'un album partagé : visible aussi des membres et de leurs abonnés.
+  // Photo : son album ET la photo elle-même (visibilité photo par photo) — jamais la seule ligne
+  // de la photo, dont la visibilité ne dit rien de celle de l'album.
   const visible =
     !!target &&
-    ((await canView(target, req)) ||
-      ((targetType === 'photo' || targetType === 'voyage') && (await canViewAlbumContent(targetType, id, req))))
+    (targetType === 'photo'
+      ? await canViewAlbumContent('photo', id, req)
+      : (await canView(target, req)) || (targetType === 'voyage' && (await canViewAlbumContent('voyage', id, req))))
   if (!target || !visible) {
     return { ok: false, status: 404, error: 'Contenu introuvable' }
   }

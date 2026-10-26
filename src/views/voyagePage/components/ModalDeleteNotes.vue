@@ -24,7 +24,13 @@
           />
         </div>
         <div class="d-flex ga-3 w-100 mt-6">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isLoading" @click="close()" />
+          <BaseBtnPrimary
+            class="flex-grow-1"
+            variant="outlined"
+            text="Annuler"
+            :disabled="isLoading"
+            @click="close()"
+          />
           <BaseBtnPrimary class="flex-grow-1" text="Supprimer" color="error" :loading="isLoading" @click="confirm()" />
         </div>
       </div>

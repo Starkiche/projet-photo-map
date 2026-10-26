@@ -12,16 +12,18 @@
           <li>
             <v-icon :icon="mdiFolderZipOutline" size="20" class="confirm-zip__icon" />
             <span>
-              <strong>{{ photoCount }} photo{{ photoCount > 1 ? 's' : '' }}</strong> en JPEG (format photo standard), réunies dans un
-              seul fichier ZIP<template v-if="estimatedSizeLabel"> d'environ <strong>{{ estimatedSizeLabel }}</strong></template>,
-              numérotées dans l'ordre de l'album.
+              <strong>{{ photoCount }} photo{{ photoCount > 1 ? 's' : '' }}</strong> en JPEG (format photo standard),
+              réunies dans un seul fichier ZIP<template v-if="estimatedSizeLabel">
+                d'environ <strong>{{ estimatedSizeLabel }}</strong></template
+              >, numérotées dans l'ordre de l'album.
             </span>
           </li>
           <li>
             <v-icon :icon="mdiTimerSandComplete" size="20" class="confirm-zip__icon" />
             <span>
-              Le téléchargement démarre tout de suite dans votre navigateur, puis avance au fur et à mesure que le serveur
-              prépare les photos : comptez <strong>{{ durationLabel }}</strong>. Laissez-le aller jusqu'au bout.
+              Le téléchargement démarre tout de suite dans votre navigateur, puis avance au fur et à mesure que le
+              serveur prépare les photos : comptez <strong>{{ durationLabel }}</strong
+              >. Laissez-le aller jusqu'au bout.
             </span>
           </li>
           <li>
@@ -31,15 +33,20 @@
           <li v-if="isIos">
             <v-icon :icon="mdiCellphone" size="20" class="confirm-zip__icon" />
             <span>
-              Sur iPhone, le ZIP arrive dans l'app <strong>Fichiers</strong> : touchez-le pour le décompresser, puis partagez les
-              photos vers votre galerie.
+              Sur iPhone, le ZIP arrive dans l'app <strong>Fichiers</strong> : touchez-le pour le décompresser, puis
+              partagez les photos vers votre galerie.
             </span>
           </li>
         </ul>
 
         <div class="d-flex justify-end ga-3 mt-5">
           <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Télécharger" :prepend-icon="mdiTrayArrowDown" :loading="preparingZip" @click="confirm()" />
+          <BaseBtnPrimary
+            text="Télécharger"
+            :prepend-icon="mdiTrayArrowDown"
+            :loading="preparingZip"
+            @click="confirm()"
+          />
         </div>
       </div>
     </template>
@@ -82,7 +89,9 @@ const JPEG_SIZE_FACTOR = 1.8
 const estimatedSizeLabel = computed(() => {
   const totalMb = albumPhotos.value.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * JPEG_SIZE_FACTOR
   if (!totalMb) return ''
-  return totalMb >= 1000 ? `${(totalMb / 1000).toFixed(1).replace('.', ',')} Go` : `${Math.max(1, Math.round(totalMb))} Mo`
+  return totalMb >= 1000
+    ? `${(totalMb / 1000).toFixed(1).replace('.', ',')} Go`
+    : `${Math.max(1, Math.round(totalMb))} Mo`
 })
 
 // Ordre de grandeur constaté : ~0,5 s par photo (récupération + conversion JPEG côté serveur).

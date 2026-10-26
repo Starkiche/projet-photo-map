@@ -23,12 +23,14 @@
               <span class="share-album__hint">Visible sans compte si l'album est public</span>
             </span>
           </button>
-
         </div>
 
-        <div v-if="voyage.visibility && voyage.visibility !== 'public'" class="text-caption text-medium-emphasis mt-3 font-italic">
-          Album {{ voyage.visibility === 'private' ? 'privé' : 'réservé aux abonnés' }} : seules les personnes autorisées pourront
-          ouvrir le lien.
+        <div
+          v-if="voyage.visibility && voyage.visibility !== 'public'"
+          class="text-caption text-medium-emphasis mt-3 font-italic"
+        >
+          Album {{ voyage.visibility === 'private' ? 'privé' : 'réservé aux abonnés' }} : seules les personnes
+          autorisées pourront ouvrir le lien.
         </div>
       </div>
     </template>
@@ -73,7 +75,6 @@ const copyLink = async () => {
     toast.displayError({ message: 'Impossible de copier le lien.' })
   }
 }
-
 </script>
 
 <style scoped>

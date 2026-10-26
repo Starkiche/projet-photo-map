@@ -7,8 +7,10 @@
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="onClose()" />
         </div>
         <p class="phone-upload__intro">
-          Scannez ce QR code avec l'appareil photo de votre téléphone : vous pourrez y choisir vos photos et vidéos et les ajouter à
-          <strong>{{ title }}</strong>, sans vous connecter.
+          Scannez ce QR code avec l'appareil photo de votre téléphone : vous pourrez y choisir vos photos et vidéos et
+          les ajouter à
+          <strong>{{ title }}</strong
+          >, sans vous connecter.
         </p>
 
         <div class="phone-upload__qr-wrap">
@@ -34,7 +36,9 @@
         <!-- Photos arrivées depuis le téléphone pendant que la fenêtre est ouverte. -->
         <div class="phone-upload__received" :class="{ 'phone-upload__received--active': receivedCount > 0 }">
           <v-icon :icon="receivedCount > 0 ? mdiCheckCircleOutline : mdiCellphoneArrowDown" size="22" />
-          <span v-if="receivedCount > 0">{{ receivedCount }} {{ receivedCount > 1 ? 'fichiers reçus' : 'fichier reçu' }}</span>
+          <span v-if="receivedCount > 0"
+            >{{ receivedCount }} {{ receivedCount > 1 ? 'fichiers reçus' : 'fichier reçu' }}</span
+          >
           <span v-else>En attente des photos et vidéos de votre téléphone…</span>
         </div>
 
@@ -90,7 +94,9 @@ const remainingLabel = computed(() => {
   const minutes = Math.max(0, Math.ceil((expiresAt.value - now.value) / 60000))
   return minutes > 1 ? `${minutes} min` : '1 min'
 })
-const receivedCount = computed(() => (initialCount.value === null ? 0 : Math.max(0, currentCount.value - initialCount.value)))
+const receivedCount = computed(() =>
+  initialCount.value === null ? 0 : Math.max(0, currentCount.value - initialCount.value)
+)
 
 const countPhotos = async () => (await loadPhotosFromFolder(props.folder)).length
 
@@ -115,7 +121,8 @@ const poll = async () => {
   try {
     const count = await countPhotos()
     if (initialCount.value === null) initialCount.value = count
-    if (count > currentCount.value && initialCount.value !== null && count > initialCount.value) props.onPhotosReceived?.()
+    if (count > currentCount.value && initialCount.value !== null && count > initialCount.value)
+      props.onPhotosReceived?.()
     currentCount.value = count
   } catch {
     // Réessai au prochain tour.

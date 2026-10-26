@@ -6,6 +6,7 @@ import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId, feedVisibilityScope, isFollowing, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { PROFILE_PHOTOS_FROM, profilePhotoScope, visiblePhotoSql } from '../lib/photoVisibility.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { writeNotification } from '../lib/notifications.js'
@@ -150,7 +151,8 @@ export const usersRoutes = {
       if (userIds.length > 0) {
         const { where: voyageWhere, params: visibilityParams } = await feedVisibilityScope(req, 'v')
         const { where: addressWhere } = await feedVisibilityScope(req, 'a')
-        const { where: photoWhere } = await feedVisibilityScope(req, 'p')
+        // Photos : visibles au niveau de leur album ET d'elles-mêmes (cf. lib/photoVisibility.ts)
+        const photoWhere = visiblePhotoSql('p', 'pv', visibilityParams.length ? '$1' : null)
         // visibilityParams : 0 ou 1 élément ($1 = visiteur connecté), partagé par les trois clauses.
         const idsPlaceholder = `$${visibilityParams.length + 1}`
         const params = [...visibilityParams, userIds]
@@ -165,7 +167,7 @@ export const usersRoutes = {
             params
           ),
           pool.query<CountRow>(
-            `SELECT p.user_id, COUNT(*) FROM photos p
+            `SELECT p.user_id, COUNT(*) FROM photos p JOIN voyages pv ON pv.folder = p.voyage_folder
              WHERE p.user_id = ANY(${idsPlaceholder}) AND ${photoWhere} AND p.type = 'image' AND (p.latitude != 0 OR p.longitude != 0)
              GROUP BY p.user_id`,
             params
@@ -220,6 +222,8 @@ export const usersRoutes = {
       const viewerId = currentUserId(req)
       const isOwnProfile = viewerId === user.id
       const { where, params } = await visibilityScope(req, user.id)
+      // Photos : visibles au niveau de leur album ET d'elles-mêmes (cf. lib/photoVisibility.ts)
+      const photoScope = profilePhotoScope(user.id, viewerId)
       const [followers, following, followRow, pendingRow, voyageCount, addressCount, photoCount, geoPhotoCount, addressListItemCount] =
         await Promise.all([
           pool.query<{ count: string }>('SELECT COUNT(*) FROM follows WHERE followed_id = $1', [user.id]),
@@ -232,10 +236,14 @@ export const usersRoutes = {
             : Promise.resolve({ rows: [] as unknown[] }),
           pool.query<{ count: string }>(`SELECT COUNT(*) FROM voyages WHERE ${where}`, params),
           pool.query<{ count: string }>(`SELECT COUNT(*) FROM addresses WHERE ${where}`, params),
-          pool.query<{ count: string }>(`SELECT COUNT(*) FROM photos WHERE ${where}`, params),
+          pool.query<{ count: string }>(`SELECT COUNT(*) FROM ${PROFILE_PHOTOS_FROM} WHERE ${photoScope.where}`, photoScope.params),
           // Même filtre que le globe (PhotoGlobeCesium.vue) pour qu'une photo compte comme
           // "géolocalisée" : image (pas vidéo) + coordonnées non nulles.
-          pool.query<{ count: string }>(`SELECT COUNT(*) FROM photos WHERE ${where} AND type = 'image' AND (latitude != 0 OR longitude != 0)`, params),
+          pool.query<{ count: string }>(
+            `SELECT COUNT(*) FROM ${PROFILE_PHOTOS_FROM}
+              WHERE ${photoScope.where} AND p.type = 'image' AND (p.latitude != 0 OR p.longitude != 0)`,
+            photoScope.params
+          ),
           // Nombre d'adresses AJOUTÉES par ce profil dans des listes de la communauté (les
           // siennes ou celles de quelqu'un d'autre, cf. address_list_items.added_by) — pas le
           // nombre de listes créées : une seule liste existante à laquelle on contribue
@@ -296,13 +304,16 @@ export const usersRoutes = {
       }
 
       const { where, params } = await visibilityScope(req, user.id)
+      const photoScope = profilePhotoScope(user.id, currentUserId(req))
       const [voyagesRes, photosRes, addressesRes] = await Promise.all([
         pool.query<VoyageStatsRow>(`SELECT folder, countries, tags FROM voyages WHERE ${where}`, params),
         pool.query<PhotoStatsRow>(
-          // Statistiques photo (appareil, réglages, cadrage) : sans les vidéos.
-          `SELECT voyage_folder, "cameraModel", "largeurPX", "longueurPX", date, "iso", "aperture", "shutterSpeed", "focalLength"
-           FROM photos WHERE ${where} AND type = 'image'`,
-          params
+          // Statistiques photo (appareil, réglages, cadrage) : sans les vidéos, seulement les photos
+          // visibles par le visiteur (album ET photo, cf. lib/photoVisibility.ts).
+          `SELECT p.voyage_folder, p."cameraModel", p."largeurPX", p."longueurPX", p.date, p."iso", p."aperture",
+                  p."shutterSpeed", p."focalLength"
+           FROM ${PROFILE_PHOTOS_FROM} WHERE ${photoScope.where} AND p.type = 'image'`,
+          photoScope.params
         ),
         pool.query<AddressStatsRow>(`SELECT country, city, "typeOfAdress" FROM addresses WHERE ${where}`, params)
       ])

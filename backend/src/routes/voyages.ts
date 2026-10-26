@@ -17,6 +17,16 @@ import { getUserPhotosUsageMb } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { ORIGINAL_KEY_SQL, originalKeyOf } from '../lib/photoOriginal.js'
+import {
+  albumPhotoCeiling,
+  allowedPhotoVisibilities,
+  applyAlbumVisibilityToPhotos,
+  applyPhotoVisibilityToAlbums,
+  clampPhotoVisibilitySql,
+  isPhotoVisibility,
+  publicPhotoSql,
+  visiblePhotoSql
+} from '../lib/photoVisibility.js'
 import { getPlanLimits, PLAN_LIMITS, PREMIUM_CARD_STYLES } from '../lib/plans.js'
 import {
   albumPhotoLimit,
@@ -404,12 +414,15 @@ async function copyR2Photo(sourceKey: string, targetFolder: string): Promise<{ k
   return { key, url: `${process.env.R2_PUBLIC_URL}/${key}` }
 }
 
+// Nouvelles photos : elles prennent la visibilité de leur album (album public → publiques, abonnés →
+// abonnés, privé → privées), cf. lib/photoVisibility.ts.
 async function insertPhotosToDb(
   photos: PhotoData[],
   voyageFolder: string,
   ownerId: number | null,
-  visibility: string
+  albumVisibility: string
 ): Promise<void> {
+  const visibility = albumPhotoCeiling(albumVisibility)
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -519,9 +532,12 @@ export const voyagesRoutes = {
       return
     }
     const { rows: photos } = await pool.query<{ id: number; url: string | null; full: string | null; title: string | null }>(
-      // Vidéos exclues du ZIP (1re version).
-      'SELECT id, url, "full", title FROM photos WHERE voyage_folder = $1 AND type = \'image\' ORDER BY "displayOrder" ASC, id ASC',
-      [folder]
+      // Vidéos exclues du ZIP (1re version). Photos privées des autres membres exclues (seul leur
+      // auteur les voit) ; celles « abonnés » restent, les membres étant du voyage.
+      `SELECT id, url, "full", title FROM photos
+        WHERE voyage_folder = $1 AND type = 'image' AND (visibility IN ('public', 'followers') OR user_id = $2)
+        ORDER BY "displayOrder" ASC, id ASC`,
+      [folder, claimedUserId]
     )
 
     const safeName = (name: string) => name.replace(/[\/:*?"<>|]+/g, '_').trim().slice(0, 100)
@@ -584,7 +600,8 @@ export const voyagesRoutes = {
       )
       const row = rows[0]
       // 404 aussi quand la photo existe mais n'est pas visible : ne pas révéler son existence.
-      if (!row || !((await canView(row, req)) || (await canViewAlbumContent('photo', id, req)))) {
+      // Album ET photo (visibilité photo par photo), jamais la seule ligne de la photo.
+      if (!row || !(await canViewAlbumContent('photo', id, req))) {
         res.status(404).json({ error: 'Photo not found' })
         return
       }
@@ -825,7 +842,7 @@ export const voyagesRoutes = {
            validCoords ? latitude : 0, validCoords ? longitude : 0,
            Math.round((video.size / 1024 / 1024) * 100) / 100, date, posterUpload.key,
            Math.round(num(req.body?.width) ?? 0), Math.round(num(req.body?.height) ?? 0),
-           uploaderId, voyageRows[0].visibility, (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
+           uploaderId, albumPhotoCeiling(voyageRows[0].visibility), (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
            String(req.body?.cameraModel ?? '').slice(0, 100)]
         )
         inserted = rows[0]!
@@ -906,6 +923,11 @@ export const voyagesRoutes = {
         )
         if (voyageRows[0]?.visibility === 'private' || voyageRows[0]?.visibility === 'followers') {
           res.status(400).json({ error: 'Impossible d\'afficher sur la page d\'accueil une photo d\'un album privé ou abonnés seulement' })
+          return
+        }
+        // Même règle pour la photo elle-même (visibilité photo par photo)
+        if (rows[0].visibility !== 'public') {
+          res.status(400).json({ error: 'Impossible de mettre à la une une photo privée ou réservée aux abonnés' })
           return
         }
         // Vitrine du profil plafonnée à MAX_FEATURED_PHOTOS : seulement sur une vraie mise en
@@ -1037,10 +1059,11 @@ export const voyagesRoutes = {
   // isDisplayedOnHomePage) pour ne jamais faire fuiter un mot de tag d'une photo privée ou
   // abonnés-seulement dans une liste de suggestions vue par n'importe qui.
   getPopularPhotoTags: async (_req: AuthRequest, res: Response): Promise<void> => {
+    // Photo publique d'un album public (cf. publicPhotoSql)
     const { rows } = await pool.query<{ tag: string }>(
       `SELECT tag, COUNT(*) AS cnt
-       FROM photos, jsonb_array_elements_text(tags) AS tag
-       WHERE visibility = 'public'
+       FROM photos p JOIN voyages v ON v.folder = p.voyage_folder, jsonb_array_elements_text(p.tags) AS tag
+       WHERE ${publicPhotoSql('p', 'v')}
        GROUP BY tag
        ORDER BY cnt DESC
        LIMIT 30`
@@ -1058,8 +1081,10 @@ export const voyagesRoutes = {
   //    suivent), le fichier R2 ne bouge pas (supprimé par son publicId, pas par dossier).
   //  - copy : nouvelle ligne + copie du fichier R2 ; compte dans le quota, sans likes/commentaires,
   //    jamais couverture ni "à la une".
-  // Dans les deux cas la photo prend la visibilité de l'album cible et, s'il n'est pas public, perd
-  // "à la une" (même règle que modifyVoyageInDataVoyages). Elle s'ajoute à la fin de l'album cible.
+  // Dans les deux cas la photo garde sa propre visibilité, ramenée à ce qu'autorise l'album cible
+  // (abonnés : plus de public ; privé : privée, cf. lib/photoVisibility.ts) et, si l'album cible
+  // n'est pas public, perd "à la une" (même règle que modifyVoyageInDataVoyages). Elle s'ajoute à la
+  // fin de l'album cible.
   transferPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder } = req.params
     const body = (req.body ?? {}) as { mode?: unknown; targetVoyageId?: unknown; photoIds?: unknown }
@@ -1164,7 +1189,7 @@ export const voyagesRoutes = {
           if (mode === 'move') {
             await client.query(
               `UPDATE photos SET voyage_folder = $1, photo_id = $2, "displayOrder" = $3, "isMain" = FALSE,
-                 visibility = $4, user_id = $5,
+                 user_id = $5, visibility = ${clampPhotoVisibilitySql('visibility', '$4::text')},
                  "isDisplayedOnHomePage" = CASE WHEN $4 IN ('private', 'followers') THEN FALSE ELSE "isDisplayedOnHomePage" END
                WHERE id = $6`,
               [target.folder, nextId, nextOrder, target.visibility, target.user_id, p.id]
@@ -1181,9 +1206,9 @@ export const voyagesRoutes = {
                SELECT $1, $2, title, $3, thumb, "full", type, latitude, longitude, size, date,
                   $4, FALSE, FALSE, "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                  $5, $6, $7, tags, COALESCE(copied_from, id), $9, $10, duration, "takenTime"
-               FROM photos WHERE id = $8`,
-              [target.folder, nextId, copy.url, copy.key, target.user_id, target.visibility, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null]
+                  $5, ${clampPhotoVisibilitySql('visibility', '$10::text')}, $6, tags, COALESCE(copied_from, id), $8, $9, duration, "takenTime"
+               FROM photos WHERE id = $7`,
+              [target.folder, nextId, copy.url, copy.key, target.user_id, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null, target.visibility]
             )
             transferredUrls.push(copy.url)
           }
@@ -1355,6 +1380,68 @@ export const voyagesRoutes = {
     }
   },
 
+  // Visibilité d'une ou plusieurs photos d'un album ('public' | 'followers' | 'private', cf.
+  // lib/photoVisibility.ts) : par leur auteur, ou par le créateur de l'album (album partagé). Une
+  // photo qui n'est plus publique quitte « à la une » et le défi ; redevenue publique dans un album
+  // public, elle retrouve le défi (si elle y avait été tirée).
+  setPhotosVisibility: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { folder } = req.params
+    const body = (req.body ?? {}) as { photoIds?: unknown; visibility?: unknown }
+    const photoIds = Array.isArray(body.photoIds)
+      ? [...new Set(body.photoIds.map(Number).filter((n) => Number.isInteger(n)))]
+      : []
+    if (!isPhotoVisibility(body.visibility) || !photoIds.length || photoIds.length > PLAN_LIMITS.premium.photosPerAlbum) {
+      res.status(400).json({ error: 'Paramètres invalides' })
+      return
+    }
+    const visibility = body.visibility
+    try {
+      const { rows: albumRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folder])
+      const album = albumRows[0]
+      if (!album) {
+        res.status(404).json({ error: 'Album introuvable' })
+        return
+      }
+      const { rows: photoRows } = await pool.query<{ id: number; user_id: number | null }>(
+        'SELECT id, user_id FROM photos WHERE voyage_folder = $1 AND photo_id = ANY($2::int[])',
+        [folder, photoIds]
+      )
+      if (photoRows.length !== photoIds.length) {
+        res.status(404).json({ error: 'Photo introuvable' })
+        return
+      }
+      if (!isOwner(album, req) && photoRows.some((p) => !isOwner(p, req))) {
+        res.status(403).json({ error: 'Vous ne pouvez changer la visibilité que de vos propres photos' })
+        return
+      }
+      // L'album contraint les choix possibles (abonnés : pas de public ; privé : privé seulement)
+      if (!allowedPhotoVisibilities(album.visibility).includes(visibility)) {
+        res.status(400).json({
+          error:
+            albumPhotoCeiling(album.visibility) === 'private'
+              ? "L'album est privé : ses photos le sont aussi"
+              : "L'album est réservé à vos abonnés : ses photos ne peuvent pas être publiques",
+          reason: 'album_visibility'
+        })
+        return
+      }
+      const ids = photoRows.map((p) => p.id)
+      await pool.query(
+        `UPDATE photos SET visibility = $1,
+           "isDisplayedOnHomePage" = CASE WHEN $1 = 'public' THEN "isDisplayedOnHomePage" ELSE FALSE END
+         WHERE id = ANY($2::int[])`,
+        [visibility, ids]
+      )
+      if (visibility !== 'public') await retireChallengePhotos({ photoIds: ids })
+      else if (album.visibility === 'public') await restoreChallengePhotos({ photoIds: ids })
+      res.json({ success: true, updated: ids.length, visibility })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error setting photos visibility: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to set photos visibility: ${errorMessage}` })
+    }
+  },
+
   reorderPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder } = req.params
     const { order } = req.body as { order?: unknown }
@@ -1462,6 +1549,8 @@ export const voyagesRoutes = {
     )
     // Miniatures manquantes ou périmées : générées en arrière-plan (prêtes au prochain affichage).
     queueCoverThumbs(rows)
+    // Nombre de photos et couverture limités à ce que le visiteur peut voir (photos masquées)
+    await applyPhotoVisibilityToAlbums(rows, req)
     res.json(rows.map(rowToVoyage))
   },
 
@@ -1472,19 +1561,33 @@ export const voyagesRoutes = {
       res.json([])
       return
     }
-    const { where, params } = await visibilityScope(req, targetUserId)
+    // Photos d'un profil (ou, sans profil ciblé, du visiteur) : visibles par le visiteur au niveau de
+    // leur album ET d'elles-mêmes (cf. lib/photoVisibility.ts) — la visibilité de la seule ligne
+    // photo ne dit rien de celle de son album.
+    const viewerId = currentUserId(req)
+    const ownerId = targetUserId ?? viewerId
+    if (ownerId === null) {
+      res.json([])
+      return
+    }
+    const params: unknown[] = [ownerId]
+    let where = 'p.user_id = $1'
+    if (viewerId !== ownerId) {
+      if (viewerId !== null) params.push(viewerId)
+      where += ` AND ${visiblePhotoSql('p', 'v', viewerId !== null ? '$2' : null)}`
+    }
     // `onHomePage=true` restreint aux photos épinglées (`isDisplayedOnHomePage`) : n'importe quel
     // profil peut avoir des centaines/milliers de photos, mais la page d'accueil n'en affiche
     // qu'une poignée — évite de faire transiter toute la photothèque juste pour un filtre côté
     // client (voir useGetHomePagePhotos.ts, seul appelant à passer ce paramètre).
-    const onHomePageOnly = req.query.onHomePage === 'true'
-    const fullWhere = onHomePageOnly ? `(${where}) AND "isDisplayedOnHomePage" = true` : where
+    if (req.query.onHomePage === 'true') where += ' AND p."isDisplayedOnHomePage" = true'
     // `ORDER BY` explicite : sans lui Postgres ne garantit aucun ordre stable d'un chargement à
     // l'autre. "featuredOrder" (réordonnancement manuel, voir PUT /api/users/me/featured-photos/order)
     // n'a de sens que pour le sous-ensemble "à la une", mais rester triés dessus ne change rien
     // pour le reste (valeur par défaut 0 partout, id prend alors le relais).
     const { rows } = await pool.query<PhotoRow>(
-      `SELECT * FROM photos WHERE ${fullWhere} ORDER BY "featuredOrder" ASC, id ASC`,
+      `SELECT p.* FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+        WHERE ${where} ORDER BY p."featuredOrder" ASC, p.id ASC`,
       params
     )
     res.json(rows.map(rowToPhotoData))
@@ -1506,6 +1609,7 @@ export const voyagesRoutes = {
       res.status(404).json({ error: 'Voyage not found' })
       return
     }
+    await applyPhotoVisibilityToAlbums(rows, req)
     res.json(rowToVoyage(rows[0]))
   },
 
@@ -1525,6 +1629,7 @@ export const voyagesRoutes = {
       return
     }
     console.log(`[Voyages] Retrieved voyage by folder: ${folder} (ID: ${rows[0].id})`)
+    await applyPhotoVisibilityToAlbums(rows, req)
     // Invitation / adhésion du visiteur à cet album (bandeau d'invitation, même avant qu'il soit partagé).
     const myMembership = await getMembership(rows[0].id, currentUserId(req))
     // Limite d'éléments selon l'offre du créateur de l'album (ajout de photos par un membre compris).
@@ -1612,19 +1717,33 @@ export const voyagesRoutes = {
     // Un album privé ou abonnés seulement (pas visible par tout le monde) ne peut avoir de photo
     // affichée sur la page d'accueil (photos "à la une", visibles par tous) — décoche
     // automatiquement celles déjà marquées.
-    await pool.query(
-      `UPDATE photos SET visibility = $1, "isDisplayedOnHomePage" = CASE WHEN $1 IN ('private', 'followers') THEN FALSE ELSE "isDisplayedOnHomePage" END
-       WHERE voyage_folder = $2`,
-      [visibility, updated.folder]
-    )
+    if (visibility !== 'public') {
+      await pool.query('UPDATE photos SET "isDisplayedOnHomePage" = FALSE WHERE voyage_folder = $1', [updated.folder])
+    }
+    // L'album contraint la visibilité de ses photos (cf. lib/photoVisibility.ts) : passé en privé,
+    // toutes privées ; en abonnés, les publiques passent en abonnés. Ouvert (privé → abonnés / public,
+    // abonnés → public) : ses photos ne s'ouvrent que sur demande (`openPhotos`).
+    await applyAlbumVisibilityToPhotos(updated.folder, rows[0].visibility, visibility, req.body?.openPhotos === true)
     // Album plus public : ses photos tirées pour le défi en sont retirées (à minuit pour le défi du
-    // jour) ; repassé en public avant minuit : le retrait est annulé.
-    const { rows: albumPhotoIds } = await pool.query<{ id: number }>('SELECT id FROM photos WHERE voyage_folder = $1', [updated.folder])
-    const challengeTarget = { photoIds: albumPhotoIds.map((p) => p.id) }
-    if (visibility === 'public') await restoreChallengePhotos(challengeTarget)
-    else await retireChallengePhotos(challengeTarget)
+    // jour) ; repassé en public avant minuit : le retrait est annulé, pour ses seules photos publiques.
+    const { rows: albumPhotoIds } = await pool.query<{ id: number; visibility: string }>(
+      'SELECT id, visibility FROM photos WHERE voyage_folder = $1',
+      [updated.folder]
+    )
+    if (visibility === 'public') {
+      await restoreChallengePhotos({ photoIds: albumPhotoIds.filter((p) => p.visibility === 'public').map((p) => p.id) })
+    } else {
+      await retireChallengePhotos({ photoIds: albumPhotoIds.map((p) => p.id) })
+    }
 
-    const { rows: updatedRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [parseInt(id)])
+    // Même forme que le détail d'un album (propriétaire, nombre de photos) : la page de l'album
+    // remplace ses infos par cette réponse.
+    const { rows: updatedRows } = await pool.query<VoyageRow>(
+      `SELECT v.*, u.username AS owner_username,
+              (SELECT COUNT(*) FROM photos WHERE photos.voyage_folder = v.folder) AS photo_count
+         FROM voyages v LEFT JOIN users u ON u.id = v.user_id WHERE v.id = $1`,
+      [parseInt(id)]
+    )
     res.json(rowToVoyage(updatedRows[0]))
   },
 

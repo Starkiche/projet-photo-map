@@ -103,9 +103,14 @@ const confirm = async () => {
       hideCloseButton: true
     })
   } else if (failed > 0) {
-    toast.displayError({ message: `${failed} photo${failed > 1 ? 's n\'ont' : ' n\'a'} pas pu être supprimée${failed > 1 ? 's' : ''}.` })
+    toast.displayError({
+      message: `${failed} photo${failed > 1 ? "s n'ont" : " n'a"} pas pu être supprimée${failed > 1 ? 's' : ''}.`
+    })
   } else {
-    toast.displaySuccess({ message: `${count} photo${count > 1 ? 's supprimées' : ' supprimée'}.`, hideCloseButton: true })
+    toast.displaySuccess({
+      message: `${count} photo${count > 1 ? 's supprimées' : ' supprimée'}.`,
+      hideCloseButton: true
+    })
   }
   close()
   props.onDeleted(deleted)

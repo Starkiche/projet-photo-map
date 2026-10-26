@@ -11,48 +11,59 @@
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
         <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
-        <div v-for="(_, index) in dayTexts" :key="index" class="mb-5">
-          <div class="d-flex align-center mb-2">
-            <div class="day-badge mr-3">{{ index + 1 }}</div>
-            <BaseTypography
-              :text="`Jour ${index + 1} — ${getDayDateFormatted(index)}`"
-              :variant="ITypographyVariant.body1"
-              class="font-weight-semiBold"
-            />
+          <!-- Album de plus d'un mois : seulement les jours qui ont des photos (cf. albumNoteDays.ts) -->
+          <p v-if="isLong" class="text-caption text-medium-emphasis mb-4">
+            Album de plus d'un mois : seuls les jours où vous avez des photos peuvent avoir une note.
+          </p>
+          <p v-if="!noteDays.length" class="text-body-2 text-medium-emphasis mb-4">
+            Aucun jour de cet album n'a encore de photo : ajoutez des photos pour pouvoir écrire des notes.
+          </p>
+          <div v-for="dayNum in noteDays" :key="dayNum" class="mb-5">
+            <template v-for="index in [dayNum - 1]" :key="index">
+              <div class="d-flex align-center mb-2">
+                <div v-if="!isLong" class="day-badge mr-3">{{ dayNum }}</div>
+                <BaseTypography
+                  :text="
+                    isLong ? capitalize(getDayDateFormatted(index)) : `Jour ${dayNum} — ${getDayDateFormatted(index)}`
+                  "
+                  :variant="ITypographyVariant.body1"
+                  class="font-weight-semiBold"
+                />
+              </div>
+              <BaseInputTextarea
+                v-model="dayTexts[index]"
+                :label="isLong ? 'Notes du jour' : `Notes du jour ${dayNum}`"
+                :rows="3"
+                auto-grow
+              />
+              <!-- Adresses liées -->
+              <div class="mt-2">
+                <BaseInputAutocomplete
+                  :id="`adresse-autocomplete-day-${index + 1}`"
+                  :model-value="autocompleteValues[index + 1] ?? null"
+                  :items="adresseOptions"
+                  label="Lier une adresse..."
+                  density="compact"
+                  hide-details="auto"
+                  no-data-text="Aucune adresse trouvée"
+                  @update:model-value="(val: number | null) => addAdresse(index + 1, val)"
+                />
+                <div v-if="dayAdressesMap[index + 1]?.length" class="d-flex flex-wrap gap-2 mt-2">
+                  <v-chip
+                    v-for="adresseId in dayAdressesMap[index + 1]"
+                    :key="adresseId"
+                    closable
+                    size="small"
+                    color="primary"
+                    variant="tonal"
+                    @click:close="removeAdresse(index + 1, adresseId)"
+                  >
+                    {{ getAdresseName(adresseId) }}
+                  </v-chip>
+                </div>
+              </div>
+            </template>
           </div>
-          <BaseInputTextarea
-            v-model="dayTexts[index]"
-            :label="`Notes du jour ${index + 1}`"
-            :rows="3"
-            auto-grow
-          />
-          <!-- Adresses liées -->
-          <div class="mt-2">
-            <BaseInputAutocomplete
-              :id="`adresse-autocomplete-day-${index + 1}`"
-              :model-value="autocompleteValues[index + 1] ?? null"
-              :items="adresseOptions"
-              label="Lier une adresse..."
-              density="compact"
-              hide-details="auto"
-              no-data-text="Aucune adresse trouvée"
-              @update:model-value="(val: number | null) => addAdresse(index + 1, val)"
-            />
-            <div v-if="dayAdressesMap[index + 1]?.length" class="d-flex flex-wrap gap-2 mt-2">
-              <v-chip
-                v-for="adresseId in dayAdressesMap[index + 1]"
-                :key="adresseId"
-                closable
-                size="small"
-                color="primary"
-                variant="tonal"
-                @click:close="removeAdresse(index + 1, adresseId)"
-              >
-                {{ getAdresseName(adresseId) }}
-              </v-chip>
-            </div>
-          </div>
-        </div>
         </div>
         <div class="d-flex justify-end ga-3 mt-6">
           <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" :loading="isSaving" />
@@ -75,9 +86,13 @@ import useModalStore from '@/stores/modalStore'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import { computed, onMounted, ref } from 'vue'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import { isLongAlbum, noteDayNumbers } from '../helpers/albumNoteDays'
 
+// `photos` : photos de l'album, pour savoir quels jours en ont (album de plus d'un mois).
 const props = defineProps<{
   voyage: IVoyage
+  photos?: IPhoto[]
   onSaved: (notes: string[], dayAdresses: Record<number, number[]>) => void
 }>()
 
@@ -89,12 +104,9 @@ const hasExistingNotes = computed(() => Array.isArray(props.voyage.notes) && pro
 
 const allAdresses = ref<IAdresse[]>([])
 
-const adresseOptions = computed(() =>
-  allAdresses.value.map((a) => ({ label: a.title, value: a.id }))
-)
+const adresseOptions = computed(() => allAdresses.value.map((a) => ({ label: a.title, value: a.id })))
 
-const getAdresseName = (id: number): string =>
-  allAdresses.value.find((a) => a.id === id)?.title ?? String(id)
+const getAdresseName = (id: number): string => allAdresses.value.find((a) => a.id === id)?.title ?? String(id)
 
 function parseDMYDash(s: string): Date {
   const [dd, mm, yyyy] = s.split('-')
@@ -108,10 +120,7 @@ function addDays(date: Date, days: number): Date {
 }
 
 const DAYS_FR = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
-const MONTHS_FR = [
-  'jan.', 'fév.', 'mar.', 'avr.', 'mai', 'juin',
-  'juil.', 'août', 'sep.', 'oct.', 'nov.', 'déc.'
-]
+const MONTHS_FR = ['jan.', 'fév.', 'mar.', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sep.', 'oct.', 'nov.', 'déc.']
 
 function getDayDateFormatted(index: number): string {
   const start = parseDMYDash(props.voyage.startDate)
@@ -129,24 +138,36 @@ const numberOfDays = computed(() => {
   return Math.max(1, diffDays + 1)
 })
 
-const dayTexts = ref<string[]>((() => {
-  const texts = Array.from({ length: numberOfDays.value }, () => '')
-  for (const note of props.voyage.notes ?? []) {
-    const match = note.match(/^Jour\s*(\d+)\s*:\s*([\s\S]*)$/)
-    if (match) {
-      const dayNum = parseInt(match[1] ?? '0')
-      const text = match[2] ?? ''
-      if (dayNum >= 1 && dayNum <= numberOfDays.value) {
-        texts[dayNum - 1] = text
+const dayTexts = ref<string[]>(
+  (() => {
+    const texts = Array.from({ length: numberOfDays.value }, () => '')
+    for (const note of props.voyage.notes ?? []) {
+      const match = note.match(/^Jour\s*(\d+)\s*:\s*([\s\S]*)$/)
+      if (match) {
+        const dayNum = parseInt(match[1] ?? '0')
+        const text = match[2] ?? ''
+        if (dayNum >= 1 && dayNum <= numberOfDays.value) {
+          texts[dayNum - 1] = text
+        }
       }
     }
-  }
-  return texts
-})())
-
-const dayAdressesMap = ref<Record<number, number[]>>(
-  JSON.parse(JSON.stringify(props.voyage.dayAdresses ?? {}))
+    return texts
+  })()
 )
+
+// Jours ouverts aux notes : tous (album d'un mois au plus), sinon ceux qui ont des photos ou déjà une note
+const isLong = computed(() => isLongAlbum(props.voyage.startDate, props.voyage.endDate))
+const noteDays = computed(() =>
+  noteDayNumbers(
+    props.voyage.startDate,
+    props.voyage.endDate,
+    props.photos ?? [],
+    dayTexts.value.map((text, i) => (text.trim() ? i + 1 : 0)).filter(Boolean)
+  )
+)
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+const dayAdressesMap = ref<Record<number, number[]>>(JSON.parse(JSON.stringify(props.voyage.dayAdresses ?? {})))
 
 const autocompleteValues = ref<Record<number, number | null>>({})
 
