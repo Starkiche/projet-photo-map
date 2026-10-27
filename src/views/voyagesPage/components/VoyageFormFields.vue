@@ -89,12 +89,25 @@
       </div>
     </section>
 
+    <!-- Thèmes : repliée par défaut (longue liste de chips), le nombre choisi reste visible. -->
     <section class="album-form-section">
-      <header class="album-form-section__header">
+      <button
+        type="button"
+        class="album-form-section__header album-form-section__header--toggle"
+        :class="{ 'mb-0': !themesOpen }"
+        :aria-expanded="themesOpen"
+        @click="themesOpen = !themesOpen"
+      >
         <span class="album-form-section__icon"><v-icon :icon="mdiTagMultipleOutline" size="18" /></span>
         <span class="album-form-section__title">Thèmes</span>
-      </header>
-      <InterestPicker v-model="model.tags" :max="MAX_ALBUM_TAGS" />
+        <span v-if="model.tags.length" class="album-form-section__count">{{ model.tags.length }} choisi{{ model.tags.length > 1 ? 's' : '' }}</span>
+        <v-icon :icon="themesOpen ? mdiChevronUp : mdiChevronDown" size="20" class="ml-auto" />
+      </button>
+      <v-expand-transition>
+        <div v-show="themesOpen">
+          <InterestPicker v-model="model.tags" :max="MAX_ALBUM_TAGS" />
+        </div>
+      </v-expand-transition>
     </section>
 
     <section class="album-form-section">
@@ -119,6 +132,8 @@ import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { getAllPays } from '@/services/paysService'
 import {
+  mdiChevronDown,
+  mdiChevronUp,
   mdiEyeOutline,
   mdiMapMarkerRadiusOutline,
   mdiTagMultipleOutline,
@@ -134,6 +149,7 @@ const model = defineModel<IVoyageFormValues>({ required: true })
 // Album partagé : « Privé » indisponible.
 defineProps<{ disablePrivate?: boolean }>()
 
+const themesOpen = ref(false)
 
 
 const paysOptions = ref<{ label: string; value: string; code: string }[]>([])
@@ -254,6 +270,21 @@ defineExpose({ validate })
 .album-form-section__title {
   font-size: 0.95rem;
   font-weight: 700;
+}
+
+.album-form-section__header--toggle {
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.album-form-section__count {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .album-form-section__hint {

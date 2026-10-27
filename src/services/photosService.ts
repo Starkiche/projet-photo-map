@@ -28,7 +28,10 @@ export const modifyPhotoEndpoint = async (
 }
 
 export const getPopularPhotoTags = async (): Promise<string[]> => {
-  const response = await fetch(`${API_BASE_URL}/photos/popular-tags`)
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/photos/popular-tags`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
   if (!response.ok) return []
   return response.json()
 }

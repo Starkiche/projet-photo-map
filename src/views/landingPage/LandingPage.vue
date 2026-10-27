@@ -38,6 +38,8 @@
       </div>
     </div>
 
+    <DevNoticeBanner class="landing-dev-notice" />
+
     <!-- Fonctionnalités regroupées en 3 chapitres avec un onglet sticky par chapitre (mis en avant
          au scroll via IntersectionObserver) — chaque chapitre garde le motif alterné gauche/droite
          déjà en place. Capture réelle quand elle existe, emplacement "à venir" sinon (cf.
@@ -132,6 +134,7 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
+import DevNoticeBanner from '@/components/app/DevNoticeBanner.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
 import LandingNav from './components/LandingNav.vue'
 import LandingStatCard from './components/LandingStatCard.vue'
@@ -298,6 +301,17 @@ onBeforeUnmount(() => {
 .landing-page {
   max-width: 1300px;
   margin: 0 auto;
+}
+
+.landing-dev-notice {
+  max-width: 760px;
+  margin: 24px auto 0;
+}
+
+@media (max-width: 800px) {
+  .landing-dev-notice {
+    margin: 16px 16px 0;
+  }
 }
 
 .landing-mini-row {

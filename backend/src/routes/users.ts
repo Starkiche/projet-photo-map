@@ -919,11 +919,21 @@ export const usersRoutes = {
       let where = ''
       if (search) {
         whereParams.push(`%${search}%`)
-        where = 'WHERE username ILIKE $1 OR display_name ILIKE $1'
+        where = 'WHERE username ILIKE $1 OR display_name ILIKE $1 OR email ILIKE $1'
       }
 
-      const { rows } = await pool.query<{ username: string; display_name: string | null; avatar_url: string | null; is_admin: boolean; plan: string; premium_until: Date | null }>(
-        `SELECT username, display_name, avatar_url, is_admin, plan, premium_until FROM users
+      const { rows } = await pool.query<{
+        username: string
+        display_name: string | null
+        avatar_url: string | null
+        email: string | null
+        is_admin: boolean
+        plan: string
+        premium_until: Date | null
+        created_at: Date
+        last_seen_at: Date | null
+      }>(
+        `SELECT username, display_name, avatar_url, email, is_admin, plan, premium_until, created_at, last_seen_at FROM users
          ${where}
          ORDER BY ${search ? 'username ASC' : 'created_at DESC'}
          LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
@@ -938,7 +948,10 @@ export const usersRoutes = {
           avatarUrl: r.avatar_url ?? undefined,
           isAdmin: r.is_admin,
           isPremium: r.plan === 'premium' && (!r.premium_until || r.premium_until.getTime() > Date.now()),
-          premiumUntil: r.plan === 'premium' && r.premium_until ? r.premium_until.toISOString() : null
+          premiumUntil: r.plan === 'premium' && r.premium_until ? r.premium_until.toISOString() : null,
+          email: r.email ?? undefined,
+          createdAt: r.created_at.toISOString(),
+          lastSeenAt: r.last_seen_at ? r.last_seen_at.toISOString() : null
         })),
         total: Number(countRows[0]?.count ?? 0)
       })

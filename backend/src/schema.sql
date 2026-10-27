@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS users (
   reset_token TEXT,
   reset_token_expires_at TIMESTAMP,
   reset_token_sent_at TIMESTAMP,
+  last_seen_at TIMESTAMPTZ,
+  cgu_accepted_at TIMESTAMPTZ,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
@@ -53,7 +55,10 @@ CREATE TABLE IF NOT EXISTS pending_registrations (
   confirmation_token TEXT UNIQUE NOT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   last_sent_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  expires_at TIMESTAMP NOT NULL
+  expires_at TIMESTAMP NOT NULL,
+  -- NULL : demande en attente de validation par un admin (aucun email envoyé)
+  approved_at TIMESTAMPTZ,
+  cgu_accepted_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS idx_pending_registrations_email ON pending_registrations(email);
 

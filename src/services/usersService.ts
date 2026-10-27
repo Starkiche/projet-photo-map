@@ -93,6 +93,9 @@ export interface AdminUserSummary {
   isAdmin: boolean
   isPremium?: boolean
   premiumUntil?: string | null
+  email?: string
+  createdAt: string
+  lastSeenAt: string | null
 }
 
 export interface AdminUserSearchResult {

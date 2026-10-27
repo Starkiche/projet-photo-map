@@ -3572,3 +3572,82 @@ Un voyage = un seul album, et chaque photo a son public : paysages en public, ph
 - Visualiseur ouvert depuis la vitrine de son propre profil (mobile et PC) : **5 actions seulement, pas de « Plus »** — Voir l'album, Info, Tags (« Modifier les tags » / « Ajouter des tags »), Partager, Retirer (de la vitrine). Plus de Retoucher, Photo de profil / couverture, Visibilité ni Télécharger séparé.
 - « Partager » regroupe partage et téléchargement : la fenêtre de partage (`ModalSharePhoto.vue`, prop `withDownload`) ajoute une ligne « Télécharger la photo » sous « Envoyer la photo » / « Copier le lien ».
 - Ailleurs (album, profil d'un autre), actions inchangées. Code : `viewerActions` dans `usePhotoActions.ts`.
+
+## Retour utilisateur : détails des comptes dans le board admin
+
+> ⚠️ Fait, type-check OK, pas encore vérifié dans l'appli.
+
+- Admin › Gestion › Comptes : sous chaque utilisateur, son **email**, sa **date d'inscription** et sa **dernière connexion** (date + heure, « — » tant qu'elle n'est pas connue). La recherche porte aussi sur l'email.
+- Colonne `users.last_seen_at` (TIMESTAMPTZ, ajoutée au démarrage) mise à jour à la connexion, à la confirmation d'inscription, à la réinitialisation du mot de passe et à chaque ouverture de l'appli avec une session active (`GET /api/auth/me`, appelé par `authStore.restoreUser`). Vide pour les comptes existants jusqu'à leur prochaine visite.
+- `GET /api/admin/users` renvoie en plus `email`, `createdAt`, `lastSeenAt`.
+- Localisation à l'inscription : écartée (décision utilisateur).
+
+## Retour utilisateur : couverture d'album, thèmes repliés, dates des cartes magazine / polaroïd
+
+> ⚠️ Fait, type-check OK, pas encore vérifié dans l'appli.
+
+- Modale « Modifier les infos de l'album » : section **Thèmes repliée par défaut** (clic sur l'en-tête pour l'ouvrir ; le nombre de thèmes choisis reste affiché). `VoyageFormFields.vue`.
+- **Suppression de la photo de couverture** : la première photo restante (ordre d'affichage) devient la couverture (`deletePhotoFromVoyage`, même règle qu'au déplacement) ; la réponse renvoie `picture`. La page de l'album relit la bannière après une suppression depuis le visualiseur comme depuis la sélection (`removePhotosFromGrid`). Les albums dont la couverture pointe déjà vers une photo supprimée ne sont pas corrigés automatiquement : choisir une nouvelle couverture.
+- Visualiseur, page d'un album : action **« Mettre en couverture de l'album »** (« Couv. album »), pour le créateur de l'album seulement (album partagé : pas pour les membres, comme le backend), photos uniquement, masquée sur la couverture actuelle. `usePhotoActions.ts`.
+- Correctif : cartes d'album **magazine et polaroïd** — le mois affiché venait de `new Date("01-07-2026")`, lu en mois-jour (→ janvier 2026 au lieu de juillet). Parse via `parsePhotoDateFlexible` (`AlbumStyledCard.vue`), comme les autres styles.
+
+## Retour utilisateur : risque de confidentialité du stockage R2 affiché dans le board admin
+
+> ⚠️ Fait, type-check OK, pas encore vérifié dans l'appli.
+
+- Constat : le bucket R2 est public (adresses `pub-….r2.dev`). La visibilité (public / abonnés / privé) n'est appliquée que par l'appli, qui ne donne l'adresse qu'aux personnes autorisées ; le fichier, lui, s'ouvre pour quiconque a l'adresse. Adresses impossibles à deviner (nom aléatoire) et contenu non listable, mais une adresse obtenue un jour reste valable : photo passée en privé, abonné retiré, membre parti d'un album partagé, lien copié. Changer la visibilité ne touche pas au fichier.
+- **Décision utilisateur : risque accepté, rien n'est corrigé.** Pistes notées si besoin un jour : changer l'adresse du fichier quand une photo devient privée ; domaine à soi au lieu de `r2.dev` ; stockage privé avec vérification à chaque affichage.
+- Admin › Ressources & limites : encart « Confidentialité des photos : un risque connu », rédigé pour un non-initié (`AdminResourcesPage.vue`).
+
+## Chantier : conserver les originaux des photos (plan validé le 27/10, pas encore codé)
+
+Décisions : original toujours conservé (pas de choix à l'ajout) ; même bucket R2 que les WebP (dossier `originals/` de l'album) ; tous ceux qui ont le droit de télécharger reçoivent l'original tel quel (le GPS est déjà visible sur la carte) ; HEIC stocké tel quel ; téléchargements faits par le navigateur directement depuis R2 (Render ne donne que les autorisations) ; ZIP = originaux uniquement ; vidéos exclues (compressées en 720p dans le navigateur, l'original n'arrive jamais au serveur) ; photos déjà en ligne non rattrapées (l'utilisateur les renverra).
+
+1. **Stockage à l'envoi** — colonnes `photos.source_key`, `source_size`, `source_mime`, `source_name` (et `edited_key`, étape 3). À chaque envoi de photo (création d'album, ajout, lien d'envoi / QR code, ancien envoi), le fichier reçu est aussi envoyé sur R2 tel quel (`photos/voyages/<album>/originals/<uuid>.<ext>`), en plus du WebP. Annulation d'un envoi en erreur : supprimer aussi l'original.
+2. **Copies et suppressions** — copie vers un autre album / duplication d'album : l'original est copié aussi. Supprimé avec la photo partout : photo, album, compte, nettoyage de fin de premium, membre retiré d'un album partagé, annulations de copie. Le Défi ne copie que le WebP : inchangé.
+3. **Retouche** — l'éditeur charge l'original (limité à ~16 Mpx sur mobile ; HEIC et anciennes photos : WebP comme aujourd'hui). À la validation : version retouchée pleine résolution enregistrée à part (`edited_key`), WebP recréé depuis elle. L'original n'est jamais modifié ; « Rétablir l'original » supprime la version retouchée et recrée le WebP depuis l'original.
+4. **Téléchargement d'une photo** — lien R2 signé de quelques minutes (nom de fichier d'origine), mêmes droits qu'aujourd'hui ; version retouchée si elle existe, sinon l'original. Photo sans original : téléchargement actuel (JPEG via le serveur).
+5. **ZIP d'un album dans le navigateur** — Render renvoie la liste des originaux (nom, taille, lien signé) ; le navigateur les récupère un par un et construit le ZIP (`client-zip`). Chrome / Edge ordinateur : écrit au fil de l'eau sur le disque. Ailleurs : en mémoire, découpé en parties de ~300 Mo. Barre de progression, écran maintenu allumé, « restez sur la page ». Photos sans original non incluses (message avec leur nombre). Prérequis : règle CORS sur le bucket R2 (GET depuis photomap.fr), à ajouter dans le tableau de bord Cloudflare.
+6. **Textes** — board admin (le stockage réel R2 ≈ taille envoyée ; le plan gratuit de 10 Go sera dépassé, ~0,015 $/Go/mois au-delà), centre d'aide (téléchargement en qualité d'origine), DOCUMENTATION.md.
+
+## Retour utilisateur : bandeau « site en cours de développement »
+
+> ⚠️ Fait, type-check OK, pas encore vérifié dans l'appli.
+
+- Bandeau d'info (`components/app/DevNoticeBanner.vue`) : « Site en cours de développement — Photo Map n'est pas encore terminé à 100 %… ». Affiché sur /bienvenue (sous le grand visuel d'accueil) et sur chaque profil /u/:username (juste au-dessus de la bio, visible par tous les visiteurs).
+
+## Retour utilisateur : site discret, inscription sur validation
+
+> ⚠️ Fait, type-check et tests OK (hors `App.spec.ts`, test d'exemple Vue déjà cassé), pas encore vérifié dans l'appli.
+
+Objectif : site réservé aux amis de l'utilisateur, pas d'inconnus.
+
+- **Pas d'indexation** : `<meta name="robots" content="noindex, nofollow">` (index.html) + `X-Robots-Tag: noindex, nofollow` sur toutes les réponses Cloudflare Pages (`public/_headers`, vaut aussi pour `projet-photo-map.pages.dev`). Volontairement **pas** de robots.txt bloquant (empêcherait les moteurs de lire le noindex). Retrait rapide côté utilisateur : Google Search Console › Suppressions.
+- **Inscription sur validation d'un admin** : le formulaire crée une demande (`pending_registrations.approved_at` NULL, 30 jours max), **sans email** ; chaque admin reçoit une notification `registration_request` (« Demande d'inscription : Prénom Nom (email) souhaite créer un compte (@pseudo) »), un clic ouvre Admin › Gestion. Carte « Demandes d'inscription » : **Valider** envoie l'email de confirmation (lien 24h, flux inchangé ensuite), **Refuser** supprime la demande sans prévenir la personne ; la notification disparaît dans les deux cas. Nouvelle demande pour le même email : remplace l'ancienne, sans nouvelle notification. Confirmation / renvoi d'email refusés tant que la demande n'est pas validée (`awaiting_approval`). Inscriptions déjà en cours lors de la mise en ligne : considérées validées. L'interrupteur « Inscriptions » reste (fermé = plus aucune demande possible).
+- Page d'inscription après envoi : « Demande envoyée — chaque inscription est validée à la main ; si elle est acceptée, vous recevrez un email de confirmation ».
+- Non traité (choix) : l'API répond encore en partie sans connexion (contenu public) ; à fermer plus tard si besoin.
+
+## Retour utilisateur : CGU obligatoires à l'inscription
+
+> ⚠️ Fait, type-check et tests backend OK, pas encore vérifié dans l'appli. Texte non relu par un juriste.
+
+- Page **/cgu** (publique, `CguPage.vue`, même mise en page que les mentions légales ; date de version : `src/constants/cgu.ts`). 10 sections : objet et accès sur validation (refus sans motif), service en développement fourni « en l'état », compte, contenus (interdits, licence d'affichage, retrait possible), **suspension / suppression par l'éditeur à tout moment et sans avoir à en donner la raison, définitive, préavis facultatif** (demande utilisateur), suppression par l'utilisateur, Premium, responsabilité, données personnelles (renvoi aux mentions légales), modification et droit français.
+- Nuance ajoutée volontairement : compte payant supprimé hors manquement → remboursement de la période non utilisée (sinon clause présumée abusive envers un consommateur).
+- Liens : pied de page, menu de la page de bienvenue, Paramètres.
+- Inscription : case « J'ai lu et j'accepte les conditions générales d'utilisation » (lien vers /cgu dans un nouvel onglet), obligatoire pour envoyer la demande ; vérifiée aussi par le serveur (`acceptCgu`, 400 `cgu_required`). Date d'acceptation gardée : `pending_registrations.cgu_accepted_at` puis `users.cgu_accepted_at` à la confirmation (NULL pour les comptes antérieurs).
+
+## Retour utilisateur : API fermée aux visiteurs non connectés
+
+> ⚠️ Fait, type-check et tests backend OK, pas encore vérifié dans l'appli.
+
+- Toutes les routes de contenu exigent maintenant une connexion (`verifyToken` au lieu de `optionalAuth` ou d'aucune authentification) : utilisateurs (liste, profil, stats, abonnés / abonnements — ces deux dernières n'avaient aucun contrôle), albums et membres / notes, photos (toutes, par album, par tag, points de la communauté, tags populaires, téléchargement), fil, adresses et listes d'adresses, lieux, likes, commentaires, réglages d'interactions.
+- Restent ouvertes : connexion / inscription / mot de passe / confirmation, `check-username`, `settings/registrations-enabled`, `invites/:code` (inutilisée), liens à jeton (envoi par QR code `upload-links/:token`, aperçu de voyage `public/trip-plans/:token`, ZIP d'album à jeton signé), `/api/pays` (liste des pays, sans donnée personnelle), photo du Défi (affichée par une balise `<img>`, qui ne peut pas envoyer de jeton ; photo issue d'un album public), `analytics/visit`, `/health`.
+- Frontend : deux appels qui n'envoyaient pas le jeton corrigés (tags populaires, albums du filtre latéral de la liste d'albums). Jeton expiré : `restoreUser` déconnecte déjà sur 401 (inchangé).
+
+## Retour utilisateur : validation des inscriptions désactivable
+
+> ⚠️ Fait, type-check et tests backend OK, pas encore vérifié dans l'appli.
+
+- Admin › Gestion › Inscriptions : second interrupteur **« Valider chaque inscription »** (activé par défaut ; grisé si les inscriptions sont fermées). Réglage `settings.registrations_require_approval`, routes `GET/PUT /api/admin/registrations-approval` (admin).
+- Désactivé : l'email de confirmation part dès l'inscription (comme avant la validation), sans notification ; la page d'inscription affiche « Vérifiez votre boîte mail » (réponse `awaitingApproval: false`). Activé : comportement de validation inchangé (« Demande envoyée »).
+- Les demandes déjà en attente au moment de la désactivation restent dans la liste, à valider ou refuser à la main.

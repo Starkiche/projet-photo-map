@@ -20,17 +20,34 @@
     <template v-else-if="step === 'sent'">
       <div class="d-flex flex-column align-center text-center pa-6">
         <v-icon :icon="mdiEmailCheckOutline" size="48" color="primary" class="mb-4" />
-        <BaseTypography :variant="ITypographyVariant.h2" text="Vérifiez votre boîte mail" class="font-weight-bold mb-2" />
-        <BaseTypography
-          :variant="ITypographyVariant.body2"
-          :text="`Un email de confirmation a été envoyé à ${sentEmail}.`"
-          class="text-medium-emphasis mb-1 font-weight-semiBold"
-        />
-        <BaseTypography
-          :variant="ITypographyVariant.body2"
-          text="Cliquez sur le lien qu'il contient pour activer votre compte."
-          class="text-medium-emphasis mb-6"
-        />
+        <!-- Inscription sur validation (réglable dans le board admin › Gestion) : l'email de
+             confirmation ne part qu'une fois la demande acceptée ; sinon il part tout de suite. -->
+        <template v-if="awaitingApproval">
+          <BaseTypography :variant="ITypographyVariant.h2" text="Demande envoyée" class="font-weight-bold mb-2" />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Photo Map est pour l'instant réservé à un cercle restreint : chaque inscription est validée à la main."
+            class="text-medium-emphasis mb-1"
+          />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            :text="`Si votre demande est acceptée, vous recevrez un email de confirmation à ${sentEmail}. Cliquez sur le lien qu'il contient pour activer votre compte.`"
+            class="text-medium-emphasis mb-6 font-weight-semiBold"
+          />
+        </template>
+        <template v-else>
+          <BaseTypography :variant="ITypographyVariant.h2" text="Vérifiez votre boîte mail" class="font-weight-bold mb-2" />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            :text="`Un email de confirmation a été envoyé à ${sentEmail}.`"
+            class="text-medium-emphasis mb-1 font-weight-semiBold"
+          />
+          <BaseTypography
+            :variant="ITypographyVariant.body2"
+            text="Cliquez sur le lien qu'il contient pour activer votre compte."
+            class="text-medium-emphasis mb-6"
+          />
+        </template>
 
         <BaseAlert v-if="resendError" type="error" rounded="lg" class="mb-4 w-100">
           <template #alertText>
@@ -38,8 +55,9 @@
           </template>
         </BaseAlert>
 
+        <!-- Utile seulement une fois la demande validée (sinon : message « pas encore validée »). -->
         <BaseBtnPrimary
-          :text="resendCooldown > 0 ? `Renvoyer l'email (${resendCooldown}s)` : 'Renvoyer l\'email'"
+          :text="resendCooldown > 0 ? `Renvoyer l'email (${resendCooldown}s)` : 'Pas reçu l\'email ? Le renvoyer'"
           variant="outlined"
           :disabled="resendCooldown > 0"
           :loading="isResending"
@@ -162,6 +180,16 @@
             text="Les mots de passe ne correspondent pas"
             class="text-error d-block mb-2"
           />
+
+          <!-- CGU : acceptation obligatoire pour envoyer la demande (vérifiée aussi par le serveur). -->
+          <v-checkbox v-model="form.acceptCgu" color="primary" hide-details density="compact" class="mt-4">
+            <template #label>
+              <span class="text-body-2">
+                J'ai lu et j'accepte les
+                <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primary" @click.stop>conditions générales d'utilisation</router-link>
+              </span>
+            </template>
+          </v-checkbox>
         </template>
 
         <div class="d-flex justify-space-between align-center mt-8">
@@ -193,6 +221,7 @@ import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vu
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
+import RouteName from '@/router/RouteName'
 import { authService } from '@/services/authService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -225,6 +254,7 @@ const step = ref<Step>('identity')
 const stepIndex = computed(() => (step.value === 'password' ? 1 : 0))
 
 const form = ref({
+  acceptCgu: false,
   email: '',
   firstName: '',
   lastName: '',
@@ -287,7 +317,7 @@ const passwordMismatch = computed(
   () => form.value.confirmPassword.length > 0 && form.value.password !== form.value.confirmPassword
 )
 const canSubmitPassword = computed(
-  () => hasMinLength.value && hasUppercase.value && form.value.password === form.value.confirmPassword
+  () => hasMinLength.value && hasUppercase.value && form.value.password === form.value.confirmPassword && form.value.acceptCgu
 )
 
 const goPrevious = () => {
@@ -295,6 +325,7 @@ const goPrevious = () => {
 }
 
 const sentEmail = ref('')
+const awaitingApproval = ref(true)
 
 const goNext = async () => {
   if (step.value === 'identity') {
@@ -314,11 +345,13 @@ const goNext = async () => {
     firstName: form.value.firstName.trim(),
     lastName: form.value.lastName.trim(),
     username: form.value.username,
+    acceptCgu: form.value.acceptCgu,
     password: form.value.password
   })
 
   if (result.success) {
     sentEmail.value = result.email
+    awaitingApproval.value = result.awaitingApproval
     step.value = 'sent'
   }
 }

@@ -410,7 +410,10 @@ onMounted(async () => {
   const apiBase = import.meta.env.VITE_API_URL || '/api'
   // Sans `username`, l'API renvoie tous les voyages publics de tous les utilisateurs — les
   // options de filtre (lieux/pays/années) doivent être scopées au profil consulté.
-  const dataVoyagesResponse = await fetch(`${apiBase}/voyages?username=${encodeURIComponent(props.username)}`)
+  const token = localStorage.getItem('authToken')
+  const dataVoyagesResponse = await fetch(`${apiBase}/voyages?username=${encodeURIComponent(props.username)}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
   formattedDataVoyages.value = await dataVoyagesResponse.json()
 
   tempVoyageListFilter.value = { ...(voyageListFilter.value ?? defaultVoyageListFilter) }

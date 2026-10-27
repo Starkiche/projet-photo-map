@@ -206,7 +206,8 @@ const infoLinks = [
   { title: 'Aide', icon: mdiLifebuoy, to: { name: RouteName.HELP } },
   { title: 'À propos', icon: mdiCompassOutline, to: { name: RouteName.ABOUT } },
   { title: 'Contact', icon: mdiEmailOutline, to: { name: RouteName.CONTACT } },
-  { title: 'Mentions légales', icon: mdiScaleBalance, to: { name: RouteName.MENTIONS_LEGALES } }
+  { title: 'Mentions légales', icon: mdiScaleBalance, to: { name: RouteName.MENTIONS_LEGALES } },
+  { title: "Conditions d'utilisation", icon: mdiScaleBalance, to: { name: RouteName.CGU } }
 ]
 
 // La section affichée vient de l'URL (?section=...) : liens directs (ex : "compléter mon profil"

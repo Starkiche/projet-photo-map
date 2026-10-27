@@ -22,6 +22,15 @@ export const legalRoutes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/cgu',
+    name: RouteName.CGU,
+    component: () => import('@/views/legalPage/CguPage.vue'),
+    meta: {
+      public: true,
+      layout: AppLayoutDefault
+    }
+  },
+  {
     path: '/a-propos',
     name: RouteName.ABOUT,
     component: () => import('@/views/legalPage/AboutPage.vue'),

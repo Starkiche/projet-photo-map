@@ -145,6 +145,7 @@ import '@fontsource/caveat/500.css'
 import '@fontsource/caveat/700.css'
 import '@fontsource/bebas-neue/400.css'
 import { useCountryCodes } from '@/composables/utils/useCountryCodes'
+import { parsePhotoDateFlexible } from '@/helpers/Date.helper'
 import { mdiBookOpenPageVariantOutline, mdiRotate3dVariant } from '@mdi/js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { IVoyage } from '../interfaces/IVoyage'
@@ -190,10 +191,8 @@ const onClick = () => {
 const countriesLabel = computed(() => props.voyage.countries.join(', '))
 const startYear = computed(() => /(\d{4})/.exec(props.voyage.startDate ?? '')?.[1] ?? '')
 
-const startDate = computed(() => {
-  const d = props.voyage.startDate ? new Date(props.voyage.startDate) : null
-  return d && !Number.isNaN(d.getTime()) ? d : null
-})
+// Dates d'album en JJ-MM-AAAA : new Date() les lirait en MM-JJ (01-07 → 7 janvier).
+const startDate = computed(() => parsePhotoDateFlexible(props.voyage.startDate) ?? null)
 const monthYear = computed(() => startDate.value?.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) ?? startYear.value)
 const shortDate = computed(() => startDate.value?.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: '2-digit' }) ?? startYear.value)
 const shortCountry = computed(() => (props.voyage.countries[0] ?? '').toUpperCase().slice(0, 12))

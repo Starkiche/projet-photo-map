@@ -36,7 +36,7 @@ import { newPlanSlug, tripPlansRoutes } from './routes/tripPlans.js'
 import { challengesRoutes } from './routes/challenges.js'
 import { uploadLinksRoutes } from './routes/uploadLinks.js'
 import { financeRoutes } from './routes/finance.js'
-import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
+import { verifyToken, requireAdmin } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
 import { seedAwards } from './lib/awards.js'
@@ -71,7 +71,10 @@ app.post('/api/invites', verifyToken, invitesRoutes.create)
 app.get('/api/invites/:code', invitesRoutes.validate)
 
 // ─── Utilisateurs ────────────────────────────────────────────────────────────
-app.get('/api/users', optionalAuth, usersRoutes.list)
+// Site réservé aux membres : tout le contenu (profils, albums, photos, adresses, interactions) exige une
+// connexion. Restent ouverts : authentification / inscription, liens à jeton (envoi par QR code, aperçu
+// de voyage, ZIP), liste des pays, photo du Défi (balise <img>, sans jeton possible) et santé du serveur.
+app.get('/api/users', verifyToken, usersRoutes.list)
 app.get('/api/users/me/account', verifyToken, usersRoutes.getMeAccount)
 app.get('/api/users/me/storage', verifyToken, usersRoutes.getMeStorage)
 app.get('/api/users/me/plan', verifyToken, usersRoutes.getMePlan)
@@ -91,12 +94,12 @@ app.put('/api/users/me/featured-photos/order', verifyToken, usersRoutes.reorderF
 app.get('/api/users/:username/follow-notifications', verifyToken, usersRoutes.getFollowNotificationPrefs)
 app.patch('/api/users/:username/follow-notifications', verifyToken, usersRoutes.updateFollowNotificationPrefs)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
-app.get('/api/users/:username', optionalAuth, usersRoutes.getByUsername)
-app.get('/api/users/:username/stats', optionalAuth, usersRoutes.getStats)
+app.get('/api/users/:username', verifyToken, usersRoutes.getByUsername)
+app.get('/api/users/:username/stats', verifyToken, usersRoutes.getStats)
 app.post('/api/users/:username/follow', verifyToken, usersRoutes.follow)
 app.delete('/api/users/:username/follow', verifyToken, usersRoutes.unfollow)
-app.get('/api/users/:username/followers', usersRoutes.getFollowers)
-app.get('/api/users/:username/following', usersRoutes.getFollowing)
+app.get('/api/users/:username/followers', verifyToken, usersRoutes.getFollowers)
+app.get('/api/users/:username/following', verifyToken, usersRoutes.getFollowing)
 app.post('/api/users/:username/follow-requests/respond', verifyToken, usersRoutes.respondFollowRequest)
 app.delete('/api/users/:username/followers/:followerUsername', verifyToken, usersRoutes.removeFollower)
 
@@ -111,20 +114,20 @@ app.delete('/api/notifications', verifyToken, notificationsRoutes.removeAll)
 // ─── Likes ───────────────────────────────────────────────────────────────────
 app.post('/api/likes', verifyToken, likesRoutes.create)
 app.delete('/api/likes', verifyToken, likesRoutes.remove)
-app.get('/api/likes/summary', optionalAuth, likesRoutes.summary)
-app.get('/api/likes/users', optionalAuth, likesRoutes.listLikers)
-app.get('/api/interactions/settings', optionalAuth, likesRoutes.interactionSettings)
-app.post('/api/likes/summary/batch', optionalAuth, likesRoutes.summaryBatch)
+app.get('/api/likes/summary', verifyToken, likesRoutes.summary)
+app.get('/api/likes/users', verifyToken, likesRoutes.listLikers)
+app.get('/api/interactions/settings', verifyToken, likesRoutes.interactionSettings)
+app.post('/api/likes/summary/batch', verifyToken, likesRoutes.summaryBatch)
 
 // ─── Commentaires ────────────────────────────────────────────────────────────
 app.post('/api/comments', verifyToken, commentsRoutes.create)
 app.patch('/api/comments/:id', verifyToken, commentsRoutes.update)
 app.delete('/api/comments/:id', verifyToken, commentsRoutes.remove)
-app.get('/api/comments', optionalAuth, commentsRoutes.list)
+app.get('/api/comments', verifyToken, commentsRoutes.list)
 
 // ─── Adresses (lecture publique, écriture protégée) ──────────────────────────
-app.get('/api/addresses', optionalAuth, addressesRoutes.getAll)
-app.get('/api/addresses/:id', optionalAuth, addressesRoutes.getById)
+app.get('/api/addresses', verifyToken, addressesRoutes.getAll)
+app.get('/api/addresses/:id', verifyToken, addressesRoutes.getById)
 app.post('/api/addresses', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), addressesRoutes.create)
 app.put('/api/addresses/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), addressesRoutes.update)
 app.delete('/api/addresses/:id', verifyToken, addressesRoutes.delete)
@@ -132,11 +135,11 @@ app.patch('/api/addresses/:id/top', verifyToken, addressesRoutes.toggleTopAddres
 
 // ─── Listes d'adresses communautaires (Explorer) ────────────────────────────────
 app.post('/api/address-lists', verifyToken, addressListsRoutes.create)
-app.get('/api/address-lists', optionalAuth, addressListsRoutes.browse)
-app.get('/api/address-lists/:id', optionalAuth, addressListsRoutes.getById)
+app.get('/api/address-lists', verifyToken, addressListsRoutes.browse)
+app.get('/api/address-lists/:id', verifyToken, addressListsRoutes.getById)
 app.patch('/api/address-lists/:id', verifyToken, addressListsRoutes.update)
 app.delete('/api/address-lists/:id', verifyToken, addressListsRoutes.remove)
-app.get('/api/address-lists/:id/items', optionalAuth, addressListsRoutes.listItems)
+app.get('/api/address-lists/:id/items', verifyToken, addressListsRoutes.listItems)
 app.post('/api/address-lists/:id/items', verifyToken, addressListsRoutes.addItem)
 app.delete('/api/address-lists/:id/items/:itemId', verifyToken, addressListsRoutes.removeItem)
 
@@ -210,9 +213,9 @@ app.delete('/api/trip-plans/:id/participants/:participantId', verifyToken, tripP
 app.patch('/api/trip-plans/:id/participants/:participantId/link', verifyToken, tripPlansRoutes.linkParticipant)
 
 // ─── Voyages (lecture publique, écriture protégée) ───────────────────────────
-app.get('/api/voyages', optionalAuth, voyagesRoutes.getAllVoyagesFromDataVoyages)
-app.get('/api/voyages/by-folder/:folder', optionalAuth, voyagesRoutes.getVoyageByFolderFromDataVoyages)
-app.get('/api/voyages/:id', optionalAuth, voyagesRoutes.getVoyageByIdFromDataVoyages)
+app.get('/api/voyages', verifyToken, voyagesRoutes.getAllVoyagesFromDataVoyages)
+app.get('/api/voyages/by-folder/:folder', verifyToken, voyagesRoutes.getVoyageByFolderFromDataVoyages)
+app.get('/api/voyages/:id', verifyToken, voyagesRoutes.getVoyageByIdFromDataVoyages)
 app.post('/api/voyages/create', verifyToken, upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.post('/api/voyages/photos', verifyToken, upload.array('photos', 100), voyagesRoutes.uploadPhotosAndGenerateDataPhotosJson)
 app.delete('/api/voyages/:id/notes', verifyToken, voyagesRoutes.deleteVoyageNotes)
@@ -223,21 +226,21 @@ app.patch('/api/voyages/:id/photo-sort', verifyToken, voyagesRoutes.setVoyagePho
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
 app.post('/api/voyages/:id/duplicate', verifyToken, voyagesRoutes.duplicateVoyage)
 // Albums partagés : membres, invitations, notes par auteur.
-app.get('/api/voyages/:id/members', optionalAuth, sharedAlbumsRoutes.listMembers)
+app.get('/api/voyages/:id/members', verifyToken, sharedAlbumsRoutes.listMembers)
 app.post('/api/voyages/:id/members', verifyToken, sharedAlbumsRoutes.invite)
 app.post('/api/voyages/:id/members/respond', verifyToken, sharedAlbumsRoutes.respond)
 app.delete('/api/voyages/:id/members/:username', verifyToken, sharedAlbumsRoutes.removeMember)
-app.get('/api/voyages/:id/member-notes', optionalAuth, sharedAlbumsRoutes.listMemberNotes)
+app.get('/api/voyages/:id/member-notes', verifyToken, sharedAlbumsRoutes.listMemberNotes)
 app.put('/api/voyages/:id/member-notes/:day', verifyToken, sharedAlbumsRoutes.saveMemberNote)
 app.delete('/api/voyages/:id/member-notes/:day/:username', verifyToken, sharedAlbumsRoutes.deleteMemberNote)
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
-app.get('/api/photos/all', optionalAuth, voyagesRoutes.loadPhotosFromAllFolders)
-app.get('/api/photos/popular-tags', voyagesRoutes.getPopularPhotoTags)
-app.get('/api/photos/by-tag', optionalAuth, feedRoutes.getByTag)
-app.get('/api/photos/community-points', optionalAuth, feedRoutes.getCommunityPhotoPoints)
-app.get('/api/photos/:id/download', optionalAuth, voyagesRoutes.downloadPhoto)
+app.get('/api/photos/all', verifyToken, voyagesRoutes.loadPhotosFromAllFolders)
+app.get('/api/photos/popular-tags', verifyToken, voyagesRoutes.getPopularPhotoTags)
+app.get('/api/photos/by-tag', verifyToken, feedRoutes.getByTag)
+app.get('/api/photos/community-points', verifyToken, feedRoutes.getCommunityPhotoPoints)
+app.get('/api/photos/:id/download', verifyToken, voyagesRoutes.downloadPhoto)
 // Retouche d'une photo (éditeur du site), cf. routes/photoEdit.ts.
 app.get('/api/photos/:id/edit', verifyToken, photoEditRoutes.getEdit)
 app.get('/api/photos/:id/edit/source', verifyToken, photoEditRoutes.getSource)
@@ -252,7 +255,7 @@ app.post('/api/photos/:id/video-edit/revert', verifyToken, upload.fields([{ name
 // téléchargement par simple navigation avec ce jeton dans l'URL (pas d'en-tête Authorization).
 app.post('/api/voyages/:folder/download-token', verifyToken, voyagesRoutes.albumDownloadToken)
 app.get('/api/voyages/:folder/download', voyagesRoutes.downloadAlbumZip)
-app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
+app.get('/api/photos/:folder', verifyToken, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
     interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[]; videoUrl: string | null; duration: number | null }
@@ -340,14 +343,14 @@ app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req:
 app.delete('/api/voyages/:folder/photos/:photoId', verifyToken, voyagesRoutes.deletePhotoFromVoyage)
 
 // ─── Fil d'actualité (page Explorer) ──────────────────────────────────────────
-app.get('/api/feed', optionalAuth, feedRoutes.getFeed)
+app.get('/api/feed', verifyToken, feedRoutes.getFeed)
 
 // ─── Pays (table de référence en lecture seule) ───────────────────────────────
 app.get('/api/pays', paysRoutes.getAll)
 
 // ─── Lieux (lecture publique, écriture protégée) ─────────────────────────────
-app.get('/api/lieux', optionalAuth, lieuxRoutes.getAll)
-app.get('/api/lieux/:nom', optionalAuth, lieuxRoutes.getByNom)
+app.get('/api/lieux', verifyToken, lieuxRoutes.getAll)
+app.get('/api/lieux/:nom', verifyToken, lieuxRoutes.getByNom)
 app.post('/api/lieux', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), lieuxRoutes.create)
 app.put('/api/lieux/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), lieuxRoutes.update)
 app.delete('/api/lieux/:id', verifyToken, lieuxRoutes.delete)
@@ -368,6 +371,11 @@ app.get('/health', (req, res) => {
 // ─── Inscriptions (interrupteur admin) ────────────────────────────────────────
 app.get('/api/settings/registrations-enabled', settingsRoutes.getRegistrationsEnabled)
 app.put('/api/admin/registrations-enabled', requireAdmin, settingsRoutes.putRegistrationsEnabled)
+app.get('/api/admin/registrations-approval', requireAdmin, settingsRoutes.getRegistrationsApproval)
+app.put('/api/admin/registrations-approval', requireAdmin, settingsRoutes.putRegistrationsApproval)
+app.get('/api/admin/registration-requests', requireAdmin, authRoutes.adminListRegistrationRequests)
+app.post('/api/admin/registration-requests/:id/approve', requireAdmin, authRoutes.adminApproveRegistrationRequest)
+app.delete('/api/admin/registration-requests/:id', requireAdmin, authRoutes.adminRejectRegistrationRequest)
 
 // ─── Centre d'aide ───────────────────────────────────────────────────────────────────────────
 // Centre d'aide (/aide) : lecture pour les utilisateurs connectés, gestion par les admins.
@@ -455,6 +463,9 @@ async function initDb() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_expires_at TIMESTAMP`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_sent_at TIMESTAMP`)
+  // Dernière activité (board admin) : mise à jour à la connexion et à chaque ouverture de l'appli
+  // avec une session déjà active (GET /api/auth/me, appelé au démarrage par authStore.restoreUser).
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`)
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
   // Fonctionnalité "participants" retirée de l'app — colonne devenue inutile.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)
@@ -596,6 +607,15 @@ async function initDb() {
   // conservées pour les comptes déjà créés, plus jamais remplies ni lues).
   await pool.query(`ALTER TABLE pending_registrations ALTER COLUMN birth_date DROP NOT NULL`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_pending_registrations_email ON pending_registrations(email)`)
+  // Inscription sur validation d'un admin (routes/auth.ts) : NULL = demande en attente. Les inscriptions
+  // déjà en cours à l'ajout de la colonne (email déjà envoyé) sont considérées validées (DEFAULT NOW()
+  // appliqué aux lignes existantes, puis retiré).
+  await pool.query(`ALTER TABLE pending_registrations ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ DEFAULT NOW()`)
+  await pool.query(`ALTER TABLE pending_registrations ALTER COLUMN approved_at DROP DEFAULT`)
+  // Date d'acceptation des CGU (case obligatoire à l'inscription), recopiée sur le compte à la confirmation.
+  // NULL pour les comptes créés avant les CGU.
+  await pool.query(`ALTER TABLE pending_registrations ADD COLUMN IF NOT EXISTS cgu_accepted_at TIMESTAMPTZ`)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS cgu_accepted_at TIMESTAMPTZ`)
   await pool.query(`CREATE TABLE IF NOT EXISTS follows (
     follower_id INTEGER NOT NULL REFERENCES users(id),
     followed_id INTEGER NOT NULL REFERENCES users(id),

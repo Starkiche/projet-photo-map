@@ -112,13 +112,16 @@ export const useAuthStore = defineStore('authStore', () => {
 
   // N'ouvre pas de session : tant que le lien de confirmation reçu par email n'est pas cliqué,
   // aucun compte n'existe réellement (voir confirmEmail plus bas).
-  const register = async (payload: RegisterPayload): Promise<{ success: true; email: string } | { success: false; error: string }> => {
+  // `awaitingApproval` : demande à valider par un admin (pas encore d'email) ; sinon l'email est parti.
+  const register = async (
+    payload: RegisterPayload
+  ): Promise<{ success: true; email: string; awaitingApproval: boolean } | { success: false; error: string }> => {
     isLoading.value = true
     error.value = null
 
     try {
-      const { email } = await authService.register(payload)
-      return { success: true, email }
+      const { email, awaitingApproval } = await authService.register(payload)
+      return { success: true, email, awaitingApproval: awaitingApproval !== false }
     } catch (err: unknown) {
       let errorMessage = "L'inscription a échoué"
       if (isAxiosErrorWithResponse(err)) {

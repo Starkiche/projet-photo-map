@@ -15,6 +15,7 @@
         size="20"
         :color="AWARD_COLORS[notif.meta?.tier ?? ''] ?? '#fff'"
       />
+      <v-icon v-else-if="notif.type === 'registration_request'" :icon="mdiAccountPlusOutline" size="20" color="#fff" />
       <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="text-body-2 font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
@@ -66,6 +67,7 @@ import useToast from '@/composables/utils/useToast'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import {
+  mdiAccountPlusOutline,
   mdiCrownOutline,
   mdiMapMarkerQuestionOutline,
   mdiMedalOutline,
@@ -164,6 +166,10 @@ const notificationText = computed(() => {
     }
     case 'address_list_item_removed':
       return `${name} a retiré votre adresse${props.notif.meta?.addressTitle ? ` « ${props.notif.meta.addressTitle} »` : ''} de la liste${albumTitle.value}.`
+    case 'registration_request': {
+      const who = props.notif.meta?.title ? `${props.notif.meta.title} (${props.notif.meta.email})` : props.notif.meta?.email
+      return `Demande d'inscription : ${who} souhaite créer un compte${props.notif.meta?.username ? ` (@${props.notif.meta.username})` : ''}. À valider dans le board admin.`
+    }
     case 'new_address':
       return `${name} a ajouté une nouvelle adresse${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     default:
@@ -198,6 +204,12 @@ const onClick = async () => {
   if (props.notif.type === 'award_unlocked') {
     emit('close')
     router.push({ name: RouteName.SETTINGS, query: { section: 'badges' } })
+    return
+  }
+  // Demande d'inscription : board admin › Gestion, où valider ou refuser.
+  if (props.notif.type === 'registration_request') {
+    emit('close')
+    router.push({ name: RouteName.ADMIN_MANAGE })
     return
   }
   if (props.notif.type === 'challenge_photo') {

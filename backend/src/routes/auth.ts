@@ -5,6 +5,7 @@ import pool from '../db.js'
 import { generateToken } from '../middleware/auth.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { sendConfirmationEmail, sendPasswordResetEmail } from '../lib/email.js'
+import { notify } from '../lib/sharedAlbums.js'
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -42,6 +43,30 @@ interface PendingRegistrationRow {
   confirmation_token: string
   last_sent_at: string
   expires_at: string
+  approved_at: string | null
+  cgu_accepted_at: string | null
+  created_at: string
+}
+
+// Inscription sur validation : une demande attend la décision d'un admin (30 jours au plus) ; une fois
+// validée, l'email de confirmation part et le lien vaut 24h, comme avant.
+const REQUEST_TTL = "INTERVAL '30 days'"
+
+async function sendConfirmationFor(pending: Pick<PendingRegistrationRow, 'id' | 'email' | 'first_name'>): Promise<void> {
+  const confirmationToken = crypto.randomBytes(32).toString('hex')
+  await pool.query(
+    `UPDATE pending_registrations
+     SET confirmation_token = $1, expires_at = NOW() + INTERVAL '24 hours', last_sent_at = NOW(), approved_at = COALESCE(approved_at, NOW())
+     WHERE id = $2`,
+    [confirmationToken, pending.id]
+  )
+  const confirmationUrl = `${getFrontendUrl()}/confirmation-email?token=${confirmationToken}&email=${encodeURIComponent(pending.email)}`
+  await sendConfirmationEmail(pending.email, pending.first_name, confirmationUrl)
+}
+
+// Notification « demande d'inscription » des admins : retirée une fois la demande traitée.
+async function clearRegistrationNotifications(email: string): Promise<void> {
+  await pool.query(`DELETE FROM notifications WHERE type = 'registration_request' AND meta::json->>'email' = $1`, [email])
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -56,6 +81,12 @@ async function isRegistrationsEnabled(): Promise<boolean> {
   const { rows } = await pool.query<{ value: string }>('SELECT value FROM settings WHERE key = $1', [REGISTRATIONS_ENABLED_KEY])
   if (rows.length === 0) return true
   return rows[0]!.value !== 'false'
+}
+
+// Validation des inscriptions par un admin (interrupteur du board admin, routes/settings.ts).
+async function isApprovalRequired(): Promise<boolean> {
+  const { rows } = await pool.query<{ value: string }>("SELECT value FROM settings WHERE key = 'registrations_require_approval'")
+  return rows[0]?.value !== 'false'
 }
 
 async function isUsernameOrEmailTaken(username: string, email: string): Promise<'username' | 'email' | null> {
@@ -99,6 +130,7 @@ export const authRoutes = {
         return
       }
 
+      await pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id])
       const token = generateToken(String(user.id), user.username, user.is_admin)
       res.json({
         token,
@@ -111,7 +143,7 @@ export const authRoutes = {
 
   register: async (req: AuthRequest, res: Response): Promise<void> => {
     // Plus de date de naissance à l'inscription (retirée) : seuls ces champs sont demandés.
-    const { email, firstName, lastName, username, password } = req.body
+    const { email, firstName, lastName, username, password, acceptCgu } = req.body
 
     if (!(await isRegistrationsEnabled())) {
       res.status(403).json({ error: 'Registrations are currently disabled', reason: 'registrations_disabled' })
@@ -120,6 +152,10 @@ export const authRoutes = {
 
     if (!email || !firstName || !lastName || !username || !password) {
       res.status(400).json({ error: 'Missing required fields', reason: 'missing_fields' })
+      return
+    }
+    if (acceptCgu !== true) {
+      res.status(400).json({ error: 'Terms of use must be accepted', reason: 'cgu_required' })
       return
     }
     if (typeof email !== 'string' || !EMAIL_PATTERN.test(email.trim())) {
@@ -147,9 +183,9 @@ export const authRoutes = {
 
     try {
       await pool.query('DELETE FROM pending_registrations WHERE expires_at < NOW()')
-      // Une nouvelle tentative pour le même email écrase toujours une inscription non confirmée
-      // précédente — sinon un email jamais reçu (spam, faute de frappe) bloque 24h sans recours.
-      await pool.query('DELETE FROM pending_registrations WHERE lower(email) = $1', [normalizedEmail])
+      // Une nouvelle tentative pour le même email écrase toujours une demande précédente (faute de
+      // frappe, email jamais reçu) ; les admins ne sont notifiés qu'une fois par email.
+      const { rowCount: replaced } = await pool.query('DELETE FROM pending_registrations WHERE lower(email) = $1', [normalizedEmail])
 
       const taken = await isUsernameOrEmailTaken(username, normalizedEmail)
       if (taken === 'username') {
@@ -162,19 +198,38 @@ export const authRoutes = {
       }
 
       const passwordHash = await bcrypt.hash(password, 10)
+      // Jeton jamais envoyé tant que la demande n'est pas validée (approved_at NULL) : il en faut un
+      // quand même, la colonne est NOT NULL et unique.
       const confirmationToken = crypto.randomBytes(32).toString('hex')
 
-      await pool.query(
+      const { rows: inserted } = await pool.query<{ id: number }>(
         `INSERT INTO pending_registrations
-          (email, first_name, last_name, username, birth_date, password_hash, confirmation_token, expires_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW() + INTERVAL '24 hours')`,
+          (email, first_name, last_name, username, birth_date, password_hash, confirmation_token, expires_at, approved_at, cgu_accepted_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, NOW() + ${REQUEST_TTL}, NULL, NOW())
+         RETURNING id`,
         [normalizedEmail, firstName.trim(), lastName.trim(), username, null, passwordHash, confirmationToken]
       )
 
-      const confirmationUrl = `${getFrontendUrl()}/confirmation-email?token=${confirmationToken}&email=${encodeURIComponent(normalizedEmail)}`
-      await sendConfirmationEmail(normalizedEmail, firstName.trim(), confirmationUrl)
+      // Validation désactivée par l'admin : l'email de confirmation part tout de suite (comme avant).
+      if (!(await isApprovalRequired())) {
+        await sendConfirmationFor({ id: inserted[0]!.id, email: normalizedEmail, first_name: firstName.trim() })
+        res.status(201).json({ message: 'Confirmation email sent', email: normalizedEmail, awaitingApproval: false })
+        return
+      }
 
-      res.status(201).json({ message: 'Confirmation email sent', email: normalizedEmail })
+      if (!replaced) {
+        const { rows: admins } = await pool.query<{ id: number }>('SELECT id FROM users WHERE is_admin = TRUE')
+        for (const admin of admins) {
+          await notify({
+            recipientId: admin.id,
+            actorId: null,
+            type: 'registration_request',
+            meta: { email: normalizedEmail, username, title: `${firstName.trim()} ${lastName.trim()}` }
+          })
+        }
+      }
+
+      res.status(201).json({ message: 'Registration request sent', email: normalizedEmail, awaitingApproval: true })
     } catch (error) {
       res.status(isUniqueViolation(error) ? 409 : 500).json({
         error: isUniqueViolation(error) ? 'Username or email already taken' : 'Registration failed',
@@ -212,6 +267,11 @@ export const authRoutes = {
         res.status(400).json({ error: 'Confirmation link expired', reason: 'expired_token' })
         return
       }
+      if (!pending.approved_at) {
+        await client.query('ROLLBACK')
+        res.status(403).json({ error: 'Registration awaiting approval', reason: 'awaiting_approval' })
+        return
+      }
 
       // display_name initialisé au nom d'utilisateur saisi à l'inscription : le formulaire ne
       // demande qu'un seul "nom" à ce stade (perçu comme le pseudo par l'utilisateur), sans ça le
@@ -219,10 +279,10 @@ export const authRoutes = {
       // inscription alors que rien ne l'a jamais proposé de le renseigner séparément. Reste
       // modifiable ensuite depuis Paramètres → Modifier mon profil.
       const { rows: userRows } = await client.query<UserRow>(
-        `INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash, display_name)
-         VALUES ($1, $2, $3, $4, $5, $6, $1)
+        `INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash, display_name, last_seen_at, cgu_accepted_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $1, NOW(), $7)
          RETURNING id, username, password_hash, is_admin`,
-        [pending.username, pending.email, pending.first_name, pending.last_name, pending.birth_date, pending.password_hash]
+        [pending.username, pending.email, pending.first_name, pending.last_name, pending.birth_date, pending.password_hash, pending.cgu_accepted_at]
       )
       const user = userRows[0]!
 
@@ -268,6 +328,10 @@ export const authRoutes = {
         res.status(404).json({ error: 'No pending registration found for this email', reason: 'not_found' })
         return
       }
+      if (!pending.approved_at) {
+        res.status(403).json({ error: 'Registration awaiting approval', reason: 'awaiting_approval' })
+        return
+      }
 
       const elapsedSeconds = (Date.now() - new Date(pending.last_sent_at).getTime()) / 1000
       if (elapsedSeconds < CONFIRMATION_COOLDOWN_SECONDS) {
@@ -279,20 +343,73 @@ export const authRoutes = {
         return
       }
 
-      const confirmationToken = crypto.randomBytes(32).toString('hex')
-      await pool.query(
-        `UPDATE pending_registrations
-         SET confirmation_token = $1, expires_at = NOW() + INTERVAL '24 hours', last_sent_at = NOW()
-         WHERE id = $2`,
-        [confirmationToken, pending.id]
-      )
-
-      const confirmationUrl = `${getFrontendUrl()}/confirmation-email?token=${confirmationToken}&email=${encodeURIComponent(normalizedEmail)}`
-      await sendConfirmationEmail(normalizedEmail, pending.first_name, confirmationUrl)
+      await sendConfirmationFor(pending)
 
       res.json({ message: 'Confirmation email resent', email: normalizedEmail })
     } catch (error) {
       res.status(500).json({ error: 'Failed to resend confirmation', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // ─── Demandes d'inscription (board admin) ───
+  adminListRegistrationRequests: async (_req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const { rows } = await pool.query<PendingRegistrationRow>(
+        'SELECT * FROM pending_registrations WHERE approved_at IS NULL AND expires_at > NOW() ORDER BY created_at DESC'
+      )
+      res.json(
+        rows.map((r) => ({
+          id: r.id,
+          email: r.email,
+          firstName: r.first_name,
+          lastName: r.last_name,
+          username: r.username,
+          createdAt: new Date(r.created_at).toISOString()
+        }))
+      )
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to list registration requests', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Valider : l'email de confirmation part (le compte n'existe qu'une fois le lien cliqué).
+  adminApproveRegistrationRequest: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const { rows } = await pool.query<PendingRegistrationRow>(
+        'SELECT * FROM pending_registrations WHERE id = $1 AND approved_at IS NULL AND expires_at > NOW()',
+        [Number(req.params.id)]
+      )
+      const pending = rows[0]
+      if (!pending) {
+        res.status(404).json({ error: 'Registration request not found', reason: 'not_found' })
+        return
+      }
+      const taken = await isUsernameOrEmailTaken(pending.username, pending.email)
+      if (taken) {
+        await pool.query('DELETE FROM pending_registrations WHERE id = $1', [pending.id])
+        await clearRegistrationNotifications(pending.email)
+        res.status(409).json({ error: 'Username or email already taken', reason: taken === 'email' ? 'email_taken' : 'username_taken' })
+        return
+      }
+      await sendConfirmationFor(pending)
+      await clearRegistrationNotifications(pending.email)
+      res.json({ success: true, email: pending.email })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to approve registration', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Refuser : la demande est supprimée, sans email à la personne.
+  adminRejectRegistrationRequest: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const { rows } = await pool.query<{ email: string }>(
+        'DELETE FROM pending_registrations WHERE id = $1 AND approved_at IS NULL RETURNING email',
+        [Number(req.params.id)]
+      )
+      if (rows[0]) await clearRegistrationNotifications(rows[0].email)
+      res.json({ success: true })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to reject registration', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 
@@ -382,7 +499,7 @@ export const authRoutes = {
 
       const passwordHash = await bcrypt.hash(newPassword, 10)
       await pool.query(
-        `UPDATE users SET password_hash = $1, reset_token = NULL, reset_token_expires_at = NULL WHERE id = $2`,
+        `UPDATE users SET password_hash = $1, reset_token = NULL, reset_token_expires_at = NULL, last_seen_at = NOW() WHERE id = $2`,
         [passwordHash, user.id]
       )
 
@@ -423,7 +540,7 @@ export const authRoutes = {
   me: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const { rows } = await pool.query<{ id: number; username: string; is_admin: boolean; challenge_opt_out: boolean }>(
-        'SELECT id, username, is_admin, challenge_opt_out FROM users WHERE id = $1',
+        'UPDATE users SET last_seen_at = NOW() WHERE id = $1 RETURNING id, username, is_admin, challenge_opt_out',
         [req.userId]
       )
       const user = rows[0]

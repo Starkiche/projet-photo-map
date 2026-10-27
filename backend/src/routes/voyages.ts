@@ -1543,7 +1543,20 @@ export const voyagesRoutes = {
       await retireChallengePhotos({ photoIds: [rows[0].id] })
       await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)])
       console.log(`[Voyages] ✅ Deleted photo ${photoId} from DB (${folder})`)
-      res.json({ success: true, message: 'Photo deleted successfully', photoId })
+      // Couverture supprimée : la première photo restante la remplace (comme au déplacement).
+      const { rows: albumRows } = await pool.query<{ picture: string | null }>('SELECT picture FROM voyages WHERE folder = $1', [folder])
+      let picture = albumRows[0]?.picture ?? ''
+      const deleted = rows[0]
+      if (deleted.isMain || (!!picture && (picture === deleted.url || picture === deleted.full))) {
+        const { rows: remaining } = await pool.query<{ id: number; url: string }>(
+          'SELECT id, url FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC LIMIT 1',
+          [folder]
+        )
+        picture = remaining[0]?.url ?? ''
+        await pool.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2', [remaining[0]?.id ?? 0, folder])
+        await pool.query('UPDATE voyages SET picture = $1 WHERE folder = $2', [picture, folder])
+      }
+      res.json({ success: true, message: 'Photo deleted successfully', photoId, picture })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error deleting photo: ${errorMessage}`)

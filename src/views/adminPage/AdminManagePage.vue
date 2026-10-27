@@ -14,7 +14,7 @@
         <v-text-field
           v-model="userSearch"
           :prepend-inner-icon="mdiMagnify"
-          placeholder="Rechercher un utilisateur"
+          placeholder="Rechercher (nom, pseudo, email)"
           variant="solo-filled"
           rounded="pill"
           flat
@@ -37,6 +37,10 @@
               <span class="manage-user__names">
                 <span class="manage-user__name">{{ u.displayName || u.username }}</span>
                 <span class="manage-user__username">@{{ u.username }}</span>
+                <span v-if="u.email" class="manage-user__meta manage-user__email">{{ u.email }}</span>
+                <span class="manage-user__meta">
+                  Inscrit le {{ formatDay(u.createdAt) }} · Dernière connexion : {{ u.lastSeenAt ? formatDayTime(u.lastSeenAt) : '—' }}
+                </span>
               </span>
             </router-link>
             <span v-if="u.isPremium" class="admin-pill admin-pill--premium" :title="u.premiumUntil ? `Jusqu'au ${formatDay(u.premiumUntil)}` : 'Sans date de fin'">
@@ -75,6 +79,33 @@
       </section>
 
       <div class="manage-side">
+        <!-- Demandes d'inscription : l'email de confirmation ne part qu'une fois la demande validée. -->
+        <section class="admin-card">
+          <div class="admin-card__head">
+            <span class="admin-card__icon"><v-icon :icon="mdiAccountClockOutline" size="20" /></span>
+            <div class="flex-grow-1">
+              <h2 class="admin-card__title">Demandes d'inscription</h2>
+              <div class="admin-card__subtitle">
+                {{ registrationRequests.length ? `${registrationRequests.length} en attente` : 'Aucune demande en attente.' }}
+                Valider envoie l'email de confirmation ; refuser supprime la demande, sans prévenir la personne.
+              </div>
+            </div>
+          </div>
+          <div v-if="registrationRequests.length" class="manage-requests">
+            <div v-for="r in registrationRequests" :key="r.id" class="manage-request">
+              <div class="manage-request__who">
+                <span class="manage-user__name">{{ r.firstName }} {{ r.lastName }} <span class="manage-user__username">@{{ r.username }}</span></span>
+                <a :href="`mailto:${r.email}`" class="manage-request__email">{{ r.email }}</a>
+                <span class="manage-user__username">Demandé le {{ formatDateTime(r.createdAt) }}</span>
+              </div>
+              <div class="manage-request__actions">
+                <BaseBtnPrimary text="Valider" size="small" :loading="requestLoading === r.id" :disabled="requestLoading !== null" @click="answerRequest(r, true)" />
+                <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :disabled="requestLoading !== null" @click="answerRequest(r, false)" />
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Inscriptions -->
         <section class="admin-card">
           <div class="admin-card__head mb-0">
@@ -82,7 +113,13 @@
             <div class="flex-grow-1">
               <h2 class="admin-card__title">Inscriptions</h2>
               <div class="admin-card__subtitle">
-                {{ registrationsEnabled ? 'Ouvertes : tout le monde peut créer un compte (confirmation par email).' : 'Fermées : aucune nouvelle inscription, même via l\'API.' }}
+                {{
+                  !registrationsEnabled
+                    ? 'Fermées : plus aucune demande possible, même via l\'API.'
+                    : approvalRequired
+                      ? 'Ouvertes, sur validation : chaque demande attend votre accord avant l\'email de confirmation.'
+                      : 'Ouvertes à tous : l\'email de confirmation part dès l\'inscription, sans validation.'
+                }}
               </div>
             </div>
             <v-switch
@@ -92,6 +129,24 @@
               inset
               :loading="registrationsToggleLoading"
               @update:model-value="onToggleRegistrations"
+            />
+          </div>
+          <!-- Validation par un admin : désactivée, tout le monde peut s'inscrire directement. -->
+          <div class="manage-option">
+            <div class="flex-grow-1">
+              <div class="manage-option__title">Valider chaque inscription</div>
+              <div class="admin-card__subtitle">
+                {{ approvalRequired ? 'Activé : une notification par demande, à valider ou refuser.' : 'Désactivé : inscription libre, sans notification.' }}
+              </div>
+            </div>
+            <v-switch
+              v-model="approvalRequired"
+              color="primary"
+              hide-details
+              inset
+              :disabled="!registrationsEnabled"
+              :loading="approvalToggleLoading"
+              @update:model-value="onToggleApproval"
             />
           </div>
         </section>
@@ -134,13 +189,16 @@ import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
+import { authService, extractAuthErrorReason, translateAuthErrorReason, type RegistrationRequest } from '@/services/authService'
 import { helpService } from '@/services/helpService'
 import { usersService, type AdminUserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import useToast from '@/composables/utils/useToast'
+import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
+  mdiAccountClockOutline,
   mdiAccountGroupOutline,
   mdiAccountPlusOutline,
   mdiArrowRight,
@@ -160,6 +218,7 @@ import AdminLayout from './components/AdminLayout.vue'
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 const toast = useToast()
+const notificationsStore = useNotificationsStore()
 const { homeRoute } = useHomeRoute()
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
@@ -186,6 +245,56 @@ async function onToggleRegistrations(value: boolean | null) {
     registrationsToggleLoading.value = false
   }
 }
+
+// ─── Validation des inscriptions ───
+const approvalRequired = ref(true)
+const approvalToggleLoading = ref(false)
+
+async function loadApprovalRequired() {
+  approvalRequired.value = (await authService.adminGetRegistrationsApproval()).required
+}
+
+async function onToggleApproval(value: boolean | null) {
+  approvalToggleLoading.value = true
+  try {
+    await authService.adminSetRegistrationsApproval(value === true)
+  } catch {
+    approvalRequired.value = value !== true
+    toast.displayError({ message: 'Réglage non enregistré, réessayez.' })
+  } finally {
+    approvalToggleLoading.value = false
+  }
+}
+
+// ─── Demandes d'inscription ───
+const registrationRequests = ref<RegistrationRequest[]>([])
+const requestLoading = ref<number | null>(null)
+
+async function loadRegistrationRequests() {
+  registrationRequests.value = await authService.adminListRegistrationRequests()
+}
+
+async function answerRequest(request: RegistrationRequest, approve: boolean) {
+  requestLoading.value = request.id
+  try {
+    if (approve) await authService.adminApproveRegistrationRequest(request.id)
+    else await authService.adminRejectRegistrationRequest(request.id)
+    toast.displaySuccess({
+      message: approve ? `Email de confirmation envoyé à ${request.email}.` : `Demande de ${request.email} refusée.`,
+      hideCloseButton: true
+    })
+  } catch (err) {
+    toast.displayError({ message: translateAuthErrorReason(extractAuthErrorReason(err), 'Action impossible, réessayez.') })
+  } finally {
+    requestLoading.value = null
+    // Demande traitée (ou déjà traitée / pseudo pris entre-temps) : liste et notifications relues.
+    await loadRegistrationRequests().catch(() => undefined)
+    await notificationsStore.fetchList().catch(() => undefined)
+  }
+}
+
+const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // ─── Comptes ───
 const userSearch = ref<string | null>('')
@@ -221,6 +330,8 @@ const PREMIUM_OPTIONS = [
 ]
 const planLoading = ref<string | null>(null)
 const formatDay = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
+const formatDayTime = (iso: string) =>
+  new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 async function setPlan(user: AdminUserSummary, plan: 'free' | 'premium', months?: number | null) {
   let until: string | null = null
@@ -269,6 +380,8 @@ onMounted(async () => {
   await Promise.all([
     loadRegistrationsEnabled().catch(() => undefined),
     loadManagedUsers().catch(() => undefined),
+    loadRegistrationRequests().catch(() => undefined),
+    loadApprovalRequired().catch(() => undefined),
     loadHelpStats().catch(() => undefined)
   ])
   useLoaderStore().hide()
@@ -341,6 +454,55 @@ onMounted(async () => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
+.manage-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(var(--v-border-color), 0.12);
+}
+
+.manage-option__title {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.manage-requests {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.manage-request {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-primary), 0.05);
+}
+
+.manage-request__who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.manage-request__email {
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  color: rgb(var(--v-theme-primary));
+}
+
+.manage-request__actions {
+  display: flex;
+  gap: 8px;
+}
+
 .manage-users {
   display: flex;
   flex-direction: column;
@@ -387,6 +549,18 @@ onMounted(async () => {
 .manage-user__username {
   font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.manage-user__meta {
+  font-size: 0.7rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.manage-user__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
 }
 
 .admin-pill {
