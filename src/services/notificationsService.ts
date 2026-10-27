@@ -33,6 +33,8 @@ export type NotificationType =
   | 'trip_member_left'
   // Nouveau badge (palier bronze / argent / or) ou succès du Défi (backend/src/lib/awards.ts)
   | 'award_unlocked'
+  // Admins : quelqu'un demande à créer un compte (meta.email, meta.username, meta.title = prénom nom).
+  | 'registration_request'
 
 export interface NotificationActor {
   username: string
@@ -60,6 +62,9 @@ export interface Notification {
     kind?: 'badge' | 'achievement'
     label?: string
     tier?: 'bronze' | 'silver' | 'gold'
+    // registration_request
+    email?: string
+    username?: string
   }
   read: boolean
   createdAt: string

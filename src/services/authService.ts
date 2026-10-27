@@ -17,12 +17,24 @@ interface AuthResponse {
   user: AuthUser
 }
 
+// Demande d'inscription en attente de validation (board admin, Gestion).
+export interface RegistrationRequest {
+  id: number
+  email: string
+  firstName: string
+  lastName: string
+  username: string
+  createdAt: string
+}
+
 export interface RegisterPayload {
   email: string
   firstName: string
   lastName: string
   username: string
   password: string
+  // Case « J'accepte les CGU » : refusée par le serveur si absente (reason cgu_required).
+  acceptCgu: boolean
 }
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
@@ -37,6 +49,8 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   email_taken: 'Cette adresse email est déjà utilisée',
   username_taken_meanwhile: "Ce nom d'utilisateur vient d'être pris par quelqu'un d'autre, réessayez avec un autre",
   missing_fields: 'Merci de remplir tous les champs',
+  cgu_required: "Vous devez accepter les conditions générales d'utilisation",
+  awaiting_approval: "Votre demande d'inscription n'a pas encore été validée : vous recevrez un email dès qu'elle le sera",
   registrations_disabled: 'Les inscriptions sont temporairement fermées',
   invalid_token: "Ce lien de confirmation n'est plus valide",
   expired_token: 'Ce lien de confirmation a expiré',
@@ -71,8 +85,8 @@ export const authService = {
     return data
   },
 
-  async register(payload: RegisterPayload): Promise<{ message: string; email: string }> {
-    const { data } = await axios.post<{ message: string; email: string }>(`${API_URL}/auth/register`, payload)
+  async register(payload: RegisterPayload): Promise<{ message: string; email: string; awaitingApproval?: boolean }> {
+    const { data } = await axios.post<{ message: string; email: string; awaitingApproval?: boolean }>(`${API_URL}/auth/register`, payload)
     return data
   },
 
@@ -104,6 +118,28 @@ export const authService = {
   async getRegistrationsEnabled(): Promise<{ enabled: boolean }> {
     const { data } = await axios.get<{ enabled: boolean }>(`${API_URL}/settings/registrations-enabled`)
     return data
+  },
+
+  async adminGetRegistrationsApproval(): Promise<{ required: boolean }> {
+    const { data } = await axios.get<{ required: boolean }>(`${API_URL}/admin/registrations-approval`)
+    return data
+  },
+
+  async adminSetRegistrationsApproval(required: boolean): Promise<void> {
+    await axios.put(`${API_URL}/admin/registrations-approval`, { required })
+  },
+
+  async adminListRegistrationRequests(): Promise<RegistrationRequest[]> {
+    const { data } = await axios.get<RegistrationRequest[]>(`${API_URL}/admin/registration-requests`)
+    return data
+  },
+
+  async adminApproveRegistrationRequest(id: number): Promise<void> {
+    await axios.post(`${API_URL}/admin/registration-requests/${id}/approve`)
+  },
+
+  async adminRejectRegistrationRequest(id: number): Promise<void> {
+    await axios.delete(`${API_URL}/admin/registration-requests/${id}`)
   },
 
   async me(): Promise<AuthUser> {

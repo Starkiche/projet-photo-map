@@ -147,10 +147,16 @@ Suivi de dépenses perso de l'admin (page `/admin/finances`, sans lien avec le r
 
 ## API REST
 
+Site réservé aux membres : toutes les routes de contenu exigent un jeton (`verifyToken`). Seules restent ouvertes l'authentification / l'inscription, les liens à jeton (envoi par QR code, aperçu de voyage, ZIP d'album), `GET /api/pays`, la photo d'un round du Défi (balise `<img>`), `POST /api/analytics/visit` et `/health`.
+
 ### Auth
 ```
 POST /api/auth/login       { username, password } → { token }
+POST /api/auth/register    { email, firstName, lastName, username, password, acceptCgu: true } → demande d'inscription (aucun email envoyé, admins notifiés ; 400 cgu_required sans acceptation des CGU)
+POST /api/auth/confirm-email          { token } → { token, user } (403 awaiting_approval si demande non validée)
+POST /api/auth/resend-confirmation    { email } (403 awaiting_approval si demande non validée)
 ```
+Inscription sur validation : la demande (`pending_registrations`, `approved_at` NULL, 30 jours max) déclenche une notification `registration_request` pour chaque admin ; l'email de confirmation (lien valable 24h) ne part qu'une fois la demande validée dans Admin › Gestion.
 
 ### Voyages
 ```
@@ -202,6 +208,12 @@ POST /api/analytics/visit    Enregistre une visite (public)
 ```
 GET /api/admin/notes    Récupère les notes admin (protégé)
 PUT /api/admin/notes    Sauvegarde les notes admin (protégé)
+
+GET    /api/admin/registration-requests              Demandes d'inscription en attente
+GET    /api/admin/registrations-approval             { required } : validation des inscriptions activée ?
+PUT    /api/admin/registrations-approval             { required: boolean } (désactivée : email de confirmation envoyé dès l'inscription)
+POST   /api/admin/registration-requests/:id/approve  Valide : envoie l'email de confirmation (409 si pseudo/email pris entre-temps)
+DELETE /api/admin/registration-requests/:id          Refuse : supprime la demande, sans email
 
 GET    /api/admin/finance/transactions          Toutes les opérations
 POST   /api/admin/finance/transactions          Ajout manuel { date, label, amount, sectionId, comment? }

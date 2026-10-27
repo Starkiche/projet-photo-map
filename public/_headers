@@ -1,0 +1,4 @@
+# Cloudflare Pages : en-têtes de toutes les réponses.
+# Site réservé à un cercle restreint : aucune page indexée par les moteurs de recherche (pages.dev comprises).
+/*
+  X-Robots-Tag: noindex, nofollow

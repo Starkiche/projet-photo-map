@@ -27,6 +27,7 @@
             <v-list-item :prepend-icon="mdiCompassOutline" title="À propos" :to="{ name: RouteName.ABOUT }" />
             <v-list-item :prepend-icon="mdiEmailOutline" title="Contact" :to="{ name: RouteName.CONTACT }" />
             <v-list-item :prepend-icon="mdiScaleBalance" title="Mentions légales" :to="{ name: RouteName.MENTIONS_LEGALES }" />
+            <v-list-item :prepend-icon="mdiScaleBalance" title="Conditions d'utilisation" :to="{ name: RouteName.CGU }" />
           </v-card>
         </v-menu>
       </div>

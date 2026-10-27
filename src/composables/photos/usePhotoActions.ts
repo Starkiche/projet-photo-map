@@ -33,7 +33,8 @@ import {
   mdiTrashCanOutline,
   mdiMovieEditOutline,
   mdiAccountCircleOutline,
-  mdiPanorama
+  mdiPanorama,
+  mdiImageFilterHdr
 } from '@mdi/js'
 import { computed, ref, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
@@ -339,6 +340,28 @@ export const usePhotoActions = (
     }
   }
 
+  // Couverture de l'album, depuis la page de l'album : réservée à son créateur (le backend refuse
+  // aux membres d'un album partagé). Album partagé : `canDeleteAny` = créateur ; sinon, ses photos.
+  const canSetAlbumCover = (p: IPhoto) =>
+    !context.readOnly() &&
+    !!albumFolder.value &&
+    extractFolderFromPublicId(p.publicId ?? '') === albumFolder.value &&
+    (!!context.canDeleteAny?.() || (context.isOwnContent() && !p.albumShared))
+  const settingAlbumCover = ref(false)
+  const setAsAlbumCover = async (p: IPhoto) => {
+    const folder = albumFolder.value
+    settingAlbumCover.value = true
+    try {
+      await modifyPhotoEndpoint(p.id, folder, { isMain: true })
+      bus.emit(EventBusName.PHOTO_UPDATED, { folder, photo: { ...p, isMain: true } })
+      toast.displaySuccess({ message: "Couverture de l'album mise à jour.", hideCloseButton: true })
+    } catch (err) {
+      toast.displayError({ message: err instanceof Error ? err.message : 'Impossible de changer la couverture.' })
+    } finally {
+      settingAlbumCover.value = false
+    }
+  }
+
   // Partager : envoi de la photo (partage natif) ou copie du lien — et téléchargement avec `withDownload`.
   const sharePhoto = (p: IPhoto, withDownload = false) => {
     modalStore.open(
@@ -429,6 +452,16 @@ export const usePhotoActions = (
           onClick: () => openFeatureModal(p)
         })
       }
+    }
+    if (p.type !== 'video' && !p.isMain && canSetAlbumCover(p)) {
+      list.push({
+        key: 'album-cover',
+        label: "Mettre en couverture de l'album",
+        shortLabel: 'Couv. album',
+        icon: mdiImageFilterHdr,
+        disabled: settingAlbumCover.value,
+        onClick: () => setAsAlbumCover(p)
+      })
     }
     // Album partagé : visibilité des photos non modifiable (toujours celle de l'album)
     if (canEditPhoto.value && p.publicId && !p.albumShared) {

@@ -1299,27 +1299,22 @@ const openDeleteSelected = () => {
       photos: selected,
       folder: folder.value,
       onDeleted: async (deleted: IPhoto[]) => {
-        const deletedIds = new Set(deleted.map((p) => p.id))
-        photos.value = photos.value.filter((p) => !deletedIds.has(p.id))
         // Photos de sa vitrine supprimées : des places se libèrent (cf. limite de la vitrine).
         // (album partagé : seulement mes propres photos, pas celles des membres retirées par le créateur)
         authStore.adjustFeaturedPhotoCount(-deleted.filter((p) => p.isDisplayedOnHomePage && isPhotoMine(p)).length)
         exitSelection()
-        // Couverture supprimée : le backend en a peut-être choisi une autre, on relit l'album.
-        if (deleted.some((p) => p.isMain)) {
-          voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
-        }
+        await removePhotosFromGrid(deleted)
       }
     }
   })
 }
 
-// Photos déplacées hors de l'album (sélection ou visualiseur) : retirées de la grille ; si la
-// couverture est partie, le backend en a choisi une autre, on relit l'album.
-const removeMovedPhotos = async (moved: IPhoto[]) => {
-  const movedIds = new Set(moved.map((p) => p.id))
-  photos.value = photos.value.filter((p) => !movedIds.has(p.id))
-  if (moved.some((p) => p.isMain || (!!voyageInfo.value?.picture && p.url === voyageInfo.value.picture))) {
+// Photos supprimées ou déplacées hors de l'album (sélection ou visualiseur) : retirées de la
+// grille ; si la couverture est partie, le backend en a choisi une autre, on relit l'album.
+const removePhotosFromGrid = async (removed: IPhoto[]) => {
+  const removedIds = new Set(removed.map((p) => p.id))
+  photos.value = photos.value.filter((p) => !removedIds.has(p.id))
+  if (removed.some((p) => p.isMain || (!!voyageInfo.value?.picture && p.url === voyageInfo.value.picture))) {
     voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
   }
 }
@@ -1334,7 +1329,7 @@ const openTransferSelected = () => {
       folder: folder.value,
       onTransferred: async (mode: 'move' | 'copy') => {
         exitSelection()
-        if (mode === 'move') await removeMovedPhotos(selected)
+        if (mode === 'move') await removePhotosFromGrid(selected)
       }
     }
   })
@@ -1381,7 +1376,7 @@ const restrictedBadge = (photo: IPhoto) =>
 // Déplacement depuis le visualiseur (usePhotoActions.ts).
 const onPhotoMoved = (payload: unknown) => {
   const { folder: sourceFolder, photo } = payload as { folder: string; photo: IPhoto }
-  if (sourceFolder === folder.value) void removeMovedPhotos([photo])
+  if (sourceFolder === folder.value) void removePhotosFromGrid([photo])
 }
 bus.on(EventBusName.PHOTO_MOVED, onPhotoMoved)
 onUnmounted(() => bus.off(EventBusName.PHOTO_MOVED, onPhotoMoved))
@@ -1505,7 +1500,8 @@ onUnmounted(() => bus.off(EventBusName.NOTIFICATION_DEEP_LINK, onNotificationDee
 const onPhotoDeleted = (payload: unknown) => {
   const { folder: targetFolder, photoId } = payload as { folder: string; photoId: number }
   if (targetFolder !== folder.value) return
-  photos.value = photos.value.filter((p) => p.id !== photoId)
+  const photo = photos.value.find((p) => p.id === photoId)
+  if (photo) void removePhotosFromGrid([photo])
 }
 
 bus.on(EventBusName.PHOTO_DELETED, onPhotoDeleted)

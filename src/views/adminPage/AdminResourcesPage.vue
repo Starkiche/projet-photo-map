@@ -310,6 +310,60 @@
         </div>
       </section>
 
+      <!-- Risque de confidentialité connu et accepté (bucket R2 public) : rien n'est fait pour l'instant. -->
+      <section class="admin-card mt-4">
+        <div class="admin-card__head">
+          <span class="admin-card__icon admin-card__icon--warning"><v-icon :icon="mdiShieldAlertOutline" size="20" /></span>
+          <div class="flex-grow-1">
+            <h2 class="admin-card__title">Confidentialité des photos : un risque connu</h2>
+            <div class="admin-card__subtitle">Accepté pour l'instant, rien n'est fait. À garder en tête.</div>
+          </div>
+        </div>
+        <div class="privacy-risk">
+          <div class="privacy-risk__block">
+            <h3 class="privacy-risk__title">Comment les photos sont rangées</h3>
+            <p>
+              Toutes les images de Photo Map (photos d'albums, photos de profil, couvertures…) sont stockées chez Cloudflare R2, une sorte de
+              grand disque dur en ligne. Chaque image y a sa propre adresse web, par exemple
+              <code>https://pub-….r2.dev/photos/voyages/japon/3f9c…a81e.webp</code>. Cette adresse ouvre l'image pour
+              <strong>n'importe qui la possède</strong>, sans connexion ni vérification.
+            </p>
+          </div>
+          <div class="privacy-risk__block">
+            <h3 class="privacy-risk__title">Qui décide qui voit quoi</h3>
+            <p>
+              C'est l'application qui applique les réglages « Public », « Abonnés » ou « Privé » : elle ne donne l'adresse d'une photo qu'aux
+              personnes qui ont le droit de la voir. Mais une fois l'adresse donnée, le fichier lui-même ne vérifie plus rien.
+            </p>
+          </div>
+          <div class="privacy-risk__block">
+            <h3 class="privacy-risk__title">Ce qui protège</h3>
+            <ul>
+              <li>Les adresses sont <strong>impossibles à deviner</strong> : chaque fichier porte un nom tiré au hasard (des milliards de milliards de combinaisons).</li>
+              <li>Il est <strong>impossible de lister</strong> le contenu du stockage : on ne peut ouvrir un fichier que si on connaît son adresse exacte.</li>
+              <li>Un inconnu qui n'a jamais vu une photo ne peut donc pas tomber dessus.</li>
+            </ul>
+          </div>
+          <div class="privacy-risk__block privacy-risk__block--risk">
+            <h3 class="privacy-risk__title">Le risque : une adresse obtenue un jour reste valable pour toujours</h3>
+            <ul>
+              <li>Une photo publique que son auteur passe ensuite en privé : ceux qui l'ont vue avant peuvent encore l'ouvrir s'ils ont gardé l'adresse (historique du navigateur, lien copié).</li>
+              <li>Un abonné retiré, ou un membre qui quitte un album partagé, garde l'accès aux photos qu'il a déjà vues.</li>
+              <li>Un lien d'image copié et envoyé à quelqu'un d'autre fonctionne pour cette personne aussi.</li>
+            </ul>
+            <p class="mb-0">Changer la visibilité d'une photo ne modifie que la base de données : le fichier garde la même adresse.</p>
+          </div>
+          <div class="privacy-risk__block">
+            <h3 class="privacy-risk__title">Si un jour il faut corriger</h3>
+            <ol>
+              <li><strong>Changer l'adresse d'une photo quand elle devient privée</strong> (copie sous un nouveau nom, suppression de l'ancien) : les anciens liens cessent de fonctionner. Assez simple.</li>
+              <li><strong>Remplacer l'adresse <code>r2.dev</code> par un domaine à soi</strong> (ex. <code>img.photomap.fr</code>) : recommandé par Cloudflare en production, gratuit, et nécessaire pour la solution suivante.</li>
+              <li><strong>Rendre le stockage privé</strong> et vérifier les droits à chaque affichage : seule protection complète, mais gros chantier.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
       <p class="resources-footnote">
         Limites des plans gratuits relevées le {{ checkedAtLabel }}. Les fournisseurs peuvent les faire évoluer : vérifiez-les avec les
         liens « Limites du plan ».
@@ -343,6 +397,7 @@ import {
   mdiMemory,
   mdiRefresh,
   mdiServerOutline,
+  mdiShieldAlertOutline,
   mdiUpload,
   mdiWeb
 } from '@mdi/js'
@@ -898,6 +953,56 @@ const checkedAtLabel = computed(() =>
   font-size: 0.8125rem;
   line-height: 1.5;
   color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+.admin-card__icon--warning {
+  color: rgb(var(--v-theme-warning));
+  background: rgba(var(--v-theme-warning), 0.14);
+}
+
+.privacy-risk {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+
+.privacy-risk__block {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-on-surface), 0.03);
+}
+
+.privacy-risk__block--risk {
+  background: rgba(var(--v-theme-warning), 0.1);
+}
+
+.privacy-risk__title {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.privacy-risk p {
+  margin: 0 0 4px;
+}
+
+.privacy-risk ul,
+.privacy-risk ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.privacy-risk li + li {
+  margin-top: 2px;
+}
+
+.privacy-risk code {
+  font-size: 0.75rem;
+  word-break: break-all;
 }
 
 .resources-footnote {

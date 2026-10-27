@@ -6,6 +6,7 @@
       <router-link :to="{ name: RouteName.ABOUT }" class="footer-link">À propos</router-link>
       <router-link :to="{ name: RouteName.CONTACT }" class="footer-link">Contact</router-link>
       <router-link :to="{ name: RouteName.MENTIONS_LEGALES }" class="footer-link">Mentions légales</router-link>
+      <router-link :to="{ name: RouteName.CGU }" class="footer-link">CGU</router-link>
     </div>
   </v-footer>
 </template>
