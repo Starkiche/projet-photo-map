@@ -241,6 +241,8 @@ app.get('/api/photos/popular-tags', verifyToken, voyagesRoutes.getPopularPhotoTa
 app.get('/api/photos/by-tag', verifyToken, feedRoutes.getByTag)
 app.get('/api/photos/community-points', verifyToken, feedRoutes.getCommunityPhotoPoints)
 app.get('/api/photos/:id/download', verifyToken, voyagesRoutes.downloadPhoto)
+// Original d'une photo : lien de téléchargement direct (R2), ou { url: null } sans original.
+app.get('/api/photos/:id/download-link', verifyToken, voyagesRoutes.photoDownloadLink)
 // Retouche d'une photo (éditeur du site), cf. routes/photoEdit.ts.
 app.get('/api/photos/:id/edit', verifyToken, photoEditRoutes.getEdit)
 app.get('/api/photos/:id/edit/source', verifyToken, photoEditRoutes.getSource)
@@ -253,8 +255,8 @@ app.put('/api/photos/:id/video-edit', verifyToken, upload.fields([{ name: 'video
 app.post('/api/photos/:id/video-edit/revert', verifyToken, upload.fields([{ name: 'poster', maxCount: 1 }]), videoEditRoutes.revertEdit)
 // ZIP de toutes les photos d'un album (propriétaire) : jeton court demandé avec la session, puis
 // téléchargement par simple navigation avec ce jeton dans l'URL (pas d'en-tête Authorization).
-app.post('/api/voyages/:folder/download-token', verifyToken, voyagesRoutes.albumDownloadToken)
-app.get('/api/voyages/:folder/download', voyagesRoutes.downloadAlbumZip)
+// Originaux d'un album (liens de téléchargement directs) : ZIP construit par le navigateur.
+app.get('/api/voyages/:folder/originals', verifyToken, voyagesRoutes.albumOriginals)
 app.get('/api/photos/:folder', verifyToken, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
@@ -466,6 +468,13 @@ async function initDb() {
   // Dernière activité (board admin) : mise à jour à la connexion et à chaque ouverture de l'appli
   // avec une session déjà active (GET /api/auth/me, appelé au démarrage par authStore.restoreUser).
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`)
+  // Fichier d'origine de chaque photo (taille en octets) et version retouchée pleine résolution
+  // (lib/photoSource.ts). NULL pour les photos envoyées avant leur conservation.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_key TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_size BIGINT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_mime TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_name TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS edited_key TEXT`)
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
   // Fonctionnalité "participants" retirée de l'app — colonne devenue inutile.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)

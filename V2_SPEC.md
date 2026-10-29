@@ -3599,7 +3599,7 @@ Un voyage = un seul album, et chaque photo a son public : paysages en public, ph
 - **Décision utilisateur : risque accepté, rien n'est corrigé.** Pistes notées si besoin un jour : changer l'adresse du fichier quand une photo devient privée ; domaine à soi au lieu de `r2.dev` ; stockage privé avec vérification à chaque affichage.
 - Admin › Ressources & limites : encart « Confidentialité des photos : un risque connu », rédigé pour un non-initié (`AdminResourcesPage.vue`).
 
-## Chantier : conserver les originaux des photos (plan validé le 27/10, pas encore codé)
+## Chantier : conserver les originaux des photos (plan validé le 27/10, codé le 29/10)
 
 Décisions : original toujours conservé (pas de choix à l'ajout) ; même bucket R2 que les WebP (dossier `originals/` de l'album) ; tous ceux qui ont le droit de télécharger reçoivent l'original tel quel (le GPS est déjà visible sur la carte) ; HEIC stocké tel quel ; téléchargements faits par le navigateur directement depuis R2 (Render ne donne que les autorisations) ; ZIP = originaux uniquement ; vidéos exclues (compressées en 720p dans le navigateur, l'original n'arrive jamais au serveur) ; photos déjà en ligne non rattrapées (l'utilisateur les renverra).
 
@@ -3648,6 +3648,40 @@ Objectif : site réservé aux amis de l'utilisateur, pas d'inconnus.
 
 > ⚠️ Fait, type-check et tests backend OK, pas encore vérifié dans l'appli.
 
-- Admin › Gestion › Inscriptions : second interrupteur **« Valider chaque inscription »** (activé par défaut ; grisé si les inscriptions sont fermées). Réglage `settings.registrations_require_approval`, routes `GET/PUT /api/admin/registrations-approval` (admin).
+- Admin › Gestion › Inscriptions : carte à deux lignes alignées, même mise en page (titre, état en clair, interrupteur à droite) : **« Inscriptions ouvertes »** puis **« Sur validation »** (ancien « Valider chaque inscription ») (activé par défaut ; grisé si les inscriptions sont fermées). Réglage `settings.registrations_require_approval`, routes `GET/PUT /api/admin/registrations-approval` (admin).
 - Désactivé : l'email de confirmation part dès l'inscription (comme avant la validation), sans notification ; la page d'inscription affiche « Vérifiez votre boîte mail » (réponse `awaitingApproval: false`). Activé : comportement de validation inchangé (« Demande envoyée »).
 - Les demandes déjà en attente au moment de la désactivation restent dans la liste, à valider ou refuser à la main.
+
+## Risque accepté : jeton d'un compte supprimé
+
+- Le serveur vérifie la signature et l'expiration du jeton (7 jours), pas l'existence du compte. Un utilisateur supprimé dont l'onglet est resté en mémoire (pas de rechargement) peut continuer à consulter le contenu visible par tout membre jusqu'au rechargement ou à l'expiration du jeton ; écritures impossibles (compte absent en base). Au chargement de l'appli, `/api/auth/me` répond 404 → déconnexion et redirection vers /bienvenue.
+- **Décision utilisateur (27/10) : pas de correctif**, cas jugé improbable. Correctif possible si besoin : vérifier l'existence du compte dans `verifyToken` (cache ~1 min, vidé à la suppression) + déconnexion côté appli sur toute réponse 401.
+
+## Retour utilisateur : écran « serveur en cours de démarrage »
+
+> ⚠️ Fait, type-check OK, pas encore vérifié dans l'appli.
+
+- L'écran ne s'affiche plus quand une requête dépasse 4 s en cours d'utilisation (déclencheur supprimé de `coldStartStore.ts`) : le serveur est maintenu éveillé par un ping régulier, une requête longue ne veut pas dire qu'il démarre. Reste le test à l'ouverture de l'app (`probeAtStartup`, pas de réponse en 1,5 s → écran), pour un vrai redémarrage (mise à jour, incident, ping en défaut).
+- Les réponses de l'API ferment toujours l'écran plus tôt, et une erreur réseau pendant l'attente fait recharger la page au réveil.
+- Texte : « Le serveur redémarre, par exemple après une mise à jour. Cela prend en général une trentaine de secondes. » (au lieu de la mise en veille après 15 min).
+
+## Retour utilisateur : Admin › Gestion débordait à droite sur mobile
+
+> ⚠️ Corrigé à la lecture du code (pas de navigateur mobile disponible), type-check OK, à vérifier sur téléphone.
+
+- Grille en une colonne `minmax(0, 1fr)` au lieu de `1fr` (une colonne `1fr` ne rétrécit pas sous son contenu le plus large) + `min-width: 0` sur les colonnes.
+- Emails (demandes d'inscription, comptes) et ligne « Inscrit le … · Dernière connexion … » : coupure possible n'importe où.
+- Ligne d'un compte : les actions (badge Premium, couronne, suppression) passent à la ligne sous l'utilisateur quand la place manque ; idem pour les boutons Valider / Refuser d'une demande.
+- Bloc « Défi du jour » : l'interrupteur « Désactiver le défi de ce jour » était écrasé sur mobile (à moitié visible) ; il garde maintenant sa taille, c'est le texte qui se replie (`AdminChallengeCard.vue`).
+
+## Originaux des photos : mise en œuvre (29/10)
+
+> ⚠️ Fait, type-check et tests OK (backend 183, frontend 213 + `App.spec.ts` déjà cassé), **pas encore vérifié dans l'appli**. Prérequis avant de tester : règle CORS sur le bucket R2 (voir DEPLOIEMENT.md).
+
+- **Envoi** (création d'album, ajout, lien d'envoi / QR code, ancien envoi) : `storeUploadedPhoto` (voyages.ts) envoie le WebP puis le fichier reçu tel quel (`lib/photoSource.ts`, `photos/voyages/<album>/originals/<uuid>.<ext>`) ; colonnes `source_key`, `source_size` (octets), `source_mime`, `source_name`. Échec de l'original : la photo est gardée, sans original (journalisé). Les vidéos ne sont pas concernées.
+- **Copies / suppressions** : copie vers un album et duplication copient l'original et la version retouchée (`copySourceFiles`) ; suppression d'une photo, d'un album, d'un compte, nettoyage de fin de premium, membre retiré d'un album partagé : `sourceKeysOf`.
+- **Retouche** (`photoEdit.ts`) : l'éditeur reçoit l'original, orientation appliquée, réduit à 4096 px max en JPEG (limite WebGL mobile / ~16 Mpx iPhone) ; HEIC illisible par le serveur → version affichée comme avant. Le rendu pleine résolution du navigateur est gardé dans `edited_key` (l'ancien supprimé), le WebP recalculé depuis lui ; « Rétablir l'original » supprime `edited_key`. Recadrage enregistré en proportions : les retouches existantes restent valables.
+- **Téléchargement d'une photo** : `GET /api/photos/:id/download-link` (lien R2 signé 10 min, nom d'origine, version retouchée « (retouchée).jpg » en priorité) → le navigateur télécharge directement ; sans original, ancien téléchargement JPEG via le serveur. Le partage natif garde le JPEG.
+- **ZIP d'un album** : `GET /api/voyages/:folder/originals` (liens signés 6 h, créateur et membres, mêmes exclusions qu'avant) ; ZIP construit par le navigateur (`client-zip`, `useAlbumZipDownload.ts`) : Chrome / Edge ordinateur → enregistrement direct sur le disque en un fichier ; ailleurs → en mémoire, parties de 300 Mo max. Progression dans la fenêtre, écran maintenu allumé, confirmation avant de quitter la page, fermeture = interruption. Photos sans original exclues et comptées. Ancien ZIP serveur (`archiver`, jeton, conversion JPEG) supprimé.
+- **Textes** : fenêtre de téléchargement, board admin (R2 = originaux + WebP, coût au-delà de 10 Go, estimation des photos restantes par photo), centre d'aide (`help_seed_originals_v1` : « Télécharger un album », « Partager un album »), DOCUMENTATION.md, DEPLOIEMENT.md (règle CORS).
+- Bibliothèques : `@aws-sdk/s3-request-presigner` (backend, liens signés), `client-zip` (frontend) ; `archiver` retiré.

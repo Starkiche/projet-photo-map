@@ -189,6 +189,12 @@ CREATE TABLE IF NOT EXISTS photos (
   "videoUrl" TEXT,
   "videoKey" TEXT,
   duration DOUBLE PRECISION,
+  -- Fichier d'origine tel qu'envoyé (octets) et version retouchée pleine résolution (lib/photoSource.ts)
+  source_key TEXT,
+  source_size BIGINT,
+  source_mime TEXT,
+  source_name TEXT,
+  edited_key TEXT,
   UNIQUE(voyage_folder, photo_id)
 );
 

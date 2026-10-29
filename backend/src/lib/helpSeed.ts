@@ -537,13 +537,17 @@ Dans un **album partagé**, chaque membre écrit sa propre note du jour, affich�
       {
         slug: 'telecharger-album',
         title: 'Télécharger un album',
-        summary: 'Récupérer toutes les photos en un fichier ZIP.',
+        summary: "Récupérer toutes les photos en qualité d'origine, dans un fichier ZIP.",
         icon: 'mdiDownloadOutline',
-        content: `Dans l'en-tête de l'album, le bouton **Télécharger** prépare un fichier **ZIP** avec toutes les photos, converties en JPEG.
+        content: `Dans l'en-tête de l'album, le bouton **Télécharger** réunit les photos dans un fichier **ZIP**, en **qualité d'origine** : chaque photo telle que vous l'avez envoyée, ou sa version retouchée en pleine qualité.
 
-La préparation peut prendre un moment pour un gros album : laissez le téléchargement aller jusqu'au bout. Une photo seule peut aussi être téléchargée depuis le bouton **Partager** de la photo.
+- Les photos sont récupérées par votre navigateur : **restez sur la page** jusqu'à la fin.
+- Sur **Chrome ou Edge, sur ordinateur**, vous choisissez où enregistrer l'album, qui arrive en un seul fichier. Ailleurs (téléphone, Safari, Firefox), un gros album arrive en **plusieurs ZIP** de 300 Mo au plus.
+- Les photos envoyées **avant la conservation des originaux** n'ont pas d'original et ne sont pas incluses : renvoyez-les dans l'album pour pouvoir les télécharger.
 
-Le téléchargement est réservé au créateur de l'album et aux membres d'un album partagé.`
+Une photo seule se télécharge aussi en qualité d'origine, depuis le bouton **Partager** de la photo.
+
+Le téléchargement d'un album est réservé au créateur de l'album et aux membres d'un album partagé.`
       },
       {
         slug: 'partager-album',
@@ -555,7 +559,7 @@ Le téléchargement est réservé au créateur de l'album et aux membres d'un al
 - Un album **public** s'ouvre même sans compte.
 - Un album **abonnés** ou **privé** ne s'ouvre que pour les personnes autorisées.
 
-Pour une photo : ouvrez-la puis **Partager** (envoi de la photo, lien ou téléchargement en JPEG).
+Pour une photo : ouvrez-la puis **Partager** (envoi de la photo, lien ou téléchargement en qualité d'origine).
 
 Pour construire un album **à plusieurs**, voir « Partager un album avec ses abonnés ».`
       },
@@ -1108,7 +1112,9 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
     ]
   },
   // Libellé « Utiliser comme photo de couverture ».
-  { key: 'help_seed_profile_images_v2', slugs: ['personnaliser-profil'] }
+  { key: 'help_seed_profile_images_v2', slugs: ['personnaliser-profil'] },
+  // Téléchargement en qualité d'origine (photo seule et ZIP d'album construit par le navigateur).
+  { key: 'help_seed_originals_v1', slugs: ['telecharger-album', 'partager-album'] }
 ]
 export async function refreshHelpTopics(): Promise<void> {
   for (const { key, slugs } of HELP_TOPIC_REFRESHES) {

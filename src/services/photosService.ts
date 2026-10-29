@@ -131,6 +131,33 @@ export function saveFile(file: File): void {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 10000)
 }
 
+// Lien de téléchargement direct (R2, quelques minutes) du fichier d'origine d'une photo, ou de sa
+// version retouchée pleine résolution ; `url: null` pour une photo sans original (envoyée avant
+// leur conservation, ou vidéo).
+async function getPhotoDownloadLink(dbId: number): Promise<{ url: string | null; fileName?: string }> {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/photos/${dbId}/download-link`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Erreur ${response.status}`)
+  }
+  return response.json()
+}
+
+// Bouton « Télécharger » : l'original tel qu'envoyé, récupéré par le navigateur directement depuis
+// le stockage (pièce jointe, rien ne passe par le serveur ni en mémoire) ; à défaut, la version
+// affichée convertie en JPEG par le serveur.
 export async function downloadPhotoFile(dbId: number, title?: string): Promise<void> {
+  const { url } = await getPhotoDownloadLink(dbId)
+  if (url) {
+    const link = document.createElement('a')
+    link.href = url
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    return
+  }
   saveFile(await fetchPhotoFile(dbId, title))
 }

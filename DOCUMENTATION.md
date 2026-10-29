@@ -104,6 +104,8 @@ projet-photo-map/
 | `isMain` | BOOLEAN | Photo principale du voyage |
 | `isDisplayedOnHomePage` | BOOLEAN | Affichée sur l'accueil |
 | `linked_address_id` | FK → addresses | Adresse liée |
+| `source_key` / `source_size` / `source_mime` / `source_name` | TEXT / BIGINT / TEXT / TEXT | Fichier d'origine tel qu'envoyé (clé R2 `photos/voyages/<album>/originals/…`, octets, type, nom) ; NULL pour les photos envoyées avant la conservation des originaux |
+| `edited_key` | TEXT | Version retouchée en pleine résolution (JPEG), téléchargée à la place de l'original |
 
 ### Table `voyages`
 | Colonne | Description |
@@ -177,7 +179,10 @@ DELETE /api/voyages/:folder/photos/:id      Supprime une photo
 GET /api/photos/all         Toutes les photos (tous voyages)
 GET /api/photos/:folder     Photos d'un voyage
 GET    /api/photos/:id/edit         Réglages de retouche enregistrés (propriétaire)
-GET    /api/photos/:id/edit/source  Image de départ de l'éditeur (original si déjà retouchée)
+GET    /api/photos/:id/edit/source  Image de départ de l'éditeur : fichier d'origine réduit à 4096 px en JPEG s'il existe, sinon version affichée (original de retouche si déjà retouchée)
+GET    /api/photos/:id/download-link Lien R2 signé (10 min) vers l'original ou sa version retouchée → { url, fileName } ; { url: null } sans original
+GET    /api/photos/:id/download      Version affichée convertie en JPEG (photos sans original, partage natif)
+GET    /api/voyages/:folder/originals Originaux d'un album (créateur et membres) → { title, files: [{ name, size, url }], missing } ; ZIP construit par le navigateur (client-zip)
 PUT    /api/photos/:id/edit         Enregistre une retouche (image + réglages, multipart)
 DELETE /api/photos/:id/edit         Rétablit l'original
 PUT    /api/voyages/:voyageId/videos   Ajoute une vidéo (MP4 déjà compressé + aperçu, multipart)

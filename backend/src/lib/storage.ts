@@ -1,4 +1,5 @@
 import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
@@ -60,6 +61,23 @@ export async function putR2Object(key: string, body: Buffer, contentType: string
 export async function getR2Object(key: string): Promise<Buffer> {
   const result = await r2Client.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
   return Buffer.from(await result.Body!.transformToByteArray())
+}
+
+// Lien de lecture signé (calculé ici, sans appel réseau), valable `expiresInSeconds` : le navigateur
+// télécharge le fichier directement depuis R2 (originaux des photos, cf. lib/photoSource.ts), en
+// pièce jointe sous `fileName`. Lecture par fetch() (ZIP construit dans le navigateur) : nécessite
+// une règle CORS sur le bucket.
+export async function signedR2GetUrl(key: string, fileName: string, expiresInSeconds: number): Promise<string> {
+  const asciiName = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, "'")
+  return getSignedUrl(
+    r2Client,
+    new GetObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME!,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fileName)}`
+    }),
+    { expiresIn: expiresInSeconds }
+  )
 }
 
 export async function deleteR2Object(key: string): Promise<void> {

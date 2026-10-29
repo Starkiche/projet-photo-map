@@ -349,7 +349,7 @@ const openShare = () => {
 // Téléchargement du ZIP : confirmation d'abord (ce qui va se passer, taille, durée).
 const openZipConfirm = () => {
   if (!props.voyageInfo) return
-  open({ component: ModalConfirmAlbumZip, componentProps: { voyage: props.voyageInfo, photos: props.photos } })
+  open({ component: ModalConfirmAlbumZip, componentProps: { voyage: props.voyageInfo } })
 }
 
 const openCoverPicker = () => {

@@ -13,6 +13,7 @@ import { retireChallengePhotos } from './challengePhotos.js'
 import { sendPlanEmail } from './email.js'
 import { deleteR2Object, getUserPhotosUsageMb } from './storage.js'
 import { originalKeyOf } from './photoOriginal.js'
+import { sourceKeysOf } from './photoSource.js'
 
 export type PlanId = 'free' | 'premium'
 
@@ -288,12 +289,14 @@ async function deleteOverQuotaPhotos(userId: number): Promise<{ count: number; a
     publicId: string | null
     videoKey: string | null
     originalPhoto: string | null
+    source_key: string | null
+    edited_key: string | null
     voyage_folder: string
     title: string
     isMain: boolean
     url: string
   }>(
-    `SELECT p.id, p.size, p."publicId", p."videoKey", p."originalPhoto", p.voyage_folder, v.title, p."isMain", p.url
+    `SELECT p.id, p.size, p."publicId", p."videoKey", p."originalPhoto", p.source_key, p.edited_key, p.voyage_folder, v.title, p."isMain", p.url
        FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
       WHERE p.user_id = $1
       ORDER BY v.created_at DESC, p.id DESC`,
@@ -310,7 +313,7 @@ async function deleteOverQuotaPhotos(userId: number): Promise<{ count: number; a
   await retireChallengePhotos({ photoIds: toDelete.map((r) => r.id) })
   await pool.query('DELETE FROM photos WHERE id = ANY($1::int[])', [toDelete.map((r) => r.id)])
   for (const r of toDelete) {
-    for (const key of [r.publicId, r.videoKey, originalKeyOf(r.originalPhoto)]) {
+    for (const key of [r.publicId, r.videoKey, originalKeyOf(r.originalPhoto), ...sourceKeysOf(r)]) {
       if (key) await deleteR2Object(key).catch((e) => console.error('[Plans] ⚠️ Suppression R2 impossible:', key, e))
     }
   }
