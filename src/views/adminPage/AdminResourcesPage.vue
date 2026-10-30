@@ -264,7 +264,7 @@
           <div class="flex-grow-1">
             <h2 class="admin-card__title">Stockage par utilisateur</h2>
             <div class="admin-card__subtitle">
-              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} envoyés par compte · {{ formatNumber(data.app.photoCount) }} photos,
+              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} stockés par compte · {{ formatNumber(data.app.photoCount) }} photos,
               {{ formatBytes(data.app.photosMb * 1024 * 1024) }} envoyés au total pour {{ formatNumber(data.app.userCount) }} utilisateurs
             </div>
           </div>
@@ -272,7 +272,7 @@
         <!-- Envoyé (quota) vs réellement stocké sur R2. -->
         <div class="storage-compare">
           <div class="storage-compare__item">
-            <span class="storage-compare__label">Envoyé (compte dans le quota)</span>
+            <span class="storage-compare__label">Envoyé</span>
             <span class="storage-compare__value">{{ formatBytes(data.app.photosMb * 1024 * 1024) }}</span>
           </div>
           <v-icon :icon="mdiArrowRightThin" size="28" class="storage-compare__arrow" />
@@ -283,11 +283,13 @@
           <span v-if="compressionRatio" class="storage-compare__ratio">≈ {{ compressionRatio }} fois moins</span>
         </div>
         <p class="users-usage__explain">
-          Limite propre à Photo Map (pas celle d'un fournisseur) : chaque compte peut <strong>envoyer</strong> 10 Go de photos. Le quota
-          compte la taille d'origine des fichiers envoyés (photo de téléphone : 3 à 6 Mo). Chaque photo est ensuite réduite à 1 400 px
-          et convertie en WebP (0,2 à 0,5 Mo) : c'est ce fichier, bien plus léger, qui occupe R2. Une photo copiée ou un album dupliqué
-          recompte la taille d'origine. Ce qui consomme : ajouter des photos (aussi dans un album partagé), en copier vers un autre album,
-          dupliquer un album. Supprimer des photos libère la place.
+          Limite propre à Photo Map (pas celle d'un fournisseur) : chaque compte peut <strong>stocker</strong> 10 Go sur R2. Le quota
+          compte la place réellement occupée : pour chaque photo de ses albums, le fichier d'origine (photo de téléphone : 3 à 6 Mo), la
+          version réduite pour l'affichage (0,2 à 0,5 Mo), la version retouchée et la vidéo s'il y en a ; plus les photos des adresses qu'il a
+          créées. Les photos envoyées avant la conservation des originaux ne comptent que leur version réduite. Mesure faite en listant R2 au
+          démarrage du serveur, toutes les heures et 2 min après un ajout : en attendant, une nouvelle photo compte pour la taille du fichier
+          envoyé. Les photos de profil ne comptent pas. Ce qui consomme : ajouter des photos (aussi dans un album partagé), en copier vers un
+          autre album, dupliquer un album, retoucher, ajouter des photos à une adresse. Supprimer des photos libère la place.
         </p>
         <div class="users-usage">
           <div v-for="u in data.app.topUsers" :key="u.username" class="users-usage__row">
@@ -300,11 +302,10 @@
             </router-link>
             <AdminMeter
               class="users-usage__meter"
-              label="Envoyé"
+              label="Stocké"
               kind="bytes"
               :used="u.usedMb * 1024 * 1024"
               :limit="data.app.userQuotaMb * 1024 * 1024"
-              :hint="realStorageHint(u.usedMb)"
             />
           </div>
         </div>
@@ -470,10 +471,12 @@ const averageObjectBytes = computed(() => {
   const r2 = data.value?.r2
   return r2?.objectCount && r2.payloadSizeBytes ? r2.payloadSizeBytes / r2.objectCount : null
 })
+// Place moyenne occupée par une photo (original + version d'affichage, depuis la conservation des
+// originaux) : approximation, R2 contient aussi quelques autres images.
 const remainingPhotosLabel = computed(() => {
   const d = data.value
-  if (!d?.r2?.payloadSizeBytes || !averageObjectBytes.value) return '—'
-  const remaining = Math.max(0, d.limits.r2.storageBytes - d.r2.payloadSizeBytes) / averageObjectBytes.value
+  if (!d?.r2?.payloadSizeBytes || !d.app.photoCount) return '—'
+  const remaining = Math.max(0, d.limits.r2.storageBytes - d.r2.payloadSizeBytes) / (d.r2.payloadSizeBytes / d.app.photoCount)
   return `≈ ${formatNumber(Math.floor(remaining))}`
 })
 
@@ -510,7 +513,7 @@ const USAGE_TEXTS = {
   },
   r2: {
     purpose:
-      "Stocke tous les fichiers images : photos des albums (converties en WebP), copies des photos du Défi, captures du centre d'aide, photos de profil et de couverture, photos des adresses.",
+      "Stocke tous les fichiers images : photos des albums (fichier d'origine tel qu'envoyé, plus une version réduite en WebP pour l'affichage), copies des photos du Défi, captures du centre d'aide, photos de profil et de couverture, photos des adresses. Au-delà des 10 Go gratuits : environ 0,015 $ par Go et par mois.",
     usages: [
       {
         label: 'Stockage (Go)',
@@ -520,12 +523,12 @@ const USAGE_TEXTS = {
       {
         label: 'Écritures (Class A)',
         detail:
-          "1 par photo envoyée, 1 par copie, 1 par photo de profil / capture d'aide. Les suppressions sont gratuites, mais lister un dossier (suppression d'une adresse) en compte une."
+          "2 par photo envoyée (original + version d'affichage), autant par copie, 1 par photo de profil / capture d'aide. Les suppressions sont gratuites, mais lister un dossier (suppression d'une adresse) en compte une."
       },
       {
         label: 'Lectures (Class B)',
         detail:
-          "1 par affichage d'une photo pas encore en cache dans le navigateur, et 1 par photo lue par le serveur : photo du Défi, téléchargement en JPEG, ZIP d'un album (1 par photo). Le trafic sortant est gratuit."
+          "1 par affichage d'une photo pas encore en cache dans le navigateur, 1 par original téléchargé (photo seule ou ZIP d'un album, 1 par photo), 1 par photo lue par le serveur (photo du Défi, ouverture dans l'éditeur). Le trafic sortant est gratuit."
       }
     ]
   },
@@ -584,7 +587,7 @@ const USAGE_TEXTS = {
   }
 }
 
-// Rapport entre la taille envoyée (quota) et la place réelle sur R2 (WebP réduits). Approximation :
+// Rapport entre la taille envoyée (quota) et la place réelle sur R2 (originaux + WebP). Approximation :
 // R2 contient aussi quelques autres images (profils, aide, copies du Défi).
 const realRatio = computed(() => {
   const d = data.value
@@ -592,8 +595,6 @@ const realRatio = computed(() => {
   return d.r2.payloadSizeBytes / (d.app.photosMb * 1024 * 1024)
 })
 const compressionRatio = computed(() => (realRatio.value && realRatio.value < 1 ? Math.round(1 / realRatio.value) : null))
-const realStorageHint = (usedMb: number) =>
-  realRatio.value ? `≈ ${formatBytes(usedMb * 1024 * 1024 * realRatio.value)} réellement stockés sur R2 (estimation)` : undefined
 
 const maxTableBytes = computed(() => Math.max(1, ...(data.value?.neon.tables.map((t) => t.sizeBytes) ?? [1])))
 const checkedAtLabel = computed(() =>

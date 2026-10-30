@@ -1,7 +1,7 @@
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import useToast from '../utils/useToast'
-import { addPhotosToVoyageEndpoint, createVoyageEndpoint } from '@/services/voyageService'
+import { addPhotosToVoyageEndpoint, createVoyageEndpoint, type SkippedUpload } from '@/services/voyageService'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
 import { useAlbumUploadStore } from '@/stores/albumUploadStore'
 import { ref } from 'vue'
@@ -12,6 +12,9 @@ import { ref } from 'vue'
 // créé sans aucune photo, et "Failed to fetch" côté navigateur. Par lots, la mémoire et la durée de
 // chaque requête restent bornées.
 export const PHOTO_UPLOAD_BATCH_SIZE = 5
+
+// Raisons des photos refusées par le serveur, pour le message affiché (« format HEIC… »).
+export const skippedReasons = (skipped: SkippedUpload[]): string => [...new Set(skipped.map((s) => s.reason))].join(', ')
 
 export const chunkFiles = (files: File[], size = PHOTO_UPLOAD_BATCH_SIZE): File[][] => {
   const chunks: File[][] = []
@@ -66,12 +69,13 @@ export const useCreateVoyage = () => {
         throw new Error(body?.error || `Erreur création album: ${response.statusText}`)
       }
       const result = await response.json()
-      uploadedPhotos.value = firstBatch.length
-      report({ uploaded: uploadedPhotos.value, folder: result?.voyage?.folder })
+      const skipped: SkippedUpload[] = [...(result?.skipped ?? [])]
+      uploadedPhotos.value = firstBatch.length - skipped.length
+      report({ uploaded: uploadedPhotos.value, failed: skipped.length, folder: result?.voyage?.folder })
 
       // 2. Lots suivants, un par un, via la route d'ajout de photos à un album existant.
       const voyageId: number | undefined = result?.voyage?.id
-      let failedPhotos = 0
+      let failedPhotos = skipped.length
       for (const batch of otherBatches) {
         if (!voyageId) {
           failedPhotos += batch.length
@@ -80,8 +84,10 @@ export const useCreateVoyage = () => {
         try {
           const batchData = new FormData()
           for (const photo of batch) batchData.append('photos', photo)
-          await addPhotosToVoyageEndpoint(voyageId, batchData)
-          uploadedPhotos.value += batch.length
+          const batchSkipped = (await addPhotosToVoyageEndpoint(voyageId, batchData)).skipped ?? []
+          skipped.push(...batchSkipped)
+          uploadedPhotos.value += batch.length - batchSkipped.length
+          failedPhotos += batchSkipped.length
         } catch (batchError) {
           // L'album existe déjà : on continue avec les lots suivants, et on prévient à la fin.
           console.error("❌ Lot de photos non envoyé:", batchError)
@@ -93,7 +99,7 @@ export const useCreateVoyage = () => {
 
       if (failedPhotos > 0) {
         toast.displayError({
-          message: `Album "${formData.title}" créé, mais ${failedPhotos} photo${failedPhotos > 1 ? 's' : ''} n'${failedPhotos > 1 ? 'ont' : 'a'} pas pu être ajoutée${failedPhotos > 1 ? 's' : ''}. Vous pouvez les ajouter depuis l'album.`
+          message: `Album "${formData.title}" créé, mais ${failedPhotos} photo${failedPhotos > 1 ? 's' : ''} n'${failedPhotos > 1 ? 'ont' : 'a'} pas pu être ajoutée${failedPhotos > 1 ? 's' : ''}${skipped.length ? ` (${skippedReasons(skipped)})` : ''}. Vous pouvez les ajouter depuis l'album.`
         })
       } else {
         toast.displaySuccess({ message: `Album "${formData.title}" créé avec succès !`, hideCloseButton: true })

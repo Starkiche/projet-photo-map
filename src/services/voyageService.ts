@@ -55,7 +55,13 @@ export const modifyVoyageEndpoint = async (data: IVoyage): Promise<IVoyage> => {
   return res.json()
 }
 
-export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: FormData) => {
+// Photo refusée par le serveur dans un envoi par ailleurs réussi (cf. SkippedUpload, routes/voyages.ts).
+export interface SkippedUpload {
+  name: string
+  reason: string
+}
+
+export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: FormData): Promise<{ skipped?: SkippedUpload[] }> => {
   const url = `${API_BASE_URL}/voyages/${voyageId}/photos/add`
   const token = localStorage.getItem('authToken')
   const response = await fetch(url, {
@@ -253,21 +259,31 @@ export const createVoyageEndpoint = async (data: FormData) => {
   })
 }
 
-// URL de téléchargement du ZIP de toutes les photos d'un album (propriétaire uniquement) : un jeton
-// court (5 min) est demandé avec la session, puis le navigateur télécharge le ZIP par une simple
-// navigation vers cette URL (barre de progression native, rien gardé en mémoire par la page).
-export const getAlbumZipUrl = async (folder: string): Promise<string> => {
+// Originaux d'un album (créateur et membres d'un album partagé), pour le ZIP construit par le
+// navigateur (useAlbumZipDownload.ts) : nom, taille (octets ; inconnue pour une version retouchée)
+// et lien de téléchargement direct de chacun ; `missing` : photos sans original (envoyées avant).
+export interface AlbumOriginalFile {
+  name: string
+  size: number | null
+  url: string
+}
+
+export interface AlbumOriginals {
+  title: string
+  files: AlbumOriginalFile[]
+  missing: number
+}
+
+export const getAlbumOriginals = async (folder: string): Promise<AlbumOriginals> => {
   const token = localStorage.getItem('authToken')
-  const response = await fetch(`${API_BASE_URL}/voyages/${encodeURIComponent(folder)}/download-token`, {
-    method: 'POST',
+  const response = await fetch(`${API_BASE_URL}/voyages/${encodeURIComponent(folder)}/originals`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || 'Téléchargement impossible')
   }
-  const { token: downloadToken } = (await response.json()) as { token: string }
-  return `${API_BASE_URL}/voyages/${encodeURIComponent(folder)}/download?token=${encodeURIComponent(downloadToken)}`
+  return response.json()
 }
 
 // Vidéo d'album déjà compressée dans le navigateur (composables/photos/videoCompression.ts).

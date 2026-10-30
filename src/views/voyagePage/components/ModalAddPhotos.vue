@@ -1,37 +1,44 @@
 <template>
   <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 800px; max-width: 95vw;">
     <template #dialog-text>
-      <div class="pa-6">
-        <div class="d-flex align-center justify-space-between mb-4">
-          <BaseTypography
-            :variant="ITypographyVariant.h3"
-            text="Ajouter des photos & vidéos"
-            class="font-weight-bold"
+      <div class="add-photos">
+        <!-- En-tête : titre selon l'étape (choix, envoi, bilan). -->
+        <div class="add-photos__head">
+          <div class="add-photos__heading">
+            <h3 class="add-photos__title">{{ headTitle }}</h3>
+            <span v-if="albumTitle" class="add-photos__album">{{ albumTitle }}</span>
+          </div>
+          <v-btn
+            v-if="phase !== 'sending'"
+            :icon="mdiClose"
+            variant="text"
+            size="small"
+            aria-label="Fermer"
+            @click="closeModal"
           />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
-        <div style="max-height: 65vh; overflow-y: auto" class="pr-1">
-          <v-col cols="12">
-            <PhotoGeoTipAlert />
-            <div
-              v-if="isSelectionLimitReached"
-              class="d-flex flex-column align-center text-center pa-4 rounded"
-              style="border: 2px dashed rgba(0, 0, 0, 0.1)"
-            >
-              <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
-              <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
-              <BaseTypography
-                :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
-                :variant="ITypographyVariant.caption"
-                textColor="grey700"
-                class="mt-1"
-              />
+
+        <div class="add-photos__body">
+          <!-- 1. Choix des fichiers -->
+          <template v-if="phase === 'select'">
+            <PhotoGeoTipAlert v-if="!items.length" />
+
+            <div v-if="isSelectionLimitReached && !items.length" class="add-photos__limit">
+              <v-icon :icon="mdiAlertCircleOutline" color="error" />
+              <span>{{ limitReachedMessage }}</span>
             </div>
             <div
               v-else
-              class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
+              class="add-photos__drop"
+              :class="{ 'add-photos__drop--over': isDragOver, 'add-photos__drop--compact': items.length }"
+              role="button"
+              tabindex="0"
               @click="triggerFileInput"
-              style="cursor: pointer; border-color: rgba(0, 0, 0, 0.1)"
+              @keydown.enter.prevent="triggerFileInput"
+              @dragenter.prevent="isDragOver = true"
+              @dragover.prevent="isDragOver = true"
+              @dragleave.prevent="isDragOver = false"
+              @drop.prevent="onDrop"
             >
               <input
                 ref="fileInputRef"
@@ -41,145 +48,118 @@
                 style="display: none"
                 @change="handleFileSelect"
               />
-              <div class="text-center">
-                <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
-                <BaseTypography
-                  text="Cliquez ou glissez les photos et vidéos ici"
-                  :variant="ITypographyVariant.body2"
-                />
-                <BaseTypography
-                  :text="`${albumPhotosCount}/${MAX_PHOTOS} fichier(s) — ${formatBytes(albumTotalSizeBytes)}`"
-                  :variant="ITypographyVariant.caption"
-                  textColor="grey700"
-                  class="mt-1"
-                />
-              </div>
+              <v-icon :icon="items.length ? mdiPlus : mdiCloudUploadOutline" :size="items.length ? 20 : 36" color="primary" />
+              <template v-if="items.length">
+                <span class="add-photos__drop-title">Ajouter d'autres fichiers</span>
+              </template>
+              <template v-else>
+                <span class="add-photos__drop-title">
+                  {{ mobile ? 'Choisir des photos et vidéos' : 'Glissez vos photos et vidéos ici' }}
+                </span>
+                <span v-if="!mobile" class="add-photos__drop-hint">ou cliquez pour les choisir</span>
+              </template>
             </div>
 
-            <!-- PC : les photos sont souvent sur le téléphone → QR code pour les envoyer depuis celui-ci,
-               sans s'y connecter (ModalPhoneUpload.vue). -->
-            <button
-              v-if="!mobile && onOpenPhoneUpload"
-              type="button"
-              class="add-photos-phone"
-              @click="onOpenPhoneUpload()"
-            >
-              <span class="add-photos-phone__icon"><v-icon :icon="mdiCellphoneArrowDown" size="22" /></span>
-              <span class="add-photos-phone__text">
-                <span class="add-photos-phone__title">Vos photos sont sur votre téléphone ?</span>
-                <span class="add-photos-phone__hint"
-                  >Scannez un QR code pour les envoyer directement, sans vous connecter.</span
-                >
-              </span>
-              <v-icon :icon="mdiChevronRight" size="20" class="add-photos-phone__chevron" />
+            <!-- PC : les photos sont souvent sur le téléphone → QR code (ModalPhoneUpload.vue). -->
+            <button v-if="!mobile && onOpenPhoneUpload && !items.length" type="button" class="add-photos__phone" @click="onOpenPhoneUpload()">
+              <v-icon :icon="mdiCellphoneArrowDown" size="18" />
+              <span>Vos photos sont sur votre téléphone ? <strong>Envoyez-les avec un QR code</strong></span>
+              <v-icon :icon="mdiChevronRight" size="18" />
             </button>
 
-            <p class="add-photos-video-hint">
-              <v-icon :icon="mdiVideoOutline" size="16" />
-              Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi
-              (720p).
+            <p v-if="selectionNotice" class="add-photos__notice">
+              <v-icon :icon="mdiInformationOutline" size="16" />
+              {{ selectionNotice }}
             </p>
+          </template>
 
-            <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
-
-            <!-- Envoi des photos : progression, et on peut continuer ailleurs dans l'appli. -->
-            <template v-if="isLoading && totalPhotos > 0">
-              <div class="add-photos-progress">
-                <div class="add-photos-progress__label">{{ uploadedPhotos }} / {{ totalPhotos }} photos envoyées</div>
-                <v-progress-linear
-                  :model-value="(uploadedPhotos / totalPhotos) * 100"
-                  color="primary"
-                  rounded
-                  height="6"
-                />
-              </div>
-              <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 mt-3 text-left">
-                <div class="d-flex ga-3">
-                  <v-icon :icon="mdiCompassOutline" color="primary" class="flex-shrink-0" />
-                  <div>
-                    <BaseTypography
-                      text="Vous pouvez fermer cette fenêtre et continuer à utiliser l'appli : vos photos s'ajoutent à l'album petit à petit, avec la progression affichée en bas de l'écran."
-                      :variant="ITypographyVariant.body2"
-                    />
-                    <BaseTypography
-                      text="Gardez simplement l'appli ouverte (ne fermez pas l'onglet ni l'appli sur votre téléphone) jusqu'à la fin de l'envoi."
-                      :variant="ITypographyVariant.caption"
-                      class="text-medium-emphasis mt-1"
-                    />
-                  </div>
-                </div>
-              </v-card>
-            </template>
-
-            <!-- Préparation et envoi des vidéos, une par une. -->
-            <div v-if="videoProgress" class="add-photos-progress">
-              <div class="add-photos-progress__label">
-                {{ videoProgress.step === 'compress' ? 'Préparation' : 'Envoi' }} de la vidéo
-                {{ videoProgress.index }}/{{ videoProgress.total }}
-                <span v-if="videoProgress.step === 'compress'">— {{ videoProgress.percent }} %</span>
-              </div>
-              <v-progress-linear
-                :model-value="videoProgress.step === 'compress' ? videoProgress.percent : undefined"
-                :indeterminate="videoProgress.step === 'upload'"
-                color="primary"
-                rounded
-                height="6"
-              />
+          <!-- 2. Envoi : progression globale. -->
+          <div v-if="phase === 'sending'" class="add-photos__progress">
+            <div class="add-photos__progress-label">
+              <span>{{ processedCount }} sur {{ items.length }}</span>
+              <span v-if="videoProgress" class="text-medium-emphasis">
+                {{ videoProgress.step === 'compress' ? `Préparation de la vidéo… ${videoProgress.percent} %` : 'Envoi de la vidéo…' }}
+              </span>
             </div>
+            <v-progress-linear :model-value="(processedCount / items.length) * 100" color="primary" rounded height="8" />
+            <p class="add-photos__notice">
+              <v-icon :icon="mdiInformationOutline" size="16" />
+              Vous pouvez continuer en arrière-plan : la progression s'affiche en bas de l'écran. Gardez l'appli ouverte
+              jusqu'à la fin.
+            </p>
+          </div>
 
-            <div v-if="photos.length" class="mt-3">
-              <div
-                v-for="{ file, index } in visiblePhotos"
-                :key="index"
-                class="d-flex align-center justify-space-between mb-2 pa-2 bg-blue50 rounded"
-              >
-                <span class="d-flex align-center ga-2" style="min-width: 0">
-                  <v-icon :icon="isVideoFile(file) ? mdiVideoOutline : mdiImageOutline" size="16" />
-                  <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" class="text-truncate" />
+          <!-- 3. Bilan (seulement s'il y a des refus ; sinon le modal se ferme). -->
+          <div v-if="phase === 'result'" class="add-photos__result">
+            <div class="add-photos__result-counts">
+              <span v-if="doneCount" class="add-photos__pill add-photos__pill--ok">
+                <v-icon :icon="mdiCheck" size="16" /> {{ doneCount }} ajoutée{{ doneCount > 1 ? 's' : '' }}
+              </span>
+              <span class="add-photos__pill add-photos__pill--ko">
+                <v-icon :icon="mdiAlertCircleOutline" size="16" /> {{ failedItems.length }} non ajoutée{{ failedItems.length > 1 ? 's' : '' }}
+              </span>
+            </div>
+            <ul class="add-photos__failures">
+              <li v-for="item in failedItems" :key="item.id">
+                <img v-if="item.preview" :src="item.preview" alt="" />
+                <span v-else class="add-photos__failure-icon"><v-icon :icon="mdiVideoOutline" size="18" /></span>
+                <span class="add-photos__failure-text">
+                  <span class="add-photos__failure-name">{{ item.file.name }}</span>
+                  <span class="add-photos__failure-reason">{{ item.reason }}</span>
                 </span>
-                <v-icon
-                  v-if="!isBusy"
-                  :icon="mdiClose"
-                  size="small"
-                  class="cursor-pointer"
-                  @click="removeFile(index)"
-                />
-              </div>
-              <div
-                v-if="photos.length > PHOTOS_PREVIEW_COUNT && !showAllPhotos"
-                class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
-                @click="showAllPhotos = true"
-              >
-                <BaseTypography
-                  :text="`Voir plus (+${photos.length - PHOTOS_PREVIEW_COUNT})`"
-                  :variant="ITypographyVariant.caption"
-                  class="font-weight-semiBold"
-                />
-              </div>
-              <div
-                v-else-if="photos.length > PHOTOS_PREVIEW_COUNT"
-                class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
-                @click="showAllPhotos = false"
-              >
-                <BaseTypography
-                  text="Voir moins -"
-                  :variant="ITypographyVariant.caption"
-                  class="font-weight-semiBold"
-                />
+              </li>
+            </ul>
+          </div>
+
+          <!-- Sélection : résumé et miniatures (statut de chaque fichier pendant l'envoi). -->
+          <template v-if="items.length && phase !== 'result'">
+            <div class="add-photos__summary">
+              <span>
+                <strong>{{ items.length }}</strong> fichier{{ items.length > 1 ? 's' : '' }} · {{ formatBytes(selectionBytes) }}
+              </span>
+              <span class="text-medium-emphasis">Album : {{ albumPhotosCount }} / {{ MAX_PHOTOS }}</span>
+            </div>
+            <div class="add-photos__grid">
+              <div v-for="item in items" :key="item.id" class="add-photos__tile" :class="`add-photos__tile--${item.status}`">
+                <img v-if="item.preview" :src="item.preview" :alt="item.file.name" loading="lazy" decoding="async" />
+                <span v-else class="add-photos__tile-video">
+                  <v-icon :icon="mdiVideoOutline" size="22" />
+                  <small>{{ item.file.name }}</small>
+                </span>
+                <button
+                  v-if="phase === 'select'"
+                  type="button"
+                  class="add-photos__tile-remove"
+                  :aria-label="`Retirer ${item.file.name}`"
+                  @click="removeItem(item.id)"
+                >
+                  <v-icon :icon="mdiClose" size="14" />
+                </button>
+                <span v-else class="add-photos__tile-status">
+                  <v-progress-circular v-if="item.status === 'uploading'" indeterminate size="18" width="2" color="white" />
+                  <v-icon v-else-if="item.status === 'done'" :icon="mdiCheck" size="16" />
+                  <v-icon v-else-if="item.status === 'failed'" :icon="mdiAlertCircleOutline" size="16" />
+                </span>
               </div>
             </div>
-          </v-col>
+          </template>
+
+          <p v-if="phase === 'select'" class="add-photos__video-hint">
+            <v-icon :icon="mdiVideoOutline" size="16" />
+            Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi (720p).
+          </p>
         </div>
-        <div class="d-flex justify-end ga-3 mt-6">
-          <!-- Pendant l'envoi des photos : fermer sans l'interrompre (suite dans la barre du bas). -->
-          <BaseBtnPrimary
-            v-if="isLoading"
-            variant="outlined"
-            text="Continuer en arrière-plan"
-            @click="continueInBackground"
-          />
-          <BaseBtnPrimary v-else variant="outlined" text="Annuler" @click="close()" :disabled="isBusy" />
-          <BaseBtnPrimary text="Ajouter" :disabled="!photos.length" @click="add()" :loading="isBusy" />
+
+        <div class="add-photos__actions">
+          <template v-if="phase === 'select'">
+            <BaseBtnPrimary variant="outlined" text="Annuler" @click="closeModal" />
+            <BaseBtnPrimary :text="addLabel" :disabled="!items.length" @click="send()" />
+          </template>
+          <BaseBtnPrimary v-else-if="phase === 'sending'" variant="outlined" text="Continuer en arrière-plan" @click="continueInBackground" />
+          <template v-else>
+            <BaseBtnPrimary variant="outlined" text="Fermer" @click="closeModal" />
+            <BaseBtnPrimary :text="`Réessayer (${failedItems.length})`" @click="retryFailed" />
+          </template>
         </div>
       </div>
     </template>
@@ -189,24 +169,24 @@
 <script setup lang="ts">
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useAddPhotosToVoyage } from '@/composables/voyages/useAddPhotosToVoyage'
+import { useAddPhotosToVoyage, type UploadFileStatus } from '@/composables/voyages/useAddPhotosToVoyage'
 import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
 import { canCompressVideos, isVideoFile } from '@/composables/photos/videoCompression'
 import { formatVideoDuration } from '@/constants/plans'
 import { usePlanStore } from '@/stores/planStore'
 import { MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
+import useToast from '@/composables/utils/useToast'
 import {
   mdiAlertCircleOutline,
   mdiCellphoneArrowDown,
+  mdiCheck,
   mdiChevronRight,
   mdiClose,
   mdiCloudUploadOutline,
-  mdiImageOutline,
-  mdiVideoOutline,
-  mdiCompassOutline
+  mdiInformationOutline,
+  mdiPlus,
+  mdiVideoOutline
 } from '@mdi/js'
 import { computed, onMounted, ref, onBeforeUnmount } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -215,68 +195,63 @@ const props = withDefaults(
   defineProps<{
     voyageId: number
     existingPhotosCount?: number
-    existingTotalSizeBytes?: number
     onAdded?: () => void
     // Ouvre l'envoi depuis le téléphone (QR code), fourni par la page de l'album.
     onOpenPhoneUpload?: () => void
-    // Album (titre et dossier) : barre de progression du bas si on ferme pendant l'envoi.
+    // Album (titre et dossier) : en-tête, et barre de progression du bas si on ferme pendant l'envoi.
     albumTitle?: string
     albumFolder?: string
     // Limite de photos de l'album (300, 600 en Premium). Pas de limite de taille par album : seul le quota de
-    // stockage du compte (10 Go) compte, vérifié par le serveur à l'envoi.
+    // stockage du compte compte, vérifié par le serveur à l'envoi.
     maxPhotos?: number
   }>(),
-  { existingPhotosCount: 0, existingTotalSizeBytes: 0, maxPhotos: 300 }
+  { existingPhotosCount: 0, maxPhotos: 300 }
 )
 
 const { close } = useModalStore()
 const { mobile } = useDisplay()
+const toast = useToast()
 
 const MAX_PHOTOS = props.maxPhotos
-const PHOTOS_PREVIEW_COUNT = 10
 
-const photos = ref<File[]>([])
-const error = ref('')
-const showAllPhotos = ref(false)
+// Un fichier choisi : aperçu (photos), puis son statut pendant l'envoi et la raison d'un refus.
+interface UploadItem {
+  id: number
+  file: File
+  preview: string | null
+  status: 'pending' | UploadFileStatus
+  reason?: string
+}
+let nextId = 1
+const items = ref<UploadItem[]>([])
+const phase = ref<'select' | 'sending' | 'result'>('select')
+const selectionNotice = ref('')
+const isDragOver = ref(false)
 
-// Voir "Voir plus" / suppression individuelle : garde l'index d'origine dans `photos` pour cibler
-// le bon fichier même une fois la liste tronquée à l'affichage.
-const visiblePhotos = computed(() => {
-  const withIndex = photos.value.map((file, index) => ({ file, index }))
-  return showAllPhotos.value ? withIndex : withIndex.slice(0, PHOTOS_PREVIEW_COUNT)
-})
-
-const newPhotosSizeBytes = computed(() => photos.value.reduce((sum, f) => sum + f.size, 0))
-
-// La limite de photos (300, 600 si le créateur est Premium) porte sur l'album dans son ensemble, pas seulement sur ce lot ajouté — un
-// album déjà bien rempli doit voir sa marge restante réduite en conséquence. La taille totale est
-// affichée à titre indicatif.
-const albumPhotosCount = computed(() => props.existingPhotosCount + photos.value.length)
-const albumTotalSizeBytes = computed(() => props.existingTotalSizeBytes + newPhotosSizeBytes.value)
-
+const selectionBytes = computed(() => items.value.reduce((sum, i) => sum + i.file.size, 0))
+// La limite porte sur l'album entier, pas seulement sur ce lot.
+const albumPhotosCount = computed(() => props.existingPhotosCount + items.value.length)
 const isSelectionLimitReached = computed(() => albumPhotosCount.value >= MAX_PHOTOS)
+const limitReachedMessage = `L'album a atteint la limite de ${MAX_PHOTOS} photos. Supprimez-en pour pouvoir en ajouter d'autres.`
 
-const limitReachedMessage = computed(
-  () => `L'album a atteint la limite de ${MAX_PHOTOS} photos. Vous devez en supprimer pour pouvoir en ajouter d'autres.`
+const doneCount = computed(() => items.value.filter((i) => i.status === 'done').length)
+const failedItems = computed(() => items.value.filter((i) => i.status === 'failed'))
+const processedCount = computed(() => doneCount.value + failedItems.value.length)
+
+const headTitle = computed(() =>
+  phase.value === 'sending' ? 'Envoi en cours' : phase.value === 'result' ? "Bilan de l'envoi" : 'Ajouter des photos et vidéos'
 )
+const addLabel = computed(() => (items.value.length ? `Ajouter ${items.value.length} fichier${items.value.length > 1 ? 's' : ''}` : 'Ajouter'))
 
 const formatBytes = (bytes: number): string => {
   const GB = 1024 * 1024 * 1024
   const MB = 1024 * 1024
   if (bytes >= GB) return `${(bytes / GB).toFixed(2)} Go`
-  return `${Math.round(bytes / MB)} Mo`
+  return `${Math.max(1, Math.round(bytes / MB))} Mo`
 }
 
-const {
-  addPhotosToVoyage,
-  isLoading,
-  uploaded: uploadedPhotos,
-  total: totalPhotos,
-  showInBackground,
-  dismissUpload
-} = useAddPhotosToVoyage()
-const { addVideosToVoyage, isLoading: isAddingVideos, progress: videoProgress } = useAddVideosToVoyage()
-const isBusy = computed(() => isLoading.value || isAddingVideos.value)
+const { addPhotosToVoyage, showInBackground, dismissUpload } = useAddPhotosToVoyage()
+const { addVideosToVoyage, progress: videoProgress } = useAddVideosToVoyage()
 const videoMaxSeconds = computed(() => usePlanStore().limits.videoMaxSeconds)
 
 // Navigateur capable de préparer les vidéos (sinon elles sont refusées dès la sélection).
@@ -285,56 +260,66 @@ onMounted(async () => {
   videosSupported.value = await canCompressVideos()
 })
 const fileInputRef = ref<HTMLInputElement>()
+const triggerFileInput = () => fileInputRef.value?.click()
 
-const triggerFileInput = () => {
-  fileInputRef.value?.click()
+// Nouvelle sélection (sélecteur ou glisser-déposer) : s'ajoute à celle en cours, dans la limite de
+// l'album. `MEDIA_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour
+// éviter le Photo Picker d'Android : on filtre donc ici ce qui n'est ni photo ni vidéo. Vidéos
+// refusées si ce navigateur ne sait pas les préparer.
+const addFiles = (all: File[]) => {
+  const videosRefused = videosSupported.value ? 0 : all.filter((file) => isVideoFile(file)).length
+  const accepted = all.filter((file) => file.type.startsWith('image/') || (videosSupported.value && isVideoFile(file)))
+  const rejected = all.length - accepted.length - videosRefused
+  const room = Math.max(0, MAX_PHOTOS - albumPhotosCount.value)
+  const kept = accepted.slice(0, room)
+  items.value = [
+    ...items.value,
+    ...kept.map((file) => ({
+      id: nextId++,
+      file,
+      preview: isVideoFile(file) ? null : URL.createObjectURL(file),
+      status: 'pending' as const
+    }))
+  ]
+
+  const notices: string[] = []
+  if (kept.length < accepted.length) notices.push(`Limite de ${MAX_PHOTOS} photos par album : ${accepted.length - kept.length} fichier(s) non ajouté(s) à la sélection.`)
+  if (videosRefused) notices.push(`${videosRefused} vidéo(s) ignorée(s) : ce navigateur ne sait pas les préparer (essayez Chrome, Edge ou Safari à jour).`)
+  if (rejected) notices.push(`${rejected} fichier(s) ignoré(s) : ni photo ni vidéo.`)
+  selectionNotice.value = notices.join(' ')
 }
 
 const handleFileSelect = (event: Event) => {
   const input = event.target as HTMLInputElement
-  const files = input.files
-  if (!files) return
-
-  // Une nouvelle sélection s'ajoute à celle déjà en cours (rouvrir le sélecteur ne doit pas
-  // effacer ce qui a déjà été choisi) — la limite de photos s'applique au total cumulé de l'album.
-  // `MEDIA_UPLOAD_ACCEPT` inclut volontairement un type non-image (voir ce fichier) pour éviter le
-  // Photo Picker d'Android : on filtre donc ici les fichiers qui ne sont ni photo ni vidéo. Vidéos
-  // refusées si ce navigateur ne sait pas les préparer.
-  const all = Array.from(files)
-  const videosRefused = !videosSupported.value ? all.filter((file) => isVideoFile(file)).length : 0
-  const newFiles = all.filter((file) => file.type.startsWith('image/') || (videosSupported.value && isVideoFile(file)))
-  const rejectedCount = files.length - newFiles.length - videosRefused
-  const startCount = photos.value.length
-  let count = props.existingPhotosCount + photos.value.length
-
-  for (const file of newFiles) {
-    if (count >= MAX_PHOTOS) break
-    photos.value.push(file)
-    count++
-  }
-
+  addFiles(Array.from(input.files ?? []))
   input.value = ''
-  const addedCount = photos.value.length - startCount
-
-  if (count >= MAX_PHOTOS && addedCount < newFiles.length) {
-    error.value = `Maximum ${MAX_PHOTOS} photos par album — seules ${addedCount} des ${newFiles.length} nouvelle(s) photo(s) ont été ajoutées`
-  } else if (videosRefused > 0) {
-    error.value = `${videosRefused} vidéo(s) ignorée(s) : ce navigateur ne permet pas de les préparer. Essayez avec Chrome, Edge ou Safari à jour.`
-  } else if (rejectedCount > 0) {
-    error.value = `${rejectedCount} fichier(s) ignoré(s) car ce ne sont ni des photos ni des vidéos`
-  } else {
-    error.value = ''
-  }
 }
 
-const removeFile = (index: number) => {
-  photos.value.splice(index, 1)
-  // Une suppression libère de la place : le message de troncature de la dernière sélection n'a
-  // plus lieu d'être.
-  error.value = ''
+const onDrop = (event: DragEvent) => {
+  isDragOver.value = false
+  addFiles(Array.from(event.dataTransfer?.files ?? []))
 }
 
-// Fermé pendant l'envoi : l'envoi continue, sa progression passe dans la barre du bas.
+const revoke = (item: UploadItem) => {
+  if (item.preview) URL.revokeObjectURL(item.preview)
+}
+
+const removeItem = (id: number) => {
+  const item = items.value.find((i) => i.id === id)
+  if (item) revoke(item)
+  items.value = items.value.filter((i) => i.id !== id)
+  selectionNotice.value = ''
+}
+
+const setStatus = (file: File, status: UploadFileStatus, reason?: string) => {
+  const item = items.value.find((i) => i.file === file)
+  if (!item) return
+  item.status = status
+  item.reason = reason
+}
+
+// Fermé pendant l'envoi : l'envoi continue, sa progression passe dans la barre du bas, et le
+// résultat arrive en toast.
 let closedEarly = false
 const continueInBackground = () => {
   closedEarly = true
@@ -344,99 +329,377 @@ const continueInBackground = () => {
 
 // Fermé autrement pendant l'envoi (clic à côté, Échap) : même suite en arrière-plan.
 onBeforeUnmount(() => {
-  if (isLoading.value && !closedEarly) {
+  if (phase.value === 'sending' && !closedEarly) {
     closedEarly = true
     showInBackground()
   }
+  // Envoi en cours : les fichiers restent lus, les aperçus ne servent plus.
+  items.value.forEach(revoke)
 })
 
-const add = async () => {
-  const images = photos.value.filter((file) => !isVideoFile(file))
-  const videos = photos.value.filter((file) => isVideoFile(file))
-  if (images.length)
-    await addPhotosToVoyage(props.voyageId, images, { title: props.albumTitle ?? 'Album', folder: props.albumFolder })
-  await addVideosToVoyage(props.voyageId, videos)
-  props.onAdded?.()
-  // Déjà fermé (« Continuer en arrière-plan ») : ne pas fermer une autre fenêtre ouverte depuis.
+const closeModal = () => close()
+
+const send = async (toSend: UploadItem[] = items.value) => {
+  if (!toSend.length) return
+  phase.value = 'sending'
+  toSend.forEach((i) => {
+    i.status = 'pending'
+    i.reason = undefined
+  })
+  const images = toSend.filter((i) => !isVideoFile(i.file)).map((i) => i.file)
+  const videos = toSend.filter((i) => isVideoFile(i.file)).map((i) => i.file)
+  const options = { onFileStatus: setStatus, shouldNotify: () => closedEarly }
+  if (images.length) {
+    await addPhotosToVoyage(props.voyageId, images, { title: props.albumTitle ?? 'Album', folder: props.albumFolder }, options)
+  }
+  await addVideosToVoyage(props.voyageId, videos, options)
+  if (doneCount.value) props.onAdded?.()
+  // Déjà fermé (« Continuer en arrière-plan ») : ne pas toucher à une autre fenêtre ouverte depuis.
   if (closedEarly) return
   dismissUpload()
-  close()
+  if (!failedItems.value.length) {
+    toast.displaySuccess({ message: `${doneCount.value > 1 ? `${doneCount.value} fichiers ajoutés` : 'Fichier ajouté'} à l'album !`, hideCloseButton: true })
+    close()
+    return
+  }
+  phase.value = 'result'
 }
+
+const retryFailed = () => send(failedItems.value)
 </script>
 
 <style scoped>
-.add-photos-phone {
+.add-photos {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  max-height: 88vh;
+  padding: 20px 24px;
+}
+
+.add-photos__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
   gap: 12px;
-  width: 100%;
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.25);
-  border-radius: 14px;
-  background: rgba(var(--v-theme-primary), 0.06);
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.15s ease;
+  margin-bottom: 16px;
 }
 
-.add-photos-video-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 0;
-  font-size: 0.75rem;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.add-photos-progress {
-  margin-top: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(var(--v-theme-primary), 0.06);
-}
-
-.add-photos-progress__label {
-  margin-bottom: 6px;
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.add-photos-phone:hover {
-  background: rgba(var(--v-theme-primary), 0.12);
-}
-
-.add-photos-phone__icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  color: #fff;
-  background: rgb(var(--v-theme-primary));
-}
-
-.add-photos-phone__text {
-  flex: 1;
+.add-photos__heading {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.add-photos-phone__title {
+.add-photos__title {
+  margin: 0;
+  font-size: 1.25rem;
   font-weight: 700;
-  font-size: 0.92rem;
 }
 
-.add-photos-phone__hint {
+.add-photos__album {
+  overflow: hidden;
+  font-size: 0.85rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.add-photos__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.add-photos__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 32px 16px;
+  border: 2px dashed rgba(var(--v-theme-primary), 0.35);
+  border-radius: 16px;
+  background: rgba(var(--v-theme-primary), 0.04);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.add-photos__drop:hover,
+.add-photos__drop:focus-visible,
+.add-photos__drop--over {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-primary), 0.1);
+  outline: none;
+}
+
+.add-photos__drop--compact {
+  flex-direction: row;
+  padding: 12px 16px;
+}
+
+.add-photos__drop-title {
+  font-weight: 600;
+}
+
+.add-photos__drop-hint {
+  font-size: 0.85rem;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.add-photos__limit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-error), 0.08);
+  color: rgb(var(--v-theme-error));
+  font-size: 0.9rem;
+}
+
+.add-photos__phone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px 4px;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.add-photos__phone strong {
+  color: rgb(var(--v-theme-primary));
+}
+
+.add-photos__phone > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-photos__notice,
+.add-photos__video-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 10px 0 0;
   font-size: 0.8rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-.add-photos-phone__chevron {
-  color: rgb(var(--v-theme-primary));
+.add-photos__notice .v-icon,
+.add-photos__video-hint .v-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.add-photos__summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 16px 0 8px;
+  font-size: 0.85rem;
+}
+
+.add-photos__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+
+.add-photos__tile {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.add-photos__tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.add-photos__tile-video {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  padding: 6px;
+  text-align: center;
+}
+
+.add-photos__tile-video small {
+  overflow: hidden;
+  width: 100%;
+  font-size: 0.65rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.add-photos__tile-remove,
+.add-photos__tile-status {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+
+.add-photos__tile-remove {
+  cursor: pointer;
+}
+
+.add-photos__tile--pending img,
+.add-photos__tile--uploading img {
+  opacity: 0.55;
+}
+
+.add-photos__tile--pending .add-photos__tile-status {
+  display: none;
+}
+
+.add-photos__tile--done .add-photos__tile-status {
+  background: rgb(var(--v-theme-success));
+}
+
+.add-photos__tile--failed {
+  outline: 2px solid rgb(var(--v-theme-error));
+  outline-offset: -2px;
+}
+
+.add-photos__tile--failed .add-photos__tile-status {
+  background: rgb(var(--v-theme-error));
+}
+
+.add-photos__progress {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(var(--v-theme-primary), 0.06);
+}
+
+.add-photos__progress-label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.add-photos__result-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.add-photos__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.add-photos__pill--ok {
+  background: rgba(var(--v-theme-success), 0.12);
+  color: rgb(var(--v-theme-success));
+}
+
+.add-photos__pill--ko {
+  background: rgba(var(--v-theme-error), 0.1);
+  color: rgb(var(--v-theme-error));
+}
+
+.add-photos__failures {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.add-photos__failures li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.add-photos__failures img,
+.add-photos__failure-icon {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.add-photos__failure-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.add-photos__failure-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.add-photos__failure-name {
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.add-photos__failure-reason {
+  font-size: 0.8rem;
+  color: rgb(var(--v-theme-error));
+}
+
+.add-photos__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+@media (max-width: 600px) {
+  .add-photos {
+    padding: 16px;
+  }
+
+  .add-photos__grid {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
 }
 </style>

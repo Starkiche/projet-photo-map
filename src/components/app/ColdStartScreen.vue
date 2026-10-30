@@ -1,5 +1,5 @@
 <template>
-  <!-- Écran dédié au réveil du serveur (Render en veille) : plein écran opaque aux couleurs du thème,
+  <!-- Écran dédié au redémarrage du serveur (Render) : plein écran opaque aux couleurs du thème,
        à la place de la page à moitié chargée. Se ferme tout seul dès que le serveur répond, et l'on
        retrouve la page demandée (cf. coldStartStore.ts). -->
   <Transition name="cold-start-fade">
@@ -16,9 +16,10 @@
         <AppLoaderMapBackground fit width="min(100%, 560px, calc(46vh * 4 / 3))" class="cold-start__map" />
 
         <h1 class="cold-start__title">Le serveur est en cours de démarrage</h1>
-        <!-- Pourquoi : hébergement gratuit (Render) mis en veille après 15 min sans visite. -->
+        <!-- Affiché seulement si le serveur ne répond pas à l'ouverture de l'app (redémarrage après une
+             mise à jour ou un incident) : il est maintenu éveillé par un ping régulier. -->
         <p class="cold-start__subtitle">
-          Après 15 minutes sans activité, le serveur se met en veille. Son redémarrage prend environ 30 secondes.
+          Le serveur redémarre, par exemple après une mise à jour. Cela prend en général une trentaine de secondes.
         </p>
 
         <div class="cold-start__progress">

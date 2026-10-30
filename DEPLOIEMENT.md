@@ -59,9 +59,21 @@ Les photos elles-mêmes ne sont PAS stockées ici (trop lourd) — seulement leu
 ### Cloudflare R2 — toutes les photos
 **Dashboard :** [dash.cloudflare.com](https://dash.cloudflare.com) → R2 Object Storage
 
-Stocke les fichiers image WebP : voyages, adresses et lieux. C'est l'équivalent d'Amazon S3, mais sans frais de sortie de données.
+Stocke les fichiers image WebP (voyages, adresses et lieux) et les **fichiers d'origine** des photos d'albums (dossier `originals/` de chaque album, téléchargés directement par le navigateur via des liens signés). C'est l'équivalent d'Amazon S3, mais sans frais de sortie de données.
 
-**Plan gratuit :** 10 GB de stockage, 1M opérations d'écriture/mois, 10M lectures/mois. Visible dans la page Profil.
+**Plan gratuit :** 10 GB de stockage, 1M opérations d'écriture/mois, 10M lectures/mois. Visible dans la page Profil. Au-delà : environ 0,015 $/Go/mois.
+
+**Règle CORS obligatoire** (bucket › Settings › CORS Policy), sans quoi le ZIP d'un album ne peut pas être construit par le navigateur :
+```json
+[
+  {
+    "AllowedOrigins": ["https://www.photomap.fr", "https://photomap.fr", "https://projet-photo-map.pages.dev", "http://localhost:5173"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
 
 ---
 

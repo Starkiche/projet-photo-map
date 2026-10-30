@@ -2,7 +2,6 @@ import { deleteR2ObjectByUrl } from '../lib/storage.js'
 import { queueCoverThumbs } from '../lib/coverThumbs.js'
 import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
-import archiver from 'archiver'
 import exifr from 'exifr'
 import type { Response } from 'express'
 import fs from 'fs'
@@ -10,14 +9,26 @@ import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
-import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middleware/auth.js'
+import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
 import { getUserPhotosUsageMb } from '../lib/storage.js'
+import { SHARP_INPUT } from '../lib/sharpInput.js'
+import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 import { checkNewAwards } from '../lib/awards.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { ORIGINAL_KEY_SQL, originalKeyOf } from '../lib/photoOriginal.js'
+import {
+  ALBUM_DOWNLOAD_TTL_SECONDS,
+  copyPhotoSourceFile,
+  downloadableSource,
+  signedSourceUrl,
+  SOURCE_KEYS_SQL,
+  sourceKeysOf,
+  uploadPhotoSource,
+  type PhotoSource
+} from '../lib/photoSource.js'
 import {
   albumPhotoCeiling,
   albumVisibilityKey,
@@ -56,8 +67,6 @@ const ALBUM_CARD_STYLES = ['classic', 'leather', 'elastic', 'antique', 'spiral',
 const MAX_TITLE_LENGTH = 120
 // Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
 export const MAX_FEATURED_PHOTOS = 50
-// Portée des jetons de téléchargement du ZIP d'un album (cf. albumDownloadToken).
-const ALBUM_ZIP_SCOPE = 'album-zip'
 
 // Quota de 10 Go de photos d'albums par utilisateur (voir lib/storage.ts) — vérifié à chaque ajout
 // de photo, quel que soit le point d'entrée (création d'album, ajout à un album existant, ou
@@ -160,6 +169,8 @@ interface PhotoData {
   hiddenFromFeed?: boolean
   videoUrl?: string
   duration?: number
+  // Fichier d'origine conservé à l'envoi (lib/photoSource.ts).
+  source?: PhotoSource | null
 }
 
 interface PhotoRow {
@@ -196,6 +207,11 @@ interface PhotoRow {
   videoUrl: string | null
   videoKey: string | null
   duration: number | null
+  source_key: string | null
+  source_size: string | null
+  source_mime: string | null
+  source_name: string | null
+  edited_key: string | null
 }
 
 const r2Client = new S3Client({
@@ -321,7 +337,7 @@ async function extractExifData(buffer: Buffer): Promise<{
   // dimensions : 150 à 600 Mo de mémoire pour une photo de téléphone récent (50 à 200 Mpx), de quoi
   // faire tomber le serveur pendant un envoi.
   try {
-    const meta = await sharp(buffer).metadata()
+    const meta = await sharp(buffer, SHARP_INPUT).metadata()
     const quarterTurn = (meta.orientation ?? 1) >= 5
     width = (quarterTurn ? meta.height : meta.width) ?? 0
     height = (quarterTurn ? meta.width : meta.height) ?? 0
@@ -380,7 +396,7 @@ async function extractExifData(buffer: Buffer): Promise<{
 // `maxSide` : grand côté maximal, selon l'offre de celui qui envoie (lib/plans.ts : 1400 / 2560 px).
 async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string, maxSide = PLAN_LIMITS.free.photoMaxSide): Promise<{ key: string; url: string }> {
   console.log(`[Voyages] 🗜️ Resize ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
-  const resized = await sharp(buffer)
+  const resized = await sharp(buffer, SHARP_INPUT)
     .rotate()
     .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 82 })
@@ -400,6 +416,44 @@ async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: str
   return { key, url }
 }
 
+// Photo que le serveur n'a pas pu traiter (format non décodable, R2 indisponible…) : renvoyée au
+// navigateur, qui le dit au lieu d'annoncer un succès. HEIC : sharp ne décode pas le HEVC.
+export interface SkippedUpload {
+  name: string
+  reason: string
+}
+const isHeicUpload = (file: Express.Multer.File) => /hei[cf]/i.test(file.mimetype) || /\.hei[cf]$/i.test(file.originalname)
+const skippedUpload = (file: Express.Multer.File): SkippedUpload => ({
+  name: decodeFilename(file.originalname),
+  reason: isHeicUpload(file) ? 'format HEIC (iPhone) non pris en charge' : 'fichier illisible ou envoi interrompu'
+})
+const skippedUploadsMessage = (skipped: SkippedUpload[]) =>
+  `Aucune photo n'a pu être ajoutée (${[...new Set(skipped.map((s) => s.reason))].join(', ')}).`
+
+// Photo envoyée : version d'affichage (WebP réduit), puis fichier d'origine tel quel
+// (lib/photoSource.ts). Un échec de l'original n'empêche pas la photo : elle sera sans original.
+async function storeUploadedPhoto(file: Express.Multer.File, folder: string, maxSide: number): Promise<{ key: string; url: string; source: PhotoSource | null }> {
+  const display = await resizeAndUploadToR2(file.buffer, folder, file.originalname, maxSide)
+  let source: PhotoSource | null = null
+  try {
+    source = await uploadPhotoSource(file.buffer, folder, decodeFilename(file.originalname), file.mimetype)
+  } catch (error) {
+    console.error(`[Voyages] ⚠️ Original non conservé pour ${file.originalname}:`, error)
+  }
+  scheduleStoredBytesRefresh()
+  return { ...display, source }
+}
+
+// Original et version retouchée pleine résolution copiés avec la photo (copie vers un album,
+// duplication). Les clés créées sont ajoutées à `copiedKeys` (supprimées si la suite échoue).
+async function copySourceFiles(p: PhotoRow, targetFolder: string, copiedKeys: string[]): Promise<{ source: string | null; edited: string | null }> {
+  const source = p.source_key ? await copyPhotoSourceFile(p.source_key, targetFolder) : null
+  if (source) copiedKeys.push(source)
+  const edited = p.edited_key ? await copyPhotoSourceFile(p.edited_key, targetFolder) : null
+  if (edited) copiedKeys.push(edited)
+  return { source, edited }
+}
+
 async function deleteFromR2(key: string): Promise<void> {
   await r2Client.send(new DeleteObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
 }
@@ -407,6 +461,14 @@ async function deleteFromR2(key: string): Promise<void> {
 // Copie côté R2 (sans re-télécharger) d'une photo vers le dossier d'un autre album — utilisée par
 // "Copier vers un autre album" : chaque copie a son propre fichier, pour que supprimer l'original
 // (qui efface son objet R2, cf. deletePhotoFromVoyage) ne casse pas la copie.
+// Fichiers d'une photo copiée vers un autre album (WebP, vidéo, original et version retouchée).
+interface CopiedPhotoFiles {
+  key: string | null
+  url: string
+  video?: { key: string; url: string }
+  files?: { source: string | null; edited: string | null }
+}
+
 async function copyR2Photo(sourceKey: string, targetFolder: string): Promise<{ key: string; url: string }> {
   const bucket = process.env.R2_BUCKET_NAME!
   const ext = /\.(\w+)$/.exec(sourceKey)?.[1] ?? 'webp'
@@ -440,8 +502,9 @@ async function insertPhotosToDb(
           (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude,
            size, date, "publicId", "isDisplayedOnHomePage", "isMain",
            "cameraModel", "iso", "aperture", "shutterSpeed", "focalLength",
-           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility, "displayOrder", "takenTime")
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
+           "largeurPX", "longueurPX", "sizeLevel", user_id, visibility, "displayOrder", "takenTime",
+           source_key, source_size, source_mime, source_name)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30)
          ON CONFLICT (voyage_folder, photo_id) DO UPDATE SET
            title = EXCLUDED.title, url = EXCLUDED.url, thumb = EXCLUDED.thumb,
            "full" = EXCLUDED."full", latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude,
@@ -451,13 +514,16 @@ async function insertPhotosToDb(
            "iso" = EXCLUDED."iso", "aperture" = EXCLUDED."aperture",
            "shutterSpeed" = EXCLUDED."shutterSpeed", "focalLength" = EXCLUDED."focalLength",
            "largeurPX" = EXCLUDED."largeurPX", "longueurPX" = EXCLUDED."longueurPX",
-           "sizeLevel" = EXCLUDED."sizeLevel", "takenTime" = EXCLUDED."takenTime"`,
+           "sizeLevel" = EXCLUDED."sizeLevel", "takenTime" = EXCLUDED."takenTime",
+           source_key = EXCLUDED.source_key, source_size = EXCLUDED.source_size,
+           source_mime = EXCLUDED.source_mime, source_name = EXCLUDED.source_name`,
         [voyageFolder, p.id, p.title, p.url ?? '', p.thumb, p.full, p.type,
          p.latitude, p.longitude, p.size, p.date, p.publicId ?? null,
          p.isDisplayedOnHomePage, p.isMain,
          p.cameraModel, p.iso ?? null, p.aperture ?? null, p.shutterSpeed ?? null, p.focalLength ?? null,
          p.largeurPX, p.longueurPX, p.sizeLevel ?? 1,
-         ownerId, visibility, nextOrder, p.takenTime ?? null]
+         ownerId, visibility, nextOrder, p.takenTime ?? null,
+         p.source?.key ?? null, p.source?.size ?? null, p.source?.mime ?? null, p.source?.name ?? null]
       )
       nextOrder++
     }
@@ -495,94 +561,81 @@ async function albumListScope(req: AuthRequest, targetUserId: number | null): Pr
 }
 
 export const voyagesRoutes = {
-  // Lien de téléchargement du ZIP d'un album (réservé à son propriétaire) : le navigateur ouvre le
-  // ZIP par une simple navigation (barre de progression native, rien en mémoire côté page), qui ne
-  // peut pas porter l'en-tête Authorization — d'où ce jeton court (5 min) placé dans l'URL.
-  albumDownloadToken: async (req: AuthRequest, res: Response): Promise<void> => {
-    const { rows } = await pool.query<{ id: number; folder: string; user_id: number | null; visibility: string; is_shared: boolean }>(
-      'SELECT id, folder, user_id, visibility, is_shared FROM voyages WHERE folder = $1',
-      [req.params.folder]
-    )
-    // Créateur ou membre d'un album partagé.
-    if (!rows[0] || !(await isContributor(rows[0], req))) {
-      res.status(404).json({ error: 'Album introuvable' })
-      return
+  // Originaux d'un album, pour le ZIP construit par le navigateur (useAlbumZipDownload.ts) : nom,
+  // taille et lien de téléchargement direct (R2) de chacun, dans l'ordre de l'album. Réservé au
+  // créateur et aux membres d'un album partagé. Vidéos exclues ; photos privées des autres membres
+  // exclues (seul leur auteur les voit) ; photos sans original (envoyées avant leur conservation) :
+  // seulement comptées (`missing`).
+  albumOriginals: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const { rows } = await pool.query<{ id: number; folder: string; title: string; user_id: number | null; visibility: string; is_shared: boolean }>(
+        'SELECT id, folder, title, user_id, visibility, is_shared FROM voyages WHERE folder = $1',
+        [req.params.folder]
+      )
+      if (!rows[0] || !(await isContributor(rows[0], req))) {
+        res.status(404).json({ error: 'Album introuvable' })
+        return
+      }
+      const { rows: photos } = await pool.query<{
+        title: string | null
+        source_key: string | null
+        source_name: string | null
+        source_size: string | null
+        edited_key: string | null
+      }>(
+        `SELECT title, source_key, source_name, source_size, edited_key FROM photos
+          WHERE voyage_folder = $1 AND type = 'image' AND (visibility IN ('public', 'followers') OR user_id = $2)
+          ORDER BY "displayOrder" ASC, id ASC`,
+        [rows[0].folder, currentUserId(req)]
+      )
+      const files: { name: string; size: number | null; url: string }[] = []
+      let missing = 0
+      for (const photo of photos) {
+        const source = downloadableSource(photo)
+        if (!source) {
+          missing++
+          continue
+        }
+        files.push({ name: source.fileName, size: source.size, url: await signedSourceUrl(source.key, source.fileName, ALBUM_DOWNLOAD_TTL_SECONDS) })
+      }
+      res.json({ title: rows[0].title, files, missing })
+    } catch (error) {
+      res.status(500).json({ error: 'Impossible de préparer le téléchargement', details: error instanceof Error ? error.message : 'Unknown error' })
     }
-    const token = signScopedToken({ folder: req.params.folder, userId: currentUserId(req) }, ALBUM_ZIP_SCOPE, '5m')
-    res.json({ token })
   },
 
-  // ZIP de toutes les photos d'un album, converties en JPEG (comme le téléchargement d'une photo).
-  // Construit en flux, photo par photo (sharp.concurrency(1), mémoire limitée sur Render) : chaque
-  // photo est récupérée, convertie puis ajoutée au ZIP avant de passer à la suivante. Stockage sans
-  // compression (`store`) : un JPEG ne se compresse quasiment plus, ce serait du temps CPU perdu.
-  downloadAlbumZip: async (req: AuthRequest, res: Response): Promise<void> => {
-    const folder = req.params.folder
-    const claims = verifyScopedToken<{ folder?: string; userId?: number }>(String(req.query.token ?? ''), ALBUM_ZIP_SCOPE)
-    const { rows: voyageRows } = await pool.query<{ id: number; user_id: number | null; title: string }>(
-      'SELECT id, user_id, title FROM voyages WHERE folder = $1',
-      [folder]
-    )
-    const voyage = voyageRows[0]
-    const claimedUserId = Number(claims?.userId)
-    const allowed =
-      !!voyage &&
-      voyage.user_id !== null &&
-      (voyage.user_id === claimedUserId || (await getMembership(voyage.id, claimedUserId)) === 'accepted')
-    if (!claims || claims.folder !== folder || !allowed) {
-      res.status(403).json({ error: 'Lien de téléchargement invalide ou expiré' })
+  // Lien de téléchargement direct de l'original d'une photo (bouton « Télécharger » du visualiseur),
+  // mêmes droits que l'affichage. `url: null` : pas d'original (photo plus ancienne, vidéo) — le
+  // téléchargement passe alors par downloadPhoto.
+  photoDownloadLink: async (req: AuthRequest, res: Response): Promise<void> => {
+    const id = Number(req.params.id)
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'Invalid photo id' })
       return
     }
-    const { rows: photos } = await pool.query<{ id: number; url: string | null; full: string | null; title: string | null }>(
-      // Vidéos exclues du ZIP (1re version). Photos privées des autres membres exclues (seul leur
-      // auteur les voit) ; celles « abonnés » restent, les membres étant du voyage.
-      `SELECT id, url, "full", title FROM photos
-        WHERE voyage_folder = $1 AND type = 'image' AND (visibility IN ('public', 'followers') OR user_id = $2)
-        ORDER BY "displayOrder" ASC, id ASC`,
-      [folder, claimedUserId]
-    )
-
-    const safeName = (name: string) => name.replace(/[\/:*?"<>|]+/g, '_').trim().slice(0, 100)
-    const zipName = `${safeName(voyage.title || folder) || folder}.zip`
-    res.setHeader('Content-Type', 'application/zip')
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename="${zipName.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(zipName)}`
-    )
-
-    const archive = archiver('zip', { store: true })
-    let aborted = false
-    res.on('close', () => {
-      if (!res.writableFinished) {
-        aborted = true
-        archive.abort()
+    try {
+      const { rows } = await pool.query<{
+        title: string | null
+        type: string
+        source_key: string | null
+        source_name: string | null
+        source_size: string | null
+        edited_key: string | null
+      }>('SELECT title, type, source_key, source_name, source_size, edited_key FROM photos WHERE id = $1', [id])
+      const row = rows[0]
+      if (!row || !(await canViewAlbumContent('photo', id, req))) {
+        res.status(404).json({ error: 'Photo not found' })
+        return
       }
-    })
-    archive.on('error', () => {
-      aborted = true
-      res.destroy()
-    })
-    archive.pipe(res)
-
-    // Numérotées dans l'ordre de l'album : garde l'ordre choisi et évite les doublons de noms.
-    const pad = String(photos.length).length
-    for (const [index, photo] of photos.entries()) {
-      if (aborted) return
-      const sourceUrl = photo.url || photo.full
-      if (!sourceUrl) continue
-      try {
-        const upstream = await fetch(sourceUrl)
-        if (!upstream.ok) continue
-        const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer())).jpeg({ quality: 92, mozjpeg: true }).toBuffer()
-        const base = safeName((photo.title || `photo-${photo.id}`).replace(/\.[^.]+$/, '')) || `photo-${photo.id}`
-        const entryWritten = new Promise((resolve) => archive.once('entry', resolve))
-        archive.append(jpeg, { name: `${String(index + 1).padStart(pad, '0')} - ${base}.jpg` })
-        await entryWritten
-      } catch {
-        // Photo illisible : ignorée, le reste de l'album est quand même téléchargé.
+      const source = row.type === 'image' ? downloadableSource(row) : null
+      if (!source) {
+        res.json({ url: null })
+        return
       }
+      res.json({ url: await signedSourceUrl(source.key, source.fileName), fileName: source.fileName })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to prepare download', details: error instanceof Error ? error.message : 'Unknown error' })
     }
-    if (!aborted) await archive.finalize()
   },
 
   // Téléchargement d'une photo (bouton "Télécharger" du visualiseur). Les images sont servies par
@@ -632,7 +685,7 @@ export const voyagesRoutes = {
       }
       // Stockée en WebP (format web, mal géré par certaines galeries/logiciels photo) : convertie
       // à la volée en JPEG, le format photo universel. Même résolution que la version stockée.
-      const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer()))
+      const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer()), SHARP_INPUT)
         .jpeg({ quality: 92, mozjpeg: true })
         .toBuffer()
       // Nom lisible tiré du titre (souvent le nom du fichier d'origine), extension .jpg.
@@ -697,22 +750,26 @@ export const voyagesRoutes = {
       let maxId = maxIdRows[0].maxid ?? 0
 
       const newPhotos: PhotoData[] = []
+      const skipped: SkippedUpload[] = []
       for (const file of files) {
         const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
+        let photoSource: PhotoSource | null = null
         try {
-          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname, (await getPlanLimits(currentUserId(req))).photoMaxSide)
+          const uploadResult = await storeUploadedPhoto(file, folderName, (await getPlanLimits(currentUserId(req))).photoMaxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
+          photoSource = uploadResult.source
         } catch (uploadError) {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
+          skipped.push(skippedUpload(file))
           continue
         }
         const filenameDate = extractDateFromFilename(file.originalname)
         newPhotos.push({
           id: ++maxId,
           title: decodeFilename(file.originalname),
-          url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
+          url: photoUrl, thumb: '', full: '', publicId: photoKey, source: photoSource, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
@@ -725,6 +782,10 @@ export const voyagesRoutes = {
         })
       }
 
+      if (newPhotos.length === 0) {
+        res.status(422).json({ error: skippedUploadsMessage(skipped), skipped })
+        return
+      }
       await insertPhotosToDb(newPhotos, folderName, uploaderId, albumVisibilityKey(voyageRows[0]))
 
       if (!voyageRows[0].picture && newPhotos.length > 0) {
@@ -752,7 +813,7 @@ export const voyagesRoutes = {
       void checkNewAwards(currentUserId(req))
       res.status(201).json({
         message: 'Photos added to voyage', voyageId,
-        photosCount: files.length, totalPhotos: allPhotosRows.length, photos: newPhotos
+        photosCount: newPhotos.length, totalPhotos: allPhotosRows.length, photos: newPhotos, skipped
       })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -1162,16 +1223,17 @@ export const voyagesRoutes = {
       }
 
       // Copie des fichiers avant la transaction (les objets créés sont supprimés si elle échoue).
-      const copies = new Map<number, { key: string | null; url: string; video?: { key: string; url: string } }>()
+      const copies = new Map<number, CopiedPhotoFiles>()
       if (mode === 'copy') {
         for (const p of photoRows) {
           if (p.publicId) {
-            const copied: { key: string; url: string; video?: { key: string; url: string } } = await copyR2Photo(p.publicId, target.folder)
-            copiedKeys.push(copied.key)
+            const copied: CopiedPhotoFiles = await copyR2Photo(p.publicId, target.folder)
+            copiedKeys.push(copied.key!)
             if (p.videoKey) {
               copied.video = await copyR2Photo(p.videoKey, target.folder)
               copiedKeys.push(copied.video.key)
             }
+            copied.files = await copySourceFiles(p, target.folder, copiedKeys)
             copies.set(p.id, copied)
           } else {
             // Photo historique sans objet R2 propre (jamais supprimée de R2) : l'URL peut être partagée.
@@ -1208,13 +1270,16 @@ export const voyagesRoutes = {
                  (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
                   "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                  user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime")
+                  user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime",
+                  source_key, source_size, source_mime, source_name, edited_key)
                SELECT $1, $2, title, $3, thumb, "full", type, latitude, longitude, size, date,
                   $4, FALSE, FALSE, "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                  $5, ${clampPhotoVisibilitySql('visibility', '$10::text')}, $6, tags, COALESCE(copied_from, id), $8, $9, duration, "takenTime"
+                  $5, ${clampPhotoVisibilitySql('visibility', '$10::text')}, $6, tags, COALESCE(copied_from, id), $8, $9, duration, "takenTime",
+                  $11, source_size, source_mime, source_name, $12
                FROM photos WHERE id = $7`,
-              [target.folder, nextId, copy.url, copy.key, target.user_id, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null, albumVisibilityKey(target)]
+              [target.folder, nextId, copy.url, copy.key, target.user_id, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null, albumVisibilityKey(target),
+               copy.files?.source ?? null, copy.files?.edited ?? null]
             )
             transferredUrls.push(copy.url)
           }
@@ -1311,19 +1376,20 @@ export const voyagesRoutes = {
       const folder = await generateAlbumFolder(title)
 
       // Copie des fichiers par petits lots (avant d'écrire en base ; effacés si la suite échoue).
-      const copies = new Map<number, { key: string | null; url: string; video?: { key: string; url: string } }>()
+      const copies = new Map<number, CopiedPhotoFiles>()
       for (let i = 0; i < photoRows.length; i += 8) {
         await Promise.all(photoRows.slice(i, i + 8).map(async (p) => {
           if (!p.publicId) {
             copies.set(p.id, { key: null, url: p.url })
             return
           }
-          const copied: { key: string; url: string; video?: { key: string; url: string } } = await copyR2Photo(p.publicId, folder)
-          copiedKeys.push(copied.key)
+          const copied: CopiedPhotoFiles = await copyR2Photo(p.publicId, folder)
+          copiedKeys.push(copied.key!)
           if (p.videoKey) {
             copied.video = await copyR2Photo(p.videoKey, folder)
             copiedKeys.push(copied.video.key)
           }
+          copied.files = await copySourceFiles(p, folder, copiedKeys)
           copies.set(p.id, copied)
         }))
       }
@@ -1352,13 +1418,15 @@ export const voyagesRoutes = {
                (voyage_folder, photo_id, title, url, thumb, "full", type, latitude, longitude, size, date,
                 "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime")
+                user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime",
+                source_key, source_size, source_mime, source_name, edited_key)
              SELECT $1, photo_id, title, $2, thumb, "full", type, latitude, longitude, size, date,
                 $3, FALSE, "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
-                user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id), $5, $6, duration, "takenTime"
+                user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id), $5, $6, duration, "takenTime",
+                $7, source_size, source_mime, source_name, $8
              FROM photos WHERE id = $4`,
-            [folder, copy.url, copy.key, p.id, copy.video?.url ?? null, copy.video?.key ?? null]
+            [folder, copy.url, copy.key, p.id, copy.video?.url ?? null, copy.video?.key ?? null, copy.files?.source ?? null, copy.files?.edited ?? null]
           )
           // Même couverture que l'album d'origine (sa copie), sinon la photo marquée couverture.
           if ((source.picture && p.url === source.picture) || (!coverUrl && p.isMain)) coverUrl = copy.url
@@ -1539,6 +1607,8 @@ export const voyagesRoutes = {
       // Photo retouchée : son original part avec elle.
       const originalKey = originalKeyOf(rows[0].originalPhoto)
       if (originalKey) await deleteFromR2(originalKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', originalKey, e))
+      // Fichier d'origine et version retouchée pleine résolution (lib/photoSource.ts).
+      for (const key of sourceKeysOf(rows[0])) await deleteFromR2(key).catch((e) => console.error('[Voyages] ⚠️ Error deleting source from R2:', key, e))
       // Photo tirée pour le défi : retirée (à minuit pour le défi du jour), cf. lib/challengePhotos.ts.
       await retireChallengePhotos({ photoIds: [rows[0].id] })
       await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)])
@@ -1800,8 +1870,8 @@ export const voyagesRoutes = {
       }
       const folder = rows[0].folder
 
-      const { rows: photoRows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; videoKey: string | null }>(
-        `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey" FROM photos WHERE voyage_folder = $1`, [folder]
+      const { rows: photoRows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; videoKey: string | null; source_key: string | null; edited_key: string | null }>(
+        `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey", ${SOURCE_KEYS_SQL} FROM photos WHERE voyage_folder = $1`, [folder]
       )
       await retireChallengePhotos({ photoIds: photoRows.map((p) => p.id) })
       // Album partagé : ses membres sont prévenus (leurs photos partent avec l'album) ; les
@@ -1814,6 +1884,7 @@ export const voyagesRoutes = {
       }
       for (const p of photoRows) {
         if (p.original_key) await deleteFromR2(p.original_key).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', p.original_key, e))
+        for (const key of sourceKeysOf(p)) await deleteFromR2(key).catch((e) => console.error('[Voyages] ⚠️ Error deleting source from R2:', key, e))
         if (p.videoKey) await deleteFromR2(p.videoKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting video from R2:', p.videoKey, e))
         if (p.publicId) {
           try {
@@ -1896,10 +1967,12 @@ export const voyagesRoutes = {
         const exifData = await extractExifData(file.buffer)
 
         let photoKey = '', photoUrl = ''
+        let photoSource: PhotoSource | null = null
         try {
-          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname, (await getPlanLimits(currentUserId(req))).photoMaxSide)
+          const uploadResult = await storeUploadedPhoto(file, folderName, (await getPlanLimits(currentUserId(req))).photoMaxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
+          photoSource = uploadResult.source
         } catch (uploadError) {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
           continue
@@ -1909,7 +1982,7 @@ export const voyagesRoutes = {
         photos.push({
           id: ++startIndex,
           title: decodeFilename(file.originalname),
-          url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
+          url: photoUrl, thumb: '', full: '', publicId: photoKey, source: photoSource, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
@@ -2101,18 +2174,22 @@ export const voyagesRoutes = {
       }
 
       const photos: PhotoData[] = []
+      const skipped: SkippedUpload[] = []
       for (let index = 0; index < files.length; index++) {
         const file = files[index]
         if (!file) continue
 
         const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
+        let photoSource: PhotoSource | null = null
         try {
-          const uploadResult = await resizeAndUploadToR2(file.buffer, folderName, file.originalname, (await getPlanLimits(currentUserId(req))).photoMaxSide)
+          const uploadResult = await storeUploadedPhoto(file, folderName, (await getPlanLimits(currentUserId(req))).photoMaxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
+          photoSource = uploadResult.source
         } catch (uploadError) {
           console.error(`[Voyages] 🔴 Error uploading ${file.originalname}:`, uploadError)
+          skipped.push(skippedUpload(file))
           continue
         }
 
@@ -2120,7 +2197,7 @@ export const voyagesRoutes = {
         photos.push({
           id: index + 1,
           title: decodeFilename(file.originalname),
-          url: photoUrl, thumb: '', full: '', publicId: photoKey, type: 'image',
+          url: photoUrl, thumb: '', full: '', publicId: photoKey, source: photoSource, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
           date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
@@ -2139,7 +2216,7 @@ export const voyagesRoutes = {
       if (files.length > 0 && photos.length === 0) {
         await pool.query('DELETE FROM voyages WHERE id = $1', [newId])
         console.error(`[Voyages] ❌ Toutes les photos ont échoué pour l'album ${newId} (${folderName}), suppression`)
-        res.status(502).json({ error: 'Aucune des photos sélectionnées n\'a pu être traitée. Veuillez réessayer.' })
+        res.status(422).json({ error: skippedUploadsMessage(skipped), skipped })
         return
       }
 
@@ -2155,7 +2232,7 @@ export const voyagesRoutes = {
       }
       // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
       void checkNewAwards(currentUserId(req))
-      res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos })
+      res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos, skipped })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error creating voyage: ${errorMessage}`)

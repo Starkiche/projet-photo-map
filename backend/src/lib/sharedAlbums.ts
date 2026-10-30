@@ -13,6 +13,7 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { canView, currentUserId, type OwnedRow } from './ownership.js'
 import { deleteR2Object } from './storage.js'
 import { ORIGINAL_KEY_SQL } from './photoOriginal.js'
+import { SOURCE_KEYS_SQL, sourceKeysOf } from './photoSource.js'
 import { getPlanLimits } from './plans.js'
 import { retireChallengePhotos } from './challengePhotos.js'
 import { canSeePhoto, photoViewerContext } from './photoVisibility.js'
@@ -127,8 +128,8 @@ export async function notify(args: {
 // Photos d'un membre dans un album : supprimées (fichiers R2 compris) quand il quitte l'album ou
 // en est retiré. Ses notes du jour aussi.
 export async function deleteMemberContent(voyageId: number, folder: string, userId: number): Promise<void> {
-  const { rows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; videoKey: string | null; isMain: boolean; url: string }>(
-    `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey", "isMain", url FROM photos WHERE voyage_folder = $1 AND user_id = $2`,
+  const { rows } = await pool.query<{ id: number; publicId: string | null; original_key: string | null; videoKey: string | null; source_key: string | null; edited_key: string | null; isMain: boolean; url: string }>(
+    `SELECT id, "publicId", ${ORIGINAL_KEY_SQL} AS original_key, "videoKey", ${SOURCE_KEYS_SQL}, "isMain", url FROM photos WHERE voyage_folder = $1 AND user_id = $2`,
     [folder, userId]
   )
   if (rows.length) {
@@ -138,6 +139,7 @@ export async function deleteMemberContent(voyageId: number, folder: string, user
       if (r.publicId) await deleteR2Object(r.publicId).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.publicId, e))
       if (r.videoKey) await deleteR2Object(r.videoKey).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.videoKey, e))
       if (r.original_key) await deleteR2Object(r.original_key).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', r.original_key, e))
+      for (const key of sourceKeysOf(r)) await deleteR2Object(key).catch((e) => console.error('[SharedAlbums] ⚠️ Suppression R2 impossible:', key, e))
     }
     // Couverture partie avec ses photos : la première photo restante la remplace.
     const { rows: albumRows } = await pool.query<{ picture: string }>('SELECT picture FROM voyages WHERE id = $1', [voyageId])

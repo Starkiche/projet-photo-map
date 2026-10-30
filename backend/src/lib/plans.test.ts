@@ -4,7 +4,7 @@ const queryMock = vi.fn()
 vi.mock('../db.js', () => ({ default: { query: (...args: unknown[]) => queryMock(...args) } }))
 const usageMock = vi.fn()
 const deleteR2Mock = vi.fn().mockResolvedValue(undefined)
-vi.mock('./storage.js', () => ({ getUserPhotosUsageMb: (...a: unknown[]) => usageMock(...a), deleteR2Object: (...a: unknown[]) => deleteR2Mock(...a) }))
+vi.mock('./storage.js', () => ({ getUserPhotosUsageMb: (...a: unknown[]) => usageMock(...a), PHOTO_STORED_MB_SQL: 'p.size', deleteR2Object: (...a: unknown[]) => deleteR2Mock(...a) }))
 const emailMock = vi.fn().mockResolvedValue(undefined)
 vi.mock('./email.js', () => ({ sendPlanEmail: (...a: unknown[]) => emailMock(...a) }))
 const notifyMock = vi.fn().mockResolvedValue(undefined)
@@ -71,9 +71,9 @@ describe('runPremiumLifecycle', () => {
   it('à J+15, supprime les photos les plus récentes jusqu’à repasser sous le quota gratuit', async () => {
     // 2 Go de trop ; photos déjà triées par le SQL (albums récents d'abord) : 1,5 Go + 1 Go suffisent.
     const photos = [
-      { id: 30, size: 1536, publicId: 'k30', videoKey: null, originalPhoto: null, voyage_folder: 'recent', title: 'Récent', isMain: true, url: 'u30' },
-      { id: 29, size: 1024, publicId: 'k29', videoKey: 'v29', originalPhoto: null, voyage_folder: 'recent', title: 'Récent', isMain: false, url: 'u29' },
-      { id: 12, size: 900, publicId: 'k12', videoKey: null, originalPhoto: null, voyage_folder: 'ancien', title: 'Ancien', isMain: false, url: 'u12' }
+      { id: 30, stored_mb: 1536, publicId: 'k30', videoKey: null, originalPhoto: null, voyage_folder: 'recent', title: 'Récent', isMain: true, url: 'u30' },
+      { id: 29, stored_mb: 1024, publicId: 'k29', videoKey: 'v29', originalPhoto: null, voyage_folder: 'recent', title: 'Récent', isMain: false, url: 'u29' },
+      { id: 12, stored_mb: 900, publicId: 'k12', videoKey: null, originalPhoto: null, voyage_folder: 'ancien', title: 'Ancien', isMain: false, url: 'u12' }
     ]
     route([
       [/plan = 'free' AND premium_ended_at IS NOT NULL/, [user()]],

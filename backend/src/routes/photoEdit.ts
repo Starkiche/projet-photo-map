@@ -7,6 +7,10 @@
 // - chaque retouche repart de cet original avec les réglages enregistrés ("editSettings"), donc
 //   aucune perte de qualité qui s'accumule, et la version retouchée précédente est supprimée ;
 // - « Rétablir l'original » remet ce fichier en place et supprime la version retouchée.
+// Photo dont le fichier d'origine est conservé (source_key, lib/photoSource.ts) : l'éditeur part de
+// ce fichier (réduit à EDITOR_MAX_SIDE pour tenir dans le navigateur, y compris sur mobile), et le
+// rendu pleine résolution est gardé à part (edited_key) : c'est lui qui est téléchargé. Le WebP
+// d'affichage est recalculé depuis ce rendu. L'original n'est jamais modifié.
 // Toujours adressée par photos.id (dbId) : le dossier déduit du publicId côté frontend peut être
 // celui d'origine pour une photo déplacée vers un autre album.
 import type { Response } from 'express'
@@ -16,8 +20,11 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { isOwner } from '../lib/ownership.js'
 import { getPlanLimits } from '../lib/plans.js'
-import { deleteR2Object, putR2Object } from '../lib/storage.js'
+import { deleteR2Object, getR2Object, putR2Object } from '../lib/storage.js'
+import { SHARP_INPUT } from '../lib/sharpInput.js'
+import { uploadEditedSource } from '../lib/photoSource.js'
 import { parseOriginal, type OriginalPhoto } from '../lib/photoOriginal.js'
+import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 
 interface EditableRow {
   id: number
@@ -30,7 +37,13 @@ interface EditableRow {
   originalPhoto: string | null
   editSettings: string | null
   type: string
+  source_key: string | null
+  edited_key: string | null
 }
+
+// Grand côté maximal de l'image de départ de l'éditeur : limite courante des cartes graphiques
+// mobiles (WebGL) et ~16 Mpx au plus, limite de taille d'image des navigateurs sur iPhone.
+const EDITOR_MAX_SIDE = 4096
 
 // Réglages de l'éditeur, stockés tels quels (le serveur ne les interprète pas) : simple garde-fou
 // de taille et de forme.
@@ -44,7 +57,8 @@ async function loadOwnPhoto(req: AuthRequest, res: Response): Promise<EditableRo
     return null
   }
   const { rows } = await pool.query<EditableRow>(
-    `SELECT id, voyage_folder, url, "publicId", "largeurPX", "longueurPX", user_id, "originalPhoto", "editSettings", type
+    `SELECT id, voyage_folder, url, "publicId", "largeurPX", "longueurPX", user_id, "originalPhoto", "editSettings", type,
+            source_key, edited_key
        FROM photos WHERE id = $1`,
     [id]
   )
@@ -100,6 +114,23 @@ export const photoEditRoutes = {
     try {
       const row = await loadOwnPhoto(req, res)
       if (!row) return
+      // Fichier d'origine conservé : orientation appliquée, réduit pour l'éditeur, en JPEG. Format
+      // que le serveur ne sait pas décoder (HEIC) : repli sur la version d'affichage, comme avant.
+      if (row.source_key) {
+        try {
+          const jpeg = await sharp(await getR2Object(row.source_key), SHARP_INPUT)
+            .rotate()
+            .resize(EDITOR_MAX_SIDE, EDITOR_MAX_SIDE, { fit: 'inside', withoutEnlargement: true })
+            .jpeg({ quality: 92 })
+            .toBuffer()
+          res.setHeader('Content-Type', 'image/jpeg')
+          res.setHeader('Cache-Control', 'private, no-store')
+          res.send(jpeg)
+          return
+        } catch (error) {
+          console.warn('[PhotoEdit] Original illisible, repli sur la version affichée:', row.source_key, error)
+        }
+      }
       const sourceUrl = parseOriginal(row.originalPhoto)?.url ?? row.url
       const upstream = await fetch(sourceUrl)
       if (!upstream.ok) {
@@ -143,7 +174,7 @@ export const photoEditRoutes = {
 
       // Même qualité que l'envoi des photos, selon l'offre du propriétaire (lib/plans.ts).
       const maxSide = (await getPlanLimits(row.user_id)).photoMaxSide
-      const { data, info } = await sharp(file.buffer)
+      const { data, info } = await sharp(file.buffer, SHARP_INPUT)
         .rotate()
         .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 82 })
@@ -151,6 +182,8 @@ export const photoEditRoutes = {
       const key = `${keyDirectory(row)}/${randomUUID()}.webp`
       const url = `${process.env.R2_PUBLIC_URL}/${key}`
       await putR2Object(key, data, 'image/webp')
+      // Original conservé : le rendu pleine résolution est gardé (téléchargé à la place de l'original).
+      const editedKey = row.source_key ? await uploadEditedSource(file.buffer, row.voyage_folder) : null
 
       const previousOriginal = parseOriginal(row.originalPhoto)
       const original: OriginalPhoto = previousOriginal ?? { key: row.publicId!, url: row.url, width: row.largeurPX, height: row.longueurPX }
@@ -158,12 +191,13 @@ export const photoEditRoutes = {
       // Garde contre deux enregistrements simultanés : seulement si le fichier n'a pas changé entre-temps.
       const { rowCount } = await pool.query(
         `UPDATE photos SET url = $1, "publicId" = $2, "largeurPX" = $3, "longueurPX" = $4,
-                "originalPhoto" = $5, "editSettings" = $6
+                "originalPhoto" = $5, "editSettings" = $6, edited_key = $9
           WHERE id = $7 AND "publicId" = $8`,
-        [url, key, info.width, info.height, JSON.stringify(original), settings, row.id, row.publicId]
+        [url, key, info.width, info.height, JSON.stringify(original), settings, row.id, row.publicId, editedKey]
       )
       if (!rowCount) {
         await deleteR2Object(key).catch(() => {})
+        if (editedKey) await deleteR2Object(editedKey).catch(() => {})
         res.status(409).json({ error: 'La photo a été modifiée entre-temps, réessayez' })
         return
       }
@@ -173,6 +207,8 @@ export const photoEditRoutes = {
       if (previousOriginal && row.publicId !== previousOriginal.key) {
         await deleteR2Object(row.publicId!).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
       }
+      if (row.edited_key) await deleteR2Object(row.edited_key).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.edited_key, e))
+      scheduleStoredBytesRefresh()
       res.json({ url, publicId: key, largeurPX: info.width, longueurPX: info.height, isEdited: true })
     } catch (error) {
       console.error('[PhotoEdit] ❌ Error saving edit:', error)
@@ -192,7 +228,7 @@ export const photoEditRoutes = {
       }
       const { rowCount } = await pool.query(
         `UPDATE photos SET url = $1, "publicId" = $2, "largeurPX" = $3, "longueurPX" = $4,
-                "originalPhoto" = NULL, "editSettings" = NULL
+                "originalPhoto" = NULL, "editSettings" = NULL, edited_key = NULL
           WHERE id = $5 AND "publicId" = $6`,
         [original.url, original.key, original.width, original.height, row.id, row.publicId]
       )
@@ -204,6 +240,8 @@ export const photoEditRoutes = {
       if (row.publicId !== original.key) {
         await deleteR2Object(row.publicId!).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
       }
+      if (row.edited_key) await deleteR2Object(row.edited_key).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.edited_key, e))
+      scheduleStoredBytesRefresh()
       res.json({ url: original.url, publicId: original.key, largeurPX: original.width, longueurPX: original.height, isEdited: false })
     } catch (error) {
       res.status(500).json({ error: 'Failed to revert photo edit', details: error instanceof Error ? error.message : 'Unknown error' })

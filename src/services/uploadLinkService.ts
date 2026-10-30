@@ -1,5 +1,5 @@
 // Envoi de photos et vidéos depuis un téléphone via QR code (cf. backend routes/uploadLinks.ts).
-import { buildVideoFormData, type IVideoUploadData } from './voyageService'
+import { buildVideoFormData, type IVideoUploadData, type SkippedUpload } from './voyageService'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -45,12 +45,14 @@ export const uploadLinkService = {
   },
 
   // Téléphone : un lot de photos (multipart, champ "photos").
-  async upload(linkToken: string, formData: FormData): Promise<void> {
+  // Renvoie les photos refusées une à une par le serveur (format non pris en charge…).
+  async upload(linkToken: string, formData: FormData): Promise<SkippedUpload[]> {
     const response = await fetch(`${API_BASE_URL}/upload-links/${encodeURIComponent(linkToken)}/photos`, {
       method: 'PUT',
       body: formData
     })
     if (!response.ok) throw await errorOf(response, "Erreur lors de l'envoi des photos")
+    return ((await response.json().catch(() => null)) as { skipped?: SkippedUpload[] } | null)?.skipped ?? []
   },
 
   // Téléphone : une vidéo préparée (720p) avec son aperçu.

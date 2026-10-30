@@ -20,14 +20,15 @@
       </div>
     </div>
 
+    <!-- Texte qui se replie, interrupteur à taille fixe : sur mobile il était écrasé (à moitié visible). -->
     <div class="d-flex align-center justify-space-between ga-4">
-      <div>
+      <div class="flex-grow-1" style="min-width: 0">
         <div class="text-body-1 font-weight-semiBold">Désactiver le défi de ce jour</div>
         <div class="text-body-2 text-medium-emphasis" style="max-width: 480px">
           Plus personne ne peut le jouer ; la page du défi affiche le message ci-dessous à tout le monde.
         </div>
       </div>
-      <v-switch v-model="disabled" color="error" hide-details :disabled="isLoading" />
+      <v-switch v-model="disabled" color="error" hide-details :disabled="isLoading" class="flex-grow-0 flex-shrink-0" />
     </div>
 
     <v-textarea

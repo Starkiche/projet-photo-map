@@ -1,24 +1,21 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-// Écran "Démarrage du serveur" (ColdStartScreen.vue), piloté par l'intercepteur fetch de main.ts
-// (requêtes vers l'API uniquement).
+// Écran "Démarrage du serveur" (ColdStartScreen.vue).
 //
-// Affiché quand une requête traîne plus de SHOW_DELAY_MS (serveur Render en veille qui se
-// réveille). Une fois affiché, le serveur est interrogé toutes les PING_INTERVAL_MS (route légère
-// et publique). Barre de progression en % simulée : vitesse variable (passages lents / normaux /
+// Affiché seulement à l'ouverture de l'app, si le serveur ne répond pas en STARTUP_PROBE_MS
+// (probeAtStartup). Plus de déclenchement sur une requête lente en cours d'utilisation : le serveur
+// est maintenu éveillé par un ping régulier, une requête longue (envoi, ZIP…) ne veut donc pas dire
+// qu'il démarre. Une fois affiché, le serveur est interrogé toutes les PING_INTERVAL_MS (route
+// légère et publique). Barre de progression en % simulée : vitesse variable (passages lents / normaux /
 // rapides), ~90 % en ~30 s ; au-delà de 90 % sans réponse, progression très ralentie (vers 99 %,
 // jamais 100). Dès que le serveur répond, la barre file jusqu'à 100 %, puis l'écran se ferme et
 // l'on retrouve la page demandée — rechargée si des requêtes ont échoué pendant l'attente.
 //
 // Garde-fous contre un écran bloqué indéfiniment (constaté dans l'app installée) :
-// - il se ferme dès qu'UNE réponse de l'API arrive : le serveur est alors forcément réveillé ;
-// - une requête qui ne se termine jamais (ex : en cours quand l'app passe en arrière-plan, le
-//   système coupe le réseau et la promesse peut ne jamais aboutir) est oubliée après
-//   REQUEST_WATCHDOG_MS ;
+// - il se ferme dès qu'UNE réponse de l'API arrive (intercepteurs de main.ts) : le serveur est alors
+//   forcément réveillé ;
 // - tout est remis à zéro quand l'app revient au premier plan.
-const SHOW_DELAY_MS = 4000
-const REQUEST_WATCHDOG_MS = 60000
 const PING_INTERVAL_MS = 3000
 // Ouverture de l'app : délai de réponse au-delà duquel le serveur est supposé endormi.
 const STARTUP_PROBE_MS = 1500
@@ -39,9 +36,6 @@ export const useColdStartStore = defineStore('coldStart', () => {
   let finishing = false
   let pace = PACES[1]!
   let ticks = 0
-  const pending = new Map<number, ReturnType<typeof setTimeout>>()
-  let nextId = 0
-  let showTimer: ReturnType<typeof setTimeout> | null = null
   let pingTimer: ReturnType<typeof setInterval> | null = null
   let tickTimer: ReturnType<typeof setInterval> | null = null
   // Une requête a échoué (réseau) pendant l'attente : la page sera rechargée au réveil.
@@ -57,15 +51,12 @@ export const useColdStartStore = defineStore('coldStart', () => {
   }
 
   const stopTimers = () => {
-    if (showTimer) clearTimeout(showTimer)
     if (pingTimer) clearInterval(pingTimer)
     if (tickTimer) clearInterval(tickTimer)
-    showTimer = pingTimer = tickTimer = null
+    pingTimer = tickTimer = null
   }
 
   const reset = () => {
-    pending.forEach((watchdog) => clearTimeout(watchdog))
-    pending.clear()
     stopTimers()
     isWakingUp.value = false
     elapsedSeconds.value = 0
@@ -133,57 +124,25 @@ export const useColdStartStore = defineStore('coldStart', () => {
     finishing = false
     ticks = 0
     pace = PACES[1]!
-    elapsedSeconds.value = Math.round(SHOW_DELAY_MS / 1000)
-    // L'attente a déjà duré SHOW_DELAY_MS : la barre ne part pas de zéro.
+    elapsedSeconds.value = Math.round(STARTUP_PROBE_MS / 1000)
+    // L'attente a déjà duré STARTUP_PROBE_MS : la barre ne part pas de zéro.
     progress.value = 6
     tickTimer = setInterval(tick, TICK_MS)
     pingTimer = setInterval(ping, PING_INTERVAL_MS)
     ping()
   }
 
-  const forget = (id: number) => {
-    const watchdog = pending.get(id)
-    if (watchdog) clearTimeout(watchdog)
-    pending.delete(id)
-    // Plus aucune requête en attente avant l'apparition de l'écran : rien à signaler. Une fois
-    // l'écran affiché, c'est le ping qui décide de sa fermeture.
-    if (pending.size === 0 && !isWakingUp.value && showTimer) {
-      clearTimeout(showTimer)
-      showTimer = null
-    }
+  // Fin d'une requête vers l'API (intercepteurs de main.ts). `responded` : une réponse HTTP est
+  // arrivée (quel que soit son statut) — le serveur est réveillé. Sinon (erreur réseau) pendant
+  // l'écran : la page sera rechargée au réveil.
+  function onRequestEnd(responded: boolean) {
+    if (responded) onServerReady()
+    else if (isWakingUp.value) hadFailures = true
   }
 
-  // Renvoie un identifiant à repasser à onRequestEnd().
-  function onRequestStart(): number {
-    const id = nextId++
-    pending.set(
-      id,
-      setTimeout(() => forget(id), REQUEST_WATCHDOG_MS)
-    )
-    if (!showTimer && !isWakingUp.value) {
-      showTimer = setTimeout(() => {
-        showTimer = null
-        if (pending.size > 0) showScreen()
-      }, SHOW_DELAY_MS)
-    }
-    return id
-  }
-
-  // `responded` : une réponse HTTP est arrivée (quel que soit son statut) — le serveur est
-  // réveillé. Sinon (erreur réseau) : la requête a échoué, à recharger au réveil.
-  function onRequestEnd(id: number, responded: boolean) {
-    if (responded) {
-      onServerReady()
-      return
-    }
-    if (isWakingUp.value) hadFailures = true
-    forget(id)
-  }
-
-  // Vérification dès l'ouverture de l'app : le serveur s'endort après 15 min sans visite, c'est donc
-  // surtout à l'ouverture qu'il dort. S'il ne répond pas en STARTUP_PROBE_MS, l'écran de démarrage
-  // s'affiche tout de suite (au lieu de l'écran de chargement habituel pendant SHOW_DELAY_MS) ;
-  // s'il répond, rien ne s'affiche.
+  // Vérification à l'ouverture de l'app (redémarrage du serveur : mise à jour, incident, ping de
+  // maintien en éveil en défaut). S'il ne répond pas en STARTUP_PROBE_MS, l'écran de démarrage
+  // s'affiche ; s'il répond, rien ne s'affiche.
   const probeAtStartup = () => {
     if (!rawFetch) return
     let answered = false
@@ -214,5 +173,5 @@ export const useColdStartStore = defineStore('coldStart', () => {
     })
   }
 
-  return { isWakingUp, elapsedSeconds, progress, configure, probeAtStartup, onRequestStart, onRequestEnd, retryNow }
+  return { isWakingUp, elapsedSeconds, progress, configure, probeAtStartup, onRequestEnd, retryNow }
 })

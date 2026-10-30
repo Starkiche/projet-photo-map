@@ -3,7 +3,7 @@
 import type { Request, Response } from 'express'
 import pool from '../db.js'
 import { FREE_TIER, FREE_TIER_CHECKED_AT } from '../lib/freeTierLimits.js'
-import { USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
+import { PHOTO_STORED_MB_SQL, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
 import { fetchR2Usage } from './stats.js'
 
 const firstOfMonthUtc = () => {
@@ -99,11 +99,15 @@ export const adminResourcesRoutes = {
         pool.query<{ c: string }>('SELECT COUNT(*) AS c FROM users'),
         pool.query<{ c: string }>('SELECT COUNT(*) AS c FROM email_log WHERE sent_at >= $1::date', [firstOfMonthUtc()]),
         pool.query<{ c: string }>("SELECT COUNT(*) AS c FROM email_log WHERE sent_at >= NOW() - INTERVAL '24 hours'"),
-        // Stockage compté dans le quota de chaque utilisateur (taille des photos, comme l'appli).
+        // Stockage compté dans le quota de chaque utilisateur (place réelle sur R2, comme l'appli :
+        // getUserPhotosUsageMb).
         pool.query<{ username: string; display_name: string | null; avatar_url: string | null; mb: string; photos: string }>(
-          `SELECT u.username, u.display_name, u.avatar_url, COALESCE(SUM(p.size), 0) AS mb, COUNT(p.id) AS photos
-             FROM users u LEFT JOIN photos p ON p.user_id = u.id
-            GROUP BY u.id ORDER BY mb DESC LIMIT 8`
+          `SELECT u.username, u.display_name, u.avatar_url,
+                  COALESCE(ph.mb, 0) + COALESCE(ad.mb, 0) AS mb, COALESCE(ph.photos, 0) AS photos
+             FROM users u
+             LEFT JOIN (SELECT p.user_id, SUM(${PHOTO_STORED_MB_SQL}) AS mb, COUNT(*) AS photos FROM photos p GROUP BY p.user_id) ph ON ph.user_id = u.id
+             LEFT JOIN (SELECT a.user_id, SUM(a.r2_bytes) / 1048576.0 AS mb FROM addresses a GROUP BY a.user_id) ad ON ad.user_id = u.id
+            ORDER BY mb DESC LIMIT 8`
         ),
         pool.query<{ mb: string; c: string }>('SELECT COALESCE(SUM(size), 0) AS mb, COUNT(*) AS c FROM photos'),
         fetchPagesBuilds()

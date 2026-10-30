@@ -8,8 +8,9 @@
 // sur le sélecteur de fichiers standard (qui préserve l'EXIF, GPS inclus) est d'inclure dans
 // `accept` un type qui n'est NI image NI vidéo — d'où ce `application/pdf` volontairement ajouté,
 // qui ne sera jamais réellement accepté (voir le filtrage sur `file.type` dans handleFileSelect).
-export const IMAGE_UPLOAD_ACCEPT =
-  'image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,image/bmp,image/tiff,application/pdf'
+// Pas de image/heic ni image/heif : sans eux, l'iPhone convertit ses photos HEIC en JPEG avant de les
+// donner à la page (le serveur ne sait pas décoder le HEIC, ces photos étaient refusées).
+export const IMAGE_UPLOAD_ACCEPT = 'image/jpeg,image/png,image/webp,image/gif,image/bmp,image/tiff,application/pdf'
 
 // Photos et vidéos (albums) : même astuce `application/pdf` pour éviter le Photo Picker d'Android.
 export const MEDIA_UPLOAD_ACCEPT = `${IMAGE_UPLOAD_ACCEPT},video/mp4,video/quicktime,video/webm,video/3gpp,video/x-m4v`

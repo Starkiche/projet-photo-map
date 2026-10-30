@@ -109,7 +109,8 @@ CREATE TABLE IF NOT EXISTS addresses (
   "noteLieu" DOUBLE PRECISION,
   user_id INTEGER REFERENCES users(id),
   visibility TEXT NOT NULL DEFAULT 'public',
-  "isTopAddress" BOOLEAN NOT NULL DEFAULT FALSE
+  "isTopAddress" BOOLEAN NOT NULL DEFAULT FALSE,
+  r2_bytes BIGINT
 );
 
 CREATE TABLE IF NOT EXISTS lieux (
@@ -189,6 +190,13 @@ CREATE TABLE IF NOT EXISTS photos (
   "videoUrl" TEXT,
   "videoKey" TEXT,
   duration DOUBLE PRECISION,
+  -- Fichier d'origine tel qu'envoyé (octets) et version retouchée pleine résolution (lib/photoSource.ts)
+  source_key TEXT,
+  source_size BIGINT,
+  r2_bytes BIGINT,
+  source_mime TEXT,
+  source_name TEXT,
+  edited_key TEXT,
   UNIQUE(voyage_folder, photo_id)
 );
 

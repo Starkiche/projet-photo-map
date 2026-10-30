@@ -107,19 +107,18 @@
         </section>
 
         <!-- Inscriptions -->
+        <!-- Deux réglages alignés, même mise en page : inscriptions ouvertes, puis validation par un
+             admin (désactivée : tout le monde peut s'inscrire directement). -->
         <section class="admin-card">
           <div class="admin-card__head mb-0">
             <span class="admin-card__icon"><v-icon :icon="mdiAccountPlusOutline" size="20" /></span>
+            <h2 class="admin-card__title">Inscriptions</h2>
+          </div>
+          <div class="manage-option">
             <div class="flex-grow-1">
-              <h2 class="admin-card__title">Inscriptions</h2>
+              <div class="manage-option__title">Inscriptions ouvertes</div>
               <div class="admin-card__subtitle">
-                {{
-                  !registrationsEnabled
-                    ? 'Fermées : plus aucune demande possible, même via l\'API.'
-                    : approvalRequired
-                      ? 'Ouvertes, sur validation : chaque demande attend votre accord avant l\'email de confirmation.'
-                      : 'Ouvertes à tous : l\'email de confirmation part dès l\'inscription, sans validation.'
-                }}
+                {{ registrationsEnabled ? 'Oui : tout le monde peut demander un compte.' : 'Non : plus aucune inscription possible, même via l\'API.' }}
               </div>
             </div>
             <v-switch
@@ -131,12 +130,15 @@
               @update:model-value="onToggleRegistrations"
             />
           </div>
-          <!-- Validation par un admin : désactivée, tout le monde peut s'inscrire directement. -->
           <div class="manage-option">
             <div class="flex-grow-1">
-              <div class="manage-option__title">Valider chaque inscription</div>
+              <div class="manage-option__title">Sur validation</div>
               <div class="admin-card__subtitle">
-                {{ approvalRequired ? 'Activé : une notification par demande, à valider ou refuser.' : 'Désactivé : inscription libre, sans notification.' }}
+                {{
+                  approvalRequired
+                    ? 'Oui : chaque demande vous est notifiée, l\'email de confirmation ne part qu\'une fois validée.'
+                    : 'Non : l\'email de confirmation part dès l\'inscription, sans notification.'
+                }}
               </div>
             </div>
             <v-switch
@@ -396,16 +398,23 @@ onMounted(async () => {
   gap: 16px;
 }
 
+/* minmax(0, 1fr) et non 1fr : une colonne 1fr ne descend pas sous la largeur de son contenu le plus
+   large (email, ligne d'utilisateur…), ce qui élargissait toute la page sur mobile. */
 @media (max-width: 960px) {
   .manage-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.manage-grid > * {
+  min-width: 0;
 }
 
 .manage-side {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .admin-card {
@@ -463,6 +472,11 @@ onMounted(async () => {
   border-top: 1px solid rgba(var(--v-border-color), 0.12);
 }
 
+/* Interrupteurs de largeur fixe : alignés d'une ligne à l'autre. */
+.manage-option :deep(.v-switch) {
+  flex: 0 0 auto;
+}
+
 .manage-option__title {
   font-size: 0.875rem;
   font-weight: 700;
@@ -487,14 +501,15 @@ onMounted(async () => {
 
 .manage-request__who {
   display: flex;
+  flex: 1 1 180px;
   flex-direction: column;
   min-width: 0;
 }
 
+/* Un email n'a pas de point de coupure : sans ça, il impose sa largeur à la carte. */
 .manage-request__email {
-  overflow: hidden;
   font-size: 0.8125rem;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   color: rgb(var(--v-theme-primary));
 }
 
@@ -510,10 +525,13 @@ onMounted(async () => {
   overflow-y: auto;
 }
 
+/* Écran étroit : les actions (Premium, suppression) passent sous l'utilisateur plutôt que de
+   déborder. */
 .manage-user {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   padding: 8px 6px;
   border-radius: 14px;
 }
@@ -524,7 +542,7 @@ onMounted(async () => {
 
 .manage-user__link {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 200px;
   align-items: center;
   gap: 12px;
   min-width: 0;
@@ -553,6 +571,7 @@ onMounted(async () => {
 
 .manage-user__meta {
   font-size: 0.7rem;
+  overflow-wrap: anywhere;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 

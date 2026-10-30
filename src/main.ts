@@ -106,12 +106,10 @@ watch(
   }
 )
 
-// Intercepteur fetch global pour détecter le cold start Render : une requête qui traîne au-delà
-// du délai du store est supposée réveiller un serveur endormi. Les uploads (FormData — création
-// d'album, ajout de photos...) sont volontairement exclus : leur durée dépend de la taille réelle
-// du transfert et du traitement des photos (sharp, envoi R2), pas de l'état du serveur — sans cette
-// exclusion, le message "Le serveur démarre..." apparaissait à tort en plein milieu d'un upload de
-// plusieurs photos qui prend simplement plus de quelques secondes.
+// Écran de démarrage du serveur (coldStartStore.ts) : affiché seulement si le serveur ne répond pas
+// à l'ouverture de l'app. Les intercepteurs ci-dessous ne font que signaler les réponses de l'API
+// (fermeture anticipée de l'écran, rechargement si des requêtes ont échoué pendant l'attente). Les
+// uploads (FormData) sont exclus : leur issue ne dit rien de l'état du serveur.
 const { useColdStartStore } = await import('@/stores/coldStartStore')
 const coldStartStore = useColdStartStore()
 // Seules les requêtes vers NOTRE API comptent (pas les tuiles de carte, ni les services tiers) :
@@ -130,15 +128,16 @@ const _originalFetch = window.fetch.bind(window)
 coldStartStore.configure(_originalFetch, API_BASE)
 // Serveur endormi dès l'ouverture : écran de démarrage directement, sans passer par le chargement.
 coldStartStore.probeAtStartup()
+// Les réponses de l'API ferment l'écran plus tôt (serveur réveillé) ; une erreur réseau pendant
+// l'écran fait recharger la page au réveil. Une requête lente n'affiche plus l'écran.
 window.fetch = async (...args: Parameters<typeof fetch>) => {
   const tracked = !(args[1]?.body instanceof FormData) && isApiRequest(args[0])
-  const requestId = tracked ? coldStartStore.onRequestStart() : null
   try {
     const response = await _originalFetch(...args)
-    if (requestId !== null) coldStartStore.onRequestEnd(requestId, true)
+    if (tracked) coldStartStore.onRequestEnd(true)
     return response
   } catch (error) {
-    if (requestId !== null) coldStartStore.onRequestEnd(requestId, false)
+    if (tracked) coldStartStore.onRequestEnd(false)
     throw error
   }
 }
@@ -147,24 +146,16 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
 // qui ne passent pas par fetch — sinon un réveil du serveur pendant lequel seules des requêtes
 // axios attendent n'afficherait pas l'écran de démarrage. Mêmes exclusions (uploads, autres sites).
 const { default: axios } = await import('axios')
-type TrackedConfig = { coldStartId?: number }
-axios.interceptors.request.use((config) => {
-  const url = `${config.baseURL ?? ''}${config.url ?? ''}`
-  if (!(config.data instanceof FormData) && isApiRequest(url)) {
-    ;(config as TrackedConfig).coldStartId = coldStartStore.onRequestStart()
-  }
-  return config
-})
+const isTrackedAxios = (config?: { baseURL?: string; url?: string; data?: unknown }) =>
+  !!config && !(config.data instanceof FormData) && isApiRequest(`${config.baseURL ?? ''}${config.url ?? ''}`)
 axios.interceptors.response.use(
   (response) => {
-    const id = (response.config as TrackedConfig).coldStartId
-    if (id !== undefined) coldStartStore.onRequestEnd(id, true)
+    if (isTrackedAxios(response.config)) coldStartStore.onRequestEnd(true)
     return response
   },
   (error) => {
-    const id = (error?.config as TrackedConfig | undefined)?.coldStartId
     // Réponse HTTP reçue (même en erreur) = serveur réveillé ; sinon erreur réseau.
-    if (id !== undefined) coldStartStore.onRequestEnd(id, !!error?.response)
+    if (isTrackedAxios(error?.config)) coldStartStore.onRequestEnd(!!error?.response)
     return Promise.reject(error)
   }
 )

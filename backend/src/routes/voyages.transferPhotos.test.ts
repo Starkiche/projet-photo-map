@@ -18,7 +18,12 @@ vi.mock('@aws-sdk/client-s3', () => {
     PutObjectCommand: class extends Command {}
   }
 })
-vi.mock('../lib/storage.js', () => ({ getUserPhotosUsageMb: vi.fn().mockResolvedValue(0), USER_STORAGE_QUOTA_MB: 10240 }))
+const copyObjectMock = vi.fn().mockResolvedValue(undefined)
+vi.mock('../lib/storage.js', () => ({
+  getUserPhotosUsageMb: vi.fn().mockResolvedValue(0),
+  USER_STORAGE_QUOTA_MB: 10240,
+  copyR2Object: (...args: unknown[]) => copyObjectMock(...args)
+}))
 
 // Offre du compte : limites gratuites (sans requête en base).
 vi.mock('../lib/plans.js', async (importOriginal) => {
@@ -100,7 +105,7 @@ describe('transferPhotos', () => {
     expect(input.CopySource).toBe('bucket/photos/voyages/src/a.webp')
     expect(input.Key).toMatch(/^photos\/voyages\/dst\/.+\.webp$/)
     const insert = clientQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO photos'))
-    expect(insert?.[1]).toEqual(['dst', 10, `https://pub-test.r2.dev/${input.Key}`, input.Key, 7, 5, 50, null, null, 'private'])
+    expect(insert?.[1]).toEqual(['dst', 10, `https://pub-test.r2.dev/${input.Key}`, input.Key, 7, 5, 50, null, null, 'private', null, null])
     // La couverture de l'album d'origine ne change pas pour une copie.
     expect(clientQueryMock).not.toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', expect.anything())
   })
@@ -120,6 +125,27 @@ describe('transferPhotos', () => {
     expect(videoCopy.CopySource).toBe('bucket/photos/voyages/src/v.mp4')
     expect(videoCopy.Key).toMatch(/^photos\/voyages\/dst\/.+\.mp4$/)
     const insert = clientQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO photos'))
-    expect(insert?.[1]?.slice(-3, -1)).toEqual([`https://pub-test.r2.dev/${videoCopy.Key}`, videoCopy.Key])
+    expect(insert?.[1]?.slice(-5, -3)).toEqual([`https://pub-test.r2.dev/${videoCopy.Key}`, videoCopy.Key])
+  })
+
+  it('copy: the original file and the full-size edited version are copied too', async () => {
+    const withSource = { ...photo, source_key: 'photos/voyages/src/originals/a.heic', edited_key: 'photos/voyages/src/originals/e.jpg' }
+    queryMock
+      .mockResolvedValueOnce({ rows: [source] })
+      .mockResolvedValueOnce({ rows: [target] })
+      .mockResolvedValueOnce({ rows: [withSource] })
+      .mockResolvedValueOnce({ rows: [{ count: '10', totalsize: '20' }] })
+    const res = fakeRes()
+    await voyagesRoutes.transferPhotos(req({ mode: 'copy', targetVoyageId: 2, photoIds: [3] }), res)
+
+    expect(copyObjectMock).toHaveBeenCalledTimes(2)
+    const [sourceFrom, sourceKey] = copyObjectMock.mock.calls[0] as [string, string]
+    const [editedFrom, editedKey] = copyObjectMock.mock.calls[1] as [string, string]
+    expect(sourceFrom).toBe('photos/voyages/src/originals/a.heic')
+    expect(sourceKey).toMatch(/^photos\/voyages\/dst\/originals\/.+\.heic$/)
+    expect(editedFrom).toBe('photos/voyages/src/originals/e.jpg')
+    expect(editedKey).toMatch(/^photos\/voyages\/dst\/originals\/.+\.jpg$/)
+    const insert = clientQueryMock.mock.calls.find(([sql]) => String(sql).includes('INSERT INTO photos'))
+    expect(insert?.[1]?.slice(-2)).toEqual([sourceKey, editedKey])
   })
 })

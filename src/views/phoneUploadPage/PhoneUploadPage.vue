@@ -109,7 +109,8 @@
 <script setup lang="ts">
 import logoImage from '@/assets/images/app_logo/logo.png'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
-import { chunkFiles } from '@/composables/voyages/useCreateVoyage'
+import { chunkFiles, skippedReasons } from '@/composables/voyages/useCreateVoyage'
+import type { SkippedUpload } from '@/services/voyageService'
 import { IMAGE_UPLOAD_ACCEPT, MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { canCompressVideos, compressVideo } from '@/composables/photos/videoCompression'
 import { formatVideoDuration, PLAN_LIMITS } from '@/constants/plans'
@@ -223,13 +224,20 @@ const send = async () => {
   const images = files.value.filter((f) => !isVideoFile(f))
   const videos = files.value.filter((f) => isVideoFile(f))
   const sentFiles = new Set<File>()
+  // Photos refusées par le serveur : gardées dans la sélection, avec la raison.
+  const skipped: SkippedUpload[] = []
   try {
     for (const batch of chunkFiles(images, PHONE_BATCH_SIZE)) {
       const formData = new FormData()
       batch.forEach((file) => formData.append('photos', file))
-      await withRetry(() => uploadLinkService.upload(props.token, formData))
-      batch.forEach((file) => sentFiles.add(file))
+      const batchSkipped = await withRetry(() => uploadLinkService.upload(props.token, formData))
+      skipped.push(...batchSkipped)
+      const skippedNames = new Set(batchSkipped.map((s) => s.name))
+      batch.filter((file) => !skippedNames.has(file.name)).forEach((file) => sentFiles.add(file))
       sentInRun.value += batch.length
+    }
+    if (skipped.length) {
+      errorMessage.value = `${skipped.length} photo${skipped.length > 1 ? 's' : ''} non envoyée${skipped.length > 1 ? 's' : ''} : ${skippedReasons(skipped)}.`
     }
     for (const [i, file] of videos.entries()) {
       videoStep.value = { index: i + 1, total: videos.length, step: 'compress', percent: 0 }
