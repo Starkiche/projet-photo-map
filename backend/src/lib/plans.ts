@@ -11,7 +11,7 @@
 import pool from '../db.js'
 import { retireChallengePhotos } from './challengePhotos.js'
 import { sendPlanEmail } from './email.js'
-import { deleteR2Object, getUserPhotosUsageMb } from './storage.js'
+import { deleteR2Object, getUserPhotosUsageMb, PHOTO_STORED_MB_SQL } from './storage.js'
 import { originalKeyOf } from './photoOriginal.js'
 import { sourceKeysOf } from './photoSource.js'
 
@@ -285,7 +285,7 @@ async function deleteOverQuotaPhotos(userId: number): Promise<{ count: number; a
   const quotaMb = PLAN_LIMITS.free.storageMb
   const { rows } = await pool.query<{
     id: number
-    size: number
+    stored_mb: number
     publicId: string | null
     videoKey: string | null
     originalPhoto: string | null
@@ -296,7 +296,7 @@ async function deleteOverQuotaPhotos(userId: number): Promise<{ count: number; a
     isMain: boolean
     url: string
   }>(
-    `SELECT p.id, p.size, p."publicId", p."videoKey", p."originalPhoto", p.source_key, p.edited_key, p.voyage_folder, v.title, p."isMain", p.url
+    `SELECT p.id, ${PHOTO_STORED_MB_SQL} AS stored_mb, p."publicId", p."videoKey", p."originalPhoto", p.source_key, p.edited_key, p.voyage_folder, v.title, p."isMain", p.url
        FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
       WHERE p.user_id = $1
       ORDER BY v.created_at DESC, p.id DESC`,
@@ -306,7 +306,7 @@ async function deleteOverQuotaPhotos(userId: number): Promise<{ count: number; a
   for (const r of rows) {
     if (usedMb <= quotaMb) break
     toDelete.push(r)
-    usedMb -= Number(r.size) || 0
+    usedMb -= Number(r.stored_mb) || 0
   }
   if (!toDelete.length) return { count: 0, albums: [] }
 

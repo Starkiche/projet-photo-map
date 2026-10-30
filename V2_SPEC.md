@@ -3685,3 +3685,28 @@ Objectif : site réservé aux amis de l'utilisateur, pas d'inconnus.
 - **ZIP d'un album** : `GET /api/voyages/:folder/originals` (liens signés 6 h, créateur et membres, mêmes exclusions qu'avant) ; ZIP construit par le navigateur (`client-zip`, `useAlbumZipDownload.ts`) : Chrome / Edge ordinateur → enregistrement direct sur le disque en un fichier ; ailleurs → en mémoire, parties de 300 Mo max. Progression dans la fenêtre, écran maintenu allumé, confirmation avant de quitter la page, fermeture = interruption. Photos sans original exclues et comptées. Ancien ZIP serveur (`archiver`, jeton, conversion JPEG) supprimé.
 - **Textes** : fenêtre de téléchargement, board admin (R2 = originaux + WebP, coût au-delà de 10 Go, estimation des photos restantes par photo), centre d'aide (`help_seed_originals_v1` : « Télécharger un album », « Partager un album »), DOCUMENTATION.md, DEPLOIEMENT.md (règle CORS).
 - Bibliothèques : `@aws-sdk/s3-request-presigner` (backend, liens signés), `client-zip` (frontend) ; `archiver` retiré.
+
+## Stockage utilisé = place réelle sur R2 (29/10)
+
+> ⚠️ Fait, type-check et tests OK (backend 186), **pas encore vérifié dans l'appli**.
+
+- Demande : le compteur de stockage de chaque compte montre la place réellement occupée sur R2, en comptant ses photos **et les photos des adresses qu'il a créées**.
+- Colonnes `photos.r2_bytes` et `addresses.r2_bytes` (octets), remplies par `lib/storageUsage.ts` : lecture complète du bucket (`listR2ObjectSizes`, 1 opération de classe A par 1 000 fichiers) au démarrage, toutes les heures, et 2 min après un ajout de photos, une retouche ou une modification d'adresse. Photo = version affichée + vidéo + original de retouche + fichier d'origine + version retouchée ; adresse = tout `photos/adresses/<id>/`.
+- `getUserPhotosUsageMb` (source unique : compteur des réglages, offre Premium, contrôle du quota à l'envoi, nettoyage de fin de Premium, board admin) = somme des photos (`r2_bytes`, ou `size` = fichier envoyé tant que la photo n'est pas mesurée) + somme des adresses. Le quota porte donc désormais sur la place réelle, plus sur la taille envoyée.
+- Conséquence : les photos envoyées avant la conservation des originaux ne comptent plus que leur WebP (les compteurs baissent fortement) ; les nouvelles comptent original + WebP.
+- Textes : barre de stockage (réglages), board admin (« Stocké », explication du quota, estimation « réellement stocké » retirée).
+
+## Ajout de photos : photos perdues en silence (30/10)
+
+> ⚠️ Fait, type-check et tests OK (backend 186, frontend 216 + `App.spec.ts` déjà cassé), **pas encore vérifié dans l'appli**.
+
+- Constat : sur 15 photos ajoutées à un album, 3 seulement arrivaient, sans message d'erreur (photos ni HEIC ni Apple).
+- Cause 1 : sharp refuse par défaut une image au moindre avertissement de décodage (`failOn: 'warning'`), fréquent sur les JPEG de téléphones (« Corrupt JPEG data », fin de fichier abîmée). Vérifié sur un JPEG tronqué : refusé avant, accepté après. Correctif : `SHARP_INPUT = { failOn: 'none' }` (`lib/sharpInput.ts`) sur toutes les images envoyées (photos d'albums, adresses, profil, aide, aperçus de vidéos, éditeur, miniatures de couverture).
+- Cause 2 : une photo que le serveur ne parvient pas à traiter était sautée (`continue`) et la réponse restait un succès. Désormais : `skipped: [{ name, reason }]` dans la réponse (ajout à un album, création d'album, envoi depuis le téléphone), 422 si aucune photo du lot n'a pu être traitée ; le front compte ces photos comme non ajoutées et affiche la raison.
+- HEIC : retiré de l'attribut `accept` (`IMAGE_UPLOAD_ACCEPT`) pour que l'iPhone convertisse en JPEG ; un HEIC venu d'un ordinateur est refusé avec la raison « format HEIC (iPhone) non pris en charge ».
+- Refonte du modal d'ajout (ModalAddPhotos.vue), option « 3 étapes » choisie par l'utilisateur :
+  - **Choisir** : vrai glisser-déposer (le texte l'annonçait mais rien ne le gérait), grande zone puis bouton compact « Ajouter d'autres fichiers », lien QR téléphone en une ligne (PC), astuce géolocalisation seulement avant la 1re sélection.
+  - **Vérifier** : grille de miniatures (aperçu des photos, nom pour les vidéos), retrait par ✕, résumé « N fichiers · taille · Album : X / limite », bouton « Ajouter N fichiers ».
+  - **Envoi** : barre globale, statut sur chaque miniature (en cours / ✓ / refus), préparation des vidéos, « Continuer en arrière-plan » (barre du bas + toast de fin).
+  - **Bilan** : tout passé → fermeture + toast ; sinon compteurs ajoutées / non ajoutées, liste des refus avec leur raison, « Réessayer » sur les seuls échecs.
+  - Composables : `useAddPhotosToVoyage` / `useAddVideosToVoyage` acceptent `onFileStatus` et `shouldNotify`, et renvoient les fichiers non ajoutés (plus d'exception).

@@ -55,7 +55,13 @@ export const modifyVoyageEndpoint = async (data: IVoyage): Promise<IVoyage> => {
   return res.json()
 }
 
-export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: FormData) => {
+// Photo refusée par le serveur dans un envoi par ailleurs réussi (cf. SkippedUpload, routes/voyages.ts).
+export interface SkippedUpload {
+  name: string
+  reason: string
+}
+
+export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: FormData): Promise<{ skipped?: SkippedUpload[] }> => {
   const url = `${API_BASE_URL}/voyages/${voyageId}/photos/add`
   const token = localStorage.getItem('authToken')
   const response = await fetch(url, {

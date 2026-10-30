@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
 import { deleteR2ObjectByUrl, getR2Object, putR2Object } from './storage.js'
+import { SHARP_INPUT } from './sharpInput.js'
 
 // Miniatures des couvertures d'albums (cartes de la liste : 360 px de large) : la couverture est la
 // photo principale en 1600 px, 5 à 10 fois trop lourde pour une carte. Générées à la demande, en
@@ -55,7 +56,7 @@ export async function generateCoverThumb(row: CoverRow): Promise<void> {
   let thumbUrl: string | null = null
   if (key) {
     try {
-      const resized = await sharp(await getR2Object(key))
+      const resized = await sharp(await getR2Object(key), SHARP_INPUT)
         .rotate()
         .resize(THUMB_WIDTH, undefined, { withoutEnlargement: true })
         .webp({ quality: 76 })

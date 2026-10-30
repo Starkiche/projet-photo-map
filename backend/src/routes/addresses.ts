@@ -7,6 +7,7 @@ import { checkNewAwards } from '../lib/awards.js'
 import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { getPlanLimits } from '../lib/plans.js'
+import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 
 // Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
 // profil — cartes dédiées à la fin de la section adresses (voir toggleTopAddress ci-dessous).
@@ -196,6 +197,7 @@ export const addressesRoutes = {
 
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {
+        scheduleStoredBytesRefresh()
         const r2Folder = `adresses/${newId}`
         if (files.mainPic?.[0]) {
           try {
@@ -262,6 +264,7 @@ export const addressesRoutes = {
 
       const files = req.files as { newMainPic?: Express.Multer.File[]; newAdditionalPics?: Express.Multer.File[] } | undefined
       const r2Folder = `adresses/${id}`
+      scheduleStoredBytesRefresh()
 
       let finalMainPicSrc = keepMainPicSrc
       if (files?.newMainPic?.[0]) {

@@ -3,6 +3,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
+import { SHARP_INPUT } from './sharpInput.js'
 
 // Réglage global de sharp (vaut pour tout le processus) pour limiter la mémoire sur la petite
 // instance de prod : pas de cache d'images décodées (inutile ici, chaque photo n'est traitée
@@ -10,6 +11,7 @@ import pool from '../db.js'
 // tomber le serveur en plein redimensionnement ; le frontend envoie aussi désormais par lots.
 sharp.cache(false)
 sharp.concurrency(1)
+
 
 const r2Client = new S3Client({
   region: 'auto',
@@ -24,26 +26,45 @@ const r2Client = new S3Client({
 // routes/help.ts) — pas de ratio imposé (juste un plafond de largeur), la capture peut avoir
 // n'importe quelle forme.
 export async function uploadHelpImageToR2(buffer: Buffer): Promise<string> {
-  const resized = await sharp(buffer).rotate().resize(1600, undefined, { withoutEnlargement: true }).webp({ quality: 85 }).toBuffer()
+  const resized = await sharp(buffer, SHARP_INPUT).rotate().resize(1600, undefined, { withoutEnlargement: true }).webp({ quality: 85 }).toBuffer()
   const key = `photos/help/${randomUUID()}.webp`
   await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: resized, ContentType: 'image/webp' }))
   return `${process.env.R2_PUBLIC_URL}/${key}`
 }
 
-// Quota de stockage par utilisateur, en Mo (10 Go) — porte uniquement sur les photos d'albums
-// (`photos.size`), pas sur les images de profil (avatar/couverture/bio/couverture d'albums) ni
-// sur les adresses/lieux (pas de colonne `size` dédiée pour celles-ci). Source unique : `users.ts`
-// (affichage, `getMeStorage`) et `voyages.ts` (application réelle à chaque ajout de photo)
+// Quota de stockage par utilisateur, en Mo (10 Go) — place réellement occupée sur R2 par ses photos
+// d'albums (tous leurs fichiers : version affichée, original, retouche, vidéo) et par les photos des
+// adresses qu'il a créées (cf. lib/storageUsage.ts) ; pas les images de profil ni les lieux. Une
+// photo pas encore mesurée compte pour la taille du fichier envoyé (`photos.size`, en Mo). Source
+// unique : `users.ts` (affichage) et `voyages.ts` (application réelle à chaque ajout de photo)
 // l'utilisent tous les deux d'ici pour ne jamais diverger.
 export const USER_STORAGE_QUOTA_MB = 10 * 1024
+
+// Place d'une photo en Mo, en SQL (alias `p`).
+export const PHOTO_STORED_MB_SQL = 'COALESCE(p.r2_bytes / 1048576.0, p.size)'
 
 export async function getUserPhotosUsageMb(userId: number | null): Promise<number> {
   if (userId === null) return 0
   const { rows } = await pool.query<{ total_mb: string }>(
-    'SELECT COALESCE(SUM(size), 0) AS total_mb FROM photos WHERE user_id = $1',
+    `SELECT (SELECT COALESCE(SUM(${PHOTO_STORED_MB_SQL}), 0) FROM photos p WHERE p.user_id = $1)
+          + (SELECT COALESCE(SUM(a.r2_bytes), 0) / 1048576.0 FROM addresses a WHERE a.user_id = $1) AS total_mb`,
     [userId]
   )
   return Number(rows[0]?.total_mb ?? 0)
+}
+
+// Taille de chaque fichier sous un préfixe (clé → octets), par tranches de 1 000.
+export async function listR2ObjectSizes(prefix: string): Promise<Map<string, number>> {
+  const sizes = new Map<string, number>()
+  let token: string | undefined
+  do {
+    const page = await r2Client.send(
+      new ListObjectsV2Command({ Bucket: process.env.R2_BUCKET_NAME!, Prefix: prefix, ContinuationToken: token })
+    )
+    for (const o of page.Contents ?? []) if (o.Key) sizes.set(o.Key, o.Size ?? 0)
+    token = page.IsTruncated ? page.NextContinuationToken : undefined
+  } while (token)
+  return sizes
 }
 
 // Copie côté R2, sans re-télécharger (copies des photos du Défi, cf. lib/challengePhotos.ts).
@@ -88,7 +109,7 @@ export async function deleteR2Object(key: string): Promise<void> {
 // photos de voyages (`migratePhotosToR2.ts`) pour rester cohérent — resize 1400px + WebP 82%.
 // `folder` reprend le même schéma que l'ancien chemin GitHub, ex. `adresses/{id}` ou `lieux/{id}`.
 export async function uploadEntityPhotoToR2(buffer: Buffer, folder: string): Promise<string> {
-  const resized = await sharp(buffer).rotate().resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+  const resized = await sharp(buffer, SHARP_INPUT).rotate().resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
   const key = `photos/${folder}/${randomUUID()}.webp`
   await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: resized, ContentType: 'image/webp' }))
   return `${process.env.R2_PUBLIC_URL}/${key}`

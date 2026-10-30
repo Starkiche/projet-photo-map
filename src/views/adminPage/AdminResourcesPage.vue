@@ -264,7 +264,7 @@
           <div class="flex-grow-1">
             <h2 class="admin-card__title">Stockage par utilisateur</h2>
             <div class="admin-card__subtitle">
-              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} envoyés par compte · {{ formatNumber(data.app.photoCount) }} photos,
+              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} stockés par compte · {{ formatNumber(data.app.photoCount) }} photos,
               {{ formatBytes(data.app.photosMb * 1024 * 1024) }} envoyés au total pour {{ formatNumber(data.app.userCount) }} utilisateurs
             </div>
           </div>
@@ -272,7 +272,7 @@
         <!-- Envoyé (quota) vs réellement stocké sur R2. -->
         <div class="storage-compare">
           <div class="storage-compare__item">
-            <span class="storage-compare__label">Envoyé (compte dans le quota)</span>
+            <span class="storage-compare__label">Envoyé</span>
             <span class="storage-compare__value">{{ formatBytes(data.app.photosMb * 1024 * 1024) }}</span>
           </div>
           <v-icon :icon="mdiArrowRightThin" size="28" class="storage-compare__arrow" />
@@ -283,12 +283,13 @@
           <span v-if="compressionRatio" class="storage-compare__ratio">≈ {{ compressionRatio }} fois moins</span>
         </div>
         <p class="users-usage__explain">
-          Limite propre à Photo Map (pas celle d'un fournisseur) : chaque compte peut <strong>envoyer</strong> 10 Go de photos. Le quota
-          compte la taille d'origine des fichiers envoyés (photo de téléphone : 3 à 6 Mo). Chaque photo est gardée telle qu'envoyée (pour le
-          téléchargement en qualité d'origine), avec une version réduite à 1 400 px en WebP (0,2 à 0,5 Mo) pour l'affichage : R2 occupe donc
-          un peu plus que la taille envoyée (les photos envoyées avant la conservation des originaux n'ont que la version réduite). Une photo copiée ou un album dupliqué
-          recompte la taille d'origine. Ce qui consomme : ajouter des photos (aussi dans un album partagé), en copier vers un autre album,
-          dupliquer un album. Supprimer des photos libère la place.
+          Limite propre à Photo Map (pas celle d'un fournisseur) : chaque compte peut <strong>stocker</strong> 10 Go sur R2. Le quota
+          compte la place réellement occupée : pour chaque photo de ses albums, le fichier d'origine (photo de téléphone : 3 à 6 Mo), la
+          version réduite pour l'affichage (0,2 à 0,5 Mo), la version retouchée et la vidéo s'il y en a ; plus les photos des adresses qu'il a
+          créées. Les photos envoyées avant la conservation des originaux ne comptent que leur version réduite. Mesure faite en listant R2 au
+          démarrage du serveur, toutes les heures et 2 min après un ajout : en attendant, une nouvelle photo compte pour la taille du fichier
+          envoyé. Les photos de profil ne comptent pas. Ce qui consomme : ajouter des photos (aussi dans un album partagé), en copier vers un
+          autre album, dupliquer un album, retoucher, ajouter des photos à une adresse. Supprimer des photos libère la place.
         </p>
         <div class="users-usage">
           <div v-for="u in data.app.topUsers" :key="u.username" class="users-usage__row">
@@ -301,11 +302,10 @@
             </router-link>
             <AdminMeter
               class="users-usage__meter"
-              label="Envoyé"
+              label="Stocké"
               kind="bytes"
               :used="u.usedMb * 1024 * 1024"
               :limit="data.app.userQuotaMb * 1024 * 1024"
-              :hint="realStorageHint(u.usedMb)"
             />
           </div>
         </div>
@@ -595,8 +595,6 @@ const realRatio = computed(() => {
   return d.r2.payloadSizeBytes / (d.app.photosMb * 1024 * 1024)
 })
 const compressionRatio = computed(() => (realRatio.value && realRatio.value < 1 ? Math.round(1 / realRatio.value) : null))
-const realStorageHint = (usedMb: number) =>
-  realRatio.value ? `≈ ${formatBytes(usedMb * 1024 * 1024 * realRatio.value)} réellement stockés sur R2 (estimation)` : undefined
 
 const maxTableBytes = computed(() => Math.max(1, ...(data.value?.neon.tables.map((t) => t.sizeBytes) ?? [1])))
 const checkedAtLabel = computed(() =>

@@ -14,6 +14,7 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { isOwner } from '../lib/ownership.js'
 import { deleteR2Object, getR2Object, putR2Object } from '../lib/storage.js'
+import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { parseOriginal } from '../lib/photoOriginal.js'
 
 interface VideoRow {
@@ -91,7 +92,7 @@ const isMp4 = (file: Express.Multer.File | undefined) => !!file && file.buffer.s
 
 // Aperçu (JPEG du navigateur) stocké comme les autres images : WebP, 1280 px max.
 async function storePoster(row: VideoRow, file: Express.Multer.File) {
-  const data = await sharp(file.buffer).rotate().resize(POSTER_SIDE, POSTER_SIDE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+  const data = await sharp(file.buffer, SHARP_INPUT).rotate().resize(POSTER_SIDE, POSTER_SIDE, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
   const key = `${keyDirectory(row)}/${randomUUID()}.webp`
   await putR2Object(key, data, 'image/webp')
   return { key, url: `${process.env.R2_PUBLIC_URL}/${key}` }

@@ -18,7 +18,7 @@
     </div>
 
     <div class="storage__foot">
-      <span v-if="!hideQuotaHint" class="storage__hint">Photos de vos albums, copies de photos et photos ajoutées dans des albums partagés.</span>
+      <span v-if="!hideQuotaHint" class="storage__hint">Place réellement occupée par vos photos : celles de vos albums (en qualité d'origine, avec leurs retouches et vidéos), vos copies, celles ajoutées dans des albums partagés et les photos de vos adresses.</span>
       <RouterLink :to="{ name: RouteName.PREMIUM }" class="storage-plan" :class="{ 'storage-plan--active': planStore.isPremium }">
         <v-icon :icon="planStore.isPremium ? mdiCrown : mdiCrownOutline" size="16" />
         {{ planStore.isPremium ? 'Premium actif' : 'Passer premium' }}

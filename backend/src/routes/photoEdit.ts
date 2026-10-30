@@ -21,8 +21,10 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { isOwner } from '../lib/ownership.js'
 import { getPlanLimits } from '../lib/plans.js'
 import { deleteR2Object, getR2Object, putR2Object } from '../lib/storage.js'
+import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { uploadEditedSource } from '../lib/photoSource.js'
 import { parseOriginal, type OriginalPhoto } from '../lib/photoOriginal.js'
+import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 
 interface EditableRow {
   id: number
@@ -116,7 +118,7 @@ export const photoEditRoutes = {
       // que le serveur ne sait pas décoder (HEIC) : repli sur la version d'affichage, comme avant.
       if (row.source_key) {
         try {
-          const jpeg = await sharp(await getR2Object(row.source_key))
+          const jpeg = await sharp(await getR2Object(row.source_key), SHARP_INPUT)
             .rotate()
             .resize(EDITOR_MAX_SIDE, EDITOR_MAX_SIDE, { fit: 'inside', withoutEnlargement: true })
             .jpeg({ quality: 92 })
@@ -172,7 +174,7 @@ export const photoEditRoutes = {
 
       // Même qualité que l'envoi des photos, selon l'offre du propriétaire (lib/plans.ts).
       const maxSide = (await getPlanLimits(row.user_id)).photoMaxSide
-      const { data, info } = await sharp(file.buffer)
+      const { data, info } = await sharp(file.buffer, SHARP_INPUT)
         .rotate()
         .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 82 })
@@ -206,6 +208,7 @@ export const photoEditRoutes = {
         await deleteR2Object(row.publicId!).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
       }
       if (row.edited_key) await deleteR2Object(row.edited_key).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.edited_key, e))
+      scheduleStoredBytesRefresh()
       res.json({ url, publicId: key, largeurPX: info.width, longueurPX: info.height, isEdited: true })
     } catch (error) {
       console.error('[PhotoEdit] ❌ Error saving edit:', error)
@@ -238,6 +241,7 @@ export const photoEditRoutes = {
         await deleteR2Object(row.publicId!).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
       }
       if (row.edited_key) await deleteR2Object(row.edited_key).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.edited_key, e))
+      scheduleStoredBytesRefresh()
       res.json({ url: original.url, publicId: original.key, largeurPX: original.width, longueurPX: original.height, isEdited: false })
     } catch (error) {
       res.status(500).json({ error: 'Failed to revert photo edit', details: error instanceof Error ? error.message : 'Unknown error' })

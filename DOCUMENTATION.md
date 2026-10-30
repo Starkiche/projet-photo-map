@@ -106,6 +106,7 @@ projet-photo-map/
 | `linked_address_id` | FK → addresses | Adresse liée |
 | `source_key` / `source_size` / `source_mime` / `source_name` | TEXT / BIGINT / TEXT / TEXT | Fichier d'origine tel qu'envoyé (clé R2 `photos/voyages/<album>/originals/…`, octets, type, nom) ; NULL pour les photos envoyées avant la conservation des originaux |
 | `edited_key` | TEXT | Version retouchée en pleine résolution (JPEG), téléchargée à la place de l'original |
+| `r2_bytes` | BIGINT | Place réellement occupée sur R2 par tous les fichiers de la photo (lib/storageUsage.ts, recalculée toutes les heures) ; compte dans le stockage du compte |
 
 ### Table `voyages`
 | Colonne | Description |

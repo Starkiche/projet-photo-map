@@ -1057,7 +1057,6 @@ const addPhotos = () => {
       // connaître ce qui existe déjà pour calculer la marge restante (pas de limite de taille).
       existingPhotosCount: photos.value.length,
       maxPhotos: voyageInfo.value?.photoLimit ?? PLAN_LIMITS.free.photosPerAlbum,
-      existingTotalSizeBytes: photos.value.reduce((sum, p) => sum + p.size, 0) * 1024 * 1024,
       // Album déjà affiché : pas d'écran de chargement, les nouvelles photos apparaissent en place.
       onAdded: async () => {
         photos.value = await getVoyagePhotos(folder.value)

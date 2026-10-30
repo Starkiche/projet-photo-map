@@ -15,6 +15,7 @@ import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
 import { getChallengeAchievements } from '../lib/challengeAchievements.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
 import { getUserPhotosUsageMb } from '../lib/storage.js'
+import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { endPremium, getUserPlan, grantPremium, premiumUserIds, PREMIUM_PRICE_EUR_PER_MONTH, setPremiumCancelAtPeriodEnd } from '../lib/plans.js'
 
 const MAX_BIO_LENGTH = 500
@@ -63,12 +64,12 @@ async function uploadProfileImageToR2(
 ): Promise<string> {
   const resized =
     kind === 'avatars'
-      ? await sharp(buffer).rotate().resize(512, 512, { fit: 'cover' }).webp({ quality: 85 }).toBuffer()
+      ? await sharp(buffer, SHARP_INPUT).rotate().resize(512, 512, { fit: 'cover' }).webp({ quality: 85 }).toBuffer()
       : kind === 'covers'
-        ? await sharp(buffer).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+        ? await sharp(buffer, SHARP_INPUT).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
         : kind === 'albums-covers'
-          ? await sharp(buffer).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
-          : await sharp(buffer).rotate().resize(1600, 600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+          ? await sharp(buffer, SHARP_INPUT).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+          : await sharp(buffer, SHARP_INPUT).rotate().resize(1600, 600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
 
   const key = `photos/${kind}/${userId}/${randomUUID()}.webp`
   await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: resized, ContentType: 'image/webp' }))

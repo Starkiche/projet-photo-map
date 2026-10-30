@@ -13,6 +13,8 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
 import { getUserPhotosUsageMb } from '../lib/storage.js'
+import { SHARP_INPUT } from '../lib/sharpInput.js'
+import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 import { checkNewAwards } from '../lib/awards.js'
 import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
@@ -335,7 +337,7 @@ async function extractExifData(buffer: Buffer): Promise<{
   // dimensions : 150 à 600 Mo de mémoire pour une photo de téléphone récent (50 à 200 Mpx), de quoi
   // faire tomber le serveur pendant un envoi.
   try {
-    const meta = await sharp(buffer).metadata()
+    const meta = await sharp(buffer, SHARP_INPUT).metadata()
     const quarterTurn = (meta.orientation ?? 1) >= 5
     width = (quarterTurn ? meta.height : meta.width) ?? 0
     height = (quarterTurn ? meta.width : meta.height) ?? 0
@@ -394,7 +396,7 @@ async function extractExifData(buffer: Buffer): Promise<{
 // `maxSide` : grand côté maximal, selon l'offre de celui qui envoie (lib/plans.ts : 1400 / 2560 px).
 async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string, maxSide = PLAN_LIMITS.free.photoMaxSide): Promise<{ key: string; url: string }> {
   console.log(`[Voyages] 🗜️ Resize ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
-  const resized = await sharp(buffer)
+  const resized = await sharp(buffer, SHARP_INPUT)
     .rotate()
     .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 82 })
@@ -414,6 +416,20 @@ async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: str
   return { key, url }
 }
 
+// Photo que le serveur n'a pas pu traiter (format non décodable, R2 indisponible…) : renvoyée au
+// navigateur, qui le dit au lieu d'annoncer un succès. HEIC : sharp ne décode pas le HEVC.
+export interface SkippedUpload {
+  name: string
+  reason: string
+}
+const isHeicUpload = (file: Express.Multer.File) => /hei[cf]/i.test(file.mimetype) || /\.hei[cf]$/i.test(file.originalname)
+const skippedUpload = (file: Express.Multer.File): SkippedUpload => ({
+  name: decodeFilename(file.originalname),
+  reason: isHeicUpload(file) ? 'format HEIC (iPhone) non pris en charge' : 'fichier illisible ou envoi interrompu'
+})
+const skippedUploadsMessage = (skipped: SkippedUpload[]) =>
+  `Aucune photo n'a pu être ajoutée (${[...new Set(skipped.map((s) => s.reason))].join(', ')}).`
+
 // Photo envoyée : version d'affichage (WebP réduit), puis fichier d'origine tel quel
 // (lib/photoSource.ts). Un échec de l'original n'empêche pas la photo : elle sera sans original.
 async function storeUploadedPhoto(file: Express.Multer.File, folder: string, maxSide: number): Promise<{ key: string; url: string; source: PhotoSource | null }> {
@@ -424,6 +440,7 @@ async function storeUploadedPhoto(file: Express.Multer.File, folder: string, max
   } catch (error) {
     console.error(`[Voyages] ⚠️ Original non conservé pour ${file.originalname}:`, error)
   }
+  scheduleStoredBytesRefresh()
   return { ...display, source }
 }
 
@@ -668,7 +685,7 @@ export const voyagesRoutes = {
       }
       // Stockée en WebP (format web, mal géré par certaines galeries/logiciels photo) : convertie
       // à la volée en JPEG, le format photo universel. Même résolution que la version stockée.
-      const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer()))
+      const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer()), SHARP_INPUT)
         .jpeg({ quality: 92, mozjpeg: true })
         .toBuffer()
       // Nom lisible tiré du titre (souvent le nom du fichier d'origine), extension .jpg.
@@ -733,6 +750,7 @@ export const voyagesRoutes = {
       let maxId = maxIdRows[0].maxid ?? 0
 
       const newPhotos: PhotoData[] = []
+      const skipped: SkippedUpload[] = []
       for (const file of files) {
         const exifData = await extractExifData(file.buffer)
         let photoKey = '', photoUrl = ''
@@ -744,6 +762,7 @@ export const voyagesRoutes = {
           photoSource = uploadResult.source
         } catch (uploadError) {
           console.error(`[Voyages] Error uploading ${file.originalname}:`, uploadError)
+          skipped.push(skippedUpload(file))
           continue
         }
         const filenameDate = extractDateFromFilename(file.originalname)
@@ -763,6 +782,10 @@ export const voyagesRoutes = {
         })
       }
 
+      if (newPhotos.length === 0) {
+        res.status(422).json({ error: skippedUploadsMessage(skipped), skipped })
+        return
+      }
       await insertPhotosToDb(newPhotos, folderName, uploaderId, albumVisibilityKey(voyageRows[0]))
 
       if (!voyageRows[0].picture && newPhotos.length > 0) {
@@ -790,7 +813,7 @@ export const voyagesRoutes = {
       void checkNewAwards(currentUserId(req))
       res.status(201).json({
         message: 'Photos added to voyage', voyageId,
-        photosCount: files.length, totalPhotos: allPhotosRows.length, photos: newPhotos
+        photosCount: newPhotos.length, totalPhotos: allPhotosRows.length, photos: newPhotos, skipped
       })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -2151,6 +2174,7 @@ export const voyagesRoutes = {
       }
 
       const photos: PhotoData[] = []
+      const skipped: SkippedUpload[] = []
       for (let index = 0; index < files.length; index++) {
         const file = files[index]
         if (!file) continue
@@ -2165,6 +2189,7 @@ export const voyagesRoutes = {
           photoSource = uploadResult.source
         } catch (uploadError) {
           console.error(`[Voyages] 🔴 Error uploading ${file.originalname}:`, uploadError)
+          skipped.push(skippedUpload(file))
           continue
         }
 
@@ -2191,7 +2216,7 @@ export const voyagesRoutes = {
       if (files.length > 0 && photos.length === 0) {
         await pool.query('DELETE FROM voyages WHERE id = $1', [newId])
         console.error(`[Voyages] ❌ Toutes les photos ont échoué pour l'album ${newId} (${folderName}), suppression`)
-        res.status(502).json({ error: 'Aucune des photos sélectionnées n\'a pu être traitée. Veuillez réessayer.' })
+        res.status(422).json({ error: skippedUploadsMessage(skipped), skipped })
         return
       }
 
@@ -2207,7 +2232,7 @@ export const voyagesRoutes = {
       }
       // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
       void checkNewAwards(currentUserId(req))
-      res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos })
+      res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos, skipped })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error creating voyage: ${errorMessage}`)

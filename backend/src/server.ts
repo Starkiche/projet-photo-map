@@ -40,6 +40,7 @@ import { verifyToken, requireAdmin } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
 import { seedAwards } from './lib/awards.js'
+import { refreshStoredBytes } from './lib/storageUsage.js'
 
 const app: Application = express()
 const PORT = process.env.PORT || 3001
@@ -475,6 +476,9 @@ async function initDb() {
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_mime TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_name TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS edited_key TEXT`)
+  // Place réellement occupée sur R2 (octets), recalculée par lib/storageUsage.ts.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS r2_bytes BIGINT`)
+  await pool.query(`ALTER TABLE addresses ADD COLUMN IF NOT EXISTS r2_bytes BIGINT`)
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS tags TEXT NOT NULL DEFAULT '[]'`)
   // Fonctionnalité "participants" retirée de l'app — colonne devenue inutile.
   await pool.query(`ALTER TABLE voyages DROP COLUMN IF EXISTS participants`)
@@ -1246,4 +1250,7 @@ initDb().then(() => {
   // (le serveur peut être en veille : chaque consultation de l'offre d'un compte l'applique aussi).
   void runPremiumLifecycle()
   setInterval(() => void runPremiumLifecycle(), 3600 * 1000)
+  // Stockage réel de chaque compte (lib/storageUsage.ts) : au démarrage puis toutes les heures.
+  void refreshStoredBytes()
+  setInterval(() => void refreshStoredBytes(), 3600 * 1000)
 })
