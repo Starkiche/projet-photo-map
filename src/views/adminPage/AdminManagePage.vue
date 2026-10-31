@@ -1,6 +1,7 @@
 <template>
-  <!-- Admin › Gestion : comptes (recherche, suppression), inscriptions, défi du jour, centre d'aide. -->
-  <AdminLayout title="Gestion" subtitle="Comptes, inscriptions, défi du jour et centre d'aide." :icon="mdiCogOutline">
+  <!-- Admin › Gestion : comptes (recherche, suppression), photos signalées, inscriptions, défi du jour,
+       centre d'aide. -->
+  <AdminLayout title="Gestion" subtitle="Comptes, signalements, inscriptions, défi du jour et centre d'aide." :icon="mdiCogOutline">
     <div class="manage-grid">
       <!-- Comptes -->
       <section class="admin-card manage-accounts">
@@ -79,6 +80,60 @@
       </section>
 
       <div class="manage-side">
+        <!-- Photos signalées par les utilisateurs : classer sans suite, ou supprimer la photo (son
+             propriétaire reçoit une notification « supprimée par un administrateur »). -->
+        <section class="admin-card">
+          <div class="admin-card__head">
+            <span class="admin-card__icon"><v-icon :icon="mdiFlagOutline" size="20" /></span>
+            <div class="flex-grow-1">
+              <h2 class="admin-card__title">Photos signalées</h2>
+              <div class="admin-card__subtitle">
+                {{ reportedPhotos.length ? `${reportedPhotos.length} photo${reportedPhotos.length > 1 ? 's' : ''} à traiter.` : 'Aucun signalement en attente.' }}
+                Supprimer prévient son propriétaire ; classer garde la photo.
+              </div>
+            </div>
+          </div>
+          <div v-if="reportedPhotos.length" class="manage-requests">
+            <div v-for="r in reportedPhotos" :key="r.photoId" class="manage-request align-start">
+              <router-link :to="{ name: RouteName.VOYAGE_CONSULT, params: { folder: r.folder } }" class="flex-shrink-0">
+                <v-img :src="r.thumb" width="64" height="64" cover rounded="lg" />
+              </router-link>
+              <div class="manage-request__who">
+                <span class="manage-user__name">{{ r.title || 'Sans titre' }}</span>
+                <span class="manage-user__username">
+                  Album « {{ r.albumTitle }} »<template v-if="r.ownerUsername"> · @{{ r.ownerUsername }}</template>
+                </span>
+                <span class="manage-user__meta font-weight-bold text-error">
+                  {{ r.reports.length }} signalement{{ r.reports.length > 1 ? 's' : '' }}
+                </span>
+                <span v-for="(report, i) in r.reports" :key="i" class="manage-user__meta">
+                  {{ PHOTO_REPORT_REASON_LABELS[report.reason] ?? report.reason }}
+                  <template v-if="report.comment"> : « {{ report.comment }} »</template>
+                  — {{ report.reporterUsername ? `@${report.reporterUsername}` : 'compte supprimé' }}, {{ formatDateTime(report.createdAt) }}
+                </span>
+              </div>
+              <div class="manage-request__actions">
+                <BaseBtnPrimary text="Classer" size="small" variant="outlined" :disabled="reportLoading !== null" @click="dismissReport(r)" />
+                <v-menu location="bottom end">
+                  <template #activator="{ props: menuProps }">
+                    <BaseBtnPrimary
+                      v-bind="menuProps"
+                      text="Supprimer"
+                      size="small"
+                      color="error"
+                      :loading="reportLoading === r.photoId"
+                      :disabled="reportLoading !== null"
+                    />
+                  </template>
+                  <v-list density="compact">
+                    <v-list-item title="Supprimer définitivement la photo" base-color="error" :prepend-icon="mdiDeleteOutline" @click="deleteReportedPhoto(r)" />
+                  </v-list>
+                </v-menu>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <!-- Demandes d'inscription : l'email de confirmation ne part qu'une fois la demande validée. -->
         <section class="admin-card">
           <div class="admin-card__head">
@@ -193,6 +248,7 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { authService, extractAuthErrorReason, translateAuthErrorReason, type RegistrationRequest } from '@/services/authService'
 import { helpService } from '@/services/helpService'
+import { PHOTO_REPORT_REASON_LABELS, photoReportsService, type ReportedPhoto } from '@/services/photoReportsService'
 import { usersService, type AdminUserSummary } from '@/services/usersService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -208,6 +264,7 @@ import {
   mdiCrown,
   mdiCrownOutline,
   mdiDeleteOutline,
+  mdiFlagOutline,
   mdiLifebuoy,
   mdiMagnify,
   mdiMapMarkerQuestionOutline
@@ -294,6 +351,39 @@ async function answerRequest(request: RegistrationRequest, approve: boolean) {
     await notificationsStore.fetchList().catch(() => undefined)
   }
 }
+
+// ─── Photos signalées ───
+const reportedPhotos = ref<ReportedPhoto[]>([])
+const reportLoading = ref<number | null>(null)
+
+async function loadReportedPhotos() {
+  reportedPhotos.value = await photoReportsService.adminList()
+}
+
+async function handleReport(report: ReportedPhoto, action: () => Promise<void>, successMessage: string) {
+  reportLoading.value = report.photoId
+  try {
+    await action()
+    toast.displaySuccess({ message: successMessage, hideCloseButton: true })
+  } catch {
+    toast.displayError({ message: 'Action impossible, réessayez.' })
+  } finally {
+    reportLoading.value = null
+    // Signalement traité : liste et notifications (« photo signalée ») relues.
+    await loadReportedPhotos().catch(() => undefined)
+    await notificationsStore.fetchList().catch(() => undefined)
+  }
+}
+
+const dismissReport = (report: ReportedPhoto) =>
+  handleReport(report, () => photoReportsService.adminDismiss(report.photoId), 'Signalement classé, la photo est conservée.')
+
+const deleteReportedPhoto = (report: ReportedPhoto) =>
+  handleReport(
+    report,
+    () => photoReportsService.adminDeletePhoto(report.photoId),
+    report.ownerUsername ? `Photo supprimée, @${report.ownerUsername} a été prévenu·e.` : 'Photo supprimée.'
+  )
 
 const formatDateTime = (iso: string) =>
   new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -383,6 +473,7 @@ onMounted(async () => {
     loadRegistrationsEnabled().catch(() => undefined),
     loadManagedUsers().catch(() => undefined),
     loadRegistrationRequests().catch(() => undefined),
+    loadReportedPhotos().catch(() => undefined),
     loadApprovalRequired().catch(() => undefined),
     loadHelpStats().catch(() => undefined)
   ])

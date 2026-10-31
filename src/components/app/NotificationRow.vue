@@ -16,6 +16,7 @@
         :color="AWARD_COLORS[notif.meta?.tier ?? ''] ?? '#fff'"
       />
       <v-icon v-else-if="notif.type === 'registration_request'" :icon="mdiAccountPlusOutline" size="20" color="#fff" />
+      <v-icon v-else-if="notif.type === 'photo_removed_by_admin'" :icon="mdiShieldAlertOutline" size="20" color="#fff" />
       <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="text-body-2 font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
@@ -71,6 +72,7 @@ import {
   mdiCrownOutline,
   mdiMapMarkerQuestionOutline,
   mdiMedalOutline,
+  mdiShieldAlertOutline,
   mdiTrashCanOutline,
   mdiTrophyOutline
 } from '@mdi/js'
@@ -172,6 +174,10 @@ const notificationText = computed(() => {
     }
     case 'new_address':
       return `${name} a ajouté une nouvelle adresse${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
+    case 'photo_report':
+      return `${name} a signalé une photo. À traiter dans le board admin.`
+    case 'photo_removed_by_admin':
+      return `Un administrateur a supprimé une de vos photos de l'album${albumTitle.value}, suite à un signalement.`
     default:
       return name
   }
@@ -206,8 +212,8 @@ const onClick = async () => {
     router.push({ name: RouteName.SETTINGS, query: { section: 'badges' } })
     return
   }
-  // Demande d'inscription : board admin › Gestion, où valider ou refuser.
-  if (props.notif.type === 'registration_request') {
+  // Demande d'inscription / photo signalée : board admin › Gestion, où les traiter.
+  if (props.notif.type === 'registration_request' || props.notif.type === 'photo_report') {
     emit('close')
     router.push({ name: RouteName.ADMIN_MANAGE })
     return

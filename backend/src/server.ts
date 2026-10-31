@@ -30,13 +30,14 @@ import { usersRoutes } from './routes/users.js'
 import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
+import { photoReportsRoutes } from './routes/photoReports.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
 import { newPlanSlug, tripPlansRoutes } from './routes/tripPlans.js'
 import { challengesRoutes } from './routes/challenges.js'
 import { uploadLinksRoutes } from './routes/uploadLinks.js'
 import { financeRoutes } from './routes/finance.js'
-import { verifyToken, requireAdmin } from './middleware/auth.js'
+import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
 import { seedAwards } from './lib/awards.js'
@@ -78,6 +79,7 @@ app.get('/api/invites/:code', invitesRoutes.validate)
 app.get('/api/users', verifyToken, usersRoutes.list)
 app.get('/api/users/me/account', verifyToken, usersRoutes.getMeAccount)
 app.get('/api/users/me/storage', verifyToken, usersRoutes.getMeStorage)
+app.get('/api/users/me/storage/albums', verifyToken, usersRoutes.getMeStorageAlbums)
 app.get('/api/users/me/plan', verifyToken, usersRoutes.getMePlan)
 app.post('/api/users/me/plan/cancel', verifyToken, usersRoutes.cancelMyPremium)
 app.post('/api/users/me/plan/resume', verifyToken, usersRoutes.resumeMyPremium)
@@ -215,7 +217,11 @@ app.patch('/api/trip-plans/:id/participants/:participantId/link', verifyToken, t
 
 // ─── Voyages (lecture publique, écriture protégée) ───────────────────────────
 app.get('/api/voyages', verifyToken, voyagesRoutes.getAllVoyagesFromDataVoyages)
-app.get('/api/voyages/by-folder/:folder', verifyToken, voyagesRoutes.getVoyageByFolderFromDataVoyages)
+// Exception à la règle « réservé aux membres » : un album public s'ouvre avec son lien de partage,
+// sans compte. Les deux routes de lecture de l'album n'exigent donc pas de connexion ; elles ne
+// servent à un visiteur que les albums publics, et seulement leurs photos publiques (canViewAlbum,
+// canSeePhoto).
+app.get('/api/voyages/by-folder/:folder', optionalAuth, voyagesRoutes.getVoyageByFolderFromDataVoyages)
 app.get('/api/voyages/:id', verifyToken, voyagesRoutes.getVoyageByIdFromDataVoyages)
 app.post('/api/voyages/create', verifyToken, upload.array('photos', 100), voyagesRoutes.createVoyage)
 app.post('/api/voyages/photos', verifyToken, upload.array('photos', 100), voyagesRoutes.uploadPhotosAndGenerateDataPhotosJson)
@@ -244,6 +250,8 @@ app.get('/api/photos/community-points', verifyToken, feedRoutes.getCommunityPhot
 app.get('/api/photos/:id/download', verifyToken, voyagesRoutes.downloadPhoto)
 // Original d'une photo : lien de téléchargement direct (R2), ou { url: null } sans original.
 app.get('/api/photos/:id/download-link', verifyToken, voyagesRoutes.photoDownloadLink)
+// Signalement d'une photo par un utilisateur, traité depuis le board admin, cf. routes/photoReports.ts.
+app.post('/api/photos/:id/report', verifyToken, photoReportsRoutes.create)
 // Retouche d'une photo (éditeur du site), cf. routes/photoEdit.ts.
 app.get('/api/photos/:id/edit', verifyToken, photoEditRoutes.getEdit)
 app.get('/api/photos/:id/edit/source', verifyToken, photoEditRoutes.getSource)
@@ -258,7 +266,8 @@ app.post('/api/photos/:id/video-edit/revert', verifyToken, upload.fields([{ name
 // téléchargement par simple navigation avec ce jeton dans l'URL (pas d'en-tête Authorization).
 // Originaux d'un album (liens de téléchargement directs) : ZIP construit par le navigateur.
 app.get('/api/voyages/:folder/originals', verifyToken, voyagesRoutes.albumOriginals)
-app.get('/api/photos/:folder', verifyToken, async (req: AuthRequest, res) => {
+// Sans connexion pour un album public (lien de partage), cf. /api/voyages/by-folder/:folder.
+app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
     interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[]; videoUrl: string | null; duration: number | null }
@@ -311,6 +320,9 @@ app.get('/api/photos/:folder', verifyToken, async (req: AuthRequest, res) => {
   }
 })
 app.put('/api/voyages/:voyageId/photos/add', verifyToken, upload.array('photos', 100), voyagesRoutes.addPhotosToVoyage)
+// Envoi direct navigateur → R2 : liens d'envoi signés, puis enregistrement des photos arrivées.
+app.post('/api/voyages/:voyageId/photos/direct-upload', verifyToken, voyagesRoutes.directUploadUrls)
+app.post('/api/voyages/:voyageId/photos/direct-upload/register', verifyToken, voyagesRoutes.directUploadRegister)
 app.put('/api/voyages/:voyageId/videos', verifyToken, upload.fields([{ name: 'video', maxCount: 1 }, { name: 'poster', maxCount: 1 }]), voyagesRoutes.addVideoToVoyage)
 // Envoi depuis un téléphone via QR code (routes/uploadLinks.ts) : lien signé à durée limitée, sans session
 // sur le téléphone ; le jeton est vérifié AVANT la réception des fichiers.
@@ -399,6 +411,10 @@ app.post('/api/admin/help/image', requireAdmin, upload.single('image'), helpRout
 app.get('/api/admin/users', requireAdmin, usersRoutes.adminListUsers)
 app.delete('/api/admin/users/:username', requireAdmin, usersRoutes.adminDeleteUser)
 app.put('/api/admin/users/:username/plan', requireAdmin, usersRoutes.adminSetPlan)
+// Photos signalées : classer sans suite, ou supprimer la photo (son propriétaire est notifié).
+app.get('/api/admin/photo-reports', requireAdmin, photoReportsRoutes.adminList)
+app.delete('/api/admin/photo-reports/:photoId', requireAdmin, photoReportsRoutes.adminDismiss)
+app.delete('/api/admin/photo-reports/:photoId/photo', requireAdmin, photoReportsRoutes.adminDeletePhoto)
 
 // ─── Finances perso (relevés bancaires, admin uniquement) ─────────────────────
 app.get('/api/admin/finance/transactions', requireAdmin, financeRoutes.listTransactions)
@@ -1101,6 +1117,17 @@ async function initDb() {
     PRIMARY KEY (voyage_id, day_num, user_id)
   )`)
   await pool.query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS meta TEXT`)
+  // Signalements de photos (routes/photoReports.ts) : un par utilisateur et par photo, supprimés avec
+  // la photo ; traités depuis le board admin › Gestion.
+  await pool.query(`CREATE TABLE IF NOT EXISTS photo_reports (
+    id SERIAL PRIMARY KEY,
+    photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+    reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    reason TEXT NOT NULL,
+    comment TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    UNIQUE (photo_id, reporter_id)
+  )`)
   // Centre d'aide (routes/help.ts) : catégories et sujets gérés par les admins.
   await pool.query(`CREATE TABLE IF NOT EXISTS help_categories (
     id SERIAL PRIMARY KEY,

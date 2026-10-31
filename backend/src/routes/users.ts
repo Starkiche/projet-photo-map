@@ -14,7 +14,7 @@ import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type Voy
 import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
 import { getChallengeAchievements } from '../lib/challengeAchievements.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
-import { getUserPhotosUsageMb } from '../lib/storage.js'
+import { getUserPhotosUsageMb, PHOTO_STORED_MB_SQL } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { endPremium, getUserPlan, grantPremium, premiumUserIds, PREMIUM_PRICE_EUR_PER_MONTH, setPremiumCancelAtPeriodEnd } from '../lib/plans.js'
 
@@ -470,6 +470,32 @@ export const usersRoutes = {
       res.json({ usedMb, quotaMb: limits.storageMb })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load storage usage', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Détail du stockage par album (Paramètres › Stockage utilisé), du plus lourd au plus léger —
+  // même calcul que getUserPhotosUsageMb : photos de l'utilisateur (y compris celles ajoutées dans
+  // l'album partagé d'un autre), et à part les photos de ses adresses.
+  getMeStorageAlbums: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    try {
+      const [albums, addresses] = await Promise.all([
+        pool.query<{ folder: string; title: string | null; photo_count: string; mb: string }>(
+          `SELECT p.voyage_folder AS folder, v.title, COUNT(*) AS photo_count, SUM(${PHOTO_STORED_MB_SQL}) AS mb
+             FROM photos p LEFT JOIN voyages v ON v.folder = p.voyage_folder
+            WHERE p.user_id = $1
+            GROUP BY p.voyage_folder, v.title
+            ORDER BY mb DESC`,
+          [userId]
+        ),
+        pool.query<{ mb: string }>('SELECT COALESCE(SUM(r2_bytes), 0) / 1048576.0 AS mb FROM addresses WHERE user_id = $1', [userId])
+      ])
+      res.json({
+        albums: albums.rows.map((r) => ({ folder: r.folder, title: r.title ?? r.folder, photoCount: Number(r.photo_count), usedMb: Number(r.mb) })),
+        addressesMb: Number(addresses.rows[0]?.mb ?? 0)
+      })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load storage details', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 

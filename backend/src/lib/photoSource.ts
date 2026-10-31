@@ -41,6 +41,9 @@ export async function uploadPhotoSource(buffer: Buffer, folder: string, name: st
   return { key, size: buffer.length, mime, name }
 }
 
+// Clé d'un original envoyé directement par le navigateur (routes/voyages.ts, directUploadUrls).
+export const newPhotoSourceKey = (folder: string, name: string, mime: string): string => sourceKeyFor(folder, sourceExtension(name, mime))
+
 // Version retouchée en pleine résolution (rendu JPEG de l'éditeur).
 export async function uploadEditedSource(buffer: Buffer, folder: string): Promise<string> {
   const key = sourceKeyFor(folder, 'jpg')

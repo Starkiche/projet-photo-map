@@ -80,6 +80,69 @@ export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: Form
   return response.json()
 }
 
+// ─── Envoi direct navigateur → R2 (cf. composables/voyages/albumPhotoUpload.ts) ───
+
+// Erreur d'API avec son statut HTTP : un 404 signale un serveur sans envoi direct (ancienne
+// version), à distinguer d'un refus (quota, limite de photos par album…).
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public status: number
+  ) {
+    super(message)
+  }
+}
+
+export interface DirectUploadSlot {
+  displayKey: string
+  displayUploadUrl: string
+  sourceKey: string
+  sourceContentType: string
+  sourceUploadUrl: string
+}
+
+export interface DirectUploadPhoto {
+  displayKey: string
+  sourceKey: string | null
+  name: string
+  mime: string
+  width: number
+  height: number
+}
+
+const postJson = async <T>(url: string, body: unknown): Promise<T> => {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(url, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+  })
+  if (!response.ok) {
+    const data = await response.json().catch(() => null)
+    throw new ApiError(data?.error || `Erreur lors de l'ajout des photos: ${response.statusText}`, response.status)
+  }
+  return response.json()
+}
+
+// Liens d'envoi signés, un par photo (version d'affichage + original), 10 photos au plus par appel.
+export const requestDirectUploadSlots = async (
+  voyageId: number,
+  files: { name: string; size: number; mime: string; displayType: string }[]
+): Promise<DirectUploadSlot[]> =>
+  (await postJson<{ uploads: DirectUploadSlot[] }>(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload`, { files })).uploads
+
+// Enregistre les photos dont les fichiers sont arrivés sur R2.
+export const registerDirectUpload = async (voyageId: number, photos: DirectUploadPhoto[]): Promise<{ skipped?: SkippedUpload[] }> =>
+  postJson(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload/register`, { photos })
+
+// Envoi d'un fichier sur R2 avec un lien signé : le Content-Type doit être celui du lien.
+export const putToSignedUrl = async (url: string, body: Blob, contentType: string): Promise<void> => {
+  const response = await fetch(url, { method: 'PUT', body, headers: { 'Content-Type': contentType } })
+  if (!response.ok) {
+    throw new ApiError(`Envoi vers le stockage refusé (${response.status})`, response.status)
+  }
+}
+
 export const reorderVoyagePhotosEndpoint = async (folder: string, order: number[]): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${folder}/photos/order`
   const token = localStorage.getItem('authToken')

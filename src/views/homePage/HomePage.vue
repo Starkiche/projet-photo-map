@@ -68,7 +68,6 @@
       />
       <div class="px-5">
         <HomeInterests :interests="profile?.interests ?? []" />
-        <DevNoticeBanner v-if="profile" class="my-4" />
         <HomeBio :bio="profile?.bio" />
       </div>
       <HomeTopAddresses
@@ -98,7 +97,6 @@ import useModalStore from '@/stores/modalStore'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import DevNoticeBanner from '@/components/app/DevNoticeBanner.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'

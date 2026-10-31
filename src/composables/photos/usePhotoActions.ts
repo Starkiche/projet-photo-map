@@ -9,6 +9,7 @@ import { downloadPhotoFile, fetchPhotoFile, modifyPhotoEndpoint } from '@/servic
 import { useAuthStore } from '@/stores/authStore'
 import { usePlanStore } from '@/stores/planStore'
 import { useModalStore } from '@/stores/modalStore'
+import ModalReportPhoto from '@/views/mainPicturesPage/components/ModalReportPhoto.vue'
 import ModalSharePhoto from '@/views/mainPicturesPage/components/ModalSharePhoto.vue'
 import ModalDeletePhoto from '@/views/voyagesPage/components/ModalDeletePhoto.vue'
 import ModalEditPhoto from '@/views/voyagesPage/components/ModalEditPhoto.vue'
@@ -22,6 +23,7 @@ import { useProfileImageEditor, type ProfileImageKind } from '@/composables/user
 import type { IPhotoEditResult } from '@/services/photoEditService'
 import {
   mdiDownload,
+  mdiFlagOutline,
   mdiImageMultiple,
   mdiFolderMoveOutline,
   mdiImageEditOutline,
@@ -557,6 +559,17 @@ export const usePhotoActions = (
         disabled: downloading.value,
         onClick: () => downloadPhoto(p)
       })
+      // Photo de quelqu'un d'autre : la signaler aux admins (board admin › Gestion).
+      if (!context.isOwnContent()) {
+        list.push({
+          key: 'report',
+          label: p.type === 'video' ? 'Signaler la vidéo' : 'Signaler la photo',
+          shortLabel: 'Signaler',
+          icon: mdiFlagOutline,
+          danger: true,
+          onClick: () => modalStore.open({ component: ModalReportPhoto, componentProps: { photo: p } }, STACKED)
+        })
+      }
     }
     const del = actions.value.find((a) => a.key === 'delete')
     if (del) list.push(del)
