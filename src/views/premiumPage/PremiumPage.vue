@@ -66,6 +66,8 @@
         </span>
         <span class="premium-compare__value">{{ row.free }}</span>
         <span class="premium-compare__value premium-compare__value--premium">{{ row.premium }}</span>
+        <!-- Précision en italique : sous la ligne, sur toute la largeur des 3 colonnes. -->
+        <span v-if="row.hint" class="premium-compare__hint font-italic text-medium-emphasis">{{ row.hint }}</span>
       </div>
     </section>
 
@@ -100,21 +102,30 @@ import {
   mdiStarOutline,
   mdiVideoOutline
 } from '@mdi/js'
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
+import { useDisplay } from 'vuetify'
 
 const planStore = usePlanStore()
+const { mobile } = useDisplay()
 
 const { free, premium } = PLAN_LIMITS
-const rows = [
+// « sur l'app » sur mobile seulement. `hint` : précision en italique sous la ligne.
+const rows = computed<{ label: string; hint?: string; icon: string; free: string; premium: string }[]>(() => [
   { label: 'Stockage', icon: mdiCloudOutline, free: formatStorage(free.storageMb), premium: formatStorage(premium.storageMb) },
-  { label: 'Qualité des photos', icon: mdiImageFilterHdr, free: `${free.photoMaxSide} px`, premium: `${premium.photoMaxSide} px` },
+  {
+    label: `Qualité des photos affichées${mobile.value ? " sur l'app" : ''}`,
+    hint: "Au téléchargement, vous les récupérez en qualité d'origine.",
+    icon: mdiImageFilterHdr,
+    free: `${free.photoMaxSide} px`,
+    premium: `${premium.photoMaxSide} px`
+  },
   { label: 'Durée des vidéos', icon: mdiVideoOutline, free: formatVideoDuration(free.videoMaxSeconds), premium: formatVideoDuration(premium.videoMaxSeconds) },
   { label: 'Photos & vidéos par album', icon: mdiImageMultipleOutline, free: String(free.photosPerAlbum), premium: String(premium.photosPerAlbum) },
   { label: 'Photos en vitrine', icon: mdiStarOutline, free: String(free.featuredPhotos), premium: String(premium.featuredPhotos) },
   { label: 'Adresses en vitrine', icon: mdiSilverwareForkKnife, free: String(free.topAddresses), premium: String(premium.topAddresses) },
   { label: "Designs d'album exclusifs", icon: mdiBookshelf, free: '—', premium: 'Oui' },
   { label: 'Badge Premium sur le profil', icon: mdiCrownOutline, free: '—', premium: 'Oui' }
-]
+])
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 const formatGb = (mb: number) => `${(mb / 1024).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
@@ -317,6 +328,16 @@ onMounted(async () => {
   font-weight: 600;
 }
 
+/* Précision sous une ligne (ex : qualité d'origine au téléchargement) : discrète, plus petite que
+   le libellé, sur une seule ligne qui occupe les 3 colonnes. */
+.premium-compare__hint {
+  grid-column: 1 / -1;
+  margin-top: -4px;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
 .premium-compare__value {
   font-size: 0.88rem;
   color: rgba(var(--v-theme-on-surface), 0.7);
@@ -343,6 +364,10 @@ onMounted(async () => {
 
   .premium-compare__label {
     font-size: 0.8rem;
+  }
+
+  .premium-compare__hint {
+    font-size: 0.65rem;
   }
 
   .premium-compare__value {

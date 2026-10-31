@@ -63,12 +63,12 @@ Stocke les fichiers image WebP (voyages, adresses et lieux) et les **fichiers d'
 
 **Plan gratuit :** 10 GB de stockage, 1M opérations d'écriture/mois, 10M lectures/mois. Visible dans la page Profil. Au-delà : environ 0,015 $/Go/mois.
 
-**Règle CORS obligatoire** (bucket › Settings › CORS Policy), sans quoi le ZIP d'un album ne peut pas être construit par le navigateur :
+**Règle CORS obligatoire** (bucket › Settings › CORS Policy). `GET` / `HEAD` : le ZIP d'un album est construit par le navigateur. `PUT` : les photos d'albums sont envoyées directement par le navigateur sur R2 (liens d'envoi signés, cf. `composables/voyages/albumPhotoUpload.ts`) ; sans `PUT`, l'envoi repasse automatiquement par le serveur, plus lent.
 ```json
 [
   {
-    "AllowedOrigins": ["https://www.photomap.fr", "https://photomap.fr", "https://projet-photo-map.pages.dev", "http://localhost:5173"],
-    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedOrigins": ["https://www.photomap.fr", "https://photomap.fr", "https://projet-photo-map.pages.dev", "http://localhost:2000"],
+    "AllowedMethods": ["GET", "HEAD", "PUT"],
     "AllowedHeaders": ["*"],
     "MaxAgeSeconds": 3600
   }

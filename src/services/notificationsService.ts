@@ -35,6 +35,10 @@ export type NotificationType =
   | 'award_unlocked'
   // Admins : quelqu'un demande à créer un compte (meta.email, meta.username, meta.title = prénom nom).
   | 'registration_request'
+  // Admins : une photo vient d'être signalée pour la première fois (cible : la photo).
+  | 'photo_report'
+  // Photo de l'utilisateur supprimée par un admin après signalement (sans auteur, meta.title = album).
+  | 'photo_removed_by_admin'
 
 export interface NotificationActor {
   username: string

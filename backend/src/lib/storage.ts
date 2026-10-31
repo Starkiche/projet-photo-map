@@ -1,4 +1,4 @@
-import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
+import { CopyObjectCommand, DeleteObjectCommand, DeleteObjectsCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
@@ -99,6 +99,33 @@ export async function signedR2GetUrl(key: string, fileName: string, expiresInSec
     }),
     { expiresIn: expiresInSeconds }
   )
+}
+
+// Envoi direct depuis le navigateur (photos d'album, cf. routes/voyages.ts, directUploadUrls) : lien
+// d'écriture signé pour une clé et un type de fichier précis, valable `expiresInSeconds`. Le
+// navigateur doit renvoyer exactement ce Content-Type. Nécessite une règle CORS (PUT) sur le bucket.
+export async function signedR2PutUrl(key: string, contentType: string, expiresInSeconds: number): Promise<string> {
+  return getSignedUrl(
+    r2Client,
+    new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, ContentType: contentType }),
+    { expiresIn: expiresInSeconds }
+  )
+}
+
+// Taille réelle d'un fichier sur R2 (octets), ou null s'il n'existe pas (envoi jamais arrivé).
+export async function r2ObjectSize(key: string): Promise<number | null> {
+  try {
+    const head = await r2Client.send(new HeadObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key }))
+    return head.ContentLength ?? 0
+  } catch {
+    return null
+  }
+}
+
+// Début d'un fichier (EXIF d'un original envoyé directement par le navigateur), sans tout télécharger.
+export async function getR2ObjectStart(key: string, bytes: number): Promise<Buffer> {
+  const result = await r2Client.send(new GetObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Range: `bytes=0-${bytes - 1}` }))
+  return Buffer.from(await result.Body!.transformToByteArray())
 }
 
 export async function deleteR2Object(key: string): Promise<void> {

@@ -113,6 +113,18 @@ export interface StorageUsage {
   quotaMb: number
 }
 
+export interface AlbumStorage {
+  folder: string
+  title: string
+  photoCount: number
+  usedMb: number
+}
+
+export interface StorageDetails {
+  albums: AlbumStorage[]
+  addressesMb: number
+}
+
 export interface ProfileStats {
   topCountries: { name: string; photoCount: number }[]
   totalCountriesVisited: number
@@ -196,6 +208,11 @@ export const usersService = {
 
   async getMeStorage(): Promise<StorageUsage> {
     const { data } = await axios.get<StorageUsage>(`${API_URL}/users/me/storage`)
+    return data
+  },
+
+  async getMeStorageAlbums(): Promise<StorageDetails> {
+    const { data } = await axios.get<StorageDetails>(`${API_URL}/users/me/storage/albums`)
     return data
   },
 

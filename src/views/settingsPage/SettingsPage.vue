@@ -81,6 +81,7 @@
           <HomeAccountInfo v-if="activeSection === 'general'" />
           <SettingsProfileInfo v-else-if="activeSection === 'profile'" />
           <SettingsBadges v-else-if="activeSection === 'badges'" />
+          <SettingsStorageDetails v-else-if="activeSection === 'storage'" />
           <SettingsSubscription v-else-if="activeSection === 'subscription'" />
           <SettingsAccountOptions v-else />
         </div>
@@ -133,6 +134,7 @@
         <HomeAccountInfo v-if="desktopSection === 'general'" />
         <SettingsProfileInfo v-else-if="desktopSection === 'profile'" />
         <SettingsBadges v-else-if="desktopSection === 'badges'" />
+        <SettingsStorageDetails v-else-if="desktopSection === 'storage'" />
         <SettingsSubscription v-else-if="desktopSection === 'subscription'" />
         <SettingsAccountOptions v-else />
       </div>
@@ -152,6 +154,7 @@ import SettingsAccountOptions from './components/SettingsAccountOptions.vue'
 import SettingsBadges from './components/SettingsBadges.vue'
 import SettingsProfileInfo from './components/SettingsProfileInfo.vue'
 import SettingsStorageBar from './components/SettingsStorageBar.vue'
+import SettingsStorageDetails from './components/SettingsStorageDetails.vue'
 import SettingsSubscription from './components/SettingsSubscription.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -169,6 +172,7 @@ import {
   mdiChevronRight,
   mdiCompassOutline,
   mdiCrownOutline,
+  mdiDatabaseOutline,
   mdiEmailOutline,
   mdiLogout,
   mdiPencilOutline,
@@ -189,8 +193,8 @@ const { homeRoute } = useHomeRoute()
 const { mobile } = useDisplay()
 const isAdmin = computed(() => authStore.isAdmin)
 
-type SettingsSection = 'general' | 'profile' | 'account' | 'badges' | 'subscription'
-const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'subscription']
+type SettingsSection = 'general' | 'profile' | 'account' | 'badges' | 'storage' | 'subscription'
+const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'storage', 'subscription']
 
 // `gold` : Abonnement (offre Premium), en doré.
 const accountItems: { value: SettingsSection; title: string; icon: string; gold?: boolean }[] = [
@@ -198,6 +202,7 @@ const accountItems: { value: SettingsSection; title: string; icon: string; gold?
   { value: 'profile', title: 'Modifier mon profil', icon: mdiPencilOutline },
   { value: 'account', title: 'Paramètres du compte', icon: mdiShieldAccountOutline },
   { value: 'badges', title: 'Badges', icon: mdiTrophyOutline },
+  { value: 'storage', title: 'Stockage utilisé', icon: mdiDatabaseOutline },
   { value: 'subscription', title: 'Abonnement', icon: mdiCrownOutline, gold: true }
 ]
 
@@ -219,7 +224,7 @@ const activeSection = computed<SettingsSection | null>(() =>
 const desktopSection = computed<SettingsSection>(() => activeSection.value ?? 'general')
 // Sections dont le composant affiche déjà son propre titre (Informations générales, Modifier mon profil,
 // Paramètres du compte, Badges) : pas de second titre sur leur écran (mobile).
-const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'subscription']
+const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'storage', 'subscription']
 const sectionTitle = computed(() =>
   activeSection.value && !SECTIONS_WITH_OWN_TITLE.includes(activeSection.value)
     ? (accountItems.find((i) => i.value === activeSection.value)?.title ?? '')

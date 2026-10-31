@@ -867,7 +867,8 @@ const MORE_ACTION_HINTS: Record<string, string> = {
   unfeature: 'Elle quitte la vitrine de votre profil',
   share: 'Envoyer la photo ou copier le lien',
   visibility: 'Public, abonnés ou privé',
-  download: "Enregistrer la photo (JPEG) sur l'appareil"
+  download: "Enregistrer la photo (JPEG) sur l'appareil",
+  report: 'Prévenir les administrateurs'
 }
 const moreActionsOpen = ref(false)
 const runMoreAction = (action: IPhotoAction) => {

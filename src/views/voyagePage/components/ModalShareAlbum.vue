@@ -20,15 +20,17 @@
             <span class="share-album__icon"><v-icon :icon="linkCopied ? mdiCheck : mdiLinkVariant" size="20" /></span>
             <span class="share-album__text">
               <span class="share-album__title">{{ linkCopied ? 'Lien copié !' : 'Copier le lien' }}</span>
-              <span class="share-album__hint">Visible sans compte si l'album est public</span>
+              <span class="share-album__hint">À coller dans un message ou un mail</span>
             </span>
           </button>
         </div>
 
-        <div
-          v-if="voyage.visibility && voyage.visibility !== 'public'"
-          class="text-caption text-medium-emphasis mt-3 font-italic"
-        >
+        <!-- Qui pourra ouvrir le lien : un album public s'ouvre sans compte (photos publiques seulement). -->
+        <div v-if="!voyage.visibility || voyage.visibility === 'public'" class="text-caption text-medium-emphasis mt-3 font-italic">
+          Album public : toute personne qui a le lien pourra l'ouvrir, même sans compte. Elle ne verra que les
+          photos publiques ; celles réservées à vos abonnés ou privées resteront masquées.
+        </div>
+        <div v-else class="text-caption text-medium-emphasis mt-3 font-italic">
           Album {{ voyage.visibility === 'private' ? 'privé' : 'réservé aux abonnés' }} : seules les personnes
           autorisées pourront ouvrir le lien.
         </div>

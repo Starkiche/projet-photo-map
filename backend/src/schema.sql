@@ -200,6 +200,17 @@ CREATE TABLE IF NOT EXISTS photos (
   UNIQUE(voyage_folder, photo_id)
 );
 
+-- Signalements de photos par les utilisateurs, traités depuis le board admin (routes/photoReports.ts).
+CREATE TABLE IF NOT EXISTS photo_reports (
+  id SERIAL PRIMARY KEY,
+  photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+  reporter_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reason TEXT NOT NULL,
+  comment TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE (photo_id, reporter_id)
+);
+
 CREATE TABLE IF NOT EXISTS likes (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id),

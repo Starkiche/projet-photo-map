@@ -1,8 +1,8 @@
-import { addPhotosToVoyageEndpoint } from '@/services/voyageService'
 import { useAlbumUploadStore } from '@/stores/albumUploadStore'
+import { usePlanStore } from '@/stores/planStore'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
-import { chunkFiles } from './useCreateVoyage'
+import { uploadPhotosToAlbum } from './albumPhotoUpload'
 
 // Suivi fichier par fichier (modal d'ajout : statut sur chaque miniature, bilan des refus).
 export type UploadFileStatus = 'uploading' | 'done' | 'failed'
@@ -24,10 +24,11 @@ export const useAddPhotosToVoyage = () => {
   const total = ref(0)
   const uploadKey = ref<number | null>(null)
   const uploadStore = useAlbumUploadStore()
+  const planStore = usePlanStore()
 
-  // Envoi par lots (cf. PHOTO_UPLOAD_BATCH_SIZE dans useCreateVoyage.ts) : un gros envoi d'un seul
-  // coup peut épuiser la mémoire du serveur de prod. Un lot en échec n'empêche pas les suivants.
-  // Renvoie les photos non ajoutées, avec la raison (refus du serveur ou lot en échec).
+  // Envoi par lots, direct vers le stockage quand c'est possible (cf. albumPhotoUpload.ts). Une photo
+  // ou un lot en échec n'empêche pas les suivants. Renvoie les photos non ajoutées, avec la raison
+  // (refus du serveur ou lot en échec).
   const addPhotosToVoyage = async (
     voyageId: number,
     photos: File[],
@@ -43,35 +44,20 @@ export const useAddPhotosToVoyage = () => {
 
     const failures: UploadFailure[] = []
     try {
-      for (const batch of chunkFiles(photos)) {
-        batch.forEach((file) => onFileStatus?.(file, 'uploading'))
-        try {
-          const formData = new FormData()
-          batch.forEach((file) => formData.append('photos', file))
-          const skipped = (await addPhotosToVoyageEndpoint(voyageId, formData)).skipped ?? []
-          // Refus du serveur rattachés aux fichiers par leur nom (une fois chacun).
-          const pending = [...skipped]
-          for (const file of batch) {
-            const i = pending.findIndex((s) => s.name === file.name)
-            if (i === -1) {
-              uploaded.value++
-              onFileStatus?.(file, 'done')
-            } else {
-              failures.push({ file, reason: pending[i]!.reason })
-              onFileStatus?.(file, 'failed', pending[i]!.reason)
-              pending.splice(i, 1)
-            }
-          }
-        } catch (batchError) {
-          console.error('❌ Lot de photos non envoyé:', batchError)
-          const reason = batchError instanceof Error ? batchError.message : String(batchError)
-          for (const file of batch) {
-            failures.push({ file, reason })
+      await planStore.ensureLoaded().catch(() => undefined)
+      await uploadPhotosToAlbum(voyageId, photos, planStore.limits.photoMaxSide, {
+        onStart: (batch) => batch.forEach((file) => onFileStatus?.(file, 'uploading')),
+        onResult: ({ file, ok, reason }) => {
+          if (ok) {
+            uploaded.value++
+            onFileStatus?.(file, 'done')
+          } else {
+            failures.push({ file, reason: reason ?? '' })
             onFileStatus?.(file, 'failed', reason)
           }
+          if (uploadKey.value !== null) uploadStore.update(uploadKey.value, { uploaded: uploaded.value, failed: failures.length })
         }
-        if (uploadKey.value !== null) uploadStore.update(uploadKey.value, { uploaded: uploaded.value, failed: failures.length })
-      }
+      })
       if (uploadKey.value !== null) uploadStore.finish(uploadKey.value)
 
       if (shouldNotify()) {

@@ -12,7 +12,7 @@ import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
-import { getUserPhotosUsageMb } from '../lib/storage.js'
+import { getR2ObjectStart, getUserPhotosUsageMb, r2ObjectSize, signedR2PutUrl } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 import { checkNewAwards } from '../lib/awards.js'
@@ -26,6 +26,7 @@ import {
   signedSourceUrl,
   SOURCE_KEYS_SQL,
   sourceKeysOf,
+  newPhotoSourceKey,
   uploadPhotoSource,
   type PhotoSource
 } from '../lib/photoSource.js'
@@ -322,13 +323,13 @@ function extractDateFromFilename(filename: string): { date: string; time: string
   return { date: `${year}-${month}-${day}`, time: `${hh}:${mi}:${ss}` }
 }
 
-async function extractExifData(buffer: Buffer): Promise<{
-  latitude: number; longitude: number; width: number; height: number; model: string; date: string; time: string
+interface ExifTags {
+  latitude: number; longitude: number; model: string; date: string; time: string
   iso: number | null; aperture: number | null; shutterSpeed: number | null; focalLength: number | null
-}> {
-  let latitude = 0, longitude = 0, width = 0, height = 0, model = '', date = '', time = ''
-  let iso: number | null = null, aperture: number | null = null
-  let shutterSpeed: number | null = null, focalLength: number | null = null
+}
+
+async function extractExifData(buffer: Buffer): Promise<ExifTags & { width: number; height: number }> {
+  let width = 0, height = 0
 
   // Dimensions affichées : lues dans l'en-tête de l'image (`metadata()`, sans décoder les pixels) et
   // échangées quand l'orientation EXIF fait pivoter l'image d'un quart de tour (valeurs 5 à 8) —
@@ -344,6 +345,16 @@ async function extractExifData(buffer: Buffer): Promise<{
   } catch (error) {
     console.warn('[Voyages] Could not read image dimensions:', error)
   }
+
+  return { ...(await extractExifTags(buffer)), width, height }
+}
+
+// GPS, appareil, date et réglages de prise de vue. Le début du fichier suffit (bloc EXIF en tête) :
+// pour un envoi direct vers R2, seuls les premiers Ko de l'original sont relus (directUploadRegister).
+async function extractExifTags(buffer: Buffer): Promise<ExifTags> {
+  let latitude = 0, longitude = 0, model = '', date = '', time = ''
+  let iso: number | null = null, aperture: number | null = null
+  let shutterSpeed: number | null = null, focalLength: number | null = null
 
   // GPS/modèle/date : exifr plutôt qu'exif-parser (abandonné depuis 2016) — support de formats
   // bien plus large (JPEG, TIFF, PNG, WebP, HEIC/HEIF si le décodage pixel est disponible...) et
@@ -390,16 +401,18 @@ async function extractExifData(buffer: Buffer): Promise<{
     console.warn('[Voyages] Could not extract EXIF data:', error)
   }
 
-  return { latitude, longitude, width, height, model, date, time, iso, aperture, shutterSpeed, focalLength }
+  return { latitude, longitude, model, date, time, iso, aperture, shutterSpeed, focalLength }
 }
 
 // `maxSide` : grand côté maximal, selon l'offre de celui qui envoie (lib/plans.ts : 1400 / 2560 px).
 async function resizeAndUploadToR2(buffer: Buffer, folder: string, filename: string, maxSide = PLAN_LIMITS.free.photoMaxSide): Promise<{ key: string; url: string }> {
   console.log(`[Voyages] 🗜️ Resize ${filename} (${(buffer.length / 1024 / 1024).toFixed(1)} MB)...`)
+  // `effort: 2` (4 par défaut) : encodage nettement plus rapide sur la petite instance de prod, pour
+  // des fichiers à peine plus lourds à qualité égale.
   const resized = await sharp(buffer, SHARP_INPUT)
     .rotate()
     .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 82 })
+    .webp({ quality: 82, effort: 2 })
     .toBuffer()
   console.log(`[Voyages] ✅ Resized: ${(resized.length / 1024 / 1024).toFixed(1)} MB`)
 
@@ -430,18 +443,94 @@ const skippedUpload = (file: Express.Multer.File): SkippedUpload => ({
 const skippedUploadsMessage = (skipped: SkippedUpload[]) =>
   `Aucune photo n'a pu être ajoutée (${[...new Set(skipped.map((s) => s.reason))].join(', ')}).`
 
-// Photo envoyée : version d'affichage (WebP réduit), puis fichier d'origine tel quel
-// (lib/photoSource.ts). Un échec de l'original n'empêche pas la photo : elle sera sans original.
+// Photo envoyée : version d'affichage (WebP réduit) et fichier d'origine tel quel
+// (lib/photoSource.ts), envoyés en même temps sur R2 (l'original ne dépend pas de la réduction). Un
+// échec de l'original n'empêche pas la photo : elle sera sans original.
 async function storeUploadedPhoto(file: Express.Multer.File, folder: string, maxSide: number): Promise<{ key: string; url: string; source: PhotoSource | null }> {
-  const display = await resizeAndUploadToR2(file.buffer, folder, file.originalname, maxSide)
-  let source: PhotoSource | null = null
-  try {
-    source = await uploadPhotoSource(file.buffer, folder, decodeFilename(file.originalname), file.mimetype)
-  } catch (error) {
-    console.error(`[Voyages] ⚠️ Original non conservé pour ${file.originalname}:`, error)
+  const [display, source] = await Promise.allSettled([
+    resizeAndUploadToR2(file.buffer, folder, file.originalname, maxSide),
+    uploadPhotoSource(file.buffer, folder, decodeFilename(file.originalname), file.mimetype)
+  ])
+  if (display.status === 'rejected') {
+    // Photo refusée : son original, envoyé en parallèle, ne doit pas rester orphelin sur R2.
+    if (source.status === 'fulfilled') await deleteFromR2(source.value.key).catch(() => undefined)
+    throw display.reason
   }
+  if (source.status === 'rejected') console.error(`[Voyages] ⚠️ Original non conservé pour ${file.originalname}:`, source.reason)
   scheduleStoredBytesRefresh()
-  return { ...display, source }
+  return { ...display.value, source: source.status === 'fulfilled' ? source.value : null }
+}
+
+// Envoi direct navigateur → R2 (directUploadUrls puis directUploadRegister) : le navigateur réduit
+// lui-même la photo et envoie la version d'affichage et l'original sur R2 avec des liens signés ; le
+// serveur ne voit passer que les informations des photos. Plus rapide (pas de double transfert, pas
+// de traitement d'image sur la petite instance de prod) et sans risque mémoire.
+const DIRECT_UPLOAD_MAX_FILES = 10
+const DIRECT_UPLOAD_URL_TTL_SECONDS = 30 * 60
+const DIRECT_UPLOAD_MAX_BYTES = 100 * 1024 * 1024 // comme la limite de multer
+// Début de l'original relu pour les EXIF (bloc EXIF en tête de fichier, 64 Ko au plus en JPEG).
+const DIRECT_UPLOAD_EXIF_BYTES = 256 * 1024
+const DISPLAY_EXTENSIONS: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg' }
+const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+// Album auquel l'utilisateur peut ajouter des photos (créateur, membre d'un album partagé), ou null
+// avec la réponse d'erreur déjà envoyée.
+async function contributableAlbum(req: AuthRequest, res: Response): Promise<VoyageRow | null> {
+  const voyageId = parseInt(req.params.voyageId)
+  const { rows } = voyageId ? await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [voyageId]) : { rows: [] }
+  if (!rows[0]) {
+    res.status(404).json({ error: 'Voyage not found' })
+    return null
+  }
+  if (!(await isContributor(rows[0], req))) {
+    res.status(403).json({ error: 'Not allowed to modify this voyage' })
+    return null
+  }
+  return rows[0]
+}
+
+// Limite de photos par album et quota de stockage de celui qui envoie, pour `count` photos de plus
+// pesant `bytes` : message d'erreur, ou null si l'envoi est possible.
+async function addPhotosLimitError(voyage: VoyageRow, uploaderId: number | null, count: number, bytes: number): Promise<{ error: string; reason?: string } | null> {
+  const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM photos WHERE voyage_folder = $1', [voyage.folder])
+  const existing = Number(rows[0]?.count ?? 0)
+  const limit = await albumPhotoLimit(voyage)
+  if (existing + count > limit) return { error: `Maximum ${limit} photos par album (${existing} déjà présentes)` }
+  const quotaError = await checkUserStorageQuota(uploaderId, bytes)
+  return quotaError ? { ...quotaError, reason: 'storage_quota_exceeded' } : null
+}
+
+// Fin d'un ajout de photos à un album existant (envoi classique ou direct vers R2) : insertion en
+// base, couverture si l'album n'en a pas, membres d'un album partagé prévenus, badges vérifiés sans
+// bloquer la réponse. Renvoie le nombre total de photos de l'album.
+async function saveAddedPhotos(voyage: VoyageRow, newPhotos: PhotoData[], uploaderId: number | null): Promise<number> {
+  await insertPhotosToDb(newPhotos, voyage.folder, uploaderId, albumVisibilityKey(voyage))
+
+  if (!voyage.picture && newPhotos.length > 0) {
+    await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, voyage.id])
+    voyage.picture = newPhotos[0].url
+  }
+
+  // Album partagé : les autres membres (et le créateur) sont prévenus.
+  if (voyage.is_shared && newPhotos.length > 0) {
+    const recipients = [voyage.user_id, ...(await memberIds(voyage.id))]
+    for (const recipientId of recipients) {
+      if (recipientId === null || recipientId === uploaderId) continue
+      await notify({
+        recipientId,
+        actorId: uploaderId,
+        type: 'shared_photos_added',
+        targetType: 'voyage',
+        targetId: voyage.id,
+        meta: { count: newPhotos.length }
+      })
+    }
+  }
+
+  const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM photos WHERE voyage_folder = $1', [voyage.folder])
+  // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
+  void checkNewAwards(uploaderId)
+  return Number(rows[0]?.count ?? 0)
 }
 
 // Original et version retouchée pleine résolution copiés avec la photo (copie vers un album,
@@ -558,6 +647,53 @@ async function albumListScope(req: AuthRequest, targetUserId: number | null): Pr
                             WHERE m.status = 'accepted'))))`,
     params: [targetUserId, viewerId]
   }
+}
+
+// Suppression d'une photo et de tous ses fichiers R2 (version affichée, vidéo, original, source et
+// retouche), retrait du défi, puis nouvelle couverture si c'était celle de l'album. Renvoie la
+// couverture de l'album après suppression. Utilisée par deletePhotoFromVoyage et par la modération
+// (routes/photoReports.ts) : les droits sont vérifiés par l'appelant.
+async function deletePhotoAndFiles(photo: PhotoRow): Promise<string> {
+  const folder = photo.voyage_folder
+  if (photo.publicId) {
+    try {
+      await deleteFromR2(photo.publicId)
+      console.log(`[Voyages] ✅ Deleted photo from R2: ${photo.publicId}`)
+    } catch (error) {
+      console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${photo.publicId}`, error)
+    }
+  }
+  if (photo.videoKey) await deleteFromR2(photo.videoKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting video from R2:', photo.videoKey, e))
+  // Photo retouchée : son original part avec elle.
+  const originalKey = originalKeyOf(photo.originalPhoto)
+  if (originalKey) await deleteFromR2(originalKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', originalKey, e))
+  // Fichier d'origine et version retouchée pleine résolution (lib/photoSource.ts).
+  for (const key of sourceKeysOf(photo)) await deleteFromR2(key).catch((e) => console.error('[Voyages] ⚠️ Error deleting source from R2:', key, e))
+  // Photo tirée pour le défi : retirée (à minuit pour le défi du jour), cf. lib/challengePhotos.ts.
+  await retireChallengePhotos({ photoIds: [photo.id] })
+  await pool.query('DELETE FROM photos WHERE id = $1', [photo.id])
+  console.log(`[Voyages] ✅ Deleted photo ${photo.photo_id} from DB (${folder})`)
+  // Couverture supprimée : la première photo restante la remplace (comme au déplacement).
+  const { rows: albumRows } = await pool.query<{ picture: string | null }>('SELECT picture FROM voyages WHERE folder = $1', [folder])
+  let picture = albumRows[0]?.picture ?? ''
+  if (photo.isMain || (!!picture && (picture === photo.url || picture === photo.full))) {
+    const { rows: remaining } = await pool.query<{ id: number; url: string }>(
+      'SELECT id, url FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC LIMIT 1',
+      [folder]
+    )
+    picture = remaining[0]?.url ?? ''
+    await pool.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2', [remaining[0]?.id ?? 0, folder])
+    await pool.query('UPDATE voyages SET picture = $1 WHERE folder = $2', [picture, folder])
+  }
+  return picture
+}
+
+// Suppression par id technique (modération admin), sans contrôle de droits. `null` : photo introuvable.
+export async function deletePhotoById(id: number): Promise<{ folder: string; picture: string } | null> {
+  const { rows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE id = $1', [id])
+  if (!rows[0]) return null
+  const picture = await deletePhotoAndFiles(rows[0])
+  return { folder: rows[0].voyage_folder, picture }
 }
 
 export const voyagesRoutes = {
@@ -748,6 +884,8 @@ export const voyagesRoutes = {
         'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
       )
       let maxId = maxIdRows[0].maxid ?? 0
+      // Taille d'affichage selon l'offre : lue une fois pour tout le lot.
+      const maxSide = (await getPlanLimits(uploaderId)).photoMaxSide
 
       const newPhotos: PhotoData[] = []
       const skipped: SkippedUpload[] = []
@@ -756,7 +894,7 @@ export const voyagesRoutes = {
         let photoKey = '', photoUrl = ''
         let photoSource: PhotoSource | null = null
         try {
-          const uploadResult = await storeUploadedPhoto(file, folderName, (await getPlanLimits(currentUserId(req))).photoMaxSide)
+          const uploadResult = await storeUploadedPhoto(file, folderName, maxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
           photoSource = uploadResult.source
@@ -786,38 +924,173 @@ export const voyagesRoutes = {
         res.status(422).json({ error: skippedUploadsMessage(skipped), skipped })
         return
       }
-      await insertPhotosToDb(newPhotos, folderName, uploaderId, albumVisibilityKey(voyageRows[0]))
-
-      if (!voyageRows[0].picture && newPhotos.length > 0) {
-        await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, parseInt(voyageId)])
-      }
-
-      // Album partagé : les autres membres (et le créateur) sont prévenus.
-      if (voyageRows[0].is_shared && newPhotos.length > 0) {
-        const recipients = [voyageRows[0].user_id, ...(await memberIds(voyageRows[0].id))]
-        for (const recipientId of recipients) {
-          if (recipientId === null || recipientId === uploaderId) continue
-          await notify({
-            recipientId,
-            actorId: uploaderId,
-            type: 'shared_photos_added',
-            targetType: 'voyage',
-            targetId: voyageRows[0].id,
-            meta: { count: newPhotos.length }
-          })
-        }
-      }
-
-      const { rows: allPhotosRows } = await pool.query<PhotoRow>('SELECT * FROM photos WHERE voyage_folder = $1', [folderName])
-      // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
-      void checkNewAwards(currentUserId(req))
+      const totalPhotos = await saveAddedPhotos(voyageRows[0], newPhotos, uploaderId)
       res.status(201).json({
         message: 'Photos added to voyage', voyageId,
-        photosCount: newPhotos.length, totalPhotos: allPhotosRows.length, photos: newPhotos, skipped
+        photosCount: newPhotos.length, totalPhotos, photos: newPhotos, skipped
       })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error adding photos to voyage: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to add photos: ${errorMessage}` })
+    }
+  },
+
+  // Envoi direct, étape 1 : liens d'envoi signés (version d'affichage + original) pour un lot de
+  // photos déjà réduites par le navigateur. Limite de l'album et quota vérifiés dès maintenant, sur la
+  // taille des originaux annoncée, pour ne rien envoyer inutilement (revérifiés à l'enregistrement).
+  directUploadUrls: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const files = Array.isArray(req.body?.files) ? (req.body.files as unknown[]) : []
+      if (files.length === 0 || files.length > DIRECT_UPLOAD_MAX_FILES) {
+        res.status(400).json({ error: `Entre 1 et ${DIRECT_UPLOAD_MAX_FILES} photos par envoi` })
+        return
+      }
+      const parsed: { name: string; size: number; mime: string; displayType: string }[] = []
+      for (const raw of files) {
+        const f = raw as Record<string, unknown>
+        const size = Number(f?.size)
+        if (
+          typeof f?.name !== 'string' || !f.name || f.name.length > 255 ||
+          !Number.isFinite(size) || size <= 0 || size > DIRECT_UPLOAD_MAX_BYTES ||
+          typeof f.displayType !== 'string' || !DISPLAY_EXTENSIONS[f.displayType]
+        ) {
+          res.status(400).json({ error: 'Photo invalide' })
+          return
+        }
+        const mime = typeof f.mime === 'string' && /^[\w.+-]+\/[\w.+-]+$/.test(f.mime) ? f.mime : 'application/octet-stream'
+        parsed.push({ name: f.name, size, mime, displayType: f.displayType })
+      }
+
+      const voyage = await contributableAlbum(req, res)
+      if (!voyage) return
+      const uploaderId = currentUserId(req)
+      const limitError = await addPhotosLimitError(voyage, uploaderId, parsed.length, parsed.reduce((sum, f) => sum + f.size, 0))
+      if (limitError) {
+        res.status(400).json(limitError)
+        return
+      }
+
+      const uploads = await Promise.all(
+        parsed.map(async (f) => {
+          const displayKey = `photos/voyages/${voyage.folder}/${randomUUID()}.${DISPLAY_EXTENSIONS[f.displayType]}`
+          const sourceKey = newPhotoSourceKey(voyage.folder, f.name, f.mime)
+          return {
+            displayKey,
+            displayUploadUrl: await signedR2PutUrl(displayKey, f.displayType, DIRECT_UPLOAD_URL_TTL_SECONDS),
+            sourceKey,
+            sourceContentType: f.mime,
+            sourceUploadUrl: await signedR2PutUrl(sourceKey, f.mime, DIRECT_UPLOAD_URL_TTL_SECONDS)
+          }
+        })
+      )
+      res.json({ uploads })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to prepare upload', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Envoi direct, étape 2 : enregistre les photos dont les fichiers sont bien arrivés sur R2. Les
+  // clés doivent être celles d'un envoi vers cet album (préfixe du dossier), jamais déjà utilisées.
+  // Tailles réelles lues sur R2 (quota), EXIF lus au début de l'original, dimensions fournies par le
+  // navigateur (celles de l'image qu'il a réduite, orientation appliquée).
+  directUploadRegister: async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      const items = Array.isArray(req.body?.photos) ? (req.body.photos as Record<string, unknown>[]) : []
+      if (items.length === 0 || items.length > DIRECT_UPLOAD_MAX_FILES) {
+        res.status(400).json({ error: `Entre 1 et ${DIRECT_UPLOAD_MAX_FILES} photos par envoi` })
+        return
+      }
+      const voyage = await contributableAlbum(req, res)
+      if (!voyage) return
+      const uploaderId = currentUserId(req)
+      const prefix = `photos/voyages/${escapeRegExp(voyage.folder)}/`
+      const displayRe = new RegExp(`^${prefix}[0-9a-f-]{36}\\.(webp|jpg)$`)
+      const sourceRe = new RegExp(`^${prefix}originals/[0-9a-f-]{36}\\.[a-z0-9]{2,5}$`)
+      const isDim = (v: unknown) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 30000
+
+      const skipped: (SkippedUpload & { displayKey?: string })[] = []
+      const valid = items.filter((it) => {
+        const ok =
+          typeof it.displayKey === 'string' && displayRe.test(it.displayKey) &&
+          (it.sourceKey == null || (typeof it.sourceKey === 'string' && sourceRe.test(it.sourceKey))) &&
+          typeof it.name === 'string' && !!it.name && isDim(it.width) && isDim(it.height)
+        if (!ok) skipped.push({ name: typeof it.name === 'string' ? it.name : '?', reason: 'envoi invalide' })
+        return ok
+      }) as { displayKey: string; sourceKey?: string | null; name: string; mime?: string; width: number; height: number }[]
+
+      // Une clé déjà rattachée à une photo ne peut pas être réenregistrée (photo d'un autre membre…).
+      const { rows: used } = await pool.query<{ key: string }>(
+        `SELECT "publicId" AS key FROM photos WHERE "publicId" = ANY($1) UNION SELECT source_key FROM photos WHERE source_key = ANY($2)`,
+        [valid.map((v) => v.displayKey), valid.map((v) => v.sourceKey).filter(Boolean)]
+      )
+      const usedKeys = new Set(used.map((u) => u.key))
+
+      // Fichiers réellement arrivés sur R2 (et leur taille).
+      const checked = await Promise.all(
+        valid.map(async (it) => {
+          if (usedKeys.has(it.displayKey) || (it.sourceKey && usedKeys.has(it.sourceKey))) return { it, displaySize: null, sourceSize: null }
+          const [displaySize, sourceSize] = await Promise.all([r2ObjectSize(it.displayKey), it.sourceKey ? r2ObjectSize(it.sourceKey) : null])
+          return { it, displaySize, sourceSize }
+        })
+      )
+      const arrived = checked.filter((c) => {
+        if (c.displaySize === null) skipped.push({ name: c.it.name, reason: 'fichier illisible ou envoi interrompu', displayKey: c.it.displayKey })
+        return c.displaySize !== null
+      })
+      if (arrived.length === 0) {
+        res.status(422).json({ error: skippedUploadsMessage(skipped), skipped })
+        return
+      }
+
+      const bytes = arrived.reduce((sum, c) => sum + (c.sourceSize ?? c.displaySize ?? 0), 0)
+      const limitError = await addPhotosLimitError(voyage, uploaderId, arrived.length, bytes)
+      if (limitError) {
+        // Refusé : les fichiers déjà envoyés ne doivent pas rester orphelins sur R2.
+        await Promise.all(arrived.flatMap((c) => [c.it.displayKey, c.it.sourceKey ?? '']).filter(Boolean).map((key) => deleteFromR2(key).catch(() => undefined)))
+        res.status(400).json(limitError)
+        return
+      }
+
+      const exifs = await Promise.all(
+        arrived.map(async (c) =>
+          c.it.sourceKey && c.sourceSize
+            ? extractExifTags(await getR2ObjectStart(c.it.sourceKey, Math.min(DIRECT_UPLOAD_EXIF_BYTES, c.sourceSize)).catch(() => Buffer.alloc(0)))
+            : extractExifTags(Buffer.alloc(0))
+        )
+      )
+
+      const { rows: maxIdRows } = await pool.query<{ maxid: number | null }>('SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [voyage.folder])
+      let maxId = maxIdRows[0]?.maxid ?? 0
+      const newPhotos: PhotoData[] = arrived.map((c, i) => {
+        const exif = exifs[i]!
+        const filenameDate = extractDateFromFilename(c.it.name)
+        const originalBytes = c.sourceSize ?? c.displaySize ?? 0
+        return {
+          id: ++maxId,
+          title: c.it.name.slice(0, 255),
+          url: `${process.env.R2_PUBLIC_URL}/${c.it.displayKey}`,
+          thumb: '', full: '', publicId: c.it.displayKey, type: 'image',
+          source: c.it.sourceKey && c.sourceSize !== null
+            ? { key: c.it.sourceKey, size: c.sourceSize, mime: typeof c.it.mime === 'string' ? c.it.mime : 'application/octet-stream', name: c.it.name }
+            : null,
+          latitude: exif.latitude, longitude: exif.longitude,
+          size: Math.round((originalBytes / 1024 / 1024) * 100) / 100,
+          date: filenameDate?.date || exif.date || new Date().toISOString().slice(0, 10),
+          takenTime: filenameDate ? filenameDate.time : exif.time || undefined,
+          isDisplayedOnHomePage: false, tags: [],
+          cameraModel: exif.model, largeurPX: c.it.width, longueurPX: c.it.height,
+          iso: exif.iso, aperture: exif.aperture, shutterSpeed: exif.shutterSpeed, focalLength: exif.focalLength,
+          isMain: false, sizeLevel: 3
+        }
+      })
+
+      const totalPhotos = await saveAddedPhotos(voyage, newPhotos, uploaderId)
+      scheduleStoredBytesRefresh()
+      res.status(201).json({ message: 'Photos added to voyage', photosCount: newPhotos.length, totalPhotos, photos: newPhotos, skipped })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error registering direct upload: ${errorMessage}`)
       res.status(500).json({ error: `Failed to add photos: ${errorMessage}` })
     }
   },
@@ -1595,37 +1868,7 @@ export const voyagesRoutes = {
         res.status(403).json({ error: 'Not allowed to delete this photo' })
         return
       }
-      if (rows[0].publicId) {
-        try {
-          await deleteFromR2(rows[0].publicId)
-          console.log(`[Voyages] ✅ Deleted photo from R2: ${rows[0].publicId}`)
-        } catch (error) {
-          console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${rows[0].publicId}`, error)
-        }
-      }
-      if (rows[0].videoKey) await deleteFromR2(rows[0].videoKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting video from R2:', rows[0].videoKey, e))
-      // Photo retouchée : son original part avec elle.
-      const originalKey = originalKeyOf(rows[0].originalPhoto)
-      if (originalKey) await deleteFromR2(originalKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', originalKey, e))
-      // Fichier d'origine et version retouchée pleine résolution (lib/photoSource.ts).
-      for (const key of sourceKeysOf(rows[0])) await deleteFromR2(key).catch((e) => console.error('[Voyages] ⚠️ Error deleting source from R2:', key, e))
-      // Photo tirée pour le défi : retirée (à minuit pour le défi du jour), cf. lib/challengePhotos.ts.
-      await retireChallengePhotos({ photoIds: [rows[0].id] })
-      await pool.query('DELETE FROM photos WHERE voyage_folder = $1 AND photo_id = $2', [folder, parseInt(photoId)])
-      console.log(`[Voyages] ✅ Deleted photo ${photoId} from DB (${folder})`)
-      // Couverture supprimée : la première photo restante la remplace (comme au déplacement).
-      const { rows: albumRows } = await pool.query<{ picture: string | null }>('SELECT picture FROM voyages WHERE folder = $1', [folder])
-      let picture = albumRows[0]?.picture ?? ''
-      const deleted = rows[0]
-      if (deleted.isMain || (!!picture && (picture === deleted.url || picture === deleted.full))) {
-        const { rows: remaining } = await pool.query<{ id: number; url: string }>(
-          'SELECT id, url FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC LIMIT 1',
-          [folder]
-        )
-        picture = remaining[0]?.url ?? ''
-        await pool.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2', [remaining[0]?.id ?? 0, folder])
-        await pool.query('UPDATE voyages SET picture = $1 WHERE folder = $2', [picture, folder])
-      }
+      const picture = await deletePhotoAndFiles(rows[0])
       res.json({ success: true, message: 'Photo deleted successfully', photoId, picture })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
@@ -1957,6 +2200,8 @@ export const voyagesRoutes = {
         'SELECT MAX(photo_id) as maxid FROM photos WHERE voyage_folder = $1', [folderName]
       )
       let startIndex = maxIdRows[0].maxid ?? 0
+      // Taille d'affichage selon l'offre : lue une fois pour tout le lot.
+      const maxSide = (await getPlanLimits(currentUserId(req))).photoMaxSide
 
       const photos: PhotoData[] = []
       for (let index = 0; index < files.length; index++) {
@@ -1969,7 +2214,7 @@ export const voyagesRoutes = {
         let photoKey = '', photoUrl = ''
         let photoSource: PhotoSource | null = null
         try {
-          const uploadResult = await storeUploadedPhoto(file, folderName, (await getPlanLimits(currentUserId(req))).photoMaxSide)
+          const uploadResult = await storeUploadedPhoto(file, folderName, maxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
           photoSource = uploadResult.source
@@ -2173,6 +2418,8 @@ export const voyagesRoutes = {
         return
       }
 
+      // Taille d'affichage selon l'offre : lue une fois pour tout le lot.
+      const maxSide = (await getPlanLimits(currentUserId(req))).photoMaxSide
       const photos: PhotoData[] = []
       const skipped: SkippedUpload[] = []
       for (let index = 0; index < files.length; index++) {
@@ -2183,7 +2430,7 @@ export const voyagesRoutes = {
         let photoKey = '', photoUrl = ''
         let photoSource: PhotoSource | null = null
         try {
-          const uploadResult = await storeUploadedPhoto(file, folderName, (await getPlanLimits(currentUserId(req))).photoMaxSide)
+          const uploadResult = await storeUploadedPhoto(file, folderName, maxSide)
           photoKey = uploadResult.key
           photoUrl = uploadResult.url
           photoSource = uploadResult.source

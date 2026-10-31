@@ -108,7 +108,8 @@
               @click="goToVoyagePage()"
             />
           </div>
-          <div v-if="photo?.dbId" class="mt-3">
+          <!-- Likes et commentaires réservés aux membres (pas au visiteur d'un album public partagé). -->
+          <div v-if="photo?.dbId && authStore.isAuthenticated" class="mt-3">
             <LikeButton target-type="photo" :target-id="photo.dbId" />
             <CommentThread :key="photo.dbId" target-type="photo" :target-id="photo.dbId" class="mt-2" />
           </div>
@@ -142,6 +143,7 @@ import {
 } from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
+import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
@@ -177,6 +179,7 @@ interface IProps {
 
 const route = useRoute()
 const modalStore = useModalStore()
+const authStore = useAuthStore()
 
 // Sa propre photo : sa visibilité, en chip cliquable (ouvre la modale de visibilité) dans les détails
 const ownVisibility = computed(() =>

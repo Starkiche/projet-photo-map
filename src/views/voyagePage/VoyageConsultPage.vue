@@ -448,12 +448,24 @@
         <button type="button" class="selection-bar__btn" aria-label="Quitter la sélection" @click="exitSelection()">
           <v-icon :icon="mdiClose" size="22" />
         </button>
-        <span class="selection-bar__count">
-          {{ selectedIds.length }} sélectionnée{{ selectedIds.length > 1 ? 's' : '' }}
+        <!-- Nombre seul dans une pastille : tient sur une ligne quel que soit le nombre. -->
+        <span
+          class="selection-bar__count"
+          :aria-label="`${selectedIds.length} photo${selectedIds.length > 1 ? 's' : ''} sélectionnée${selectedIds.length > 1 ? 's' : ''}`"
+        >
+          {{ selectedIds.length }}
         </span>
-        <button type="button" class="selection-bar__text-btn" @click="toggleSelectAll()">
-          {{ selectedIds.length && selectedIds.length === selectablePhotos.length ? 'Aucune' : 'Tout' }}
+        <!-- Tout sélectionner, ou tout décocher quand tout est déjà coché : juste à droite du nombre. -->
+        <button
+          type="button"
+          class="selection-bar__btn ml-1"
+          :aria-label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
+          :title="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
+          @click="toggleSelectAll()"
+        >
+          <v-icon :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" size="22" />
         </button>
+        <span class="flex-grow-1" />
         <!-- Déplacer / copier vers un autre album : ses propres photos uniquement (pas l'admin). -->
         <button
           v-if="canContribute"
@@ -553,6 +565,8 @@ import {
   mdiDrag,
   mdiFolderMoveOutline,
   mdiCheck,
+  mdiCheckboxMultipleBlankOutline,
+  mdiCheckboxMultipleMarkedOutline,
   mdiClose,
   mdiPencil
 } from '@mdi/js'
@@ -652,7 +666,10 @@ const { settings: interactions } = useInteractionSettings(
 )
 // Barre likes / commentaires : seulement si au moins l'un des deux est actif. Bloc entier (barre,
 // réorganisation, onglets Photos / Notes sur PC) masqué s'il n'a plus rien à montrer.
-const hasInteractions = computed(() => !interactions.value.likesDisabled || !interactions.value.commentsDisabled)
+// Visiteur sans compte (lien de partage d'un album public) : ni likes ni commentaires, réservés aux membres.
+const hasInteractions = computed(
+  () => authStore.isAuthenticated && (!interactions.value.likesDisabled || !interactions.value.commentsDisabled)
+)
 const showToolbar = computed(() => hasInteractions.value || isReordering.value || (showNotesTab.value && !mobile.value))
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
@@ -1154,9 +1171,11 @@ const loadVoyageData = async (folderValue: string) => {
     startLoader(photos.value.length)
     // Compte affiché sur le bouton "Commentaires" avant même de déplier le fil (qui n'est monté,
     // et ne recharge donc ses propres commentaires, qu'une fois showComments passé à true).
-    listComments('voyage', voyageInfo.value.id).then((comments) => {
-      commentsCount.value = comments.length
-    })
+    if (authStore.isAuthenticated) {
+      listComments('voyage', voyageInfo.value.id).then((comments) => {
+        commentsCount.value = comments.length
+      })
+    }
   } catch {
     // N'importe quel échec de chargement (album privé, inexistant, erreur réseau...) doit
     // afficher l'écran d'erreur dédié — un filtre trop étroit sur le message d'erreur laissait
@@ -1283,9 +1302,12 @@ const onItemClick = (photo: IPhoto, index: number) => {
   if (!selectedIds.value.length) exitSelection()
 }
 
+const allSelected = computed(
+  () => selectedIds.value.length > 0 && selectedIds.value.length === selectablePhotos.value.length
+)
 const toggleSelectAll = () => {
-  // « Aucune » décoche tout mais reste en mode sélection (on quitte avec la croix).
-  if (selectedIds.value.length && selectedIds.value.length === selectablePhotos.value.length) selectedIds.value = []
+  // « Tout désélectionner » décoche tout mais reste en mode sélection (on quitte avec la croix).
+  if (allSelected.value) selectedIds.value = []
   else selectedIds.value = selectablePhotos.value.map((p) => p.id)
 }
 
@@ -1964,14 +1986,24 @@ watch(folder, async (newFolder) => {
   box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
 }
 
+/* Pastille blanche, chiffre en primary : lisible d'un coup d'œil, jamais sur deux lignes. */
 .selection-bar__count {
-  flex: 1 1 auto;
-  font-weight: 700;
-  font-size: 1rem;
+  flex-shrink: 0;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: rgb(var(--v-theme-primary));
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.selection-bar__btn,
-.selection-bar__text-btn {
+.selection-bar__btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1984,21 +2016,13 @@ watch(folder, async (newFolder) => {
 }
 
 .selection-bar__btn {
+  flex-shrink: 0;
   width: 42px;
   height: 42px;
   border-radius: 50%;
 }
 
-.selection-bar__text-btn {
-  padding: 8px 12px;
-  border-radius: 999px;
-  font-weight: 600;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.selection-bar__btn:hover:not(:disabled),
-.selection-bar__text-btn:hover {
+.selection-bar__btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.24);
 }
 
