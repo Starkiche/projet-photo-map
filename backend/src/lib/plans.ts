@@ -291,12 +291,13 @@ async function deleteOverQuotaPhotos(userId: number): Promise<{ count: number; a
     originalPhoto: string | null
     source_key: string | null
     edited_key: string | null
+    grid_thumb_key: string | null
     voyage_folder: string
     title: string
     isMain: boolean
     url: string
   }>(
-    `SELECT p.id, ${PHOTO_STORED_MB_SQL} AS stored_mb, p."publicId", p."videoKey", p."originalPhoto", p.source_key, p.edited_key, p.voyage_folder, v.title, p."isMain", p.url
+    `SELECT p.id, ${PHOTO_STORED_MB_SQL} AS stored_mb, p."publicId", p."videoKey", p."originalPhoto", p.source_key, p.edited_key, p.grid_thumb_key, p.voyage_folder, v.title, p."isMain", p.url
        FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
       WHERE p.user_id = $1
       ORDER BY v.created_at DESC, p.id DESC`,

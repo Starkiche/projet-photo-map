@@ -106,6 +106,7 @@ projet-photo-map/
 | `linked_address_id` | FK → addresses | Adresse liée |
 | `source_key` / `source_size` / `source_mime` / `source_name` | TEXT / BIGINT / TEXT / TEXT | Fichier d'origine tel qu'envoyé (clé R2 `photos/voyages/<album>/originals/…`, octets, type, nom) ; NULL pour les photos envoyées avant la conservation des originaux |
 | `edited_key` | TEXT | Version retouchée en pleine résolution (JPEG), téléchargée à la place de l'original |
+| `grid_thumb_key` / `grid_thumb_src` | TEXT / TEXT | Miniature carrée 400 px de la page « Toutes mes photos » (clé R2 `photos/voyages/<album>/grid-…`) et url dont elle est tirée (périmée si `url` change) — lib/gridThumbs.ts |
 | `r2_bytes` | BIGINT | Place réellement occupée sur R2 par tous les fichiers de la photo (lib/storageUsage.ts, recalculée toutes les heures) ; compte dans le stockage du compte |
 
 ### Table `voyages`
@@ -173,11 +174,14 @@ PUT    /api/voyages/:id/photos/add          Ajoute des photos à un voyage
 PATCH  /api/voyages/:folder/photos/:id/meta Modifie les métadonnées d'une photo
 PATCH  /api/voyages/:folder/photos/:id/links Lie une photo à une adresse
 DELETE /api/voyages/:folder/photos/:id      Supprime une photo
+PUT    /api/voyages/:folder/photos/date      { photoIds, date } : date de plusieurs photos (créateur de l'album ou auteur des photos)
 ```
 
 ### Photos
 ```
-GET /api/photos/all         Toutes les photos (tous voyages)
+GET /api/photos/all         Toutes les photos (tous voyages), avec albumFolder / albumTitle
+GET /api/photos/me/index    « Toutes mes photos » : { ids, dates } de toutes les photos ajoutées par le compte connecté, plus récentes d'abord, sans date à la fin
+GET /api/photos/me?ids=…    « Toutes mes photos » : détail des photos demandées (300 max, les siennes seulement) + gridThumb (miniature 400 px) si prête, albumFolder / albumTitle, albumVisibility / albumShared
 GET /api/photos/:folder     Photos d'un voyage
 GET    /api/photos/:id/edit         Réglages de retouche enregistrés (propriétaire)
 GET    /api/photos/:id/edit/source  Image de départ de l'éditeur : fichier d'origine réduit à 4096 px en JPEG s'il existe, sinon version affichée (original de retouche si déjà retouchée)

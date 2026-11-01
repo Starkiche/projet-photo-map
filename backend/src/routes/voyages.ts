@@ -1,5 +1,7 @@
 import { deleteR2ObjectByUrl } from '../lib/storage.js'
 import { queueCoverThumbs } from '../lib/coverThumbs.js'
+import { gridThumbUrlOf, queueGridThumbs } from '../lib/gridThumbs.js'
+import { isValidPhotoDate, parseLastModified, resolvePhotoDate } from '../lib/photoDate.js'
 import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
 import exifr from 'exifr'
@@ -172,6 +174,9 @@ interface PhotoData {
   duration?: number
   // Fichier d'origine conservé à l'envoi (lib/photoSource.ts).
   source?: PhotoSource | null
+  // Album de la photo, quand elle est servie hors de son album (globe, vitrine, « Toutes mes photos »).
+  albumFolder?: string
+  albumTitle?: string
 }
 
 interface PhotoRow {
@@ -213,7 +218,12 @@ interface PhotoRow {
   source_mime: string | null
   source_name: string | null
   edited_key: string | null
+  grid_thumb_key?: string | null
+  grid_thumb_src?: string | null
 }
+
+// Page « Toutes mes photos » : photos détaillées par appel au plus (getMyPhotosByIds).
+const MY_PHOTOS_PAGE_MAX = 300
 
 const r2Client = new S3Client({
   region: 'auto',
@@ -316,11 +326,15 @@ function decodeFilename(filename: string): string {
   return Buffer.from(filename, 'latin1').toString('utf8')
 }
 
-function extractDateFromFilename(filename: string): { date: string; time: string } | null {
-  const match = filename.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})/)
-  if (!match) return null
-  const [, year, month, day, hh, mi, ss] = match
-  return { date: `${year}-${month}-${day}`, time: `${hh}:${mi}:${ss}` }
+// Date de l'appareil de chaque fichier d'un envoi classique (multer) : champ `fileDates`, tableau JSON
+// des `lastModified` du navigateur dans l'ordre des fichiers (cf. lib/photoDate.ts).
+function lastModifiedAt(req: AuthRequest, index: number): number | null {
+  try {
+    const dates: unknown = JSON.parse(String(req.body?.fileDates ?? '[]'))
+    return Array.isArray(dates) ? parseLastModified(dates[index]) : null
+  } catch {
+    return null
+  }
 }
 
 interface ExifTags {
@@ -903,15 +917,15 @@ export const voyagesRoutes = {
           skipped.push(skippedUpload(file))
           continue
         }
-        const filenameDate = extractDateFromFilename(file.originalname)
+        const photoDate = resolvePhotoDate(exifData, decodeFilename(file.originalname), lastModifiedAt(req, files.indexOf(file)))
         newPhotos.push({
           id: ++maxId,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, source: photoSource, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
-          takenTime: filenameDate ? filenameDate.time : exifData.time || undefined,
+          date: photoDate.date,
+          takenTime: photoDate.takenTime,
           isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,
@@ -1017,7 +1031,7 @@ export const voyagesRoutes = {
           typeof it.name === 'string' && !!it.name && isDim(it.width) && isDim(it.height)
         if (!ok) skipped.push({ name: typeof it.name === 'string' ? it.name : '?', reason: 'envoi invalide' })
         return ok
-      }) as { displayKey: string; sourceKey?: string | null; name: string; mime?: string; width: number; height: number }[]
+      }) as { displayKey: string; sourceKey?: string | null; name: string; mime?: string; width: number; height: number; lastModified?: unknown }[]
 
       // Une clé déjà rattachée à une photo ne peut pas être réenregistrée (photo d'un autre membre…).
       const { rows: used } = await pool.query<{ key: string }>(
@@ -1064,7 +1078,7 @@ export const voyagesRoutes = {
       let maxId = maxIdRows[0]?.maxid ?? 0
       const newPhotos: PhotoData[] = arrived.map((c, i) => {
         const exif = exifs[i]!
-        const filenameDate = extractDateFromFilename(c.it.name)
+        const photoDate = resolvePhotoDate(exif, c.it.name, parseLastModified(c.it.lastModified))
         const originalBytes = c.sourceSize ?? c.displaySize ?? 0
         return {
           id: ++maxId,
@@ -1076,8 +1090,8 @@ export const voyagesRoutes = {
             : null,
           latitude: exif.latitude, longitude: exif.longitude,
           size: Math.round((originalBytes / 1024 / 1024) * 100) / 100,
-          date: filenameDate?.date || exif.date || new Date().toISOString().slice(0, 10),
-          takenTime: filenameDate ? filenameDate.time : exif.time || undefined,
+          date: photoDate.date,
+          takenTime: photoDate.takenTime,
           isDisplayedOnHomePage: false, tags: [],
           cameraModel: exif.model, largeurPX: c.it.width, longueurPX: c.it.height,
           iso: exif.iso, aperture: exif.aperture, shutterSpeed: exif.shutterSpeed, focalLength: exif.focalLength,
@@ -1158,8 +1172,14 @@ export const voyagesRoutes = {
       const latitude = num(req.body?.latitude)
       const longitude = num(req.body?.longitude)
       const validCoords = latitude !== null && longitude !== null && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
-      const date = typeof req.body?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.date) ? req.body.date : new Date().toISOString().slice(0, 10)
       const title = decodeFilename(String(req.body?.title || video.originalname || 'Vidéo')).slice(0, 200)
+      // Date lue dans la vidéo par le navigateur, sinon nom du fichier d'origine (VID-…-WA…), sinon date
+      // du fichier sur l'appareil (cf. lib/photoDate.ts).
+      const { date } = resolvePhotoDate(
+        { date: typeof req.body?.date === 'string' ? req.body.date : '' },
+        title,
+        parseLastModified(req.body?.lastModified)
+      )
 
       const client = await pool.connect()
       let inserted: PhotoRow
@@ -1801,6 +1821,49 @@ export const voyagesRoutes = {
     }
   },
 
+  // « Changer la date » d'une ou plusieurs photos d'un album (sélection multiple) : photos sans date
+  // utilisable (reçues par Messenger…). Mêmes droits que la visibilité : créateur de l'album (toutes)
+  // ou auteur des photos. L'heure de prise de vue est gardée (ordre des photos d'une même journée).
+  setPhotosDate: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { folder } = req.params
+    const body = (req.body ?? {}) as { photoIds?: unknown; date?: unknown }
+    const photoIds = Array.isArray(body.photoIds)
+      ? [...new Set(body.photoIds.map(Number).filter((n) => Number.isInteger(n)))]
+      : []
+    const date = typeof body.date === 'string' ? body.date : ''
+    if (!isValidPhotoDate(date) || !photoIds.length || photoIds.length > PLAN_LIMITS.premium.photosPerAlbum) {
+      res.status(400).json({ error: 'Paramètres invalides' })
+      return
+    }
+    try {
+      const { rows: albumRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE folder = $1', [folder])
+      const album = albumRows[0]
+      if (!album) {
+        res.status(404).json({ error: 'Album introuvable' })
+        return
+      }
+      const { rows: photoRows } = await pool.query<{ id: number; user_id: number | null }>(
+        'SELECT id, user_id FROM photos WHERE voyage_folder = $1 AND photo_id = ANY($2::int[])',
+        [folder, photoIds]
+      )
+      if (photoRows.length !== photoIds.length) {
+        res.status(404).json({ error: 'Photo introuvable' })
+        return
+      }
+      if (!isOwner(album, req) && photoRows.some((p) => !isOwner(p, req))) {
+        res.status(403).json({ error: 'Vous ne pouvez changer la date que de vos propres photos' })
+        return
+      }
+      const ids = photoRows.map((p) => p.id)
+      await pool.query('UPDATE photos SET date = $1 WHERE id = ANY($2::int[])', [date, ids])
+      res.json({ success: true, updated: ids.length, date })
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      console.error(`[Voyages] ❌ Error setting photos date: ${errorMessage}`)
+      res.status(500).json({ error: `Failed to set photos date: ${errorMessage}` })
+    }
+  },
+
   reorderPhotos: async (req: AuthRequest, res: Response): Promise<void> => {
     const { folder } = req.params
     const { order } = req.body as { order?: unknown }
@@ -1929,12 +1992,76 @@ export const voyagesRoutes = {
     // l'autre. "featuredOrder" (réordonnancement manuel, voir PUT /api/users/me/featured-photos/order)
     // n'a de sens que pour le sous-ensemble "à la une", mais rester triés dessus ne change rien
     // pour le reste (valeur par défaut 0 partout, id prend alors le relais).
-    const { rows } = await pool.query<PhotoRow>(
-      `SELECT p.* FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+    const { rows } = await pool.query<PhotoRow & { album_title: string }>(
+      `SELECT p.*, v.title AS album_title FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
         WHERE ${where} ORDER BY p."featuredOrder" ASC, p.id ASC`,
       params
     )
-    res.json(rows.map(rowToPhotoData))
+    res.json(rows.map((r) => ({ ...rowToPhotoData(r), albumFolder: r.voyage_folder, albumTitle: r.album_title })))
+  },
+
+  // Page « Toutes mes photos » (MyPhotosPage.vue), 1er temps : la liste légère de TOUTES les photos
+  // que le compte connecté a lui-même ajoutées (pas celles des autres membres de ses albums
+  // partagés), triées par date, plus récentes d'abord, photos sans date à la fin. Juste l'id et la
+  // date (~20 octets par photo) : de quoi dessiner toute la grille (cases grises) et la barre de
+  // défilement rapide sans rien charger d'autre. Lance aussi la génération des miniatures manquantes.
+  getMyPhotosIndex: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    if (userId === null) {
+      res.status(401).json({ error: 'Unauthorized' })
+      return
+    }
+    const { rows } = await pool.query<{ id: number; date: string; voyage_folder: string; url: string; grid_thumb_key: string | null; grid_thumb_src: string | null }>(
+      `SELECT p.id, p.date, p.voyage_folder, p.url, p.grid_thumb_key, p.grid_thumb_src
+         FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+        WHERE p.user_id = $1
+        ORDER BY (p.date ~ '^\\d{4}-\\d{2}') DESC, p.date DESC, p."takenTime" DESC NULLS LAST, p.id DESC`,
+      [userId]
+    )
+    queueGridThumbs(rows)
+    res.json({
+      ids: rows.map((r) => r.id),
+      dates: rows.map((r) => (/^\d{4}-\d{2}/.test(r.date) ? r.date.slice(0, 10) : ''))
+    })
+  },
+
+  // 2e temps : le détail des photos affichées à l'écran (`?ids=1,2,3`, 300 max), avec leur
+  // miniature de grille si elle est prête. Seulement les photos du compte connecté.
+  getMyPhotosByIds: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    if (userId === null) {
+      res.status(401).json({ error: 'Unauthorized' })
+      return
+    }
+    const ids = String(req.query.ids ?? '')
+      .split(',')
+      .map((s) => Number(s))
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .slice(0, MY_PHOTOS_PAGE_MAX)
+    if (!ids.length) {
+      res.json([])
+      return
+    }
+    const { rows } = await pool.query<PhotoRow & { album_visibility: string; album_shared: boolean; album_title: string }>(
+      `SELECT p.*, v.visibility AS album_visibility, v.is_shared AS album_shared, v.title AS album_title
+         FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+        WHERE p.user_id = $1 AND p.id = ANY($2::int[])`,
+      [userId, ids]
+    )
+    queueGridThumbs(rows, true)
+    res.json(
+      rows.map((r) => {
+        const gridThumb = gridThumbUrlOf(r)
+        return {
+          ...rowToPhotoData(r),
+          ...(gridThumb && { gridThumb }),
+          albumFolder: r.voyage_folder,
+          albumTitle: r.album_title,
+          albumVisibility: r.album_visibility,
+          ...(r.album_shared && { albumShared: true })
+        }
+      })
+    )
   },
 
   getVoyageByIdFromDataVoyages: async (req: AuthRequest, res: Response): Promise<void> => {
@@ -2223,15 +2350,15 @@ export const voyagesRoutes = {
           continue
         }
 
-        const filenameDate = extractDateFromFilename(file.originalname)
+        const photoDate = resolvePhotoDate(exifData, decodeFilename(file.originalname), lastModifiedAt(req, files.indexOf(file)))
         photos.push({
           id: ++startIndex,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, source: photoSource, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
-          takenTime: filenameDate ? filenameDate.time : exifData.time || undefined,
+          date: photoDate.date,
+          takenTime: photoDate.takenTime,
           isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,
@@ -2440,15 +2567,15 @@ export const voyagesRoutes = {
           continue
         }
 
-        const filenameDate = extractDateFromFilename(file.originalname)
+        const photoDate = resolvePhotoDate(exifData, decodeFilename(file.originalname), lastModifiedAt(req, files.indexOf(file)))
         photos.push({
           id: index + 1,
           title: decodeFilename(file.originalname),
           url: photoUrl, thumb: '', full: '', publicId: photoKey, source: photoSource, type: 'image',
           latitude: exifData.latitude, longitude: exifData.longitude,
           size: Math.round((file.size / 1024 / 1024) * 100) / 100,
-          date: filenameDate?.date || exifData.date || new Date().toISOString().slice(0, 10),
-          takenTime: filenameDate ? filenameDate.time : exifData.time || undefined,
+          date: photoDate.date,
+          takenTime: photoDate.takenTime,
           isDisplayedOnHomePage: false, tags: [],
           cameraModel: exifData.model, largeurPX: exifData.width, longueurPX: exifData.height,
           iso: exifData.iso, aperture: exifData.aperture,

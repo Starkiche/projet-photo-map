@@ -3710,3 +3710,59 @@ Objectif : site réservé aux amis de l'utilisateur, pas d'inconnus.
   - **Envoi** : barre globale, statut sur chaque miniature (en cours / ✓ / refus), préparation des vidéos, « Continuer en arrière-plan » (barre du bas + toast de fin).
   - **Bilan** : tout passé → fermeture + toast ; sinon compteurs ajoutées / non ajoutées, liste des refus avec leur raison, « Réessayer » sur les seuls échecs.
   - Composables : `useAddPhotosToVoyage` / `useAddVideosToVoyage` acceptent `onFileStatus` et `shouldNotify`, et renvoient les fichiers non ajoutés (plus d'exception).
+
+## Chantier : page « Toutes mes photos » (01/11)
+
+> ⚠️ Fait, type-check et tests OK (backend 191, frontend 227 + `App.spec.ts` déjà cassé), **pas encore vérifié dans l'appli**.
+
+- Demande : une page dédiée, façon galerie de téléphone / Google Photos, avec toutes les photos des **albums** que l'utilisateur connecté a **lui-même ajoutées** (choix validé : pas celles des autres membres de ses albums partagés, pas les photos d'adresses / lieux). Jamais les photos de quelqu'un d'autre.
+- **Page** `/u/:username/photos` (`MY_PHOTOS`, `views/myPhotosPage/`) : l'adresse d'un autre profil renvoie vers la sienne. Entrée « Photos » dans la colonne du profil (PC) et « Mes photos » dans le menu Profil (mobile, tuile sur toute la largeur), uniquement sur son propre profil (`useProfileNavItems`).
+- **Chargement en 2 temps** :
+  - `GET /api/photos/me/index` : `{ ids, dates }` de toutes ses photos (~20 octets / photo), plus récentes d'abord (date, heure de prise de vue, id), sans date à la fin.
+  - `GET /api/photos/me?ids=…` (300 max) : détail des photos à l'écran + une hauteur d'écran de marge de chaque côté, demandé après 150 ms sans défilement. Un glissement rapide jusqu'en 2021 ne charge rien entre les deux.
+- **Grille virtualisée** (`composables/photos/myPhotosLayout.ts`, testé) : cases carrées groupées par mois (« Avril 2021 », « Sans date »), ~100 px sur mobile / ~170 px sur PC. Toute la hauteur est réservée d'avance (une case grise par photo), seules les cases à l'écran existent dans la page. Photo en fondu à son arrivée, pastille vidéo.
+- **Barre de défilement rapide** (`MyPhotosScrubber.vue`) à droite, à la place de la barre du navigateur : poignée à attraper et glisser, bulle « Avril 2021 » pendant le glissement, années le long de la barre (survol PC / glissement). PC : toute la barre est cliquable ; mobile : seule la poignée s'attrape (le bord de l'écran reste libre pour défiler).
+- **Visualiseur** : clic → `ModalOpenPhoto` avec la photo et ses 120 voisines de chaque côté. Suppression / retouche depuis le visualiseur répercutées dans la grille (`PHOTO_DELETED` / `PHOTO_UPDATED`).
+- **Miniatures 400 px** (`lib/gridThumbs.ts`, colonnes `grid_thumb_key` / `grid_thumb_src`) : la version affichée fait 1400 px (200-400 Ko), la colonne `thumb` est vide depuis R2. Écart avec la conception : générées **à la demande**, pas à l'envoi (même principe que les couvertures, sans toucher aux 5 chemins d'envoi) — en priorité les photos affichées, puis tout le reste de la photothèque en arrière-plan à l'ouverture de la page. En attendant : version 1400 px. Refaites si l'image change (retouche). Supprimées avec les autres fichiers de la photo (`sourceKeysOf`). Non comptées dans le stockage du compte (comme les miniatures de couverture).
+- Pas fait (à voir après essai) : aperçu flou / couleur moyenne avant la miniature. Sélection multiple : ajoutée, cf. retour ci-dessous.
+
+### Retour utilisateur (01/11) : barre par-dessus les photos sur mobile, sélection multiple, album dans le détail
+
+> ⚠️ Fait, type-check et tests OK (backend 191, frontend 229 + `App.spec.ts` déjà cassé), **pas encore vérifié dans l'appli**.
+
+- **Mobile** : la barre de défilement rapide est posée par-dessus les photos (plus de marge à droite de la grille) ; PC inchangé.
+- **Sélection multiple**, comme dans un album : appui long (mobile) ou case ronde au survol (PC), puis appui / clic pour cocher ; même barre en haut (quitter, nombre, tout sélectionner, déplacer / copier, visibilité, supprimer). En plus : une case devant chaque mois pour le cocher d'un coup. Pastille sur les photos abonnés / privé, comme dans un album.
+  - Les photos sélectionnées peuvent venir de plusieurs albums : `ModalDeletePhotos`, `ModalTransferPhotos` et `ModalPhotoVisibility` acceptent désormais des photos sans `folder` commun (une requête par album d'origine, `groupPhotosByFolder`). Déplacer / copier : les photos déjà dans l'album cible n'y bougent pas ; si un album échoue, ceux déjà passés restent transférés. Visibilité : le plafond est l'album le plus restrictif de la sélection ; les photos d'albums partagés sont écartées (elles restent publiques) avec un message.
+  - Le détail des photos sélectionnées hors écran est chargé avant d'ouvrir l'action (« Tout sélectionner » sur 1 600 photos : 6 appels).
+  - Après l'action : supprimées → retirées de la grille ; déplacées → détail relu (nouvel album, nouveau numéro) ; copiées → liste complète rechargée ; visibilité → mise à jour sur place.
+- **Album dans le détail** (feuille glissée vers le haut sur mobile, panneau sur PC) : ligne « Album : <titre> », un appui ouvre l'album. Affichée dès que la photo est servie avec son album, donc aussi sur le globe et la vitrine du profil (`GET /api/photos/all` renvoie aussi `albumFolder` / `albumTitle`), jamais sur la page de l'album lui-même.
+- **Bug corrigé au passage** : une photo déplacée garde son fichier sous l'ancien album (`publicId`) ; les actions du visualiseur (visibilité, vitrine, retouche…) en déduisaient l'album et visaient donc l'ancien. Elles utilisent maintenant l'album renvoyé par le serveur quand il est connu (`photoFolderOf`, `composables/photos/photoFolder.ts`), sinon le chemin du fichier comme avant. Un déplacement depuis le visualiseur laisse la photo dans « Toutes mes photos » (seul son détail est relu).
+
+### Retour utilisateur (01/11) : en-tête de « Mes photos », menu Profil mobile
+
+> ⚠️ Fait, type-check OK, **pas encore vérifié dans l'appli**.
+
+- **En-tête** (`MyPhotosHero.vue`) : bandeau de la même famille que celui des statistiques (dégradé vert, halos, chiffres en cartes vitrées) : « Photothèque », « Mes photos », « De mars 2019 à octobre 2026, tous tes souvenirs au même endroit. », chiffres Photos / Années / Depuis, et à droite une pile de ses 3-4 photos les plus récentes inclinées comme des tirages (arrivée animée, désactivée si l'appareil réduit les animations). Hauteur fixe (248 px PC, 220 px mobile) pour que la grille ne saute pas à l'arrivée des photos.
+- **Menu Profil mobile** : toutes les tuiles à la hauteur de Statistiques / Aide (compactes) ; « Mon profil » seul sur toute la largeur en haut, puis Bibliothèque | Mes photos, Mes adresses | Mon globe, Statistiques | Aide (remplace la tuile « Mes photos » pleine largeur).
+
+## Retour utilisateur : dates des photos reçues par Messenger / WhatsApp (01/11)
+
+> ⚠️ Fait, type-check et tests OK (backend 230, frontend 268 + `App.spec.ts` déjà cassé), **pas encore vérifié dans l'appli**.
+
+- Constat : les photos reçues par Messenger / WhatsApp n'ont plus d'EXIF (retirés par ces applis) ; l'appli ne reconnaissait qu'un seul format de nom (`20230415_143210.jpg`) et leur donnait sinon **la date du jour de l'envoi**.
+- **Ordre de recherche de la date** (`lib/photoDate.ts`, une seule fonction `resolvePhotoDate` pour les 4 envois classiques, l'envoi direct vers R2 et les vidéos) : 1. date lue dans le fichier (EXIF / métadonnées vidéo) ; 2. nom du fichier ; 3. date du fichier sur l'appareil (`lastModified` du navigateur, pour une photo reçue ≈ date de réception) ; 4. jour de l'envoi. Changement : avant, le nom du fichier passait **avant** l'EXIF.
+- **Noms reconnus** (testés) : WhatsApp téléphone `IMG-20230415-WA0012.jpg` / `VID-…-WA…` (jour) ; WhatsApp ordinateur `WhatsApp Image 2023-04-15 at 14.32.10.jpeg` (« à » aussi) ; Facebook `FB_IMG_<horodatage ms>.jpg` (heure de Paris) ; Android `20230415_143210`, `IMG_…`, `PXL_…_143210123`, `VID_…`, `IMG20230415143210` ; captures d'écran Android / Samsung / macOS (FR et EN) ; dates seules `2023-04-15`, `20230415`. Rejetés : Messenger `received_<identifiant>`, numéros iPhone / appareil (`IMG_1234`, `DSC01234`), dates impossibles, futures ou avant 1990.
+- **Date du fichier** : envoi classique → champ `fileDates` (tableau JSON des `lastModified`, dans l'ordre des fichiers) ; envoi direct → `lastModified` par photo ; vidéo → `lastModified` dans le formulaire (le navigateur ne s'en sert plus lui-même, le serveur essaie d'abord le nom du fichier).
+- **« Changer la date »** (icône calendrier) dans la barre de sélection d'un album (mêmes droits que la visibilité : créateur de l'album ou auteur des photos, albums partagés compris) et de « Toutes mes photos » (photos de plusieurs albums : une requête par album). Fenêtre `ModalPhotoDate.vue` : date actuelle si commune, champ date (pas dans le futur). L'heure de prise de vue est gardée (ordre dans la journée). Route `PUT /api/voyages/:folder/photos/date` `{ photoIds, date }`.
+- Pas fait : rattrapage des photos déjà en ligne (elles gardent leur date d'envoi ; un script pourrait relire leur nom d'origine, conservé dans `title`).
+
+## Retour utilisateur : navigation mobile réorganisée (01/11)
+
+> ⚠️ Fait, type-check et tests OK, **pas encore vérifié dans l'appli**.
+
+- Constat : le panneau « Profil » était lourd (7 entrées).
+- **Barre du bas** (`AppNavMobile.vue`), contenus d'abord et profil à droite : **Photos** (panneau : Bibliothèque, Mes photos, Mon globe, 3 tuiles côte à côte) · **Adresses** (direct, ses adresses) · **Explorer** (inchangé) · **Défi** (inchangé) · **Profil** (panneau : « Mon profil » pleine largeur, puis Statistiques | Planifier, Réglages | Aide, toutes compactes). « Planifier » et les notifications quittent la barre.
+- Bouton allumé : Photos sur la bibliothèque, un album, Mes photos, le globe ; Adresses sur ses adresses ; Profil sur le profil, les statistiques, Planifier, les réglages, l'aide. Pages d'un profil : seulement le sien.
+- **Notifications** : pastille ronde flottante en haut à droite (fond flouté, compteur rouge, sous l'encoche), même panneau qu'avant. Masquée en défilant vers le bas, de retour en remontant ou en changeant de page ; absente du jeu du défi (plein écran). Sous les barres de sélection et les panneaux (fiche d'une adresse…), au-dessus des cartes.
+- Pages décalées pour ne pas passer dessous (mobile) : boutons de la carte des adresses, encart d'aide du globe du profil, titre du globe de la communauté, barre de défilement rapide de « Mes photos ».
+- Retour suivant : panneau « Profil » avec les mêmes tuiles que le panneau Explorer (80 px au lieu de 52, icônes de taille normale), « Planifier » renommé « Planifier un voyage ».

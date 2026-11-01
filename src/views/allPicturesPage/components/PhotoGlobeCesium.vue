@@ -612,7 +612,8 @@ onBeforeUnmount(() => {
 @media (max-width: 1023px) {
   .cesium-instructions {
     left: 12px;
-    right: 12px;
+    /* Place laissée à la pastille des notifications (en haut à droite, cf. AppNavMobile.vue). */
+    right: 64px;
     max-width: none;
     /* Moins de padding vertical que le desktop (16px) : sur mobile la légende ne contient qu'une
        ou deux lignes de texte, un padding identique laisse un vide disproportionné sous le texte. */

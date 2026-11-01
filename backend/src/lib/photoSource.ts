@@ -58,10 +58,11 @@ export async function copyPhotoSourceFile(key: string, targetFolder: string): Pr
   return targetKey
 }
 
-// Colonnes à lire pour supprimer les fichiers d'une photo, et clés correspondantes.
-export const SOURCE_KEYS_SQL = 'source_key, edited_key'
-export const sourceKeysOf = (row: { source_key?: string | null; edited_key?: string | null }): string[] =>
-  [row.source_key, row.edited_key].filter((key): key is string => !!key)
+// Colonnes à lire pour supprimer les fichiers d'une photo, et clés correspondantes (avec la
+// miniature de la page « Toutes mes photos », lib/gridThumbs.ts).
+export const SOURCE_KEYS_SQL = 'source_key, edited_key, grid_thumb_key'
+export const sourceKeysOf = (row: { source_key?: string | null; edited_key?: string | null; grid_thumb_key?: string | null }): string[] =>
+  [row.source_key, row.edited_key, row.grid_thumb_key].filter((key): key is string => !!key)
 
 // Fichier proposé au téléchargement : version retouchée si elle existe, sinon l'original.
 export function downloadableSource(row: {

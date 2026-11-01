@@ -128,6 +128,7 @@
 import { usePlanStore } from '@/stores/planStore'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { groupPhotosByFolder } from '@/composables/photos/photoFolder'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -151,11 +152,13 @@ import { computed, onMounted, ref } from 'vue'
 
 // Déplacer ou copier des photos vers un autre album du propriétaire (sélection de la grille,
 // VoyageConsultPage.vue, ou photo ouverte dans le visualiseur, usePhotoActions.ts). Une seule
-// requête (POST /voyages/:folder/photos/transfer) ; `onTransferred` reçoit le mode et l'album cible.
+// requête (POST /voyages/:folder/photos/transfer) par album d'origine : sans `folder` (« Toutes mes
+// photos »), les photos peuvent venir de plusieurs albums ; celles déjà dans l'album cible n'y bougent
+// pas. `onTransferred` reçoit le mode, l'album cible et les photos réellement transférées.
 const props = defineProps<{
   photos: IPhoto[]
-  folder: string
-  onTransferred: (mode: TransferMode, target: { id: number; folder: string; title: string }) => void
+  folder?: string
+  onTransferred: (mode: TransferMode, target: { id: number; folder: string; title: string }, transferred: IPhoto[]) => void
 }>()
 
 // Albums cibles = les siens : limite selon son offre (300 / 600).
@@ -209,7 +212,7 @@ onMounted(async () => {
     // dans l'ordre de création).
     const createdTime = (a: IVoyage) => (a.createdAt ? new Date(a.createdAt).getTime() : 0)
     albums.value = all
-      .filter((a) => a.folder !== props.folder)
+      .filter((a) => !props.folder || a.folder !== props.folder)
       .sort((a, b) => createdTime(b) - createdTime(a) || b.id - a.id)
   } catch {
     toast.displayError({ message: 'Impossible de charger vos albums.' })
@@ -222,27 +225,40 @@ const confirm = async () => {
   const t = target.value
   if (!t || isSending.value) return
   isSending.value = true
+  const transferMode = mode.value
+  const transferred: IPhoto[] = []
+  let error: unknown = null
   try {
-    await transferPhotosEndpoint(props.folder, {
-      mode: mode.value,
-      targetVoyageId: t.id,
-      photoIds: props.photos.map((p) => p.id)
-    })
-    // Photos de sa vitrine déplacées vers un album non public : des places se libèrent.
-    if (loosesFeatured.value) authStore.adjustFeaturedPhotoCount(-featuredCount.value)
-    const plural = count > 1
-    toast.displaySuccess({
-      message: `${count} photo${plural ? 's' : ''} ${mode.value === 'move' ? 'déplacée' : 'copiée'}${plural ? 's' : ''} vers « ${t.title} ».`,
-      hideCloseButton: true
-    })
-    const transferredMode = mode.value
-    close()
-    props.onTransferred(transferredMode, { id: t.id, folder: t.folder, title: t.title })
+    for (const [sourceFolder, group] of groupPhotosByFolder(props.photos, props.folder)) {
+      if (sourceFolder === t.folder) continue
+      await transferPhotosEndpoint(sourceFolder, {
+        mode: transferMode,
+        targetVoyageId: t.id,
+        photoIds: group.map((p) => p.id)
+      })
+      transferred.push(...group)
+    }
   } catch (err) {
-    toast.displayError({ message: err instanceof Error ? err.message : String(err) })
+    error = err
   } finally {
     isSending.value = false
   }
+  // Échec sur un album alors que d'autres sont passés (plusieurs albums d'origine) : ceux-là restent transférés.
+  if (error) toast.displayError({ message: error instanceof Error ? error.message : String(error) })
+  if (!transferred.length) return
+  // Photos de sa vitrine déplacées vers un album non public : des places se libèrent.
+  if (loosesFeatured.value) {
+    authStore.adjustFeaturedPhotoCount(-transferred.filter((p) => p.isDisplayedOnHomePage).length)
+  }
+  if (!error) {
+    const plural = transferred.length > 1
+    toast.displaySuccess({
+      message: `${transferred.length} photo${plural ? 's' : ''} ${transferMode === 'move' ? 'déplacée' : 'copiée'}${plural ? 's' : ''} vers « ${t.title} ».`,
+      hideCloseButton: true
+    })
+  }
+  close()
+  props.onTransferred(transferMode, { id: t.id, folder: t.folder, title: t.title }, transferred)
 }
 </script>
 

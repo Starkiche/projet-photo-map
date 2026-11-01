@@ -61,7 +61,10 @@ export interface SkippedUpload {
   reason: string
 }
 
-export const addPhotosToVoyageEndpoint = async (voyageId: number, formData: FormData): Promise<{ skipped?: SkippedUpload[] }> => {
+export const addPhotosToVoyageEndpoint = async (
+  voyageId: number,
+  formData: FormData
+): Promise<{ skipped?: SkippedUpload[] }> => {
   const url = `${API_BASE_URL}/voyages/${voyageId}/photos/add`
   const token = localStorage.getItem('authToken')
   const response = await fetch(url, {
@@ -108,6 +111,8 @@ export interface DirectUploadPhoto {
   mime: string
   width: number
   height: number
+  // Date du fichier sur l'appareil (ms) : date de repli (backend lib/photoDate.ts).
+  lastModified?: number
 }
 
 const postJson = async <T>(url: string, body: unknown): Promise<T> => {
@@ -129,10 +134,17 @@ export const requestDirectUploadSlots = async (
   voyageId: number,
   files: { name: string; size: number; mime: string; displayType: string }[]
 ): Promise<DirectUploadSlot[]> =>
-  (await postJson<{ uploads: DirectUploadSlot[] }>(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload`, { files })).uploads
+  (
+    await postJson<{ uploads: DirectUploadSlot[] }>(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload`, {
+      files
+    })
+  ).uploads
 
 // Enregistre les photos dont les fichiers sont arrivés sur R2.
-export const registerDirectUpload = async (voyageId: number, photos: DirectUploadPhoto[]): Promise<{ skipped?: SkippedUpload[] }> =>
+export const registerDirectUpload = async (
+  voyageId: number,
+  photos: DirectUploadPhoto[]
+): Promise<{ skipped?: SkippedUpload[] }> =>
   postJson(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload/register`, { photos })
 
 // Envoi d'un fichier sur R2 avec un lien signé : le Content-Type doit être celui du lien.
@@ -224,6 +236,28 @@ export const setPhotosVisibilityEndpoint = async (
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || 'La visibilité des photos n’a pas pu être modifiée')
+  }
+  return response.json()
+}
+
+// « Changer la date » d'une ou plusieurs photos d'un même album (YYYY-MM-DD).
+export const setPhotosDateEndpoint = async (
+  folder: string,
+  photoIds: number[],
+  date: string
+): Promise<{ updated: number; date: string }> => {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/voyages/${folder}/photos/date`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ photoIds, date })
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || 'La date des photos n’a pas pu être modifiée')
   }
   return response.json()
 }
@@ -358,6 +392,8 @@ export interface IVideoUploadData {
   width: number
   height: number
   date?: string
+  // Date du fichier d'origine sur l'appareil (ms) : repli côté serveur si la vidéo n'a pas de date.
+  lastModified?: number
   latitude?: number
   longitude?: number
   cameraModel?: string
@@ -374,6 +410,7 @@ export const buildVideoFormData = (data: IVideoUploadData): FormData => {
   formData.append('width', String(data.width))
   formData.append('height', String(data.height))
   if (data.date) formData.append('date', data.date)
+  if (data.lastModified) formData.append('lastModified', String(data.lastModified))
   if (data.cameraModel) formData.append('cameraModel', data.cameraModel)
   if (data.latitude !== undefined && data.longitude !== undefined) {
     formData.append('latitude', String(data.latitude))

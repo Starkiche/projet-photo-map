@@ -197,6 +197,9 @@ CREATE TABLE IF NOT EXISTS photos (
   source_mime TEXT,
   source_name TEXT,
   edited_key TEXT,
+  -- Miniature carrée de la page « Toutes mes photos » et url dont elle est tirée (lib/gridThumbs.ts)
+  grid_thumb_key TEXT,
+  grid_thumb_src TEXT,
   UNIQUE(voyage_folder, photo_id)
 );
 

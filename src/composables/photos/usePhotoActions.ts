@@ -1,6 +1,7 @@
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import type { IArcAction } from '@/components/app/ArcActionMenu.vue'
+import { extractFolderFromPublicId, photoFolderOf } from '@/composables/photos/photoFolder'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
@@ -53,10 +54,7 @@ export interface IPhotoAction extends IArcAction {
 /**
  * Extrait le nom du dossier à partir d'un publicId R2 de type 'photos/voyages/<folder>/<uuid>.webp'
  */
-export const extractFolderFromPublicId = (publicId: string): string => {
-  const match = publicId.match(/^photos\/voyages\/([^/]+)/)
-  return match && match[1] ? match[1] : ''
-}
+export { extractFolderFromPublicId }
 
 /**
  * Actions de gestion d'une photo (modifier, couverture, tags, vitrine, supprimer) + téléchargement,
@@ -120,7 +118,7 @@ export const usePhotoActions = (
   const removingFromFeatured = ref(false)
 
   const editPhoto = (p: IPhoto) => {
-    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    const folder = photoFolderOf(p)
     modalStore.open(
       {
         component: ModalEditPhoto,
@@ -140,7 +138,7 @@ export const usePhotoActions = (
   // Retoucher (recadrage, réglages, filtres) : la nouvelle version remplace la photo partout
   // (pages abonnées à PHOTO_UPDATED, et le visualiseur lui-même).
   const retouchPhoto = (p: IPhoto) => {
-    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    const folder = photoFolderOf(p)
     modalStore.open(
       {
         component: ModalPhotoEditor,
@@ -184,7 +182,7 @@ export const usePhotoActions = (
   }
 
   const deletePhoto = (p: IPhoto) => {
-    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    const folder = photoFolderOf(p)
     modalStore.open(
       {
         component: ModalDeletePhoto,
@@ -217,7 +215,7 @@ export const usePhotoActions = (
       })
       return
     }
-    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    const folder = photoFolderOf(p)
     modalStore.open(
       {
         component: ModalPhotoTags,
@@ -241,7 +239,7 @@ export const usePhotoActions = (
   // Tags indépendants de la vitrine : n'importe quelle photo peut être taguée pour ressortir dans la
   // recherche par thème.
   const openTagsModal = (p: IPhoto) => {
-    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    const folder = photoFolderOf(p)
     modalStore.open(
       {
         component: ModalPhotoTags,
@@ -261,7 +259,7 @@ export const usePhotoActions = (
   }
 
   const removeFromFeatured = async (p: IPhoto) => {
-    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    const folder = photoFolderOf(p)
     removingFromFeatured.value = true
     try {
       await modifyPhotoEndpoint(p.id, folder, { isDisplayedOnHomePage: false })
@@ -302,7 +300,7 @@ export const usePhotoActions = (
 
   // Visibilité de la photo (public / abonnés / privé) : propriétaire de la photo.
   const changeVisibility = (p: IPhoto) => {
-    const folder = extractFolderFromPublicId(p.publicId ?? '')
+    const folder = photoFolderOf(p)
     modalStore.open(
       {
         component: ModalPhotoVisibility,
@@ -347,7 +345,7 @@ export const usePhotoActions = (
   const canSetAlbumCover = (p: IPhoto) =>
     !context.readOnly() &&
     !!albumFolder.value &&
-    extractFolderFromPublicId(p.publicId ?? '') === albumFolder.value &&
+    photoFolderOf(p) === albumFolder.value &&
     (!!context.canDeleteAny?.() || (context.isOwnContent() && !p.albumShared))
   const settingAlbumCover = ref(false)
   const setAsAlbumCover = async (p: IPhoto) => {
@@ -369,7 +367,7 @@ export const usePhotoActions = (
     modalStore.open(
       {
         component: ModalSharePhoto,
-        componentProps: { photo: p, folder: extractFolderFromPublicId(p.publicId ?? ''), withDownload }
+        componentProps: { photo: p, folder: photoFolderOf(p), withDownload }
       },
       STACKED
     )
@@ -499,7 +497,7 @@ export const usePhotoActions = (
   })
 
   // « Voir l'album » : ouvre l'album de la photo (sauf si on y est déjà). Ferme le visualiseur.
-  const photoFolder = (p: IPhoto) => extractFolderFromPublicId(p.publicId ?? '')
+  const photoFolder = (p: IPhoto) => photoFolderOf(p)
   const goToAlbum = async (p: IPhoto) => {
     modalStore.close()
     await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: photoFolder(p) } })

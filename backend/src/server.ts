@@ -244,6 +244,9 @@ app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)
 
 // ─── Photos ──────────────────────────────────────────────────────────────────
 app.get('/api/photos/all', verifyToken, voyagesRoutes.loadPhotosFromAllFolders)
+// Page « Toutes mes photos » : liste légère (id + date) de toutes ses photos, puis détail des photos affichées.
+app.get('/api/photos/me/index', verifyToken, voyagesRoutes.getMyPhotosIndex)
+app.get('/api/photos/me', verifyToken, voyagesRoutes.getMyPhotosByIds)
 app.get('/api/photos/popular-tags', verifyToken, voyagesRoutes.getPopularPhotoTags)
 app.get('/api/photos/by-tag', verifyToken, feedRoutes.getByTag)
 app.get('/api/photos/community-points', verifyToken, feedRoutes.getCommunityPhotoPoints)
@@ -335,6 +338,8 @@ app.patch('/api/voyages/:folder/photos/:photoId/meta', verifyToken, voyagesRoute
 app.put('/api/voyages/:folder/photos/order', verifyToken, voyagesRoutes.reorderPhotos)
 // Visibilité photo par photo (public / abonnés / privé), une ou plusieurs photos d'un album.
 app.put('/api/voyages/:folder/photos/visibility', verifyToken, voyagesRoutes.setPhotosVisibility)
+// Date d'une ou plusieurs photos d'un album (sélection multiple : photos reçues sans date).
+app.put('/api/voyages/:folder/photos/date', verifyToken, voyagesRoutes.setPhotosDate)
 // Déplacer / copier des photos vers un autre album du même propriétaire.
 app.post('/api/voyages/:folder/photos/transfer', verifyToken, voyagesRoutes.transferPhotos)
 app.patch('/api/voyages/:folder/photos/:photoId/links', verifyToken, async (req: AuthRequest, res) => {
@@ -492,6 +497,11 @@ async function initDb() {
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_mime TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_name TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS edited_key TEXT`)
+  // Miniature carrée de la page « Toutes mes photos » et url dont elle est tirée (lib/gridThumbs.ts).
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS grid_thumb_key TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS grid_thumb_src TEXT`)
+  // Page « Toutes mes photos » : toutes les photos d'un compte, par date.
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_photos_user_date ON photos (user_id, date)`)
   // Place réellement occupée sur R2 (octets), recalculée par lib/storageUsage.ts.
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS r2_bytes BIGINT`)
   await pool.query(`ALTER TABLE addresses ADD COLUMN IF NOT EXISTS r2_bytes BIGINT`)

@@ -31,6 +31,8 @@ export interface ICompressedVideo {
   width: number
   height: number
   date?: string
+  // Date du fichier d'origine sur l'appareil (ms).
+  lastModified?: number
   latitude?: number
   longitude?: number
   cameraModel?: string
@@ -45,7 +47,8 @@ export class VideoCompressionError extends Error {
   }
 }
 
-export const isVideoFile = (file: File) => file.type.startsWith('video/') || /\.(mov|mp4|m4v|webm|3gp)$/i.test(file.name)
+export const isVideoFile = (file: File) =>
+  file.type.startsWith('video/') || /\.(mov|mp4|m4v|webm|3gp)$/i.test(file.name)
 
 // Compression vidéo possible dans ce navigateur (WebCodecs + encodeur H.264).
 export const canCompressVideos = async (): Promise<boolean> => {
@@ -63,7 +66,8 @@ const parseIso6709 = (value: string): { latitude: number; longitude: number } | 
   if (!match) return null
   const latitude = Number(match[1])
   const longitude = Number(match[2])
-  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180)
+    return null
   if (latitude === 0 && longitude === 0) return null
   return { latitude, longitude }
 }
@@ -118,7 +122,9 @@ const findCameraModel = (raw: Record<string, unknown> | undefined): string | und
     }
     return undefined
   }
-  return pick(/quicktime\.model|android\.model|©mdl|^model$/i) ?? pick(/quicktime\.make|android\.manufacturer|©mak|^make$/i)
+  return (
+    pick(/quicktime\.model|android\.model|©mdl|^model$/i) ?? pick(/quicktime\.make|android\.manufacturer|©mak|^make$/i)
+  )
 }
 
 const even = (n: number) => Math.max(2, Math.round(n / 2) * 2)
@@ -181,7 +187,8 @@ export const compressVideo = async (
   } catch {
     // Métadonnées illisibles : la vidéo reste utilisable sans.
   }
-  if (!date && file.lastModified) date = new Date(file.lastModified).toISOString().slice(0, 10)
+  // Sans date dans la vidéo : le serveur essaie le nom du fichier (VID-…-WA…) puis la date du fichier
+  // sur l'appareil (`lastModified`, renvoyé ci-dessous), cf. backend lib/photoDate.ts.
 
   // 720p : grand côté à 1280 px au plus, en gardant les proportions (dimensions paires pour H.264).
   const srcW = videoTrack.displayWidth
@@ -225,7 +232,11 @@ export const compressVideo = async (
   const posterTrack = await posterInput.getPrimaryVideoTrack()
   if (!posterTrack) throw new VideoCompressionError(`Aperçu de « ${file.name} » impossible.`, 'unreadable')
   const posterScale = Math.min(1, POSTER_SIDE / Math.max(width, height))
-  const sink = new CanvasSink(posterTrack, { width: even(width * posterScale), height: even(height * posterScale), fit: 'contain' })
+  const sink = new CanvasSink(posterTrack, {
+    width: even(width * posterScale),
+    height: even(height * posterScale),
+    fit: 'contain'
+  })
   const frame = (await sink.getCanvas(Math.min(0.6, duration / 3))) ?? (await sink.getCanvas(0))
   if (!frame) throw new VideoCompressionError(`Aperçu de « ${file.name} » impossible.`, 'unreadable')
   const poster = await canvasToJpeg(frame.canvas)
@@ -237,6 +248,7 @@ export const compressVideo = async (
     width,
     height,
     date,
+    lastModified: file.lastModified,
     ...(cameraModel && { cameraModel }),
     ...(location ?? {})
   }

@@ -161,3 +161,27 @@ export async function downloadPhotoFile(dbId: number, title?: string): Promise<v
   }
   saveFile(await fetchPhotoFile(dbId, title))
 }
+
+// Page « Toutes mes photos » (MyPhotosPage.vue), 1er temps : id + date de toutes les photos que
+// le compte connecté a ajoutées, plus récentes d'abord ('' = sans date, à la fin).
+export interface IMyPhotosIndex {
+  ids: number[]
+  dates: string[]
+}
+
+export async function loadMyPhotosIndex(): Promise<IMyPhotosIndex> {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/photos/me/index`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!response.ok) throw new Error(`Erreur ${response.status}`)
+  return response.json()
+}
+
+// 2e temps : le détail des photos affichées (300 max par appel), avec leur miniature de grille.
+export async function loadMyPhotosByIds(ids: number[]): Promise<IPhoto[]> {
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/photos/me?ids=${ids.join(',')}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  if (!response.ok) throw new Error(`Erreur ${response.status}`)
+  return response.json()
+}
