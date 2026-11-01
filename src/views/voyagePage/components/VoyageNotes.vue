@@ -87,6 +87,7 @@
           <BaseInputAutocomplete
             :id="`note-adresse-day-${group.dayNum}`"
             :model-value="null"
+            v-model:search="adresseSearch"
             :items="adresseOptions"
             label="Lier une adresse..."
             density="compact"
@@ -227,14 +228,14 @@
           </template>
 
           <!-- Adresses liées -->
-          <div v-if="group.linkedAdresses.length" class="address-chips d-flex flex-wrap gap-2 mt-2">
+          <div v-if="group.linkedAdresses.length" class="d-flex flex-wrap ga-2 mt-2">
             <v-chip
               v-for="adresse in group.linkedAdresses"
               :key="adresse.id"
               size="small"
               color="primary"
               variant="tonal"
-              class="cursor-pointer font-weight-semiBold mr-1"
+              class="cursor-pointer font-weight-semiBold"
               :prepend-icon="mdiMapMarkerOutline"
               @click="selectedAdresse = adresse"
             >
@@ -298,7 +299,7 @@ import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes
 import { loadAddresses } from '@/services/adressesService'
 import { useAuthStore } from '@/stores/authStore'
 import { mdiCheck, mdiMapMarkerOutline, mdiPencilOutline, mdiPlus, mdiTrashCanOutline } from '@mdi/js'
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { isLongAlbum, noteDayNumbers } from '../helpers/albumNoteDays'
 import {
   sharedAlbumErrorOf,
@@ -504,6 +505,9 @@ const editingDay = ref<number | null>(null)
 const canClickToEdit = computed(() => !!props.isOwnProfile && editingDay.value === null)
 const editText = ref('')
 const editAdresses = ref<number[]>([])
+// Texte tapé dans le champ « Lier une adresse » : vidé dès qu'une adresse est choisie (sinon il restait
+// affiché jusqu'à la sortie du champ).
+const adresseSearch = ref('')
 // On ne peut lier que ses propres adresses : chargées à la première modification.
 const ownAdresses = ref<IAdresse[] | null>(null)
 
@@ -529,7 +533,13 @@ const cancelEdit = () => {
 }
 
 const addEditAdresse = (id: number | null) => {
-  if (id && !editAdresses.value.includes(id)) editAdresses.value = [...editAdresses.value, id]
+  if (id && !editAdresses.value.includes(id)) {
+    editAdresses.value = [...editAdresses.value, id]
+  }
+  // Après le tour de Vuetify, qui remet sa propre valeur dans le champ à la sélection.
+  nextTick(() => {
+    adresseSearch.value = ''
+  })
 }
 
 const saveEdit = async () => {
@@ -761,10 +771,6 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 
   .photo-thumb {
     border-radius: 8px;
-  }
-
-  .address-chips .v-chip {
-    margin-bottom: 6px;
   }
 }
 </style>

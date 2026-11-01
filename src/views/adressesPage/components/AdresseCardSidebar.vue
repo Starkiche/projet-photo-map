@@ -128,7 +128,6 @@
           <BaseTypography
             :text="adresse.description"
             :variant="ITypographyVariant.body2"
-            :is-html="true"
             class="sidebar-description"
           />
         </div>
@@ -559,8 +558,10 @@ const getNoteColor = (note: number): string => {
   padding: 14px 16px;
 }
 
+/* Retours à la ligne saisis dans la description conservés (texte brut, pas de HTML). */
 .sidebar-description {
   line-height: 1.6 !important;
+  white-space: pre-line;
 }
 
 .sidebar-photos {

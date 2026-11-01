@@ -36,6 +36,7 @@ import App from './App.vue'
 import BaseListLoader from './components/ui-kit/feedback/BaseListLoader.vue'
 import router from './router'
 import RouteName from './router/RouteName'
+import { installModalHistory } from '@/composables/utils/modalHistory'
 import 'leaflet/dist/leaflet.css'
 // Écoute `beforeinstallprompt` dès le chargement (l'événement peut précéder le montage du bandeau
 // d'installation, cf. InstallAppBanner.vue).
@@ -77,6 +78,9 @@ app
   .component('BaseListLoader', BaseListLoader)
 
 app.use(pinia).use(router).use(i18n).use(vuetify)
+
+// Bouton « retour » avec une modale ouverte (photo…) : ferme la modale au lieu de quitter la page.
+installModalHistory(router)
 
 // Initialize theme store with vuetify instance BEFORE mounting
 setVuetifyInstance(vuetify)
