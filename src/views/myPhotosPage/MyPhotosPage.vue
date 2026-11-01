@@ -93,6 +93,8 @@
       </div>
     </div>
 
+    <ScrollToTopButton v-if="ids.length" />
+
     <MyPhotosScrubber
       v-if="ids.length"
       :layout="layout"
@@ -194,6 +196,7 @@ import useModalStore from '@/stores/modalStore'
 import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import MyPhotosHero from '@/views/myPhotosPage/components/MyPhotosHero.vue'
 import MyPhotosScrubber from '@/views/myPhotosPage/components/MyPhotosScrubber.vue'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import ModalDeletePhotos from '@/views/voyagePage/components/ModalDeletePhotos.vue'
 import ModalPhotoDate from '@/views/voyagePage/components/ModalPhotoDate.vue'
 import ModalPhotoVisibility from '@/views/voyagePage/components/ModalPhotoVisibility.vue'
@@ -220,6 +223,9 @@ const SETTLE_DELAY_MS = 150
 // Visualiseur : photos voisines ouvertes avec la photo cliquée (≤ 300, plafond d'un appel).
 const VIEWER_WINDOW = 120
 const LONG_PRESS_MS = 450
+// Hauteur laissée libre en bas de la barre de défilement rapide pour ScrollToTopButton (56px, posé à
+// 12px du bas de la zone de défilement sur mobile, 24px sur PC) + une marge.
+const SCROLL_TO_TOP_SPACE = 92
 
 const { mobile } = useDisplay()
 const loaderStore = useLoaderStore()
@@ -297,7 +303,8 @@ const measure = () => {
   // Mobile : la barre démarre sous la pastille des notifications (en haut à droite, cf. AppNavMobile.vue).
   const trackStart = mobile.value ? 60 : 8
   trackTop.value = mainRect.top + trackStart
-  trackHeight.value = mainEl.clientHeight - trackStart - 8
+  // Et s'arrête au-dessus du bouton « remonter en haut » (ScrollToTopButton, en bas à droite).
+  trackHeight.value = mainEl.clientHeight - trackStart - SCROLL_TO_TOP_SPACE
 }
 
 // Photos à l'écran (plus une hauteur d'écran de marge de chaque côté) : détail demandé au serveur.
@@ -562,6 +569,8 @@ onMounted(async () => {
   mainEl?.classList.add('my-photos-hide-scrollbar')
   resizeObserver = new ResizeObserver(measure)
   if (gridEl.value) resizeObserver.observe(gridEl.value)
+  // En-tête dont la hauteur suit son texte (MyPhotosHero.vue) : la grille se décale avec lui.
+  if (gridEl.value?.parentElement) resizeObserver.observe(gridEl.value.parentElement)
   if (mainEl) resizeObserver.observe(mainEl)
   bus.on(EventBusName.PHOTO_MOVED, onMoved)
   bus.on(EventBusName.PHOTO_DELETED, onDeleted)

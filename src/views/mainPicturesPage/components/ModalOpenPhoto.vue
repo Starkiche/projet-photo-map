@@ -89,7 +89,7 @@
             class="mobile-actions-bar__btn"
             :class="{
               'mobile-actions-bar__btn--danger': action.danger,
-              'mobile-actions-bar__btn--primary': action.primary
+              'mobile-actions-bar__btn--primary': action.primary && highlightPrimaryOnMobile
             }"
             :disabled="action.disabled"
             :aria-label="action.label"
@@ -348,6 +348,8 @@ import { mdiChevronLeft, mdiChevronRight, mdiClose, mdiDotsVertical } from '@mdi
 import { resetPageZoom } from '@/helpers/PageZoom.helper'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
+import { useRoute } from 'vue-router'
+import RouteName from '@/router/RouteName'
 import PhotoInfo from './PhotoInfo.vue'
 import useModalStore from '@/stores/modalStore'
 import { useThemeStore } from '@/stores/themeStore'
@@ -382,6 +384,10 @@ interface IProps {
   hideActions?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
+// Mobile, ouvert depuis « Toutes mes photos » : « Voir l'album » comme les autres boutons de la barre,
+// pas en pastille primaire (demande explicite) ; ailleurs, et sur PC, inchangé.
+const route = useRoute()
+const highlightPrimaryOnMobile = computed(() => route.name !== RouteName.MY_PHOTOS)
 const photoInfoOpen = ref(false)
 const zoom = ref<number>(1)
 const offsetX = ref<number>(0)

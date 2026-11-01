@@ -1,8 +1,9 @@
 <template>
-  <!-- En-tête de « Mes photos » : même famille que celui des statistiques (HomeStats.vue : dégradé,
+  <!-- En-tête de « Toutes mes photos » : même famille que celui des statistiques (HomeStats.vue : dégradé,
        halos, chiffres en cartes vitrées), avec une pile de ses photos les plus récentes, inclinées
-       comme des tirages posés sur une table. Hauteur fixe : la grille virtualisée en dessous ne
-       doit pas bouger quand les photos de la pile arrivent. -->
+       comme des tirages posés sur une table. Hauteur minimale, le texte n'est jamais coupé :
+       il passe sur plusieurs lignes et le bandeau grandit (la page recale alors la grille en dessous,
+       cf. MyPhotosPage.vue). La pile, elle, est posée par-dessus : son arrivée ne change rien. -->
   <section class="photos-hero" :class="{ 'photos-hero--mobile': mobile }">
     <div class="photos-hero__glow photos-hero__glow--a" />
     <div class="photos-hero__glow photos-hero__glow--b" />
@@ -23,7 +24,7 @@
         <v-icon :icon="mdiImageMultipleOutline" size="14" />
         Photothèque
       </div>
-      <h1 class="photos-hero__title">Mes photos</h1>
+      <h1 class="photos-hero__title">Toutes mes photos</h1>
       <p v-if="subtitle" class="photos-hero__subtitle">{{ subtitle }}</p>
 
       <div v-if="kpis.length" class="photos-hero__kpis">
@@ -91,7 +92,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 .photos-hero {
   position: relative;
   overflow: hidden;
-  height: 248px;
+  min-height: 248px;
   margin-bottom: 8px;
   border-radius: 28px;
   padding: 28px;
@@ -103,7 +104,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 }
 
 .photos-hero--mobile {
-  height: 220px;
+  min-height: 220px;
   padding: 20px;
   border-radius: 22px;
 }
@@ -169,14 +170,15 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   letter-spacing: -0.01em;
 }
 
+/* Mobile : un peu plus petit, à gauche de la pile ; passe à la ligne si besoin (jamais coupé). */
+.photos-hero--mobile .photos-hero__title {
+  font-size: 1.5rem;
+}
+
 .photos-hero__subtitle {
   margin: 0;
   font-size: 0.9rem;
   opacity: 0.85;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .photos-hero__kpis {
@@ -238,11 +240,12 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   pointer-events: none;
 }
 
+/* Mobile : en haut, à côté du titre (position fixe : le bandeau peut grandir avec le texte). */
 .photos-hero--mobile .photos-hero__stack {
   right: 34px;
   width: 84px;
   height: 84px;
-  top: 38%;
+  top: 74px;
 }
 
 .photos-hero__print {
