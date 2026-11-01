@@ -70,6 +70,17 @@
               <v-icon :icon="mdiChevronDown" size="14" end />
             </v-chip>
           </div>
+          <!-- Album de la photo, quand elle est vue hors de son album (« Toutes mes photos », globe,
+               vitrine) : un appui ouvre l'album. Indépendant de hideAlbumLink (bouton « Voir l'album »). -->
+          <div
+            v-if="photo?.albumTitle && !isOnThisAlbumPage"
+            class="cursor-pointer"
+            role="link"
+            :title="`Ouvrir l'album « ${photo.albumTitle} »`"
+            @click="goToVoyagePage()"
+          >
+            <InfoContainer divider :icon="mdiImageMultiple" label="Album" :value="photo.albumTitle" />
+          </div>
           <InfoContainer
             v-if="photo?.date"
             divider
@@ -125,7 +136,8 @@ import InfoContainer from '@/components/app/brand/InfoContainer.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { extractFolderFromPublicId, usePhotoActions } from '@/composables/photos/usePhotoActions'
+import { photoFolderOf } from '@/composables/photos/photoFolder'
+import { usePhotoActions } from '@/composables/photos/usePhotoActions'
 import { formatPhotoDate } from '@/helpers/Date.helper'
 import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibility'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -198,7 +210,7 @@ const isGlobePage = route.name === RouteName.ALL_PICTURES
 const isOnThisAlbumPage = computed(
   () =>
     route.name === RouteName.VOYAGE_CONSULT &&
-    route.params.folder === extractFolderFromPublicId(props.photo?.publicId ?? '')
+    route.params.folder === (props.photo ? photoFolderOf(props.photo) : '')
 )
 
 // Actions de gestion (modifier, couverture, tags, vitrine, supprimer) : composable partagé avec la
@@ -228,7 +240,7 @@ const showMap = (photo?: IPhoto): boolean => {
 }
 
 const goToVoyagePage = async () => {
-  const voyageFolder = extractFolderFromPublicId(props.photo?.publicId || '')
+  const voyageFolder = props.photo ? photoFolderOf(props.photo) : ''
   modalStore.close()
   await router.push({
     name: RouteName.VOYAGE_CONSULT,

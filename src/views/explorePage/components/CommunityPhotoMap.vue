@@ -354,7 +354,9 @@ onBeforeUnmount(() => {
 @media (max-width: 1023px) {
   .community-map-title {
     top: calc(10px + env(safe-area-inset-top));
-    max-width: calc(100% - 20px);
+    /* Centré entre les bords, sans passer sous la pastille des notifications (en haut à droite,
+       42px + 10px de marge, cf. AppNavMobile.vue) : même retrait des deux côtés. */
+    max-width: calc(100% - 128px);
   }
 }
 

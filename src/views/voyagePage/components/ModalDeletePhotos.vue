@@ -58,6 +58,7 @@
 import ChallengePhotoNotice from '@/components/app/ChallengePhotoNotice.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { photoFolderOf } from '@/composables/photos/photoFolder'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -69,8 +70,9 @@ import { ref } from 'vue'
 // Suppression de plusieurs photos d'un album (mode sélection de la grille mobile,
 // VoyageConsultPage.vue). Une requête par photo (même route que la suppression unitaire), l'une
 // après l'autre, avec la progression sur le bouton. `onDeleted` reçoit les photos réellement
-// supprimées (en cas d'échec partiel, les autres restent dans l'album).
-const props = defineProps<{ photos: IPhoto[]; folder: string; onDeleted: (deleted: IPhoto[]) => void }>()
+// supprimées (en cas d'échec partiel, les autres restent dans l'album). Sans `folder` (« Toutes mes
+// photos », photos de plusieurs albums) : l'album de chaque photo.
+const props = defineProps<{ photos: IPhoto[]; folder?: string; onDeleted: (deleted: IPhoto[]) => void }>()
 
 const { close } = useModalStore()
 const toast = useToast()
@@ -87,7 +89,7 @@ const confirm = async () => {
   for (const photo of props.photos) {
     if (stopRequested.value) break
     try {
-      const result = await deletePhotoEndpoint(photo.id, props.folder)
+      const result = await deletePhotoEndpoint(photo.id, props.folder || photoFolderOf(photo))
       if (result?.success === true) deleted.push(photo)
     } catch {
       // Compté comme échec ci-dessous.

@@ -1,0 +1,777 @@
+<template>
+  <!-- Mobile : la barre de défilement rapide est posée par-dessus les photos (pas de marge à droite) ;
+       PC : marge pour qu'elle ne masque pas la dernière colonne. -->
+  <div class="pa-2 pa-md-4 pr-md-10">
+    <MyPhotosHero :dates="dates" :recent="recentPhotos" :mobile="mobile" />
+
+    <EmptyState
+      v-if="hasError"
+      :icon="mdiImageOffOutline"
+      title="Impossible de charger tes photos"
+      subtitle="Vérifie ta connexion puis réessaie."
+      cta-text="Réessayer"
+      @cta-click="reload"
+    />
+    <EmptyState
+      v-else-if="!isLoading && !ids.length"
+      :icon="mdiImageMultipleOutline"
+      title="Aucune photo pour l'instant"
+      subtitle="Les photos que tu ajoutes à tes albums apparaîtront ici, de la plus récente à la plus ancienne."
+    />
+
+    <!-- Grille : toute la hauteur est réservée d'avance (une case grise par photo), seuls les mois
+         et les cases à l'écran existent vraiment dans la page (cf. myPhotosLayout.ts). -->
+    <div ref="gridEl" class="position-relative" :style="{ height: `${layout.totalHeight}px` }">
+      <div
+        v-for="section in shownSections"
+        :key="section.key"
+        class="position-absolute d-flex align-end ga-2 pb-2 text-subtitle-1 font-weight-bold"
+        :style="{ top: `${section.top}px`, left: 0, right: 0, height: `${SECTION_HEADER_HEIGHT}px` }"
+      >
+        <!-- Mode sélection : coche tout le mois d'un coup. -->
+        <button
+          v-if="selectionMode"
+          type="button"
+          class="my-photos-check my-photos-check--section"
+          :class="{ 'is-selected': isSectionSelected(section) }"
+          :aria-label="isSectionSelected(section) ? `Désélectionner ${section.label}` : `Sélectionner ${section.label}`"
+          @click="toggleSection(section)"
+        >
+          <v-icon :icon="mdiCheck" size="14" color="#fff" />
+        </button>
+        {{ section.label }}
+      </div>
+      <!-- Appui long (mobile) ou case ronde au survol (PC) : mode sélection, comme dans un album. -->
+      <div
+        v-for="cell in shownCells"
+        :key="ids[cell.index]"
+        role="button"
+        tabindex="0"
+        class="my-photos-cell"
+        :class="{ 'is-selecting': selectionMode, 'is-selected': isSelected(cell.index) }"
+        :style="{
+          width: `${layout.cellSize}px`,
+          height: `${layout.cellSize}px`,
+          transform: `translate(${cell.left}px, ${cell.top}px)`
+        }"
+        :aria-label="photoAt(cell.index)?.title || 'Photo'"
+        @click="onCellClick(cell.index)"
+        @keydown.enter="onCellClick(cell.index)"
+        @touchstart.passive="onCellTouchStart(cell.index, $event)"
+        @touchmove.passive="onCellTouchMove"
+        @touchend.passive="cancelLongPress"
+        @touchcancel.passive="cancelLongPress"
+        @contextmenu="mobile && $event.preventDefault()"
+      >
+        <template v-if="photoAt(cell.index)">
+          <img
+            :src="imageOf(photoAt(cell.index)!)"
+            alt=""
+            decoding="async"
+            draggable="false"
+            @load="($event.target as HTMLImageElement).classList.add('is-loaded')"
+          />
+          <VideoBadge v-if="photoAt(cell.index)!.type === 'video'" :duration="photoAt(cell.index)!.duration" />
+          <!-- Photo restreinte (abonnés / privé), comme dans la grille d'un album. -->
+          <span
+            v-if="restrictedBadge(photoAt(cell.index)!)"
+            class="my-photos-cell__visibility"
+            :title="restrictedBadge(photoAt(cell.index)!)!.label"
+          >
+            <v-icon :icon="restrictedBadge(photoAt(cell.index)!)!.icon" size="13" />
+          </span>
+        </template>
+        <button
+          v-if="!mobile || selectionMode"
+          type="button"
+          class="my-photos-check my-photos-check--cell"
+          :aria-label="isSelected(cell.index) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
+          @click.stop="toggleSelect(cell.index)"
+        >
+          <v-icon :icon="mdiCheck" size="16" color="#fff" />
+        </button>
+      </div>
+    </div>
+
+    <MyPhotosScrubber
+      v-if="ids.length"
+      :layout="layout"
+      :scroll-top="scrollTop"
+      :max-scroll="maxScroll"
+      :grid-offset="gridOffset"
+      :track-top="trackTop"
+      :track-height="trackHeight"
+      :mobile="mobile"
+      @seek="seek"
+    />
+
+    <!-- Mode sélection : même barre et mêmes actions que dans un album (VoyageConsultPage.vue), sur
+         des photos qui peuvent venir de plusieurs albums. -->
+    <Transition name="selection-bar">
+      <div v-if="selectionMode" class="selection-bar">
+        <button type="button" class="selection-bar__btn" aria-label="Quitter la sélection" @click="exitSelection()">
+          <v-icon :icon="mdiClose" size="22" />
+        </button>
+        <span
+          class="selection-bar__count"
+          :aria-label="`${selected.size} photo${selected.size > 1 ? 's' : ''} sélectionnée${selected.size > 1 ? 's' : ''}`"
+        >
+          {{ selected.size.toLocaleString('fr-FR') }}
+        </span>
+        <button
+          type="button"
+          class="selection-bar__btn ml-1"
+          :aria-label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
+          :title="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
+          @click="toggleSelectAll()"
+        >
+          <v-icon :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" size="22" />
+        </button>
+        <span class="flex-grow-1" />
+        <button
+          type="button"
+          class="selection-bar__btn"
+          aria-label="Déplacer ou copier les photos sélectionnées"
+          title="Déplacer / copier vers un autre album"
+          :disabled="!selected.size || isPreparing"
+          @click="openTransferSelected()"
+        >
+          <v-icon :icon="mdiFolderMoveOutline" size="22" />
+        </button>
+        <button
+          type="button"
+          class="selection-bar__btn"
+          aria-label="Changer la visibilité des photos sélectionnées"
+          title="Visibilité : public, abonnés ou privé"
+          :disabled="!selected.size || isPreparing"
+          @click="openVisibilitySelected()"
+        >
+          <v-icon :icon="mdiEyeOutline" size="22" />
+        </button>
+        <button
+          type="button"
+          class="selection-bar__btn"
+          aria-label="Changer la date des photos sélectionnées"
+          title="Changer la date"
+          :disabled="!selected.size || isPreparing"
+          @click="openDateSelected()"
+        >
+          <v-icon :icon="mdiCalendarEditOutline" size="22" />
+        </button>
+        <button
+          type="button"
+          class="selection-bar__btn selection-bar__btn--danger"
+          aria-label="Supprimer les photos sélectionnées"
+          :disabled="!selected.size || isPreparing"
+          @click="openDeleteSelected()"
+        >
+          <v-icon :icon="mdiTrashCanOutline" size="22" />
+        </button>
+      </div>
+    </Transition>
+  </div>
+</template>
+
+<script setup lang="ts">
+import bus from '@/bus/EventBus'
+import EventBusName from '@/bus/EventBusName'
+import EmptyState from '@/components/app/EmptyState.vue'
+import VideoBadge from '@/components/app/VideoBadge.vue'
+import {
+  computeMyPhotosLayout,
+  SECTION_HEADER_HEIGHT,
+  visibleCells,
+  visibleSections,
+  type IMyPhotosSection
+} from '@/composables/photos/myPhotosLayout'
+import { useMyPhotosGallery } from '@/composables/photos/useMyPhotosGallery'
+import useToast from '@/composables/utils/useToast'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import type { PhotoVisibility, TransferMode } from '@/services/voyageService'
+import { useAuthStore } from '@/stores/authStore'
+import { useLoaderStore } from '@/stores/loaderStore'
+import useModalStore from '@/stores/modalStore'
+import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
+import MyPhotosHero from '@/views/myPhotosPage/components/MyPhotosHero.vue'
+import MyPhotosScrubber from '@/views/myPhotosPage/components/MyPhotosScrubber.vue'
+import ModalDeletePhotos from '@/views/voyagePage/components/ModalDeletePhotos.vue'
+import ModalPhotoDate from '@/views/voyagePage/components/ModalPhotoDate.vue'
+import ModalPhotoVisibility from '@/views/voyagePage/components/ModalPhotoVisibility.vue'
+import ModalTransferPhotos from '@/views/voyagePage/components/ModalTransferPhotos.vue'
+import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibility'
+import {
+  mdiCheck,
+  mdiCheckboxMultipleBlankOutline,
+  mdiCheckboxMultipleMarkedOutline,
+  mdiClose,
+  mdiCalendarEditOutline,
+  mdiEyeOutline,
+  mdiFolderMoveOutline,
+  mdiImageMultipleOutline,
+  mdiImageOffOutline,
+  mdiTrashCanOutline
+} from '@mdi/js'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { useDisplay } from 'vuetify'
+
+// Délai sans défilement avant de charger les photos à l'écran (un glissement rapide jusqu'en
+// 2021 ne charge rien entre les deux).
+const SETTLE_DELAY_MS = 150
+// Visualiseur : photos voisines ouvertes avec la photo cliquée (≤ 300, plafond d'un appel).
+const VIEWER_WINDOW = 120
+const LONG_PRESS_MS = 450
+
+const { mobile } = useDisplay()
+const loaderStore = useLoaderStore()
+const modalStore = useModalStore()
+const authStore = useAuthStore()
+const toast = useToast()
+const {
+  ids,
+  dates,
+  photos,
+  isLoading,
+  hasError,
+  loadIndex,
+  ensureLoaded,
+  removePhotos,
+  forgetPhotos,
+  patchPhotos,
+  onPhotoMoved,
+  onPhotoDeleted,
+  onPhotoUpdated
+} = useMyPhotosGallery()
+
+const gridEl = ref<HTMLElement>()
+const gridWidth = ref(0)
+// Défilement de #main (conteneur de défilement de toutes les pages, AppLayoutDefault.vue).
+const scrollTop = ref(0)
+const viewportHeight = ref(0)
+const maxScroll = ref(0)
+// Position de la grille dans la page défilante, et zone de la barre de défilement rapide.
+const gridOffset = ref(0)
+const trackTop = ref(0)
+const trackHeight = ref(0)
+
+const layout = computed(() => computeMyPhotosLayout(dates.value, gridWidth.value, mobile.value))
+
+// Zone affichée (dans la grille), plus une demi-hauteur d'écran de marge au-dessus et en dessous.
+const range = computed(() => {
+  const from = scrollTop.value - gridOffset.value
+  const margin = viewportHeight.value / 2
+  return { from: from - margin, to: from + viewportHeight.value + margin }
+})
+const shownSections = computed(() => visibleSections(layout.value, range.value.from, range.value.to))
+const shownCells = computed(() => visibleCells(layout.value, range.value.from, range.value.to))
+
+// Pile de l'en-tête : les photos les plus récentes, dès que leur détail est chargé.
+const recentPhotos = computed(() =>
+  ids.value
+    .slice(0, 4)
+    .map((id) => photos.get(id))
+    .filter((p): p is IPhoto => !!p)
+)
+
+const photoAt = (index: number): IPhoto | undefined => {
+  const dbId = ids.value[index]
+  return dbId === undefined ? undefined : photos.get(dbId)
+}
+const imageOf = (photo: IPhoto) => photo.gridThumb || photo.thumb || photo.url
+const restrictedBadge = (photo: IPhoto) =>
+  !photo.albumShared && photo.visibility && photo.visibility !== 'public'
+    ? photoVisibilityOption(photo.visibility)
+    : null
+
+let mainEl: HTMLElement | null = null
+let settleTimer: ReturnType<typeof setTimeout> | null = null
+let frame = 0
+
+const measure = () => {
+  if (!mainEl || !gridEl.value) return
+  const mainRect = mainEl.getBoundingClientRect()
+  gridWidth.value = gridEl.value.clientWidth
+  scrollTop.value = mainEl.scrollTop
+  viewportHeight.value = mainEl.clientHeight
+  maxScroll.value = Math.max(0, mainEl.scrollHeight - mainEl.clientHeight)
+  gridOffset.value = gridEl.value.getBoundingClientRect().top - mainRect.top + mainEl.scrollTop
+  // Mobile : la barre démarre sous la pastille des notifications (en haut à droite, cf. AppNavMobile.vue).
+  const trackStart = mobile.value ? 60 : 8
+  trackTop.value = mainRect.top + trackStart
+  trackHeight.value = mainEl.clientHeight - trackStart - 8
+}
+
+// Photos à l'écran (plus une hauteur d'écran de marge de chaque côté) : détail demandé au serveur.
+const loadVisible = () => {
+  const from = scrollTop.value - gridOffset.value
+  const cells = visibleCells(layout.value, from - viewportHeight.value, from + 2 * viewportHeight.value)
+  void ensureLoaded(cells.map((c) => ids.value[c.index]).filter((id): id is number => id !== undefined))
+}
+
+const onScroll = () => {
+  cancelLongPress()
+  if (!frame) {
+    frame = requestAnimationFrame(() => {
+      frame = 0
+      if (mainEl) scrollTop.value = mainEl.scrollTop
+    })
+  }
+  if (settleTimer) clearTimeout(settleTimer)
+  settleTimer = setTimeout(loadVisible, SETTLE_DELAY_MS)
+}
+
+const seek = (top: number) => {
+  if (mainEl) mainEl.scrollTop = top
+}
+
+const openPhoto = async (index: number) => {
+  const start = Math.max(0, index - VIEWER_WINDOW)
+  const windowIds = ids.value.slice(start, index + VIEWER_WINDOW + 1)
+  await ensureLoaded(windowIds)
+  const clicked = ids.value[index]
+  const list = windowIds.map((id) => photos.get(id)).filter((p): p is IPhoto => !!p)
+  const startIndex = list.findIndex((p) => p.dbId === clicked)
+  if (startIndex < 0) return
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: { photos: list, startIndex, title: list[startIndex]!.title, isOwnContent: true }
+  })
+}
+
+const reload = async () => {
+  await loadIndex()
+  await nextTick()
+  measure()
+  loadVisible()
+}
+
+// ── Sélection multiple (par photos.id : unique quel que soit l'album) ──
+const selectionMode = ref(false)
+const selected = shallowRef(new Set<number>())
+// Détail des photos sélectionnées en cours de chargement (« Tout sélectionner » sur 1 600 photos).
+const isPreparing = ref(false)
+let longPressTimer: ReturnType<typeof setTimeout> | null = null
+let longPressOrigin = { x: 0, y: 0 }
+// Le "click" qui suit un appui long ne doit pas décocher la photo qu'on vient de cocher.
+let suppressNextClick = false
+
+const isSelected = (index: number) => {
+  const dbId = ids.value[index]
+  return dbId !== undefined && selected.value.has(dbId)
+}
+const allSelected = computed(() => selected.value.size > 0 && selected.value.size === ids.value.length)
+
+const setSelected = (next: Set<number>) => {
+  selected.value = next
+}
+
+const exitSelection = () => {
+  selectionMode.value = false
+  setSelected(new Set())
+}
+
+// Coche / décoche ; plus rien de coché = fin du mode (comme dans un album).
+const toggleSelect = (index: number) => {
+  const dbId = ids.value[index]
+  if (dbId === undefined) return
+  const next = new Set(selected.value)
+  if (!next.delete(dbId)) next.add(dbId)
+  selectionMode.value = true
+  setSelected(next)
+  if (!next.size) exitSelection()
+}
+
+const sectionIds = (section: IMyPhotosSection) => ids.value.slice(section.start, section.start + section.count)
+const isSectionSelected = (section: IMyPhotosSection) => sectionIds(section).every((id) => selected.value.has(id))
+const toggleSection = (section: IMyPhotosSection) => {
+  const next = new Set(selected.value)
+  const select = !isSectionSelected(section)
+  for (const id of sectionIds(section)) {
+    if (select) next.add(id)
+    else next.delete(id)
+  }
+  setSelected(next)
+}
+
+// « Tout désélectionner » décoche tout mais reste en mode sélection (on quitte avec la croix).
+const toggleSelectAll = () => setSelected(allSelected.value ? new Set() : new Set(ids.value))
+
+const onCellClick = (index: number) => {
+  if (suppressNextClick) {
+    suppressNextClick = false
+    return
+  }
+  if (selectionMode.value) toggleSelect(index)
+  else void openPhoto(index)
+}
+
+const cancelLongPress = () => {
+  if (longPressTimer) clearTimeout(longPressTimer)
+  longPressTimer = null
+}
+
+const onCellTouchStart = (index: number, e: TouchEvent) => {
+  cancelLongPress()
+  if (selectionMode.value || e.touches.length > 1) return
+  longPressOrigin = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 }
+  longPressTimer = setTimeout(() => {
+    longPressTimer = null
+    suppressNextClick = true
+    toggleSelect(index)
+    navigator.vibrate?.(15)
+  }, LONG_PRESS_MS)
+}
+
+// Le doigt bouge (défilement, pincement) : ce n'est pas un appui long.
+const onCellTouchMove = (e: TouchEvent) => {
+  const touch = e.touches[0]
+  if (!longPressTimer || !touch) return
+  if (e.touches.length > 1 || Math.hypot(touch.clientX - longPressOrigin.x, touch.clientY - longPressOrigin.y) > 10) {
+    cancelLongPress()
+  }
+}
+
+// Détail de toutes les photos sélectionnées (les fenêtres d'actions en ont besoin), même hors écran.
+const loadSelected = async (): Promise<IPhoto[]> => {
+  const wanted = [...selected.value]
+  isPreparing.value = true
+  loaderStore.show()
+  try {
+    await ensureLoaded(wanted)
+  } finally {
+    isPreparing.value = false
+    loaderStore.hide()
+  }
+  const list = wanted.map((id) => photos.get(id)).filter((p): p is IPhoto => !!p)
+  if (list.length < wanted.length)
+    toast.displayError({ message: 'Certaines photos n’ont pas pu être chargées, réessaie.' })
+  return list.length === wanted.length ? list : []
+}
+
+const dbIdsOf = (list: IPhoto[]) => list.map((p) => p.dbId).filter((id): id is number => id !== undefined)
+
+const openDeleteSelected = async () => {
+  const list = await loadSelected()
+  if (!list.length) return
+  modalStore.open({
+    component: ModalDeletePhotos,
+    componentProps: {
+      photos: list,
+      onDeleted: (deleted: IPhoto[]) => {
+        // Photos de sa vitrine supprimées : des places se libèrent (cf. limite de la vitrine).
+        authStore.adjustFeaturedPhotoCount(-deleted.filter((p) => p.isDisplayedOnHomePage).length)
+        removePhotos(dbIdsOf(deleted))
+        exitSelection()
+        void nextTick(measure)
+      }
+    }
+  })
+}
+
+const openTransferSelected = async () => {
+  const list = await loadSelected()
+  if (!list.length) return
+  modalStore.open({
+    component: ModalTransferPhotos,
+    componentProps: {
+      photos: list,
+      onTransferred: async (mode: TransferMode, _target: unknown, transferred: IPhoto[]) => {
+        exitSelection()
+        if (mode === 'move') {
+          // Toujours à moi, mais dans un autre album (et sous un autre numéro) : détail à relire.
+          forgetPhotos(dbIdsOf(transferred))
+          loadVisible()
+        } else {
+          // Copies = nouvelles photos à moi : la liste complète change.
+          await reload()
+        }
+      }
+    }
+  })
+}
+
+const openVisibilitySelected = async () => {
+  const list = await loadSelected()
+  if (!list.length) return
+  // Album partagé : ses photos restent publiques (visibilité non modifiable), comme dans l'album.
+  const editable = list.filter((p) => !p.albumShared)
+  const skipped = list.length - editable.length
+  if (!editable.length) {
+    toast.displayError({ message: 'Les photos d’un album partagé restent visibles par tous ses membres.' })
+    return
+  }
+  if (skipped) {
+    toast.displayInfo({
+      message: `${skipped} photo${skipped > 1 ? 's' : ''} d’album partagé ${skipped > 1 ? 'restent' : 'reste'} publique${skipped > 1 ? 's' : ''}.`,
+      hideCloseButton: true
+    })
+  }
+  modalStore.open({
+    component: ModalPhotoVisibility,
+    componentProps: {
+      photos: editable,
+      onSaved: (visibility: PhotoVisibility) => {
+        // Une photo qui n'est plus publique quitte la vitrine (backend)
+        const leftFeatured = visibility === 'public' ? [] : editable.filter((p) => p.isDisplayedOnHomePage)
+        authStore.adjustFeaturedPhotoCount(-leftFeatured.length)
+        patchPhotos(dbIdsOf(editable), { visibility, ...(visibility !== 'public' && { isDisplayedOnHomePage: false }) })
+        exitSelection()
+      }
+    }
+  })
+}
+
+// Date de plusieurs photos d'un coup (reçues par Messenger / WhatsApp sans date) : elles changent de
+// place dans la chronologie, la liste complète est relue (le détail déjà chargé est gardé).
+const openDateSelected = async () => {
+  const list = await loadSelected()
+  if (!list.length) return
+  modalStore.open({
+    component: ModalPhotoDate,
+    componentProps: {
+      photos: list,
+      onSaved: async (date: string, updated: IPhoto[]) => {
+        patchPhotos(dbIdsOf(updated), { date })
+        exitSelection()
+        await reload()
+      }
+    }
+  })
+}
+
+// ── Changements faits depuis le visualiseur ──
+const onMoved = (event: unknown) => {
+  const { folder, photo } = event as { folder: string; photo: IPhoto }
+  onPhotoMoved(folder, photo.id)
+}
+const onDeleted = (event: unknown) => {
+  const { folder, photoId } = event as { folder: string; photoId: number }
+  onPhotoDeleted(folder, photoId)
+  void nextTick(measure)
+}
+const onUpdated = (event: unknown) => {
+  const { folder, photo } = event as { folder: string; photo: IPhoto }
+  onPhotoUpdated(folder, photo)
+}
+
+let resizeObserver: ResizeObserver | null = null
+
+onMounted(async () => {
+  mainEl = document.getElementById('main')
+  mainEl?.addEventListener('scroll', onScroll, { passive: true })
+  // La barre de défilement rapide remplace celle du navigateur (cf. style global ci-dessous).
+  mainEl?.classList.add('my-photos-hide-scrollbar')
+  resizeObserver = new ResizeObserver(measure)
+  if (gridEl.value) resizeObserver.observe(gridEl.value)
+  if (mainEl) resizeObserver.observe(mainEl)
+  bus.on(EventBusName.PHOTO_MOVED, onMoved)
+  bus.on(EventBusName.PHOTO_DELETED, onDeleted)
+  bus.on(EventBusName.PHOTO_UPDATED, onUpdated)
+  measure()
+  await reload()
+  loaderStore.hide()
+})
+
+onBeforeUnmount(() => {
+  mainEl?.removeEventListener('scroll', onScroll)
+  mainEl?.classList.remove('my-photos-hide-scrollbar')
+  resizeObserver?.disconnect()
+  cancelLongPress()
+  if (settleTimer) clearTimeout(settleTimer)
+  if (frame) cancelAnimationFrame(frame)
+  bus.off(EventBusName.PHOTO_MOVED, onMoved)
+  bus.off(EventBusName.PHOTO_DELETED, onDeleted)
+  bus.off(EventBusName.PHOTO_UPDATED, onUpdated)
+})
+</script>
+
+<style scoped>
+/* Cases positionnées à la main (grille virtualisée) : aucune classe Vuetify ne couvre ce besoin. */
+.my-photos-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.my-photos-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    transform 0.15s ease;
+}
+
+.my-photos-cell img.is-loaded {
+  opacity: 1;
+}
+
+.my-photos-cell:focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: -2px;
+}
+
+/* Photo cochée : légèrement rétrécie sur fond teinté (comme dans un album). */
+.my-photos-cell.is-selected {
+  background: rgba(var(--v-theme-primary), 0.18);
+}
+
+.my-photos-cell.is-selected img {
+  transform: scale(0.88);
+  border-radius: 6px;
+}
+
+.my-photos-cell__visibility {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  pointer-events: none;
+}
+
+/* Case ronde : en haut à gauche d'une photo (PC : au survol ou en mode sélection), ou devant un mois. */
+.my-photos-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    background 0.15s ease;
+}
+
+.my-photos-check .v-icon {
+  opacity: 0;
+}
+
+.my-photos-check--cell {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 22px;
+  height: 22px;
+  opacity: 0;
+}
+
+.my-photos-cell:hover .my-photos-check--cell,
+.my-photos-cell.is-selecting .my-photos-check--cell {
+  opacity: 1;
+}
+
+.my-photos-check--section {
+  width: 22px;
+  height: 22px;
+  margin-bottom: 2px;
+  border-color: rgba(var(--v-theme-on-surface), 0.5);
+  background: transparent;
+  box-shadow: none;
+}
+
+.my-photos-cell.is-selected .my-photos-check--cell,
+.my-photos-check--section.is-selected {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-primary));
+}
+
+.my-photos-cell.is-selected .my-photos-check--cell .v-icon,
+.my-photos-check--section.is-selected .v-icon {
+  opacity: 1;
+}
+
+/* Barre du mode sélection, fixée en haut de l'écran (même rendu que dans un album). */
+.selection-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1010;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
+}
+
+.selection-bar__count {
+  flex-shrink: 0;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  color: rgb(var(--v-theme-primary));
+  font-weight: 800;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.selection-bar__btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  appearance: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.selection-bar__btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.selection-bar__btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.selection-bar-enter-active,
+.selection-bar-leave-active {
+  transition: transform 0.2s ease;
+}
+
+.selection-bar-enter-from,
+.selection-bar-leave-to {
+  transform: translateY(-100%);
+}
+</style>
+
+<style>
+#main.my-photos-hide-scrollbar {
+  scrollbar-width: none;
+}
+
+#main.my-photos-hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+</style>

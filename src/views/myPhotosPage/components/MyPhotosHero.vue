@@ -1,0 +1,319 @@
+<template>
+  <!-- En-tête de « Mes photos » : même famille que celui des statistiques (HomeStats.vue : dégradé,
+       halos, chiffres en cartes vitrées), avec une pile de ses photos les plus récentes, inclinées
+       comme des tirages posés sur une table. Hauteur fixe : la grille virtualisée en dessous ne
+       doit pas bouger quand les photos de la pile arrivent. -->
+  <section class="photos-hero" :class="{ 'photos-hero--mobile': mobile }">
+    <div class="photos-hero__glow photos-hero__glow--a" />
+    <div class="photos-hero__glow photos-hero__glow--b" />
+
+    <div class="photos-hero__stack" aria-hidden="true">
+      <div
+        v-for="(photo, index) in stack"
+        :key="photo.dbId ?? photo.id"
+        class="photos-hero__print"
+        :style="{ '--tilt': `${TILTS[index]}deg`, '--shift': `${index * (mobile ? 14 : 30)}px`, zIndex: 10 - index }"
+      >
+        <img :src="photo.gridThumb || photo.thumb || photo.url" alt="" draggable="false" @load="onPrintLoad" />
+      </div>
+    </div>
+
+    <div class="photos-hero__content">
+      <div class="photos-hero__eyebrow">
+        <v-icon :icon="mdiImageMultipleOutline" size="14" />
+        Photothèque
+      </div>
+      <h1 class="photos-hero__title">Mes photos</h1>
+      <p v-if="subtitle" class="photos-hero__subtitle">{{ subtitle }}</p>
+
+      <div v-if="kpis.length" class="photos-hero__kpis">
+        <div
+          v-for="(kpi, index) in kpis"
+          :key="kpi.label"
+          class="photos-kpi"
+          :style="{ animationDelay: `${120 + index * 70}ms` }"
+        >
+          <div class="photos-kpi__value">{{ kpi.value }}</div>
+          <div class="photos-kpi__label">{{ kpi.label }}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { monthLabel } from '@/composables/photos/myPhotosLayout'
+import type { IPhoto } from '@/interfaces/IPhoto'
+import { mdiImageMultipleOutline } from '@mdi/js'
+import { computed } from 'vue'
+
+interface IProps {
+  // Dates de toutes les photos (plus récentes d'abord, '' = sans date), cf. useMyPhotosGallery.
+  dates: string[]
+  // Photos les plus récentes déjà chargées, pour la pile (3 à 4 suffisent).
+  recent: IPhoto[]
+  mobile: boolean
+}
+const props = defineProps<IProps>()
+
+const TILTS = [-6, 5, -2, 8]
+
+const stack = computed(() => props.recent.slice(0, props.mobile ? 3 : 4))
+
+const dated = computed(() => props.dates.filter((d) => !!d))
+const years = computed(() => new Set(dated.value.map((d) => d.slice(0, 4))).size)
+const first = computed(() => dated.value[dated.value.length - 1] ?? '')
+const last = computed(() => dated.value[0] ?? '')
+
+const subtitle = computed(() => {
+  if (!props.dates.length) return ''
+  if (!first.value) return 'Tous tes souvenirs, au même endroit.'
+  const from = monthLabel(first.value.slice(0, 7)).toLowerCase()
+  const to = monthLabel(last.value.slice(0, 7)).toLowerCase()
+  return from === to ? `Tes souvenirs de ${from}.` : `De ${from} à ${to}, tous tes souvenirs au même endroit.`
+})
+
+const kpis = computed(() => {
+  if (!props.dates.length) return []
+  const list = [
+    { label: props.dates.length > 1 ? 'Photos' : 'Photo', value: props.dates.length.toLocaleString('fr-FR') }
+  ]
+  if (years.value) list.push({ label: years.value > 1 ? 'Années' : 'Année', value: String(years.value) })
+  if (first.value) list.push({ label: 'Depuis', value: first.value.slice(0, 4) })
+  return list
+})
+
+const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('is-loaded')
+</script>
+
+<style scoped>
+/* Dégradé, halos, cartes vitrées et tirages inclinés : pas d'équivalent en classes Vuetify. */
+.photos-hero {
+  position: relative;
+  overflow: hidden;
+  height: 248px;
+  margin-bottom: 8px;
+  border-radius: 28px;
+  padding: 28px;
+  color: #fff;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
+    linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
+  box-shadow: 0 18px 40px -18px rgba(47, 63, 40, 0.65);
+}
+
+.photos-hero--mobile {
+  height: 220px;
+  padding: 20px;
+  border-radius: 22px;
+}
+
+.photos-hero__glow {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  pointer-events: none;
+}
+
+.photos-hero__glow--a {
+  width: 260px;
+  height: 260px;
+  right: -60px;
+  top: -90px;
+  background: rgba(214, 233, 196, 0.35);
+}
+
+.photos-hero__glow--b {
+  width: 200px;
+  height: 200px;
+  left: 30%;
+  bottom: -120px;
+  background: rgba(255, 214, 140, 0.18);
+}
+
+.photos-hero__content {
+  position: relative;
+  z-index: 11;
+}
+
+/* Titres à gauche de la pile ; les chiffres, eux, peuvent passer dessous (toute la largeur). */
+.photos-hero__eyebrow,
+.photos-hero__title,
+.photos-hero__subtitle {
+  max-width: 60%;
+}
+
+.photos-hero--mobile .photos-hero__title,
+.photos-hero--mobile .photos-hero__subtitle {
+  max-width: 62%;
+}
+
+.photos-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.photos-hero__title {
+  margin: 8px 0 2px;
+  font-size: clamp(1.6rem, 3.6vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.photos-hero__subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  opacity: 0.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.photos-hero__kpis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.photos-hero--mobile .photos-hero__kpis {
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.photos-kpi {
+  min-width: 84px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  animation: photos-hero-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.photos-hero--mobile .photos-kpi {
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+}
+
+.photos-kpi__value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.photos-hero--mobile .photos-kpi__value {
+  font-size: 1.15rem;
+}
+
+.photos-kpi__label {
+  margin-top: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+/* Pile de tirages : à droite, chacun incliné et légèrement décalé du précédent. */
+.photos-hero__stack {
+  position: absolute;
+  top: 50%;
+  right: 56px;
+  width: 150px;
+  height: 150px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.photos-hero--mobile .photos-hero__stack {
+  right: 34px;
+  width: 84px;
+  height: 84px;
+  top: 38%;
+}
+
+.photos-hero__print {
+  position: absolute;
+  inset: 0;
+  padding: 6px 6px 20px;
+  border-radius: 6px;
+  background: #fbfaf6;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+  transform: translateX(calc(var(--shift) * -1)) rotate(var(--tilt));
+  animation: photos-hero-drop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.photos-hero--mobile .photos-hero__print {
+  padding: 4px 4px 12px;
+  border-radius: 4px;
+}
+
+.photos-hero__print:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+.photos-hero__print:nth-child(3) {
+  animation-delay: 160ms;
+}
+
+.photos-hero__print:nth-child(4) {
+  animation-delay: 240ms;
+}
+
+.photos-hero__print img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: 2px;
+  background: #e6e2d8;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.photos-hero__print img.is-loaded {
+  opacity: 1;
+}
+
+@keyframes photos-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes photos-hero-drop {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--shift) * -1), -18px) rotate(calc(var(--tilt) * 2));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(calc(var(--shift) * -1)) rotate(var(--tilt));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photos-kpi,
+  .photos-hero__print {
+    animation: none;
+  }
+}
+</style>

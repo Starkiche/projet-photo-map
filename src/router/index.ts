@@ -11,6 +11,7 @@ import { addressListsPageRoutes } from '@/views/addressListsPage/router/addressL
 import { adminRoutes } from '@/views/adminPage/router/adminRoutes'
 import { adressesPageRoutes } from '@/views/adressesPage/router/adressesPageRoutes'
 import { allPicturesRoutes } from '@/views/allPicturesPage/router/allPicturesRoutes'
+import { myPhotosRoutes } from '@/views/myPhotosPage/router/myPhotosRoutes'
 import { catchRoutes } from '@/views/catch/router/catchRoutes'
 import { exploreRoutes } from '@/views/explorePage/router/exploreRoutes'
 import { forgotPasswordRoutes } from '@/views/forgotPasswordPage/router/forgotPasswordRoutes'
@@ -51,6 +52,7 @@ const routes: RouteRecordRaw[] = [
   ...addAlbumRoutes,
   ...voyagePageRoutes,
   ...allPicturesRoutes,
+  ...myPhotosRoutes,
   ...adressesPageRoutes,
   ...exploreRoutes,
   ...addressListsPageRoutes,

@@ -101,6 +101,8 @@ const legacyUpload = async (voyageId: number, files: File[], hooks: UploadHooks)
     try {
       const formData = new FormData()
       batch.forEach((file) => formData.append('photos', file))
+      // Date du fichier sur l'appareil : date de repli quand la photo n'en contient pas (backend lib/photoDate.ts).
+      formData.append('fileDates', JSON.stringify(batch.map((file) => file.lastModified)))
       const skipped = (await addPhotosToVoyageEndpoint(voyageId, formData)).skipped ?? []
       outcomesFromSkipped(batch, skipped).forEach(hooks.onResult)
     } catch (error) {
@@ -161,7 +163,8 @@ const directUpload = async (voyageId: number, photos: PreparedPhoto[], hooks: Up
                 name: file.name,
                 mime: slots[i]!.sourceContentType,
                 width: display.width,
-                height: display.height
+                height: display.height,
+                lastModified: file.lastModified
               }
             ]
           : []

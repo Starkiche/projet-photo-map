@@ -498,6 +498,20 @@
         >
           <v-icon :icon="mdiEyeOutline" size="22" />
         </button>
+        <!-- Date (photos reçues sans date) : mêmes droits que la visibilité, album partagé compris. -->
+        <button
+          v-if="canContribute"
+          type="button"
+          class="selection-bar__btn"
+          aria-label="Changer la date des photos sélectionnées"
+          :title="
+            canChangeSelectedVisibility ? 'Changer la date' : 'Seules vos propres photos peuvent changer de date'
+          "
+          :disabled="!selectedIds.length || !canChangeSelectedVisibility"
+          @click="openDateSelected()"
+        >
+          <v-icon :icon="mdiCalendarEditOutline" size="22" />
+        </button>
         <button
           type="button"
           class="selection-bar__btn selection-bar__btn--danger"
@@ -593,6 +607,7 @@ import {
   mdiSortCalendarAscending,
   mdiSortCalendarDescending,
   mdiSortVariant,
+  mdiCalendarEditOutline,
   mdiEyeOutline,
   mdiTrashCanOutline
 } from '@mdi/js'
@@ -610,6 +625,7 @@ import AlbumSettingsFab, { type IAlbumSettingsAction } from './components/AlbumS
 import VoyageNotes from './components/VoyageNotes.vue'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
 import ModalTransferPhotos from './components/ModalTransferPhotos.vue'
+import ModalPhotoDate from './components/ModalPhotoDate.vue'
 import ModalPhotoVisibility from './components/ModalPhotoVisibility.vue'
 import { photoVisibilityOption } from './constants/photoVisibility'
 import type { PhotoVisibility } from '@/services/voyageService'
@@ -1379,6 +1395,25 @@ const openVisibilitySelected = () => {
         photos.value = photos.value.map((p) =>
           ids.has(p.id) ? { ...p, visibility, ...(visibility !== 'public' && { isDisplayedOnHomePage: false }) } : p
         )
+        exitSelection()
+      }
+    }
+  })
+}
+
+// Date de plusieurs photos d'un coup (reçues par Messenger / WhatsApp sans date) : la grille se
+// retrie d'elle-même (tri par date de l'album).
+const openDateSelected = () => {
+  const selected = photos.value.filter((p) => selectedIds.value.includes(p.id))
+  if (!selected.length) return
+  modalStore.open({
+    component: ModalPhotoDate,
+    componentProps: {
+      photos: selected,
+      folder: folder.value,
+      onSaved: (date: string) => {
+        const ids = new Set(selected.map((p) => p.id))
+        photos.value = photos.value.map((p) => (ids.has(p.id) ? { ...p, date } : p))
         exitSelection()
       }
     }

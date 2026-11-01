@@ -230,6 +230,8 @@ const send = async () => {
     for (const batch of chunkFiles(images, PHONE_BATCH_SIZE)) {
       const formData = new FormData()
       batch.forEach((file) => formData.append('photos', file))
+      // Date du fichier sur le téléphone : date de repli quand la photo n'en contient pas (backend lib/photoDate.ts).
+      formData.append('fileDates', JSON.stringify(batch.map((file) => file.lastModified)))
       const batchSkipped = await withRetry(() => uploadLinkService.upload(props.token, formData))
       skipped.push(...batchSkipped)
       const skippedNames = new Set(batchSkipped.map((s) => s.name))

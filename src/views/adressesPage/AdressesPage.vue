@@ -549,6 +549,11 @@ watch(selectedAdresse, () => {
   :deep(.leaflet-control-zoom) {
     display: none;
   }
+
+  /* Sous la pastille des notifications (en haut à droite sur mobile, cf. AppNavMobile.vue). */
+  .map-controls {
+    top: calc(62px + env(safe-area-inset-top));
+  }
 }
 
 @media (max-width: 1023px) {

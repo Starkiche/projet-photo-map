@@ -76,6 +76,7 @@
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import { groupPhotosByFolder } from '@/composables/photos/photoFolder'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -87,10 +88,11 @@ import { PHOTO_VISIBILITY_OPTIONS } from '../constants/photoVisibility'
 
 // Visibilité d'une ou plusieurs photos d'un album (menu d'une photo, usePhotoActions.ts, ou
 // sélection multiple de la grille, VoyageConsultPage.vue). Une seule requête ; `onSaved` reçoit la
-// visibilité choisie pour mettre la page à jour.
+// visibilité choisie pour mettre la page à jour. Sans `folder` (« Toutes mes photos ») : photos de
+// plusieurs albums possibles, une requête par album.
 const props = defineProps<{
   photos: IPhoto[]
-  folder: string
+  folder?: string
   // Visibilité de l'album (sinon celle renvoyée avec les photos) : contraint les choix possibles
   albumVisibility?: PhotoVisibility
   onSaved: (visibility: PhotoVisibility) => void
@@ -109,9 +111,13 @@ const isSending = ref(false)
 const featuredCount = props.photos.filter((p) => p.isDisplayedOnHomePage).length
 
 // L'album contraint les choix (même règle que le serveur, lib/photoVisibility.ts) : album abonnés →
-// abonnés ou privé ; album privé → privé seulement.
-const albumVisibility = props.albumVisibility ?? props.photos[0]?.albumVisibility ?? 'public'
+// abonnés ou privé ; album privé → privé seulement. Photos de plusieurs albums : le plus restrictif.
 const RANK: Record<PhotoVisibility, number> = { public: 0, followers: 1, private: 2 }
+const albumVisibility: PhotoVisibility =
+  props.albumVisibility ??
+  props.photos
+    .map((p) => p.albumVisibility ?? 'public')
+    .reduce<PhotoVisibility>((most, v) => (RANK[v] > RANK[most] ? v : most), 'public')
 const isAllowed = (visibility: PhotoVisibility) => RANK[visibility] >= RANK[albumVisibility]
 
 const albumCeilingNote =
@@ -133,11 +139,13 @@ const choose = async (visibility: PhotoVisibility) => {
   selected.value = visibility
   isSending.value = true
   try {
-    await setPhotosVisibilityEndpoint(
-      props.folder,
-      props.photos.map((p) => p.id),
-      visibility
-    )
+    for (const [folder, group] of groupPhotosByFolder(props.photos, props.folder)) {
+      await setPhotosVisibilityEndpoint(
+        folder,
+        group.map((p) => p.id),
+        visibility
+      )
+    }
     props.onSaved(visibility)
     close()
   } catch (err) {

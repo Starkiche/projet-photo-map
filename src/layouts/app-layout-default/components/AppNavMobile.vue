@@ -2,22 +2,27 @@
   <!-- `size="x-small"` : seule taille "stacked" de Vuetify dont --v-btn-height (56px) correspond
        exactement à la hauteur fixe de v-bottom-navigation — icône + libellé tiennent donc sans
        faire grandir la barre (tous les calculs de mise en page ailleurs supposent 56px en dur). -->
+  <!-- 5 boutons, contenus d'abord et profil à droite (demande explicite) : Photos (panneau),
+       Adresses (direct), Explorer (panneau), Défi (direct), Profil (panneau). Les notifications ont
+       quitté la barre pour une pastille flottante en haut à droite (ci-dessous). -->
   <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
-    <!-- Pas de navigation directe au clic quand connecté : ouvre un panneau vers les 4 pages du
-         profil (NavMenuSheet, même patron que "Explorer" ci-dessous), plutôt qu'une barre de
-         sous-onglets séparée au-dessus du bottom nav (réservée au profil de quelqu'un d'autre,
-         cf. AppProfileMobileTabs.vue / useShowProfileMobileTabsBar). -->
-    <v-btn
-      value="home"
-      size="x-small"
-      :to="!isAuthenticated ? homeRoute() : undefined"
-      @click="isAuthenticated && (profileSheet = true)"
-    >
-      <v-icon :icon="isAuthenticated ? mdiAccountCircleOutline : mdiHomeOutline" size="22" />
-      <span class="text-uppercase">Profil</span>
+    <!-- Panneau vers ses pages de photos (bibliothèque, toutes ses photos, globe), même patron que
+         "Explorer" et "Profil" (NavMenuSheet). -->
+    <v-btn value="photos" size="x-small" @click="photosSheet = true">
+      <v-icon :icon="mdiImageMultipleOutline" size="22" />
+      <span class="text-uppercase">Photos</span>
     </v-btn>
 
-    <!-- Idem : panneau vers les 5 sous-menus d'Explorer plutôt qu'une barre dédiée
+    <v-btn
+      value="adresses"
+      size="x-small"
+      :to="currentUsername ? { name: RouteName.ADRESSES, params: { username: currentUsername } } : undefined"
+    >
+      <v-icon :icon="mdiSilverwareForkKnife" size="22" />
+      <span class="text-uppercase">Adresses</span>
+    </v-btn>
+
+    <!-- Panneau vers les 5 sous-menus d'Explorer plutôt qu'une barre dédiée
          (AppExploreMobileTabs.vue, retiré) — mêmes destinations que la sidebar desktop
          équivalente (AppExploreSidebar.vue), dupliquées ici pour la même raison qu'elle. -->
     <v-btn value="explorer" size="x-small" @click="exploreSheet = true">
@@ -26,40 +31,71 @@
     </v-btn>
 
     <!-- Défi quotidien : pastille "NEW" violette tant que le défi du jour n'a pas été commencé. -->
-    <v-btn v-if="isAuthenticated" value="challenges" size="x-small" :to="{ name: RouteName.CHALLENGES }">
+    <v-btn value="challenges" size="x-small" :to="{ name: RouteName.CHALLENGES }">
       <span class="nav-challenge-icon">
         <v-icon :icon="mdiMapMarkerQuestionOutline" size="22" />
         <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
       </span>
       <span class="text-uppercase">Défi</span>
     </v-btn>
-    <v-btn v-if="isAuthenticated" value="trip_plans" size="x-small" :to="{ name: RouteName.TRIP_PLANS }">
-      <v-icon :icon="mdiMapMarkerPath" size="22" />
-      <span class="text-uppercase">Planifier</span>
-    </v-btn>
 
-
-    <!-- Icône seule, sans libellé (demande explicite) : aria-label pour les lecteurs d'écran. -->
-    <v-btn v-if="isAuthenticated" value="notifications" size="x-small" aria-label="Notifications" @click="openNotifications()">
-      <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" overlap>
-        <v-icon :icon="mdiBellOutline" size="22" />
-      </v-badge>
+    <!-- Pas de navigation directe : panneau vers le profil, les statistiques, Planifier, les
+         réglages et l'aide (la barre de sous-onglets au-dessus du bottom nav reste réservée au
+         profil de quelqu'un d'autre, cf. AppProfileMobileTabs.vue / useShowProfileMobileTabsBar). -->
+    <v-btn value="home" size="x-small" @click="profileSheet = true">
+      <v-icon :icon="mdiAccountCircleOutline" size="22" />
+      <span class="text-uppercase">Profil</span>
     </v-btn>
   </v-bottom-navigation>
 
-  <!-- 4 tuiles 2×2 identiques à celles du panneau Explorer, puis Statistiques / Aide en tuiles
-       compactes (même largeur, moins hautes). -->
+  <!-- Notifications : pastille ronde flottante en haut à droite (fond flouté, compteur rouge),
+       masquée en défilant vers le bas et de retour en remontant. Les pages qui ont déjà quelque
+       chose en haut à droite sur mobile le décalent (carte des adresses, globe du profil, globe de
+       la communauté) ; absente du jeu du défi (plein écran). -->
+  <Transition name="notif-fab">
+    <button
+      v-if="showNotificationFab"
+      type="button"
+      class="notif-fab"
+      :aria-label="
+        notificationsBadgeVisible ? `Notifications : ${notificationsBadgeContent} non lues` : 'Notifications'
+      "
+      @click="openNotifications()"
+    >
+      <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" floating>
+        <v-icon :icon="mdiBellOutline" size="22" />
+      </v-badge>
+    </button>
+  </Transition>
+
+  <!-- Photos : 3 tuiles côte à côte. -->
+  <NavMenuSheet
+    v-model="photosSheet"
+    title="Mes photos"
+    :items="photosMenuItems"
+    :columns="3"
+    @select="onNavItemSelect"
+  />
+  <!-- « Mon profil » sur toute la largeur, puis 2×2 : Statistiques | Planifier un voyage, Réglages | Aide,
+       mêmes tuiles que le panneau Explorer (80px). -->
   <NavMenuSheet
     v-model="profileSheet"
     title="Mon profil"
     :items="profileMenuItems"
     :columns="2"
     tile-layout="horizontal"
-    @select="onProfileSelect"
+    @select="onNavItemSelect"
   />
   <!-- Fil d'actualité en tuile large (entrée principale), les 4 autres en grille 2×2 : 5 tuiles sur
        3 colonnes laissaient une ligne incomplète, jugée désordonnée. -->
-  <NavMenuSheet v-model="exploreSheet" title="Explorer" :items="exploreMenuItems" :columns="2" tile-layout="horizontal" @select="(item) => goToExploreTab(item.value)" />
+  <NavMenuSheet
+    v-model="exploreSheet"
+    title="Explorer"
+    :items="exploreMenuItems"
+    :columns="2"
+    tile-layout="horizontal"
+    @select="(item) => goToExploreTab(item.value)"
+  />
 
   <v-bottom-sheet v-model="notificationsSheet" max-width="500">
     <v-card class="notif-sheet">
@@ -109,9 +145,7 @@
             <v-icon :icon="mdiBellCheckOutline" size="32" color="primary" />
           </div>
           <div class="text-body-1 font-weight-bold">Vous êtes à jour</div>
-          <div class="text-body-2 text-medium-emphasis">
-            Vos nouvelles notifications apparaîtront ici.
-          </div>
+          <div class="text-body-2 text-medium-emphasis">Vos nouvelles notifications apparaîtront ici.</div>
         </div>
         <template v-else>
           <NotificationRow
@@ -128,7 +162,6 @@
 
 <script setup lang="ts">
 import NotificationRow from '@/components/app/NotificationRow.vue'
-import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
 import useToast from '@/composables/utils/useToast'
@@ -143,69 +176,113 @@ import {
   mdiBellOutline,
   mdiCheckAll,
   mdiClose,
+  mdiCogOutline,
   mdiCompassOutline,
   mdiDeleteOutline,
   mdiEarth,
   mdiHelpCircleOutline,
-  mdiHomeOutline,
+  mdiImageMultipleOutline,
   mdiMapMarkerMultipleOutline,
   mdiMapMarkerPath,
   mdiNewspaperVariantOutline,
+  mdiSilverwareForkKnife,
   mdiTagOutline,
   mdiMapMarkerQuestionOutline
 } from '@mdi/js'
 import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
-import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, type RouteLocationRaw } from 'vue-router'
 
 const route = useRoute()
 const authStore = useAuthStore()
 const notificationsStore = useNotificationsStore()
-const { homeRoute } = useHomeRoute()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const { showNewBadge } = useChallengeNewBadge()
 const notificationsSheet = ref(false)
 
-// Dropdown "Profil" (bouton du bottom nav ci-dessus) : mêmes 5 destinations que
-// AppProfileSidebar.vue/AppProfileMobileTabs.vue, avec des libellés complets plutôt que les
-// libellés courts en majuscules de ces barres d'onglets (ex. "ALBUMS"), peu adaptés à un menu.
+// Panneaux "Photos" et "Profil" (boutons du bottom nav ci-dessus) : destinations de
+// useProfileNavItems (mêmes routes que AppProfileSidebar.vue sur PC), regroupées autrement et avec
+// des libellés complets plutôt que les libellés courts en majuscules des barres d'onglets.
 const currentUsername = computed(() => authStore.currentUsername ?? '')
 const profileNavItems = useProfileNavItems(currentUsername)
-const PROFILE_MENU_LABELS: Record<string, string> = {
-  profil: 'Mon profil',
-  albums: 'Bibliothèque',
-  adresses: 'Mes adresses',
-  globe: 'Mon globe',
-  stats: 'Statistiques'
+const navItem = (value: string) => profileNavItems.value.find((i) => i.value === value)
+
+interface INavDestination {
+  value: string
+  label: string
+  icon?: string
+  to: RouteLocationRaw
+  // Routes pour lesquelles la tuile est mise en avant (page affichée).
+  routes: string[]
+  // Seulement sur son propre profil (pas sur la même page chez quelqu'un d'autre).
+  ownOnly?: boolean
 }
-// `active` : tuile mise en avant dans NavMenuSheet (page affichée, sur son propre profil seulement).
-// Statistiques et Aide (entrée en plus, hors menu du profil) en tuiles compactes, en dernier.
-const COMPACT_PROFILE_ITEMS = ['stats', 'aide']
-const profileMenuItems = computed<INavMenuSheetItem[]>(() => [
-  ...profileNavItems.value.map((item) => ({
-    ...item,
-    label: PROFILE_MENU_LABELS[item.value] ?? item.label,
-    active: route.name === item.to.name && isOwnScopedPage.value,
-    compact: COMPACT_PROFILE_ITEMS.includes(item.value)
-  })),
-  {
-    value: 'aide',
-    label: 'Aide',
-    icon: mdiHelpCircleOutline,
-    active: route.name === RouteName.HELP || route.name === RouteName.HELP_TOPIC,
-    compact: true
-  }
-])
+
+const fromNavItem = (value: string, label: string, routes: string[]): INavDestination | null => {
+  const item = navItem(value)
+  return item ? { value, label, icon: item.icon, to: item.to, routes, ownOnly: true } : null
+}
+
+const photosDestinations = computed(() =>
+  [
+    fromNavItem('albums', 'Bibliothèque', [RouteName.VOYAGES]),
+    fromNavItem('photos', 'Mes photos', [RouteName.MY_PHOTOS]),
+    fromNavItem('globe', 'Mon globe', [RouteName.ALL_PICTURES])
+  ].filter((d): d is INavDestination => !!d)
+)
+
+const profileDestinations = computed(() =>
+  [
+    fromNavItem('profil', 'Mon profil', [RouteName.USER_PROFILE]),
+    fromNavItem('stats', 'Statistiques', [RouteName.PROFILE_STATS]),
+    {
+      value: 'trip_plans',
+      label: 'Planifier un voyage',
+      icon: mdiMapMarkerPath,
+      to: { name: RouteName.TRIP_PLANS },
+      routes: [RouteName.TRIP_PLANS, RouteName.TRIP_PLAN_DETAIL]
+    },
+    {
+      value: 'settings',
+      label: 'Réglages',
+      icon: mdiCogOutline,
+      to: { name: RouteName.SETTINGS },
+      routes: [RouteName.SETTINGS]
+    },
+    {
+      value: 'aide',
+      label: 'Aide',
+      icon: mdiHelpCircleOutline,
+      to: { name: RouteName.HELP },
+      routes: [RouteName.HELP, RouteName.HELP_TOPIC]
+    }
+  ].filter((d): d is INavDestination => !!d)
+)
+
+const isDestinationActive = (d: INavDestination) =>
+  d.routes.includes(route.name as string) && (!d.ownOnly || isOwnScopedPage.value)
+
+const toSheetItem = (d: INavDestination): INavMenuSheetItem => ({
+  value: d.value,
+  label: d.label,
+  icon: d.icon ?? '',
+  active: isDestinationActive(d)
+})
+
+// Photos : 3 tuiles côte à côte (disposition verticale, icône au-dessus du libellé).
+const photosMenuItems = computed(() => photosDestinations.value.map(toSheetItem))
+// Profil : mêmes tuiles que le panneau Explorer (80px de haut, demande explicite), « Mon profil »
+// sur toute la largeur en haut.
+const profileMenuItems = computed(() =>
+  profileDestinations.value.map((d) => ({ ...toSheetItem(d), wide: d.value === 'profil' }))
+)
+const photosSheet = ref(false)
 const profileSheet = ref(false)
 const exploreSheet = ref(false)
 
-const onProfileSelect = (item: INavMenuSheetItem) => {
-  if (item.value === 'aide') {
-    router.push({ name: RouteName.HELP })
-    return
-  }
-  const target = profileNavItems.value.find((i) => i.value === item.value)
+const onNavItemSelect = (item: INavMenuSheetItem) => {
+  const target = [...photosDestinations.value, ...profileDestinations.value].find((d) => d.value === item.value)
   if (target) router.push(target.to)
 }
 
@@ -233,7 +310,9 @@ const goToExploreTab = (tab: string) => {
 }
 
 const notificationsBadgeVisible = computed(() => notificationsStore.unreadCount > 0 && !notificationsStore.badgeSeen)
-const notificationsBadgeContent = computed(() => (notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)))
+const notificationsBadgeContent = computed(() =>
+  notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)
+)
 
 // Cf. AppNavDesktop.vue : le polling suit l'état de connexion, pas le cycle de vie du composant.
 watch(
@@ -289,30 +368,117 @@ watch(notificationsSheet, (open) => {
 })
 
 // Ces routes sont les onglets de la page profil de l'utilisateur connecté (albums, photos à la
-// une, globe, adresses, stats) : le bouton "Profil" ne doit rester actif que si c'est bien ce
+// une, globe, adresses, stats) : les boutons "Photos", "Adresses" et "Profil" ne restent actifs que si c'est bien ce
 // profil-là qui est consulté, pas celui de quelqu'un d'autre atteint via la même route (ex: la
 // page "adresses" de quelqu'un d'autre).
 const isOwnScopedPage = computed(() => !route.params.username || route.params.username === authStore.currentUsername)
 
+// Bouton allumé selon la page : Photos (bibliothèque, un album, toutes ses photos, globe), Adresses,
+// Explorer, Défi, Profil (profil, statistiques, Planifier, réglages, aide). Pages d'un profil : le
+// sien seulement (celui de quelqu'un d'autre a sa propre barre d'onglets).
+const PHOTOS_ROUTES: string[] = [RouteName.VOYAGES, RouteName.MY_PHOTOS, RouteName.ALL_PICTURES]
+const PROFILE_ROUTES: string[] = [RouteName.USER_PROFILE, RouteName.PROFILE_STATS]
+const PROFILE_MENU_ROUTES: string[] = [
+  RouteName.TRIP_PLANS,
+  RouteName.TRIP_PLAN_DETAIL,
+  RouteName.SETTINGS,
+  RouteName.HELP,
+  RouteName.HELP_TOPIC,
+  RouteName.LANDING
+]
+
 const activeNavItem = computed({
   get() {
     const name = route.name as string
-    if (
-      [RouteName.USER_PROFILE, RouteName.ALL_PICTURES, RouteName.ADRESSES, RouteName.PROFILE_STATS].includes(name) &&
-      isOwnScopedPage.value
-    )
-      return 'home'
+    if (name === RouteName.VOYAGE_CONSULT) return 'photos'
+    if (PHOTOS_ROUTES.includes(name)) return isOwnScopedPage.value ? 'photos' : undefined
+    if (name === RouteName.ADRESSES) return isOwnScopedPage.value ? 'adresses' : undefined
+    if (PROFILE_ROUTES.includes(name)) return isOwnScopedPage.value ? 'home' : undefined
+    if (PROFILE_MENU_ROUTES.includes(name)) return 'home'
     if (name === RouteName.EXPLORE) return 'explorer'
-    if (name === RouteName.TRIP_PLANS || name === RouteName.TRIP_PLAN_DETAIL) return 'trip_plans'
     if (name === RouteName.CHALLENGES || name === RouteName.CHALLENGE_GAME) return 'challenges'
-    if (name === RouteName.LANDING) return 'home'
     return undefined
   },
   set() {}
 })
+
+// ── Pastille des notifications ──
+// Masquée en défilant vers le bas (au-delà du haut de page), de retour dès qu'on remonte ou qu'on
+// change de page. Pas sur le jeu du défi (plein écran, ses propres commandes en haut).
+const SCROLL_HIDE_THRESHOLD = 8
+const notificationFabHidden = ref(false)
+const showNotificationFab = computed(() => route.name !== RouteName.CHALLENGE_GAME && !notificationFabHidden.value)
+let mainEl: HTMLElement | null = null
+let lastScrollTop = 0
+
+const onMainScroll = () => {
+  if (!mainEl) return
+  const top = mainEl.scrollTop
+  const delta = top - lastScrollTop
+  if (top < 40) notificationFabHidden.value = false
+  else if (delta > SCROLL_HIDE_THRESHOLD) notificationFabHidden.value = true
+  else if (delta < -SCROLL_HIDE_THRESHOLD) notificationFabHidden.value = false
+  if (Math.abs(delta) > SCROLL_HIDE_THRESHOLD || top < 40) lastScrollTop = top
+}
+
+watch(
+  () => route.fullPath,
+  () => {
+    notificationFabHidden.value = false
+    lastScrollTop = 0
+  }
+)
+
+onMounted(() => {
+  mainEl = document.getElementById('main')
+  mainEl?.addEventListener('scroll', onMainScroll, { passive: true })
+})
+onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
 </script>
 
 <style scoped lang="scss">
+/* Pastille des notifications : en haut à droite, sous la zone sécurisée (encoche). Au-dessus des
+   cartes Leaflet (z-index 1000) et du contenu, sous les barres de sélection (1010) et les panneaux
+   / fenêtres de Vuetify. Les pages qui ont des commandes à cet endroit les décalent de
+   NOTIF_FAB_SPACE (56px) : carte des adresses, globe du profil, globe de la communauté. */
+.notif-fab {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top));
+  right: 10px;
+  z-index: 1006;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(var(--v-border-color), 0.12);
+  border-radius: 50%;
+  color: rgb(var(--v-theme-on-surface));
+  background: rgba(var(--v-theme-surface), 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.notif-fab:active {
+  transform: scale(0.94);
+}
+
+.notif-fab-enter-active,
+.notif-fab-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.notif-fab-enter-from,
+.notif-fab-leave-to {
+  opacity: 0;
+  transform: translateY(-12px) scale(0.9);
+}
+
 /* Pastille "NEW" (défi du jour pas encore ouvert) en haut à droite de l'icône Défi. */
 .nav-challenge-icon {
   position: relative;
@@ -430,7 +596,9 @@ const activeNavItem = computed({
   font-weight: 600;
   white-space: nowrap;
   background: rgba(255, 255, 255, 0.18);
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .notif-sheet__action:active:not(:disabled) {

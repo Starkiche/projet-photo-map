@@ -5,6 +5,8 @@ export interface IPhoto {
   dbId?: number // clé technique (photos.id) — utilisée pour adresser likes/commentaires
   title: string
   thumb: string
+  // Miniature carrée 400 px de la page « Toutes mes photos » (absente tant qu'elle n'est pas générée).
+  gridThumb?: string
   full: string
   url: string
   type: 'image' | 'video'
@@ -35,6 +37,9 @@ export interface IPhoto {
   albumVisibility?: 'public' | 'followers' | 'private'
   // Album partagé : photos toujours publiques (visibles par tous ceux qui voient l'album), non modifiable
   albumShared?: boolean
+  // Album de la photo, quand elle est servie hors de son album (globe, vitrine, « Toutes mes photos »).
+  albumFolder?: string
+  albumTitle?: string
   // Obligatoire (au moins 1) dès que isDisplayedOnHomePage est vrai — voir ModalPhotoTags.vue.
   tags?: string[]
   // Masque le post de cette photo dans le fil d'actualité, sans rien changer d'autre (visibilité,

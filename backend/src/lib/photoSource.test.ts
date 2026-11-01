@@ -42,6 +42,7 @@ describe('photoSource', () => {
   it('lists the files to delete with the photo', () => {
     expect(sourceKeysOf({ source_key: 'a', edited_key: null })).toEqual(['a'])
     expect(sourceKeysOf({ source_key: 'a', edited_key: 'b' })).toEqual(['a', 'b'])
+    expect(sourceKeysOf({ source_key: 'a', edited_key: null, grid_thumb_key: 'g' })).toEqual(['a', 'g'])
     expect(sourceKeysOf({})).toEqual([])
   })
 })

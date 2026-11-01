@@ -352,7 +352,8 @@ import PhotoInfo from './PhotoInfo.vue'
 import useModalStore from '@/stores/modalStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { storeToRefs } from 'pinia'
-import { extractFolderFromPublicId, usePhotoActions, type IPhotoAction } from '@/composables/photos/usePhotoActions'
+import { photoFolderOf } from '@/composables/photos/photoFolder'
+import { usePhotoActions, type IPhotoAction } from '@/composables/photos/usePhotoActions'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 
@@ -697,7 +698,7 @@ const onPhotoUpdated = (event: unknown) => {
   const index = viewerPhotos.value.findIndex((p) =>
     payload.photo.dbId && p.dbId
       ? p.dbId === payload.photo.dbId
-      : p.id === payload.photo.id && extractFolderFromPublicId(p.publicId ?? '') === payload.folder
+      : p.id === payload.photo.id && photoFolderOf(p) === payload.folder
   )
   if (index < 0) return
   const updated = { ...viewerPhotos.value[index]!, ...payload.photo }
@@ -708,7 +709,7 @@ const onPhotoUpdated = (event: unknown) => {
 const onPhotoDeleted = (event: unknown) => {
   const payload = event as { folder: string; photoId: number }
   const photo = viewerPhotos.value.find(
-    (p) => p.id === payload.photoId && extractFolderFromPublicId(p.publicId ?? '') === payload.folder
+    (p) => p.id === payload.photoId && photoFolderOf(p) === payload.folder
   )
   if (!photo) return
   if (photo !== currentPhoto.value) {

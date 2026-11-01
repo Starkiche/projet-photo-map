@@ -8,7 +8,7 @@ import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.v
 // `IFeedPhoto` (fil d'actualité, recherche par tag) n'a pas tous les champs d'un `IPhoto`
 // (coordonnées, EXIF...) — utilisé seulement en dernier recours si la vraie photo ne peut pas être
 // récupérée, pour que le clic ne reste jamais sans effet. `publicId` synthétique (seul le segment
-// dossier compte, `extractFolderFromPublicId` dans PhotoInfo.vue ne lit que ça) pour que "Accéder à
+// dossier compte, lu par `photoFolderOf` dans PhotoInfo.vue à défaut d'`albumFolder`) pour que "Accéder à
 // l'album" résolve au moins le bon dossier.
 function buildFallbackPhoto(photo: IFeedPhoto): IPhoto {
   return {
