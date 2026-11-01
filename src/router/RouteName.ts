@@ -23,6 +23,7 @@ const RouteName = {
   FORGOT_PASSWORD: 'forgot_password',
   RESET_PASSWORD: 'reset_password',
   LANDING: 'landing',
+  LANDING_FEATURE: 'landing-feature',
   TRIP_PLANS: 'trip_plans',
   TRIP_PLAN_DETAIL: 'trip_plan_detail',
   TRIP_PLAN_PREVIEW: 'trip_plan_preview',
