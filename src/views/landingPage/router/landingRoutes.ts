@@ -11,5 +11,16 @@ export const landingRoutes: RouteRecordRaw[] = [
       public: true,
       layout: AppLayoutDefault
     }
+  },
+  {
+    // Page « En savoir plus » d'une fonctionnalité (contenu dans landingFeatures.ts).
+    path: '/bienvenue/:slug',
+    name: RouteName.LANDING_FEATURE,
+    component: () => import('@/views/landingPage/LandingFeaturePage.vue'),
+    props: true,
+    meta: {
+      public: true,
+      layout: AppLayoutDefault
+    }
   }
 ]

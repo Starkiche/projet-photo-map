@@ -2,12 +2,23 @@
   <div class="landing-nav-wrapper">
     <div class="landing-nav" :class="{ 'landing-nav--solid': isSolid }">
       <div class="landing-nav__logo" @click="scrollToTop">
-        <img :src="logoImage" alt="PhotoMap" class="landing-nav__logo-img" :class="{ 'landing-nav__logo-img--solid': isSolid }" />
+        <img
+          :src="logoImage"
+          alt="PhotoMap"
+          class="landing-nav__logo-img"
+          :class="{ 'landing-nav__logo-img--solid': isSolid }"
+        />
       </div>
 
       <div class="d-flex align-center ga-2">
         <template v-if="!mobile">
-          <BaseBtnPrimary text="Se connecter" variant="text" size="small" class="landing-nav__link" @click="$emit('open-login')" />
+          <BaseBtnPrimary
+            text="Se connecter"
+            variant="text"
+            size="small"
+            class="landing-nav__link"
+            @click="$emit('open-login')"
+          />
           <BaseBtnPrimary text="S'inscrire" variant="flat" size="small" @click="$emit('open-register')" />
         </template>
 
@@ -26,8 +37,16 @@
             </template>
             <v-list-item :prepend-icon="mdiCompassOutline" title="À propos" :to="{ name: RouteName.ABOUT }" />
             <v-list-item :prepend-icon="mdiEmailOutline" title="Contact" :to="{ name: RouteName.CONTACT }" />
-            <v-list-item :prepend-icon="mdiScaleBalance" title="Mentions légales" :to="{ name: RouteName.MENTIONS_LEGALES }" />
-            <v-list-item :prepend-icon="mdiScaleBalance" title="Conditions d'utilisation" :to="{ name: RouteName.CGU }" />
+            <v-list-item
+              :prepend-icon="mdiScaleBalance"
+              title="Mentions légales"
+              :to="{ name: RouteName.MENTIONS_LEGALES }"
+            />
+            <v-list-item
+              :prepend-icon="mdiScaleBalance"
+              title="Conditions d'utilisation"
+              :to="{ name: RouteName.CGU }"
+            />
           </v-card>
         </v-menu>
       </div>

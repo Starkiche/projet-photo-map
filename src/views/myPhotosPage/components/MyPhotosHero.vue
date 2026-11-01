@@ -17,6 +17,23 @@
       >
         <img :src="photo.gridThumb || photo.thumb || photo.url" alt="" draggable="false" @load="onPrintLoad" />
       </div>
+      <!-- Aucune photo encore : mêmes tirages, vides (cadre blanc et icône), pour garder le décor. -->
+      <template v-if="empty">
+        <div
+          v-for="index in emptyPrints"
+          :key="`empty-${index}`"
+          class="photos-hero__print photos-hero__print--empty"
+          :style="{
+            '--tilt': `${TILTS[index - 1]}deg`,
+            '--shift': `${(index - 1) * (mobile ? 14 : 30)}px`,
+            zIndex: 10 - index
+          }"
+        >
+          <span class="photos-hero__placeholder">
+            <v-icon v-if="index === 1" :icon="mdiImagePlusOutline" :size="mobile ? 22 : 34" />
+          </span>
+        </div>
+      </template>
     </div>
 
     <div class="photos-hero__content">
@@ -45,7 +62,7 @@
 <script setup lang="ts">
 import { monthLabel } from '@/composables/photos/myPhotosLayout'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiImageMultipleOutline } from '@mdi/js'
+import { mdiImageMultipleOutline, mdiImagePlusOutline } from '@mdi/js'
 import { computed } from 'vue'
 
 interface IProps {
@@ -54,12 +71,15 @@ interface IProps {
   // Photos les plus récentes déjà chargées, pour la pile (3 à 4 suffisent).
   recent: IPhoto[]
   mobile: boolean
+  // Liste chargée et vide (compte sans photo) : tirages vides à la place de la pile.
+  empty?: boolean
 }
 const props = defineProps<IProps>()
 
 const TILTS = [-6, 5, -2, 8]
 
 const stack = computed(() => props.recent.slice(0, props.mobile ? 3 : 4))
+const emptyPrints = computed(() => (props.mobile ? 2 : 3))
 
 const dated = computed(() => props.dates.filter((d) => !!d))
 const years = computed(() => new Set(dated.value.map((d) => d.slice(0, 4))).size)
@@ -67,8 +87,8 @@ const first = computed(() => dated.value[dated.value.length - 1] ?? '')
 const last = computed(() => dated.value[0] ?? '')
 
 const subtitle = computed(() => {
-  if (!props.dates.length) return ''
-  if (!first.value) return 'Tous tes souvenirs, au même endroit.'
+  // Pas encore de photo (ou liste en cours de chargement) : la phrase de base, jamais de bandeau vide.
+  if (!props.dates.length || !first.value) return 'Tous tes souvenirs, au même endroit.'
   const from = monthLabel(first.value.slice(0, 7)).toLowerCase()
   const to = monthLabel(last.value.slice(0, 7)).toLowerCase()
   return from === to ? `Tes souvenirs de ${from}.` : `De ${from} à ${to}, tous tes souvenirs au même endroit.`
@@ -289,6 +309,18 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 
 .photos-hero__print img.is-loaded {
   opacity: 1;
+}
+
+/* Tirage vide (compte sans photo) : même cadre, zone photo en papier crème avec l'icône. */
+.photos-hero__placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #ece8dd, #ddd7c8);
+  color: rgba(47, 63, 40, 0.55);
 }
 
 @keyframes photos-hero-rise {

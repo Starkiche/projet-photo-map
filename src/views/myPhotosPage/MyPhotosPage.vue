@@ -2,7 +2,7 @@
   <!-- Mobile : la barre de défilement rapide est posée par-dessus les photos (pas de marge à droite) ;
        PC : marge pour qu'elle ne masque pas la dernière colonne. -->
   <div class="pa-2 pa-md-4 pr-md-10">
-    <MyPhotosHero :dates="dates" :recent="recentPhotos" :mobile="mobile" />
+    <MyPhotosHero :dates="dates" :recent="recentPhotos" :mobile="mobile" :empty="isEmpty" />
 
     <EmptyState
       v-if="hasError"
@@ -12,12 +12,30 @@
       cta-text="Réessayer"
       @cta-click="reload"
     />
+    <!-- Compte sans photo : quoi faire ensuite, selon qu'il a déjà des albums (vides) ou non. Bouton
+         affiché une fois le nombre d'albums connu. -->
     <EmptyState
-      v-else-if="!isLoading && !ids.length"
+      v-else-if="isEmpty"
       :icon="mdiImageMultipleOutline"
       title="Aucune photo pour l'instant"
-      subtitle="Les photos que tu ajoutes à tes albums apparaîtront ici, de la plus récente à la plus ancienne."
+      :subtitle="
+        albumCount
+          ? 'Ajoute des photos à tes albums : elles apparaîtront toutes ici, de la plus récente à la plus ancienne.'
+          : 'Crée un album et ajoutes-y tes photos : elles apparaîtront toutes ici, de la plus récente à la plus ancienne.'
+      "
+      :cta-text="albumCount === null ? undefined : albumCount ? 'Ajouter des photos' : 'Créer mon premier album'"
+      :cta-icon="albumCount ? mdiImagePlusOutline : mdiPlus"
+      @cta-click="onEmptyCta"
     />
+
+    <!-- Liste pas encore arrivée : quelques cases grises qui scintillent, à la place de la grille. -->
+    <div
+      v-else-if="isLoading && !ids.length"
+      class="my-photos-skeleton mt-2"
+      :style="{ gridTemplateColumns: `repeat(${layout.columns}, 1fr)`, gap: `${layout.gap}px` }"
+    >
+      <SkeletonBlock v-for="n in layout.columns * 3" :key="n" aspect-ratio="1" radius="0" />
+    </div>
 
     <!-- Grille : toute la hauteur est réservée d'avance (une case grise par photo), seuls les mois
          et les cases à l'écran existent vraiment dans la page (cf. myPhotosLayout.ts). -->
@@ -178,6 +196,7 @@
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
+import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import VideoBadge from '@/components/app/VideoBadge.vue'
 import {
   computeMyPhotosLayout,
@@ -189,7 +208,9 @@ import {
 import { useMyPhotosGallery } from '@/composables/photos/useMyPhotosGallery'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import type { PhotoVisibility, TransferMode } from '@/services/voyageService'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { getAllVoyagesFromDataVoyages, type PhotoVisibility, type TransferMode } from '@/services/voyageService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
@@ -212,9 +233,11 @@ import {
   mdiFolderMoveOutline,
   mdiImageMultipleOutline,
   mdiImageOffOutline,
+  mdiImagePlusOutline,
+  mdiPlus,
   mdiTrashCanOutline
 } from '@mdi/js'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
 // Délai sans défilement avant de charger les photos à l'écran (un glissement rapide jusqu'en
@@ -277,6 +300,26 @@ const recentPhotos = computed(() =>
     .map((id) => photos.get(id))
     .filter((p): p is IPhoto => !!p)
 )
+
+// ── Compte sans photo ──
+const isEmpty = computed(() => !isLoading.value && !hasError.value && !ids.value.length)
+// Nombre de ses albums (null tant qu'inconnu) : « Créer mon premier album » ou, s'il en a déjà
+// (vides), « Ajouter des photos » vers sa bibliothèque. Demandé seulement quand il n'a aucune photo.
+const albumCount = ref<number | null>(null)
+watch(isEmpty, async (empty) => {
+  if (!empty || albumCount.value !== null || !authStore.currentUsername) return
+  try {
+    albumCount.value = (await getAllVoyagesFromDataVoyages(authStore.currentUsername)).length
+  } catch {
+    albumCount.value = 0
+  }
+})
+
+const onEmptyCta = () => {
+  const username = authStore.currentUsername
+  if (!username) return
+  router.push({ name: albumCount.value ? RouteName.VOYAGES : RouteName.ADD_ALBUM, params: { username } })
+}
 
 const photoAt = (index: number): IPhoto | undefined => {
   const dbId = ids.value[index]
@@ -594,6 +637,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+/* Cases grises pendant le chargement de la liste (même grille que les photos). */
+.my-photos-skeleton {
+  display: grid;
+}
+
 /* Cases positionnées à la main (grille virtualisée) : aucune classe Vuetify ne couvre ce besoin. */
 .my-photos-cell {
   position: absolute;

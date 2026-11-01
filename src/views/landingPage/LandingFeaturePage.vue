@@ -1,0 +1,675 @@
+<template>
+  <div v-if="feature" class="feature-page" :class="{ 'feature-page--night': feature.night }">
+    <LandingNightSky v-if="feature.night" />
+    <LandingNav @open-login="openAuthModal" @open-register="goToRegister" />
+
+    <!-- Bandeau sombre sous la nav (même chevauchement que le hero de la landing, cf. LandingPage) :
+         la nav transparente reste lisible dessus avant de devenir une pastille blanche au scroll. -->
+    <header class="feature-hero">
+      <div class="feature-hero__content">
+        <router-link :to="{ name: RouteName.LANDING, hash: `#${feature.slug}` }" class="feature-hero__back">
+          <v-icon :icon="mdiArrowLeft" size="18" />
+          <span>Retour à la présentation</span>
+        </router-link>
+
+        <div class="feature-hero__icon">
+          <v-icon :icon="feature.icon" size="28" color="white" />
+        </div>
+        <div v-if="phase" class="feature-hero__phase">{{ phase.label }}</div>
+        <h1 class="feature-hero__title">{{ feature.title }}</h1>
+        <p class="feature-hero__lead">{{ feature.lead }}</p>
+      </div>
+    </header>
+
+    <!-- Écran partagé (`feature.split`) : texte à gauche ; à droite, une seule image collée à
+         l'écran, celle de la section en cours de lecture (repérée au défilement), en fondu. -->
+    <div v-if="feature.split" class="feature-split">
+      <div class="feature-split__text">
+        <section
+          v-for="(section, i) in feature.sections"
+          :key="section.title"
+          :ref="(el) => setSectionRef(el, i)"
+          class="feature-section feature-section--split"
+          :class="{ 'feature-section--active': activeSection === i }"
+        >
+          <div class="feature-section__inline-media">
+            <LandingSectionMedia
+              :icon="section.icon"
+              :label="section.title"
+              :image="section.mobileImage ?? section.image"
+            />
+          </div>
+          <div class="feature-section__icon">
+            <v-icon :icon="section.icon" size="22" color="primary" />
+          </div>
+          <div class="feature-section__text">
+            <h2 class="feature-section__title">{{ section.title }}</h2>
+            <p class="feature-section__paragraph">{{ section.text }}</p>
+            <ul v-if="section.bullets?.length" class="feature-section__bullets">
+              <li v-for="bullet in section.bullets" :key="bullet">
+                <v-icon :icon="mdiCheck" size="18" color="primary" />
+                <span>{{ bullet }}</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <div class="feature-split__media">
+        <div class="feature-split__frame">
+          <LandingSectionMedia
+            v-for="(section, i) in feature.sections"
+            :key="section.title"
+            :icon="section.icon"
+            :label="section.title"
+            :image="section.image"
+            class="feature-split__layer"
+            :class="{ 'feature-split__layer--active': activeSection === i }"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="feature-page__body">
+      <template v-if="!feature.split">
+        <div class="feature-page__shot">
+          <LandingFeatureShot
+            :key="feature.slug"
+            :icon="feature.icon"
+            :label="feature.title"
+            :image-src="feature.imageSrc"
+            :section-index="feature.sectionIndex"
+          />
+        </div>
+
+        <section v-for="section in feature.sections" :key="section.title" class="feature-section">
+          <div class="feature-section__icon">
+            <v-icon :icon="section.icon" size="22" color="primary" />
+          </div>
+          <div class="feature-section__text">
+            <h2 class="feature-section__title">{{ section.title }}</h2>
+            <p class="feature-section__paragraph">{{ section.text }}</p>
+            <ul v-if="section.bullets?.length" class="feature-section__bullets">
+              <li v-for="bullet in section.bullets" :key="bullet">
+                <v-icon :icon="mdiCheck" size="18" color="primary" />
+                <span>{{ bullet }}</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+      </template>
+
+      <div v-if="feature.comparison" class="feature-compare">
+        <div class="feature-compare__col feature-compare__col--before">
+          <h2 class="feature-compare__title">Avant</h2>
+          <ul>
+            <li v-for="item in feature.comparison.before" :key="item">
+              <v-icon :icon="mdiClose" size="18" />
+              <span>{{ item }}</span>
+            </li>
+          </ul>
+        </div>
+        <div class="feature-compare__col feature-compare__col--after">
+          <h2 class="feature-compare__title">Avec PhotoMap</h2>
+          <ul>
+            <li v-for="item in feature.comparison.after" :key="item">
+              <v-icon :icon="mdiCheck" size="18" />
+              <span>{{ item }}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="feature-cta">
+        <h2 class="feature-cta__title">Envie d'essayer ?</h2>
+        <p class="feature-cta__text">L'inscription est gratuite, sans publicité, avec 10 Go pour vos photos.</p>
+        <div class="d-flex justify-center ga-3 flex-wrap">
+          <BaseBtnPrimary text="S'inscrire" size="large" @click="goToRegister" />
+          <BaseBtnPrimary text="Se connecter" variant="outlined" size="large" @click="openAuthModal" />
+        </div>
+      </div>
+
+      <nav class="feature-others" aria-label="Autres fonctionnalités">
+        <router-link
+          v-if="previous"
+          :to="{ name: RouteName.LANDING_FEATURE, params: { slug: previous.slug } }"
+          class="feature-others__link"
+        >
+          <span class="feature-others__hint"><v-icon :icon="mdiArrowLeft" size="16" /> Précédent</span>
+          <span class="feature-others__name">{{ previous.title }}</span>
+        </router-link>
+        <span v-else />
+        <router-link
+          v-if="next"
+          :to="{ name: RouteName.LANDING_FEATURE, params: { slug: next.slug } }"
+          class="feature-others__link feature-others__link--next"
+        >
+          <span class="feature-others__hint">Suivant <v-icon :icon="mdiArrowRight" size="16" /></span>
+          <span class="feature-others__name">{{ next.title }}</span>
+        </router-link>
+      </nav>
+    </div>
+
+    <ScrollToTopButton />
+  </div>
+</template>
+
+<script setup lang="ts">
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { useLoaderStore } from '@/stores/loaderStore'
+import useModalStore from '@/stores/modalStore'
+import { mdiArrowLeft, mdiArrowRight, mdiCheck, mdiClose } from '@mdi/js'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import LandingFeatureShot from './components/LandingFeatureShot.vue'
+import LandingNav from './components/LandingNav.vue'
+import LandingNightSky from './components/LandingNightSky.vue'
+import LandingSectionMedia from './components/LandingSectionMedia.vue'
+import { findLandingFeature, landingFeatures, landingPhaseOf } from './landingFeatures'
+
+const props = defineProps<{ slug: string }>()
+
+const modalStore = useModalStore()
+
+const feature = computed(() => findLandingFeature(props.slug))
+const phase = computed(() => landingPhaseOf(props.slug))
+const index = computed(() => landingFeatures.findIndex((f) => f.slug === props.slug))
+const previous = computed(() => landingFeatures[index.value - 1])
+const next = computed(() => landingFeatures[index.value + 1])
+
+// Lien inconnu (ancienne fonctionnalité renommée, faute de frappe) : retour à la présentation.
+watch(
+  feature,
+  (value) => {
+    if (!value) router.replace({ name: RouteName.LANDING })
+  },
+  { immediate: true }
+)
+
+onMounted(() => {
+  useLoaderStore().hide()
+})
+
+// Écran partagé : la section dont le milieu croise le milieu de l'écran est « en cours de
+// lecture », son image s'affiche à droite. Observateur recréé à chaque changement de page
+// (liens Précédent / Suivant : même composant, autres sections).
+const activeSection = ref(0)
+const sectionEls: (Element | null)[] = []
+let sectionObserver: IntersectionObserver | null = null
+
+const setSectionRef = (el: Element | ComponentPublicInstance | null, i: number) => {
+  sectionEls[i] = el as Element | null
+}
+
+const initSectionObserver = () => {
+  sectionObserver?.disconnect()
+  activeSection.value = 0
+  if (!feature.value?.split) return
+  sectionEls.length = feature.value.sections.length
+  sectionObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return
+        const i = sectionEls.indexOf(entry.target)
+        if (i !== -1) activeSection.value = i
+      })
+    },
+    { root: document.getElementById('main'), rootMargin: '-50% 0px -50% 0px', threshold: 0 }
+  )
+  sectionEls.forEach((el) => el && sectionObserver?.observe(el))
+}
+
+onMounted(initSectionObserver)
+watch(() => props.slug, initSectionObserver, { flush: 'post' })
+
+onBeforeUnmount(() => sectionObserver?.disconnect())
+
+const openAuthModal = async () => {
+  const AuthModal = (await import('@/components/app/AuthModal.vue')).default
+  modalStore.open({ component: AuthModal })
+}
+
+const goToRegister = () => {
+  router.push({ name: RouteName.REGISTER })
+}
+</script>
+
+<style scoped>
+.feature-page {
+  max-width: 1300px;
+  margin: 0 auto;
+}
+
+.feature-hero {
+  /* Pleine largeur, comme la couverture de la landing. */
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: -92px;
+  border-radius: 0 0 24px 24px;
+  background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
+}
+
+.feature-hero__content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 132px 24px 56px;
+  color: white;
+}
+
+.feature-hero__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 32px;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.feature-hero__back:hover {
+  color: white;
+}
+
+.feature-hero__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: rgb(var(--v-theme-primary));
+}
+
+.feature-hero__phase {
+  margin-bottom: 8px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.feature-hero__title {
+  margin: 0 0 16px;
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.feature-hero__lead {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+
+.feature-page__body {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 24px 64px;
+}
+
+/* La capture remonte sur le bandeau, pour lier les deux. */
+.feature-page__shot {
+  margin-top: -24px;
+  margin-bottom: 48px;
+}
+
+.feature-section {
+  display: flex;
+  gap: 20px;
+  padding: 28px 0;
+}
+
+.feature-section:not(:last-of-type) {
+  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+
+.feature-section__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.1);
+}
+
+.feature-section__text {
+  min-width: 0;
+}
+
+.feature-section__title {
+  margin: 8px 0 10px;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.feature-section__paragraph {
+  margin: 0;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+
+.feature-section__bullets,
+.feature-compare ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature-section__bullets li,
+.feature-compare li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.5;
+}
+
+.feature-section__bullets li .v-icon,
+.feature-compare li .v-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.feature-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 40px;
+}
+
+.feature-compare__col {
+  padding: 24px;
+  border-radius: 20px;
+}
+
+.feature-compare__col--before {
+  background: rgba(var(--v-theme-on-surface), 0.05);
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.feature-compare__col--after {
+  background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
+  color: white;
+}
+
+/* Vert clair : le vert du thème est trop proche du fond sombre de la carte. */
+.feature-compare__col--after .v-icon {
+  color: #9fd49a;
+}
+
+.feature-compare__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.feature-cta {
+  margin-top: 48px;
+  padding: 40px 24px;
+  border-radius: 24px;
+  text-align: center;
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.feature-cta__title {
+  margin: 0 0 8px;
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.feature-cta__text {
+  margin: 0 0 24px;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+}
+
+.feature-others {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.feature-others__link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    transform 0.2s;
+}
+
+.feature-others__link:hover {
+  border-color: rgb(var(--v-theme-primary));
+  transform: translateY(-2px);
+}
+
+.feature-others__link--next {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.feature-others__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.feature-others__name {
+  font-weight: 700;
+}
+
+/* Écran partagé : le texte défile à gauche, l'image reste collée à droite. */
+.feature-split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
+  padding: 24px 24px 0;
+}
+
+/* Marge basse : la dernière section doit pouvoir atteindre le milieu de l'écran pour devenir
+   active. */
+.feature-split__text {
+  padding-bottom: 20vh;
+}
+
+.feature-section--split {
+  min-height: 70vh;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 4px;
+  border-bottom: none !important;
+  opacity: 0.35;
+  transition: opacity 0.4s;
+}
+
+.feature-section--active {
+  opacity: 1;
+}
+
+.feature-section__inline-media {
+  display: none;
+}
+
+.feature-split__media {
+  position: sticky;
+  top: 112px;
+  align-self: start;
+  height: calc(100vh - 152px);
+  max-height: 720px;
+}
+
+.feature-split__frame {
+  position: relative;
+  height: 100%;
+}
+
+.feature-split__layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(0.97);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+}
+
+.feature-split__layer--active {
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 900px) {
+  .feature-hero {
+    margin-top: -76px;
+  }
+
+  .feature-hero__content {
+    padding-top: 108px;
+  }
+
+  /* Mobile : une seule colonne, chaque image au-dessus de son texte. */
+  .feature-split {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .feature-split__text {
+    padding-bottom: 0;
+  }
+
+  .feature-split__media {
+    display: none;
+  }
+
+  .feature-section--split {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+    opacity: 1;
+  }
+
+  /* Trait entre deux blocs : on voit à quel texte appartient chaque image (image au-dessus de
+     son texte). */
+  .feature-section--split + .feature-section--split {
+    border-top: 1px solid rgba(var(--v-border-color), 0.2);
+    padding-top: 36px;
+  }
+
+  .feature-page--night .feature-section--split + .feature-section--split {
+    border-top-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .feature-section__inline-media {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .feature-section--split .feature-section__icon {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .feature-compare,
+  .feature-others {
+    grid-template-columns: 1fr;
+  }
+
+  .feature-section {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+/* Nuit étoilée (`feature.night`) : le ciel est fixe en z-index 0, le contenu passe devant
+   (positionné), et tout est éclairci. Icônes en vert clair : le vert du thème est illisible sur le
+   bleu nuit. */
+.feature-page--night {
+  color: white;
+}
+
+.feature-page--night .feature-hero,
+.feature-page--night .feature-split,
+.feature-page--night .feature-page__body {
+  position: relative;
+  z-index: 1;
+}
+
+.feature-page--night .feature-hero {
+  background: transparent;
+}
+
+.feature-page--night .feature-section__icon .v-icon,
+.feature-page--night .feature-section__bullets .v-icon,
+.feature-page--night :deep(.section-media .v-icon) {
+  color: #9fd49a !important;
+}
+
+.feature-page--night .feature-section__icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.feature-page--night .feature-section__paragraph {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.feature-page--night :deep(.section-media:not(.section-media--image)) {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(2px);
+}
+
+.feature-page--night :deep(.section-media__soon) {
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.feature-page--night .feature-compare__col--before {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.feature-page--night .feature-compare__col--after {
+  border: 1px solid rgba(159, 212, 154, 0.25);
+}
+
+.feature-page--night .feature-cta {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.feature-page--night .feature-cta__text,
+.feature-page--night .feature-others__hint {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.feature-page--night .feature-cta :deep(.v-btn--variant-outlined) {
+  color: white !important;
+}
+
+.feature-page--night .feature-others__link {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.feature-page--night .feature-others__link:hover {
+  border-color: rgba(159, 212, 154, 0.8);
+}
+</style>

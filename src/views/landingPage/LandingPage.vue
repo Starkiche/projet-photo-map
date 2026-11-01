@@ -61,7 +61,8 @@
       <div v-for="(phase, pi) in phases" :key="phase.label" :ref="(el) => setPhaseRef(el, pi)" class="landing-features">
         <div
           v-for="(feature, index) in phase.features"
-          :key="feature.title"
+          :id="feature.slug"
+          :key="feature.slug"
           class="feature-row"
           :class="{ 'feature-row--reverse': index % 2 === 1 }"
         >
@@ -79,6 +80,13 @@
               :text="feature.description"
               class="text-medium-emphasis"
             />
+            <BaseBtnPrimary
+              text="En savoir plus"
+              variant="tonal"
+              :append-icon="mdiArrowRight"
+              class="mt-5"
+              :to="{ name: RouteName.LANDING_FEATURE, params: { slug: feature.slug } }"
+            />
           </div>
           <div class="feature-row__shot">
             <LandingFeatureShot
@@ -94,18 +102,23 @@
 
     <div class="pa-6 pa-md-10 d-flex flex-column ga-5">
       <LandingStatCard
+        :icon="mdiImageMultipleOutline"
+        tone="blue"
+        title="De la place pour toutes vos photos"
+        subtitle="Créez autant d'albums que vous voulez, stockez jusqu'à 10 Go de photos gratuitement, et passez à 50 Go pour 5 €/mois si vous avez besoin de plus"
+        :pills="storagePills"
+        cycle-pills
+      />
+      <LandingStatCard
         :icon="mdiLockOutline"
         title="Confidentialité optimale"
         subtitle="Vous choisissez qui a accès à chaque album : public, réservé à vos abonnés, ou entièrement privé. Album par album, le contrôle vous revient toujours"
-        :pills="privacyPills"
-      />
-      <LandingStatCard
-        :icon="mdiBagSuitcaseOutline"
-        tone="blue"
-        title="De la place pour toutes vos aventures"
-        subtitle="Créez autant d'albums que vous voulez, et stockez jusqu'à 10 Go de photos gratuitement — soit environ 30 000 photos"
-        :pills="storagePills"
-      />
+        details="Et ça va jusqu'à la photo : ajoutez sans crainte tous vos souvenirs dans un album, puis décidez, photo par photo, lesquelles sont visibles et par qui"
+      >
+        <template #visual="{ active }">
+          <LandingPrivacyAnim :active="active" />
+        </template>
+      </LandingStatCard>
 
       <div class="landing-mini-row">
         <LandingStatCard
@@ -114,15 +127,31 @@
           compact
           title="0 publicité"
           subtitle="Ni bannière, ni pub sponsorisée, nulle part sur le site — vos souvenirs ne sont jamais interrompus par une pub"
-        />
+        >
+          <template #visual="{ active }">
+            <LandingNoAdsAnim :active="active" />
+          </template>
+        </LandingStatCard>
         <LandingStatCard
-          :icon="mdiDatabaseLockOutline"
-          tone="green"
+          :icon="mdiMapMarkerStarOutline"
+          tone="navy"
           compact
-          title="Vos données restent chez vous"
-          subtitle="Vos photos et vos informations ne sont ni revendues ni réutilisées par des tiers : tout reste sur PhotoMap"
-        />
+          title="Créée en France"
+          subtitle="PhotoMap est conçu et développé en France"
+        >
+          <template #visual="{ active }">
+            <LandingFranceAnim :active="active" />
+          </template>
+        </LandingStatCard>
       </div>
+
+      <LandingStatCard
+        :icon="mdiDatabaseLockOutline"
+        tone="green"
+        compact
+        title="Vos données restent chez vous"
+        subtitle="Vos photos et vos informations ne sont ni revendues ni réutilisées par des tiers : tout reste sur PhotoMap"
+      />
     </div>
 
     <ScrollToTopButton />
@@ -133,6 +162,9 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
+import LandingFranceAnim from './components/LandingFranceAnim.vue'
+import LandingNoAdsAnim from './components/LandingNoAdsAnim.vue'
+import LandingPrivacyAnim from './components/LandingPrivacyAnim.vue'
 import LandingNav from './components/LandingNav.vue'
 import LandingStatCard from './components/LandingStatCard.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -140,28 +172,35 @@ import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
+import { landingPhases } from './landingFeatures'
 import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
 import {
-  mdiAccountGroup,
   mdiAdvertisementsOff,
-  mdiBagSuitcaseOutline,
+  mdiArrowRight,
+  mdiCloudPlusOutline,
   mdiCloudOutline,
   mdiDatabaseLockOutline,
-  mdiEarth,
   mdiImageMultipleOutline,
   mdiInfinity,
   mdiLockOutline,
-  mdiMapMarkerMultipleOutline,
-  mdiMapMarkerPath,
-  mdiPanoramaVariantOutline,
-  mdiSilverwareForkKnife
+  mdiMapMarkerStarOutline
 } from '@mdi/js'
-import { onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { useRoute } from 'vue-router'
 
 const modalStore = useModalStore()
 
-onMounted(() => {
+const route = useRoute()
+
+onMounted(async () => {
   useLoaderStore().hide()
+  // Retour depuis une page « En savoir plus » (/bienvenue#slug) : on revient sur le bloc de la
+  // fonctionnalité plutôt qu'en haut de page (le routeur remet toujours #main en haut).
+  if (!route.hash) return
+  await nextTick()
+  const target = document.getElementById(route.hash.slice(1))
+  const main = document.getElementById('main')
+  if (target && main) main.scrollTop = target.getBoundingClientRect().top + main.scrollTop - 140
 })
 
 const openAuthModal = async () => {
@@ -173,89 +212,13 @@ const goToRegister = () => {
   router.push({ name: RouteName.REGISTER })
 }
 
-// `sectionIndex: N` pioche automatiquement toutes les images `welcomeN-*.png` (PC ou SmartPhone
-// selon l'appareil, cf. LandingFeatureShot) pour en faire un carrousel — convention définie avec
-// l'utilisateur, un dossier par capture ajoutée au fur et à mesure. `imageSrc` reste utilisable
-// pour une image statique unique (legacy, ex. la carte des adresses). Ni l'un ni l'autre = la
-// section affiche un emplacement "capture à venir".
-const phases = [
-  {
-    label: 'Créez',
-    features: [
-      {
-        icon: mdiPanoramaVariantOutline,
-        title: 'Créez facilement vos albums',
-        description:
-          "Créez un album en quelques clics : retrouvez-y toutes vos photos automatiquement triées. Filtrez votre bibliothèque d'albums par date, destination ou mot-clé pour retomber en un instant sur le bon souvenir.",
-        imageSrc: undefined,
-        sectionIndex: 0
-      },
-      {
-        icon: mdiMapMarkerPath,
-        title: 'Vos albums sur une carte',
-        description:
-          "Chaque album devient une carte interactive : lieux visités, photos géolocalisées, notes de route. Qu'il s'agisse d'un tour du monde ou d'une simple balade, revivez chaque souvenir comme si vous y étiez.",
-        imageSrc: undefined,
-        sectionIndex: 1
-      }
-    ]
-  },
-  {
-    label: 'Explorez',
-    features: [
-      {
-        icon: mdiSilverwareForkKnife,
-        title: 'Vos bonnes adresses, toujours sous la main',
-        description:
-          'Restaurants, bars, spots secrets… gardez une trace de tous les lieux qui valent le détour, notés et localisés sur votre propre carte du monde.',
-        imageSrc: undefined,
-        sectionIndex: 2
-      },
-      {
-        icon: mdiEarth,
-        title: 'Explorez votre monde en 3D',
-        description:
-          'Toutes vos photos géolocalisées prennent vie sur un globe interactif. Zoomez, tournez, et retrouvez chaque cliché exactement là où il a été pris.',
-        imageSrc: undefined,
-        sectionIndex: 3
-      }
-    ]
-  },
-  {
-    label: 'Partagez',
-    features: [
-      {
-        icon: mdiAccountGroup,
-        title: 'Une communauté de voyageurs',
-        description:
-          "Suivez vos amis et d'autres voyageurs, likez et commentez leurs albums, et laissez-vous inspirer pour votre prochaine destination.",
-        imageSrc: undefined,
-        sectionIndex: 4
-      },
-      {
-        icon: mdiMapMarkerMultipleOutline,
-        title: "Des listes d'adresses à partager",
-        description:
-          'Regroupez vos bonnes adresses par thème (bons petits restos, spots secrets, itinéraire clé en main...) et partagez-les avec la communauté — ou piochez dans celles des autres voyageurs pour préparer votre prochain séjour.',
-        imageSrc: undefined,
-        sectionIndex: 5
-      }
-    ]
-  }
-]
+// Contenu des blocs (et des pages « En savoir plus ») : cf. landingFeatures.ts.
+const phases = landingPhases
 
-const privacyPills = [
-  { label: 'Public', icon: mdiEarth },
-  { label: 'Abonnés uniquement', icon: mdiAccountGroup },
-  { label: 'Privé (vous uniquement)', icon: mdiLockOutline, highlight: true }
-]
-
-// 10 Go de photos, resize max 1400px + compression WebP qualité 82 (cf. backend/src/lib/storage.ts)
-// : ~300 Ko par photo en moyenne à ce réglage, d'où l'estimation ~30 000 photos.
 const storagePills = [
   { label: 'Albums illimités', icon: mdiInfinity },
   { label: '10 Go offerts', icon: mdiCloudOutline },
-  { label: '~30 000 photos', icon: mdiImageMultipleOutline, highlight: true }
+  { label: '50 Go pour 5 €/mois', icon: mdiCloudPlusOutline, highlight: true }
 ]
 
 const activePhase = ref(0)
@@ -299,7 +262,6 @@ onBeforeUnmount(() => {
   max-width: 1300px;
   margin: 0 auto;
 }
-
 
 .landing-mini-row {
   display: flex;

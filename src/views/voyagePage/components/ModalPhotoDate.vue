@@ -21,19 +21,9 @@
           {{ currentLabel }}
         </p>
 
-        <v-text-field
-          v-model="date"
-          type="date"
-          label="Nouvelle date"
-          variant="outlined"
-          density="comfortable"
-          hide-details="auto"
-          :max="today"
-          :error-messages="error"
-          :disabled="isSending"
-          autofocus
-          @keydown.enter="save"
-        />
+        <!-- Même sélecteur de date que la fiche d'une photo (ModalEditPhoto.vue), pas le champ natif. -->
+        <BaseInputDate v-model:selected-dates="selectedDates" :datepicker="{ max: new Date() }" label="Nouvelle date" />
+        <p v-if="error" class="photo-date__error">{{ error }}</p>
 
         <div class="d-flex justify-end ga-2">
           <BaseBtnSecondary text="Annuler" :disabled="isSending" @click="close()" />
@@ -46,10 +36,11 @@
 
 <script setup lang="ts">
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { groupPhotosByFolder } from '@/composables/photos/photoFolder'
 import useToast from '@/composables/utils/useToast'
-import { formatPhotoDate } from '@/helpers/Date.helper'
+import { dateFormat, formatPhotoDate, parsePhotoDateFlexible } from '@/helpers/Date.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { setPhotosDateEndpoint } from '@/services/voyageService'
@@ -74,7 +65,9 @@ const count = props.photos.length
 const today = new Date().toISOString().slice(0, 10)
 const current = new Set(props.photos.map((p) => p.date))
 // Toutes à la même date : présélectionnée.
-const date = ref(current.size === 1 ? [...current][0]! : '')
+const initial = current.size === 1 ? parsePhotoDateFlexible([...current][0]!) : null
+const selectedDates = ref<Date[]>(initial ? [initial] : [])
+const date = computed(() => (selectedDates.value[0] ? dateFormat(selectedDates.value[0], 'yyyy-MM-dd') : ''))
 const isSending = ref(false)
 const error = ref('')
 
@@ -156,6 +149,12 @@ const save = async () => {
   margin: 0;
   font-size: 0.82rem;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.photo-date__error {
+  margin: 0;
+  font-size: 0.82rem;
+  color: rgb(var(--v-theme-error));
 }
 
 .photo-date__current {
