@@ -761,6 +761,8 @@ const handleTouchMove = (e: TouchEvent) => {
   const deltaY = touch.clientY - touchStartY.value
   if (!gestureAxis && Math.max(Math.abs(deltaX), Math.abs(deltaY)) > 10) {
     gestureAxis = Math.abs(deltaY) > Math.abs(deltaX) ? 'y' : 'x'
+    // Un glissement n'émet pas de clic : le menu « Plus » ne se fermerait pas tout seul.
+    moreActionsOpen.value = false
   }
   if (gestureAxis === 'x') {
     // Pas de photo de ce côté : la bande résiste (elle bouge 3x moins que le doigt).
@@ -952,6 +954,7 @@ watch(
     resetPageZoom()
     currentPhoto.value = viewerPhotos.value[currentIndex.value]
     photoInfoOpen.value = false
+    moreActionsOpen.value = false
   }
 )
 
