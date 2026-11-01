@@ -72,7 +72,7 @@
               <span class="pe-player__time">{{ formatTime(currentTime - trimRange.start) }} / {{ formatTime(trimRange.end - trimRange.start) }}</span>
             </div>
             <div v-if="!isReady && !loadError" class="pe-stage__overlay">
-              <v-progress-circular indeterminate color="white" />
+              <v-progress-circular indeterminate color="#ffffff" />
             </div>
             <div v-if="loadError" class="pe-stage__overlay pe-stage__overlay--error">
               <v-icon :icon="mdiImageEditOutline" size="40" />
@@ -104,6 +104,9 @@
                     <span>Passage gardé</span>
                     <span class="pe-slider-value">{{ formatTime(trimRange.end - trimRange.start) }}</span>
                   </div>
+                  <!-- Curseurs de l'éditeur (toujours sur fond sombre) : blanc fixe #ffffff, pas
+                       color="white" — le thème sombre redéfinit « white » en quasi-noir (vuetify.ts),
+                       curseur et partie remplie devenaient invisibles. -->
                   <v-range-slider
                     :model-value="[trimRange.start, trimRange.end]"
                     :min="0"
@@ -111,7 +114,7 @@
                     :step="0.1"
                     strict
                     hide-details
-                    color="white"
+                    color="#ffffff"
                     track-color="rgba(255,255,255,0.25)"
                     thumb-size="18"
                     @update:model-value="onTrimInput"
@@ -182,7 +185,7 @@
                     :max="45"
                     :step="0.5"
                     hide-details
-                    color="white"
+                    color="#ffffff"
                     track-color="rgba(255,255,255,0.25)"
                     thumb-size="18"
                     @update:model-value="(v: number) => setStraighten(v)"
@@ -225,7 +228,7 @@
                         :max="100"
                         :step="1"
                         hide-details
-                        color="white"
+                        color="#ffffff"
                         track-color="rgba(255,255,255,0.25)"
                         thumb-size="16"
                         @update:model-value="(v: number) => setTool(tool.key, v)"
@@ -258,7 +261,7 @@
                       :max="100"
                       :step="1"
                       hide-details
-                      color="white"
+                      color="#ffffff"
                       track-color="rgba(255,255,255,0.25)"
                       thumb-size="18"
                       @update:model-value="(v: number) => setTool(activeTool.key, v)"
@@ -298,7 +301,7 @@
                     :step="1"
                     :disabled="!settings.filter.id"
                     hide-details
-                    color="white"
+                    color="#ffffff"
                     track-color="rgba(255,255,255,0.25)"
                     thumb-size="18"
                     @update:model-value="(v: number) => (settings.filter.intensity = v / 100)"

@@ -3766,3 +3766,14 @@ Objectif : site réservé aux amis de l'utilisateur, pas d'inconnus.
 - **Notifications** : pastille ronde flottante en haut à droite (fond flouté, compteur rouge, sous l'encoche), même panneau qu'avant. Masquée en défilant vers le bas, de retour en remontant ou en changeant de page ; absente du jeu du défi (plein écran). Sous les barres de sélection et les panneaux (fiche d'une adresse…), au-dessus des cartes.
 - Pages décalées pour ne pas passer dessous (mobile) : boutons de la carte des adresses, encart d'aide du globe du profil, titre du globe de la communauté, barre de défilement rapide de « Mes photos ».
 - Retour suivant : panneau « Profil » avec les mêmes tuiles que le panneau Explorer (80 px au lieu de 52, icônes de taille normale), « Planifier » renommé « Planifier un voyage ».
+
+## Retour utilisateur : curseurs de l'éditeur photo invisibles en mode sombre (01/11)
+
+> ⚠️ Fait, type-check OK, **pas encore vérifié dans l'appli**.
+
+- Cause : le thème sombre redéfinit la couleur « white » en `#1a1a1a` (`plugins/vuetify.ts`) ; les curseurs de l'éditeur (`color="white"`) devenaient noirs sur son fond noir, partie remplie de la barre comprise. Correctif : blanc fixe `#ffffff` sur les 5 curseurs et l'indicateur de chargement de `ModalPhotoEditor.vue`, identiques en clair et en sombre.
+- Même piège possible ailleurs : ~50 autres `color="white"` dans l'appli (visualiseur photo, carte des photos, couvertures d'albums…), non revus.
+
+### Retour suivant (page « Toutes mes photos ») : titre de l'en-tête « Toutes mes photos » (au lieu de « Mes photos »), un peu plus petit sur mobile (1,5 rem). Retour suivant : jamais de « … » sur mobile (ni titre ni sous-titre) : le bandeau n'a plus de hauteur fixe mais une hauteur minimale (248 px PC / 220 px mobile), le texte passe à la ligne et le bandeau grandit ; la page recale la grille virtualisée (la page entière est observée, plus seulement la grille). Pile de photos mobile ancrée en haut à côté du titre.
+- Retour suivant (page « Toutes mes photos ») : dans le visualiseur ouvert depuis cette page, sur mobile, « Voir l'album » a le même style que les autres boutons de la barre (plus de pastille primaire) ; ailleurs et sur PC, inchangé.
+- Retour suivant (page « Toutes mes photos ») : bouton « remonter en haut » (`ScrollToTopButton`, anneau de progression) sur mobile et PC, comme sur le profil ; la barre de défilement rapide s'arrête au-dessus de lui (92 px libres en bas).
