@@ -648,6 +648,7 @@ import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavIte
 import { useComments } from '@/composables/social/useComments'
 import { reorderVoyagePhotosEndpoint, setVoyagePhotoSortEndpoint } from '@/services/voyageService'
 import useToast from '@/composables/utils/useToast'
+import { useBackToClose } from '@/composables/utils/modalHistory'
 
 const route = useRoute()
 const { smAndDown, mdAndDown, mobile } = useDisplay()
@@ -1301,6 +1302,9 @@ const exitSelection = () => {
   selectionMode.value = false
   selectedIds.value = []
 }
+
+// Mobile : « retour » quitte la sélection au lieu de quitter la page.
+useBackToClose(() => mobile.value && selectionMode.value, exitSelection)
 
 const onItemClick = (photo: IPhoto, index: number) => {
   if (suppressNextClick) {

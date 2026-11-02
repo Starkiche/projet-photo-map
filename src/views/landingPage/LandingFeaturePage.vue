@@ -22,35 +22,54 @@
     </header>
 
     <!-- Écran partagé (`feature.split`) : texte à gauche ; à droite, une seule image collée à
-         l'écran, celle de la section en cours de lecture (repérée au défilement), en fondu. -->
-    <div v-if="feature.split" class="feature-split">
+         l'écran, celle de l'étape en cours de lecture (repérée au défilement), en fondu. Une
+         section à plusieurs images est plus haute : son texte reste en place pendant que ses
+         images se succèdent (une « étape » par image, cf. les repères `__step`). -->
+    <div v-if="feature.split" class="feature-split" :class="{ 'feature-split--wide': feature.wideMedia }">
       <div class="feature-split__text">
         <section
           v-for="(section, i) in feature.sections"
           :key="section.title"
-          :ref="(el) => setSectionRef(el, i)"
+          :id="section.anchor"
           class="feature-section feature-section--split"
-          :class="{ 'feature-section--active': activeSection === i }"
+          :class="{
+            'feature-section--active': activeSection === i,
+            'feature-section--multi': slideCounts[i]! > 1
+          }"
+          :style="{ '--steps': slideCounts[i] }"
         >
+          <span
+            v-for="k in slideCounts[i]"
+            :key="k"
+            :ref="(el) => setStepRef(el, stepOffsets[i]! + k - 1)"
+            class="feature-section__step"
+            :style="{ top: `${((k - 1) * 100) / slideCounts[i]!}%`, height: `${100 / slideCounts[i]!}%` }"
+          />
           <div class="feature-section__inline-media">
-            <LandingSectionMedia
-              :icon="section.icon"
-              :label="section.title"
-              :image="section.mobileImage ?? section.image"
-            />
+            <LandingSectionSlides :slides="sectionSlidesOf(section)" :icon="section.icon" :label="section.title" />
           </div>
-          <div class="feature-section__icon">
-            <v-icon :icon="section.icon" size="22" color="primary" />
-          </div>
-          <div class="feature-section__text">
-            <h2 class="feature-section__title">{{ section.title }}</h2>
-            <p class="feature-section__paragraph">{{ section.text }}</p>
-            <ul v-if="section.bullets?.length" class="feature-section__bullets">
-              <li v-for="bullet in section.bullets" :key="bullet">
-                <v-icon :icon="mdiCheck" size="18" color="primary" />
-                <span>{{ bullet }}</span>
-              </li>
-            </ul>
+          <div class="feature-section__body">
+            <div class="feature-section__icon">
+              <v-icon :icon="section.icon" size="22" color="primary" />
+            </div>
+            <div class="feature-section__text">
+              <h2 class="feature-section__title">{{ section.title }}</h2>
+              <p class="feature-section__paragraph">{{ section.text }}</p>
+              <ul v-if="section.bullets?.length" class="feature-section__bullets">
+                <li v-for="bullet in section.bullets" :key="bullet">
+                  <v-icon :icon="mdiCheck" size="18" color="primary" />
+                  <span>{{ bullet }}</span>
+                </li>
+              </ul>
+              <div v-if="slideCounts[i]! > 1" class="feature-section__progress">
+                <span
+                  v-for="k in slideCounts[i]"
+                  :key="k"
+                  class="feature-section__progress-dot"
+                  :class="{ 'feature-section__progress-dot--active': activeSection === i && activeSlide === k - 1 }"
+                />
+              </div>
+            </div>
           </div>
         </section>
       </div>
@@ -58,13 +77,13 @@
       <div class="feature-split__media">
         <div class="feature-split__frame">
           <LandingSectionMedia
-            v-for="(section, i) in feature.sections"
-            :key="section.title"
-            :icon="section.icon"
-            :label="section.title"
-            :image="section.image"
+            v-for="(step, s) in steps"
+            :key="s"
+            :icon="step.icon"
+            :label="step.label"
+            :image="step.image"
             class="feature-split__layer"
-            :class="{ 'feature-split__layer--active': activeSection === i }"
+            :class="{ 'feature-split__layer--active': activeStep === s }"
           />
         </div>
       </div>
@@ -73,7 +92,9 @@
     <div class="feature-page__body">
       <template v-if="!feature.split">
         <div class="feature-page__shot">
+          <LandingFeatureAnim v-if="feature.animation" :key="feature.slug" :animation="feature.animation" />
           <LandingFeatureShot
+            v-else
             :key="feature.slug"
             :icon="feature.icon"
             :label="feature.title"
@@ -82,7 +103,7 @@
           />
         </div>
 
-        <section v-for="section in feature.sections" :key="section.title" class="feature-section">
+        <section v-for="section in feature.sections" :id="section.anchor" :key="section.title" class="feature-section">
           <div class="feature-section__icon">
             <v-icon :icon="section.icon" size="22" color="primary" />
           </div>
@@ -161,12 +182,21 @@ import RouteName from '@/router/RouteName'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiArrowLeft, mdiArrowRight, mdiCheck, mdiClose } from '@mdi/js'
-import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import { useRoute } from 'vue-router'
+import LandingFeatureAnim from './components/LandingFeatureAnim.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
 import LandingNav from './components/LandingNav.vue'
 import LandingNightSky from './components/LandingNightSky.vue'
 import LandingSectionMedia from './components/LandingSectionMedia.vue'
-import { findLandingFeature, landingFeatures, landingPhaseOf } from './landingFeatures'
+import LandingSectionSlides from './components/LandingSectionSlides.vue'
+import {
+  findLandingFeature,
+  LANDING_SLUG_ALIASES,
+  landingFeatures,
+  landingPhaseOf,
+  sectionSlidesOf
+} from './landingFeatures'
 
 const props = defineProps<{ slug: string }>()
 
@@ -182,7 +212,10 @@ const next = computed(() => landingFeatures[index.value + 1])
 watch(
   feature,
   (value) => {
-    if (!value) router.replace({ name: RouteName.LANDING })
+    if (value) return
+    const alias = LANDING_SLUG_ALIASES[props.slug]
+    if (alias) router.replace({ name: RouteName.LANDING_FEATURE, params: { slug: alias } })
+    else router.replace({ name: RouteName.LANDING })
   },
   { immediate: true }
 )
@@ -191,36 +224,73 @@ onMounted(() => {
   useLoaderStore().hide()
 })
 
-// Écran partagé : la section dont le milieu croise le milieu de l'écran est « en cours de
-// lecture », son image s'affiche à droite. Observateur recréé à chaque changement de page
-// (liens Précédent / Suivant : même composant, autres sections).
-const activeSection = ref(0)
-const sectionEls: (Element | null)[] = []
+// Écran partagé : une « étape » par image (une section peut en avoir plusieurs). L'étape dont le
+// repère croise le milieu de l'écran est « en cours de lecture », son image s'affiche à droite.
+// Observateur recréé à chaque changement de page (liens Précédent / Suivant : même composant,
+// autres sections).
+const slideCounts = computed(() => feature.value?.sections.map((section) => sectionSlidesOf(section).length) ?? [])
+// Indice de la première étape de chaque section.
+const stepOffsets = computed(() =>
+  slideCounts.value.map((_, i) => slideCounts.value.slice(0, i).reduce((a, b) => a + b, 0))
+)
+const steps = computed(
+  () =>
+    feature.value?.sections.flatMap((section, i) =>
+      sectionSlidesOf(section).map((slide, k) => ({
+        section: i,
+        slide: k,
+        icon: section.icon,
+        label: section.title,
+        image: slide.image
+      }))
+    ) ?? []
+)
+
+const activeStep = ref(0)
+const activeSection = computed(() => steps.value[activeStep.value]?.section ?? 0)
+const activeSlide = computed(() => steps.value[activeStep.value]?.slide ?? 0)
+const stepEls: (Element | null)[] = []
 let sectionObserver: IntersectionObserver | null = null
 
-const setSectionRef = (el: Element | ComponentPublicInstance | null, i: number) => {
-  sectionEls[i] = el as Element | null
+const setStepRef = (el: Element | ComponentPublicInstance | null, i: number) => {
+  stepEls[i] = el as Element | null
 }
 
 const initSectionObserver = () => {
   sectionObserver?.disconnect()
-  activeSection.value = 0
+  activeStep.value = 0
   if (!feature.value?.split) return
-  sectionEls.length = feature.value.sections.length
+  stepEls.length = steps.value.length
   sectionObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) return
-        const i = sectionEls.indexOf(entry.target)
-        if (i !== -1) activeSection.value = i
+        const i = stepEls.indexOf(entry.target)
+        if (i !== -1) activeStep.value = i
       })
     },
     { root: document.getElementById('main'), rootMargin: '-50% 0px -50% 0px', threshold: 0 }
   )
-  sectionEls.forEach((el) => el && sectionObserver?.observe(el))
+  stepEls.forEach((el) => el && sectionObserver?.observe(el))
 }
 
 onMounted(initSectionObserver)
+
+// Lien vers une section précise (/bienvenue/communaute#defi, depuis les cartes de la section
+// Communauté) : on y descend une fois la page affichée (le routeur vient de remonter en haut).
+const route = useRoute()
+const scrollToHash = async () => {
+  const id = route.hash.slice(1)
+  if (!id) return
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 150))
+  const el = document.getElementById(id)
+  const main = document.getElementById('main')
+  if (!el || !main) return
+  main.scrollTo({ top: el.getBoundingClientRect().top + main.scrollTop - 110, behavior: 'smooth' })
+}
+onMounted(scrollToHash)
+watch(() => route.fullPath, scrollToHash)
 watch(() => props.slug, initSectionObserver, { flush: 'post' })
 
 onBeforeUnmount(() => sectionObserver?.disconnect())
@@ -236,15 +306,9 @@ const goToRegister = () => {
 </script>
 
 <style scoped>
-.feature-page {
-  max-width: 1300px;
-  margin: 0 auto;
-}
-
+/* Pleine largeur, comme la couverture de la landing (pas de `100vw` : il compte la barre de
+   défilement sur PC et faisait défiler la page de côté). */
 .feature-hero {
-  /* Pleine largeur, comme la couverture de la landing. */
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
   margin-top: -92px;
   border-radius: 0 0 24px 24px;
   background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
@@ -479,10 +543,23 @@ const goToRegister = () => {
 
 /* Écran partagé : le texte défile à gauche, l'image reste collée à droite. */
 .feature-split {
+  max-width: 1300px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 56px;
   padding: 24px 24px 0;
+}
+
+/* Images plus grandes : texte resserré, page plus large. */
+.feature-split--wide {
+  max-width: 1600px;
+  grid-template-columns: minmax(0, 3.2fr) minmax(0, 8.8fr);
+  gap: 48px;
+}
+
+.feature-split--wide .feature-split__media {
+  max-height: 820px;
 }
 
 /* Marge basse : la dernière section doit pouvoir atteindre le milieu de l'écran pour devenir
@@ -504,6 +581,60 @@ const goToRegister = () => {
 
 .feature-section--active {
   opacity: 1;
+}
+
+.feature-section--split {
+  position: relative;
+}
+
+.feature-section__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+/* Repères invisibles, un par image : c'est eux que suit l'observateur. */
+.feature-section__step {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  pointer-events: none;
+}
+
+/* Plusieurs images : section plus haute, le texte reste au milieu de l'écran pendant que les
+   images défilent à droite. */
+.feature-section--multi {
+  min-height: calc(70vh + (var(--steps) - 1) * 50vh);
+  justify-content: flex-start;
+}
+
+.feature-section--multi .feature-section__body {
+  position: sticky;
+  top: calc(50vh - 110px);
+  margin-top: calc(35vh - 110px);
+}
+
+.feature-section__progress {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.feature-section__progress-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.25;
+  transition:
+    width 0.3s ease,
+    opacity 0.3s ease;
+}
+
+.feature-section__progress-dot--active {
+  width: 22px;
+  opacity: 0.9;
 }
 
 .feature-section__inline-media {
@@ -584,6 +715,24 @@ const goToRegister = () => {
     margin-bottom: 12px;
   }
 
+  .feature-section--multi {
+    min-height: 0;
+  }
+
+  .feature-section--multi .feature-section__body {
+    position: static;
+    margin-top: 0;
+  }
+
+  .feature-section__body {
+    align-items: stretch;
+  }
+
+  .feature-section__step,
+  .feature-section__progress {
+    display: none;
+  }
+
   .feature-section--split .feature-section__icon {
     display: none;
   }
@@ -620,7 +769,7 @@ const goToRegister = () => {
 
 .feature-page--night .feature-section__icon .v-icon,
 .feature-page--night .feature-section__bullets .v-icon,
-.feature-page--night :deep(.section-media .v-icon) {
+.feature-page--night :deep(.section-media__placeholder .v-icon) {
   color: #9fd49a !important;
 }
 

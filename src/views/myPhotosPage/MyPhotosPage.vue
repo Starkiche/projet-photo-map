@@ -207,6 +207,7 @@ import {
 } from '@/composables/photos/myPhotosLayout'
 import { useMyPhotosGallery } from '@/composables/photos/useMyPhotosGallery'
 import useToast from '@/composables/utils/useToast'
+import { useBackToClose } from '@/composables/utils/modalHistory'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -418,6 +419,9 @@ const exitSelection = () => {
   selectionMode.value = false
   setSelected(new Set())
 }
+
+// Mobile : « retour » quitte la sélection au lieu de quitter la page.
+useBackToClose(() => mobile.value && selectionMode.value, exitSelection)
 
 // Coche / décoche ; plus rien de coché = fin du mode (comme dans un album).
 const toggleSelect = (index: number) => {
