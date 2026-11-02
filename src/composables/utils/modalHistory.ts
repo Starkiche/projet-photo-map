@@ -1,14 +1,16 @@
 import useModalStore from '@/stores/modalStore'
-import { watch } from 'vue'
+import { onBeforeUnmount, shallowReactive, watch } from 'vue'
 import type { Router } from 'vue-router'
 
 // Bouton « retour » (téléphone ou navigateur) avec une modale ouverte (photo, partage…) : il ferme
 // la modale au lieu de quitter la page. À l'ouverture, une entrée d'historique « sentinelle » est
 // ajoutée sur la même URL ; « retour » la retire, et on ferme la modale du dessus.
 //
-// Le routeur n'est pas prévenu de ces allers-retours (même URL) : notre écouteur `popstate` passe
-// avant le sien (phase de capture) et l'arrête. Sinon il relancerait une navigation vers la page
-// déjà affichée (garde du routeur, remontée en haut de page…).
+// Le routeur ne doit pas traiter ces allers-retours (même URL) : il relancerait une navigation vers
+// la page déjà affichée (gardes, remise à zéro de la pagination, remontée en haut de page…). Son
+// écouteur `popstate` passe AVANT le nôtre (enregistré plus tôt ; la phase de capture n'y change
+// rien sur `window`), on ne peut donc pas l'arrêter : on le met en sourdine (`router.listening`,
+// prévu pour ça) tant que la sentinelle est l'entrée courante, et on le rallume au retour.
 //
 // Modale fermée par l'interface (croix, glissement…) : la sentinelle est retirée par un
 // `history.back()`, différé d'un tour pour savoir si une navigation suit (ex : « Voir l'album »
@@ -17,6 +19,25 @@ import type { Router } from 'vue-router'
 
 const SENTINEL_KEY = 'modalSentinel'
 
+// Autres états que « retour » doit refermer avant de quitter la page (ex : sélection de photos sur
+// mobile), inscrits par `useBackToClose`. Ils profitent de la même sentinelle que les modales ; une
+// modale ouverte par-dessus passe en premier.
+interface IBackLayer {
+  active: () => boolean
+  close: () => void
+}
+const backLayers = shallowReactive<IBackLayer[]>([])
+
+export const useBackToClose = (active: () => boolean, close: () => void) => {
+  const layer: IBackLayer = { active, close }
+  backLayers.push(layer)
+  onBeforeUnmount(() => {
+    const index = backLayers.indexOf(layer)
+    if (index !== -1) backLayers.splice(index, 1)
+  })
+}
+
+let appRouter: Router | null = null
 let onSentinel = false
 let sentinelUrl = ''
 let pendingBack: ReturnType<typeof setTimeout> | null = null
@@ -28,6 +49,15 @@ const pushSentinel = () => {
   history.pushState({ ...history.state, [SENTINEL_KEY]: true }, '')
   onSentinel = true
   sentinelUrl = location.href
+  if (appRouter) appRouter.listening = false
+}
+
+// Retour arrière depuis la sentinelle : le routeur réécoute. S'il a sauté plusieurs pages d'un coup
+// (appui long sur « retour »), il n'a pas vu passer ce changement d'URL : on le lui fait suivre.
+const resumeRouter = (sameUrl: boolean) => {
+  if (!appRouter) return
+  appRouter.listening = true
+  if (!sameUrl) appRouter.replace(location.pathname + location.search + location.hash)
 }
 
 const removeSentinel = () => {
@@ -47,16 +77,31 @@ const leaveSentinel = () => {
     pendingBack = null
   }
   onSentinel = false
+  if (appRouter) appRouter.listening = true
   const state = { ...history.state }
   delete state[SENTINEL_KEY]
   history.replaceState(state, '')
 }
 
 export const installModalHistory = (router: Router) => {
+  appRouter = router
   const modalStore = useModalStore()
 
+  const isAnythingOpen = () => !!modalStore.state.isOpen || backLayers.some((layer) => layer.active())
+  // « Retour » : la modale du dessus d'abord, sinon le dernier état inscrit encore ouvert.
+  const closeTop = () => {
+    if (modalStore.state.isOpen) {
+      modalStore.close()
+      return
+    }
+    ;[...backLayers]
+      .reverse()
+      .find((layer) => layer.active())
+      ?.close()
+  }
+
   watch(
-    () => modalStore.state.isOpen,
+    isAnythingOpen,
     (isOpen) => {
       if (isOpen) {
         // Fermée puis rouverte dans le même tour (passage d'une modale à une autre) : on garde
@@ -82,11 +127,12 @@ export const installModalHistory = (router: Router) => {
         backInFlight = null
         resolveBackInFlight?.()
         resolveBackInFlight = null
+        resumeRouter(sameUrl)
         if (sameUrl) {
           event.stopImmediatePropagation()
         }
         // Modale rouverte pendant le retour arrière : elle a droit à sa sentinelle.
-        if (modalStore.state.isOpen) {
+        if (isAnythingOpen()) {
           pushSentinel()
         }
         return
@@ -99,13 +145,14 @@ export const installModalHistory = (router: Router) => {
         }
         // Retour de plusieurs pages d'un coup (appui long sur « retour ») : la page change, le
         // routeur doit traiter la navigation.
+        resumeRouter(sameUrl)
         if (sameUrl) {
           event.stopImmediatePropagation()
         }
-        modalStore.close()
-        // Modale empilée (ex : retouche par-dessus la photo) : on revient sur celle d'en dessous,
-        // qui garde son propre « retour ».
-        if (sameUrl && modalStore.state.isOpen) {
+        closeTop()
+        // Modale empilée (ex : retouche par-dessus la photo), ou sélection restée ouverte sous la
+        // modale : on revient sur ce qui est en dessous, qui garde son propre « retour ».
+        if (sameUrl && isAnythingOpen()) {
           pushSentinel()
         }
         return
@@ -113,6 +160,7 @@ export const installModalHistory = (router: Router) => {
       // « Suivant » vers une ancienne sentinelle (modale déjà fermée) : on n'y reste pas.
       if (event.state?.[SENTINEL_KEY]) {
         event.stopImmediatePropagation()
+        if (appRouter) appRouter.listening = false
         backInFlight = new Promise((resolve) => {
           resolveBackInFlight = resolve
         })

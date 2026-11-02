@@ -38,11 +38,37 @@
       </div>
     </div>
 
+    <!-- Intro : ce qu'est l'appli, avant le détail des fonctionnalités. Les pastilles reprennent les
+         onglets de chapitres juste en dessous (un clic y mène). -->
+    <section class="landing-intro landing-column">
+      <h2 class="landing-intro__title">Vos photos méritent mieux qu'une pellicule en vrac</h2>
+      <p class="landing-intro__text">
+        PhotoMap, c'est votre galerie photo augmentée, pour le quotidien comme pour les grandes occasions : vos photos
+        rangées en albums et replacées sur la carte, vos bonnes adresses toujours sous la main, et vos idées de voyages
+        prêtes pour le prochain départ. Partagez-les avec vos proches, découvrez celles des autres et échangez avec la
+        communauté.
+      </p>
+      <div class="landing-intro__pillars">
+        <button
+          v-for="pillar in introPillars"
+          :key="pillar.label"
+          type="button"
+          class="landing-intro__pillar"
+          @click="scrollToPhase(pillar.phase)"
+        >
+          <v-icon :icon="pillar.icon" size="20" />
+          <span
+            ><strong>{{ pillar.label }}</strong> {{ pillar.text }}</span
+          >
+        </button>
+      </div>
+    </section>
+
     <!-- Fonctionnalités regroupées en 3 chapitres avec un onglet sticky par chapitre (mis en avant
          au scroll via IntersectionObserver) — chaque chapitre garde le motif alterné gauche/droite
          déjà en place. Capture réelle quand elle existe, emplacement "à venir" sinon (cf.
          LandingFeatureShot). -->
-    <div class="landing-phases">
+    <div class="landing-phases landing-column">
       <div class="landing-phase-tabs-wrapper">
         <div class="landing-phase-tabs">
           <button
@@ -64,17 +90,19 @@
           :id="feature.slug"
           :key="feature.slug"
           class="feature-row"
-          :class="{ 'feature-row--reverse': index % 2 === 1 }"
+          :class="{
+            'feature-row--reverse': index % 2 === 1,
+            'feature-row--anim': feature.animation && feature.animation !== 'globe',
+            'feature-row--band': feature.animation === 'globe'
+          }"
         >
           <div class="feature-row__text">
-            <div class="feature-row__icon">
-              <v-icon :icon="feature.icon" size="22" color="primary" />
+            <div class="feature-row__heading">
+              <div class="feature-row__icon">
+                <v-icon :icon="feature.icon" size="22" color="primary" />
+              </div>
+              <BaseTypography :variant="ITypographyVariant.h3" :text="feature.title" class="feature-row__title" />
             </div>
-            <BaseTypography
-              :variant="ITypographyVariant.h3"
-              :text="feature.title"
-              class="font-weight-bold d-block mb-3"
-            />
             <BaseTypography
               :variant="ITypographyVariant.body1"
               :text="feature.description"
@@ -82,14 +110,20 @@
             />
             <BaseBtnPrimary
               text="En savoir plus"
-              variant="tonal"
-              :append-icon="mdiArrowRight"
-              class="mt-5"
+              variant="plain"
+              color="black"
+              class="feature-row__more mt-4"
               :to="{ name: RouteName.LANDING_FEATURE, params: { slug: feature.slug } }"
-            />
+            >
+              <template #append>
+                <v-icon :icon="mdiArrowRight" color="primary" class="feature-row__more-arrow" />
+              </template>
+            </BaseBtnPrimary>
           </div>
           <div class="feature-row__shot">
+            <LandingFeatureAnim v-if="feature.animation" :animation="feature.animation" />
             <LandingFeatureShot
+              v-else
               :icon="feature.icon"
               :label="feature.title"
               :image-src="feature.imageSrc"
@@ -100,12 +134,15 @@
       </div>
     </div>
 
-    <div class="pa-6 pa-md-10 d-flex flex-column ga-5">
+    <!-- Communauté : bandeau vert + 6 cartes (cf. LandingCommunity), après le dernier chapitre. -->
+    <LandingCommunity @register="goToRegister" />
+
+    <div class="landing-column pa-6 pa-md-10 d-flex flex-column ga-5">
       <LandingStatCard
         :icon="mdiImageMultipleOutline"
         tone="blue"
-        title="De la place pour toutes vos photos"
-        subtitle="Créez autant d'albums que vous voulez, stockez jusqu'à 10 Go de photos gratuitement, et passez à 50 Go pour 5 €/mois si vous avez besoin de plus"
+        title="De la place pour toutes vos photos &amp; vidéos"
+        subtitle="Créez autant d'albums que vous voulez, stockez jusqu'à 10 Go de photos et vidéos gratuitement, et passez à 50 Go pour 5 €/mois si vous avez besoin de plus"
         :pills="storagePills"
         cycle-pills
       />
@@ -161,6 +198,8 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
+import LandingCommunity from './components/LandingCommunity.vue'
+import LandingFeatureAnim from './components/LandingFeatureAnim.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
 import LandingFranceAnim from './components/LandingFranceAnim.vue'
 import LandingNoAdsAnim from './components/LandingNoAdsAnim.vue'
@@ -176,7 +215,11 @@ import { landingPhases } from './landingFeatures'
 import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
 import {
   mdiAdvertisementsOff,
+  mdiAirplaneTakeoff,
   mdiArrowRight,
+  mdiCameraOutline,
+  mdiCompassOutline,
+  mdiAccountGroupOutline,
   mdiCloudPlusOutline,
   mdiCloudOutline,
   mdiDatabaseLockOutline,
@@ -237,6 +280,14 @@ const scrollToPhase = (index: number) => {
   main?.scrollTo({ top, behavior: 'smooth' })
 }
 
+// Pastilles de l'intro : une par chapitre (même ordre que landingPhases).
+const introPillars = [
+  { label: 'Créez', text: 'vos albums', icon: mdiCameraOutline, phase: 0 },
+  { label: 'Explorez', text: 'le monde', icon: mdiCompassOutline, phase: 1 },
+  { label: 'Partagez', text: 'avec vos proches', icon: mdiAccountGroupOutline, phase: 2 },
+  { label: 'Préparez', text: 'la suite', icon: mdiAirplaneTakeoff, phase: 3 }
+]
+
 onMounted(() => {
   const main = document.getElementById('main')
   observer = new IntersectionObserver(
@@ -258,9 +309,83 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.landing-page {
+/* Colonne de lecture (1300 px) pour le contenu sous la couverture ; la couverture, elle, prend
+   toute la largeur de la page. Avant, toute la page était dans la colonne et la couverture en
+   sortait en `100vw` : sur PC, `100vw` compte aussi la barre de défilement, la page défilait de
+   côté de quelques pixels. */
+.landing-column {
   max-width: 1300px;
   margin: 0 auto;
+}
+
+/* ---------- Intro ---------- */
+.landing-intro {
+  padding: 56px 24px 8px;
+  text-align: center;
+}
+
+.landing-intro__title {
+  max-width: 760px;
+  margin: 0 auto;
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.landing-intro__text {
+  max-width: 720px;
+  margin: 18px auto 0;
+  font-size: 1.08rem;
+  line-height: 1.65;
+  color: rgba(var(--v-theme-on-surface), 0.72);
+}
+
+.landing-intro__pillars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.landing-intro__pillar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.08);
+  color: rgb(var(--v-theme-on-surface));
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.landing-intro__pillar:hover {
+  background: rgba(var(--v-theme-primary), 0.16);
+}
+
+.landing-intro__pillar .v-icon {
+  color: rgb(var(--v-theme-primary));
+}
+
+.landing-intro__pillar strong {
+  color: rgb(var(--v-theme-primary));
+}
+
+@media (max-width: 600px) {
+  .landing-intro {
+    padding-top: 40px;
+  }
+
+  .landing-intro__title {
+    font-size: 1.55rem;
+  }
+
+  .landing-intro__text {
+    font-size: 1rem;
+  }
 }
 
 .landing-mini-row {
@@ -281,11 +406,6 @@ onBeforeUnmount(() => {
 
 .landing-hero {
   position: relative;
-  /* Plein écran (demande explicite), casse volontairement le `max-width: 1300px` de
-     `.landing-page` — seule la nav (propre max-width interne) reste dans la colonne de lecture. */
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
 }
 
 .landing-hero__frame {
@@ -428,15 +548,80 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
+/* Bloc avec animation (plus étroite que les captures) : le texte prend plus de place. */
+/* Bloc globe : texte centré au-dessus, globe sur toute la largeur de l'écran en dessous. */
+.feature-row--band,
+.feature-row--band.feature-row--reverse {
+  flex-direction: column;
+  gap: 28px;
+  padding-bottom: 0;
+}
+
+.feature-row--band .feature-row__text {
+  flex-basis: auto;
+  max-width: 680px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.feature-row--band .feature-row__heading {
+  justify-content: center;
+}
+
+.feature-row--band .feature-row__shot {
+  width: 100%;
+}
+
+@media (min-width: 901px) {
+  .feature-row--anim .feature-row__text {
+    flex-basis: 40%;
+  }
+}
+
+/* Icône et titre sur la même ligne. */
+.feature-row__heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+/* Plus grand et en gras que le h3 standard (dont la taille est en !important). */
+.feature-row__title {
+  font-size: 1.6rem !important;
+  font-weight: 700 !important;
+  line-height: 1.25 !important;
+}
+
 .feature-row__icon {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 44px;
   height: 44px;
   border-radius: 12px;
   background: rgba(var(--v-theme-primary), 0.1);
-  margin-bottom: 16px;
+}
+
+/* « En savoir plus » : lien noir sans fond, flèche verte épaissie (trait ajouté au tracé mdi). */
+.feature-row__more {
+  padding-inline: 0;
+  font-weight: 700;
+  opacity: 1;
+}
+
+.feature-row__more-arrow :deep(path) {
+  stroke: currentColor;
+  stroke-width: 1.4px;
+}
+
+.feature-row__more :deep(.v-btn__append) {
+  transition: transform 0.2s ease;
+}
+
+.feature-row__more:hover :deep(.v-btn__append) {
+  transform: translateX(4px);
 }
 
 @media (max-width: 900px) {
@@ -467,9 +652,22 @@ onBeforeUnmount(() => {
     flex-basis: auto;
   }
 
-  .feature-row__icon {
-    margin-left: auto;
-    margin-right: auto;
+  /* Pleine largeur en colonne : sans ça, centrés (`align-items` du mode PC), les deux blocs
+     prennent la largeur de leur contenu — le carrousel de captures (téléphones côte à côte)
+     dépassait alors de l'écran et la page défilait de côté. */
+  .feature-row__text,
+  .feature-row__shot {
+    width: 100%;
+  }
+
+  /* Titre sur deux lignes : collé à l'icône et aligné à gauche, sinon centré loin d'elle. */
+  .feature-row__heading {
+    gap: 12px;
+    text-align: left;
+  }
+
+  .feature-row__title {
+    font-size: 1.35rem !important;
   }
 }
 </style>

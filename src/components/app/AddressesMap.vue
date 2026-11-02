@@ -21,16 +21,15 @@
 
 <script setup lang="ts">
 // Carte d'une liste d'adresses (AddressListDetailPage.vue), même style "à la Airbnb" que la page
-// /adresses (AdressesPage.vue) : fond noir et blanc, pastilles icône + nom, regroupement en bulles.
+// /adresses (AdressesPage.vue) : fond noir et blanc, pastilles icône + nom. Pas de regroupement en
+// bulles (demande explicite) : toutes les adresses de la liste restent visibles à tout zoom.
 // Pastilles et styles partagés : helpers/AdresseMapPin.helper.ts, adresseMapPins.scss.
-import { buildAdresseClusterIcon, buildAdresseIcon } from '@/helpers/AdresseMapPin.helper'
+import { buildAdresseIcon } from '@/helpers/AdresseMapPin.helper'
 import { useThemeStore } from '@/stores/themeStore'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import { mdiCrosshairsGps } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import 'leaflet.markercluster'
-import 'leaflet.markercluster/dist/MarkerCluster.css'
 import { storeToRefs } from 'pinia'
 import { nextTick, onMounted, onUnmounted, shallowRef, toRef, watch } from 'vue'
 
@@ -51,9 +50,9 @@ const { isDarkMode } = storeToRefs(useThemeStore())
 
 const addresses = toRef(props, 'addresses')
 // shallowRef + variables non réactives : Vue ne doit pas envelopper les objets Leaflet dans des
-// proxys (markercluster compare des instances par identité et casse sinon).
+// proxys (Leaflet compare des instances par identité).
 const map = shallowRef<L.Map | null>(null)
-let clusterGroup: L.MarkerClusterGroup | null = null
+let markerLayer: L.LayerGroup | null = null
 const markers = new Map<number, L.Marker>()
 // Doit être unique par instance (même raison que PhotoMap.vue) : deux montages successifs de cette
 // carte réutiliseraient sinon le même id de conteneur DOM, Leaflet lève "Map container is already
@@ -62,7 +61,7 @@ const mapContainerId = `addresses-map-${crypto.randomUUID()}`
 
 const DEFAULT_VIEW = { lat: 46.6, lng: 2.5, zoom: 5 } // France par défaut
 // Bien plus rapproché que la vue d'ensemble : au survol d'une adresse dans la liste, on veut la
-// voir clairement isolée (et sortie de sa bulle de regroupement), pas juste sa pastille inversée.
+// voir clairement isolée, pas juste sa pastille inversée.
 const HOVER_ZOOM = 17
 
 const validAddresses = () => addresses.value.filter((a) => a.latitude && a.longitude)
@@ -108,13 +107,7 @@ const createMap = async () => {
     maxZoom: 19
   }).addTo(instance)
 
-  clusterGroup = L.markerClusterGroup({
-    showCoverageOnHover: false,
-    maxClusterRadius: 45,
-    spiderfyOnMaxZoom: true,
-    iconCreateFunction: buildAdresseClusterIcon
-  })
-  instance.addLayer(clusterGroup)
+  markerLayer = L.layerGroup().addTo(instance)
 
   const newMarkers = validAddresses().map((address) => {
     const isActive = address.id === props.hoveredAddressId
@@ -128,7 +121,7 @@ const createMap = async () => {
     markers.set(address.id, marker)
     return marker
   })
-  clusterGroup.addLayers(newMarkers)
+  newMarkers.forEach((marker) => markerLayer?.addLayer(marker))
 
   map.value = instance
   instance.invalidateSize()
@@ -178,7 +171,7 @@ onUnmounted(() => {
     map.value.remove()
     map.value = null
   }
-  clusterGroup = null
+  markerLayer = null
 })
 
 // Permet au parent (propriétaire de la liste) de lire le niveau de zoom actuel — atteint par

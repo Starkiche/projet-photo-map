@@ -1,0 +1,108 @@
+<template>
+  <!-- Cadre de smartphone autour d'une capture mobile, tout en CSS : coque noire arrondie, boutons
+       sur les côtés, barre d'état (heure, réseau, batterie) avec l'encoche au milieu, puis la
+       capture en dessous, dans sa proportion d'origine. -->
+  <div class="phone-frame">
+    <div class="phone-frame__screen">
+      <div class="phone-frame__status">
+        <span class="phone-frame__time">9:41</span>
+        <span class="phone-frame__island" />
+        <span class="phone-frame__icons">
+          <v-icon :icon="mdiSignalCellular3" size="13" />
+          <v-icon :icon="mdiWifi" size="13" />
+          <v-icon :icon="mdiBattery" size="15" class="phone-frame__battery" />
+        </span>
+      </div>
+      <img :src="src" :alt="alt" class="phone-frame__img" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { mdiBattery, mdiSignalCellular3, mdiWifi } from '@mdi/js'
+
+defineProps<{ src: string; alt: string }>()
+</script>
+
+<style scoped>
+.phone-frame {
+  position: relative;
+  width: 100%;
+  max-width: 290px;
+  margin: 0 auto;
+  padding: 9px;
+  border-radius: 46px;
+  background: linear-gradient(145deg, #2b2b2f 0%, #0d0d0f 60%, #1f1f23 100%);
+  box-shadow:
+    inset 0 0 0 1.5px #4a4a50,
+    0 12px 28px rgba(0, 0, 0, 0.3);
+}
+
+/* Boutons : volume à gauche (deux), alimentation à droite. */
+.phone-frame::before,
+.phone-frame::after {
+  content: '';
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: #2b2b2f;
+}
+
+.phone-frame::before {
+  left: -3px;
+  top: 22%;
+  height: 52px;
+  box-shadow: 0 64px 0 #2b2b2f;
+}
+
+.phone-frame::after {
+  right: -3px;
+  top: 28%;
+  height: 76px;
+}
+
+.phone-frame__screen {
+  overflow: hidden;
+  border-radius: 37px;
+  background: white;
+}
+
+.phone-frame__status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  padding: 0 22px 0 26px;
+  color: #111;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.phone-frame__island {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 34%;
+  height: 20px;
+  border-radius: 12px;
+  background: #0d0d0f;
+  transform: translateX(-50%);
+}
+
+.phone-frame__icons {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.phone-frame__battery {
+  transform: rotate(90deg);
+}
+
+.phone-frame__img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+</style>

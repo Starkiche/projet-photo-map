@@ -1,6 +1,6 @@
 <template>
-  <div class="feature-shot">
-    <div class="feature-shot__bar">
+  <div class="feature-shot" :class="{ 'feature-shot--phone': phoneFrames }">
+    <div v-if="!phoneFrames" class="feature-shot__bar">
       <span class="feature-shot__dot" />
       <span class="feature-shot__dot" />
       <span class="feature-shot__dot" />
@@ -8,7 +8,8 @@
     <div class="feature-shot__body">
       <div v-if="slides.length" ref="carouselRef" class="feature-shot__carousel" @scroll="onScroll">
         <div v-for="(src, i) in slides" :key="src" class="feature-shot__slide">
-          <img :src="src" :alt="`${label} — capture ${i + 1}`" class="feature-shot__img" />
+          <LandingPhoneFrame v-if="phoneFrames" :src="src" :alt="`${label} — capture ${i + 1}`" />
+          <img v-else :src="src" :alt="`${label} — capture ${i + 1}`" class="feature-shot__img" />
         </div>
       </div>
       <img v-else-if="imageSrc" :src="imageSrc" :alt="label" class="feature-shot__img" />
@@ -70,6 +71,7 @@ import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { useDisplay } from 'vuetify'
+import LandingPhoneFrame from './LandingPhoneFrame.vue'
 
 const props = defineProps<{
   icon: string
@@ -117,6 +119,10 @@ const slides = computed(() => {
   return slidesFor(mobile.value ? mobileFiles : pcFiles, props.sectionIndex)
 })
 
+// Captures mobiles (dossier SmartPhone) : dans un cadre de smartphone, sans la fenêtre de
+// navigateur autour.
+const phoneFrames = computed(() => mobile.value && slides.value.length > 0)
+
 const carouselRef = ref<HTMLElement>()
 const activeSlide = ref(0)
 
@@ -141,6 +147,22 @@ const goTo = (index: number) => {
   background: rgb(var(--v-theme-surface));
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
   border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.feature-shot--phone {
+  overflow: visible;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+
+/* Place pour l'ombre et les boutons du téléphone, coupés sinon par le carrousel. */
+.feature-shot--phone .feature-shot__slide {
+  padding: 12px 36px 44px;
+}
+
+.feature-shot--phone .feature-shot__dots {
+  border-top: none;
 }
 
 .feature-shot__bar {
@@ -208,16 +230,23 @@ const goTo = (index: number) => {
   display: none;
 }
 
+/* Les captures n'ont pas toutes la même taille : chaque image est centrée dans sa diapositive,
+   dans sa proportion d'origine (réduite si besoin, jamais agrandie). Avant, l'image prenait toute
+   la largeur ET la hauteur de la plus haute diapositive (étirement du flex) : elle était
+   déformée. */
 .feature-shot__slide {
   flex: 0 0 100%;
   scroll-snap-align: start;
   display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .feature-shot__img {
-  width: 100%;
-  height: auto;
   display: block;
+  max-width: 100%;
+  width: auto;
+  height: auto;
 }
 
 .feature-shot__placeholder {
