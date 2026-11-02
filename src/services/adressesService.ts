@@ -24,6 +24,9 @@ export const loadAddresses = async (username?: string): Promise<IAdresse[]> => {
   const url = `${API_BASE_URL}/addresses${username ? `?username=${encodeURIComponent(username)}` : ''}`
   const token = localStorage.getItem('authToken')
   const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  // Erreur (ex. 401) : liste vide plutôt que l'objet `{ error }`, que les appelants prendraient
+  // pour une liste.
+  if (!res.ok) return []
   return res.json()
 }
 

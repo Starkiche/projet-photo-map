@@ -27,6 +27,11 @@
          images se succèdent (une « étape » par image, cf. les repères `__step`). -->
     <div v-if="feature.split" class="feature-split" :class="{ 'feature-split--wide': feature.wideMedia }">
       <div class="feature-split__text">
+        <!-- Page d'exemple (`feature.showcase`) sur mobile : une seule fois, au-dessus du texte, et
+             elle défile toute seule. -->
+        <div v-if="feature.showcase" class="feature-split__showcase-mobile">
+          <LandingProfileShowcase auto />
+        </div>
         <section
           v-for="(section, i) in feature.sections"
           :key="section.title"
@@ -45,7 +50,7 @@
             class="feature-section__step"
             :style="{ top: `${((k - 1) * 100) / slideCounts[i]!}%`, height: `${100 / slideCounts[i]!}%` }"
           />
-          <div class="feature-section__inline-media">
+          <div v-if="!feature.showcase && hasImage(section)" class="feature-section__inline-media">
             <LandingSectionSlides :slides="sectionSlidesOf(section)" :icon="section.icon" :label="section.title" />
           </div>
           <div class="feature-section__body">
@@ -76,15 +81,18 @@
 
       <div class="feature-split__media">
         <div class="feature-split__frame">
-          <LandingSectionMedia
-            v-for="(step, s) in steps"
-            :key="s"
-            :icon="step.icon"
-            :label="step.label"
-            :image="step.image"
-            class="feature-split__layer"
-            :class="{ 'feature-split__layer--active': activeStep === s }"
-          />
+          <LandingProfileShowcase v-if="feature.showcase" :part="feature.sections[activeSection]?.anchor" />
+          <template v-else>
+            <LandingSectionMedia
+              v-for="(step, s) in steps"
+              :key="s"
+              :icon="step.icon"
+              :label="step.label"
+              :image="step.image"
+              class="feature-split__layer"
+              :class="{ 'feature-split__layer--active': activeStep === s }"
+            />
+          </template>
         </div>
       </div>
     </div>
@@ -188,6 +196,7 @@ import LandingFeatureAnim from './components/LandingFeatureAnim.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
 import LandingNav from './components/LandingNav.vue'
 import LandingNightSky from './components/LandingNightSky.vue'
+import LandingProfileShowcase from './components/LandingProfileShowcase.vue'
 import LandingSectionMedia from './components/LandingSectionMedia.vue'
 import LandingSectionSlides from './components/LandingSectionSlides.vue'
 import {
@@ -195,7 +204,8 @@ import {
   LANDING_SLUG_ALIASES,
   landingFeatures,
   landingPhaseOf,
-  sectionSlidesOf
+  sectionSlidesOf,
+  type LandingFeatureSection
 } from './landingFeatures'
 
 const props = defineProps<{ slug: string }>()
@@ -233,18 +243,20 @@ const slideCounts = computed(() => feature.value?.sections.map((section) => sect
 const stepOffsets = computed(() =>
   slideCounts.value.map((_, i) => slideCounts.value.slice(0, i).reduce((a, b) => a + b, 0))
 )
-const steps = computed(
-  () =>
+// Section sans capture : la capture précédente reste affichée (pas de cadre « image à venir »).
+const steps = computed(() => {
+  let lastImage: string | undefined
+  return (
     feature.value?.sections.flatMap((section, i) =>
-      sectionSlidesOf(section).map((slide, k) => ({
-        section: i,
-        slide: k,
-        icon: section.icon,
-        label: section.title,
-        image: slide.image
-      }))
+      sectionSlidesOf(section).map((slide, k) => {
+        lastImage = slide.image ?? lastImage
+        return { section: i, slide: k, icon: section.icon, label: section.title, image: lastImage }
+      })
     ) ?? []
-)
+  )
+})
+// Mobile : pas de cadre vide au-dessus d'une section sans capture.
+const hasImage = (section: LandingFeatureSection) => sectionSlidesOf(section).some((slide) => slide.image)
 
 const activeStep = ref(0)
 const activeSection = computed(() => steps.value[activeStep.value]?.section ?? 0)
@@ -637,7 +649,8 @@ const goToRegister = () => {
   opacity: 0.9;
 }
 
-.feature-section__inline-media {
+.feature-section__inline-media,
+.feature-split__showcase-mobile {
   display: none;
 }
 
@@ -680,7 +693,7 @@ const goToRegister = () => {
 
   /* Mobile : une seule colonne, chaque image au-dessus de son texte. */
   .feature-split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 
@@ -713,6 +726,11 @@ const goToRegister = () => {
   .feature-section__inline-media {
     display: block;
     margin-bottom: 12px;
+  }
+
+  .feature-split__showcase-mobile {
+    display: block;
+    margin: 8px 0 20px;
   }
 
   .feature-section--multi {

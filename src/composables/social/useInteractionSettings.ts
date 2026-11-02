@@ -1,4 +1,5 @@
 import type { LikeTargetType } from '@/services/likesService'
+import { useAuthStore } from '@/stores/authStore'
 import axios from 'axios'
 import { ref, watch, type Ref } from 'vue'
 
@@ -22,8 +23,11 @@ export const invalidateInteractionSettings = () => {
 const version = ref(0)
 
 const fetchSettings = (targetType: LikeTargetType, targetId: number): Promise<InteractionSettings> => {
-  // Seuls les albums et leurs photos ont ce réglage (adresses, listes : toujours actifs).
+  // Seuls les albums et leurs photos ont ce réglage (adresses, listes : toujours actifs). Visiteur
+  // sans compte : pas de likes ni de commentaires à afficher, rien à demander (route réservée aux
+  // connectés).
   if ((targetType !== 'voyage' && targetType !== 'photo') || !targetId) return Promise.resolve(ENABLED)
+  if (!useAuthStore().isAuthenticated) return Promise.resolve(ENABLED)
   const key = `${targetType}:${targetId}`
   let pending = cache.get(key)
   if (!pending) {
