@@ -324,7 +324,9 @@ const resize = () => {
   const mainRect = main.getBoundingClientRect()
   const parentRect = parent.getBoundingClientRect()
   width = main.clientWidth
-  bleed.value = { width: `${width}px`, marginLeft: `${mainRect.left - parentRect.left}px` }
+  // Bord gauche du contenu du parent (marge intérieure comprise).
+  const contentLeft = parentRect.left + parseFloat(getComputedStyle(parent).paddingLeft)
+  bleed.value = { width: `${width}px`, marginLeft: `${mainRect.left - contentLeft}px` }
   const { radius } = geometry()
   height = Math.round(36 + radius * (width < 700 ? 0.62 : 0.5))
   dpr = Math.min(window.devicePixelRatio || 1, 2)

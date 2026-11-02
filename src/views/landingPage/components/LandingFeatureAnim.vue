@@ -8,7 +8,7 @@ import type { Component } from 'vue'
 import type { ILandingAnimation } from '../landingFeatures'
 import LandingAdressesAnim from './LandingAdressesAnim.vue'
 import LandingAlbumsAnim from './LandingAlbumsAnim.vue'
-import LandingGlobeAnim from './LandingGlobeAnim.vue'
+import LandingGlobeMiniAnim from './LandingGlobeMiniAnim.vue'
 import LandingListsAnim from './LandingListsAnim.vue'
 import LandingPhotosAnim from './LandingPhotosAnim.vue'
 import LandingPlannerAnim from './LandingPlannerAnim.vue'
@@ -25,7 +25,7 @@ const components: Record<ILandingAnimation, Component> = {
   shared: LandingSharedAnim,
   profile: LandingProfileAnim,
   adresses: LandingAdressesAnim,
-  globe: LandingGlobeAnim,
+  globe: LandingGlobeMiniAnim,
   planner: LandingPlannerAnim,
   lists: LandingListsAnim
 }

@@ -35,8 +35,7 @@ import {
   mdiStarOutline,
   mdiTagSearchOutline,
   mdiTicketConfirmationOutline,
-  mdiTuneVariant,
-  mdiUploadOutline
+  mdiTuneVariant
 } from '@mdi/js'
 
 // Images des pages en écran partagé : un dossier `presentation_<page>` par page, avec pc-N.png
@@ -123,6 +122,9 @@ export interface LandingFeature {
   night?: boolean
   // Écran partagé : colonne de texte plus étroite, images plus grandes (sur ordinateur).
   wideMedia?: boolean
+  // Écran partagé : à droite, au lieu des images, une seule page d'exemple qui défile jusqu'à la
+  // partie de la section en cours de lecture (repérée par l'`anchor` de la section).
+  showcase?: 'profile'
 }
 
 export interface LandingPhase {
@@ -142,39 +144,67 @@ export const landingPhases: LandingPhase[] = [
           'Déposez vos photos et vos vidéos : PhotoMap les trie par date, les place sur la carte de l’album et vous laisse raconter chaque journée. Rangez ensuite vos albums dans une bibliothèque à votre style.',
         sectionIndex: 0,
         animation: 'albums',
+        split: true,
+        night: true,
+        wideMedia: true,
         lead: "Un voyage, un week-end, une simple balade : déposez vos photos et vos vidéos, PhotoMap s'occupe du rangement et les replace sur la carte.",
         sections: [
           {
-            icon: mdiUploadOutline,
-            title: 'Un album en quelques étapes',
-            text: "Donnez un titre à votre album, indiquez les dates, les pays et les lieux visités, choisissez jusqu'à 5 thèmes (plage, randonnée, city-trip…), puis ajoutez vos photos.",
+            icon: mdiBookOpenPageVariantOutline,
+            title: 'Une bibliothèque à votre image',
+            ...sectionImages('albums', 1),
+            text: "Donnez un titre à votre album, ses dates, les pays et lieux visités, jusqu'à 5 thèmes (plage, randonnée, city-trip…), puis déposez vos photos. Il rejoint votre bibliothèque, rangée par année, avec son propre style : livre relié, carnet de voyage, polaroïd, carte postale ou couverture de magazine, à la couleur de votre choix.",
             bullets: [
               'Photos classées automatiquement par date de prise de vue',
-              'Date et position lues directement dans vos photos',
-              'Vidéos acceptées (jusqu’à 60 secondes), dans le même album que les photos',
-              "Jusqu'à 300 photos et vidéos par album",
-              'Envoi depuis votre téléphone en scannant un QR code, quand vous êtes sur ordinateur'
+              'Vidéos acceptées (jusqu’à 60 secondes), jusqu’à 300 photos et vidéos par album',
+              'Envoi depuis votre téléphone en scannant un QR code, quand vous êtes sur ordinateur',
+              'Filtres par date, pays, lieu et thème'
             ]
           },
           {
             icon: mdiMapOutline,
-            title: 'La carte de chaque album',
-            text: 'En haut de chaque album, une carte montre où ont été prises vos photos. Ouvrez-la en plein écran pour suivre le trajet, étape par étape : la position est lue dans vos photos, vous n’avez rien à faire.',
+            title: 'Tout l’album en un coup d’œil',
+            ...sectionImages('albums', 2),
+            text: 'En haut de l’album : sa couverture, sa visibilité, ses dates, le nombre de photos, les pays et les lieux visités, votre résumé, et une carte qui montre où chaque photo a été prise — la position est lue dans vos photos, vous n’avez rien à faire.',
             bullets: [
-              'Photos proches regroupées en piles, qui se déplient en zoomant',
-              'Un clic sur une photo l’ouvre en grand, avec ses voisines de la même pile'
+              'Carte en plein écran, avec les photos proches regroupées en piles qui se déplient en zoomant',
+              'Partager : un lien vers l’album, à envoyer à qui vous voulez',
+              'Télécharger : toutes les photos de l’album en qualité d’origine, dans un fichier ZIP'
+            ]
+          },
+          {
+            icon: mdiTuneVariant,
+            title: 'Votre album, vos règles',
+            ...sectionImages('albums', 2),
+            text: 'Toutes les actions de l’album sont réunies sur le côté (dans le bouton de réglages sur téléphone) :',
+            bullets: [
+              'Modifier l’album : titre, dates, pays, lieux, thèmes, résumé et visibilité',
+              'Ajouter des photos & vidéos à tout moment',
+              'En faire un album partagé : invitez des membres, qui y ajoutent leurs propres photos',
+              'Le dupliquer : une copie avec ses photos, ses notes et ses infos',
+              'Ajouter, modifier et supprimer les notes du voyage',
+              'Choisir l’ordre d’affichage des photos : plus récentes ou plus anciennes d’abord, ou votre ordre à vous, par glisser-déposer'
+            ]
+          },
+          {
+            icon: mdiEyeOutline,
+            title: 'Chaque photo en grand',
+            ...sectionImages('albums', 3),
+            text: 'Un clic sur une photo l’ouvre en grand, avec ses infos : date, appareil, et une mini-carte de l’endroit exact où elle a été prise. Passez à la suivante d’une flèche, sans quitter l’album.',
+            bullets: [
+              'Visibilité réglable photo par photo : public, abonnés ou privé',
+              'Retoucher, déplacer ou copier vers un autre album, ajouter des tags, supprimer'
             ]
           },
           {
             icon: mdiNoteTextOutline,
-            title: 'Racontez votre voyage',
-            text: 'Chaque jour du voyage a sa note : ce que vous avez vu, mangé, ressenti. De quoi se souvenir, des années plus tard, du nom de ce village ou de cette crique. Ajoutez aussi des tags à vos photos pour les retrouver par thème.'
-          },
-          {
-            icon: mdiBookOpenPageVariantOutline,
-            title: 'Une bibliothèque à votre image',
-            text: 'Vos albums sont rangés dans votre bibliothèque, chacun avec son style : livre relié, carnet de voyage, polaroïd, carte postale ou couverture de magazine, à la couleur de votre choix.',
-            bullets: ['Filtres par date, pays, lieu et thème', 'Photos déplaçables ou copiables d’un album à l’autre']
+            title: 'Racontez chaque journée',
+            ...sectionImages('albums', 4),
+            text: 'L’onglet Notes déroule le voyage jour par jour : les photos de la journée, ce que vous avez vu, mangé, ressenti, et les adresses où vous êtes passés. De quoi se souvenir, des années plus tard, du nom de ce village ou de cette crique.',
+            bullets: [
+              'Un clic sur une journée pour modifier sa note',
+              'Adresses de votre carnet liées à chaque journée'
+            ]
           }
         ]
       },
@@ -328,30 +358,37 @@ export const landingPhases: LandingPhase[] = [
         icon: mdiAccountMultipleOutline,
         title: 'Un album, toute la bande',
         description:
-          "Invitez jusqu'à 10 compagnons de voyage : chacun ajoute ses photos et ses notes du jour, et vous choisissez qui voit quoi, album par album et même photo par photo.",
+          "Invitez jusqu'à 10 compagnons de voyage : chacun ajoute ses photos et ses notes du jour, et retrouvez tout le voyage au même endroit, rangé par date et sur la carte.",
         sectionIndex: 9,
         animation: 'shared',
+        split: true,
+        night: true,
+        wideMedia: true,
         lead: 'Fini les photos éparpillées dans dix téléphones : le voyage entier, raconté à plusieurs, au même endroit.',
         sections: [
           {
             icon: mdiAccountPlusOutline,
             title: 'Invitez vos compagnons de voyage',
+            ...sectionSlides('albums-partages', 1, 2),
             text: "Jusqu'à 10 membres par album. Chacun y ajoute ses propres photos et vidéos : elles se rangent avec les vôtres, par date et sur la carte."
+          },
+          {
+            icon: mdiImageEditOutline,
+            title: 'Chacun garde la main sur ses photos',
+            ...sectionImages('albums-partages', 3),
+            text: 'Chaque membre retouche ses propres photos ; le créateur de l’album garde la main sur l’album et ses membres.'
           },
           {
             icon: mdiNoteTextOutline,
             title: 'Les notes de chacun',
+            ...sectionImages('albums-partages', 4),
             text: 'Chaque membre écrit sa note du jour : le même voyage, raconté par tous ceux qui l’ont vécu.'
           },
           {
             icon: mdiEyeOutline,
             title: 'Qui voit quoi',
-            text: "Chaque album est public, réservé à vos abonnés ou privé. Et ça va jusqu'à la photo : ajoutez tous vos souvenirs, puis décidez, photo par photo, lesquels sont visibles et par qui."
-          },
-          {
-            icon: mdiImageEditOutline,
-            title: 'Chacun garde la main sur ses photos',
-            text: 'Chaque membre retouche ses propres photos et choisit leur visibilité ; le créateur de l’album garde la main sur l’album et ses membres.'
+            ...sectionImages('albums-partages', 5),
+            text: 'C’est le créateur qui décide : l’album est public, ou réservé à ses abonnés. Toutes les photos de l’album suivent ce choix, et les membres les voient toujours toutes.'
           }
         ]
       },
@@ -363,27 +400,34 @@ export const landingPhases: LandingPhase[] = [
           'Mettez vos plus belles photos et vos adresses préférées en vitrine, et découvrez vos voyages en chiffres : pays photographiés, appareils, style photographique…',
         sectionIndex: 10,
         animation: 'profile',
+        split: true,
+        night: true,
+        showcase: 'profile',
         lead: 'Votre profil raconte le voyageur que vous êtes : vos albums, vos plus belles photos, vos adresses coup de cœur et vos voyages en chiffres.',
         sections: [
           {
+            anchor: 'histoire',
+            icon: mdiBookOpenPageVariantOutline,
+            title: 'Votre histoire',
+            text: 'Une bio, une photo de couverture, vos centres d’intérêt et vos albums : de quoi donner envie de vous suivre.'
+          },
+          {
+            anchor: 'vitrine',
             icon: mdiStarCircleOutline,
             title: 'La vitrine',
             text: "Choisissez vos plus belles photos (jusqu'à 50) pour les afficher en vitrine sur votre profil : un appui sur « Afficher sur mon profil » depuis la photo suffit."
           },
           {
+            anchor: 'adresses',
             icon: mdiSilverwareForkKnife,
             title: 'Vos meilleures adresses',
             text: "Jusqu'à 6 adresses coup de cœur mises en avant pour vos visiteurs."
           },
           {
+            anchor: 'chiffres',
             icon: mdiChartBar,
             title: 'Vos voyages en chiffres',
             text: 'Une page de statistiques fait le bilan : pays photographiés, appareils utilisés, style photographique (focale, ouverture, vitesse, ISO), et même les villes et types de lieux de vos adresses.'
-          },
-          {
-            icon: mdiBookOpenPageVariantOutline,
-            title: 'Votre histoire',
-            text: 'Une bio, une photo de couverture, vos centres d’intérêt et vos albums : de quoi donner envie de vous suivre.'
           }
         ]
       }
@@ -479,12 +523,16 @@ export const landingCommunity: LandingFeature[] = [
     description:
       "Suivez vos amis et d'autres voyageurs, likez et commentez leurs albums, et laissez-vous inspirer pour votre prochaine destination.",
     sectionIndex: 4,
+    split: true,
+    night: true,
+    wideMedia: true,
     lead: 'Partagez vos voyages avec ceux qui comptent, découvrez ceux des autres, et jouez avec leurs photos.',
     sections: [
       {
         anchor: 'fil',
         icon: mdiNewspaperVariantOutline,
         title: 'Le fil d’actualité',
+        ...sectionImages('communaute', 1),
         text: 'Les derniers albums et photos publiés par la communauté, au fil de l’eau. Likez, commentez, et ouvrez un album en un appui.',
         bullets: [
           'Likes et commentaires sur les albums et les photos',
@@ -495,25 +543,33 @@ export const landingCommunity: LandingFeature[] = [
         anchor: 'themes',
         icon: mdiTagSearchOutline,
         title: 'La recherche par thème',
+        ...sectionImages('communaute', 3),
         text: 'Coucher de soleil, street food, randonnée… Tapez un thème, ou choisissez parmi les plus populaires, et parcourez les plus belles photos de la communauté sur ce sujet.'
       },
       {
         anchor: 'voyageurs',
         icon: mdiAccountHeartOutline,
         title: 'Les voyageurs',
+        ...sectionImages('communaute', 4),
         text: 'Parcourez l’annuaire des voyageurs : pour chacun, un aperçu de ses photos et les thèmes photo qui le décrivent. Abonnez-vous à ceux qui vous inspirent. Vous préférez rester discret ? Passez votre compte en privé : chaque demande d’abonnement attend votre accord.'
       },
       {
         anchor: 'globe',
         icon: mdiEarth,
         title: 'Le globe de la communauté',
+        ...sectionImages('communaute', 2),
         text: 'Toutes les photos publiques des voyageurs réunies sur un globe en 3D : faites-le tourner, zoomez sur un pays, et trouvez l’inspiration pour votre prochaine destination.'
       },
       {
         anchor: 'defi',
         icon: mdiGamepadVariantOutline,
         title: 'Le Défi du jour',
-        text: 'Chaque jour, 5 photos de voyageurs sont tirées au hasard : à vous de deviner où elles ont été prises en plaçant un repère sur la carte. Les mêmes photos pour tout le monde, de quoi comparer vos scores.'
+        ...sectionSlides('communaute', 5, 6, 7, 8),
+        text: 'Chaque jour, 5 photos de voyageurs sont tirées au hasard : à vous de deviner où elles ont été prises en plaçant un repère sur la carte. Les mêmes photos pour tout le monde, de quoi comparer vos scores.',
+        bullets: [
+          'Pour chaque photo, 3 étapes : le continent (100 pts), le pays (300 pts, 100 pour un pays voisin), puis le lieu exact (jusqu’à 600 pts)',
+          'Un score sur 5 000, le détail photo par photo et le classement du jour'
+        ]
       }
     ]
   },

@@ -1,9 +1,8 @@
 <template>
   <!-- Bloc « Un album, toute la bande » de /bienvenue : un album partagé au centre, trois membres
        autour (couleurs de l'animation confidentialité). Chacun y envoie ses photos, qui se rangent
-       dans le même album avec la pastille de leur auteur. Puis une photo passe en « restreinte » :
-       un cadenas, la bulle « Visible par » où Inès est grisée, et Inès elle-même grisée. Tout
-       s'efface et recommence. -->
+       dans le même album avec la pastille de leur auteur. Puis le filtre par membre passe de l'un à
+       l'autre : seules ses photos restent allumées. Tout s'efface et recommence. -->
   <div
     ref="rootRef"
     class="sh-anim"
@@ -22,37 +21,40 @@
             v-for="(person, p) in PEOPLE"
             :key="person.name"
             :style="{ background: person.color }"
-            :class="{ 'sh-anim__member--off': lockStep >= 3 && p === 2 }"
+            :class="{ 'sh-anim__member--off': isOff(p) }"
           />
         </span>
       </div>
+      <!-- Filtre par membre -->
+      <div class="sh-anim__filters">
+        <span class="sh-anim__filter" :class="{ 'sh-anim__filter--on': focus === -1 }">Tous</span>
+        <span
+          v-for="(person, p) in PEOPLE"
+          :key="person.name"
+          class="sh-anim__filter"
+          :class="{ 'sh-anim__filter--on': focus === p }"
+          :style="{ '--color': person.color }"
+        >
+          <span class="sh-anim__dot" />
+          {{ person.name }}
+        </span>
+      </div>
       <div class="sh-anim__grid">
-        <span v-for="(shot, i) in SHOTS" :key="i" class="sh-anim__slot" :data-slot="i">
+        <span
+          v-for="(shot, i) in SHOTS"
+          :key="i"
+          class="sh-anim__slot"
+          :class="{ 'sh-anim__slot--off': filled[i] && isOff(shot.by) }"
+          :data-slot="i"
+        >
           <template v-if="filled[i]">
             <img :src="shot.src" alt="" />
             <span class="sh-anim__author" :style="{ background: PEOPLE[shot.by]!.color }">
               {{ PEOPLE[shot.by]!.name[0] }}
             </span>
           </template>
-          <span v-if="i === LOCKED && lockStep >= 1" class="sh-anim__lock"><v-icon :icon="mdiLockOutline" /></span>
         </span>
       </div>
-      <!-- Bulle « Visible par » de la photo restreinte -->
-      <span class="sh-anim__popover" :class="{ 'sh-anim__popover--on': lockStep >= 2 }">
-        <small>Visible par</small>
-        <span class="sh-anim__popover-people">
-          <span
-            v-for="(person, p) in PEOPLE"
-            :key="person.name"
-            class="sh-anim__popover-person"
-            :class="{ 'sh-anim__popover-person--off': lockStep >= 3 && p === 2 }"
-            :style="{ '--color': person.color }"
-          >
-            <span class="sh-anim__dot" />
-            {{ person.name }}
-          </span>
-        </span>
-      </span>
     </div>
 
     <!-- Membres -->
@@ -60,7 +62,7 @@
       v-for="(person, p) in PEOPLE"
       :key="person.name"
       class="sh-anim__person"
-      :class="{ 'sh-anim__person--off': lockStep >= 3 && p === 2 }"
+      :class="{ 'sh-anim__person--off': isOff(p) }"
       :style="{ '--color': person.color }"
       :data-person="p"
     >
@@ -75,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { mdiAccount, mdiLockOutline } from '@mdi/js'
+import { mdiAccount } from '@mdi/js'
 import { ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { landingThumb, useLandingFlyers, useLandingLoop, wait } from './landingAnim'
@@ -89,22 +91,21 @@ const PEOPLE = [
 ]
 // Six photos, chacune envoyée par un membre (dans l'ordre d'envoi = ordre des cases).
 const SHOTS = [0, 1, 2, 0, 1, 2].map((by, i) => ({ by, src: landingThumb(i * 3 + 2) }))
-// Photo passée en « restreinte » (Inès n'y a plus accès).
-const LOCKED = 3
 
 const { mobile } = useDisplay()
 const rootRef = ref<HTMLElement>()
 const { flyers, fly, clear } = useLandingFlyers(rootRef)
 
 const filled = ref<boolean[]>([])
-// 0 : rien ; 1 : cadenas ; 2 : bulle « Visible par » ; 3 : Inès grisée.
-const lockStep = ref(0)
+// Membre sélectionné dans le filtre (-1 : « Tous »).
+const focus = ref(-1)
 const leaving = ref(false)
+const isOff = (person: number) => focus.value !== -1 && focus.value !== person
 
 const reset = () => {
   clear()
   filled.value = SHOTS.map(() => false)
-  lockStep.value = 0
+  focus.value = -1
   leaving.value = false
 }
 
@@ -122,11 +123,12 @@ const loop = async (alive: () => boolean) => {
   }
   if (!alive()) return
   await wait(500)
-  for (let s = 1; s <= 3 && alive(); s++) {
-    lockStep.value = s
-    await wait(750)
+  for (let p = 0; p < PEOPLE.length && alive(); p++) {
+    focus.value = p
+    await wait(1100)
   }
-  await wait(2000)
+  focus.value = -1
+  await wait(1600)
   if (!alive()) return
   leaving.value = true
   await wait(700)
@@ -138,7 +140,6 @@ const { restart } = useLandingLoop(rootRef, {
   showStatic: () => {
     reset()
     filled.value = SHOTS.map(() => true)
-    lockStep.value = 3
   }
 })
 watch(mobile, restart)
@@ -290,85 +291,47 @@ watch(mobile, restart)
   font-size: 2.4cqw;
 }
 
-.sh-anim__lock {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: rgba(0, 0, 0, 0.35);
-  color: #fff;
-  animation: sh-lock 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.sh-anim__lock .v-icon {
-  width: 1em;
-  height: 1em;
-  font-size: 4cqw;
-}
-
-@keyframes sh-lock {
-  from {
-    opacity: 0;
-    scale: 1.4;
-  }
-}
-
-/* Bulle « Visible par », sous la photo restreinte (1re case de la 2e ligne). */
-.sh-anim__popover {
-  position: absolute;
-  left: 5%;
-  bottom: 3%;
-  z-index: 2;
+/* Filtre par membre (comme dans l'album) */
+.sh-anim__filters {
   display: flex;
-  flex-direction: column;
-  gap: 0.6cqw;
-  padding: 1.2cqw 1.6cqw;
-  border-radius: 1.4cqw;
-  background: #fff;
-  box-shadow: 0 1.4cqw 3cqw rgba(0, 0, 0, 0.22);
-  opacity: 0;
-  translate: 0 1.5cqw;
-  transition:
-    opacity 0.35s ease,
-    translate 0.35s ease;
+  flex-wrap: wrap;
+  gap: 0.8cqw;
 }
 
-.sh-anim__popover--on {
-  opacity: 1;
-  translate: 0 0;
-}
-
-.sh-anim__popover small {
-  font-size: 1.3cqw;
-  font-weight: 700;
-  color: rgba(0, 0, 0, 0.5);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.sh-anim--phone .sh-anim__popover small {
-  font-size: 2.3cqw;
-}
-
-.sh-anim__popover-people {
-  display: flex;
-  gap: 1.4cqw;
-}
-
-.sh-anim__popover-person {
+.sh-anim__filter {
   display: flex;
   align-items: center;
   gap: 0.5cqw;
-  font-size: 1.6cqw;
-  font-weight: 700;
+  padding: 0.4cqw 1.2cqw;
+  border: 0.2cqw solid rgba(0, 0, 0, 0.1);
+  border-radius: 999px;
   color: #1d1d20;
+  font-size: 1.4cqw;
+  font-weight: 700;
   transition:
-    opacity 0.4s ease,
-    color 0.4s ease;
+    background 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
 }
 
-.sh-anim--phone .sh-anim__popover-person {
-  font-size: 2.7cqw;
+.sh-anim--phone .sh-anim__filter {
+  font-size: 2.5cqw;
+}
+
+.sh-anim__filter--on {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+.sh-anim__slot img,
+.sh-anim__slot .sh-anim__author {
+  transition: opacity 0.35s ease;
+}
+
+.sh-anim__slot--off img,
+.sh-anim__slot--off .sh-anim__author {
+  opacity: 0.18;
 }
 
 .sh-anim__dot {
@@ -381,11 +344,6 @@ watch(mobile, restart)
 .sh-anim--phone .sh-anim__dot {
   width: 2.4cqw;
   height: 2.4cqw;
-}
-
-.sh-anim__popover-person--off {
-  opacity: 0.35;
-  text-decoration: line-through;
 }
 
 /* ---------- Membres ---------- */
@@ -495,9 +453,7 @@ watch(mobile, restart)
 
 /* Fin du tour */
 .sh-anim--leaving .sh-anim__slot img,
-.sh-anim--leaving .sh-anim__author,
-.sh-anim--leaving .sh-anim__lock,
-.sh-anim--leaving .sh-anim__popover {
+.sh-anim--leaving .sh-anim__author {
   opacity: 0;
   transition: opacity 0.6s ease;
 }

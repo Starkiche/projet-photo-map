@@ -129,7 +129,7 @@ app.delete('/api/comments/:id', verifyToken, commentsRoutes.remove)
 app.get('/api/comments', verifyToken, commentsRoutes.list)
 
 // ─── Adresses (lecture publique, écriture protégée) ──────────────────────────
-app.get('/api/addresses', verifyToken, addressesRoutes.getAll)
+app.get('/api/addresses', optionalAuth, addressesRoutes.getAll)
 app.get('/api/addresses/:id', verifyToken, addressesRoutes.getById)
 app.post('/api/addresses', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), addressesRoutes.create)
 app.put('/api/addresses/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), addressesRoutes.update)
@@ -233,11 +233,11 @@ app.patch('/api/voyages/:id/photo-sort', verifyToken, voyagesRoutes.setVoyagePho
 app.put('/api/voyages/:id', verifyToken, voyagesRoutes.modifyVoyageInDataVoyages)
 app.post('/api/voyages/:id/duplicate', verifyToken, voyagesRoutes.duplicateVoyage)
 // Albums partagés : membres, invitations, notes par auteur.
-app.get('/api/voyages/:id/members', verifyToken, sharedAlbumsRoutes.listMembers)
+app.get('/api/voyages/:id/members', optionalAuth, sharedAlbumsRoutes.listMembers)
 app.post('/api/voyages/:id/members', verifyToken, sharedAlbumsRoutes.invite)
 app.post('/api/voyages/:id/members/respond', verifyToken, sharedAlbumsRoutes.respond)
 app.delete('/api/voyages/:id/members/:username', verifyToken, sharedAlbumsRoutes.removeMember)
-app.get('/api/voyages/:id/member-notes', verifyToken, sharedAlbumsRoutes.listMemberNotes)
+app.get('/api/voyages/:id/member-notes', optionalAuth, sharedAlbumsRoutes.listMemberNotes)
 app.put('/api/voyages/:id/member-notes/:day', verifyToken, sharedAlbumsRoutes.saveMemberNote)
 app.delete('/api/voyages/:id/member-notes/:day/:username', verifyToken, sharedAlbumsRoutes.deleteMemberNote)
 app.delete('/api/voyages/:id', verifyToken, voyagesRoutes.deleteVoyage)

@@ -62,6 +62,8 @@
           >
         </button>
       </div>
+      <!-- Grand globe sur toute la largeur de l'écran, sous les pastilles. -->
+      <LandingGlobeAnim class="landing-intro__globe" />
     </section>
 
     <!-- Fonctionnalités regroupées en 3 chapitres avec un onglet sticky par chapitre (mis en avant
@@ -91,9 +93,8 @@
           :key="feature.slug"
           class="feature-row"
           :class="{
-            'feature-row--reverse': index % 2 === 1,
-            'feature-row--anim': feature.animation && feature.animation !== 'globe',
-            'feature-row--band': feature.animation === 'globe'
+            'feature-row--reverse': (phaseOffsets[pi]! + index) % 2 === 1,
+            'feature-row--anim': feature.animation
           }"
         >
           <div class="feature-row__text">
@@ -201,6 +202,7 @@ import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import LandingCommunity from './components/LandingCommunity.vue'
 import LandingFeatureAnim from './components/LandingFeatureAnim.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
+import LandingGlobeAnim from './components/LandingGlobeAnim.vue'
 import LandingFranceAnim from './components/LandingFranceAnim.vue'
 import LandingNoAdsAnim from './components/LandingNoAdsAnim.vue'
 import LandingPrivacyAnim from './components/LandingPrivacyAnim.vue'
@@ -257,6 +259,11 @@ const goToRegister = () => {
 
 // Contenu des blocs (et des pages « En savoir plus ») : cf. landingFeatures.ts.
 const phases = landingPhases
+// Alternance texte à gauche / à droite continue d'un chapitre à l'autre : rang de la première
+// fonctionnalité de chaque chapitre dans toute la page.
+const phaseOffsets = phases.map((_, pi) =>
+  phases.slice(0, pi).reduce((count, phase) => count + phase.features.length, 0)
+)
 
 const storagePills = [
   { label: 'Albums illimités', icon: mdiInfinity },
@@ -372,6 +379,10 @@ onBeforeUnmount(() => {
 
 .landing-intro__pillar strong {
   color: rgb(var(--v-theme-primary));
+}
+
+.landing-intro__globe {
+  margin-top: 32px;
 }
 
 @media (max-width: 600px) {
@@ -526,8 +537,13 @@ onBeforeUnmount(() => {
   padding: 40px 0;
 }
 
-.feature-row:not(:last-child) {
+/* Trait entre deux sections, y compris d'un chapitre à l'autre (pas après la toute dernière). */
+.feature-row {
   border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.landing-features:last-child .feature-row:last-child {
+  border-bottom: none;
 }
 
 .feature-row--reverse {
@@ -549,29 +565,6 @@ onBeforeUnmount(() => {
 }
 
 /* Bloc avec animation (plus étroite que les captures) : le texte prend plus de place. */
-/* Bloc globe : texte centré au-dessus, globe sur toute la largeur de l'écran en dessous. */
-.feature-row--band,
-.feature-row--band.feature-row--reverse {
-  flex-direction: column;
-  gap: 28px;
-  padding-bottom: 0;
-}
-
-.feature-row--band .feature-row__text {
-  flex-basis: auto;
-  max-width: 680px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.feature-row--band .feature-row__heading {
-  justify-content: center;
-}
-
-.feature-row--band .feature-row__shot {
-  width: 100%;
-}
-
 @media (min-width: 901px) {
   .feature-row--anim .feature-row__text {
     flex-basis: 40%;
