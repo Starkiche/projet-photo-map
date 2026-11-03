@@ -30,7 +30,7 @@ describe('login rate limits', () => {
     for (let i = 0; i < 8; i++) expect((await login('victim', 'bad')).status).toBe(401)
     const blocked = await login('Victim', 'bad') // même compte, casse différente
     expect(blocked.status).toBe(429)
-    const body = await blocked.json()
+    const body = (await blocked.json()) as { reason: string; retryAfterSeconds: number }
     expect(body.reason).toBe('too_many_attempts')
     expect(body.retryAfterSeconds).toBeGreaterThan(0)
     // Même le bon mot de passe attend la fin du délai.
