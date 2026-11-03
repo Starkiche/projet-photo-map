@@ -92,7 +92,13 @@ export async function isApprovalRequired(): Promise<boolean> {
   return rows[0]?.value !== 'false'
 }
 
-export async function isUsernameOrEmailTaken(username: string, email: string): Promise<'username' | 'email' | null> {
+// `excludePendingId` : demande d'inscription à ne pas compter (celle qu'un admin est en train de valider,
+// qui sinon se trouverait elle-même et passerait pour « déjà prise »).
+export async function isUsernameOrEmailTaken(
+  username: string,
+  email: string,
+  excludePendingId?: number
+): Promise<'username' | 'email' | null> {
   const { rows: existingUsers } = await pool.query<{ username: string; email: string | null }>(
     'SELECT username, email FROM users WHERE lower(username) = lower($1) OR lower(email) = lower($2)',
     [username, email]
@@ -101,8 +107,9 @@ export async function isUsernameOrEmailTaken(username: string, email: string): P
   if (existingUsers.some((u) => u.email?.toLowerCase() === email.toLowerCase())) return 'email'
 
   const { rows: pending } = await pool.query<{ username: string; email: string }>(
-    "SELECT username, email FROM pending_registrations WHERE expires_at > NOW() AND (lower(username) = lower($1) OR lower(email) = lower($2))",
-    [username, email]
+    `SELECT username, email FROM pending_registrations
+      WHERE expires_at > NOW() AND (lower(username) = lower($1) OR lower(email) = lower($2)) AND id <> $3`,
+    [username, email, excludePendingId ?? -1]
   )
   if (pending.some((p) => p.username.toLowerCase() === username.toLowerCase())) return 'username'
   if (pending.some((p) => p.email.toLowerCase() === email.toLowerCase())) return 'email'
@@ -393,7 +400,7 @@ export const authRoutes = {
         res.status(404).json({ error: 'Registration request not found', reason: 'not_found' })
         return
       }
-      const taken = await isUsernameOrEmailTaken(pending.username, pending.email)
+      const taken = await isUsernameOrEmailTaken(pending.username, pending.email, pending.id)
       if (taken) {
         await pool.query('DELETE FROM pending_registrations WHERE id = $1', [pending.id])
         await clearRegistrationNotifications(pending.email)
