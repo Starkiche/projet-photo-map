@@ -3,7 +3,18 @@
        de page (cf. AppLayoutDefault.vue). Son titre est posé par-dessus la carte
        (CommunityPhotoMap.vue), pas au-dessus, pour ne pas grignoter la hauteur. -->
   <div class="explore-page" :class="isGlobeTab ? 'explore-page--globe' : 'px-5 py-6'">
-    <template v-if="!isGlobeTab">
+    <!-- Onglets avec un bandeau photo (photo entière) à la place du titre centré : cf. TAB_BANNERS. -->
+    <PageHeroBanner
+      v-if="tabBanner"
+      :image="tabBanner.image"
+      :title="pageTitle"
+      :subtitle="pageSubtitle"
+      :eyebrow="tabBanner.eyebrow"
+      :icon="tabBanner.icon"
+      split
+      class="explore-banner"
+    />
+    <template v-else-if="!isGlobeTab">
       <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="text-center mb-2" />
       <BaseTypography
         :text="pageSubtitle"
@@ -131,6 +142,9 @@
 
 <script setup lang="ts">
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
+import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
+import addressListsBanner from '@/assets/images/banners/adresses-lummi.webp'
+import themeBanner from '@/assets/images/banners/themes-wayfinding.webp'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
@@ -140,7 +154,7 @@ import useToast from '@/composables/utils/useToast'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IFeedItem } from '@/services/feedService'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiMagnify } from '@mdi/js'
+import { mdiMagnify, mdiSilverwareForkKnife, mdiTagSearchOutline } from '@mdi/js'
 import router from '@/router'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -176,6 +190,12 @@ const TAB_SUBTITLES: Record<ExploreTab, string> = {
 }
 const pageTitle = computed(() => TAB_TITLES[activeTab.value])
 const pageSubtitle = computed(() => TAB_SUBTITLES[activeTab.value])
+// Bandeau photo par onglet (les autres gardent le titre centré).
+const TAB_BANNERS: Partial<Record<ExploreTab, { image: string; eyebrow: string; icon: string }>> = {
+  theme: { image: themeBanner, eyebrow: 'Thèmes', icon: mdiTagSearchOutline },
+  addressLists: { image: addressListsBanner, eyebrow: 'Bonnes adresses', icon: mdiSilverwareForkKnife }
+}
+const tabBanner = computed(() => TAB_BANNERS[activeTab.value])
 const hasScrollButton = computed(() => activeTab.value === 'feed' || activeTab.value === 'theme' || activeTab.value === 'users')
 // Plein cadre (PC et mobile) : pas de padding ni de titre au-dessus qui grignoterait la hauteur
 // dispo — cf. meta géré au cas par cas pour cet onglet dans AppLayoutDefault.vue (une seule route
@@ -261,6 +281,12 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Bandeau photo (Thèmes, Adresses de la communauté) : même largeur que la grille des listes. */
+.explore-banner {
+  max-width: 1160px;
+  margin: 0 auto 28px;
+}
+
 .explore-page--globe {
   height: 100%;
 }

@@ -1,23 +1,25 @@
 <template>
   <div class="trip-plans-page pa-5">
-    <div class="d-flex align-center justify-space-between mb-5 flex-wrap ga-3">
-      <BaseTypography text="Mes plans de voyage" :variant="ITypographyVariant.h2" class="font-weight-bold" />
-      <BaseBtnPrimary text="Planifier un voyage" :prepend-icon="mdiPlus" @click="openCreateModal()" />
-    </div>
-
-    <!-- À quoi sert la page. -->
-    <section class="trip-intro">
-      <p class="trip-intro__text">
-        Préparez vos voyages étape par étape : les adresses à ne pas manquer, les trajets, les hébergements, le budget, et partagez-les
-        avec ceux qui partent avec vous.
-      </p>
+    <!-- Bandeau avec la photo entière (route, carte dépliée) : à quoi sert la page, ce qu'on y trouve, et le bouton. -->
+    <PageHeroBanner
+      :image="plansBanner"
+      title="Mes plans de voyage"
+      subtitle="Préparez vos voyages étape par étape : les adresses à ne pas manquer, les trajets, les hébergements, le budget, et partagez-les avec ceux qui partent avec vous."
+      eyebrow="Préparez la suite"
+      :icon="mdiMapMarkerPath"
+      split
+      class="trip-banner"
+    >
       <div class="trip-intro__features">
         <span v-for="feature in FEATURES" :key="feature.label" class="trip-intro__feature">
           <v-icon :icon="feature.icon" size="16" />
           {{ feature.label }}
         </span>
       </div>
-    </section>
+      <template #actions>
+        <BaseBtnPrimary text="Planifier un voyage" size="large" :prepend-icon="mdiPlus" @click="openCreateModal()" />
+      </template>
+    </PageHeroBanner>
 
     <!-- Invitations en attente : réponse sans ouvrir le voyage. -->
     <section v-if="pendingInvites.length" class="trip-invites">
@@ -216,11 +218,11 @@
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
+import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
+import plansBanner from '@/assets/images/story/01-depart.webp'
 import EmptyState from '@/components/app/EmptyState.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import { useTripPlansList } from '@/composables/tripPlans/useTripPlansList'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
@@ -422,21 +424,16 @@ onMounted(async () => {
   cursor: default;
 }
 
-.trip-intro {
-  margin: -8px 0 20px;
+.trip-banner {
+  margin-bottom: 24px;
 }
 
-.trip-intro__text {
-  max-width: 720px;
-  margin: 0 0 10px;
-  color: rgba(var(--v-theme-on-surface), 0.7);
-  line-height: 1.5;
-}
-
+/* Ce qu'on trouve dans un plan : pastilles en verre dépoli sur la photo. */
 .trip-intro__features {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+  margin-top: 16px;
 }
 
 .trip-intro__feature {
@@ -444,9 +441,11 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   border-radius: 999px;
-  background: rgba(var(--v-theme-primary), 0.08);
-  color: rgb(var(--v-theme-primary));
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  color: #fff;
   font-size: 0.8rem;
   font-weight: 700;
 }

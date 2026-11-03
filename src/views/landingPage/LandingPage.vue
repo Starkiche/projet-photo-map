@@ -92,6 +92,9 @@
       <LandingGlobeAnim class="landing-intro__globe" />
     </section>
 
+    <!-- Bande de photos qui défile de gauche à droite pendant qu'on descend (cf. LandingStory). -->
+    <LandingStory @register="goToRegister" />
+
     <!-- Fonctionnalités regroupées en 3 chapitres avec un onglet sticky par chapitre (mis en avant
          au scroll via IntersectionObserver) — chaque chapitre garde le motif alterné gauche/droite
          déjà en place. Capture réelle quand elle existe, emplacement "à venir" sinon (cf.
@@ -255,6 +258,7 @@ import LandingNoAdsAnim from './components/LandingNoAdsAnim.vue'
 import LandingPrivacyAnim from './components/LandingPrivacyAnim.vue'
 import LandingNav from './components/LandingNav.vue'
 import LandingStatCard from './components/LandingStatCard.vue'
+import LandingStory from './components/LandingStory.vue'
 import { landingThumb } from './components/landingAnim'
 import { vParallax, vReveal } from './components/landingMotion'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
