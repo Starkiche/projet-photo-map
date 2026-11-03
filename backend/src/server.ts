@@ -27,6 +27,7 @@ import { PAYS_SEED } from './data/paysSeed.js'
 import { statsRoutes } from './routes/stats.js'
 import { analyticsRoutes } from './routes/analytics.js'
 import { usersRoutes } from './routes/users.js'
+import { googleAuthRoutes } from './routes/googleAuth.js'
 import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
@@ -79,6 +80,9 @@ app.post('/api/auth/resend-confirmation', emailFlowLimiter, authRoutes.resendCon
 app.post('/api/auth/forgot-password', emailFlowLimiter, authRoutes.forgotPassword)
 app.post('/api/auth/reset-password', emailFlowLimiter, authRoutes.resetPassword)
 app.get('/api/auth/check-username', checkUsernameLimiter, authRoutes.checkUsername)
+// Connexion / inscription avec Google (routes/googleAuth.ts).
+app.post('/api/auth/google', loginIpLimiter, googleAuthRoutes.login)
+app.post('/api/auth/google/register', registerLimiter, googleAuthRoutes.register)
 app.get('/api/auth/me', verifyToken, authRoutes.me)
 app.patch('/api/auth/password', verifyToken, authRoutes.changePassword)
 
@@ -494,6 +498,11 @@ async function initDb() {
   // Numéro de session (middleware/auth.ts) : augmenté au changement de mot de passe, il invalide tous
   // les jetons déjà émis pour le compte.
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0`)
+  // Connexion avec Google (routes/googleAuth.ts) : identifiant Google du compte (`sub`), et plus de mot
+  // de passe obligatoire (compte créé avec Google, sans mot de passe tant qu'il n'en crée pas un).
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS google_id TEXT`)
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id)`)
+  await pool.query(`ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS albums_cover_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`)
@@ -664,6 +673,9 @@ async function initDb() {
   // conservées pour les comptes déjà créés, plus jamais remplies ni lues).
   await pool.query(`ALTER TABLE pending_registrations ALTER COLUMN birth_date DROP NOT NULL`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_pending_registrations_email ON pending_registrations(email)`)
+  // Demande d'inscription faite avec Google (inscriptions sur validation) : pas de mot de passe.
+  await pool.query(`ALTER TABLE pending_registrations ADD COLUMN IF NOT EXISTS google_id TEXT`)
+  await pool.query(`ALTER TABLE pending_registrations ALTER COLUMN password_hash DROP NOT NULL`)
   // Inscription sur validation d'un admin (routes/auth.ts) : NULL = demande en attente. Les inscriptions
   // déjà en cours à l'ajout de la colonne (email déjà envoyé) sont considérées validées (DEFAULT NOW()
   // appliqué aux lignes existantes, puis retiré).

@@ -13,7 +13,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import axios from 'axios'
 import { authService, extractAuthErrorReason, extractRetryAfterSeconds, translateAuthErrorReason } from '@/services/authService'
-import type { AuthUser, RegisterPayload } from '@/services/authService'
+import type { AuthUser, GoogleSignupInfo, RegisterPayload } from '@/services/authService'
 
 export type User = AuthUser
 
@@ -36,6 +36,9 @@ function decodeTokenClaims(token: string | null): { username: string | null; isA
     return { username: null, isAdmin: false }
   }
 }
+
+// Inscription avec Google en cours (pseudo + CGU à choisir) : gardée le temps de l'étape.
+const GOOGLE_SIGNUP_KEY = 'googleSignup'
 
 export const useAuthStore = defineStore('authStore', () => {
   const token = ref<string | null>(localStorage.getItem('authToken'))
@@ -100,6 +103,73 @@ export const useAuthStore = defineStore('authStore', () => {
       return { success: true }
     } catch (err: unknown) {
       let errorMessage = 'La connexion a échoué'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
+      }
+      error.value = errorMessage
+      return { success: false, error: errorMessage }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  // Connexion avec Google (bouton GoogleSignInButton) : compte relié ou même email → connecté ;
+  // nouveau → `needsProfile` (pseudo + CGU à choisir, cf. completeGoogleSignup), infos gardées le temps
+  // de l'étape (sessionStorage, la page d'inscription les relit).
+  const loginWithGoogle = async (
+    credential: string
+  ): Promise<{ success: true } | { success: false; needsProfile: true } | { success: false; error: string }> => {
+    isLoading.value = true
+    error.value = null
+    try {
+      const data = await authService.googleLogin(credential)
+      if ('needsProfile' in data) {
+        sessionStorage.setItem(GOOGLE_SIGNUP_KEY, JSON.stringify(data))
+        return { success: false, needsProfile: true }
+      }
+      setToken(data.token)
+      user.value = data.user
+      return { success: true }
+    } catch (err: unknown) {
+      let errorMessage = 'La connexion avec Google a échoué'
+      if (isAxiosErrorWithResponse(err)) {
+        errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
+      }
+      error.value = errorMessage
+      return { success: false, error: errorMessage }
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  const pendingGoogleSignup = (): GoogleSignupInfo | null => {
+    try {
+      return JSON.parse(sessionStorage.getItem(GOOGLE_SIGNUP_KEY) ?? 'null')
+    } catch {
+      return null
+    }
+  }
+
+  const clearGoogleSignup = () => sessionStorage.removeItem(GOOGLE_SIGNUP_KEY)
+
+  // Fin de l'inscription avec Google : compte créé et connecté, ou demande à valider par un admin.
+  const completeGoogleSignup = async (
+    username: string,
+    acceptCgu: boolean
+  ): Promise<{ success: true; awaitingApproval: boolean; email?: string } | { success: false; error: string }> => {
+    const signup = pendingGoogleSignup()
+    if (!signup) return { success: false, error: 'La connexion avec Google a expiré. Réessayez.' }
+    isLoading.value = true
+    error.value = null
+    try {
+      const data = await authService.googleRegister(signup.signupToken, username, acceptCgu)
+      clearGoogleSignup()
+      if ('awaitingApproval' in data) return { success: true, awaitingApproval: true, email: data.email }
+      setToken(data.token)
+      user.value = data.user
+      return { success: true, awaitingApproval: false }
+    } catch (err: unknown) {
+      let errorMessage = "L'inscription avec Google a échoué"
       if (isAxiosErrorWithResponse(err)) {
         errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
       }
@@ -259,6 +329,10 @@ export const useAuthStore = defineStore('authStore', () => {
     isAdmin,
     currentUsername,
     login,
+    loginWithGoogle,
+    pendingGoogleSignup,
+    clearGoogleSignup,
+    completeGoogleSignup,
     setToken,
     register,
     confirmEmail,

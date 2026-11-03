@@ -436,19 +436,33 @@ export const usersRoutes = {
   // pour confirmer une action irréversible, même si une session est déjà ouverte.
   deleteMe: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)
-    const { password } = req.body
-
-    if (!password) {
-      res.status(400).json({ error: 'Password required', reason: 'missing_password' })
-      return
-    }
+    // Compte créé avec Google sans mot de passe : confirmation en retapant son pseudo (`confirmUsername`).
+    const { password, confirmUsername } = req.body
 
     try {
-      const { rows } = await pool.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [userId])
+      const { rows } = await pool.query<{ password_hash: string | null; username: string }>(
+        'SELECT password_hash, username FROM users WHERE id = $1',
+        [userId]
+      )
       const user = rows[0]
-      if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      if (!user) {
         res.status(401).json({ error: 'Incorrect password', reason: 'invalid_credentials' })
         return
+      }
+      if (!user.password_hash) {
+        if (typeof confirmUsername !== 'string' || confirmUsername.trim().toLowerCase() !== user.username.toLowerCase()) {
+          res.status(400).json({ error: 'Username confirmation required', reason: 'invalid_confirmation' })
+          return
+        }
+      } else {
+        if (!password) {
+          res.status(400).json({ error: 'Password required', reason: 'missing_password' })
+          return
+        }
+        if (!(await bcrypt.compare(password, user.password_hash))) {
+          res.status(401).json({ error: 'Incorrect password', reason: 'invalid_credentials' })
+          return
+        }
       }
       if (userId !== null && (await isLastAdmin(userId))) {
         res.status(403).json({ error: 'Cannot delete the last remaining admin account', reason: 'last_admin' })

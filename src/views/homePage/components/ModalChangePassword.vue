@@ -3,10 +3,20 @@
     <template #dialog-text>
       <div class="pa-6 d-flex flex-column ga-2">
         <div class="d-flex align-center justify-space-between mb-2">
-          <BaseTypography :variant="ITypographyVariant.h3" text="Changer le mot de passe" class="font-weight-bold" />
+          <BaseTypography
+            :variant="ITypographyVariant.h3"
+            :text="hasNoPassword ? 'Créer un mot de passe' : 'Changer le mot de passe'"
+            class="font-weight-bold"
+          />
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
+        <!-- Compte créé avec Google : pas de mot de passe actuel à saisir. -->
+        <p v-if="hasNoPassword" class="text-body-2 text-medium-emphasis mb-2">
+          Votre compte se connecte avec Google. Un mot de passe vous permettra aussi de vous connecter avec votre
+          nom d'utilisateur ou votre email.
+        </p>
         <BaseInputTextFields
+          v-else
           v-model="currentPassword"
           type="password"
           label="Mot de passe actuel"
@@ -48,10 +58,13 @@ import { useChangePassword } from '@/composables/users/useChangePassword'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import { mdiClose } from '@mdi/js'
-import { ref } from 'vue'
+import { useAuthStore } from '@/stores/authStore'
+import { computed, ref } from 'vue'
 
 const { close } = useModalStore()
 const { isLoading, changePassword } = useChangePassword()
+const authStore = useAuthStore()
+const hasNoPassword = computed(() => authStore.user?.hasPassword === false)
 
 const currentPassword = ref('')
 const newPassword = ref('')
@@ -61,7 +74,7 @@ const errors = ref({ currentPassword: '', newPassword: '', confirmPassword: '' }
 
 const validate = (): boolean => {
   let valid = true
-  if (!currentPassword.value) {
+  if (!hasNoPassword.value && !currentPassword.value) {
     errors.value.currentPassword = 'Champ requis'
     valid = false
   }

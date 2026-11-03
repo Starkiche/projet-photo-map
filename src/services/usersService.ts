@@ -294,8 +294,9 @@ export const usersService = {
     return data
   },
 
-  async deleteMe(password: string): Promise<void> {
-    await axios.delete(`${API_URL}/users/me`, { data: { password } })
+  // Confirmation : le mot de passe, ou le pseudo retapé pour un compte sans mot de passe (Google).
+  async deleteMe(confirmation: { password?: string; confirmUsername?: string }): Promise<void> {
+    await axios.delete(`${API_URL}/users/me`, { data: confirmation })
   },
 
   async adminListUsers(params: { q?: string; limit?: number; offset?: number }): Promise<AdminUserSearchResult> {

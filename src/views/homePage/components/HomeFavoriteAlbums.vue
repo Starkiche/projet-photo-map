@@ -210,20 +210,53 @@ const createAlbum = () => {
   color: rgb(var(--v-theme-primary));
 }
 
-/* Mobile : les albums défilent de côté (le suivant dépasse un peu, pour inviter à glisser). */
+/* Mobile : les 3 albums restent côte à côte en vignettes carrées ; titre seul (la ligne date/pays
+   serait tronquée à rien), badge et case libre allégés. */
 @media (max-width: 600px) {
   .favorite-albums__grid {
-    grid-template-columns: none;
-    grid-auto-columns: 78%;
-    grid-auto-flow: column;
-    gap: 12px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
+    gap: 10px;
+  }
+
+  .favorite-albums__grid > .skeleton-block {
+    aspect-ratio: 1 !important;
+    border-radius: 14px !important;
   }
 
   .favorite-album {
-    scroll-snap-align: start;
+    gap: 0;
+  }
+
+  .favorite-album__cover {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.35);
+  }
+
+  .favorite-album__count {
+    right: 6px;
+    bottom: 6px;
+    gap: 2px;
+    padding: 1px 6px;
+    font-size: 0.7rem;
+  }
+
+  .favorite-album__count :deep(.v-icon) {
+    font-size: 12px;
+    width: 12px;
+    height: 12px;
+  }
+
+  .favorite-album__title {
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .favorite-album__meta {
+    display: none;
+  }
+
+  .favorite-album__cover--empty span {
+    display: none;
   }
 }
 </style>

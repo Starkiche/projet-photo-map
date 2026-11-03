@@ -10,7 +10,20 @@ export interface AuthUser {
   // authStore.adjustFeaturedPhotoCount — sert à désactiver "Afficher sur mon profil" une fois la
   // vitrine pleine (MAX_FEATURED_PHOTOS).
   featuredPhotoCount?: number
+  // Compte sans mot de passe (créé avec Google) / relié à Google (seul /api/auth/me les renseigne).
+  hasPassword?: boolean
+  hasGoogle?: boolean
 }
+
+// Connexion avec Google : connecté tout de suite, ou nouveau compte à finir (pseudo + CGU).
+export interface GoogleSignupInfo {
+  signupToken: string
+  email: string
+  firstName: string
+  lastName: string
+  suggestedUsername: string
+}
+export type GoogleLoginResponse = AuthResponse | ({ needsProfile: true } & GoogleSignupInfo)
 
 interface AuthResponse {
   token: string
@@ -42,6 +55,8 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: "Nom d'utilisateur/email ou mot de passe incorrect",
   too_many_attempts: 'Trop de tentatives. Patientez quelques minutes avant de réessayer.',
+  google_account: 'Ce compte se connecte avec Google : utilisez le bouton « Continuer avec Google ».',
+  invalid_google_token: 'La connexion avec Google a échoué ou a expiré. Réessayez.',
   invalid_username: "Le nom d'utilisateur doit contenir entre 3 et 10 caractères (lettres, chiffres, - ou _)",
   invalid_password: 'Le mot de passe doit contenir au moins 8 caractères et une majuscule',
   invalid_email: 'Adresse email invalide',
@@ -83,6 +98,24 @@ export function extractRetryAfterSeconds(err: unknown): number | undefined {
 export const authService = {
   async login(username: string, password: string): Promise<AuthResponse> {
     const { data } = await axios.post<AuthResponse>(`${API_URL}/auth/login`, { username, password })
+    return data
+  },
+
+  async googleLogin(credential: string): Promise<GoogleLoginResponse> {
+    const { data } = await axios.post<GoogleLoginResponse>(`${API_URL}/auth/google`, { credential })
+    return data
+  },
+
+  async googleRegister(
+    signupToken: string,
+    username: string,
+    acceptCgu: boolean
+  ): Promise<AuthResponse | { awaitingApproval: true; email: string }> {
+    const { data } = await axios.post<AuthResponse | { awaitingApproval: true; email: string }>(`${API_URL}/auth/google/register`, {
+      signupToken,
+      username,
+      acceptCgu
+    })
     return data
   },
 

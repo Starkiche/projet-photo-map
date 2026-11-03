@@ -117,6 +117,81 @@
       </div>
     </template>
 
+    <!-- Inscription avec Google : dernière étape, pseudo + CGU (prénom, nom, email viennent de Google). -->
+    <template v-else-if="step === 'google' && googleSignup">
+      <h1 class="register-title">Bienvenue{{ googleSignup.firstName ? `, ${googleSignup.firstName}` : '' }} !</h1>
+      <p class="register-lead">Dernière étape : choisissez votre nom d'utilisateur.</p>
+
+      <div class="google-account">
+        <svg viewBox="0 0 48 48" class="google-account__logo" aria-hidden="true">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+        </svg>
+        <span class="google-account__text">
+          <strong>{{ [googleSignup.firstName, googleSignup.lastName].filter(Boolean).join(' ') || googleSignup.email }}</strong>
+          <small>{{ googleSignup.email }}</small>
+        </span>
+      </div>
+
+      <BaseAlert v-if="authStore.error" type="error" rounded="lg" class="mb-4 w-100">
+        <template #alertText>
+          <BaseTypography :variant="ITypographyVariant.body2" :text="authStore.error" />
+        </template>
+      </BaseAlert>
+
+      <v-form class="w-100" @submit.prevent="finishGoogleSignup">
+        <BaseInputTextFields
+          v-model="form.username"
+          label="Nom d'utilisateur"
+          variant="outlined"
+          class="mb-1"
+          required
+          name="username"
+          autocomplete="username"
+          maxlength="10"
+          counter="10"
+          hint="3 à 10 caractères : lettres, chiffres, - ou _"
+          :error-messages="usernameError"
+          @update:model-value="onUsernameInput"
+        />
+        <Transition name="username-chip" mode="out-in">
+          <span v-if="usernameChecking" key="checking" class="username-chip">
+            <v-progress-circular indeterminate size="14" width="2" />
+            Vérification…
+          </span>
+          <span
+            v-else-if="usernameAvailable === true && form.username.length >= 3"
+            key="available"
+            class="username-chip username-chip--ok"
+          >
+            <v-icon :icon="mdiCheckCircle" size="16" />
+            <strong>@{{ form.username }}</strong> est disponible
+          </span>
+        </Transition>
+
+        <v-checkbox v-model="form.acceptCgu" color="primary" hide-details density="compact" class="mt-2">
+          <template #label>
+            <span class="text-body-2">
+              J'ai lu et j'accepte les
+              <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primary" @click.stop>conditions générales d'utilisation</router-link>
+            </span>
+          </template>
+        </v-checkbox>
+
+        <div class="d-flex justify-space-between align-center mt-8">
+          <BaseBtnPrimary variant="text" text="Annuler" :disabled="authStore.isLoading" @click="cancelGoogleSignup" />
+          <BaseBtnPrimary
+            text="Créer mon compte"
+            :loading="authStore.isLoading"
+            :disabled="!canFinishGoogleSignup"
+            type="submit"
+          />
+        </div>
+      </v-form>
+    </template>
+
     <template v-else>
       <h1 class="register-title">Créez votre compte</h1>
       <p class="register-lead">Gratuit, sans publicité, en deux étapes.</p>
@@ -145,6 +220,11 @@
 
       <v-form class="w-100" @submit.prevent="goNext">
         <template v-if="step === 'identity'">
+          <!-- Inscription avec Google (rien si l'ID client n'est pas configuré). -->
+          <template v-if="googleClientId">
+            <GoogleSignInButton text="signup_with" @credential="handleGoogle" />
+            <div class="register-or"><span>ou avec votre email</span></div>
+          </template>
 
           <BaseInputTextFields
             v-model="form.email"
@@ -279,6 +359,9 @@ import logoImage from '@/assets/images/app_logo/logo_name.png'
 import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
+import GoogleSignInButton from '@/components/app/GoogleSignInButton.vue'
+import { googleClientId } from '@/composables/utils/googleIdentity'
+import { consumeReturnTo } from '@/composables/utils/useReturnTo'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
@@ -300,6 +383,8 @@ import {
   mdiMapMarkerRadiusOutline
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import type { GoogleSignupInfo } from '@/services/authService'
 
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
@@ -345,6 +430,7 @@ const STEP_LABELS = ['Vous', 'Mot de passe']
 // est arrivé directement sur l'inscription (lien partagé, onglet neuf).
 const goBack = () => {
   if (step.value === 'password') return goPrevious()
+  if (step.value === 'google') return cancelGoogleSignup()
   if (window.history.state?.back) router.back()
   else router.push({ name: RouteName.LANDING })
 }
@@ -352,7 +438,7 @@ const goBack = () => {
 const checkingEnabled = ref(true)
 const registrationsEnabled = ref(true)
 
-type Step = 'identity' | 'password' | 'sent'
+type Step = 'identity' | 'password' | 'google' | 'sent'
 const step = ref<Step>('identity')
 const stepIndex = computed(() => (step.value === 'password' ? 1 : 0))
 
@@ -459,6 +545,52 @@ const goNext = async () => {
   }
 }
 
+
+// --- Inscription avec Google : le bouton (ici ou dans la fenêtre de connexion) connecte un compte
+// existant, sinon ouvre l'étape « pseudo + CGU » (`step = 'google'`, infos gardées par authStore). ---
+const route = useRoute()
+const googleSignup = ref<GoogleSignupInfo | null>(null)
+
+const startGoogleStep = () => {
+  googleSignup.value = authStore.pendingGoogleSignup()
+  if (!googleSignup.value) return
+  authStore.clearError()
+  form.value.username = googleSignup.value.suggestedUsername
+  form.value.acceptCgu = false
+  step.value = 'google'
+  if (form.value.username) onUsernameInput()
+}
+
+const handleGoogle = async (credential: string) => {
+  const result = await authStore.loginWithGoogle(credential)
+  if (result.success) router.push(consumeReturnTo() ?? homeRoute())
+  else if ('needsProfile' in result) startGoogleStep()
+}
+
+const cancelGoogleSignup = () => {
+  authStore.clearGoogleSignup()
+  googleSignup.value = null
+  form.value.username = ''
+  usernameAvailable.value = null
+  step.value = 'identity'
+}
+
+const canFinishGoogleSignup = computed(
+  () => USERNAME_PATTERN.test(form.value.username) && usernameAvailable.value !== false && form.value.acceptCgu
+)
+
+const finishGoogleSignup = async () => {
+  if (!canFinishGoogleSignup.value) return
+  const result = await authStore.completeGoogleSignup(form.value.username, form.value.acceptCgu)
+  if (!result.success) return
+  if (result.awaitingApproval) {
+    sentEmail.value = result.email ?? googleSignup.value?.email ?? ''
+    awaitingApproval.value = true
+    step.value = 'sent'
+    return
+  }
+  router.push(consumeReturnTo() ?? homeRoute())
+}
 const resendCooldown = ref(0)
 const isResending = ref(false)
 const resendError = ref('')
@@ -502,6 +634,8 @@ watch(step, (newStep) => {
 
 onMounted(async () => {
   loaderStore.hide()
+  // Arrivée depuis la fenêtre de connexion après « Continuer avec Google » (nouveau compte).
+  if (route.query.google) startGoogleStep()
   // Pas d'erreur héritée d'une autre page (ex. échec de connexion juste avant).
   authStore.clearError()
   try {
@@ -763,6 +897,59 @@ onMounted(async () => {
 
 .username-chip-leave-to {
   opacity: 0;
+}
+
+/* ---------- Google ---------- */
+/* Séparation entre le bouton Google et le formulaire classique. */
+.register-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 22px;
+  font-size: 0.82rem;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.register-or::before,
+.register-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--v-theme-on-surface), 0.12);
+}
+
+/* Compte Google utilisé pour l'inscription (rappel en haut de l'étape « pseudo + CGU »). */
+.google-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 22px;
+  padding: 12px 16px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 16px;
+  background: rgb(var(--v-theme-surface));
+}
+
+.google-account__logo {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+}
+
+.google-account__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.google-account__text strong {
+  font-weight: 700;
+}
+
+.google-account__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 /* ---------- Mobile : le visuel devient un bandeau au-dessus du formulaire ---------- */

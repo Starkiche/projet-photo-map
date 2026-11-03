@@ -48,9 +48,10 @@
           <span class="settings-item__icon"><v-icon :icon="mdiLockOutline" size="20" /></span>
           <span class="settings-item__text">
             <span class="settings-item__label">Mot de passe</span>
-            <span class="settings-item__value">••••••••</span>
+            <!-- Compte créé avec Google, sans mot de passe : on peut en créer un. -->
+            <span class="settings-item__value">{{ hasNoPassword ? 'Aucun : connexion avec Google' : '••••••••' }}</span>
           </span>
-          <span class="settings-item__action">Modifier</span>
+          <span class="settings-item__action">{{ hasNoPassword ? 'Créer' : 'Modifier' }}</span>
           <v-icon :icon="mdiChevronRight" size="20" class="settings-item__chevron" />
         </button>
       </div>
@@ -70,6 +71,7 @@ import ModalChangePassword from './ModalChangePassword.vue'
 
 const modalStore = useModalStore()
 const authStore = useAuthStore()
+const hasNoPassword = computed(() => authStore.user?.hasPassword === false)
 const { isLoading, fetchAccount } = useMeAccount()
 
 const account = ref<MeAccount | null>(null)

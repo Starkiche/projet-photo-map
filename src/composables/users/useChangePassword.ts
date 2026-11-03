@@ -16,10 +16,15 @@ export const useChangePassword = () => {
   const changePassword = async (currentPassword: string, newPassword: string): Promise<boolean> => {
     isLoading.value = true
     try {
+      const authStore = useAuthStore()
+      const created = authStore.user?.hasPassword === false
       const { token } = await authService.changePassword(currentPassword, newPassword)
       // Les autres appareils sont déconnectés ; celui-ci garde la main avec son nouveau jeton.
-      if (token) useAuthStore().setToken(token)
-      toast.displaySuccess({ message: 'Mot de passe modifié. Vos autres appareils ont été déconnectés.' })
+      if (token) authStore.setToken(token)
+      if (authStore.user) authStore.user.hasPassword = true
+      toast.displaySuccess({
+        message: created ? 'Mot de passe créé.' : 'Mot de passe modifié. Vos autres appareils ont été déconnectés.'
+      })
       return true
     } catch (err) {
       const reason = extractAuthErrorReason(err)
