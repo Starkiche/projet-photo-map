@@ -126,7 +126,7 @@ export const PREMIUM_HELP_CATEGORY: SeedCategory = {
 | Qualité des photos (grand côté) | 1400 px | **2560 px** |
 | Durée des vidéos | 60 s | **3 min** |
 | Photos et vidéos par album | 300 | **600** |
-| Photos en vitrine | 50 | **100** |
+| Photos en vitrine | 24 | **48** |
 | Adresses en vitrine | 6 | **12** |
 | Designs « Autres styles » | — | **Polaroïd, carte postale, carnet de voyage, magazine** |
 | Badge Premium sur le profil | — | **Oui** |
@@ -175,7 +175,7 @@ Votre Premium reste **actif jusqu'à la fin de la période déjà payée** (la d
 - **Toutes vos photos et vidéos** restent en ligne, si votre stockage est sous **10 Go**.
 - Au-delà de 10 Go, vous avez **15 jours** pour faire de la place : voir [Fin du Premium](/aide/premium-fin).
 - Les albums aux designs Premium reprennent le design **Classique**. Leur design est **gardé de côté** et revient si vous repassez Premium.
-- Les photos et adresses en vitrine au-delà des limites gratuites restent affichées, mais vous ne pouvez plus en ajouter tant que vous êtes au-dessus.
+- Les photos en vitrine au-delà de la limite gratuite (24) sont retirées de la vitrine, en gardant les premières (elles restent dans vos albums). Les adresses en vitrine au-delà de la limite gratuite restent affichées, mais vous ne pouvez plus en ajouter tant que vous êtes au-dessus.
 - Le **badge Premium** disparaît de votre profil.`
     },
     {
@@ -418,7 +418,7 @@ Si la **couverture** de l'album est une photo restreinte, les autres voient à l
 ## Bon à savoir
 
 - Seules les photos **publiques** d'albums **publics** peuvent être **à la une** sur votre profil. Passer une photo (ou son album) en abonnés ou privé la retire de votre vitrine, et repasser en public ne l'y remet pas.
-- Le **Défi du jour**, la recherche par thème et le globe de la communauté ne prennent que les photos **publiques** d'albums **publics**.
+- Le **Défi du jour**, la recherche par thème et la carte de la communauté ne prennent que les photos **publiques** d'albums **publics**.
 
 ## Album partagé
 
@@ -661,7 +661,7 @@ Pensez à récupérer vos photos avant (Télécharger, ou Déplacer / copier ver
       {
         slug: 'photos-a-la-une',
         title: 'Les photos à la une',
-        summary: 'Votre vitrine de 50 photos sur votre profil.',
+        summary: 'Votre vitrine de 24 photos sur votre profil (48 en Premium).',
         icon: 'mdiStarOutline',
         content: `Les photos à la une forment la **vitrine** de votre profil et apparaissent dans le fil Explorer.
 

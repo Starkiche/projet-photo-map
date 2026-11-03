@@ -1,5 +1,4 @@
 import {
-  mdiAccountGroup,
   mdiAccountHeartOutline,
   mdiAccountMultipleOutline,
   mdiAccountPlusOutline,
@@ -18,7 +17,6 @@ import {
   mdiEarth,
   mdiEyeOutline,
   mdiFilePdfBox,
-  mdiFormatListChecks,
   mdiGamepadVariantOutline,
   mdiImageEditOutline,
   mdiImageMultipleOutline,
@@ -95,7 +93,6 @@ export type ILandingAnimation =
   | 'adresses'
   | 'globe'
   | 'planner'
-  | 'lists'
 
 export interface LandingFeature {
   slug: string
@@ -332,6 +329,7 @@ export const landingPhases: LandingPhase[] = [
         animation: 'globe',
         split: true,
         night: true,
+        wideMedia: true,
         lead: 'Tous vos voyages, sur une seule planète : faites tourner le globe et retrouvez chaque photo là où vous l’avez prise.',
         sections: [
           {
@@ -342,9 +340,9 @@ export const landingPhases: LandingPhase[] = [
           },
           {
             icon: mdiCompassOutline,
-            title: 'Le globe de la communauté',
+            title: 'La carte de la communauté',
             ...sectionImages('globe', 4),
-            text: 'Dans Explorer, parcourez le globe des photos publiques des autres voyageurs : de quoi trouver l’inspiration pour votre prochaine destination.'
+            text: 'Dans Explorer, parcourez la carte des photos publiques des autres voyageurs : de quoi trouver l’inspiration pour votre prochaine destination.'
           }
         ]
       }
@@ -358,7 +356,7 @@ export const landingPhases: LandingPhase[] = [
         icon: mdiAccountMultipleOutline,
         title: 'Un album, toute la bande',
         description:
-          "Invitez jusqu'à 10 compagnons de voyage : chacun ajoute ses photos et ses notes du jour, et retrouvez tout le voyage au même endroit, rangé par date et sur la carte.",
+          "Créez des albums partagés et invitez-y jusqu'à 10 personnes : chacun ajoute ses photos et ses notes, et retrouvez tout le voyage au même endroit, rangé par date et sur la carte.",
         sectionIndex: 9,
         animation: 'shared',
         split: true,
@@ -409,13 +407,13 @@ export const landingPhases: LandingPhase[] = [
             anchor: 'histoire',
             icon: mdiBookOpenPageVariantOutline,
             title: 'Votre histoire',
-            text: 'Une bio, une photo de couverture, vos centres d’intérêt et vos albums : de quoi donner envie de vous suivre.'
+            text: 'Une bio, une photo de couverture, vos centres d’intérêt et vos trois albums préférés : de quoi donner envie de vous suivre.'
           },
           {
             anchor: 'vitrine',
             icon: mdiStarCircleOutline,
             title: 'La vitrine',
-            text: "Choisissez vos plus belles photos (jusqu'à 50) pour les afficher en vitrine sur votre profil : un appui sur « Afficher sur mon profil » depuis la photo suffit."
+            text: "Choisissez vos plus belles photos (jusqu'à 24, 48 en Premium) pour les afficher en vitrine sur votre profil : un appui sur « Afficher sur mon profil » depuis la photo suffit."
           },
           {
             anchor: 'adresses',
@@ -514,121 +512,7 @@ export const landingPhases: LandingPhase[] = [
   }
 ]
 
-// Section « Communauté » de /bienvenue (après les chapitres) : ses pages « En savoir plus ».
-export const landingCommunity: LandingFeature[] = [
-  {
-    slug: 'communaute',
-    icon: mdiAccountGroup,
-    title: 'Une communauté de voyageurs',
-    description:
-      "Suivez vos amis et d'autres voyageurs, likez et commentez leurs albums, et laissez-vous inspirer pour votre prochaine destination.",
-    sectionIndex: 4,
-    split: true,
-    night: true,
-    wideMedia: true,
-    lead: 'Partagez vos voyages avec ceux qui comptent, découvrez ceux des autres, et jouez avec leurs photos.',
-    sections: [
-      {
-        anchor: 'fil',
-        icon: mdiNewspaperVariantOutline,
-        title: 'Le fil d’actualité',
-        ...sectionImages('communaute', 1),
-        text: 'Les derniers albums et photos publiés par la communauté, au fil de l’eau. Likez, commentez, et ouvrez un album en un appui.',
-        bullets: [
-          'Likes et commentaires sur les albums et les photos',
-          'Messages privés et notifications pour ne rien manquer'
-        ]
-      },
-      {
-        anchor: 'themes',
-        icon: mdiTagSearchOutline,
-        title: 'La recherche par thème',
-        ...sectionImages('communaute', 3),
-        text: 'Coucher de soleil, street food, randonnée… Tapez un thème, ou choisissez parmi les plus populaires, et parcourez les plus belles photos de la communauté sur ce sujet.'
-      },
-      {
-        anchor: 'voyageurs',
-        icon: mdiAccountHeartOutline,
-        title: 'Les voyageurs',
-        ...sectionImages('communaute', 4),
-        text: 'Parcourez l’annuaire des voyageurs : pour chacun, un aperçu de ses photos et les thèmes photo qui le décrivent. Abonnez-vous à ceux qui vous inspirent. Vous préférez rester discret ? Passez votre compte en privé : chaque demande d’abonnement attend votre accord.'
-      },
-      {
-        anchor: 'globe',
-        icon: mdiEarth,
-        title: 'Le globe de la communauté',
-        ...sectionImages('communaute', 2),
-        text: 'Toutes les photos publiques des voyageurs réunies sur un globe en 3D : faites-le tourner, zoomez sur un pays, et trouvez l’inspiration pour votre prochaine destination.'
-      },
-      {
-        anchor: 'defi',
-        icon: mdiGamepadVariantOutline,
-        title: 'Le Défi du jour',
-        ...sectionSlides('communaute', 5, 6, 7, 8),
-        text: 'Chaque jour, 5 photos de voyageurs sont tirées au hasard : à vous de deviner où elles ont été prises en plaçant un repère sur la carte. Les mêmes photos pour tout le monde, de quoi comparer vos scores.',
-        bullets: [
-          'Pour chaque photo, 3 étapes : le continent (100 pts), le pays (300 pts, 100 pour un pays voisin), puis le lieu exact (jusqu’à 600 pts)',
-          'Un score sur 5 000, le détail photo par photo et le classement du jour'
-        ]
-      }
-    ]
-  },
-  {
-    slug: 'listes-adresses',
-    icon: mdiMapMarkerMultipleOutline,
-    title: "Des listes d'adresses à partager",
-    description:
-      'Regroupez vos bonnes adresses par thème (bons petits restos, spots secrets, itinéraire clé en main...) et partagez-les avec la communauté — ou piochez dans celles des autres voyageurs pour préparer votre prochain séjour.',
-    sectionIndex: 5,
-    animation: 'lists',
-    split: true,
-    night: true,
-    lead: '« Les meilleurs cafés de Paris », « Road-trip en Écosse » : créez des listes à thème et construisez-les à plusieurs.',
-    sections: [
-      {
-        icon: mdiFormatListChecks,
-        title: 'Créez votre liste',
-        ...sectionImages('listes-adresses', 1),
-        text: 'Donnez un titre à votre liste, ajoutez une description si vous le souhaitez, puis choisissez qui peut y ajouter des adresses. Dans tous les cas, la liste reste visible par toute la communauté.',
-        bullets: [
-          'Tout le monde : chaque voyageur peut y ajouter ses adresses',
-          'Mes abonnés uniquement : seuls vos abonnés y contribuent'
-        ]
-      },
-      {
-        icon: mdiMagnify,
-        title: 'Ajoutez vos adresses en un clic',
-        ...sectionImages('listes-adresses', 2),
-        text: '« Ajouter des adresses » ouvre votre répertoire : cherchez parmi vos adresses et cliquez sur « Ajouter ». Rien à ressaisir, tout vient de votre carnet.'
-      },
-      {
-        icon: mdiMapOutline,
-        title: 'Une liste qui prend forme',
-        ...sectionImages('listes-adresses', 3),
-        text: 'Chaque adresse apparaît dans la liste avec sa photo, sa ville et la personne qui l’a ajoutée, et sur la carte avec le même numéro. Le bandeau suit : nombre d’adresses et de contributeurs, villes, types de lieux, et les photos des adresses en couverture.'
-      },
-      {
-        icon: mdiAccountMultipleOutline,
-        title: 'Les meilleures adresses en tête',
-        ...sectionImages('listes-adresses', 4),
-        text: 'D’autres voyageurs ajoutent leurs adresses à la liste, et chacun like celles qu’il préfère. Les adresses les plus likées remontent en haut : les incontournables se repèrent tout de suite.',
-        bullets: [
-          'Une même adresse ajoutée deux fois est repérée : pas de doublon',
-          'La liste elle-même se like et se commente'
-        ]
-      },
-      {
-        icon: mdiContentCopy,
-        title: 'Gardez celles qui vous plaisent',
-        ...sectionImages('listes-adresses', 5),
-        text: 'Cliquez sur une adresse ajoutée par quelqu’un d’autre : sa fiche s’ouvre avec ses notes, son avis, son site web et le lien Google Maps. Un clic sur « Ajouter à mes adresses », et elle rejoint votre propre répertoire.'
-      }
-    ]
-  }
-]
-
-// Les 6 cartes de la section « Communauté » : petite illustration animée, texte court ; au clic, la
-// page « En savoir plus » (et la section visée).
+// Les 6 cartes de la section « Communauté » de /bienvenue : petite illustration animée, texte court.
 export type ILandingCommunityKind = 'lists' | 'feed' | 'themes' | 'users' | 'globe' | 'defi'
 
 export interface LandingCommunityCard {
@@ -636,8 +520,6 @@ export interface LandingCommunityCard {
   icon: string
   title: string
   text: string
-  slug: string
-  anchor?: string
 }
 
 export const landingCommunityCards: LandingCommunityCard[] = [
@@ -645,55 +527,41 @@ export const landingCommunityCards: LandingCommunityCard[] = [
     kind: 'lists',
     icon: mdiMapMarkerMultipleOutline,
     title: "Des listes d'adresses à partager",
-    text: 'Construisez des listes à thème à plusieurs : chacun ajoute ses adresses, les plus likées passent en tête.',
-    slug: 'listes-adresses'
+    text: 'Construisez des listes à thème à plusieurs : chacun ajoute ses adresses, les plus likées passent en tête.'
   },
   {
     kind: 'feed',
     icon: mdiNewspaperVariantOutline,
     title: 'Le fil d’actualité',
-    text: 'Les derniers albums et photos de la communauté, à liker et commenter au fil de l’eau.',
-    slug: 'communaute',
-    anchor: 'fil'
+    text: 'Les derniers albums et photos de la communauté, à liker et commenter au fil de l’eau.'
   },
   {
     kind: 'themes',
     icon: mdiTagSearchOutline,
     title: 'La recherche par thème',
-    text: 'Coucher de soleil, street food, randonnée : tapez un thème et parcourez les plus belles photos sur ce sujet.',
-    slug: 'communaute',
-    anchor: 'themes'
+    text: 'Coucher de soleil, street food, randonnée : tapez un thème et parcourez les plus belles photos sur ce sujet.'
   },
   {
     kind: 'users',
     icon: mdiAccountHeartOutline,
     title: 'Les voyageurs',
-    text: 'Parcourez l’annuaire : pour chaque voyageur, un aperçu de ses photos et les thèmes qui le décrivent. Abonnez-vous à ceux qui vous inspirent.',
-    slug: 'communaute',
-    anchor: 'voyageurs'
+    text: 'Parcourez l’annuaire : pour chaque voyageur, un aperçu de ses photos et les thèmes qui le décrivent. Abonnez-vous à ceux qui vous inspirent.'
   },
   {
     kind: 'globe',
     icon: mdiEarth,
-    title: 'Le globe de la communauté',
-    text: 'Toutes les photos publiques des voyageurs sur un globe en 3D, pour trouver votre prochaine destination.',
-    slug: 'communaute',
-    anchor: 'globe'
+    title: 'La carte de la communauté',
+    text: 'Toutes les photos publiques des voyageurs réunies sur une carte, pour trouver votre prochaine destination.'
   },
   {
     kind: 'defi',
     icon: mdiGamepadVariantOutline,
     title: 'Le Défi du jour',
-    text: 'Chaque jour, 5 photos de voyageurs : devinez où elles ont été prises. Les mêmes pour tout le monde.',
-    slug: 'communaute',
-    anchor: 'defi'
+    text: 'Chaque jour, 5 photos de voyageurs : devinez où elles ont été prises. Les mêmes pour tout le monde.'
   }
 ]
 
-export const landingFeatures: LandingFeature[] = [
-  ...landingPhases.flatMap((phase) => phase.features),
-  ...landingCommunity
-]
+export const landingFeatures: LandingFeature[] = landingPhases.flatMap((phase) => phase.features)
 
 export const findLandingFeature = (slug: string) => landingFeatures.find((feature) => feature.slug === slug)
 
@@ -702,7 +570,4 @@ export const findLandingFeature = (slug: string) => landingFeatures.find((featur
 export const LANDING_SLUG_ALIASES: Record<string, string> = { carte: 'albums' }
 
 export const landingPhaseOf = (slug: string): LandingPhase | undefined =>
-  landingPhases.find((phase) => phase.features.some((feature) => feature.slug === slug)) ??
-  (landingCommunity.some((feature) => feature.slug === slug)
-    ? { label: 'Communauté', features: landingCommunity }
-    : undefined)
+  landingPhases.find((phase) => phase.features.some((feature) => feature.slug === slug))

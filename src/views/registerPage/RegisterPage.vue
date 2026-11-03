@@ -1,5 +1,48 @@
 <template>
-  <v-container class="py-8 d-flex flex-column align-center" style="max-width: 620px">
+  <!-- Inscription en écran partagé : à gauche un grand visuel (photos qui se succèdent en fondu, cf.
+       `slides`), à droite le formulaire. Sur mobile, le visuel devient un bandeau au-dessus. -->
+  <div class="register">
+    <aside class="register-visual">
+      <img
+        v-for="(src, i) in slides"
+        :key="src"
+        :src="src"
+        alt=""
+        class="register-visual__img"
+        :class="{ 'register-visual__img--active': i === slideIndex }"
+      />
+      <div class="register-visual__shade" />
+      <!-- Retour posé sur la photo : pastille en verre dépoli. -->
+      <button type="button" class="register-visual__back" @click="goBack">
+        <v-icon :icon="mdiArrowLeft" size="18" />
+        Retour
+      </button>
+      <div class="register-visual__content">
+        <h2 class="register-visual__title">Vos souvenirs méritent une carte</h2>
+        <ul class="register-visual__perks">
+          <li v-for="perk in perks" :key="perk.text">
+            <v-icon :icon="perk.icon" size="20" />
+            {{ perk.text }}
+          </li>
+        </ul>
+      </div>
+    </aside>
+
+    <div class="register-panel">
+      <header class="register-panel__top">
+        <router-link :to="{ name: RouteName.LANDING }" class="register-panel__logo" aria-label="Photo Map, présentation">
+          <img :src="logoImage" alt="Photo Map" />
+        </router-link>
+        <BaseBtnPrimary
+          v-if="step !== 'sent'"
+          text="Se connecter"
+          variant="outlined"
+          class="register-panel__login"
+          @click="openAuthModal"
+        />
+      </header>
+
+      <div class="register-panel__body">
     <template v-if="checkingEnabled">
       <v-skeleton-loader type="text, text, button" class="w-100" />
     </template>
@@ -7,7 +50,7 @@
     <template v-else-if="!registrationsEnabled">
       <div class="d-flex flex-column align-center text-center pa-6">
         <v-icon :icon="mdiAccountLockOutline" size="48" color="grey" class="mb-4" />
-        <BaseTypography :variant="ITypographyVariant.h2" text="Inscriptions fermées" class="font-weight-bold mb-2" />
+        <BaseTypography :variant="ITypographyVariant.h2" text="Inscriptions fermées" class="register-title mb-2" />
         <BaseTypography
           :variant="ITypographyVariant.body2"
           text="Les inscriptions sont temporairement fermées. Revenez plus tard ou contactez un administrateur."
@@ -23,7 +66,7 @@
         <!-- Inscription sur validation (réglable dans le board admin › Gestion) : l'email de
              confirmation ne part qu'une fois la demande acceptée ; sinon il part tout de suite. -->
         <template v-if="awaitingApproval">
-          <BaseTypography :variant="ITypographyVariant.h2" text="Demande envoyée" class="font-weight-bold mb-2" />
+          <BaseTypography :variant="ITypographyVariant.h2" text="Demande envoyée" class="register-title mb-2" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Photo Map est pour l'instant réservé à un cercle restreint : chaque inscription est validée à la main."
@@ -36,7 +79,7 @@
           />
         </template>
         <template v-else>
-          <BaseTypography :variant="ITypographyVariant.h2" text="Vérifiez votre boîte mail" class="font-weight-bold mb-2" />
+          <BaseTypography :variant="ITypographyVariant.h2" text="Vérifiez votre boîte mail" class="register-title mb-2" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             :text="`Un email de confirmation a été envoyé à ${sentEmail}.`"
@@ -75,13 +118,24 @@
     </template>
 
     <template v-else>
-      <div class="w-100 mb-8">
-        <div class="d-flex justify-space-between align-end mb-1">
-          <BaseTypography :text="`Étape ${stepIndex + 1} sur 2`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-          <BaseBtnPrimary variant="text" size="small" text="Annuler" :disabled="authStore.isLoading" @click="router.push(homeRoute())" />
-        </div>
-        <v-progress-linear :model-value="((stepIndex + 1) / 2) * 100" color="primary" height="6" rounded />
-      </div>
+      <h1 class="register-title">Créez votre compte</h1>
+      <p class="register-lead">Gratuit, sans publicité, en deux étapes.</p>
+
+      <!-- Étapes nommées (au lieu d'une barre de progression) : la 1re, déjà remplie, se coche. -->
+      <ol class="register-steps">
+        <li
+          v-for="(label, i) in STEP_LABELS"
+          :key="label"
+          class="register-steps__item"
+          :class="{ 'register-steps__item--active': i === stepIndex, 'register-steps__item--done': i < stepIndex }"
+        >
+          <span class="register-steps__dot">
+            <v-icon v-if="i < stepIndex" :icon="mdiCheck" size="14" />
+            <template v-else>{{ i + 1 }}</template>
+          </span>
+          {{ label }}
+        </li>
+      </ol>
 
       <BaseAlert v-if="authStore.error" type="error" rounded="lg" class="mb-4 w-100">
         <template #alertText>
@@ -91,7 +145,6 @@
 
       <v-form class="w-100" @submit.prevent="goNext">
         <template v-if="step === 'identity'">
-          <BaseTypography :text="'Faisons connaissance'" :variant="ITypographyVariant.h2" class="mb-6 text-center font-weight-bold" />
 
           <BaseInputTextFields
             v-model="form.email"
@@ -123,24 +176,27 @@
             :error-messages="usernameError"
             @update:model-value="onUsernameInput"
           />
-          <BaseTypography
-            v-if="usernameChecking"
-            text="Vérification..."
-            :variant="ITypographyVariant.caption"
-            class="text-medium-emphasis d-block mb-3"
-          />
-          <BaseTypography
-            v-else-if="usernameAvailable === true && form.username.length >= 3"
-            text="Disponible !"
-            :variant="ITypographyVariant.caption"
-            class="text-success d-block mb-3"
-          />
+          <!-- Disponibilité du nom : pastille grise pendant la vérification, verte (avec le nom) s'il
+               est libre. Pris : message d'erreur du champ, au-dessus. -->
+          <Transition name="username-chip" mode="out-in">
+            <span v-if="usernameChecking" key="checking" class="username-chip">
+              <v-progress-circular indeterminate size="14" width="2" />
+              Vérification…
+            </span>
+            <span
+              v-else-if="usernameAvailable === true && form.username.length >= 3"
+              key="available"
+              class="username-chip username-chip--ok"
+            >
+              <v-icon :icon="mdiCheckCircle" size="16" />
+              <strong>@{{ form.username }}</strong> est disponible
+            </span>
+          </Transition>
 
           <BaseTypography v-if="identityError" :text="identityError" :variant="ITypographyVariant.caption" class="text-red mt-2 d-block" />
         </template>
 
         <template v-else-if="step === 'password'">
-          <BaseTypography text="Choisissez un mot de passe" :variant="ITypographyVariant.h2" class="mb-6 text-center font-weight-bold" />
 
           <BaseInputTextFields
             v-model="form.password"
@@ -212,10 +268,15 @@
         </div>
       </v-form>
     </template>
-  </v-container>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup lang="ts">
+import '@fontsource-variable/fraunces'
+import logoImage from '@/assets/images/app_logo/logo_name.png'
+import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
@@ -228,11 +289,15 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import {
   mdiAccountLockOutline,
+  mdiAdvertisementsOff,
   mdiArrowLeft,
   mdiArrowRight,
+  mdiCheck,
   mdiCheckCircle,
   mdiCircleOutline,
-  mdiEmailCheckOutline
+  mdiCloudOutline,
+  mdiEmailCheckOutline,
+  mdiMapMarkerRadiusOutline
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
@@ -244,6 +309,44 @@ const { homeRoute } = useHomeRoute()
 const openAuthModal = async () => {
   const AuthModal = (await import('@/components/app/AuthModal.vue')).default
   modalStore.open({ component: AuthModal })
+}
+
+// --- Visuel de gauche : photos déposées dans assets/images/inscription (ramassées automatiquement,
+// dans l'ordre des noms de fichiers), qui se succèdent en fondu. Dossier vide : la couverture de
+// /bienvenue. ---
+const slideFiles = import.meta.glob<string>('@/assets/images/inscription/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  import: 'default'
+})
+const slides = Object.keys(slideFiles).length
+  ? Object.keys(slideFiles)
+      .sort()
+      .map((path) => slideFiles[path]!)
+  : [heroCoverImage]
+const slideIndex = ref(0)
+let slideTimer: ReturnType<typeof setInterval> | null = null
+onMounted(() => {
+  if (slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  slideTimer = setInterval(() => (slideIndex.value = (slideIndex.value + 1) % slides.length), 6000)
+})
+onBeforeUnmount(() => {
+  if (slideTimer) clearInterval(slideTimer)
+})
+
+const perks = [
+  { icon: mdiMapMarkerRadiusOutline, text: 'Vos photos rangées en albums et sur la carte' },
+  { icon: mdiCloudOutline, text: '10 Go offerts pour vos photos et vidéos' },
+  { icon: mdiAdvertisementsOff, text: 'Aucune publicité, nulle part' }
+]
+
+const STEP_LABELS = ['Vous', 'Mot de passe']
+
+// Retour : à l'étape 2, on revient à l'étape 1 ; sinon page précédente du site, ou /bienvenue si on
+// est arrivé directement sur l'inscription (lien partagé, onglet neuf).
+const goBack = () => {
+  if (step.value === 'password') return goPrevious()
+  if (window.history.state?.back) router.back()
+  else router.push({ name: RouteName.LANDING })
 }
 
 const checkingEnabled = ref(true)
@@ -399,6 +502,8 @@ watch(step, (newStep) => {
 
 onMounted(async () => {
   loaderStore.hide()
+  // Pas d'erreur héritée d'une autre page (ex. échec de connexion juste avant).
+  authStore.clearError()
   try {
     const { enabled } = await authService.getRegistrationsEnabled()
     registrationsEnabled.value = enabled
@@ -411,3 +516,296 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+.register {
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  min-height: 100vh;
+}
+
+/* ---------- Visuel ---------- */
+/* Reste à l'écran pendant que le formulaire défile (étape mot de passe plus longue). */
+.register-visual {
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 32px);
+  margin: 16px 0 16px 16px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: #101a0e;
+}
+
+/* Photos superposées : l'active apparaît en fondu, et avance très lentement (zoom). */
+.register-visual__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  scale: 1.08;
+  transition:
+    opacity 1.4s ease,
+    scale 7s ease-out;
+}
+
+.register-visual__img--active {
+  opacity: 1;
+  scale: 1;
+}
+
+.register-visual__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 30%, rgba(10, 18, 9, 0.82) 100%);
+}
+
+.register-visual__content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 40px 44px 44px;
+  color: #fff;
+}
+
+.register-visual__title {
+  max-width: 460px;
+  margin: 0;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(2.2rem, 3.4vw, 3.2rem) !important;
+  font-weight: 700;
+  line-height: 1.06 !important;
+  letter-spacing: -0.02em;
+}
+
+.register-visual__perks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.register-visual__perks li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.register-visual__perks .v-icon {
+  color: #9fd49a;
+}
+
+/* ---------- Formulaire ---------- */
+.register-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 28px clamp(24px, 5vw, 72px) 48px;
+}
+
+.register-panel__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.register-panel__logo img {
+  display: block;
+  height: 34px;
+}
+
+/* Retour : pastille en verre dépoli posée en haut à gauche de la photo. */
+.register-visual__back {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  left: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(10px);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.register-visual__back:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.register-panel__login {
+  border-radius: 999px !important;
+}
+
+.register-panel__body {
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+  padding-top: 40px;
+}
+
+/* Titres en Fraunces, comme /bienvenue (!important : typography.scss impose police et taille des
+   h1 / h2 et des classes text-*). */
+.register-title {
+  margin: 0;
+  font-family: 'Fraunces Variable', Georgia, serif !important;
+  font-size: clamp(2rem, 3vw, 2.5rem) !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em;
+}
+
+.register-lead {
+  margin: 8px 0 0;
+  color: rgba(var(--v-theme-on-surface), 0.65);
+}
+
+.register-steps {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 28px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.register-steps__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+}
+
+/* Trait entre les deux étapes. */
+.register-steps__item + .register-steps__item::before {
+  content: '';
+  width: 32px;
+  height: 2px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: rgba(var(--v-theme-on-surface), 0.15);
+}
+
+.register-steps__dot {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.register-steps__item--active,
+.register-steps__item--done {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.register-steps__item--active .register-steps__dot,
+.register-steps__item--done .register-steps__dot {
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+/* ---------- Disponibilité du nom d'utilisateur ---------- */
+.username-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 12px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+  color: rgba(var(--v-theme-on-surface), 0.65);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.username-chip--ok {
+  background: rgba(var(--v-theme-success), 0.12);
+  color: rgb(var(--v-theme-success));
+  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-success), 0.25);
+}
+
+.username-chip--ok strong {
+  font-weight: 700;
+}
+
+.username-chip-enter-active {
+  transition:
+    opacity 0.2s ease,
+    scale 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.username-chip-leave-active {
+  transition: opacity 0.12s ease;
+}
+
+.username-chip-enter-from {
+  opacity: 0;
+  scale: 0.85;
+}
+
+.username-chip-leave-to {
+  opacity: 0;
+}
+
+/* ---------- Mobile : le visuel devient un bandeau au-dessus du formulaire ---------- */
+@media (max-width: 960px) {
+  .register {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .register-visual {
+    position: relative;
+    height: 240px;
+    margin: 0;
+    border-radius: 0 0 28px 28px;
+  }
+
+  .register-visual__content {
+    padding: 24px;
+  }
+
+  .register-visual__title {
+    font-size: 1.9rem !important;
+  }
+
+  .register-visual__perks {
+    display: none;
+  }
+
+  .register-panel {
+    padding: 20px 20px 40px;
+  }
+
+  .register-panel__logo img {
+    height: 28px;
+  }
+
+  .register-panel__body {
+    margin: 0 auto;
+    padding-top: 8px;
+  }
+
+  .register-panel__body .register-title {
+    font-size: 1.8rem !important;
+  }
+}
+</style>

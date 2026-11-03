@@ -220,6 +220,11 @@ export const usersService = {
     await axios.put(`${API_URL}/users/me/featured-photos/order`, { order })
   },
 
+  // Albums préférés épinglés sur son profil (3 au plus, dans l'ordre), remplace la sélection.
+  async setFavoriteAlbums(ids: number[]): Promise<void> {
+    await axios.put(`${API_URL}/users/me/favorite-albums`, { ids })
+  },
+
   async getFollowNotificationPrefs(username: string): Promise<FollowNotificationPrefs> {
     const { data } = await axios.get<FollowNotificationPrefs>(`${API_URL}/users/${encodeURIComponent(username)}/follow-notifications`)
     return data

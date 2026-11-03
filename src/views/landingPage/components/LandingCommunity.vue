@@ -1,27 +1,22 @@
 <template>
   <!-- Section « Communauté » de /bienvenue (inspirée de cloudflare.com, « Ce que Cloudflare peut vous
        apporter ») : bandeau vert qui porte les 6 cartes blanches (illustration animée — l'animation
-       complète pour les listes — ; au clic, la page « En savoir plus ») et ne se termine en arc qu'après elles, puis un texte sur
-       l'intérêt de la communauté. -->
+       complète pour les listes —, pas de page « En savoir plus ») et ne se termine en arc qu'après
+       elles, puis un texte sur l'intérêt de la communauté. -->
   <section id="communaute" class="community">
     <div class="community__band">
       <span class="community__eyebrow">Communauté</span>
-      <h2 class="community__title">Une communauté de voyageurs</h2>
-      <p class="community__lead">
+      <h2 v-reveal class="community__title">Une communauté de voyageurs</h2>
+      <p v-reveal="100" class="community__lead">
         Suivez vos amis et d'autres voyageurs, piochez dans leurs adresses, et laissez-vous inspirer par leurs photos
         pour votre prochaine destination.
       </p>
 
-      <div class="community__cards">
-        <router-link
-          v-for="card in landingCommunityCards"
-          :id="card.kind === 'lists' ? card.slug : undefined"
+      <div ref="cardsRef" class="community__cards" :class="{ 'community__cards--idle': !cardsInView }">
+        <div
+          v-for="(card, i) in landingCommunityCards"
           :key="card.kind"
-          :to="{
-            name: RouteName.LANDING_FEATURE,
-            params: { slug: card.slug },
-            hash: card.anchor ? `#${card.anchor}` : undefined
-          }"
+          v-reveal="(i % 3) * 120"
           class="community-card"
         >
           <span class="community-card__visual">
@@ -33,31 +28,28 @@
             {{ card.title }}
           </span>
           <span class="community-card__text">{{ card.text }}</span>
-          <span class="community-card__more">
-            En savoir plus
-            <v-icon :icon="mdiArrowRight" size="18" />
-          </span>
-        </router-link>
+        </div>
       </div>
     </div>
 
     <div class="community__why">
-      <h2 class="community__why-title">Voyager, c'est encore mieux à plusieurs</h2>
-      <p class="community__why-text">
+      <h2 v-reveal class="community__why-title">Voyager, c'est encore mieux à plusieurs</h2>
+      <p v-reveal="100" class="community__why-text">
         Les meilleurs souvenirs se racontent, les meilleures adresses se transmettent. Sur PhotoMap, chaque voyageur
         enrichit le monde des autres : un album publié devient l'inspiration de quelqu'un, une adresse partagée devient
         le coup de cœur d'un autre. Suivez vos amis, découvrez des inconnus qui voyagent comme vous, et jouez chaque
         jour avec leurs photos.
       </p>
+      <!-- Photos à des profondeurs différentes : elles se décalent un peu entre elles au défilement. -->
       <div class="community__wall">
-        <img
-          v-for="(src, i) in wall"
-          :key="i"
-          :src="src"
-          alt=""
-          class="community__wall-photo"
-          :style="{ rotate: `${(i % 2 ? 1 : -1) * (3 + (i % 3) * 2)}deg` }"
-        />
+        <span v-for="(src, i) in wall" :key="i" v-parallax="((i % 3) - 1) * 0.08" class="community__wall-item">
+          <img
+            :src="src"
+            alt=""
+            class="community__wall-photo"
+            :style="{ rotate: `${(i % 2 ? 1 : -1) * (3 + (i % 3) * 2)}deg` }"
+          />
+        </span>
       </div>
       <p class="community__wall-caption">Chaque photo publique nourrit l'inspiration de tous.</p>
       <BaseBtnPrimary
@@ -71,16 +63,29 @@
 </template>
 
 <script setup lang="ts">
-import RouteName from '@/router/RouteName'
 import { mdiArrowRight } from '@mdi/js'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { landingCommunityCards } from '../landingFeatures'
 import { landingThumb } from './landingAnim'
+import { vParallax, vReveal } from './landingMotion'
 import LandingCommunityIllustration from './LandingCommunityIllustration.vue'
 import LandingListsAnim from './LandingListsAnim.vue'
 
 const emit = defineEmits<{ register: [] }>()
 
 const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
+
+// Illustrations des cartes (animations CSS en boucle) en pause tant que les cartes ne sont pas à
+// l'écran : elles démarrent sous les yeux du visiteur au lieu d'être déjà en cours.
+const cardsRef = ref<HTMLElement>()
+const cardsInView = ref(false)
+let observer: IntersectionObserver | null = null
+onMounted(() => {
+  if (!cardsRef.value) return
+  observer = new IntersectionObserver(([entry]) => (cardsInView.value = !!entry?.isIntersecting), { threshold: 0.15 })
+  observer.observe(cardsRef.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <style scoped>
@@ -109,12 +114,24 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
   text-transform: uppercase;
 }
 
+/* Grands titres en Fraunces, comme le reste de /bienvenue (police chargée par LandingPage). Tailles
+   en !important : typography.scss impose celle des h2. */
+.community__title,
+.community__why-title {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-weight: 700;
+  line-height: 1.08 !important;
+  letter-spacing: -0.02em;
+}
+
 .community__title {
   margin: 14px auto 0;
-  max-width: 760px;
-  font-size: 2.4rem;
-  font-weight: 800;
-  line-height: 1.15;
+  max-width: 820px;
+  font-size: clamp(2.2rem, 5vw, 3.4rem) !important;
+}
+
+.community__cards--idle :deep(*) {
+  animation-play-state: paused !important;
 }
 
 .community__lead {
@@ -136,11 +153,9 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
 
 .community-card {
   display: flex;
-  text-decoration: none;
   flex-direction: column;
   gap: 10px;
   padding: 16px 16px 20px;
-  border: none;
   border-radius: 20px;
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
@@ -148,17 +163,6 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
   box-shadow:
     0 0 0 1px rgba(0, 0, 0, 0.04),
     0 14px 36px rgba(0, 0, 0, 0.12);
-  cursor: pointer;
-  transition:
-    translate 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.community-card:hover {
-  translate: 0 -4px;
-  box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.04),
-    0 20px 44px rgba(0, 0, 0, 0.16);
 }
 
 .community-card__visual {
@@ -203,25 +207,6 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
   color: rgba(var(--v-theme-on-surface), 0.68);
 }
 
-.community-card__more {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: auto;
-  padding-top: 4px;
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.community-card__more .v-icon {
-  color: rgb(var(--v-theme-primary));
-  transition: translate 0.2s ease;
-}
-
-.community-card:hover .community-card__more .v-icon {
-  translate: 4px 0;
-}
-
 /* ---------- Pourquoi la communauté ---------- */
 .community__why {
   max-width: 820px;
@@ -231,9 +216,7 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
 }
 
 .community__why-title {
-  font-size: 2rem;
-  font-weight: 800;
-  line-height: 1.2;
+  font-size: clamp(1.9rem, 3.6vw, 2.7rem) !important;
 }
 
 .community__why-text {
@@ -250,10 +233,14 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
   margin: 36px 0 10px;
 }
 
+.community__wall-item {
+  margin: 0 -8px;
+}
+
 .community__wall-photo {
+  display: block;
   width: 72px;
   height: 72px;
-  margin: 0 -8px;
   object-fit: cover;
   border: 3px solid #fff;
   border-radius: 14px;
@@ -284,7 +271,7 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
   }
 
   .community__title {
-    font-size: 1.8rem;
+    font-size: 2rem !important;
   }
 
   .community__lead {
@@ -302,13 +289,16 @@ const wall = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 1))
   }
 
   .community__why-title {
-    font-size: 1.55rem;
+    font-size: 1.7rem !important;
+  }
+
+  .community__wall-item {
+    margin: 0 -7px;
   }
 
   .community__wall-photo {
     width: 52px;
     height: 52px;
-    margin: 0 -7px;
   }
 }
 </style>

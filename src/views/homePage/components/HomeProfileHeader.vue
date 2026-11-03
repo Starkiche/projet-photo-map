@@ -54,7 +54,7 @@
     <div class="profile-header-name-col">
       <div class="profile-header-name-row">
         <div class="profile-header-name-group">
-          <BaseTypography :text="displayName" :variant="ITypographyVariant.h4" class="profile-header-name" />
+          <BaseTypography :text="displayName" :variant="ITypographyVariant.h1" class="profile-header-name" />
           <!-- Badge de l'offre Premium (lib/plans.ts côté serveur). -->
           <RouterLink v-if="isPremium" :to="{ name: RouteName.PREMIUM }" class="profile-header-premium" title="Membre Premium — découvrir l'offre">
             <v-icon :icon="mdiCrown" size="13" />
@@ -65,6 +65,13 @@
              propre profil (ProfileSettingsFab.vue, cf. HomePage.vue). Plus de bouton Statistiques
              non plus : page dédiée dans le menu du profil (useProfileNavItems.ts). -->
       </div>
+      <!-- @pseudo, abonnés, abonnements (HomePage.vue). -->
+      <slot name="meta" />
+    </div>
+
+    <!-- Suivre / Abonné (profil d'un autre), à droite du nom. -->
+    <div v-if="$slots.actions" class="profile-header-actions">
+      <slot name="actions" />
     </div>
   </div>
 </template>
@@ -153,7 +160,7 @@ defineExpose({ triggerAvatarInput })
   align-items: flex-end;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 0 20px;
+  padding: 0;
 }
 
 .profile-header-avatar-wrapper {
@@ -226,10 +233,11 @@ defineExpose({ triggerAvatarInput })
 .profile-header-name-col {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   flex: 1 1 auto;
   min-width: 0;
   padding-bottom: 8px;
+  margin-top: 14px;
 }
 
 .profile-header-name-row {
@@ -268,9 +276,16 @@ defineExpose({ triggerAvatarInput })
 }
 
 .profile-header-name {
-  font-weight: 700;
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem) !important;
+  font-weight: 800;
+  line-height: 1.15 !important;
   min-width: 0;
   overflow-wrap: break-word;
+}
+
+.profile-header-actions {
+  flex-shrink: 0;
+  padding-bottom: 10px;
 }
 
 @media (max-width: 600px) {
@@ -293,6 +308,11 @@ defineExpose({ triggerAvatarInput })
   .profile-header-name-col {
     padding-bottom: 0;
     align-items: center;
+    margin-top: 0;
+  }
+
+  .profile-header-actions {
+    padding-bottom: 0;
   }
 
   .profile-header-name-row {

@@ -18,6 +18,9 @@ import { getUserPhotosUsageMb, PHOTO_STORED_MB_SQL } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { endPremium, getUserPlan, grantPremium, premiumUserIds, PREMIUM_PRICE_EUR_PER_MONTH, setPremiumCancelAtPeriodEnd } from '../lib/plans.js'
 
+// Albums préférés épinglés sur le profil (même nombre pour toutes les offres).
+export const MAX_FAVORITE_ALBUMS = 3
+
 const MAX_BIO_LENGTH = 500
 const MAX_DISPLAY_NAME_LENGTH = 50
 
@@ -496,6 +499,49 @@ export const usersRoutes = {
       })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load storage details', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Albums préférés épinglés sur son profil (HomeFavoriteAlbums.vue) : `ids`, ses propres albums dans
+  // l'ordre voulu, MAX_FAVORITE_ALBUMS au plus. Remplace toute la sélection précédente. La lecture
+  // passe par la liste des albums du profil (GET /api/voyages?username=, `favoriteOrder`), déjà
+  // limitée à ce que le visiteur a le droit de voir : un album privé épinglé n'y apparaît pas.
+  setFavoriteAlbums: async (req: AuthRequest, res: Response): Promise<void> => {
+    const userId = currentUserId(req)
+    const { ids } = req.body as { ids?: unknown }
+    if (
+      !Array.isArray(ids) ||
+      ids.some((id) => !Number.isInteger(id)) ||
+      new Set(ids).size !== ids.length ||
+      ids.length > MAX_FAVORITE_ALBUMS
+    ) {
+      res.status(400).json({ error: `Choisissez au plus ${MAX_FAVORITE_ALBUMS} albums` })
+      return
+    }
+    const albumIds = ids as number[]
+    const { rows } = await pool.query<{ id: number }>('SELECT id FROM voyages WHERE user_id = $1 AND id = ANY($2::int[])', [
+      userId,
+      albumIds
+    ])
+    if (rows.length !== albumIds.length) {
+      res.status(403).json({ error: 'Seuls vos propres albums peuvent être épinglés sur votre profil' })
+      return
+    }
+    const client = await pool.connect()
+    try {
+      await client.query('BEGIN')
+      await client.query('UPDATE voyages SET favorite_order = NULL WHERE user_id = $1 AND favorite_order IS NOT NULL', [userId])
+      for (let i = 0; i < albumIds.length; i++) {
+        await client.query('UPDATE voyages SET favorite_order = $1 WHERE id = $2 AND user_id = $3', [i, albumIds[i], userId])
+      }
+      await client.query('COMMIT')
+      res.json({ ids: albumIds })
+    } catch (error) {
+      await client.query('ROLLBACK')
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      res.status(500).json({ error: `Failed to save favorite albums: ${errorMessage}` })
+    } finally {
+      client.release()
     }
   },
 

@@ -30,8 +30,8 @@ export interface PlanLimits {
 }
 
 export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
-  free: { storageMb: 10 * 1024, featuredPhotos: 50, topAddresses: 6, photosPerAlbum: 300, videoMaxSeconds: 60, photoMaxSide: 1400, premiumCardStyles: false },
-  premium: { storageMb: 50 * 1024, featuredPhotos: 100, topAddresses: 12, photosPerAlbum: 600, videoMaxSeconds: 180, photoMaxSide: 2560, premiumCardStyles: true }
+  free: { storageMb: 10 * 1024, featuredPhotos: 24, topAddresses: 6, photosPerAlbum: 300, videoMaxSeconds: 60, photoMaxSide: 1400, premiumCardStyles: false },
+  premium: { storageMb: 50 * 1024, featuredPhotos: 48, topAddresses: 12, photosPerAlbum: 600, videoMaxSeconds: 180, photoMaxSide: 2560, premiumCardStyles: true }
 }
 
 export const PREMIUM_PRICE_EUR_PER_MONTH = 5
@@ -171,8 +171,30 @@ export async function setPremiumCancelAtPeriodEnd(userId: number, cancel: boolea
   return (rowCount ?? 0) > 0
 }
 
+// Vitrine du profil au-delà de la limite de l'offre (limite abaissée de 50 / 100 à 24 / 48, fin d'un
+// premium) : les photos en trop sont retirées de la vitrine — elles restent dans leurs albums —, en
+// gardant les premières dans l'ordre d'affichage du profil ("featuredOrder", puis id). Sans
+// `userId` : tous les comptes (au démarrage du serveur). Renvoie le nombre de photos retirées.
+export async function trimFeaturedPhotos(userId?: number): Promise<number> {
+  const { rowCount } = await pool.query(
+    `UPDATE photos p SET "isDisplayedOnHomePage" = FALSE
+       FROM (
+         SELECT ph.id,
+                ROW_NUMBER() OVER (PARTITION BY ph.user_id ORDER BY ph."featuredOrder" ASC, ph.id ASC) AS rank,
+                CASE WHEN u.plan = 'premium' AND (u.premium_until IS NULL OR u.premium_until > NOW())
+                     THEN $1::int ELSE $2::int END AS max_featured
+           FROM photos ph JOIN users u ON u.id = ph.user_id
+          WHERE ph."isDisplayedOnHomePage" = TRUE AND ($3::int IS NULL OR ph.user_id = $3)
+       ) ranked
+      WHERE p.id = ranked.id AND ranked.rank > ranked.max_featured`,
+    [PLAN_LIMITS.premium.featuredPhotos, PLAN_LIMITS.free.featuredPhotos, userId ?? null]
+  )
+  return rowCount ?? 0
+}
+
 // Fin du premium au jour `endedAt` : limites gratuites, designs premium mis de côté, période de
-// grâce de 15 jours si le stockage dépasse le gratuit (email + notification).
+// grâce de 15 jours si le stockage dépasse le gratuit (email + notification). Vitrine ramenée à la
+// limite gratuite.
 export async function endPremium(row: PlanRow, endedAt: Date): Promise<void> {
   await pool.query(
     `UPDATE users SET plan = 'free', premium_until = NULL, premium_ended_at = $2,
@@ -186,6 +208,7 @@ export async function endPremium(row: PlanRow, endedAt: Date): Promise<void> {
       WHERE user_id = $1 AND card_style = ANY($2::text[])`,
     [row.id, PREMIUM_CARD_STYLES]
   )
+  await trimFeaturedPhotos(row.id)
   const usedMb = await getUserPhotosUsageMb(row.id)
   const overMb = usedMb - PLAN_LIMITS.free.storageMb
   const deletionAt = new Date(endedAt.getTime() + GRACE_DAYS * DAY_MS)

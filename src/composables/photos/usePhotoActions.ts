@@ -107,7 +107,7 @@ export const usePhotoActions = (
   // Vitrine pleine (limite de l'offre) : impossible d'y ajouter une photo de plus (le backend le
   // refuse de toute façon, avec un message explicite si ce compteur local n'était pas à jour).
   // Le bouton n'est pas grisé : un message s'affiche au clic (openFeatureModal).
-  // Limite selon l'offre (50 / 100, stores/planStore.ts).
+  // Limite selon l'offre (24 / 48, stores/planStore.ts).
   const planStore = usePlanStore()
   const isVitrineFull = computed(() => authStore.featuredPhotoCount >= planStore.limits.featuredPhotos)
 

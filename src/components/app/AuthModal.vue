@@ -108,6 +108,9 @@ const handleEscape = (e: KeyboardEvent) => {
 }
 
 onMounted(() => {
+  // Le message d'erreur est partagé avec l'inscription (authStore) : on ne garde pas celui d'une
+  // autre page (ex. « adresse email déjà utilisée » laissé par l'inscription).
+  authStore.clearError()
   window.addEventListener('keydown', handleEscape)
 })
 onBeforeUnmount(() => {

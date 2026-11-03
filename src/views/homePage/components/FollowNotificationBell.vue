@@ -1,41 +1,62 @@
 <template>
-  <v-menu location="bottom" :close-on-content-click="false">
+  <!-- Alertes de publication d'un compte suivi (à côté du bouton « Abonné ») : carte arrondie, une
+       ligne par type de publication avec son interrupteur, enregistrée à chaque changement. -->
+  <v-menu location="bottom end" :close-on-content-click="false" offset="8">
     <template #activator="{ props: menuProps }">
-      <v-btn
+      <button
         v-bind="menuProps"
-        :icon="hasAnyPref ? mdiBell : mdiBellOutline"
-        variant="outlined"
-        size="small"
-        :loading="isLoading"
-        aria-label="Préférences de notification"
-      />
-    </template>
-    <v-list min-width="260" density="compact" class="py-1">
-      <v-list-subheader>Me notifier quand cette personne publie</v-list-subheader>
-      <v-list-item
-        v-for="item in items"
-        :key="item.key"
-        :disabled="isSaving"
-        density="compact"
-        @click="toggle(item.key)"
+        type="button"
+        class="follow-bell"
+        :class="{ 'follow-bell--on': hasAnyPref }"
+        :disabled="isLoading"
+        :aria-label="hasAnyPref ? 'Alertes activées : modifier' : 'Activer des alertes'"
+        :title="hasAnyPref ? 'Alertes activées' : 'Activer des alertes'"
       >
-        <template #prepend>
-          <v-icon
-            :icon="prefs[item.key] ? mdiCheckBold : mdiCloseThick"
-            :color="prefs[item.key] ? 'success' : 'error'"
-            size="18"
-          />
-        </template>
-        <v-list-item-title class="text-caption">{{ item.label }}</v-list-item-title>
-      </v-list-item>
-    </v-list>
+        <v-progress-circular v-if="isLoading" indeterminate size="16" width="2" />
+        <v-icon v-else :icon="hasAnyPref ? mdiBellRing : mdiBellOutline" size="20" />
+      </button>
+    </template>
+
+    <div class="follow-alerts">
+      <div class="follow-alerts__head">
+        <span class="follow-alerts__head-icon"><v-icon :icon="mdiBellRingOutline" size="20" /></span>
+        <div>
+          <div class="follow-alerts__title">Alertes</div>
+          <div class="follow-alerts__subtitle">Me prévenir quand @{{ username }} publie</div>
+        </div>
+      </div>
+
+      <label v-for="item in items" :key="item.key" class="follow-alerts__row" :class="{ 'follow-alerts__row--on': prefs[item.key] }">
+        <span class="follow-alerts__icon" :style="{ '--alert-color': item.color }">
+          <v-icon :icon="item.icon" size="18" />
+        </span>
+        <span class="follow-alerts__label">{{ item.label }}</span>
+        <v-switch
+          :model-value="prefs[item.key]"
+          :disabled="isSaving"
+          color="primary"
+          density="compact"
+          inset
+          hide-details
+          class="follow-alerts__switch"
+          @update:model-value="toggle(item.key)"
+        />
+      </label>
+    </div>
   </v-menu>
 </template>
 
 <script setup lang="ts">
 import { usersService, type FollowNotificationPrefs } from '@/services/usersService'
 import useToast from '@/composables/utils/useToast'
-import { mdiBell, mdiBellOutline, mdiCheckBold, mdiCloseThick } from '@mdi/js'
+import {
+  mdiBellOutline,
+  mdiBellRing,
+  mdiBellRingOutline,
+  mdiBookOpenPageVariantOutline,
+  mdiFormatListBulleted,
+  mdiMapMarkerOutline
+} from '@mdi/js'
 import { computed, onMounted, reactive, ref } from 'vue'
 
 const { username } = defineProps<{ username: string }>()
@@ -49,10 +70,10 @@ const prefs = reactive<FollowNotificationPrefs>({
   notifyNewAddress: false
 })
 
-const items: { key: keyof FollowNotificationPrefs; label: string }[] = [
-  { key: 'notifyNewVoyage', label: 'Un nouvel album' },
-  { key: 'notifyNewAddressList', label: "Une nouvelle liste d'adresses" },
-  { key: 'notifyNewAddress', label: 'Une nouvelle adresse' }
+const items: { key: keyof FollowNotificationPrefs; label: string; icon: string; color: string }[] = [
+  { key: 'notifyNewVoyage', label: 'Un nouvel album', icon: mdiBookOpenPageVariantOutline, color: '#43a047' },
+  { key: 'notifyNewAddressList', label: "Une nouvelle liste d'adresses", icon: mdiFormatListBulleted, color: '#1e88e5' },
+  { key: 'notifyNewAddress', label: 'Une nouvelle adresse', icon: mdiMapMarkerOutline, color: '#f4511e' }
 ]
 
 const hasAnyPref = computed(() => prefs.notifyNewVoyage || prefs.notifyNewAddressList || prefs.notifyNewAddress)
@@ -84,3 +105,107 @@ onMounted(async () => {
   }
 })
 </script>
+
+<style scoped>
+/* Bouton cloche rond, assorti aux boutons arrondis du profil ; teinté quand une alerte est active. */
+.follow-bell {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.14);
+  border-radius: 50%;
+  background: rgb(var(--v-theme-surface));
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.follow-bell:hover {
+  border-color: rgba(var(--v-theme-primary), 0.5);
+  color: rgb(var(--v-theme-primary));
+}
+
+.follow-bell--on {
+  border-color: rgba(var(--v-theme-primary), 0.35);
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+}
+
+.follow-alerts {
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 16px 10px 10px;
+  border-radius: 20px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.05),
+    0 18px 44px -12px rgba(0, 0, 0, 0.28);
+}
+
+.follow-alerts__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 12px;
+}
+
+.follow-alerts__head-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+}
+
+.follow-alerts__title {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.follow-alerts__subtitle {
+  font-size: 0.8rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+/* Une ligne par type de publication : toute la ligne bascule l'interrupteur. */
+.follow-alerts__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.follow-alerts__row:hover {
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.follow-alerts__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--alert-color) 14%, transparent);
+  color: var(--alert-color);
+}
+
+.follow-alerts__label {
+  flex: 1 1 auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.follow-alerts__switch {
+  flex: 0 0 auto;
+}
+</style>

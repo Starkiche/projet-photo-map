@@ -9,7 +9,6 @@ import type { ILandingAnimation } from '../landingFeatures'
 import LandingAdressesAnim from './LandingAdressesAnim.vue'
 import LandingAlbumsAnim from './LandingAlbumsAnim.vue'
 import LandingGlobeMiniAnim from './LandingGlobeMiniAnim.vue'
-import LandingListsAnim from './LandingListsAnim.vue'
 import LandingPhotosAnim from './LandingPhotosAnim.vue'
 import LandingPlannerAnim from './LandingPlannerAnim.vue'
 import LandingProfileAnim from './LandingProfileAnim.vue'
@@ -26,7 +25,6 @@ const components: Record<ILandingAnimation, Component> = {
   profile: LandingProfileAnim,
   adresses: LandingAdressesAnim,
   globe: LandingGlobeMiniAnim,
-  planner: LandingPlannerAnim,
-  lists: LandingListsAnim
+  planner: LandingPlannerAnim
 }
 </script>

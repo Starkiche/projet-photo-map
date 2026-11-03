@@ -4,7 +4,11 @@
        posées sur des villes du monde et apparaissent / disparaissent avec la rotation. Toute la
        largeur de l'écran : le bandeau sort de la colonne de la page (cf. `bleed`). -->
   <div ref="bandRef" class="globe-anim" :style="bleed" aria-hidden="true">
+    <!-- Trois calques : seul celui des terres est redessiné à chaque image ; le fond (halo, océan,
+         liseré) et le relief ne changent pas avec la rotation, ils sont dessinés une fois. -->
+    <canvas ref="backRef" class="globe-anim__canvas" />
     <canvas ref="canvasRef" class="globe-anim__canvas" />
+    <canvas ref="shadeRef" class="globe-anim__canvas" />
     <div
       v-for="(place, i) in places"
       :key="place.name"
@@ -33,7 +37,7 @@ import {
   mdiTempleHinduOutline,
   mdiTent
 } from '@mdi/js'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import { GLOBE_LAND } from './globeLand'
 
@@ -128,7 +132,9 @@ const decodeLand = (): ILandRing[] =>
 const toRad = Math.PI / 180
 
 const bandRef = ref<HTMLElement>()
+const backRef = ref<HTMLCanvasElement>()
 const canvasRef = ref<HTMLCanvasElement>()
+const shadeRef = ref<HTMLCanvasElement>()
 const markerEls: (HTMLElement | null)[] = []
 const bleed = ref<Record<string, string>>({})
 const theme = useTheme()
@@ -144,6 +150,7 @@ let running = false
 let width = 0
 let height = 0
 let dpr = 1
+let landDpr = 1
 let land: ILandRing[] = []
 // Projection du contour en cours (réutilisée d'un contour et d'une image à l'autre).
 let px = new Float32Array(0)
@@ -161,36 +168,75 @@ const geometry = () => {
   return { radius, cx: width / 2, cy: 36 + radius }
 }
 
+// Bas du bandeau fondu dans la page : on efface progressivement le calque (au lieu d'un
+// `mask-image` sur tout le bloc, qui obligeait le navigateur à recomposer le masque à chaque image).
+const FADE_FROM = 0.78
+const fadeBottom = (ctx: CanvasRenderingContext2D) => {
+  const fade = ctx.createLinearGradient(0, height * FADE_FROM, 0, height)
+  fade.addColorStop(0, 'rgba(0, 0, 0, 0)')
+  fade.addColorStop(1, 'rgba(0, 0, 0, 1)')
+  ctx.globalCompositeOperation = 'destination-out'
+  ctx.fillStyle = fade
+  ctx.fillRect(0, height * FADE_FROM, width, height * (1 - FADE_FROM))
+  ctx.globalCompositeOperation = 'source-over'
+}
+
+// Calques fixes (redessinés seulement au redimensionnement) : dessous, halo + océan + liseré ;
+// dessus, le relief (le globe pâlit vers son bord, comme une sphère éclairée de face).
+const drawStatic = () => {
+  const back = backRef.value?.getContext('2d')
+  const shade = shadeRef.value?.getContext('2d')
+  if (!back || !shade) return
+  const { radius, cx, cy } = geometry()
+  const rgb = hexToRgb(String(theme.current.value.colors.primary))
+
+  back.setTransform(dpr, 0, 0, dpr, 0, 0)
+  back.clearRect(0, 0, width, height)
+  const halo = back.createRadialGradient(cx, cy, radius * 0.98, cx, cy, radius * 1.06)
+  halo.addColorStop(0, `rgba(${rgb}, 0.12)`)
+  halo.addColorStop(1, `rgba(${rgb}, 0)`)
+  back.fillStyle = halo
+  back.beginPath()
+  back.arc(cx, cy, radius * 1.06, 0, Math.PI * 2)
+  back.fill()
+  const ocean = back.createRadialGradient(cx, cy - radius * 0.6, radius * 0.1, cx, cy, radius)
+  ocean.addColorStop(0, `rgba(${rgb}, 0.03)`)
+  ocean.addColorStop(1, `rgba(${rgb}, 0.1)`)
+  back.fillStyle = '#fff'
+  back.beginPath()
+  back.arc(cx, cy, radius, 0, Math.PI * 2)
+  back.fill()
+  back.fillStyle = ocean
+  back.fill()
+  back.strokeStyle = `rgba(${rgb}, 0.35)`
+  back.lineWidth = 1.2
+  back.stroke()
+  fadeBottom(back)
+
+  shade.setTransform(dpr, 0, 0, dpr, 0, 0)
+  shade.clearRect(0, 0, width, height)
+  const light = shade.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius)
+  light.addColorStop(0, 'rgba(255, 255, 255, 0)')
+  light.addColorStop(1, 'rgba(255, 255, 255, 0.45)')
+  shade.fillStyle = light
+  shade.beginPath()
+  shade.arc(cx, cy, radius, 0, Math.PI * 2)
+  shade.fill()
+  fadeBottom(shade)
+}
+
+// Valeurs déjà posées sur chaque vignette : on ne touche au style que si elles changent.
+const markerState = places.map(() => ({ opacity: -1, transform: '', zIndex: '' }))
+
+// Calque des terres, redessiné à chaque image (plus les vignettes).
 const draw = () => {
   const canvas = canvasRef.value
   const ctx = canvas?.getContext('2d')
   if (!canvas || !ctx) return
   const { radius, cx, cy } = geometry()
   const rgb = hexToRgb(String(theme.current.value.colors.primary))
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  ctx.setTransform(landDpr, 0, 0, landDpr, 0, 0)
   ctx.clearRect(0, 0, width, height)
-
-  // Halo, océan (dégradé), liseré.
-  const halo = ctx.createRadialGradient(cx, cy, radius * 0.98, cx, cy, radius * 1.06)
-  halo.addColorStop(0, `rgba(${rgb}, 0.12)`)
-  halo.addColorStop(1, `rgba(${rgb}, 0)`)
-  ctx.fillStyle = halo
-  ctx.beginPath()
-  ctx.arc(cx, cy, radius * 1.06, 0, Math.PI * 2)
-  ctx.fill()
-
-  const ocean = ctx.createRadialGradient(cx, cy - radius * 0.6, radius * 0.1, cx, cy, radius)
-  ocean.addColorStop(0, `rgba(${rgb}, 0.03)`)
-  ocean.addColorStop(1, `rgba(${rgb}, 0.1)`)
-  ctx.fillStyle = '#fff'
-  ctx.beginPath()
-  ctx.arc(cx, cy, radius, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = ocean
-  ctx.fill()
-  ctx.strokeStyle = `rgba(${rgb}, 0.35)`
-  ctx.lineWidth = 1.2
-  ctx.stroke()
 
   // Terres : contours projetés, remplis d'un seul aplat (frontières invisibles). Découpage à
   // l'horizon : un contour qui passe derrière le globe est coupé là où il franchit le bord, puis
@@ -269,17 +315,15 @@ const draw = () => {
   ctx.lineWidth = 1.2
   ctx.lineJoin = 'round'
   ctx.stroke(landPath)
-  // Relief : le globe pâlit vers son bord, comme une sphère éclairée de face.
-  const shade = ctx.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius)
-  shade.addColorStop(0, 'rgba(255, 255, 255, 0)')
-  shade.addColorStop(1, 'rgba(255, 255, 255, 0.45)')
-  ctx.fillStyle = shade
-  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
   ctx.restore()
+  fadeBottom(ctx)
 
-  // Vignettes : placées au-dessus de leur ville, visibles seulement côté face (et pas trop au bord).
+  // Vignettes : placées au-dessus de leur ville, visibles seulement côté face (et pas trop au bord),
+  // fondues comme le reste en bas du bandeau. Vignette cachée : ni déplacée ni recomposée
+  // (`visibility: hidden`) tant qu'elle reste derrière le globe.
   places.forEach((place, i) => {
     const el = markerEls[i]
+    const state = markerState[i]!
     if (!el) return
     const lat = place.lat * toRad
     const lon = place.lon * toRad + rot
@@ -287,10 +331,26 @@ const draw = () => {
     const z = sinT * Math.sin(lat) + cosT * cosLat * Math.cos(lon)
     const sx = cx + radius * cosLat * Math.sin(lon)
     const sy = cy - radius * (cosT * Math.sin(lat) - sinT * cosLat * Math.cos(lon))
-    const visible = Math.min(1, Math.max(0, (z - 0.12) / 0.18))
-    el.style.opacity = String(visible)
-    el.style.transform = `translate(${sx}px, ${sy}px) scale(${0.65 + 0.35 * z})`
-    el.style.zIndex = String(Math.round(z * 100))
+    const facing = Math.min(1, Math.max(0, (z - 0.12) / 0.18))
+    const bottomFade = Math.min(1, Math.max(0, (height - sy) / (height * (1 - FADE_FROM))))
+    const opacity = Math.round(facing * bottomFade * 100) / 100
+    if (opacity !== state.opacity) {
+      if (opacity === 0) el.style.visibility = 'hidden'
+      else if (state.opacity <= 0) el.style.visibility = ''
+      el.style.opacity = String(opacity)
+      state.opacity = opacity
+    }
+    if (opacity === 0) return
+    const transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) scale(${(0.65 + 0.35 * z).toFixed(3)})`
+    if (transform !== state.transform) {
+      el.style.transform = transform
+      state.transform = transform
+    }
+    const zIndex = String(Math.round(z * 100))
+    if (zIndex !== state.zIndex) {
+      el.style.zIndex = zIndex
+      state.zIndex = zIndex
+    }
   })
 }
 
@@ -317,10 +377,10 @@ const stop = () => {
 // bandeau est décalé vers la gauche d'autant que la colonne est décalée.
 const resize = () => {
   const band = bandRef.value
-  const canvas = canvasRef.value
+  const canvases = [backRef.value, canvasRef.value, shadeRef.value]
   const main = document.getElementById('main')
   const parent = band?.parentElement
-  if (!band || !canvas || !main || !parent) return
+  if (!band || canvases.some((canvas) => !canvas) || !main || !parent) return
   const mainRect = main.getBoundingClientRect()
   const parentRect = parent.getBoundingClientRect()
   width = main.clientWidth
@@ -330,14 +390,30 @@ const resize = () => {
   const { radius } = geometry()
   height = Math.round(36 + radius * (width < 700 ? 0.62 : 0.5))
   dpr = Math.min(window.devicePixelRatio || 1, 2)
-  canvas.width = Math.round(width * dpr)
-  canvas.height = Math.round(height * dpr)
-  canvas.style.width = `${width}px`
-  canvas.style.height = `${height}px`
+  // Terres, redessinées à chaque image : résolution plafonnée à 1,5× (un aplat de couleur, la
+  // différence ne se voit pas, et c'est près de deux fois moins de pixels à remplir sur un écran 2×).
+  landDpr = Math.min(dpr, 1.5)
+  canvases.forEach((canvas) => {
+    const scale = canvas === canvasRef.value ? landDpr : dpr
+    canvas!.width = Math.round(width * scale)
+    canvas!.height = Math.round(height * scale)
+    canvas!.style.width = `${width}px`
+    canvas!.style.height = `${height}px`
+  })
   band.style.height = `${height}px`
+  drawStatic()
   draw()
 }
 
+
+// Couleur du thème changée : les calques fixes ne se redessinent pas d'eux-mêmes.
+watch(
+  () => theme.current.value.colors.primary,
+  () => {
+    drawStatic()
+    draw()
+  }
+)
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 let resizeObserver: ResizeObserver | null = null
 let viewObserver: IntersectionObserver | null = null
@@ -367,11 +443,14 @@ onBeforeUnmount(() => {
 .globe-anim {
   position: relative;
   overflow: hidden;
-  /* Le bas du globe se fond dans la page. */
-  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  /* Le bas du globe se fond dans la page : effacé dans les calques eux-mêmes (cf. `fadeBottom`). */
 }
 
+/* Calques superposés (fond, terres, relief), sous les vignettes. */
 .globe-anim__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
 }
 
