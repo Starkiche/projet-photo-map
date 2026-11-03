@@ -134,6 +134,9 @@ export const useAuthStore = defineStore('authStore', () => {
       let errorMessage = 'La connexion avec Google a échoué'
       if (isAxiosErrorWithResponse(err)) {
         errorMessage = translateAuthErrorReason(err.response.data?.reason, err.response.data?.error || errorMessage)
+      } else {
+        // Aucune réponse du serveur (réveil en cours, coupure réseau).
+        errorMessage = 'Le serveur ne répond pas. Réessayez dans un instant.'
       }
       error.value = errorMessage
       return { success: false, error: errorMessage }

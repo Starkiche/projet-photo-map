@@ -93,6 +93,24 @@ describe('POST /api/auth/google', () => {
     })
   })
 
+  it('answers 503 when the server has no Google client ID (instead of hanging)', async () => {
+    const saved = process.env.GOOGLE_CLIENT_ID
+    delete process.env.GOOGLE_CLIENT_ID
+    const res = fakeRes()
+    await googleAuthRoutes.login(req({ credential: 'good' }), res)
+    process.env.GOOGLE_CLIENT_ID = saved
+    expect(res.status).toHaveBeenCalledWith(503)
+    expect(res.json.mock.calls[0]![0]).toMatchObject({ reason: 'google_not_configured' })
+  })
+
+  it('answers 500 when the database fails (instead of hanging)', async () => {
+    queryMock.mockRejectedValue(new Error('connection lost'))
+    const res = fakeRes()
+    await googleAuthRoutes.login(req({ credential: 'good' }), res)
+    expect(res.status).toHaveBeenCalledWith(500)
+    expect(res.json.mock.calls[0]![0]).toMatchObject({ reason: 'google_failed' })
+  })
+
   it('refuses new sign-ups when registrations are closed', async () => {
     respond([])
     settings.registrationsEnabled = false
@@ -140,6 +158,20 @@ describe('POST /api/auth/google/register', () => {
     expect(sqlCalls().some((sql) => /INSERT INTO pending_registrations/.test(sql))).toBe(true)
     expect(sqlCalls().some((sql) => /INSERT INTO users/.test(sql))).toBe(false)
     expect(notifyMock).toHaveBeenCalledWith(expect.objectContaining({ recipientId: 1, type: 'registration_request' }))
+  })
+
+  it('does not notify the admins again when the same person retries while waiting', async () => {
+    const token = await signupToken()
+    settings.approvalRequired = true
+    queryMock.mockImplementation(async (sql: string) => {
+      if (/DELETE FROM pending_registrations WHERE lower\(email\)/.test(sql)) return { rows: [], rowCount: 1 }
+      if (/FROM users WHERE is_admin = TRUE/.test(sql)) return { rows: [{ id: 1 }] }
+      return { rows: [] }
+    })
+    const res = fakeRes()
+    await googleAuthRoutes.register(req({ signupToken: token, username: 'jeand', acceptCgu: true }), res)
+    expect(res.json.mock.calls[0]![0]).toEqual({ awaitingApproval: true, email: 'jean.dupont@gmail.com' })
+    expect(notifyMock).not.toHaveBeenCalled()
   })
 
   it('requires the terms of use and a valid username', async () => {

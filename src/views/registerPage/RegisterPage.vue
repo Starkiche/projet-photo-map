@@ -150,9 +150,9 @@
           required
           name="username"
           autocomplete="username"
-          maxlength="10"
-          counter="10"
-          hint="3 à 10 caractères : lettres, chiffres, - ou _"
+          maxlength="15"
+          counter="15"
+          hint="3 à 15 caractères : lettres, chiffres, - ou _"
           :error-messages="usernameError"
           @update:model-value="onUsernameInput"
         />
@@ -250,9 +250,9 @@
             required
             name="username"
             autocomplete="username"
-            maxlength="10"
-            counter="10"
-            hint="3 à 10 caractères : lettres, chiffres, - ou _"
+            maxlength="15"
+            counter="15"
+            hint="3 à 15 caractères : lettres, chiffres, - ou _"
             :error-messages="usernameError"
             @update:model-value="onUsernameInput"
           />
@@ -455,7 +455,7 @@ const form = ref({
 
 const identityError = ref('')
 
-const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
+const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,15}$/
 const usernameChecking = ref(false)
 const usernameAvailable = ref<boolean | null>(null)
 const usernameError = ref('')

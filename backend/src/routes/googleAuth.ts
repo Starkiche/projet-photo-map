@@ -40,7 +40,7 @@ const client = new OAuth2Client()
 // Jeton Google valide pour notre application et email vérifié : l'identité, sinon null.
 async function verifyGoogleCredential(credential: string): Promise<GoogleIdentity | null> {
   const clientId = process.env.GOOGLE_CLIENT_ID
-  if (!clientId) throw new Error('GOOGLE_CLIENT_ID is not configured')
+  if (!clientId) throw new GoogleNotConfiguredError()
   try {
     const ticket = await client.verifyIdToken({ idToken: credential, audience: clientId })
     const payload = ticket.getPayload()
@@ -81,17 +81,17 @@ async function isUsernameTaken(username: string): Promise<boolean> {
 
 // Pseudo proposé à partir de l'email (« jean.dupont@… » → « jeandupont »), libre et au bon format.
 async function suggestUsername(email: string): Promise<string> {
-  let base = email.split('@')[0]!.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 10)
-  if (base.length < 3) base = `${base}photo`.slice(0, 10)
+  let base = email.split('@')[0]!.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 15)
+  if (base.length < 3) base = `${base}photo`.slice(0, 15)
   for (let i = 0; i < 20; i++) {
     const suffix = i === 0 ? '' : String(Math.floor(Math.random() * 900) + 100)
-    const candidate = `${base.slice(0, 10 - suffix.length)}${suffix}`
+    const candidate = `${base.slice(0, 15 - suffix.length)}${suffix}`
     if (!(await isUsernameTaken(candidate))) return candidate
   }
   return ''
 }
 
-export const googleAuthRoutes = {
+const handlers = {
   // POST /api/auth/google { credential }
   // → { token, user } (connecté) ou { needsProfile: true, signupToken, email, firstName, lastName, suggestedUsername }
   login: async (req: AuthRequest, res: Response): Promise<void> => {
@@ -156,7 +156,7 @@ export const googleAuthRoutes = {
       return
     }
     if (typeof username !== 'string' || !USERNAME_PATTERN.test(username)) {
-      res.status(400).json({ error: 'Username must be 3-10 characters (letters, numbers, - or _)', reason: 'invalid_username' })
+      res.status(400).json({ error: 'Username must be 3-15 characters (letters, numbers, - or _)', reason: 'invalid_username' })
       return
     }
     if (!(await isRegistrationsEnabled())) {
@@ -171,7 +171,9 @@ export const googleAuthRoutes = {
 
     try {
       await pool.query('DELETE FROM pending_registrations WHERE expires_at < NOW()')
-      await pool.query('DELETE FROM pending_registrations WHERE lower(email) = $1', [signup.email])
+      // Nouvelle tentative pour le même email : remplace la demande précédente ; les admins ne sont
+      // notifiés qu'une fois par email (comme l'inscription classique).
+      const { rowCount: replaced } = await pool.query('DELETE FROM pending_registrations WHERE lower(email) = $1', [signup.email])
       const taken = await isUsernameOrEmailTaken(username, signup.email)
       if (taken === 'username') {
         res.status(409).json({ error: 'Username already taken', reason: 'username_taken' })
@@ -191,7 +193,9 @@ export const googleAuthRoutes = {
            VALUES ($1, $2, $3, $4, NULL, $5, md5(random()::text || clock_timestamp()::text), NOW() + ${REQUEST_TTL}, NULL, NOW())`,
           [signup.email, firstName, lastName, username, signup.googleId]
         )
-        const { rows: admins } = await pool.query<{ id: number }>('SELECT id FROM users WHERE is_admin = TRUE')
+        const { rows: admins } = replaced
+          ? { rows: [] }
+          : await pool.query<{ id: number }>('SELECT id FROM users WHERE is_admin = TRUE')
         for (const admin of admins) {
           await notify({
             recipientId: admin.id,
@@ -220,4 +224,34 @@ export const googleAuthRoutes = {
       res.status(500).json({ error: 'Google sign-up failed', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   }
+}
+
+// Serveur sans GOOGLE_CLIENT_ID (variable d'environnement oubliée) : connexion Google indisponible.
+class GoogleNotConfiguredError extends Error {
+  constructor() {
+    super('GOOGLE_CLIENT_ID is not configured')
+  }
+}
+
+// Express 4 ne rattrape pas les erreurs des routes async : sans ce filet, une erreur imprévue (base
+// indisponible, ID client absent…) laissait la requête sans réponse — et pouvait arrêter le serveur.
+const safe =
+  (handler: (req: AuthRequest, res: Response) => Promise<void>) =>
+  async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+      await handler(req, res)
+    } catch (error) {
+      console.error('[google-auth]', error)
+      if (res.headersSent) return
+      if (error instanceof GoogleNotConfiguredError) {
+        res.status(503).json({ error: 'Google sign-in is not configured', reason: 'google_not_configured' })
+        return
+      }
+      res.status(500).json({ error: 'Google sign-in failed', reason: 'google_failed' })
+    }
+  }
+
+export const googleAuthRoutes = {
+  login: safe(handlers.login),
+  register: safe(handlers.register)
 }
