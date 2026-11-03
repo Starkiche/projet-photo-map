@@ -7,7 +7,7 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { sendConfirmationEmail, sendPasswordResetEmail } from '../lib/email.js'
 import { notify } from '../lib/sharedAlbums.js'
 
-export const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
+export const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,15}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
 const MAX_PASSWORD_LENGTH = 128
@@ -176,7 +176,7 @@ export const authRoutes = {
       return
     }
     if (!USERNAME_PATTERN.test(username)) {
-      res.status(400).json({ error: 'Username must be 3-10 characters (letters, numbers, - or _)', reason: 'invalid_username' })
+      res.status(400).json({ error: 'Username must be 3-15 characters (letters, numbers, - or _)', reason: 'invalid_username' })
       return
     }
     if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
