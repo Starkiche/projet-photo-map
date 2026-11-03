@@ -7,7 +7,7 @@
       <span v-if="!hideQuotaHint" class="storage__icon"><v-icon :icon="mdiDatabaseOutline" size="20" /></span>
       <div class="storage__titles">
         <span class="storage__title">Stockage</span>
-        <span class="storage__sub">{{ usedLabel }} utilisés sur {{ quotaGb }} Go</span>
+        <span v-if="!hideQuotaHint" class="storage__sub">{{ usedLabel }} utilisés sur {{ quotaGb }} Go</span>
       </div>
       <span class="storage__pct" :class="{ 'storage__pct--high': pct >= 90 }">{{ pctLabel }}</span>
     </div>
@@ -16,6 +16,9 @@
       <div class="storage-gradient" />
       <div class="storage-mask" :style="{ left: `${pct}%` }" />
     </div>
+    <!-- Version compacte : « Stockage » et le pourcentage sur une ligne, la jauge, puis la quantité
+         utilisée en petit dessous. -->
+    <span v-if="hideQuotaHint" class="storage__used">{{ usedLabel }} utilisés sur {{ quotaGb }} Go</span>
 
     <div class="storage__foot">
       <span v-if="!hideQuotaHint" class="storage__hint">Place réellement occupée par vos photos : celles de vos albums (en qualité d'origine, avec leurs retouches et vidéos), vos copies, celles ajoutées dans des albums partagés et les photos de vos adresses.</span>
@@ -114,6 +117,14 @@ onMounted(async () => {
   font-size: 0.9rem;
   font-weight: 800;
   color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+.storage__used {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  font-style: italic;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .storage__pct--high {

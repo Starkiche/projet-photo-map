@@ -3,13 +3,17 @@
        = case blanche avec le nom du jour ; jours à venir grisés. Un appui sur une case ouvre le défi
        de ce jour (partie, reprise, ou score si déjà joué). -->
   <div class="challenges-page">
-    <header class="challenges-title">
-      <span class="challenges-title__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="24" /></span>
-      <div>
-        <h1 class="challenges-title__heading">Défi du jour</h1>
-        <p class="challenges-title__sub">Chaque jour, un nouveau défi avec 5 photos géolocalisées publiques de la communauté</p>
-      </div>
-    </header>
+    <!-- Bandeau avec la photo entière (appareil photo posé sur une carte ancienne). -->
+    <PageHeroBanner
+      :image="challengeBanner"
+      title="Défi du jour"
+      subtitle="Chaque jour, un nouveau défi avec 5 photos géolocalisées publiques de la communauté"
+      eyebrow="Jeu"
+      :icon="mdiMapMarkerQuestionOutline"
+      split
+      compact
+      class="challenges-banner"
+    />
 
     <div v-if="isLoading" class="d-flex justify-center py-10">
       <v-progress-circular indeterminate color="primary" />
@@ -102,6 +106,8 @@
 </template>
 
 <script setup lang="ts">
+import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
+import challengeBanner from '@/assets/images/story/06-fin.webp'
 import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -296,36 +302,8 @@ onMounted(async () => {
   padding: 20px 16px 32px;
 }
 
-.challenges-title {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+.challenges-banner {
   margin-bottom: 18px;
-}
-
-.challenges-title__icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  color: #fff;
-  background: linear-gradient(135deg, #7c3aed, rgb(var(--v-theme-primary)));
-}
-
-.challenges-title__heading {
-  margin: 0;
-  font-size: 1.6rem;
-  font-weight: 800;
-  line-height: 1.15;
-}
-
-.challenges-title__sub {
-  margin: 2px 0 0;
-  font-size: 0.85rem;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 /* --- Défi du jour --- */
@@ -544,10 +522,6 @@ onMounted(async () => {
 }
 
 @media (max-width: 600px) {
-  .challenges-title__heading {
-    font-size: 1.35rem;
-  }
-
   .challenges-calendar__weekdays,
   .challenges-calendar__grid {
     gap: 4px;
