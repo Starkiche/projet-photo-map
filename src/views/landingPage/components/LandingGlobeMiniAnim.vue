@@ -5,27 +5,23 @@
   <div class="gm-anim" aria-hidden="true">
     <div class="gm-anim__orbit" />
     <div class="gm-anim__globe">
+      <!-- La carte (SVG figé) ne fait que glisser ; les vignettes sont à part, en HTML, et pulsent
+           chacune de leur côté. Animer les vignettes dans le SVG obligeait le navigateur à redessiner
+           toute la carte à chaque image (la page saccadait). -->
       <div class="gm-anim__track">
-        <svg v-for="copy in 2" :key="copy" class="gm-anim__map" viewBox="0 0 720 360" preserveAspectRatio="none">
-          <defs>
-            <clipPath :id="`gm-pin-${copy}`" clipPathUnits="objectBoundingBox">
-              <circle cx="0.5" cy="0.5" r="0.5" />
-            </clipPath>
-          </defs>
-          <path :d="LAND_PATH" class="gm-anim__land" />
-          <g v-for="(pin, i) in PINS" :key="pin.name" class="gm-anim__pin" :style="{ animationDelay: `${-i * 0.7}s` }">
-            <circle :cx="pin.x" :cy="pin.y" r="17" class="gm-anim__pin-ring" />
-            <image
-              :href="pin.photo"
-              :x="pin.x - 14"
-              :y="pin.y - 14"
-              width="28"
-              height="28"
-              preserveAspectRatio="xMidYMid slice"
-              :clip-path="`url(#gm-pin-${copy})`"
-            />
-          </g>
-        </svg>
+        <div v-for="copy in 2" :key="copy" class="gm-anim__copy">
+          <svg class="gm-anim__map" viewBox="0 0 720 360" preserveAspectRatio="none">
+            <path :d="LAND_PATH" class="gm-anim__land" />
+          </svg>
+          <span
+            v-for="(pin, i) in PINS"
+            :key="pin.name"
+            class="gm-anim__pin"
+            :style="{ left: `${(pin.x / 720) * 100}%`, top: `${(pin.y / 360) * 100}%`, animationDelay: `${-i * 0.7}s` }"
+          >
+            <img :src="pin.photo" alt="" />
+          </span>
+        </div>
       </div>
       <div class="gm-anim__shade" />
     </div>
@@ -111,10 +107,18 @@ const PINS = CITIES.map((city, i) => ({
   width: 400%;
   height: 100%;
   animation: gm-spin 36s linear infinite;
+  will-change: transform;
+}
+
+.gm-anim__copy {
+  position: relative;
+  flex: 0 0 50%;
+  height: 100%;
 }
 
 .gm-anim__map {
-  flex: 0 0 50%;
+  display: block;
+  width: 100%;
   height: 100%;
   overflow: visible;
 }
@@ -126,15 +130,25 @@ const PINS = CITIES.map((city, i) => ({
   stroke-linejoin: round;
 }
 
+/* Vignette ronde centrée sur sa ville : 34 unités de carte sur 720 de large (anneau blanc de 3). */
 .gm-anim__pin {
-  transform-box: fill-box;
-  transform-origin: center;
+  position: absolute;
+  width: 4.72%;
+  aspect-ratio: 1;
+  margin: -2.36% 0 0 -2.36%;
+  padding: 0.42%;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
   animation: gm-pop 4.2s ease-in-out infinite;
 }
 
-.gm-anim__pin-ring {
-  fill: #fff;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3));
+.gm-anim__pin img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 /* Relief : reflet en haut à gauche, bord assombri. */

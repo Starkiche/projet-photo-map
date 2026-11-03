@@ -1,13 +1,31 @@
 <template>
-  <HomeSectionHeader :icon="mdiCamera" title="Vitrine" />
-  <!-- Compteur réservé au propriétaire : vitrine limitée selon l'offre (50 / 100 photos). -->
-  <BaseTypography
-    v-if="isOwnProfile && !isLoading && photos.length"
-    :text="isFull ? `Vitrine pleine · ${photos.length} / ${maxFeatured} photos` : `${photos.length} / ${maxFeatured} photos`"
-    :variant="ITypographyVariant.caption"
-    class="featured-count"
-    :class="isFull ? 'text-warning' : 'text-medium-emphasis'"
-  />
+  <!-- Compteur réservé au propriétaire (sous-titre) : vitrine limitée selon l'offre (24 / 48 photos). -->
+  <HomeSectionHeader
+    :icon="mdiCamera"
+    title="Vitrine"
+    :subtitle="isOwnProfile && !isLoading && photos.length ? countLabel : undefined"
+  >
+    <!-- Propriétaire : « Ajouter » mène à Toutes mes photos, d'où chaque photo s'épingle (« Afficher sur
+         mon profil ») ; grisé quand la vitrine est pleine. -->
+    <template v-if="isOwnProfile && !isReordering && !isLoading" #actions>
+      <BaseBtnPrimary
+        v-if="photos.length > 1"
+        text="Réorganiser"
+        variant="outlined"
+        size="small"
+        :prepend-icon="mdiDrag"
+        @click="startReorder()"
+      />
+      <BaseBtnPrimary
+        text="Ajouter"
+        size="small"
+        :prepend-icon="mdiPlus"
+        :disabled="isFull"
+        :title="isFull ? 'Vitrine pleine : retirez une photo pour en ajouter une autre' : 'Choisir des photos dans Toutes mes photos'"
+        @click="router.push({ name: RouteName.MY_PHOTOS, params: { username } })"
+      />
+    </template>
+  </HomeSectionHeader>
 
   <div v-if="isLoading" class="d-flex justify-center py-8">
     <v-progress-circular indeterminate color="primary" />
@@ -24,15 +42,8 @@
   />
 
   <template v-else>
-    <div v-if="isOwnProfile" class="featured-actions-row px-5">
-      <BaseBtnPrimary
-        v-if="!isReordering && photos.length > 1"
-        text="Réorganiser les photos"
-        variant="outlined"
-        :prepend-icon="mdiDrag"
-        @click="startReorder()"
-      />
-      <div v-else-if="isReordering" class="d-flex flex-column align-center ga-2">
+    <div v-if="isOwnProfile && isReordering" class="featured-actions-row">
+      <div class="d-flex flex-column align-center ga-2">
         <BaseTypography
           text="Glissez-déposez les photos pour changer leur ordre d'affichage."
           :variant="ITypographyVariant.body2"
@@ -49,7 +60,7 @@
       v-if="isReordering"
       v-model="reorderedPhotos"
       item-key="dbId"
-      class="featured-grid px-5 pb-8"
+      class="featured-grid pb-2"
       :animation="200"
       ghost-class="reorder-ghost"
       drag-class="reorder-dragging"
@@ -64,7 +75,7 @@
       </template>
     </draggable>
 
-    <div v-else class="featured-grid px-5 pb-8">
+    <div v-else class="featured-grid pb-2">
       <div v-for="(photo, index) in visiblePhotos" :key="photo.dbId ?? photo.id" class="featured-tile" @click="openPhoto(index)">
         <v-img :src="photo.url || photo.full" :alt="photo.title" cover class="featured-img" />
       </div>
@@ -111,10 +122,13 @@ const photos = ref<IPhoto[]>([])
 const isLoading = ref(true)
 const visibleCount = ref(PAGE_SIZE)
 
-// Limite selon l'offre (50 / 100).
+// Limite selon l'offre (24 / 48).
 const planStore = usePlanStore()
 const maxFeatured = computed(() => planStore.limits.featuredPhotos)
 const isFull = computed(() => photos.value.length >= maxFeatured.value)
+const countLabel = computed(() =>
+  isFull.value ? `Vitrine pleine · ${photos.value.length} / ${maxFeatured.value} photos` : `${photos.value.length} / ${maxFeatured.value} photos`
+)
 
 // Sur son propre profil, la liste chargée fait foi : on recale le compteur du store (qui
 // désactive "Afficher sur mon profil" une fois la vitrine pleine, cf. usePhotoActions).
@@ -229,17 +243,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.featured-count {
-  display: block;
-  text-align: center;
-  margin: -4px 0 12px;
-}
-
 .featured-actions-row {
   display: flex;
   justify-content: center;
-  max-width: 935px;
-  margin: 0 auto;
   padding-bottom: 16px;
 }
 
@@ -249,8 +255,6 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 4px;
-  max-width: 935px;
-  margin: 0 auto;
 }
 
 .featured-tile {

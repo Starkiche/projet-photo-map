@@ -68,8 +68,9 @@ const MAX_COUNTRIES = 10
 const MAX_VIDEO_BYTES_PER_SECOND = 0.65 * 1024 * 1024
 const ALBUM_CARD_STYLES = ['classic', 'leather', 'elastic', 'antique', 'spiral', 'cloth', 'kraft', 'polaroid', 'postcard', 'travelbook', 'magazine']
 const MAX_TITLE_LENGTH = 120
-// Nombre maximal de photos en vitrine (photos "à la une") sur le profil d'un utilisateur.
-export const MAX_FEATURED_PHOTOS = 50
+// Nombre maximal de photos en vitrine (photos "à la une") en offre gratuite (la limite appliquée
+// dépend de l'offre : lib/plans.ts, featuredPhotos).
+export const MAX_FEATURED_PHOTOS = 24
 
 // Quota de 10 Go de photos d'albums par utilisateur (voir lib/storage.ts) — vérifié à chaque ajout
 // de photo, quel que soit le point d'entrée (création d'album, ajout à un album existant, ou
@@ -140,6 +141,8 @@ export interface VoyageRow {
   // Miniature de la couverture (lib/coverThumbs.ts) et couverture dont elle provient.
   cover_thumb?: string | null
   cover_thumb_src?: string | null
+  // Album préféré épinglé sur le profil de son créateur : rang (0, 1, 2), NULL sinon.
+  favorite_order?: number | null
 }
 
 interface PhotoData {
@@ -286,7 +289,8 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.created_at !== undefined && { createdAt: row.created_at }),
     likesDisabled: row.likesDisabled === true,
     commentsDisabled: row.commentsDisabled === true,
-    isShared: row.is_shared === true
+    isShared: row.is_shared === true,
+    ...(row.favorite_order != null && { favoriteOrder: row.favorite_order })
   }
 }
 

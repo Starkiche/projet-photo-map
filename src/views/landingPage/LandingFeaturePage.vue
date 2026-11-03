@@ -185,6 +185,7 @@
 
 <script setup lang="ts">
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
+import '@fontsource-variable/fraunces'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -288,8 +289,8 @@ const initSectionObserver = () => {
 
 onMounted(initSectionObserver)
 
-// Lien vers une section précise (/bienvenue/communaute#defi, depuis les cartes de la section
-// Communauté) : on y descend une fois la page affichée (le routeur vient de remonter en haut).
+// Lien vers une section précise (/bienvenue/<page>#<ancre>) : on y descend une fois la page affichée
+// (le routeur vient de remonter en haut).
 const route = useRoute()
 const scrollToHash = async () => {
   const id = route.hash.slice(1)
@@ -371,9 +372,11 @@ const goToRegister = () => {
 
 .feature-hero__title {
   margin: 0 0 16px;
-  font-size: clamp(1.9rem, 4vw, 2.8rem);
-  font-weight: 800;
-  line-height: 1.15;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(2.1rem, 4.6vw, 3.4rem) !important;
+  font-weight: 700;
+  line-height: 1.08 !important;
+  letter-spacing: -0.02em;
 }
 
 .feature-hero__lead {

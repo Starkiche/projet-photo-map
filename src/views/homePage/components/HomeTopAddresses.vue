@@ -5,14 +5,15 @@
   <template v-if="isVisible">
     <HomeSectionHeader
       :icon="mdiSilverwareForkKnife"
-      :title="displayName ? `Meilleures adresses de ${displayName}` : 'Meilleures adresses'"
+      title="Meilleures adresses"
+      :subtitle="isOwnProfile ? `${topAddresses.length} / ${MAX_TOP_ADDRESSES} adresses coup de cœur` : `Les adresses coup de cœur de ${displayName || username}`"
     />
 
     <div v-if="isLoading && !loaded" class="d-flex justify-center py-6">
       <v-progress-circular indeterminate color="primary" />
     </div>
 
-    <div v-else class="top-addresses-grid px-5">
+    <div v-else class="top-addresses-grid">
       <!-- Bloc cliquable (pas un <button>) : il contient lui-même le bouton de retrait, et un
            bouton ne peut pas en contenir un autre. -->
       <div
@@ -156,8 +157,6 @@ watch(
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  max-width: 760px;
-  margin: 0 auto;
 }
 
 @media (max-width: 600px) {

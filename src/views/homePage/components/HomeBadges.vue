@@ -20,11 +20,21 @@ const hasAny = computed(() => props.catalog.some((e) => e.unlocked) || props.ach
 
 <style scoped>
 .home-badges {
-  margin: 14px 20px 4px;
-  text-align: center;
+  margin: 0;
 }
 
 .home-badges__list {
   gap: 6px;
+}
+
+/* Alignés à gauche sous la bio (centrés sur mobile, comme le reste de l'en-tête). */
+@media (min-width: 601px) {
+  .home-badges :deep(.profile-badges) {
+    align-items: flex-start;
+  }
+
+  .home-badges :deep(.profile-badges__row) {
+    justify-content: flex-start;
+  }
 }
 </style>

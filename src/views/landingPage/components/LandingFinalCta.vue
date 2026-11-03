@@ -1,0 +1,221 @@
+<template>
+  <!-- Fin de /bienvenue : grand bandeau sombre sur un mur de photos, quelques chiffres qui défilent et
+       l'inscription. -->
+  <section class="final-cta">
+    <div class="final-cta__mosaic" aria-hidden="true">
+      <img v-for="(src, i) in mosaic" :key="i" :src="src" alt="" />
+    </div>
+    <div class="final-cta__shade" />
+
+    <div class="final-cta__content">
+      <h2 v-reveal class="final-cta__title">Votre prochain souvenir commence ici</h2>
+      <p v-reveal="100" class="final-cta__text">
+        Créez votre compte, déposez vos premières photos : elles trouvent tout de suite leur place sur la carte.
+      </p>
+
+      <div v-reveal="200" class="final-cta__figures">
+        <div class="final-cta__figure">
+          <span class="final-cta__number"><CountUp :to="10" /> Go</span>
+          <span class="final-cta__label">offerts pour vos photos et vidéos</span>
+        </div>
+        <div class="final-cta__figure">
+          <span class="final-cta__number"><CountUp :from="100" :to="0" /></span>
+          <span class="final-cta__label">publicité, nulle part</span>
+        </div>
+        <div class="final-cta__figure">
+          <span class="final-cta__number">∞</span>
+          <span class="final-cta__label">albums, autant que vous voulez</span>
+        </div>
+      </div>
+
+      <div v-reveal="300" class="final-cta__actions">
+        <span class="final-cta__note" aria-hidden="true">
+          c'est gratuit !
+          <svg viewBox="0 0 60 40" class="final-cta__note-arrow">
+            <path d="M4 6 C 22 4, 40 12, 50 30" />
+            <path d="M40 27 L 50 31 L 52 20" />
+          </svg>
+        </span>
+        <BaseBtnPrimary text="S'inscrire" size="x-large" @click="emit('register')" />
+        <BaseBtnPrimary
+          text="Se connecter"
+          variant="outlined"
+          size="x-large"
+          class="final-cta__login"
+          @click="emit('login')"
+        />
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import '@fontsource/caveat/500.css'
+import { landingThumb } from './landingAnim'
+import { vReveal } from './landingMotion'
+import CountUp from '@/components/app/CountUp.vue'
+
+const emit = defineEmits<{ register: []; login: [] }>()
+
+const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
+</script>
+
+<style scoped>
+.final-cta {
+  position: relative;
+  overflow: hidden;
+  margin: 48px auto 0;
+  max-width: 1300px;
+  border-radius: 32px;
+  color: #fff;
+  text-align: center;
+}
+
+.final-cta__mosaic {
+  position: absolute;
+  inset: -20px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  rotate: -4deg;
+  scale: 1.12;
+}
+
+.final-cta__mosaic img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.final-cta__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(16, 26, 14, 0.72), rgba(16, 26, 14, 0.94) 70%),
+    rgba(16, 26, 14, 0.4);
+}
+
+.final-cta__content {
+  position: relative;
+  padding: 88px 24px 80px;
+}
+
+.final-cta__title {
+  max-width: 820px;
+  margin: 0 auto;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.final-cta__text {
+  max-width: 600px;
+  margin: 18px auto 0;
+  font-size: 1.1rem;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+.final-cta__figures {
+  display: flex;
+  justify-content: center;
+  gap: clamp(24px, 6vw, 72px);
+  margin: 48px auto 0;
+}
+
+.final-cta__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+}
+
+.final-cta__number {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(2.6rem, 6vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  color: #9fd49a;
+}
+
+.final-cta__label {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  opacity: 0.8;
+}
+
+.final-cta__actions {
+  position: relative;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 56px;
+}
+
+.final-cta__login {
+  color: #fff !important;
+  border-color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* Petit mot écrit à la main, flèche vers « S'inscrire ». */
+.final-cta__note {
+  position: absolute;
+  right: 100%;
+  bottom: 70%;
+  margin-right: -4px;
+  font-family: 'Caveat', cursive;
+  font-size: 1.7rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #9fd49a;
+  rotate: -8deg;
+}
+
+.final-cta__note-arrow {
+  display: block;
+  width: 54px;
+  margin: -4px 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 700px) {
+  .final-cta {
+    margin-inline: 12px;
+    border-radius: 24px;
+  }
+
+  .final-cta__content {
+    padding: 64px 18px 56px;
+  }
+
+  .final-cta__mosaic {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .final-cta__figures {
+    flex-direction: column;
+    align-items: center;
+    gap: 28px;
+  }
+
+  .final-cta__note {
+    position: static;
+    width: 100%;
+    margin: 0 0 -4px;
+    rotate: -4deg;
+  }
+
+  .final-cta__note-arrow {
+    display: none;
+  }
+}
+</style>

@@ -3,9 +3,12 @@
     <NotFoundView />
   </template>
   <template v-else>
-    <div class="mb-5">
-      <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
-      <v-card v-if="profile" variant="outlined" rounded="lg" class="profile-card mx-auto">
+    <!-- Profil sur le modèle de /bienvenue/profil : couverture, identité sur une ligne (photo, nom,
+         @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les sections
+         Albums préférés, Vitrine, Meilleures adresses, Voyages en chiffres. -->
+    <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
+    <div class="profile-page">
+      <template v-if="profile">
         <HomeProfileHeader
           ref="profileHeaderRef"
           :username="username"
@@ -16,48 +19,58 @@
           :challenge-achievements="profile.challengeAchievements"
           :is-premium="profile.isPremium"
           @avatar-updated="onAvatarUpdated"
-        />
-        <HomeFollowBar
-          :username="username"
-          :photo-count="profile.photoCount"
-          :address-count="profile.addressCount"
-          :follower-count="profile.followerCount"
-          :following-count="profile.followingCount"
-          :follow-status="profile.followStatus"
-          :is-private="profile.isPrivate"
-          :is-loading="followLoading"
-          :show-follow-button="isAuthenticated && !isOwnProfile"
-          @toggle-follow="onToggleFollow"
-          @open-followers="openFollowList('followers')"
-          @open-following="openFollowList('following')"
-        />
-      </v-card>
-      <!-- Chargement : la forme de la carte de profil (photo, nom, compteurs) en attendant les données. -->
-      <v-card v-else variant="outlined" rounded="lg" class="profile-card profile-card--skeleton mx-auto">
-        <div class="profile-skeleton">
-          <SkeletonBlock width="112px" height="112px" radius="50%" class="profile-skeleton__avatar" />
-          <div class="profile-skeleton__text">
-            <SkeletonBlock width="180px" height="22px" />
-            <SkeletonBlock width="110px" height="12px" />
-          </div>
+        >
+          <template #meta>
+            <span class="profile-meta__handle">
+              @{{ username }}
+              <v-icon v-if="profile.isPrivate" :icon="mdiLockOutline" size="14" title="Compte privé" />
+            </span>
+          </template>
+          <!-- À droite du nom : abonnés / abonnements (pastilles chiffrées, ouvrent la liste), puis les
+               boutons de suivi sur le profil d'un autre. -->
+          <template #actions>
+            <div class="profile-header-right">
+              <div class="profile-follow-stats">
+                <button type="button" class="profile-follow-stat" @click="openFollowList('followers')">
+                  <span class="profile-follow-stat__value">{{ profile.followerCount.toLocaleString('fr-FR') }}</span>
+                  <span class="profile-follow-stat__label">{{ profile.followerCount > 1 ? 'abonnés' : 'abonné' }}</span>
+                </button>
+                <button type="button" class="profile-follow-stat" @click="openFollowList('following')">
+                  <span class="profile-follow-stat__value">{{ profile.followingCount.toLocaleString('fr-FR') }}</span>
+                  <span class="profile-follow-stat__label">
+                    {{ profile.followingCount > 1 ? 'abonnements' : 'abonnement' }}
+                  </span>
+                </button>
+              </div>
+              <HomeFollowBar
+                v-if="isAuthenticated && !isOwnProfile"
+                :username="username"
+                :follow-status="profile.followStatus"
+                :is-private="profile.isPrivate"
+                :is-loading="followLoading"
+                @toggle-follow="onToggleFollow"
+              />
+            </div>
+          </template>
+        </HomeProfileHeader>
+
+        <div class="profile-about">
+          <HomeBio :bio="profile.bio" />
+          <HomeInterests :interests="profile.interests ?? []" />
+          <!-- Badges : médailles débloquées seules, sous la bio — sur mobile seulement (sur PC, déjà dans la
+               barre latérale du profil). -->
+          <HomeBadges :catalog="profile.badgeCatalog" :achievements="profile.challengeAchievements" class="profile-badges-mobile" />
         </div>
-        <div class="profile-skeleton__stats">
-          <SkeletonBlock v-for="n in 4" :key="n" height="52px" radius="12px" />
+      </template>
+      <!-- Chargement : la forme de l'en-tête (photo, nom, compteurs) en attendant les données. -->
+      <div v-else class="profile-skeleton">
+        <SkeletonBlock width="112px" height="112px" radius="50%" class="profile-skeleton__avatar" />
+        <div class="profile-skeleton__text">
+          <SkeletonBlock width="200px" height="26px" />
+          <SkeletonBlock width="240px" height="12px" />
         </div>
-      </v-card>
-      <!-- Badges : bloc dédié sous les statistiques (plus à côté du nom, trop chargé sur mobile). -->
-      <HomeBadges
-        v-if="profile"
-        :catalog="profile.badgeCatalog"
-        :achievements="profile.challengeAchievements"
-      />
-      <v-divider
-        v-if="profile && isOwnProfile && !isProfileComplete(profile)"
-        color="primary"
-        opacity="1"
-        thickness="2"
-        class="mx-5"
-      />
+      </div>
+
       <HomeProfileCompletion
         v-if="isOwnProfile && profile"
         :profile="profile"
@@ -66,21 +79,25 @@
         @add-album="openAddAlbumModal"
         @add-address="openAddAdresseModal"
       />
-      <div class="px-5">
-        <HomeInterests :interests="profile?.interests ?? []" />
-        <HomeBio :bio="profile?.bio" />
-      </div>
-      <HomeTopAddresses
-        v-if="profile"
-        :username="username"
-        :display-name="displayName"
-        :is-own-profile="isOwnProfile"
-      />
-      <HomeFeaturedPhotos
-        v-if="profile"
-        :username="username"
-        :is-own-profile="isOwnProfile"
-      />
+
+      <template v-if="profile">
+        <HomeFavoriteAlbums
+          :username="username"
+          :is-own-profile="isOwnProfile"
+          :albums="albums"
+          :loaded="albumsLoaded"
+          @saved="onFavoriteAlbumsSaved"
+        />
+        <HomeFeaturedPhotos :username="username" :is-own-profile="isOwnProfile" />
+        <HomeTopAddresses :username="username" :display-name="displayName" :is-own-profile="isOwnProfile" />
+        <HomeProfileNumbers
+          :username="username"
+          :albums="albums"
+          :album-count="profile.voyageCount"
+          :photo-count="profile.photoCount"
+          :address-count="profile.addressCount"
+        />
+      </template>
     </div>
     <ScrollToTopButton />
     <ProfileSettingsFab v-if="isAuthenticated && isOwnProfile" />
@@ -108,11 +125,15 @@ import HomeFollowBar from './components/HomeFollowBar.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'
 import HomeFeaturedPhotos from './components/HomeFeaturedPhotos.vue'
+import HomeFavoriteAlbums from './components/HomeFavoriteAlbums.vue'
+import HomeProfileNumbers from './components/HomeProfileNumbers.vue'
+import { getAllVoyagesFromDataVoyages } from '@/services/voyageService'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import { mdiLockOutline } from '@mdi/js'
 import HomeInterests from './components/HomeInterests.vue'
 import ModalFollowList from './components/ModalFollowList.vue'
 import ModalAddAdresse from '../adressesPage/components/ModalAddAdresse.vue'
 import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
-import { isProfileComplete } from './helpers/profileCompletion'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 
@@ -229,6 +250,28 @@ const scrollToTop = () => {
   }
 }
 
+
+// Albums du profil (visibles par le visiteur) : albums préférés et nombre de pays (« En chiffres »).
+const albums = ref<IVoyage[]>([])
+const albumsLoaded = ref(false)
+const loadAlbums = async () => {
+  albumsLoaded.value = false
+  try {
+    albums.value = await getAllVoyagesFromDataVoyages(props.username)
+  } catch {
+    albums.value = []
+  } finally {
+    albumsLoaded.value = true
+  }
+}
+
+// Albums préférés enregistrés (ModalPickFavoriteAlbums) : rangs mis à jour sans recharger.
+const onFavoriteAlbumsSaved = (ids: number[]) => {
+  albums.value = albums.value.map((album) => {
+    const rank = ids.indexOf(album.id)
+    return { ...album, favoriteOrder: rank === -1 ? undefined : rank }
+  })
+}
 const fetchData = async (): Promise<boolean> => {
   try {
     profile.value = await usersService.getByUsername(props.username)
@@ -255,6 +298,7 @@ function isNotFoundError(err: unknown): boolean {
 const load = async () => {
   loaderStore.show()
   notFound.value = false
+  void loadAlbums()
 
   let success = await fetchData()
 
@@ -280,16 +324,6 @@ onUnmounted(() => {
 </script>
 
 <style>
-/* Chevauchement avatar/bannière (cf. .profile-header-avatar-wrapper dans HomeProfileHeader.vue,
-   qui remonte l'avatar via une margin-top négative) : nécessite overflow visible ici, Vuetify
-   mettant `overflow: hidden` par défaut sur v-card pour respecter les coins arrondis. */
-.profile-card {
-  max-width: 720px;
-  overflow: visible !important;
-  margin-top: -1px;
-  padding-top: 4px;
-}
-
 .v-card-title {
   width: 100%;
   text-align: center;
@@ -321,15 +355,96 @@ onUnmounted(() => {
   }
 }
 
-/* Squelette de la carte de profil pendant le chargement. */
+</style>
+
+<style scoped>
+/* Colonne du profil (même largeur que la vitrine d'avant). */
+.profile-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0 24px 56px;
+}
+
+.profile-meta__handle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.profile-header-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.profile-follow-stats {
+  display: flex;
+  gap: 8px;
+}
+
+/* Pastille chiffrée : nombre en gros, libellé en petites capitales dessous. */
+.profile-follow-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 92px;
+  padding: 7px 16px 8px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 14px;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.15);
+  text-align: left;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    translate 0.2s ease;
+}
+
+.profile-follow-stat:hover {
+  border-color: rgba(var(--v-theme-primary), 0.5);
+  translate: 0 -2px;
+}
+
+.profile-follow-stat__value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: rgb(var(--v-theme-primary));
+}
+
+.profile-follow-stat__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+}
+
+.profile-about {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+@media (min-width: 601px) {
+  .profile-badges-mobile {
+    display: none;
+  }
+}
+
+/* Chargement : la forme de l'en-tête. */
 .profile-skeleton {
   display: flex;
   align-items: flex-end;
   gap: 20px;
-  padding: 0 20px;
 }
 
 .profile-skeleton__avatar {
+  flex-shrink: 0;
   margin-top: -56px;
   border: 4px solid rgb(var(--v-theme-surface));
 }
@@ -337,14 +452,36 @@ onUnmounted(() => {
 .profile-skeleton__text {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   padding-bottom: 8px;
 }
 
-.profile-skeleton__stats {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  padding: 20px;
+@media (max-width: 600px) {
+  .profile-page {
+    padding: 0 16px 40px;
+  }
+
+  .profile-header-right {
+    flex-direction: column;
+  }
+
+  .profile-follow-stat {
+    align-items: center;
+    text-align: center;
+  }
+
+  .profile-about {
+    align-items: center;
+    text-align: center;
+  }
+
+  .profile-about :deep(.profile-interests) {
+    justify-content: center;
+  }
+
+  .profile-skeleton {
+    flex-direction: column;
+    align-items: center;
+  }
 }
 </style>

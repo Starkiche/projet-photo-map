@@ -1,42 +1,83 @@
 <template>
-  <!-- Trait horizontal avec l'icône au centre (centrée verticalement sur le trait), puis le titre
-       centré en dessous. Balisage explicite (pas le contenu de v-divider) pour garantir cette
-       disposition. -->
-  <div v-if="!hideDivider" class="section-header-divider mx-5 mt-10">
-    <span class="section-header-divider__line" />
-    <v-avatar class="section-header-divider__icon border border-primary border-opacity-100" :icon="icon" size="36" />
-    <span class="section-header-divider__line" />
+  <!-- Titre d'une section du profil (Albums préférés, Vitrine, Meilleures adresses, En chiffres) :
+       icône dans une pastille, titre et sous-titre à gauche, actions éventuelles à droite (slot
+       `actions` : Modifier, Réorganiser…). -->
+  <div class="section-head">
+    <span class="section-head__icon">
+      <v-icon :icon="icon" size="20" />
+    </span>
+    <div class="section-head__text">
+      <h2 class="section-head__title">{{ title }}</h2>
+      <p v-if="subtitle" class="section-head__subtitle">{{ subtitle }}</p>
+    </div>
+    <div v-if="$slots.actions" class="section-head__actions">
+      <slot name="actions" />
+    </div>
   </div>
-
-  <BaseTypography
-    class="d-flex justify-center mt-3 mb-2 text-black300 font-weight-bold"
-    :class="{ 'mt-10': hideDivider }"
-    :text="title"
-    :variant="ITypographyVariant.h3"
-  />
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-
-defineProps<{ icon: string; title: string; hideDivider?: boolean }>()
+defineProps<{ icon: string; title: string; subtitle?: string }>()
 </script>
 
 <style scoped>
-.section-header-divider {
+.section-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+  margin: 48px 0 18px;
 }
 
-.section-header-divider__line {
-  flex: 1 1 auto;
-  height: 2px;
-  background: rgb(var(--v-theme-primary));
-}
-
-.section-header-divider__icon {
+.section-head__icon {
+  display: grid;
   flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+}
+
+.section-head__text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* !important : typography.scss impose la taille des h2. */
+.section-head__title {
+  margin: 0;
+  font-size: 1.35rem !important;
+  font-weight: 800;
+  line-height: 1.2 !important;
+}
+
+.section-head__subtitle {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.section-head__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .section-head {
+    flex-wrap: wrap;
+    margin-top: 36px;
+  }
+
+  .section-head__title {
+    font-size: 1.2rem !important;
+  }
+
+  /* Actions sous le titre, sur toute la largeur. */
+  .section-head__actions {
+    width: 100%;
+  }
 }
 </style>

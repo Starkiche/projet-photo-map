@@ -1,24 +1,15 @@
 <template>
-  <div v-if="interests.length" class="d-flex flex-column align-center my-6">
-    <BaseTypography text="Centres d'intérêt photo" :variant="ITypographyVariant.h3" class="font-weight-semiBold mb-3" />
-    <div class="d-flex flex-wrap justify-center ga-2" style="max-width: 700px">
-      <v-chip
-        v-for="interest in resolvedInterests"
-        :key="interest.value"
-        :prepend-icon="interest.icon"
-        variant="outlined"
-        color="primary"
-      >
-        {{ interest.label }}
-      </v-chip>
-    </div>
-  </div>
+  <!-- Centres d'intérêt photo : petites pastilles sous la bio (plus de titre de section). -->
+  <ul v-if="resolvedInterests.length" class="profile-interests" aria-label="Centres d'intérêt photo">
+    <li v-for="interest in resolvedInterests" :key="interest.value" class="profile-interests__chip">
+      <v-icon :icon="interest.icon" size="15" />
+      {{ interest.label }}
+    </li>
+  </ul>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { getInterestByValue, type IPhotographyInterest } from '@/constants/photographyInterests'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { computed } from 'vue'
 
 const props = defineProps<{ interests: string[] }>()
@@ -27,3 +18,26 @@ const resolvedInterests = computed<IPhotographyInterest[]>(() =>
   props.interests.map(getInterestByValue).filter((i): i is IPhotographyInterest => i !== undefined)
 )
 </script>
+
+<style scoped>
+.profile-interests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.profile-interests__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.09);
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+</style>

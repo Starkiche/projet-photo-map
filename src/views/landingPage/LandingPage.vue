@@ -13,27 +13,51 @@
       <div class="landing-hero__frame">
         <div class="landing-hero__bg" :style="{ backgroundImage: `url(${heroCoverImage})` }" />
         <div class="landing-hero__overlay" />
-        <div class="landing-hero__content pa-6 pa-md-10 text-center">
-          <BaseTypography
-            :variant="ITypographyVariant.h1"
-            text="Photo Map"
-            class="font-weight-bold d-block mb-4 landing-hero__title"
-          />
-          <BaseTypography
-            :variant="ITypographyVariant.h2"
-            text="Cartographiez vos voyages, partagez vos photos et vos bonnes adresses."
-            class="d-block mb-8 landing-hero__subtitle"
-          />
+        <!-- Contenu : remonte moins vite que la page et s'estompe au défilement (v-parallax:fade). -->
+        <div v-parallax:fade="0.35" class="landing-hero__content pa-6 pa-md-10 text-center">
+          <span class="landing-hero__brand">Photo Map</span>
+          <!-- Promesse plutôt que le nom de l'appli (déjà dans la nav) ; le mot souligné change toutes
+               les quelques secondes (tous au masculin pluriel : « rangés » s'accorde avec chacun). -->
+          <h1 class="landing-hero__title">
+            Vos
+            <span class="landing-hero__word-slot">
+              <Transition name="hero-word" mode="out-in">
+                <span :key="heroWord" class="landing-hero__word">
+                  {{ heroWord }}
+                  <svg
+                    viewBox="0 0 200 12"
+                    preserveAspectRatio="none"
+                    class="landing-hero__underline"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 8 C 50 2, 120 2, 197 7" pathLength="1" />
+                  </svg>
+                </span>
+              </Transition>
+            </span>
+            <br />
+            enfin rangés sur une carte
+          </h1>
+          <p class="landing-hero__subtitle">
+            Vos photos en albums et sur la carte, vos bonnes adresses, vos prochains voyages : tout au même endroit, à
+            partager avec vos proches.
+          </p>
           <div class="d-flex justify-center ga-4 flex-wrap">
-            <BaseBtnPrimary text="Se connecter" size="large" @click="openAuthModal" />
+            <BaseBtnPrimary text="S'inscrire gratuitement" size="x-large" @click="goToRegister" />
             <BaseBtnPrimary
-              text="S'inscrire"
+              text="Se connecter"
               variant="outlined"
-              size="large"
+              size="x-large"
               class="landing-hero__btn-outlined"
-              @click="goToRegister"
+              @click="openAuthModal"
             />
           </div>
+          <ul class="landing-hero__assurances">
+            <li v-for="item in heroAssurances" :key="item">
+              <v-icon :icon="mdiCheckCircle" size="16" />
+              {{ item }}
+            </li>
+          </ul>
         </div>
       </div>
     </div>
@@ -41,14 +65,16 @@
     <!-- Intro : ce qu'est l'appli, avant le détail des fonctionnalités. Les pastilles reprennent les
          onglets de chapitres juste en dessous (un clic y mène). -->
     <section class="landing-intro landing-column">
-      <h2 class="landing-intro__title">Vos photos méritent mieux qu'une pellicule en vrac</h2>
-      <p class="landing-intro__text">
+      <h2 v-reveal class="landing-intro__title">
+        Vos photos méritent mieux qu'une pellicule <span class="landing-intro__scribble">en vrac</span>
+      </h2>
+      <p v-reveal="100" class="landing-intro__text">
         PhotoMap, c'est votre galerie photo augmentée, pour le quotidien comme pour les grandes occasions : vos photos
         rangées en albums et replacées sur la carte, vos bonnes adresses toujours sous la main, et vos idées de voyages
         prêtes pour le prochain départ. Partagez-les avec vos proches, découvrez celles des autres et échangez avec la
         communauté.
       </p>
-      <div class="landing-intro__pillars">
+      <div v-reveal="200" class="landing-intro__pillars">
         <button
           v-for="pillar in introPillars"
           :key="pillar.label"
@@ -86,7 +112,14 @@
         </div>
       </div>
 
-      <div v-for="(phase, pi) in phases" :key="phase.label" :ref="(el) => setPhaseRef(el, pi)" class="landing-features">
+      <!-- Un fond légèrement teinté par chapitre, pour marquer le passage de l'un à l'autre. -->
+      <div
+        v-for="(phase, pi) in phases"
+        :key="phase.label"
+        :ref="(el) => setPhaseRef(el, pi)"
+        class="landing-features"
+        :class="`landing-features--tone-${pi % 4}`"
+      >
         <div
           v-for="(feature, index) in phase.features"
           :id="feature.slug"
@@ -97,7 +130,7 @@
             'feature-row--anim': feature.animation
           }"
         >
-          <div class="feature-row__text">
+          <div v-reveal class="feature-row__text">
             <div class="feature-row__heading">
               <div class="feature-row__icon">
                 <v-icon :icon="feature.icon" size="22" color="primary" />
@@ -121,7 +154,11 @@
               </template>
             </BaseBtnPrimary>
           </div>
-          <div class="feature-row__shot">
+          <div v-reveal="150" class="feature-row__shot">
+            <!-- Photo « posée » qui déborde du cadre (PC seulement), un peu en avance sur le défilement. -->
+            <span v-parallax="-0.06" class="feature-row__polaroid" aria-hidden="true">
+              <img :src="landingThumb(phaseOffsets[pi]! + index + 4)" alt="" />
+            </span>
             <LandingFeatureAnim v-if="feature.animation" :animation="feature.animation" />
             <LandingFeatureShot
               v-else
@@ -140,6 +177,7 @@
 
     <div class="landing-column pa-6 pa-md-10 d-flex flex-column ga-5">
       <LandingStatCard
+        v-reveal
         :icon="mdiImageMultipleOutline"
         tone="blue"
         title="De la place pour toutes vos photos &amp; vidéos"
@@ -148,6 +186,7 @@
         cycle-pills
       />
       <LandingStatCard
+        v-reveal
         :icon="mdiLockOutline"
         title="Confidentialité optimale"
         subtitle="Vous choisissez qui a accès à chaque album : public, réservé à vos abonnés, ou entièrement privé. Album par album, le contrôle vous revient toujours"
@@ -160,6 +199,7 @@
 
       <div class="landing-mini-row">
         <LandingStatCard
+          v-reveal
           :icon="mdiAdvertisementsOff"
           tone="red"
           compact
@@ -171,6 +211,7 @@
           </template>
         </LandingStatCard>
         <LandingStatCard
+          v-reveal
           :icon="mdiMapMarkerStarOutline"
           tone="navy"
           compact
@@ -184,6 +225,7 @@
       </div>
 
       <LandingStatCard
+        v-reveal
         :icon="mdiDatabaseLockOutline"
         tone="green"
         compact
@@ -192,6 +234,8 @@
       />
     </div>
 
+    <LandingFinalCta @register="goToRegister" @login="openAuthModal" />
+
     <ScrollToTopButton />
   </div>
 </template>
@@ -199,15 +243,20 @@
 <script setup lang="ts">
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
+import '@fontsource-variable/fraunces'
+import '@fontsource/caveat/500.css'
 import LandingCommunity from './components/LandingCommunity.vue'
 import LandingFeatureAnim from './components/LandingFeatureAnim.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
+import LandingFinalCta from './components/LandingFinalCta.vue'
 import LandingGlobeAnim from './components/LandingGlobeAnim.vue'
 import LandingFranceAnim from './components/LandingFranceAnim.vue'
 import LandingNoAdsAnim from './components/LandingNoAdsAnim.vue'
 import LandingPrivacyAnim from './components/LandingPrivacyAnim.vue'
 import LandingNav from './components/LandingNav.vue'
 import LandingStatCard from './components/LandingStatCard.vue'
+import { landingThumb } from './components/landingAnim'
+import { vParallax, vReveal } from './components/landingMotion'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -220,6 +269,7 @@ import {
   mdiAirplaneTakeoff,
   mdiArrowRight,
   mdiCameraOutline,
+  mdiCheckCircle,
   mdiCompassOutline,
   mdiAccountGroupOutline,
   mdiCloudPlusOutline,
@@ -230,7 +280,7 @@ import {
   mdiLockOutline,
   mdiMapMarkerStarOutline
 } from '@mdi/js'
-import { nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import { useRoute } from 'vue-router'
 
 const modalStore = useModalStore()
@@ -264,6 +314,24 @@ const phases = landingPhases
 const phaseOffsets = phases.map((_, pi) =>
   phases.slice(0, pi).reduce((count, phase) => count + phase.features.length, 0)
 )
+
+// Couverture : le mot souligné du titre change toutes les quelques secondes, en boucle (fixe si le
+// système demande moins d'animations). Tous au masculin pluriel, pour l'accord avec « rangés ».
+const HERO_WORDS = ['voyages', 'souvenirs', 'week-ends', 'road-trips', 'albums photo']
+const heroWordIndex = ref(0)
+const heroWord = computed(() => HERO_WORDS[heroWordIndex.value]!)
+let heroTimer: ReturnType<typeof setInterval> | null = null
+onMounted(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  heroTimer = setInterval(() => (heroWordIndex.value = (heroWordIndex.value + 1) % HERO_WORDS.length), 2600)
+})
+onBeforeUnmount(() => {
+  if (heroTimer) clearInterval(heroTimer)
+})
+
+// Rassure sous les boutons de la couverture (repris plus bas en détail). Pas « hébergé en France » :
+// seule la conception l'est.
+const heroAssurances = ['Gratuit', '10 Go offerts', 'Sans publicité', 'Créé en France']
 
 const storagePills = [
   { label: 'Albums illimités', icon: mdiInfinity },
@@ -331,12 +399,26 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+/* Grands titres de la page en Fraunces (serif à caractère, façon magazine), Montserrat pour le reste.
+   Tailles en !important : typography.scss impose celles des h1 / h2. */
 .landing-intro__title {
-  max-width: 760px;
+  max-width: 820px;
   margin: 0 auto;
-  font-size: 2.1rem;
-  font-weight: 800;
-  line-height: 1.2;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(2rem, 4.2vw, 3.2rem) !important;
+  font-weight: 700;
+  line-height: 1.1 !important;
+  letter-spacing: -0.02em;
+}
+
+/* « en vrac » écrit à la main, de travers. */
+.landing-intro__scribble {
+  display: inline-block;
+  font-family: 'Caveat', cursive;
+  font-size: 1.25em;
+  font-weight: 500;
+  color: rgb(var(--v-theme-primary));
+  rotate: -4deg;
 }
 
 .landing-intro__text {
@@ -391,7 +473,7 @@ onBeforeUnmount(() => {
   }
 
   .landing-intro__title {
-    font-size: 1.55rem;
+    font-size: 1.9rem !important;
   }
 
   .landing-intro__text {
@@ -464,17 +546,133 @@ onBeforeUnmount(() => {
   padding-bottom: 4rem;
 }
 
+.landing-hero__brand,
 .landing-hero__title,
-.landing-hero__subtitle {
-  color: #fff !important;
+.landing-hero__subtitle,
+.landing-hero__assurances {
+  color: #fff;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
 }
 
+.landing-hero__brand {
+  display: inline-block;
+  margin-bottom: 18px;
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+
+.landing-hero__title {
+  max-width: 980px;
+  margin: 0 auto 22px;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: clamp(2.5rem, 6.4vw, 5rem) !important;
+  font-weight: 700;
+  line-height: 1.04 !important;
+  letter-spacing: -0.025em;
+}
+
+/* Mot qui change : en italique, souligné d'un trait tracé à la main qui se redessine à chaque mot. */
+.landing-hero__word-slot {
+  position: relative;
+  display: inline-block;
+}
+
+.landing-hero__word {
+  position: relative;
+  display: inline-block;
+  font-style: italic;
+  color: #c8ecc4;
+}
+
+.landing-hero__underline path {
+  stroke-dasharray: 1;
+  animation: hero-underline 0.7s 0.2s ease-out both;
+}
+
+@keyframes hero-underline {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero__underline path {
+    animation: none;
+  }
+}
+
+.landing-hero__underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.08em;
+  width: 100%;
+  height: 0.22em;
+  overflow: visible;
+  fill: none;
+  stroke: #9fd49a;
+  stroke-width: 4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hero-word-enter-active,
+.hero-word-leave-active {
+  transition:
+    opacity 0.35s ease,
+    translate 0.35s ease,
+    filter 0.35s ease;
+}
+
+.hero-word-enter-from {
+  opacity: 0;
+  translate: 0 0.4em;
+  filter: blur(6px);
+}
+
+.hero-word-leave-to {
+  opacity: 0;
+  translate: 0 -0.4em;
+  filter: blur(6px);
+}
+
 .landing-hero__subtitle {
-  max-width: 640px;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: 620px;
+  margin: 0 auto 32px;
+  font-size: clamp(1.02rem, 1.6vw, 1.2rem);
+  line-height: 1.6;
   opacity: 0.95;
+}
+
+.landing-hero__assurances {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.landing-hero__assurances li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.landing-hero__assurances .v-icon {
+  color: #9fd49a;
 }
 
 .landing-hero__btn-outlined {
@@ -530,6 +728,35 @@ onBeforeUnmount(() => {
   padding: 24px 24px 0;
 }
 
+/* Chapitres sur fond teinté (un ton par chapitre), en panneaux arrondis séparés. */
+@media (min-width: 901px) {
+  .landing-features {
+    margin: 24px 16px 0;
+    padding: 24px 48px 8px;
+    border-radius: 32px;
+  }
+
+  .landing-features .feature-row:last-child {
+    border-bottom: none;
+  }
+}
+
+.landing-features--tone-0 {
+  background: linear-gradient(180deg, rgba(var(--v-theme-primary), 0.06), rgba(var(--v-theme-primary), 0.02));
+}
+
+.landing-features--tone-1 {
+  background: linear-gradient(180deg, rgba(56, 161, 232, 0.07), rgba(56, 161, 232, 0.02));
+}
+
+.landing-features--tone-2 {
+  background: linear-gradient(180deg, rgba(243, 156, 50, 0.08), rgba(243, 156, 50, 0.02));
+}
+
+.landing-features--tone-3 {
+  background: linear-gradient(180deg, rgba(126, 87, 194, 0.07), rgba(126, 87, 194, 0.02));
+}
+
 .feature-row {
   display: flex;
   align-items: center;
@@ -560,8 +787,46 @@ onBeforeUnmount(() => {
 }
 
 .feature-row__shot {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
+}
+
+/* Photo « posée » en polaroïd sur un coin haut du visuel, côté extérieur de la page ; elle déborde
+   du cadre. PC large seulement (sinon elle sortirait de l'écran ou masquerait le visuel). */
+.feature-row__polaroid {
+  position: absolute;
+  z-index: 3;
+  top: -18px;
+  right: -14px;
+  display: none;
+  width: 96px;
+  padding: 6px 6px 18px;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  rotate: 7deg;
+  pointer-events: none;
+}
+
+.feature-row--reverse .feature-row__polaroid {
+  right: auto;
+  left: -14px;
+  rotate: -7deg;
+}
+
+.feature-row__polaroid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+@media (min-width: 1100px) {
+  .feature-row__polaroid {
+    display: block;
+  }
 }
 
 /* Bloc avec animation (plus étroite que les captures) : le texte prend plus de place. */
@@ -579,11 +844,13 @@ onBeforeUnmount(() => {
   margin-bottom: 12px;
 }
 
-/* Plus grand et en gras que le h3 standard (dont la taille est en !important). */
+/* Plus grand et en gras que le h3 standard (dont la taille est en !important), en Fraunces. */
 .feature-row__title {
-  font-size: 1.6rem !important;
+  font-family: 'Fraunces Variable', Georgia, serif !important;
+  font-size: 1.9rem !important;
   font-weight: 700 !important;
-  line-height: 1.25 !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.015em;
 }
 
 .feature-row__icon {
@@ -660,7 +927,24 @@ onBeforeUnmount(() => {
   }
 
   .feature-row__title {
-    font-size: 1.35rem !important;
+    font-size: 1.5rem !important;
   }
+}
+</style>
+
+<!-- Apparition au défilement (directive v-reveal, cf. landingMotion.ts) : classes posées en JS, donc
+     hors du style scoped ; servent aussi aux composants de la page (LandingCommunity, LandingFinalCta). -->
+<style>
+.landing-reveal {
+  opacity: 0;
+  translate: 0 28px;
+  transition:
+    opacity 0.7s ease var(--reveal-delay, 0ms),
+    translate 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms);
+}
+
+.landing-reveal--in {
+  opacity: 1;
+  translate: none;
 }
 </style>

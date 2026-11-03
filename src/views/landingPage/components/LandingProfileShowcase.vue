@@ -30,7 +30,7 @@
             <div class="pshow__chips">
               <span v-for="tag in INTERESTS" :key="tag" class="pshow__chip">#{{ tag }}</span>
             </div>
-            <div class="pshow__heading"><v-icon :icon="mdiImageMultipleOutline" />Albums</div>
+            <div class="pshow__heading"><v-icon :icon="mdiImageMultipleOutline" />Albums préférés</div>
             <div class="pshow__albums">
               <span v-for="album in ALBUMS" :key="album.name" class="pshow__album">
                 <img :src="album.cover" alt="" />

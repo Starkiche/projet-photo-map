@@ -117,7 +117,7 @@
       </g>
     </g>
 
-    <!-- Globe de la communauté : le globe tourne, des photos s'allument -->
+    <!-- Carte de la communauté : le globe tourne, des photos s'allument -->
     <g v-else-if="kind === 'globe'">
       <defs>
         <clipPath id="ci-globe-clip"><circle cx="100" cy="62" r="48" /></clipPath>
