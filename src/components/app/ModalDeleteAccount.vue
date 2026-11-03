@@ -12,10 +12,11 @@
           class="text-medium-emphasis text-center mb-4"
         />
 
+        <!-- Compte sans mot de passe (créé avec Google) : confirmation en retapant son nom d'utilisateur. -->
         <BaseInputTextFields
           v-model="password"
-          type="password"
-          label="Mot de passe"
+          :type="hasNoPassword ? 'text' : 'password'"
+          :label="hasNoPassword ? `Tapez votre nom d'utilisateur (${authStore.currentUsername}) pour confirmer` : 'Mot de passe'"
           class="w-100"
           :disabled="isLoading"
           :error-messages="passwordError"
@@ -50,11 +51,12 @@ import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiAlertOutline } from '@mdi/js'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const { close } = useModalStore()
 const authStore = useAuthStore()
 const { isLoading, deleteAccount } = useDeleteAccount()
+const hasNoPassword = computed(() => authStore.user?.hasPassword === false)
 
 const password = ref('')
 const passwordError = ref('')
@@ -64,7 +66,7 @@ const onConfirm = async () => {
     passwordError.value = 'Champ requis'
     return
   }
-  const success = await deleteAccount(password.value)
+  const success = await deleteAccount(hasNoPassword.value ? { confirmUsername: password.value } : { password: password.value })
   if (!success) return
 
   close()

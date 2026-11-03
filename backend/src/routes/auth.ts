@@ -2,12 +2,12 @@ import type { Response } from 'express'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 import pool from '../db.js'
-import { generateToken } from '../middleware/auth.js'
+import { bumpTokenVersion, generateToken } from '../middleware/auth.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { sendConfirmationEmail, sendPasswordResetEmail } from '../lib/email.js'
 import { notify } from '../lib/sharedAlbums.js'
 
-const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
+export const USERNAME_PATTERN = /^[a-zA-Z0-9_-]{3,10}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MIN_PASSWORD_LENGTH = 8
 const MAX_PASSWORD_LENGTH = 128
@@ -19,8 +19,9 @@ const REGISTRATIONS_ENABLED_KEY = 'registrations_enabled'
 interface UserRow {
   id: number
   username: string
-  password_hash: string
+  password_hash: string | null
   is_admin: boolean
+  token_version?: number
 }
 
 interface UserResetRow {
@@ -39,7 +40,9 @@ interface PendingRegistrationRow {
   last_name: string
   username: string
   birth_date: string | null
-  password_hash: string
+  password_hash: string | null
+  // Demande faite avec Google : son identifiant Google, recopié sur le compte à la confirmation.
+  google_id: string | null
   confirmation_token: string
   last_sent_at: string
   expires_at: string
@@ -50,7 +53,7 @@ interface PendingRegistrationRow {
 
 // Inscription sur validation : une demande attend la décision d'un admin (30 jours au plus) ; une fois
 // validée, l'email de confirmation part et le lien vaut 24h, comme avant.
-const REQUEST_TTL = "INTERVAL '30 days'"
+export const REQUEST_TTL = "INTERVAL '30 days'"
 
 async function sendConfirmationFor(pending: Pick<PendingRegistrationRow, 'id' | 'email' | 'first_name'>): Promise<void> {
   const confirmationToken = crypto.randomBytes(32).toString('hex')
@@ -69,7 +72,7 @@ async function clearRegistrationNotifications(email: string): Promise<void> {
   await pool.query(`DELETE FROM notifications WHERE type = 'registration_request' AND meta::json->>'email' = $1`, [email])
 }
 
-function isUniqueViolation(error: unknown): boolean {
+export function isUniqueViolation(error: unknown): boolean {
   return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === '23505'
 }
 
@@ -77,19 +80,19 @@ function getFrontendUrl(): string {
   return process.env.FRONTEND_URL || 'https://projet-photo-map.pages.dev'
 }
 
-async function isRegistrationsEnabled(): Promise<boolean> {
+export async function isRegistrationsEnabled(): Promise<boolean> {
   const { rows } = await pool.query<{ value: string }>('SELECT value FROM settings WHERE key = $1', [REGISTRATIONS_ENABLED_KEY])
   if (rows.length === 0) return true
   return rows[0]!.value !== 'false'
 }
 
 // Validation des inscriptions par un admin (interrupteur du board admin, routes/settings.ts).
-async function isApprovalRequired(): Promise<boolean> {
+export async function isApprovalRequired(): Promise<boolean> {
   const { rows } = await pool.query<{ value: string }>("SELECT value FROM settings WHERE key = 'registrations_require_approval'")
   return rows[0]?.value !== 'false'
 }
 
-async function isUsernameOrEmailTaken(username: string, email: string): Promise<'username' | 'email' | null> {
+export async function isUsernameOrEmailTaken(username: string, email: string): Promise<'username' | 'email' | null> {
   const { rows: existingUsers } = await pool.query<{ username: string; email: string | null }>(
     'SELECT username, email FROM users WHERE lower(username) = lower($1) OR lower(email) = lower($2)',
     [username, email]
@@ -120,18 +123,24 @@ export const authRoutes = {
 
     try {
       const { rows } = await pool.query<UserRow>(
-        'SELECT id, username, password_hash, is_admin FROM users WHERE username = $1 OR lower(email) = lower($1)',
+        'SELECT id, username, password_hash, is_admin, token_version FROM users WHERE username = $1 OR lower(email) = lower($1)',
         [username]
       )
       const user = rows[0]
 
-      if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      // Compte créé avec Google, sans mot de passe : on l'indique plutôt qu'un « mot de passe
+      // incorrect » incompréhensible (le pseudo est public, rien de nouveau n'est révélé).
+      if (user && !user.password_hash) {
+        res.status(401).json({ error: 'This account signs in with Google', reason: 'google_account' })
+        return
+      }
+      if (!user || !(await bcrypt.compare(password, user.password_hash!))) {
         res.status(401).json({ error: 'Invalid credentials', reason: 'invalid_credentials' })
         return
       }
 
       await pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id])
-      const token = generateToken(String(user.id), user.username, user.is_admin)
+      const token = generateToken(String(user.id), user.username, user.is_admin, user.token_version ?? 0)
       res.json({
         token,
         user: { id: user.id, username: user.username, isAdmin: user.is_admin }
@@ -279,10 +288,10 @@ export const authRoutes = {
       // inscription alors que rien ne l'a jamais proposé de le renseigner séparément. Reste
       // modifiable ensuite depuis Paramètres → Modifier mon profil.
       const { rows: userRows } = await client.query<UserRow>(
-        `INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash, display_name, last_seen_at, cgu_accepted_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $1, NOW(), $7)
+        `INSERT INTO users (username, email, first_name, last_name, birth_date, password_hash, display_name, last_seen_at, cgu_accepted_at, google_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $1, NOW(), $7, $8)
          RETURNING id, username, password_hash, is_admin`,
-        [pending.username, pending.email, pending.first_name, pending.last_name, pending.birth_date, pending.password_hash, pending.cgu_accepted_at]
+        [pending.username, pending.email, pending.first_name, pending.last_name, pending.birth_date, pending.password_hash, pending.cgu_accepted_at, pending.google_id ?? null]
       )
       const user = userRows[0]!
 
@@ -503,7 +512,10 @@ export const authRoutes = {
         [passwordHash, user.id]
       )
 
-      const jwt = generateToken(String(user.id), user.username, user.is_admin)
+      // Nouveau mot de passe : toutes les sessions ouvertes sont coupées (un éventuel intrus avec
+      // l'ancien mot de passe aussi) ; seule celle-ci repart, avec le nouveau numéro de session.
+      const tokenVersion = await bumpTokenVersion(user.id)
+      const jwt = generateToken(String(user.id), user.username, user.is_admin, tokenVersion)
       res.json({
         token: jwt,
         user: { id: user.id, username: user.username, isAdmin: user.is_admin }
@@ -539,8 +551,16 @@ export const authRoutes = {
 
   me: async (req: AuthRequest, res: Response): Promise<void> => {
     try {
-      const { rows } = await pool.query<{ id: number; username: string; is_admin: boolean; challenge_opt_out: boolean }>(
-        'UPDATE users SET last_seen_at = NOW() WHERE id = $1 RETURNING id, username, is_admin, challenge_opt_out',
+      const { rows } = await pool.query<{
+        id: number
+        username: string
+        is_admin: boolean
+        challenge_opt_out: boolean
+        has_password: boolean
+        has_google: boolean
+      }>(
+        `UPDATE users SET last_seen_at = NOW() WHERE id = $1
+         RETURNING id, username, is_admin, challenge_opt_out, password_hash IS NOT NULL AS has_password, google_id IS NOT NULL AS has_google`,
         [req.userId]
       )
       const user = rows[0]
@@ -562,7 +582,11 @@ export const authRoutes = {
         username: user.username,
         isAdmin: user.is_admin,
         challengeOptOut: user.challenge_opt_out,
-        featuredPhotoCount: Number(featuredRows[0]?.count ?? 0)
+        featuredPhotoCount: Number(featuredRows[0]?.count ?? 0),
+        // Compte créé avec Google sans mot de passe : « Créer un mot de passe », suppression confirmée
+        // par le pseudo (cf. changePassword, users.deleteMe).
+        hasPassword: user.has_password,
+        hasGoogle: user.has_google
       })
     } catch (error) {
       res.status(500).json({ error: 'Failed to load user', details: error instanceof Error ? error.message : 'Unknown error' })
@@ -572,26 +596,37 @@ export const authRoutes = {
   changePassword: async (req: AuthRequest, res: Response): Promise<void> => {
     const { currentPassword, newPassword } = req.body
 
-    if (!currentPassword || !newPassword) {
+    if (typeof newPassword !== 'string' || !newPassword) {
       res.status(400).json({ error: 'Current and new password required', reason: 'missing_fields' })
       return
     }
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+    if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
       res.status(400).json({ error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters`, reason: 'invalid_password' })
       return
     }
 
     try {
-      const { rows } = await pool.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [req.userId])
+      const { rows } = await pool.query<{ password_hash: string | null; username: string; is_admin: boolean }>(
+        'SELECT password_hash, username, is_admin FROM users WHERE id = $1',
+        [req.userId]
+      )
       const user = rows[0]
-      if (!user || !(await bcrypt.compare(currentPassword, user.password_hash))) {
+      if (!user) {
+        res.status(401).json({ error: 'Current password is incorrect', reason: 'invalid_credentials' })
+        return
+      }
+      // Compte créé avec Google, sans mot de passe : il en crée un (session déjà ouverte, pas de
+      // « mot de passe actuel » à vérifier). Sinon, l'actuel est exigé.
+      if (user.password_hash && !(typeof currentPassword === 'string' && (await bcrypt.compare(currentPassword, user.password_hash)))) {
         res.status(401).json({ error: 'Current password is incorrect', reason: 'invalid_credentials' })
         return
       }
 
       const newHash = await bcrypt.hash(newPassword, 10)
       await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, req.userId])
-      res.json({ success: true })
+      // Déconnecte les autres appareils ; l'appareil en cours reçoit un nouveau jeton.
+      const tokenVersion = await bumpTokenVersion(req.userId!)
+      res.json({ success: true, token: generateToken(String(req.userId), user.username, user.is_admin, tokenVersion) })
     } catch (error) {
       res.status(500).json({ error: 'Failed to change password', details: error instanceof Error ? error.message : 'Unknown error' })
     }

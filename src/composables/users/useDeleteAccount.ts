@@ -5,6 +5,7 @@ import useToast from '../utils/useToast'
 const DELETE_ACCOUNT_ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: 'Mot de passe incorrect',
   missing_password: 'Merci de saisir votre mot de passe',
+  invalid_confirmation: "Le nom d'utilisateur saisi ne correspond pas",
   last_admin: 'Impossible de supprimer le dernier compte administrateur restant'
 }
 
@@ -18,10 +19,10 @@ export const useDeleteAccount = () => {
   const toast = useToast()
   const isLoading = ref(false)
 
-  const deleteAccount = async (password: string): Promise<boolean> => {
+  const deleteAccount = async (confirmation: { password?: string; confirmUsername?: string }): Promise<boolean> => {
     isLoading.value = true
     try {
-      await usersService.deleteMe(password)
+      await usersService.deleteMe(confirmation)
       return true
     } catch (err) {
       const reason = extractReason(err)

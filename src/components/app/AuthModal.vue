@@ -27,6 +27,12 @@
           </template>
         </BaseAlert>
 
+        <!-- Connexion avec Google (rien si l'ID client n'est pas configuré). -->
+        <template v-if="googleClientId">
+          <GoogleSignInButton @credential="handleGoogle" />
+          <div class="auth-modal-or"><span>ou</span></div>
+        </template>
+
         <v-form class="d-flex flex-column ga-4" @submit.prevent="handleSubmit">
           <BaseInputTextFields
             v-model="form.username"
@@ -89,6 +95,8 @@
 </template>
 
 <script setup lang="ts">
+import GoogleSignInButton from '@/components/app/GoogleSignInButton.vue'
+import { googleClientId } from '@/composables/utils/googleIdentity'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
@@ -165,6 +173,21 @@ const handleSubmit = async () => {
   }
 }
 
+// Connexion avec Google : connecté → même suite qu'une connexion classique ; nouveau compte → page
+// d'inscription, étape « pseudo + CGU » (RegisterPage.vue).
+const handleGoogle = async (credential: string) => {
+  const result = await authStore.loginWithGoogle(credential)
+  if (result.success) {
+    closeModal()
+    const returnTo = consumeReturnTo()
+    if (props.stayOnPage) return
+    router.push(returnTo ?? homeRoute())
+  } else if ('needsProfile' in result) {
+    closeModal()
+    router.push({ name: RouteName.REGISTER, query: { google: '1' } })
+  }
+}
+
 defineExpose({
   closeModal
 })
@@ -221,5 +244,25 @@ defineExpose({
 
 .auth-modal-title .v-btn .v-icon {
   color: rgb(var(--v-theme-black900));
+}
+</style>
+
+<style scoped>
+/* Séparation « ou » entre le bouton Google et le formulaire. */
+.auth-modal-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  font-size: 0.82rem;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.auth-modal-or::before,
+.auth-modal-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--v-theme-on-surface), 0.12);
 }
 </style>

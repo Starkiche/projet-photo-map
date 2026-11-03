@@ -1,3 +1,4 @@
+import { forgetSession } from '../middleware/auth.js'
 import fs from 'fs'
 import path from 'path'
 import pool from '../db.js'
@@ -26,6 +27,8 @@ export async function isLastAdmin(userId: number): Promise<boolean> {
 // `deleteVoyage` pour un album seul — une erreur de nettoyage externe est logguée mais ne doit
 // pas laisser le compte à moitié supprimé en base.
 export async function deleteUserAccount(userId: number): Promise<void> {
+  // Plus de compte : ses jetons deviennent invalides dès maintenant (cache de session vidé).
+  forgetSession(userId)
   const client = await pool.connect()
   let voyageFolders: string[] = []
   let photoKeys: string[] = []
