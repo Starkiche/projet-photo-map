@@ -219,6 +219,14 @@ export const useAuthStore = defineStore('authStore', () => {
     }
   }
 
+  // Nouveau jeton pour la session en cours (ex. après un changement de mot de passe, qui coupe les
+  // autres sessions).
+  const setToken = (newToken: string) => {
+    token.value = newToken
+    localStorage.setItem('authToken', newToken)
+    axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
+  }
+
   const logout = () => {
     token.value = null
     user.value = null
@@ -251,6 +259,7 @@ export const useAuthStore = defineStore('authStore', () => {
     isAdmin,
     currentUsername,
     login,
+    setToken,
     register,
     confirmEmail,
     resendConfirmation,

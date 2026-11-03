@@ -160,6 +160,12 @@ axios.interceptors.response.use(
   (error) => {
     // Réponse HTTP reçue (même en erreur) = serveur réveillé ; sinon erreur réseau.
     if (isTrackedAxios(error?.config)) coldStartStore.onRequestEnd(!!error?.response)
+    // Session coupée côté serveur (mot de passe changé sur un autre appareil, compte supprimé, jeton
+    // expiré) : déconnexion, le watch ci-dessus renvoie vers /bienvenue. Pas pour un mauvais mot de
+    // passe à la connexion (même code 401, autre message).
+    if (error?.response?.status === 401 && error.response.data?.error === 'Invalid token' && authStore.isAuthenticated) {
+      authStore.logout()
+    }
     return Promise.reject(error)
   }
 )

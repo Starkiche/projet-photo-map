@@ -38,6 +38,9 @@ import { challengesRoutes } from './routes/challenges.js'
 import { uploadLinksRoutes } from './routes/uploadLinks.js'
 import { financeRoutes } from './routes/finance.js'
 import { verifyToken, requireAdmin, optionalAuth } from './middleware/auth.js'
+import { checkUsernameLimiter, emailFlowLimiter, loginAccountLimiter, loginIpLimiter, registerLimiter } from './middleware/rateLimits.js'
+import { hideServerErrorDetails } from './middleware/serverErrors.js'
+import helmet from 'helmet'
 import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
 import { seedAwards } from './lib/awards.js'
@@ -45,6 +48,16 @@ import { refreshStoredBytes } from './lib/storageUsage.js'
 
 const app: Application = express()
 const PORT = process.env.PORT || 3001
+
+// Derrière le proxy de Render : l'IP du visiteur est celle qu'il ajoute (limites de tentatives par IP,
+// cf. middleware/rateLimits.ts) ; sans ça, tous les visiteurs auraient l'IP du proxy.
+app.set('trust proxy', 1)
+// En-têtes de sécurité (pas de « X-Powered-By: Express », nosniff, HSTS…). API seulement : les
+// pages du site sont servies ailleurs. Images / fichiers lus depuis le site (autre origine) : CORP
+// « cross-origin » pour ne pas les bloquer.
+app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }))
+// Erreurs 500 : message technique journalisé, pas renvoyé au navigateur.
+app.use(hideServerErrorDetails)
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -58,13 +71,14 @@ app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ limit: '50mb', extended: true }))
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
-app.post('/api/auth/login', authRoutes.login)
-app.post('/api/auth/register', authRoutes.register)
-app.post('/api/auth/confirm-email', authRoutes.confirmEmail)
-app.post('/api/auth/resend-confirmation', authRoutes.resendConfirmation)
-app.post('/api/auth/forgot-password', authRoutes.forgotPassword)
-app.post('/api/auth/reset-password', authRoutes.resetPassword)
-app.get('/api/auth/check-username', authRoutes.checkUsername)
+// Limites de tentatives : middleware/rateLimits.ts.
+app.post('/api/auth/login', loginIpLimiter, loginAccountLimiter, authRoutes.login)
+app.post('/api/auth/register', registerLimiter, authRoutes.register)
+app.post('/api/auth/confirm-email', emailFlowLimiter, authRoutes.confirmEmail)
+app.post('/api/auth/resend-confirmation', emailFlowLimiter, authRoutes.resendConfirmation)
+app.post('/api/auth/forgot-password', emailFlowLimiter, authRoutes.forgotPassword)
+app.post('/api/auth/reset-password', emailFlowLimiter, authRoutes.resetPassword)
+app.get('/api/auth/check-username', checkUsernameLimiter, authRoutes.checkUsername)
 app.get('/api/auth/me', verifyToken, authRoutes.me)
 app.patch('/api/auth/password', verifyToken, authRoutes.changePassword)
 
@@ -477,6 +491,9 @@ async function initDb() {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS cover_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS interests TEXT NOT NULL DEFAULT '[]'`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS bio_photo_url TEXT`)
+  // Numéro de session (middleware/auth.ts) : augmenté au changement de mot de passe, il invalide tous
+  // les jetons déjà émis pour le compte.
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS albums_cover_url TEXT`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT FALSE`)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS first_name TEXT`)

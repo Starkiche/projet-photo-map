@@ -41,6 +41,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   invalid_credentials: "Nom d'utilisateur/email ou mot de passe incorrect",
+  too_many_attempts: 'Trop de tentatives. Patientez quelques minutes avant de réessayer.',
   invalid_username: "Le nom d'utilisateur doit contenir entre 3 et 10 caractères (lettres, chiffres, - ou _)",
   invalid_password: 'Le mot de passe doit contenir au moins 8 caractères et une majuscule',
   invalid_email: 'Adresse email invalide',
@@ -147,7 +148,9 @@ export const authService = {
     return data
   },
 
-  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await axios.patch(`${API_URL}/auth/password`, { currentPassword, newPassword })
+  // Renvoie le nouveau jeton de l'appareil en cours (les autres sessions sont coupées).
+  async changePassword(currentPassword: string, newPassword: string): Promise<{ token?: string }> {
+    const { data } = await axios.patch<{ token?: string }>(`${API_URL}/auth/password`, { currentPassword, newPassword })
+    return data
   }
 }

@@ -2,7 +2,7 @@ import type { Response } from 'express'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 import pool from '../db.js'
-import { generateToken } from '../middleware/auth.js'
+import { bumpTokenVersion, generateToken } from '../middleware/auth.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { sendConfirmationEmail, sendPasswordResetEmail } from '../lib/email.js'
 import { notify } from '../lib/sharedAlbums.js'
@@ -21,6 +21,7 @@ interface UserRow {
   username: string
   password_hash: string
   is_admin: boolean
+  token_version?: number
 }
 
 interface UserResetRow {
@@ -120,7 +121,7 @@ export const authRoutes = {
 
     try {
       const { rows } = await pool.query<UserRow>(
-        'SELECT id, username, password_hash, is_admin FROM users WHERE username = $1 OR lower(email) = lower($1)',
+        'SELECT id, username, password_hash, is_admin, token_version FROM users WHERE username = $1 OR lower(email) = lower($1)',
         [username]
       )
       const user = rows[0]
@@ -131,7 +132,7 @@ export const authRoutes = {
       }
 
       await pool.query('UPDATE users SET last_seen_at = NOW() WHERE id = $1', [user.id])
-      const token = generateToken(String(user.id), user.username, user.is_admin)
+      const token = generateToken(String(user.id), user.username, user.is_admin, user.token_version ?? 0)
       res.json({
         token,
         user: { id: user.id, username: user.username, isAdmin: user.is_admin }
@@ -503,7 +504,10 @@ export const authRoutes = {
         [passwordHash, user.id]
       )
 
-      const jwt = generateToken(String(user.id), user.username, user.is_admin)
+      // Nouveau mot de passe : toutes les sessions ouvertes sont coupées (un éventuel intrus avec
+      // l'ancien mot de passe aussi) ; seule celle-ci repart, avec le nouveau numéro de session.
+      const tokenVersion = await bumpTokenVersion(user.id)
+      const jwt = generateToken(String(user.id), user.username, user.is_admin, tokenVersion)
       res.json({
         token: jwt,
         user: { id: user.id, username: user.username, isAdmin: user.is_admin }
@@ -582,7 +586,10 @@ export const authRoutes = {
     }
 
     try {
-      const { rows } = await pool.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [req.userId])
+      const { rows } = await pool.query<{ password_hash: string; username: string; is_admin: boolean }>(
+        'SELECT password_hash, username, is_admin FROM users WHERE id = $1',
+        [req.userId]
+      )
       const user = rows[0]
       if (!user || !(await bcrypt.compare(currentPassword, user.password_hash))) {
         res.status(401).json({ error: 'Current password is incorrect', reason: 'invalid_credentials' })
@@ -591,7 +598,9 @@ export const authRoutes = {
 
       const newHash = await bcrypt.hash(newPassword, 10)
       await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [newHash, req.userId])
-      res.json({ success: true })
+      // Déconnecte les autres appareils ; l'appareil en cours reçoit un nouveau jeton.
+      const tokenVersion = await bumpTokenVersion(req.userId!)
+      res.json({ success: true, token: generateToken(String(req.userId), user.username, user.is_admin, tokenVersion) })
     } catch (error) {
       res.status(500).json({ error: 'Failed to change password', details: error instanceof Error ? error.message : 'Unknown error' })
     }
