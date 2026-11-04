@@ -202,14 +202,20 @@ withDefaults(
   padding: 28px 26px;
 }
 
+/* Mobile : photo pleine largeur au-dessus (hauteur limitée, légèrement recadrée), texte dessous. */
 @media (max-width: 700px) {
-  .page-hero--split {
+  .page-hero--split,
+  .page-hero--split.page-hero--compact {
     grid-template-columns: minmax(0, 1fr);
   }
 
   .page-hero--split .page-hero__img {
     grid-column: 1;
     grid-row: 1;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
   }
 
   .page-hero--split .page-hero__content {

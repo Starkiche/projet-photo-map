@@ -10,6 +10,7 @@
           {{ entry.place.title }}
           <span v-if="entry.place.typeOfAdress[0]" class="tp-entry__tag">{{ entry.place.typeOfAdress[0] }}</span>
         </p>
+        <p v-if="entry.place.startTime || entry.place.endTime" class="tp-entry__line tp-entry__clock">{{ formatClockRange(entry.place.startTime, entry.place.endTime) }}</p>
         <p v-if="entry.place.addressText" class="tp-entry__line">{{ entry.place.addressText }}</p>
         <p v-if="entry.place.noteText" class="tp-entry__line tp-entry__note">{{ entry.place.noteText }}</p>
         <p v-if="entry.place.amount" class="tp-entry__line">
@@ -37,6 +38,7 @@
 
 <script setup lang="ts">
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
+import { formatClockRange } from '@/views/tripPlansPage/tripTimeOfDay'
 import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
 import type { ITripParticipant } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import type { IAgendaEntry } from '@/views/tripPlansPage/tripAgenda'
@@ -45,7 +47,7 @@ import { TRANSPORT_OPTIONS, getTransportIcon } from '@/views/tripPlansPage/tripT
 import { computed } from 'vue'
 import TripPreviewPeople from './TripPreviewPeople.vue'
 
-const props = defineProps<{ entry: IAgendaEntry; participants: ITripParticipant[]; showDate?: boolean }>()
+const props = defineProps<{ entry: Exclude<IAgendaEntry, { kind: 'note' }>; participants: ITripParticipant[]; showDate?: boolean }>()
 
 const icon = computed(() =>
   props.entry.kind === 'place' ? getAdresseTypeConfig(props.entry.place.typeOfAdress[0] as IAdresseType | undefined).icon : getTransportIcon(props.entry.ticket.transportType)
@@ -140,5 +142,10 @@ const filesLabel = (count: number) => (count === 1 ? '1 billet joint' : `${count
 .tp-entry__note {
   white-space: pre-line;
   color: #1f2328;
+}
+
+.tp-entry__clock {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 </style>

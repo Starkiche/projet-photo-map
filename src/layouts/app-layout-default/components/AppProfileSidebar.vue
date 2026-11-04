@@ -45,6 +45,7 @@
           v-for="item in items"
           :key="item.value"
           :to="item.to"
+          :active="'active' in item ? item.active : undefined"
           :prepend-icon="item.icon"
           :title="item.label"
           rounded="lg"
@@ -74,12 +75,18 @@ import { PROFILE_SIDEBAR_RAIL_WIDTH, PROFILE_SIDEBAR_WIDTH, useProfileSidebarCol
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
 import RouteName from '@/router/RouteName'
-import { mdiArrowLeft, mdiChevronDoubleLeft, mdiChevronDoubleRight } from '@mdi/js'
+import { mdiArrowLeft, mdiChevronDoubleLeft, mdiChevronDoubleRight, mdiCogOutline, mdiHelpCircleOutline } from '@mdi/js'
+import { useRoute } from 'vue-router'
 import { computed, onMounted, ref, watch, onUnmounted } from 'vue'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 
+// `ownMenu` : rubrique « Profil » du menu PC (son profil, statistiques, réglages, aide), aussi sur
+// les pages sans `:username` (réglages, aide). Sinon : pages du profil de quelqu'un d'autre.
+const props = defineProps<{ ownMenu?: boolean }>()
+
 const authStore = useAuthStore()
+const route = useRoute()
 const collapsed = useProfileSidebarCollapsed()
 
 // Cible le username de la route courante (profil consulté), pas forcément l'utilisateur connecté —
@@ -87,7 +94,8 @@ const collapsed = useProfileSidebarCollapsed()
 // d'autre, seul le stockage en bas change (cf. isOwnProfile). Repli via useProfileSidebarUsername()
 // pour /album/:folder (VOYAGE_CONSULT), seule route à afficher cette sidebar sans porter elle-même
 // de paramètre `:username`.
-const username = useProfileSidebarUsername()
+const routeUsername = useProfileSidebarUsername()
+const username = computed(() => (props.ownMenu ? authStore.currentUsername ?? '' : routeUsername.value))
 const isOwnProfile = computed(() => authStore.currentUsername === username.value)
 
 const profile = ref<PublicProfile | null>(null)
@@ -115,7 +123,20 @@ const onProfileMediaUpdated = (payload: unknown) => {
 bus.on(EventBusName.PROFILE_MEDIA_UPDATED, onProfileMediaUpdated)
 onUnmounted(() => bus.off(EventBusName.PROFILE_MEDIA_UPDATED, onProfileMediaUpdated))
 
-const items = useProfileNavItems(username)
+const profileItems = useProfileNavItems(username)
+const ownMenuItems = computed(() => {
+  const byValue = (value: string) => profileItems.value.find((i) => i.value === value)
+  const profil = byValue('profil')
+  const stats = byValue('stats')
+  const name = route.name as string
+  return [
+    ...(profil ? [{ ...profil, label: 'MON PROFIL', active: name === RouteName.USER_PROFILE }] : []),
+    ...(stats ? [{ ...stats, active: name === RouteName.PROFILE_STATS }] : []),
+    { value: 'settings', label: 'RÉGLAGES', icon: mdiCogOutline, to: { name: RouteName.SETTINGS }, active: name === RouteName.SETTINGS },
+    { value: 'aide', label: 'AIDE', icon: mdiHelpCircleOutline, to: { name: RouteName.HELP }, active: name === RouteName.HELP || name === RouteName.HELP_TOPIC }
+  ]
+})
+const items = computed(() => (props.ownMenu ? ownMenuItems.value : profileItems.value))
 </script>
 
 <style scoped>

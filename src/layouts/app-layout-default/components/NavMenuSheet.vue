@@ -12,6 +12,7 @@
     <v-card class="nav-sheet" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
       <div class="nav-sheet__handle" />
       <div class="nav-sheet__title">{{ title }}</div>
+      <div v-if="subtitle" class="nav-sheet__subtitle">{{ subtitle }}</div>
       <div
         v-if="modelValue"
         class="nav-sheet__grid"
@@ -26,12 +27,24 @@
           :class="{
             'nav-sheet__tile--active': item.active,
             'nav-sheet__tile--wide': item.wide,
-            'nav-sheet__tile--compact': item.compact
+            'nav-sheet__tile--compact': item.compact,
+            'nav-sheet__tile--photo': hasPhoto(item),
+            'nav-sheet__tile--accent': !!item.accent && !hasPhoto(item)
           }"
-          :style="{ animationDelay: `${80 + index * 45}ms` }"
+          :style="{ animationDelay: `${80 + index * 45}ms`, '--accent': item.accent, '--icon-delay': `${260 + index * 45}ms` }"
           @click="onSelect(item)"
         >
-          <span class="nav-sheet__icon">
+          <!-- Fond photo (une photo qui avance doucement, ou une mosaïque) et voile sombre. -->
+          <span v-if="hasPhoto(item)" class="nav-sheet__bg" aria-hidden="true">
+            <span v-if="item.images && item.images.length >= 2" class="nav-sheet__mosaic" :class="`nav-sheet__mosaic--${Math.min(item.images.length, 4)}`">
+              <img v-for="src in item.images.slice(0, 4)" :key="src" :src="src" alt="" />
+            </span>
+            <img v-else :src="item.image ?? item.images?.[0]" alt="" class="nav-sheet__bg-img" />
+          </span>
+          <span v-if="item.avatar" class="nav-sheet__avatar">
+            <img :src="item.avatar" alt="" />
+          </span>
+          <span v-else class="nav-sheet__icon">
             <v-icon :icon="item.icon" :size="item.compact ? 16 : 24" />
           </span>
           <span class="nav-sheet__text">
@@ -45,6 +58,8 @@
 </template>
 
 <script setup lang="ts">
+import '@fontsource-variable/fraunces'
+
 export interface INavMenuSheetItem {
   value: string
   label: string
@@ -56,6 +71,13 @@ export interface INavMenuSheetItem {
   description?: string
   // Tuile secondaire : même largeur, moins haute (ex : Statistiques / Aide du panneau "Mon profil").
   compact?: boolean
+  // Fond photo (texte en blanc sur voile sombre) : une photo, ou une mosaïque (2 à 4 photos).
+  image?: string
+  images?: string[]
+  // Avatar rond à la place de l'icône (tuile « Mon profil »).
+  avatar?: string
+  // Couleur propre à l'entrée (fond pastel et pastille d'icône), tuiles sans photo.
+  accent?: string
 }
 
 // `tileLayout` : 'vertical' (icône au-dessus du libellé, panneau "Mon profil") ou 'horizontal'
@@ -64,6 +86,8 @@ withDefaults(
   defineProps<{
     modelValue: boolean
     title: string
+    // Petite phrase sous le titre (« Bonjour Julie »…).
+    subtitle?: string
     items: INavMenuSheetItem[]
     columns?: number
     tileLayout?: 'vertical' | 'horizontal'
@@ -75,6 +99,8 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
   select: [item: INavMenuSheetItem]
 }>()
+
+const hasPhoto = (item: INavMenuSheetItem) => !!item.image || !!item.images?.length
 
 const onSelect = (item: INavMenuSheetItem) => {
   emit('select', item)
@@ -96,9 +122,13 @@ const onTouchEnd = (e: TouchEvent) => {
 </script>
 
 <style scoped>
+/* Léger dégradé vert en haut du panneau. */
 .nav-sheet {
   border-radius: 24px 24px 0 0 !important;
   padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 70% at 50% -20%, rgba(var(--v-theme-primary), 0.12), transparent 60%),
+    rgb(var(--v-theme-surface)) !important;
 }
 
 .nav-sheet__handle {
@@ -112,8 +142,21 @@ const onTouchEnd = (e: TouchEvent) => {
 .nav-sheet__title {
   margin-bottom: 16px;
   text-align: center;
-  font-size: 1.125rem;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: 1.35rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.nav-sheet__title:has(+ .nav-sheet__subtitle) {
+  margin-bottom: 2px;
+}
+
+.nav-sheet__subtitle {
+  margin-bottom: 16px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .nav-sheet__grid {
@@ -122,6 +165,9 @@ const onTouchEnd = (e: TouchEvent) => {
 }
 
 .nav-sheet__tile {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -143,15 +189,146 @@ const onTouchEnd = (e: TouchEvent) => {
   animation: nav-tile-in 0.35s cubic-bezier(0.34, 1.4, 0.64, 1) backwards;
 }
 
+/* Appui : la tuile s'enfonce. */
 .nav-sheet__tile:active {
   transform: scale(0.95);
   background: rgba(var(--v-theme-primary), 0.12);
 }
 
-/* Page actuellement affichée. */
+/* Page actuellement affichée : contour net (anneau), aussi sur les tuiles photo. */
 .nav-sheet__tile--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.18);
+}
+
+/* Couleur propre (tuiles sans photo) : fond pastel et pastille de cette couleur. */
+.nav-sheet__tile--accent {
+  background: color-mix(in srgb, var(--accent) 11%, rgb(var(--v-theme-surface)));
+}
+
+.nav-sheet__tile--accent:active {
+  background: color-mix(in srgb, var(--accent) 18%, rgb(var(--v-theme-surface)));
+}
+
+.nav-sheet__tile--accent .nav-sheet__icon {
+  background: var(--accent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.nav-sheet__tile--accent.nav-sheet__tile--active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+/* ---------- Tuile photo ---------- */
+.nav-sheet__tile--photo {
+  min-height: 124px;
+  color: #fff;
+  background: #1d2a19;
+}
+
+.nav-sheet__tile--photo:active {
+  background: #1d2a19;
+}
+
+.nav-sheet__bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* Voile : plus sombre en bas (texte), et à gauche pour les tuiles larges. */
+.nav-sheet__bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(10, 16, 8, 0.88) 0%, rgba(10, 16, 8, 0.5) 55%, rgba(10, 16, 8, 0.35) 100%);
+}
+
+.nav-sheet__tile--wide .nav-sheet__bg::after {
+  background: linear-gradient(90deg, rgba(10, 16, 8, 0.88) 0%, rgba(10, 16, 8, 0.62) 55%, rgba(10, 16, 8, 0.4) 100%);
+}
+
+/* La photo avance doucement à l'ouverture. */
+.nav-sheet__bg-img,
+.nav-sheet__mosaic {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: nav-photo-zoom 7s ease-out both;
+}
+
+.nav-sheet__mosaic {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.nav-sheet__mosaic img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.nav-sheet__mosaic--2 {
+  grid-template-rows: 1fr;
+}
+
+.nav-sheet__mosaic--3 img:first-child {
+  grid-row: span 2;
+}
+
+.nav-sheet__mosaic--4 {
+  grid-template-rows: 1fr 1fr;
+}
+
+/* Tuile photo : icône en primary sur pastille blanche ; titre en blanc. */
+.nav-sheet__tile--photo .nav-sheet__icon {
+  background: rgba(255, 255, 255, 0.94);
+  color: rgb(var(--v-theme-primary));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* Tuile photo verticale (panneau Photos) : pastille en haut, libellé en bas. */
+.nav-sheet__tile--photo:not(.nav-sheet__tile--wide) {
+  justify-content: space-between;
+  padding: 12px 8px 10px;
+}
+
+.nav-sheet__tile--photo .nav-sheet__label {
+  font-weight: 800;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+
+
+.nav-sheet__tile--photo .nav-sheet__description {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.nav-sheet__tile--photo.nav-sheet__tile--active {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.55);
+}
+
+/* Avatar (tuile « Mon profil »). */
+.nav-sheet__avatar {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  overflow: hidden;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  animation: nav-icon-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) var(--icon-delay, 260ms) backwards;
+}
+
+.nav-sheet__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .nav-sheet__icon {
@@ -166,6 +343,8 @@ const onTouchEnd = (e: TouchEvent) => {
   color: #fff;
   background: rgb(var(--v-theme-primary));
   box-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.35);
+  /* Petit rebond de l'icône juste après l'arrivée de sa tuile. */
+  animation: nav-icon-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) var(--icon-delay, 260ms) backwards;
 }
 
 .nav-sheet__text {
@@ -184,7 +363,7 @@ const onTouchEnd = (e: TouchEvent) => {
 }
 
 /* Tuile large, et toutes les tuiles en disposition horizontale : contenu à l'horizontale, même
-   hauteur fixe (80px) pour que la grille soit parfaitement régulière. */
+   hauteur fixe (80px, 96px avec une photo) pour que la grille soit parfaitement régulière. */
 .nav-sheet__tile--wide,
 .nav-sheet__grid--horizontal .nav-sheet__tile {
   flex-direction: row;
@@ -199,6 +378,10 @@ const onTouchEnd = (e: TouchEvent) => {
   grid-column: 1 / -1;
   gap: 14px;
   padding: 0 16px;
+}
+
+.nav-sheet__tile--wide.nav-sheet__tile--photo {
+  height: 96px;
 }
 
 /* Petites tuiles horizontales : marges réduites pour laisser au libellé la largeur d'une ligne
@@ -266,6 +449,43 @@ const onTouchEnd = (e: TouchEvent) => {
 
 .v-theme--darkTheme .nav-sheet__icon {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Les tuiles photo gardent leur fond en mode sombre ; les tuiles colorées, leur teinte. */
+.v-theme--darkTheme .nav-sheet__tile--photo {
+  background: #1d2a19;
+  border-color: transparent;
+}
+
+.v-theme--darkTheme .nav-sheet__tile--accent {
+  background: color-mix(in srgb, var(--accent) 22%, rgb(var(--v-theme-surface)));
+}
+
+@keyframes nav-photo-zoom {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes nav-icon-pop {
+  from {
+    transform: scale(0.4);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-sheet__bg-img,
+  .nav-sheet__mosaic,
+  .nav-sheet__icon,
+  .nav-sheet__avatar {
+    animation: none;
+  }
 }
 
 @keyframes nav-tile-in {

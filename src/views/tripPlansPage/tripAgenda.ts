@@ -1,5 +1,5 @@
 import type { InjectionKey } from 'vue'
-import type { ITripPlace, ITripTicket, ITripTimeOfDay } from './interfaces/ITripPlan'
+import type { ITripDayNote, ITripPlace, ITripTicket, ITripTimeOfDay } from './interfaces/ITripPlan'
 import type { IPlaceDropTarget } from './tripPlaceDrag'
 
 // Agenda d'une étape : dans un moment d'une journée (ou « À caler », ou « À visiter »), adresses et
@@ -9,6 +9,7 @@ import type { IPlaceDropTarget } from './tripPlaceDrag'
 export type IAgendaEntry =
   | { key: string; kind: 'place'; id: number; position: number; place: ITripPlace }
   | { key: string; kind: 'ticket'; id: number; position: number; ticket: ITripTicket }
+  | { key: string; kind: 'note'; id: number; position: number; note: ITripDayNote }
 
 export const placeEntry = (place: ITripPlace): IAgendaEntry => ({ key: `place-${place.id}`, kind: 'place', id: place.id, position: place.position, place })
 export const ticketEntry = (ticket: ITripTicket): IAgendaEntry => ({
@@ -19,13 +20,16 @@ export const ticketEntry = (ticket: ITripTicket): IAgendaEntry => ({
   ticket
 })
 
-// Adresses et billets mêlés, par position (à égalité : billets d'abord, ordre stable).
-export const toAgendaEntries = (places: ITripPlace[], tickets: ITripTicket[]): IAgendaEntry[] =>
-  [...tickets.map(ticketEntry), ...places.map(placeEntry)].sort((a, b) => a.position - b.position)
+export const noteEntry = (note: ITripDayNote): IAgendaEntry => ({ key: `note-${note.id}`, kind: 'note', id: note.id, position: note.position, note })
+
+// Adresses, billets et notes du jour mêlés, par position (à égalité : billets, adresses, puis notes ;
+// ordre stable).
+export const toAgendaEntries = (places: ITripPlace[], tickets: ITripTicket[], notes: ITripDayNote[] = []): IAgendaEntry[] =>
+  [...tickets.map(ticketEntry), ...places.map(placeEntry), ...notes.map(noteEntry)].sort((a, b) => a.position - b.position)
 
 // Toutes les listes d'une même étape (moments, « À caler », « À visiter ») partagent ce groupe.
 export const agendaGroup = (itemId: number) => `trip-agenda-${itemId}`
-export const AGENDA_HANDLE = '.trip-place-drag-handle, .trip-ticket-drag-handle'
+export const AGENDA_HANDLE = '.trip-place-drag-handle, .trip-ticket-drag-handle, .trip-note-drag-handle'
 export const agendaEntryKey = (entry: IAgendaEntry) => entry.key
 
 type AgendaChange = {
@@ -64,3 +68,7 @@ export interface ITripAgendaActions {
 export const TRIP_AGENDA_KEY: InjectionKey<ITripAgendaActions> = Symbol('tripAgenda')
 
 export type { ITripTimeOfDay }
+
+// Liste « À visiter » : refuse les notes glissées depuis un jour (une note a toujours un jour).
+// Élément déplacé = racine du composant : `.day-note` pour une note (TripDayNote.vue).
+export const acceptsEntry = (_to: unknown, _from: unknown, dragged: HTMLElement) => !dragged.classList.contains('day-note')

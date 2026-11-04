@@ -1,121 +1,104 @@
 <template>
-  <div class="feed-post">
-    <div class="feed-post__inner">
-      <!-- Grid (pas flex) exprès, même motif que ExploreFeedPhotoCard.vue : un seul balisage pour
-           les deux agencements (desktop : livre à gauche / mobile façon Instagram : user+date en
-           haut, livre, puis résumé+aperçu en bas), voir le media query plus bas. Corrige au passage
-           le débordement horizontal scrollable sur mobile (livre à largeur fixe 378px avant ce
-           changement, jamais atteignable sur téléphone). -->
-      <div class="feed-row">
-        <div class="feed-row__userinfo">
-          <div class="d-flex align-start justify-space-between">
-            <div class="d-flex align-center ga-2 cursor-pointer feed-owner-link" @click="goToProfile()">
-              <v-avatar size="32" :color="album.ownerAvatarUrl ? undefined : 'primary'">
-                <v-img v-if="album.ownerAvatarUrl" :src="album.ownerAvatarUrl" cover />
-                <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
-              </v-avatar>
-              <div style="min-width: 0">
-                <BaseTypography :text="ownerName" :variant="ITypographyVariant.body2" class="font-weight-semiBold text-truncate feed-owner-name" />
-                <BaseTypography :text="relativeTime" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
-              </div>
-            </div>
-            <v-btn
-              v-if="isOwn"
-              :icon="mdiClose"
-              variant="text"
-              size="small"
-              title="Supprimer ce post"
-              @click="openDeleteModal()"
-            />
-          </div>
-        </div>
+  <!-- Publication « album » du fil, façon publication : auteur (« a publié un album · il y a 9 jours »),
+       grande couverture + mosaïque de 3 photos de l'album, titre / pays / dates, résumé, puis
+       J'aime, Commentaires et « Ouvrir l'album ». -->
+  <article class="feed-card">
+    <header class="feed-card__head">
+      <button type="button" class="feed-card__author" @click="goToProfile()">
+        <v-avatar size="40" :color="album.ownerAvatarUrl ? undefined : 'primary'">
+          <v-img v-if="album.ownerAvatarUrl" :src="album.ownerAvatarUrl" cover />
+          <span v-else class="text-body-2 font-weight-bold text-white">{{ ownerInitial }}</span>
+        </v-avatar>
+        <span class="feed-card__who">
+          <span class="feed-card__name">{{ ownerName }}</span>
+          <span class="feed-card__what">a publié un album · {{ relativeTime }}</span>
+        </span>
+      </button>
+      <span v-if="visibilityLabel" class="feed-card__visibility">
+        <v-icon :icon="mdiLockOutline" size="13" />
+        {{ visibilityLabel }}
+      </span>
+      <v-btn v-if="isOwn" :icon="mdiClose" variant="text" size="small" title="Retirer du fil" @click="openDeleteModal()" />
+    </header>
 
-        <div class="feed-row__book">
-          <VoyageCard
-            :card-infos="displayedAlbum"
-            :is-own-profile="isOwn"
-            :max-width="360"
-            :min-height="420"
-            @voyage-updated="onVoyageUpdated"
-          />
-        </div>
+    <!-- Couverture (titre par-dessus) et jusqu'à 3 photos de l'album à côté. -->
+    <button type="button" class="feed-card__media" :class="`feed-card__media--${Math.min(sidePhotos.length, 3)}`" @click="openAlbum()">
+      <span class="feed-card__cover">
+        <img :src="cover" alt="" loading="lazy" />
+        <span class="feed-card__cover-text">
+          <span class="feed-card__title">{{ album.title }}</span>
+          <span v-if="dates" class="feed-card__dates">{{ dates }}</span>
+        </span>
+      </span>
+      <span v-if="sidePhotos.length" class="feed-card__side">
+        <img v-for="photo in sidePhotos" :key="photo.id" :src="photo.thumb || photo.url" alt="" loading="lazy" />
+        <span v-if="morePhotos > 0" class="feed-card__more">+{{ morePhotos }}</span>
+      </span>
+    </button>
 
-        <!-- Publication d'album : la carte de l'album seule (plus de résumé ni de bandeau de photos
-             dessous, demande explicite). -->
+    <div class="feed-card__body">
+      <div v-if="album.countries.length || album.locations.length" class="feed-card__places">
+        <span v-for="country in album.countries.slice(0, 3)" :key="country" class="feed-card__place">
+          <img v-if="flagOf(country)" :src="flagOf(country)" alt="" class="feed-card__flag" />
+          {{ country }}
+        </span>
+        <span v-for="place in album.locations.slice(0, 2)" :key="place" class="feed-card__place feed-card__place--city">
+          <v-icon :icon="mdiMapMarkerOutline" size="13" />
+          {{ place }}
+        </span>
       </div>
-
-      <!-- Alignée à gauche, pile sous le début (bord gauche) de l'album — même conteneur que
-           .feed-row, donc même point de départ à gauche. -->
-      <div class="feed-post__social">
-        <LikeButton target-type="voyage" :target-id="album.id" />
-        <v-btn v-if="!interactions.commentsDisabled" variant="text" size="small" @click="showComments = !showComments">
-          <v-icon :icon="mdiCommentOutline" size="18" class="mr-1" />
-          <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
-        </v-btn>
-      </div>
-      <div v-if="showComments" class="feed-post__comments">
-        <CommentThread
-          target-type="voyage"
-          :target-id="album.id"
-          :is-target-owner="isOwn"
-          @count-change="commentsCount = $event"
-        />
-      </div>
+      <p v-if="album.resume" class="feed-card__resume">{{ album.resume }}</p>
     </div>
-  </div>
+
+    <footer class="feed-card__actions">
+      <LikeButton target-type="voyage" :target-id="album.id" />
+      <button v-if="!interactions.commentsDisabled" type="button" class="feed-card__action" @click="showComments = !showComments">
+        <v-icon :icon="mdiCommentOutline" size="18" />
+        {{ commentsCount }}
+      </button>
+      <BaseBtnPrimary class="feed-card__open" size="small" :append-icon="mdiArrowRight" :text="`Ouvrir l'album · ${photoCountLabel}`" @click="openAlbum()" />
+    </footer>
+    <div v-if="showComments" class="feed-card__comments">
+      <CommentThread target-type="voyage" :target-id="album.id" :is-target-owner="isOwn" @count-change="commentsCount = $event" />
+    </div>
+  </article>
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import ModalDeleteFeedPost from './ModalDeleteFeedPost.vue'
 import { useComments } from '@/composables/social/useComments'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
+import { useCountryCodes } from '@/composables/utils/useCountryCodes'
+import { formatPhotoDate } from '@/helpers/Date.helper'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IFeedAlbum } from '@/services/feedService'
 import { setVoyageHiddenFromFeedEndpoint } from '@/services/voyageService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import VoyageCard from '@/views/voyagesPage/components/VoyageCard.vue'
-import { mdiClose, mdiCommentOutline } from '@mdi/js'
+import { mdiArrowRight, mdiClose, mdiCommentOutline, mdiLockOutline, mdiMapMarkerOutline } from '@mdi/js'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
-import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 const props = defineProps<{ album: IFeedAlbum }>()
-
-// Album modifié depuis sa carte (bouton Modifier) : affiché à jour sans recharger le fil.
-const displayedAlbum = ref<IFeedAlbum>({ ...props.album })
-watch(
-  () => props.album,
-  (album) => (displayedAlbum.value = { ...album })
-)
-const onVoyageUpdated = (updated: IVoyage) => {
-  displayedAlbum.value = { ...displayedAlbum.value, ...updated } as IFeedAlbum
-}
 const emit = defineEmits<{ hidden: [] }>()
 
 const authStore = useAuthStore()
 const modalStore = useModalStore()
+const { codeOf } = useCountryCodes()
 const isOwn = computed(() => authStore.currentUsername === props.album.ownerUsername)
 
-// Fil de commentaires replié par défaut — ne pas alourdir le fil avec chaque post déjà déplié.
-// CommentThread (qui charge les commentaires) n'est monté qu'à l'ouverture ; le compte affiché sur
-// le bouton, lui, doit être connu avant même de déplier — même contrainte et même parade que
-// VoyageConsultPage.vue : charger la liste une fois au montage juste pour son compte.
+// Commentaires repliés par défaut ; le compte est chargé au montage pour l'afficher sur le bouton.
 const { list: listComments } = useComments()
 const showComments = ref(false)
-// Commentaires désactivés par le propriétaire de l'album : bouton "Commentaires" masqué.
 const { settings: interactions } = useInteractionSettings(
   computed(() => 'voyage' as const),
   computed(() => props.album.id)
 )
 const commentsCount = ref(0)
-
 onMounted(async () => {
   commentsCount.value = (await listComments('voyage', props.album.id)).length
 })
@@ -125,113 +108,40 @@ const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
 const relativeTime = computed(() =>
   props.album.createdAt ? formatDistanceToNow(new Date(props.album.createdAt), { addSuffix: true, locale: fr }) : ''
 )
+const visibilityLabel = computed(() => (props.album.visibility === 'followers' ? 'Abonnés' : props.album.visibility === 'private' ? 'Privé' : ''))
 
-const goToProfile = () => {
-  router.push({ name: RouteName.USER_PROFILE, params: { username: props.album.ownerUsername } })
+// Couverture : miniature si elle existe ; à côté, les photos suivantes de l'album (pas la couverture).
+const cover = computed(() => props.album.coverThumb || props.album.picture || props.album.previewPhotos[0]?.thumb || '')
+const sidePhotos = computed(() =>
+  props.album.previewPhotos.filter((p) => p.url !== props.album.picture && p.full !== props.album.picture).slice(0, 3)
+)
+const morePhotos = computed(() => (props.album.photoCount ?? 0) - 1 - sidePhotos.value.length)
+const photoCountLabel = computed(() => {
+  const n = props.album.photoCount ?? 0
+  return `${n} photo${n > 1 ? 's' : ''}`
+})
+const dates = computed(() => {
+  const start = formatPhotoDate(props.album.startDate)
+  const end = formatPhotoDate(props.album.endDate)
+  if (!start) return ''
+  return !end || start === end ? start : `${start} — ${end}`
+})
+
+const flagOf = (country: string) => {
+  const code = codeOf(country)
+  return code ? `https://flagcdn.com/w40/${code.toLowerCase()}.png` : ''
 }
 
-// Masque uniquement l'apparition de cet album dans le fil — l'album lui-même (visibilité,
-// contenu...) n'est pas touché, voir setVoyageHiddenFromFeedEndpoint côté backend. Erreur laissée
-// remonter : ModalDeleteFeedPost.vue l'attrape et affiche le toast (modale gardée ouverte pour
-// réessayer).
+const goToProfile = () => router.push({ name: RouteName.USER_PROFILE, params: { username: props.album.ownerUsername } })
+const openAlbum = () => router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: props.album.folder } })
+
+// Masque seulement l'apparition de cet album dans le fil (l'album n'est pas touché). Erreur
+// laissée remonter : ModalDeleteFeedPost.vue affiche le toast.
 const hidePost = async () => {
   await setVoyageHiddenFromFeedEndpoint(props.album.id, true)
   emit('hidden')
 }
-
-const openDeleteModal = () => {
-  modalStore.open({ component: ModalDeleteFeedPost, componentProps: { onConfirm: hidePost } })
-}
+const openDeleteModal = () => modalStore.open({ component: ModalDeleteFeedPost, componentProps: { onConfirm: hidePost } })
 </script>
 
-<style scoped>
-.feed-row {
-  display: grid;
-  grid-template-columns: 378px 1fr;
-  grid-template-areas:
-    'book userinfo'
-    'book content';
-  column-gap: 28px;
-  row-gap: 8px;
-  /* start, pas stretch (le défaut en grid) : sinon le panneau de droite (plus haut à cause des 3
-     rangées de contenu) forçait le livre à s'étirer à sa hauteur via le flex interne de
-     VoyageCard.vue, laissant un grand vide couleur "pages" sous le vrai contenu de la carte —
-     chaque zone garde sa hauteur naturelle. */
-  align-items: start;
-}
-
-.feed-post {
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-}
-
-/* Largeur du livre (378px, marge d'ombre comprise) + gap + panneau de droite (420px max) : centre
-   ce cluster complet dans .feed-content, pour que .feed-row et .feed-post__social/__comments
-   (alignés à gauche, sans centrage propre) partagent le même bord gauche que l'album. */
-.feed-post__inner {
-  max-width: 826px;
-  margin: 0 auto;
-}
-
-.feed-post__social {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.feed-post__comments {
-  max-width: 600px;
-  margin-top: 8px;
-}
-
-.feed-row__userinfo {
-  grid-area: userinfo;
-}
-
-/* Taille strictement fixe (pas juste max-width/min-height sur VoyageCard) : dans la liste
-   d'albums, VoyageCard vit dans une colonne Vuetify block-level qui lui impose déjà une largeur
-   constante — ici, en enfant grid direct de .feed-row, un simple max-width ne suffit pas : sans
-   largeur explicite, chaque livre se dimensionne sur son propre contenu (longueur du titre, nombre
-   de tags...) et varie d'un album à l'autre. +18px de marge de chaque côté pour ne pas rogner
-   l'effet d'ombre/pages de VoyageCard (padding-right/bottom internes de .book-wrapper). */
-.feed-row__book {
-  grid-area: book;
-  width: 378px;
-  height: 438px;
-  overflow: hidden;
-}
-
-.feed-owner-name {
-  transition: text-decoration-color 0.15s ease;
-}
-
-.feed-owner-link:hover .feed-owner-name {
-  text-decoration: underline;
-}
-
-/* Mobile façon Instagram (demande explicite) : une seule colonne, user+date au-dessus du livre,
-   puis les likes/commentaires (`.feed-post__social`, bloc séparé après `.feed-row`). */
-@media (max-width: 600px) {
-  .feed-row {
-    grid-template-columns: 1fr;
-    grid-template-areas: 'userinfo' 'book';
-    row-gap: 12px;
-    justify-items: center;
-  }
-
-  .feed-post__inner {
-    max-width: 100%;
-  }
-
-  /* Le livre garde une largeur fixe (378px) en desktop pour un alignement prévisible avec le
-     panneau de droite — sur mobile, en colonne unique, il doit au contraire pouvoir rétrécir pour
-     ne jamais dépasser un écran étroit (VoyageCard.vue plafonne déjà lui-même à 360px via sa prop
-     `max-width`, ce `width:100%` permet juste de descendre en dessous sur les téléphones les plus
-     étroits). */
-  .feed-row__book {
-    width: 100%;
-    height: auto;
-  }
-}
-</style>
+<style src="./feedCard.css"></style>

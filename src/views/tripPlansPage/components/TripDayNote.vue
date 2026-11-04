@@ -1,6 +1,7 @@
 <template>
-  <div class="day-note">
-    <!-- Note d'une journée (à un moment, ou « À caler ») : texte libre, modifiable / supprimable.
+  <div class="day-note" :class="{ 'day-note--editing': editing }">
+    <!-- Note d'une journée (à un moment, ou « À caler ») : texte libre, horaire et prix facultatifs,
+         glissable parmi les adresses et billets du jour (poignée), modifiable / supprimable.
          Sans `note` : formulaire d'ajout (événement `done` à la fin). -->
     <template v-if="editing">
       <BaseInputTextarea
@@ -12,14 +13,51 @@
         :max-lines="5"
         autofocus
       />
+      <!-- Horaire (facultatif) : une heure de début range la note dans le bon moment. -->
+      <div class="day-note__grid">
+        <TripTimeSelect v-model="draftStart" label="Début" density="compact" hide-details />
+        <TripTimeSelect v-model="draftEnd" label="Fin" density="compact" hide-details />
+      </div>
+      <p v-if="timeError" class="day-note__error">{{ timeError }}</p>
+      <!-- Prix (facultatif) : partagé entre tous les participants, ou par personne. -->
+      <div class="day-note__price-row">
+        <BaseInputTextFields v-model.number="draftAmount" type="number" min="0" label="Prix" density="compact" hide-details style="max-width: 120px" />
+        <v-select v-model="draftCurrency" :items="TRIP_CURRENCY_OPTIONS" density="compact" hide-details style="max-width: 90px" />
+        <div class="day-note__mode">
+          <button type="button" class="day-note__mode-btn" :class="{ 'day-note__mode-btn--active': draftPriceMode === 'total' }" @click="draftPriceMode = 'total'">
+            Total
+          </button>
+          <button
+            type="button"
+            class="day-note__mode-btn"
+            :class="{ 'day-note__mode-btn--active': draftPriceMode === 'per_person' }"
+            @click="draftPriceMode = 'per_person'"
+          >
+            Par personne
+          </button>
+        </div>
+      </div>
       <div class="day-note__actions">
         <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="cancel" />
-        <BaseBtnPrimary :text="note ? 'Valider' : 'Ajouter'" size="small" :loading="isSaving" :disabled="!draft.trim()" @click="save" />
+        <BaseBtnPrimary :text="note ? 'Valider' : 'Ajouter'" size="small" :loading="isSaving" :disabled="!draft.trim() || !!timeError" @click="save" />
       </div>
     </template>
     <template v-else-if="note">
-      <v-icon :icon="mdiNoteTextOutline" size="15" class="day-note__icon" />
-      <p class="day-note__text">{{ note.text }}</p>
+      <v-icon v-if="canEdit" :icon="mdiDrag" size="17" class="trip-note-drag-handle" />
+      <v-icon v-else :icon="mdiNoteTextOutline" size="15" class="day-note__icon" />
+      <div class="day-note__body">
+        <p class="day-note__text">{{ note.text }}</p>
+        <div v-if="clockLabel || note.amount" class="day-note__meta">
+          <span v-if="clockLabel" class="day-note__chip">
+            <v-icon :icon="mdiClockOutline" size="12" />
+            {{ clockLabel }}
+          </span>
+          <span v-if="note.amount" class="day-note__chip">
+            <v-icon :icon="mdiCashMultiple" size="12" />
+            {{ note.amount }} {{ currencySymbol(note.currency) }}{{ note.priceMode === 'per_person' ? ' / pers.' : '' }}
+          </span>
+        </div>
+      </div>
       <template v-if="canEdit">
         <button type="button" class="day-note__btn" aria-label="Modifier la note" title="Modifier" @click="startEdit">
           <v-icon :icon="mdiPencilOutline" size="14" />
@@ -34,10 +72,14 @@
 
 <script setup lang="ts">
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
-import type { ITripDayNote, ITripTimeOfDay } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
+import { TRIP_CURRENCY_OPTIONS, type ITripDayNote, type ITripPriceMode, type ITripTimeOfDay } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { TRIP_DAY_NOTES_KEY } from '@/views/tripPlansPage/tripPlaceDrag'
-import { mdiNoteTextOutline, mdiPencilOutline, mdiTrashCanOutline } from '@mdi/js'
-import { inject, ref } from 'vue'
+import { currencySymbol } from '@/views/tripPlansPage/tripPrice'
+import { clockPlusOneHour, formatClockRange, timeOfDayFromClock } from '@/views/tripPlansPage/tripTimeOfDay'
+import { mdiCashMultiple, mdiClockOutline, mdiDrag, mdiNoteTextOutline, mdiPencilOutline, mdiTrashCanOutline } from '@mdi/js'
+import { computed, inject, ref, watch } from 'vue'
+import TripTimeSelect from './TripTimeSelect.vue'
 
 const MAX_LENGTH = 500
 
@@ -54,10 +96,29 @@ const emit = defineEmits<{ done: [] }>()
 const actions = inject(TRIP_DAY_NOTES_KEY, null)
 const editing = ref(!props.note)
 const draft = ref(props.note?.text ?? '')
+const draftStart = ref(props.note?.startTime ?? '')
+const draftEnd = ref(props.note?.endTime ?? '')
+
+// Heure de début choisie sans heure de fin : fin proposée à début + 1 h (modifiable ensuite).
+watch(draftStart, (start) => {
+  if (start && !draftEnd.value) draftEnd.value = clockPlusOneHour(start) ?? ''
+})
+const draftAmount = ref<number | null>(props.note?.amount ?? null)
+const draftCurrency = ref(props.note?.currency ?? 'EUR')
+const draftPriceMode = ref<ITripPriceMode>(props.note?.amount ? props.note.priceMode : 'total')
 const isSaving = ref(false)
+
+const clockLabel = computed(() => formatClockRange(props.note?.startTime, props.note?.endTime))
+// « HH:MM » se comparent comme des chaînes.
+const timeError = computed(() => (draftStart.value && draftEnd.value && draftEnd.value <= draftStart.value ? 'La fin doit être après le début.' : ''))
 
 const startEdit = () => {
   draft.value = props.note?.text ?? ''
+  draftStart.value = props.note?.startTime ?? ''
+  draftEnd.value = props.note?.endTime ?? ''
+  draftAmount.value = props.note?.amount ?? null
+  draftCurrency.value = props.note?.currency ?? 'EUR'
+  draftPriceMode.value = props.note?.amount ? props.note.priceMode : 'total'
   editing.value = true
 }
 
@@ -68,11 +129,22 @@ const cancel = () => {
 
 const save = async () => {
   const text = draft.value.trim()
-  if (!text || !actions) return
+  if (!text || !actions || timeError.value) return
+  const amount = draftAmount.value !== null && draftAmount.value !== ('' as unknown) ? Math.max(0, Number(draftAmount.value)) || null : null
+  const data = {
+    text,
+    startTime: draftStart.value || null,
+    endTime: draftEnd.value || null,
+    amount,
+    currency: draftCurrency.value,
+    priceMode: draftPriceMode.value
+  }
+  // Une heure de début range la note dans le moment correspondant.
+  const timeOfDay = draftStart.value ? timeOfDayFromClock(draftStart.value) : undefined
   isSaving.value = true
   try {
-    if (props.note) await actions.update(props.note.id, { text })
-    else if (props.itemId && props.dayDate) await actions.add(props.itemId, props.dayDate, props.timeOfDay ?? null, text)
+    if (props.note) await actions.update(props.note.id, { ...data, ...(timeOfDay ? { timeOfDay } : {}) })
+    else if (props.itemId && props.dayDate) await actions.add(props.itemId, props.dayDate, timeOfDay ?? props.timeOfDay ?? null, data)
     editing.value = false
     emit('done')
   } finally {
@@ -85,17 +157,16 @@ const save = async () => {
 .day-note {
   display: flex;
   align-items: flex-start;
-  flex-wrap: wrap;
   gap: 6px;
-  padding: 7px 8px 7px 10px;
+  padding: 7px 8px 7px 8px;
   border-radius: 10px;
   border-left: 3px solid #e2b23c;
   background: rgba(226, 178, 60, 0.12);
 }
 
-.day-note:has(.day-note__actions) {
+.day-note--editing {
   display: block;
-  border-left-width: 3px;
+  padding: 10px;
 }
 
 .day-note__icon {
@@ -103,9 +174,19 @@ const save = async () => {
   color: #b98a17;
 }
 
-.day-note__text {
+.trip-note-drag-handle {
+  flex-shrink: 0;
+  margin-top: 1px;
+  cursor: grab;
+  color: #b98a17;
+}
+
+.day-note__body {
   flex: 1;
   min-width: 0;
+}
+
+.day-note__text {
   margin: 0;
   font-size: 0.8rem;
   line-height: 1.4;
@@ -113,8 +194,75 @@ const save = async () => {
   overflow-wrap: anywhere;
 }
 
+.day-note__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.day-note__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(185, 138, 23, 0.16);
+  color: #8a6510;
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-note__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.day-note__price-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.day-note__mode {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.day-note__mode-btn {
+  padding: 4px 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.day-note__mode-btn--active {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-primary));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.day-note__error {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  color: rgb(var(--v-theme-error));
+}
+
 .day-note__btn {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 22px;
   height: 22px;
@@ -139,6 +287,6 @@ const save = async () => {
   display: flex;
   justify-content: flex-end;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 </style>

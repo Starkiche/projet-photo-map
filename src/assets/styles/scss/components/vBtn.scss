@@ -100,3 +100,48 @@
     }
   }
 }
+
+// Boutons à bordure : remplissage depuis le point d'entrée du curseur (ordinateur), cf.
+// composables/utils/directionalButtonFill.ts. Le cercle (::before, libre chez Vuetify) passe sous le
+// contenu du bouton ; rayon 0 au repos, assez grand pour tout couvrir au survol.
+.v-btn.v-btn--variant-outlined {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: var(--fill-color, currentColor);
+    clip-path: circle(0 at var(--fill-x, 50%) var(--fill-y, 50%));
+    transition: clip-path 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+    pointer-events: none;
+  }
+
+  > .v-btn__content,
+  > .v-btn__prepend,
+  > .v-btn__append {
+    position: relative;
+    z-index: 1;
+  }
+
+  // Replacement du cercle au point d'entrée, sans animation.
+  &.btn-fill--placing::before {
+    transition: none;
+  }
+
+  // Spécificité renforcée : certains boutons imposent leur couleur de texte (ex. blanc sur photo).
+  &.btn-fill--in {
+    color: var(--fill-text, #fff) !important;
+    border-color: var(--fill-color, currentColor) !important;
+    // Texte qui change de couleur un peu après le départ du cercle (sinon blanc sur blanc au début).
+    transition: color 0.2s ease 0.16s;
+
+    &::before {
+      clip-path: circle(var(--fill-r, 150%) at var(--fill-x, 50%) var(--fill-y, 50%));
+    }
+
+    > .v-btn__overlay {
+      opacity: 0 !important;
+    }
+  }
+}

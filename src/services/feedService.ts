@@ -54,8 +54,10 @@ export interface ICommunityPhotoPoint {
 }
 
 export const feedService = {
-  async getFeed(params: { limit?: number; offset?: number }): Promise<{ items: IFeedItem[]; total: number }> {
-    const { data } = await axios.get<{ items: IFeedItem[]; total: number }>(`${API_URL}/feed`, { params })
+  // `type` : albums ou photos seulement ; `following` : seulement les comptes suivis.
+  async getFeed(params: { limit?: number; offset?: number; type?: 'albums' | 'photos'; following?: boolean }): Promise<{ items: IFeedItem[]; total: number }> {
+    const { following, ...rest } = params
+    const { data } = await axios.get<{ items: IFeedItem[]; total: number }>(`${API_URL}/feed`, { params: { ...rest, following: following ? 1 : undefined } })
     return data
   },
 

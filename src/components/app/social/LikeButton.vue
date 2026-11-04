@@ -76,6 +76,14 @@ const openLikersModal = () => {
   )
 }
 
+// Double-tap sur la photo d'un post du fil : like (jamais d'unlike). Renvoie vrai si c'est liké.
+const likeIfNeeded = async () => {
+  if (!isAuthenticated.value || settings.value.likesDisabled || isLoading.value) return false
+  if (!liked.value) await onClick()
+  return liked.value
+}
+defineExpose({ likeIfNeeded })
+
 onMounted(load)
 watch(() => [props.targetType, props.targetId], load)
 </script>

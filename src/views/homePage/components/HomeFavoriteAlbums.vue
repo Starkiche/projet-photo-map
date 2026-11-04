@@ -9,7 +9,9 @@
       :subtitle="isOwnProfile && !favorites.length ? 'Épinglez vos plus beaux albums en haut de votre profil' : undefined"
     >
       <template v-if="isOwnProfile && ownAlbums.length" #actions>
-        <BaseBtnPrimary text="Modifier" variant="outlined" size="small" :prepend-icon="mdiPencilOutline" @click="openPicker()" />
+        <!-- Mobile : icône seule, sur la ligne du titre. -->
+        <BaseBtnPrimary v-if="mobile" :icon="mdiPencilOutline" variant="outlined" size="small" class="section-icon-btn" aria-label="Modifier" title="Modifier" @click="openPicker()" />
+        <BaseBtnPrimary v-else text="Modifier" variant="outlined" size="small" :prepend-icon="mdiPencilOutline" @click="openPicker()" />
       </template>
     </HomeSectionHeader>
 
@@ -72,12 +74,14 @@ import {
 import { computed } from 'vue'
 import { favoriteAlbumsOf, MAX_FAVORITE_ALBUMS } from '../helpers/favoriteAlbums'
 import HomeSectionHeader from './HomeSectionHeader.vue'
+import { useDisplay } from 'vuetify'
 import ModalPickFavoriteAlbums from './ModalPickFavoriteAlbums.vue'
 
 const props = defineProps<{ username: string; isOwnProfile: boolean; albums: IVoyage[]; loaded: boolean }>()
 const emit = defineEmits<{ saved: [ids: number[]] }>()
 
 const modalStore = useModalStore()
+const { mobile } = useDisplay()
 
 const favorites = computed(() => favoriteAlbumsOf(props.albums, props.username))
 const ownAlbums = computed(() => props.albums.filter((album) => album.ownerUsername === props.username))

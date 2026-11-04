@@ -220,6 +220,26 @@ describe('tripPlans', () => {
     expect(r.status).toHaveBeenCalledWith(201)
   })
 
+  it("heures d'une adresse : « HH:MM » gardées, valeur invalide ou vide → effacée", async () => {
+    access()
+    queryMock.mockResolvedValueOnce({ rows: [{ max_position: 0 }] }).mockResolvedValueOnce({ rows: [{ id: 42 }] })
+    await tripPlansRoutes.addPlace(
+      { userId: '2', params: { id: '3', itemId: '20' }, body: { title: 'Musée', startTime: '09:30', endTime: '25:00' } } as never,
+      res() as never
+    )
+    const insert = queryMock.mock.calls.find((c) => String(c[0]).includes('INSERT INTO trip_places'))!
+    expect(insert[1]!.slice(12, 14)).toEqual(['09:30', null])
+
+    queryMock.mockReset()
+    access()
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 42, trip_item_id: 20, currency: 'EUR', typeOfAdress: '[]', start_time: '09:30', end_time: '11:00', time_of_day: 'morning' }] })
+      .mockResolvedValueOnce({ rows: [] })
+    await tripPlansRoutes.updatePlace({ userId: '2', params: { id: '3', placeId: '42' }, body: { endTime: null } } as never, res() as never)
+    const update = queryMock.mock.calls.find((c) => String(c[0]).includes('UPDATE trip_places'))!
+    expect((update[1] as unknown[]).slice(9, 11)).toEqual(['09:30', null])
+  })
+
   it("« Je n'y vais plus », puis inscrire Louise (sans compte)", async () => {
     access()
     queryMock.mockResolvedValueOnce({ rows: [{ payer_participant_ids: '[5,6]' }] }).mockResolvedValueOnce({ rows: [] })
@@ -419,20 +439,44 @@ describe('tripPlans', () => {
 
   it('note de journée : au midi ou « À caler » (sans moment)', async () => {
     access()
-    queryMock.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] }).mockResolvedValueOnce({ rows: [{ id: 70 }] })
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+      .mockResolvedValueOnce({ rows: [{ max_position: 4 }] })
+      .mockResolvedValueOnce({ rows: [{ id: 70 }] })
     let r = res()
     await tripPlansRoutes.addDayNote({ userId: '1', params: { id: '3', itemId: '20' }, body: { dayDate: '2027-07-07', timeOfDay: 'noon', text: ' Réserver la table ' } } as never, r as never)
     let insert = queryMock.mock.calls.find((c) => String(c[0]).includes('INSERT INTO trip_day_notes'))!
-    expect(insert[1]).toEqual([20, '2027-07-07', 'noon', 'Réserver la table'])
+    // En fin de liste de l'étape (après les adresses et billets), sans horaire.
+    expect(insert[1]).toEqual([20, '2027-07-07', 'noon', 'Réserver la table', 5, null, null, null, 'EUR', null])
 
     queryMock.mockReset()
     access()
-    queryMock.mockResolvedValueOnce({ rows: [{ '?column?': 1 }] }).mockResolvedValueOnce({ rows: [{ id: 71 }] })
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ '?column?': 1 }] })
+      .mockResolvedValueOnce({ rows: [{ max_position: null }] })
+      .mockResolvedValueOnce({ rows: [{ id: 71 }] })
     r = res()
     await tripPlansRoutes.addDayNote({ userId: '1', params: { id: '3', itemId: '20' }, body: { dayDate: '2027-07-07', text: 'Acheter des cartes' } } as never, r as never)
     insert = queryMock.mock.calls.find((c) => String(c[0]).includes('INSERT INTO trip_day_notes'))!
     expect(insert[1]![2]).toBeNull()
     expect(r.status).toHaveBeenCalledWith(201)
+  })
+
+  it('note de journée : déplacée à un autre jour, horaire et prix', async () => {
+    access()
+    queryMock
+      .mockResolvedValueOnce({
+        rows: [{ id: 70, trip_item_id: 20, day_date: '2027-07-07', time_of_day: 'noon', text: 'Table', position: 2, start_time: null, end_time: null, amount: null, currency: 'EUR', price_mode: null }]
+      })
+      .mockResolvedValueOnce({ rows: [] })
+    const r = res()
+    await tripPlansRoutes.updateDayNote(
+      { userId: '1', params: { id: '3', noteId: '70' }, body: { dayDate: '2027-07-08', timeOfDay: 'evening', startTime: '20:00', amount: 45, priceMode: 'per_person' } } as never,
+      r as never
+    )
+    const update = queryMock.mock.calls.find((c) => String(c[0]).includes('UPDATE trip_day_notes'))!
+    expect(update[1]).toEqual(['Table', 'evening', '2027-07-08', '20:00', null, 45, 'EUR', 'per_person', 70])
+    expect(r.json).toHaveBeenCalledWith({ success: true })
   })
 
   it('note de journée vide : refusée', async () => {

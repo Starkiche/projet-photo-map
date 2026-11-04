@@ -75,6 +75,8 @@ interface TripPlaceRow {
   day_date: string | null
   time_of_day: string | null
   price_mode?: string | null
+  start_time?: string | null
+  end_time?: string | null
 }
 
 interface TripTicketRow {
@@ -117,6 +119,12 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
 function normalizeDayDate(value: unknown): string | null {
   return typeof value === 'string' && ISO_DATE_RE.test(value) ? value : null
+}
+
+// Heure « HH:MM » (00:00 à 23:59), sinon null.
+const CLOCK_RE = /^([01]\d|2[0-3]):[0-5]\d$/
+function normalizeClock(value: unknown): string | null {
+  return typeof value === 'string' && CLOCK_RE.test(value) ? value : null
 }
 
 function normalizeTimeOfDay(value: unknown): string | null {
@@ -166,7 +174,7 @@ function rowToItem(r: TripItemRow) {
     places: [] as ReturnType<typeof rowToPlace>[],
     tickets: [] as ReturnType<typeof rowToTicket>[],
     // Notes des journées (moment, ou « À caler »).
-    dayNotes: [] as { id: number; dayDate: string; timeOfDay?: string; text: string }[],
+    dayNotes: [] as ReturnType<typeof rowToDayNote>[],
     // Hébergements (nuits de checkInDate à checkOutDate exclue).
     stays: [] as ReturnType<typeof rowToStay>[]
   }
@@ -179,6 +187,37 @@ function parseTypeOfAdress(raw: string | null | undefined): string[] {
     return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
   } catch {
     return []
+  }
+}
+
+interface TripDayNoteRow {
+  id: number
+  trip_item_id: number
+  day_date: string
+  time_of_day: string | null
+  text: string
+  position: number
+  start_time: string | null
+  end_time: string | null
+  amount: string | null
+  currency: string
+  price_mode: string | null
+}
+
+const DAY_NOTE_COLUMNS = 'n.id, n.trip_item_id, n.time_of_day, n.text, n.position, n.start_time, n.end_time, n.amount, n.currency, n.price_mode'
+
+function rowToDayNote(r: TripDayNoteRow) {
+  return {
+    id: r.id,
+    dayDate: r.day_date,
+    timeOfDay: r.time_of_day ?? undefined,
+    text: r.text,
+    position: r.position,
+    startTime: r.start_time ?? undefined,
+    endTime: r.end_time ?? undefined,
+    amount: r.amount !== null ? Number(r.amount) : undefined,
+    currency: r.currency,
+    priceMode: priceModeOf(r.price_mode)
   }
 }
 
@@ -203,7 +242,9 @@ function rowToPlace(r: TripPlaceRow) {
     files: [] as ReturnType<typeof rowToFile>[],
     typeOfAdress: parseTypeOfAdress(r.typeOfAdress),
     dayDate: r.day_date ?? undefined,
-    timeOfDay: r.time_of_day ?? undefined
+    timeOfDay: r.time_of_day ?? undefined,
+    startTime: r.start_time ?? undefined,
+    endTime: r.end_time ?? undefined
   }
 }
 
@@ -556,7 +597,7 @@ async function findStayForEdit(req: AuthRequest, res: Response): Promise<{ id: n
 }
 
 // Note de journée `:noteId` du voyage `:id`, si l'utilisateur peut modifier le voyage.
-async function findDayNoteForEdit(req: AuthRequest, res: Response): Promise<{ id: number; text: string; time_of_day: string | null } | null> {
+async function findDayNoteForEdit(req: AuthRequest, res: Response): Promise<TripDayNoteRow | null> {
   const planId = parseInt(req.params.id!)
   const access = await loadPlanAccess(planId, currentUserId(req))
   if (!access || !access.canAccess) {
@@ -567,8 +608,8 @@ async function findDayNoteForEdit(req: AuthRequest, res: Response): Promise<{ id
     res.status(403).json({ error: 'Non autorisé' })
     return null
   }
-  const { rows } = await pool.query<{ id: number; text: string; time_of_day: string | null }>(
-    `SELECT n.id, n.text, n.time_of_day FROM trip_day_notes n JOIN trip_items it ON it.id = n.trip_item_id
+  const { rows } = await pool.query<TripDayNoteRow>(
+    `SELECT ${DAY_NOTE_COLUMNS}, ${dayDateSelect('n.day_date')} FROM trip_day_notes n JOIN trip_items it ON it.id = n.trip_item_id
      WHERE n.id = $1 AND it.trip_plan_id = $2`,
     [parseInt(req.params.noteId!), planId]
   )
@@ -649,7 +690,7 @@ async function buildPlanDetail(planId: number, access: NonNullable<Awaited<Retur
   const { rows: placeRows } = await pool.query<TripPlaceRow>(
     `SELECT pl.id, pl.trip_item_id, pl.position, pl.address_id, pl.title, pl.latitude, pl.longitude, pl.address_text,
             pl.photo_url, pl.note_text, pl.amount, pl.currency, pl.payer_participant_ids, pl."typeOfAdress",
-            ${dayDateSelect('pl.day_date')}, pl.time_of_day, pl.price_mode
+            ${dayDateSelect('pl.day_date')}, pl.time_of_day, pl.price_mode, pl.start_time, pl.end_time
      FROM trip_places pl
      JOIN trip_items it ON it.id = pl.trip_item_id
      WHERE it.trip_plan_id = $1
@@ -689,8 +730,8 @@ async function buildPlanDetail(planId: number, access: NonNullable<Awaited<Retur
      WHERE it.trip_plan_id = $1 ORDER BY f.created_at, f.id`,
     [planId]
   )
-  const { rows: dayNoteRows } = await pool.query<{ id: number; trip_item_id: number; day_date: string; time_of_day: string | null; text: string }>(
-    `SELECT n.id, n.trip_item_id, ${dayDateSelect('n.day_date')}, n.time_of_day, n.text
+  const { rows: dayNoteRows } = await pool.query<TripDayNoteRow>(
+    `SELECT ${DAY_NOTE_COLUMNS}, ${dayDateSelect('n.day_date')}
      FROM trip_day_notes n JOIN trip_items it ON it.id = n.trip_item_id
      WHERE it.trip_plan_id = $1 ORDER BY n.created_at, n.id`,
     [planId]
@@ -715,7 +756,7 @@ async function buildPlanDetail(planId: number, access: NonNullable<Awaited<Retur
     itemById.get(stayRow.trip_item_id)?.stays.push(stay)
   }
   for (const note of dayNoteRows) {
-    itemById.get(note.trip_item_id)?.dayNotes.push({ id: note.id, dayDate: note.day_date, timeOfDay: note.time_of_day ?? undefined, text: note.text })
+    itemById.get(note.trip_item_id)?.dayNotes.push(rowToDayNote(note))
   }
   for (const ticketRow of ticketRows) {
     const ticket = rowToTicket(ticketRow)
@@ -749,6 +790,8 @@ async function buildPlanDetail(planId: number, access: NonNullable<Awaited<Retur
     // Billets : comptés aussi (ils ne l'étaient pas).
     for (const ticket of item.tickets) applyExpense(ticket.amount, ticket.currency, ticket.payerParticipantIds, ticket.priceMode)
     for (const stay of item.stays) applyExpense(stay.amount, stay.currency, stay.payerParticipantIds, stay.priceMode)
+    // Notes : pas d'inscrits, tout le monde (par personne : chacun paie le prix).
+    for (const note of item.dayNotes) applyExpense(note.amount, note.currency, allParticipantIds, note.priceMode)
   }
 
   return {
@@ -1456,6 +1499,8 @@ export const tripPlansRoutes = {
       typeOfAdress?: unknown
       dayDate?: unknown
       timeOfDay?: unknown
+      startTime?: unknown
+      endTime?: unknown
     }
     // Position facultative (adresse ajoutée à la main) ; si elle est donnée, latitude et longitude.
     const hasPosition = typeof body.latitude === 'number' && typeof body.longitude === 'number'
@@ -1472,8 +1517,8 @@ export const tripPlansRoutes = {
     const typeOfAdress = Array.isArray(body.typeOfAdress) ? body.typeOfAdress.filter((v): v is string => typeof v === 'string') : []
     const { rows } = await pool.query<{ id: number }>(
       `INSERT INTO trip_places (trip_item_id, position, address_id, title, latitude, longitude, photo_url, "typeOfAdress", day_date, time_of_day,
-                                price_mode, payer_participant_ids, address_text)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'per_person', $11, $12) RETURNING id`,
+                                price_mode, payer_participant_ids, address_text, start_time, end_time)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'per_person', $11, $12, $13, $14) RETURNING id`,
       [
         itemId,
         position,
@@ -1487,7 +1532,9 @@ export const tripPlansRoutes = {
         normalizeTimeOfDay(body.timeOfDay),
         // Tout le monde inscrit par défaut (chacun peut s'en retirer).
         joinedByEveryone(access.participants),
-        addressText
+        addressText,
+        normalizeClock(body.startTime),
+        normalizeClock(body.endTime)
       ]
     )
     res.status(201).json({ id: rows[0]!.id })
@@ -1509,7 +1556,7 @@ export const tripPlansRoutes = {
     const { rows: existingRows } = await pool.query<TripPlaceRow>(
       `SELECT pl.id, pl.trip_item_id, pl.position, pl.address_id, pl.title, pl.latitude, pl.longitude, pl.address_text,
               pl.photo_url, pl.note_text, pl.amount, pl.currency, pl.payer_participant_ids, pl."typeOfAdress",
-              ${dayDateSelect('pl.day_date')}, pl.time_of_day, pl.price_mode
+              ${dayDateSelect('pl.day_date')}, pl.time_of_day, pl.price_mode, pl.start_time, pl.end_time
        FROM trip_places pl JOIN trip_items it ON it.id = pl.trip_item_id WHERE pl.id = $1 AND it.trip_plan_id = $2`,
       [placeId, planId]
     )
@@ -1527,6 +1574,8 @@ export const tripPlansRoutes = {
       timeOfDay?: unknown
       priceMode?: unknown
       typeOfAdress?: unknown
+      startTime?: unknown
+      endTime?: unknown
     }
     const next = {
       price_mode: normalizePriceMode(body.priceMode) ?? existing.price_mode ?? null,
@@ -1546,12 +1595,15 @@ export const tripPlansRoutes = {
             : null
           : existing.payer_participant_ids,
       day_date: body.dayDate !== undefined ? normalizeDayDate(body.dayDate) : existing.day_date,
-      time_of_day: body.timeOfDay !== undefined ? normalizeTimeOfDay(body.timeOfDay) : existing.time_of_day
+      time_of_day: body.timeOfDay !== undefined ? normalizeTimeOfDay(body.timeOfDay) : existing.time_of_day,
+      // Heures (null : effacée).
+      start_time: body.startTime !== undefined ? normalizeClock(body.startTime) : existing.start_time ?? null,
+      end_time: body.endTime !== undefined ? normalizeClock(body.endTime) : existing.end_time ?? null
     }
     await pool.query(
       `UPDATE trip_places SET note_text = $1, amount = $2, currency = $3, payer_participant_ids = $4, day_date = $5, time_of_day = $6,
-              price_mode = $8, "typeOfAdress" = $9 WHERE id = $7`,
-      [next.note_text, next.amount, next.currency, next.payer_participant_ids, next.day_date, next.time_of_day, placeId, next.price_mode, next.type_of_adress]
+              price_mode = $8, "typeOfAdress" = $9, start_time = $10, end_time = $11 WHERE id = $7`,
+      [next.note_text, next.amount, next.currency, next.payer_participant_ids, next.day_date, next.time_of_day, placeId, next.price_mode, next.type_of_adress, next.start_time, next.end_time]
     )
     res.json({ success: true })
   },
@@ -1604,7 +1656,7 @@ export const tripPlansRoutes = {
     for (const [index, entry] of entries.entries()) {
       const { kind, id } = (entry ?? {}) as { kind?: unknown; id?: unknown }
       if (typeof id !== 'number') continue
-      const table = kind === 'ticket' ? 'trip_tickets' : kind === 'place' ? 'trip_places' : null
+      const table = kind === 'ticket' ? 'trip_tickets' : kind === 'place' ? 'trip_places' : kind === 'note' ? 'trip_day_notes' : null
       if (!table) continue
       await pool.query(`UPDATE ${table} SET position = $1 WHERE id = $2 AND trip_item_id = $3`, [index, id, itemId])
     }
@@ -1901,7 +1953,16 @@ export const tripPlansRoutes = {
       res.status(403).json({ error: 'Non autorisé' })
       return
     }
-    const body = (req.body ?? {}) as { dayDate?: unknown; timeOfDay?: unknown; text?: unknown }
+    const body = (req.body ?? {}) as {
+      dayDate?: unknown
+      timeOfDay?: unknown
+      text?: unknown
+      startTime?: unknown
+      endTime?: unknown
+      amount?: unknown
+      currency?: unknown
+      priceMode?: unknown
+    }
     const dayDate = normalizeDayDate(body.dayDate)
     const text = typeof body.text === 'string' ? body.text.trim().slice(0, DAY_NOTE_MAX_LENGTH) : ''
     if (!dayDate || !text) {
@@ -1913,9 +1974,29 @@ export const tripPlansRoutes = {
       res.status(404).json({ error: 'Étape introuvable' })
       return
     }
+    // En fin de liste (position commune aux adresses, billets et notes de l'étape).
+    const { rows: maxRows } = await pool.query<{ max_position: number | null }>(
+      `SELECT MAX(position) AS max_position FROM (
+         SELECT position FROM trip_places WHERE trip_item_id = $1
+         UNION ALL SELECT position FROM trip_tickets WHERE trip_item_id = $1
+         UNION ALL SELECT position FROM trip_day_notes WHERE trip_item_id = $1) p`,
+      [itemId]
+    )
     const { rows } = await pool.query<{ id: number }>(
-      'INSERT INTO trip_day_notes (trip_item_id, day_date, time_of_day, text) VALUES ($1, $2, $3, $4) RETURNING id',
-      [itemId, dayDate, normalizeTimeOfDay(body.timeOfDay), text]
+      `INSERT INTO trip_day_notes (trip_item_id, day_date, time_of_day, text, position, start_time, end_time, amount, currency, price_mode)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+      [
+        itemId,
+        dayDate,
+        normalizeTimeOfDay(body.timeOfDay),
+        text,
+        (maxRows[0]?.max_position ?? -1) + 1,
+        normalizeClock(body.startTime),
+        normalizeClock(body.endTime),
+        typeof body.amount === 'number' && Number.isFinite(body.amount) && body.amount > 0 ? body.amount : null,
+        typeof body.currency === 'string' && body.currency ? body.currency : 'EUR',
+        normalizePriceMode(body.priceMode) ?? null
+      ]
     )
     res.status(201).json({ id: rows[0]!.id })
   },
@@ -1923,14 +2004,35 @@ export const tripPlansRoutes = {
   updateDayNote: async (req: AuthRequest, res: Response): Promise<void> => {
     const note = await findDayNoteForEdit(req, res)
     if (!note) return
-    const body = (req.body ?? {}) as { text?: unknown; timeOfDay?: unknown }
+    const body = (req.body ?? {}) as {
+      text?: unknown
+      timeOfDay?: unknown
+      dayDate?: unknown
+      startTime?: unknown
+      endTime?: unknown
+      amount?: unknown
+      currency?: unknown
+      priceMode?: unknown
+    }
     const text = typeof body.text === 'string' ? body.text.trim().slice(0, DAY_NOTE_MAX_LENGTH) : note.text
     if (!text) {
       res.status(400).json({ error: 'La note est vide' })
       return
     }
     const timeOfDay = body.timeOfDay !== undefined ? normalizeTimeOfDay(body.timeOfDay) : note.time_of_day
-    await pool.query('UPDATE trip_day_notes SET text = $1, time_of_day = $2 WHERE id = $3', [text, timeOfDay, note.id])
+    // Déplacée vers un autre jour de l'étape (une note a toujours un jour).
+    const dayDate = body.dayDate !== undefined ? (normalizeDayDate(body.dayDate) ?? note.day_date) : note.day_date
+    const startTime = body.startTime !== undefined ? normalizeClock(body.startTime) : note.start_time
+    const endTime = body.endTime !== undefined ? normalizeClock(body.endTime) : note.end_time
+    const amount =
+      body.amount !== undefined ? (typeof body.amount === 'number' && Number.isFinite(body.amount) ? Math.max(0, body.amount) : null) : note.amount
+    const currency = typeof body.currency === 'string' && body.currency ? body.currency : note.currency
+    const priceMode = normalizePriceMode(body.priceMode) ?? note.price_mode
+    await pool.query(
+      `UPDATE trip_day_notes SET text = $1, time_of_day = $2, day_date = $3, start_time = $4, end_time = $5, amount = $6, currency = $7, price_mode = $8
+       WHERE id = $9`,
+      [text, timeOfDay, dayDate, startTime, endTime, amount, currency, priceMode, note.id]
+    )
     res.json({ success: true })
   },
 

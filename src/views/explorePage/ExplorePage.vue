@@ -11,9 +11,19 @@
       :subtitle="pageSubtitle"
       :eyebrow="tabBanner.eyebrow"
       :icon="tabBanner.icon"
-      split
+      :split="!tabBanner.cover"
+      :focus="tabBanner.focus"
       class="explore-banner"
-    />
+      :class="{ 'explore-banner--cover': tabBanner.cover }"
+    >
+      <!-- Utilisateurs : ce qu'on gagne à suivre des voyageurs. -->
+      <div v-if="activeTab === 'users'" class="explore-banner__chips">
+        <span v-for="chip in USERS_CHIPS" :key="chip.label" class="explore-banner__chip">
+          <v-icon :icon="chip.icon" size="15" />
+          {{ chip.label }}
+        </span>
+      </div>
+    </PageHeroBanner>
     <template v-else-if="!isGlobeTab">
       <BaseTypography :text="pageTitle" :variant="ITypographyVariant.h1" class="text-center mb-2" />
       <BaseTypography
@@ -32,6 +42,26 @@
            regroupement par type, un album peut être suivi de plusieurs photos puis d'un autre
            album. -->
       <template v-if="activeTab === 'feed'">
+        <!-- Filtres (Tout, Albums, Photos à la une, Mes abonnements). -->
+        <div class="feed-filters" role="radiogroup" aria-label="Filtrer le fil">
+          <button
+            v-for="option in FEED_FILTERS"
+            :key="option.value"
+            type="button"
+            role="radio"
+            class="feed-filters__btn"
+            :class="{ 'feed-filters__btn--active': feedFilter === option.value }"
+            :aria-checked="feedFilter === option.value"
+            @click="setFeedFilter(option.value)"
+          >
+            <v-icon :icon="option.icon" size="16" />
+            {{ option.label }}
+          </button>
+        </div>
+
+        <!-- PC : le fil au centre, et à droite le défi du jour, des voyageurs à suivre et les listes
+             du moment (collés en défilant). -->
+        <div class="feed-layout">
         <div class="feed-content">
           <!-- Chargement : des formes de publications (auteur, photo, légende). -->
           <div v-if="isLoadingFeed && items.length === 0" class="feed-skeleton">
@@ -47,20 +77,33 @@
               <SkeletonBlock width="60%" height="12px" />
             </div>
           </div>
-          <div v-else-if="items.length === 0" class="text-center py-4">
-            <BaseTypography
-              text="Aucune publication pour l'instant"
-              :variant="ITypographyVariant.body2"
-              class="text-medium-emphasis"
+          <!-- Rien (encore) : la photo des souvenirs éparpillés, et une invitation. -->
+          <div v-else-if="items.length === 0" class="feed-empty">
+            <img :src="feedBanner" alt="" class="feed-empty__img" />
+            <span class="feed-empty__title">{{ feedFilter === 'following' ? 'Rien de neuf chez vos abonnements' : 'Rien de nouveau pour l’instant' }}</span>
+            <span class="feed-empty__text">
+              {{ feedFilter === 'following' ? 'Suivez d’autres voyageurs pour voir ici leurs albums et leurs photos à la une.' : 'Les prochains albums et photos à la une de la communauté apparaîtront ici.' }}
+            </span>
+            <BaseBtnPrimary
+              v-if="feedFilter === 'following'"
+              text="Trouver des voyageurs"
+              :prepend-icon="mdiAccountSearchOutline"
+              @click="activeTab = 'users'"
             />
           </div>
           <div v-else class="feed-list">
             <template
-              v-for="item in items"
+              v-for="(item, index) in items"
               :key="`${item.feedType}-${item.feedType === 'album' ? item.id : (item.dbId ?? item.id)}`"
             >
-              <ExploreFeedAlbumCard v-if="item.feedType === 'album'" :album="item" @hidden="removeFeedItem(item)" />
-              <ExploreFeedPhotoCard v-else :photo="item" @hidden="removeFeedItem(item)" />
+              <!-- Repère dans le temps (Aujourd'hui, Cette semaine…), au changement de période. -->
+              <div v-if="feedHeadings[index]" class="feed-period">
+                <span>{{ feedHeadings[index] }}</span>
+              </div>
+              <div v-reveal class="feed-reveal">
+                <ExploreFeedAlbumCard v-if="item.feedType === 'album'" :album="item" @hidden="removeFeedItem(item)" />
+                <ExploreFeedPhotoCard v-else :photo="item" @hidden="removeFeedItem(item)" />
+              </div>
             </template>
           </div>
 
@@ -69,6 +112,8 @@
           <div v-if="hasMoreFeed()" ref="feedSentinel" class="d-flex justify-center py-6">
             <v-progress-circular v-if="isLoadingFeed" indeterminate color="primary" size="28" />
           </div>
+        </div>
+        <ExploreFeedAside v-if="!mobile" class="feed-layout__aside" />
         </div>
       </template>
 
@@ -122,13 +167,11 @@
           />
         </div>
 
-        <div v-else class="explore-grid">
+        <div v-else ref="usersTopEl" class="explore-grid" :class="{ 'explore-grid--loading': isLoadingUsers }">
           <ExploreUserCard v-for="user in users" :key="user.username" :user="user" />
         </div>
 
-        <div v-if="hasMoreUsers()" class="d-flex justify-center mt-6">
-          <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoadingUsers" @click="loadMoreUsers()" />
-        </div>
+        <ExplorePager :model-value="usersPage" :total="usersTotal" :page-size="EXPLORE_USERS_PAGE_SIZE" item-label="voyageurs" @update:model-value="onUsersPage" />
       </template>
     </div>
 
@@ -145,16 +188,38 @@ import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
 import addressListsBanner from '@/assets/images/banners/adresses-lummi.webp'
 import themeBanner from '@/assets/images/banners/themes-wayfinding.webp'
+import usersBanner from '@/assets/images/banners/users-beach.webp'
+import feedBanner from '@/assets/images/banners/feed-tapestry.webp'
+import ExploreFeedAside from './components/ExploreFeedAside.vue'
+import { feedPeriodHeadings } from './feedTimeGroups'
+import { vReveal } from './revealOnScroll'
+import type { IFeedFilter } from '@/composables/feed/useFeed'
+import { useDisplay } from 'vuetify'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import { useExploreUsers } from '@/composables/users/useExploreUsers'
+import { EXPLORE_USERS_PAGE_SIZE, useExploreUsers } from '@/composables/users/useExploreUsers'
+import ExplorePager from './components/ExplorePager.vue'
+import { scrollMainTo } from './explorePagination'
 import { useFeed } from '@/composables/feed/useFeed'
 import useToast from '@/composables/utils/useToast'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IFeedItem } from '@/services/feedService'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiMagnify, mdiSilverwareForkKnife, mdiTagSearchOutline } from '@mdi/js'
+import {
+  mdiAccountGroupOutline,
+  mdiAccountHeartOutline,
+  mdiAccountSearchOutline,
+  mdiAirplane,
+  mdiBookOpenPageVariantOutline,
+  mdiImageMultipleOutline,
+  mdiImageOutline,
+  mdiMagnify,
+  mdiNewspaperVariantOutline,
+  mdiSilverwareForkKnife,
+  mdiTagSearchOutline,
+  mdiViewDashboardOutline
+} from '@mdi/js'
 import router from '@/router'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -185,16 +250,27 @@ const TAB_SUBTITLES: Record<ExploreTab, string> = {
   feed: 'Découvrez les derniers albums et photos à la une de la communauté',
   theme: 'Recherchez des photos par thème grâce aux tags de la communauté',
   addressLists: 'Créez et découvrez des listes d\'adresses collaboratives avec la communauté',
-  communityGlobe: 'Toutes les photos géolocalisées des albums publics de la communauté',
+  communityGlobe: 'Toutes les photos publiques & géolocalisées des albums publics de la communauté',
   users: 'Recherchez et suivez d\'autres voyageurs'
 }
 const pageTitle = computed(() => TAB_TITLES[activeTab.value])
 const pageSubtitle = computed(() => TAB_SUBTITLES[activeTab.value])
 // Bandeau photo par onglet (les autres gardent le titre centré).
-const TAB_BANNERS: Partial<Record<ExploreTab, { image: string; eyebrow: string; icon: string }>> = {
+// `cover` : photo sur toute la largeur, texte par-dessus (sinon texte à gauche, photo entière à
+// droite) ; `focus` : partie de la photo gardée visible quand elle est recadrée (mobile).
+const TAB_BANNERS: Partial<Record<ExploreTab, { image: string; eyebrow: string; icon: string; cover?: boolean; focus?: string }>> = {
+  // Souvenirs de voyage éparpillés (Tapestry of Journeys).
+  feed: { image: feedBanner, eyebrow: 'À la une', icon: mdiNewspaperVariantOutline, cover: true, focus: '50% 45%' },
   theme: { image: themeBanner, eyebrow: 'Thèmes', icon: mdiTagSearchOutline },
-  addressLists: { image: addressListsBanner, eyebrow: 'Bonnes adresses', icon: mdiSilverwareForkKnife }
+  addressLists: { image: addressListsBanner, eyebrow: 'Bonnes adresses', icon: mdiSilverwareForkKnife },
+  // Rio, le Pain de Sucre derrière, une voyageuse au premier plan (gardée visible sur mobile).
+  users: { image: usersBanner, eyebrow: 'Voyageurs', icon: mdiAccountGroupOutline, cover: true, focus: '68% 55%' }
 }
+const USERS_CHIPS = [
+  { label: 'Suivez leurs voyages', icon: mdiAirplane },
+  { label: 'Leurs bonnes adresses', icon: mdiSilverwareForkKnife },
+  { label: 'Leurs albums partagés', icon: mdiImageMultipleOutline }
+]
 const tabBanner = computed(() => TAB_BANNERS[activeTab.value])
 const hasScrollButton = computed(() => activeTab.value === 'feed' || activeTab.value === 'theme' || activeTab.value === 'users')
 // Plein cadre (PC et mobile) : pas de padding ni de titre au-dessus qui grignoterait la hauteur
@@ -220,15 +296,33 @@ watch(
   }
 )
 
-const { isLoading: isLoadingUsers, users, hasMore: hasMoreUsers, search, loadMore: loadMoreUsers } = useExploreUsers()
+const { isLoading: isLoadingUsers, users, total: usersTotal, page: usersPage, search, goToPage: goToUsersPage } = useExploreUsers()
+// Changement de page : retour en haut de la liste.
+const usersTopEl = ref<HTMLElement | null>(null)
+const onUsersPage = async (value: number) => {
+  scrollMainTo(usersTopEl.value)
+  await goToUsersPage(value)
+}
 const {
   isLoading: isLoadingFeed,
   items,
   total: feedTotal,
+  filter: feedFilter,
   hasMore: hasMoreFeed,
   load: loadFeed,
-  loadMore: loadMoreFeed
+  loadMore: loadMoreFeed,
+  setFilter: setFeedFilter
 } = useFeed()
+const { mobile } = useDisplay()
+
+const FEED_FILTERS: { value: IFeedFilter; label: string; icon: string }[] = [
+  { value: 'all', label: 'Tout', icon: mdiViewDashboardOutline },
+  { value: 'albums', label: 'Albums', icon: mdiBookOpenPageVariantOutline },
+  { value: 'photos', label: 'Photos à la une', icon: mdiImageOutline },
+  { value: 'following', label: 'Mes abonnements', icon: mdiAccountHeartOutline }
+]
+// Intertitre de période (Aujourd'hui, Cette semaine…) avant chaque publication, ou null.
+const feedHeadings = computed(() => feedPeriodHeadings(items.value))
 
 const removeFeedItem = (item: IFeedItem) => {
   items.value = items.value.filter((i) => i !== item)
@@ -282,9 +376,48 @@ onMounted(async () => {
 
 <style scoped>
 /* Bandeau photo (Thèmes, Adresses de la communauté) : même largeur que la grille des listes. */
+/* Page suivante en cours de chargement : la page affichée s'estompe. */
+.explore-grid--loading {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
 .explore-banner {
   max-width: 1160px;
   margin: 0 auto 28px;
+}
+
+/* Photo pleine largeur : plus haute, pour laisser respirer la plage et les montagnes. */
+.explore-banner--cover {
+  min-height: 360px;
+}
+
+.explore-banner__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Pastilles en verre dépoli (comme sur la page des plans de voyage). */
+.explore-banner__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .explore-banner--cover {
+    min-height: 420px;
+  }
 }
 
 .explore-page--globe {
@@ -300,9 +433,142 @@ onMounted(async () => {
   height: 100%;
 }
 
+/* Fil au centre (cartes ~640 px) et colonne de droite collée en défilant (PC). */
+.feed-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 640px) 300px;
+  justify-content: center;
+  align-items: start;
+  gap: 28px;
+}
+
+.feed-layout__aside {
+  position: sticky;
+  top: 16px;
+}
+
 .feed-content {
-  max-width: 900px;
-  margin: 0 auto;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .feed-layout {
+    grid-template-columns: minmax(0, 640px);
+  }
+}
+
+/* Filtres du fil : pastilles, une seule active. */
+.feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto 22px;
+}
+
+.feed-filters__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid rgba(var(--v-border-color), 0.2);
+  border-radius: 999px;
+  background: rgb(var(--v-theme-surface));
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.feed-filters__btn:hover {
+  border-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary));
+}
+
+.feed-filters__btn--active,
+.feed-filters__btn--active:hover {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+/* Repère dans le temps : petit intertitre entre deux traits. */
+.feed-period {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 6px 0 -6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--v-theme-primary));
+}
+
+.feed-period::before,
+.feed-period::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(var(--v-theme-primary), 0.2);
+}
+
+/* Publication : apparaît en douceur en arrivant à l'écran (cf. revealOnScroll.ts). */
+.feed-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.feed-reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Fil vide : la photo des souvenirs, un titre et une invitation. */
+.feed-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 32px;
+  text-align: center;
+}
+
+.feed-empty__img {
+  width: min(360px, 100%);
+  aspect-ratio: 3 / 2;
+  margin-bottom: 8px;
+  border-radius: 22px;
+  object-fit: cover;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+.feed-empty__title {
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.feed-empty__text {
+  max-width: 380px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .explore-grid {

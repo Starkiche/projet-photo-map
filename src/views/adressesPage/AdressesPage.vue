@@ -48,7 +48,7 @@
     <div
       v-if="!mobile"
       class="adresses-filters-overlay"
-      :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
+      :style="{ left: `${isOwnProfile ? 0 : profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
     >
       <AdressesSideFilter :all-adresses="allAdresses" :result-count="displayedAdresses.length" />
     </div>
@@ -56,13 +56,10 @@
     <!-- Filtres (mobile uniquement) : bouton rond au même gabarit que le bouton "+" / ScrollToTopButton
          (anneau gris + bouton primary élevé), en bas à gauche, à la même hauteur que celui de droite. -->
     <div v-if="mobile && mapInstance" class="filter-fab-wrapper">
-      <svg class="add-adresse-fab-ring" width="56" height="56" viewBox="0 0 56 56">
-        <circle class="add-adresse-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
-      </svg>
       <v-btn
         :icon="mdiTune"
         class="add-adresse-fab"
-        size="44"
+        size="52"
         variant="elevated"
         color="primary"
         title="Filtres"
@@ -77,13 +74,10 @@
       v-if="isOwnProfile"
       class="add-adresse-fab-wrapper"
     >
-      <svg class="add-adresse-fab-ring" width="56" height="56" viewBox="0 0 56 56">
-        <circle class="add-adresse-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
-      </svg>
       <v-btn
         :icon="mdiPlus"
         class="add-adresse-fab"
-        size="44"
+        size="52"
         variant="elevated"
         color="primary"
         title="Ajouter une adresse"
@@ -483,29 +477,16 @@ watch(selectedAdresse, () => {
   z-index: 1000;
 }
 
-.add-adresse-fab-ring {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* Même gris que .scroll-progress-ring__track dans ScrollToTopButton.vue : c'est cette couleur-là
-   (piste vide, pas la couleur primary du trait de progression) qui est visible en haut de page,
-   quand la progression est à 0 — demande explicite. */
-.add-adresse-fab-ring__circle {
-  stroke: rgba(128, 128, 128, 0.25);
-}
-
 .add-adresse-fab {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 2px;
+  left: 2px;
 }
-
 
 .adresses-filters-overlay {
   position: fixed;
-  /* `left` posé en inline style (cf. template) : doit s'ancrer juste après AppProfileSidebar.vue,
+  /* `left` posé en inline style (cf. template) : bord gauche sur ses propres adresses (pas de sidebar
+     sur PC, Adresses n'a pas de sous-menu) ; sinon juste après AppProfileSidebar.vue,
      sidebar persistante affichée à gauche sur toutes les pages profil (desktop), pas au vrai bord
      de l'écran (qu'elle occupe déjà) sans quoi ce panneau se retrouve caché derrière — et rester
      synchro avec elle quand elle est réduite en mode rail. */

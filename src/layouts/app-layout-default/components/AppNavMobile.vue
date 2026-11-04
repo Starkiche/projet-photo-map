@@ -72,6 +72,7 @@
   <NavMenuSheet
     v-model="photosSheet"
     title="Mes photos"
+    subtitle="Vos albums et vos souvenirs"
     :items="photosMenuItems"
     :columns="3"
     @select="onNavItemSelect"
@@ -81,6 +82,7 @@
   <NavMenuSheet
     v-model="profileSheet"
     title="Mon profil"
+    :subtitle="images.displayName.value ? `Bonjour ${images.displayName.value}` : undefined"
     :items="profileMenuItems"
     :columns="2"
     tile-layout="horizontal"
@@ -91,6 +93,7 @@
   <NavMenuSheet
     v-model="exploreSheet"
     title="Explorer"
+    subtitle="Ce que partage la communauté"
     :items="exploreMenuItems"
     :columns="2"
     tile-layout="horizontal"
@@ -164,6 +167,7 @@
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
+import { useNavSheetImages } from './useNavSheetImages'
 import useToast from '@/composables/utils/useToast'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -270,16 +274,55 @@ const toSheetItem = (d: INavDestination): INavMenuSheetItem => ({
   active: isDestinationActive(d)
 })
 
-// Photos : 3 tuiles côte à côte (disposition verticale, icône au-dessus du libellé).
-const photosMenuItems = computed(() => photosDestinations.value.map(toSheetItem))
-// Profil : mêmes tuiles que le panneau Explorer (80px de haut, demande explicite), « Mon profil »
-// sur toute la largeur en haut.
+// Photos en fond des grandes tuiles (cf. useNavSheetImages.ts), chargées à l'ouverture d'un menu.
+const images = useNavSheetImages()
+
+// Couleur propre à chaque petite tuile (fond pastel et pastille).
+const ACCENTS: Record<string, string> = {
+  stats: '#3b6ea8',
+  trip_plans: '#b5793a',
+  settings: '#5f6b73',
+  aide: '#2f8f83',
+  communityGlobe: '#3b6ea8',
+  addressLists: '#d0643a',
+  theme: '#8a5a9e',
+  users: '#2f8f83'
+}
+
+// Photos : 3 tuiles photo côte à côte — couverture du dernier album, mosaïque des dernières
+// photos, carte pour le globe.
+const photosMenuItems = computed(() =>
+  photosDestinations.value.map((d) => {
+    const item = toSheetItem(d)
+    if (d.value === 'albums') return { ...item, image: images.albumCover.value }
+    if (d.value === 'photos') {
+      const recent = images.recentPhotos.value
+      return recent.length >= 2 ? { ...item, images: recent } : { ...item, image: recent[0] ?? images.fallbackPhotos }
+    }
+    return { ...item, image: images.globeImage }
+  })
+)
+// Profil : « Mon profil » sur toute la largeur en haut (sa couverture en fond, son avatar), les
+// autres en tuiles colorées.
 const profileMenuItems = computed(() =>
-  profileDestinations.value.map((d) => ({ ...toSheetItem(d), wide: d.value === 'profil' }))
+  profileDestinations.value.map((d) =>
+    d.value === 'profil'
+      ? {
+          ...toSheetItem(d),
+          wide: true,
+          image: images.profileCover.value,
+          avatar: images.avatarUrl.value,
+          description: currentUsername.value ? `@${currentUsername.value}` : undefined
+        }
+      : { ...toSheetItem(d), accent: ACCENTS[d.value] }
+  )
 )
 const photosSheet = ref(false)
 const profileSheet = ref(false)
 const exploreSheet = ref(false)
+
+watch(photosSheet, (open) => open && currentUsername.value && void images.loadPhotos(currentUsername.value))
+watch(profileSheet, (open) => open && currentUsername.value && void images.loadProfile(currentUsername.value))
 
 const onNavItemSelect = (item: INavMenuSheetItem) => {
   const target = [...photosDestinations.value, ...profileDestinations.value].find((d) => d.value === item.value)
@@ -289,21 +332,23 @@ const onNavItemSelect = (item: INavMenuSheetItem) => {
 // Dropdown "Explorer" (bouton du bottom nav ci-dessus) : mêmes 5 destinations que
 // AppExploreSidebar.vue (sidebar desktop équivalente) — dupliqué plutôt que partagé, même choix
 // déjà fait entre elle et ExplorePage.vue.
-const exploreMenuItems = [
+const exploreMenuItems = computed(() => [
   {
     value: 'feed',
     label: "Fil d'actualité",
     icon: mdiNewspaperVariantOutline,
     wide: true,
-    description: 'Les derniers albums et photos de la communauté'
+    description: 'Les derniers albums et photos de la communauté',
+    // Photo fixe (la même pour tout le monde).
+    image: images.feedImage
   },
   // Même coupure que la tuile voisine : « Photos de la » / « communauté ».
-  { value: 'communityGlobe', label: 'Photos de la communauté', icon: mdiEarth },
+  { value: 'communityGlobe', label: 'Photos de la communauté', icon: mdiEarth, accent: ACCENTS.communityGlobe },
   // Espaces insécables : « Adresses de la » reste sur la 1re ligne, « communauté » passe sur la 2e.
-  { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
-  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
-  { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline }
-]
+  { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline, accent: ACCENTS.addressLists },
+  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline, accent: ACCENTS.theme },
+  { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline, accent: ACCENTS.users }
+])
 
 const goToExploreTab = (tab: string) => {
   router.push({ name: RouteName.EXPLORE, query: { tab } })

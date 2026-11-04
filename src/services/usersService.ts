@@ -151,8 +151,10 @@ export interface ProfileStats {
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 export const usersService = {
-  async search(params: { q?: string; limit?: number; offset?: number }): Promise<UserSearchResult> {
-    const { data } = await axios.get<UserSearchResult>(`${API_URL}/users`, { params })
+  // `suggest` : voyageurs à suivre (ni soi-même ni les comptes déjà suivis, les plus actifs d'abord).
+  async search(params: { q?: string; limit?: number; offset?: number; suggest?: boolean }): Promise<UserSearchResult> {
+    const { suggest, ...rest } = params
+    const { data } = await axios.get<UserSearchResult>(`${API_URL}/users`, { params: { ...rest, suggest: suggest ? 1 : undefined } })
     return data
   },
 

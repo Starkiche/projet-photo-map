@@ -1,18 +1,15 @@
 <template>
-  <!-- Même gabarit que ScrollToTopButton.vue (anneau 56px + bouton 44px), empilé juste au-dessus.
+  <!-- Même gabarit que ScrollToTopButton.vue (bouton 52px, sans anneau), empilé juste au-dessus.
        Actions en arc vers le haut, libellés à gauche : ArcActionMenu.vue (partagé avec le bouton
        modifier d'une photo, PhotoInfo.vue). -->
   <div class="album-fab-wrapper">
     <ArcActionMenu :actions="actions" direction="up" :anchor-size="56">
       <template #activator="{ open, toggle }">
-        <svg class="album-fab-ring" width="56" height="56" viewBox="0 0 56 56">
-          <circle class="album-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
-        </svg>
         <v-btn
           :icon="open ? mdiClose : mdiCog"
           class="album-fab-btn"
           :class="{ 'album-fab-btn--open': open }"
-          size="44"
+          size="52"
           variant="elevated"
           color="primary"
           :aria-label="open ? 'Fermer les réglages' : 'Réglages de l\'album'"
@@ -45,20 +42,10 @@ defineProps<{ actions: IAlbumSettingsAction[] }>()
   z-index: 1000;
 }
 
-.album-fab-ring {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.album-fab-ring__circle {
-  stroke: rgba(128, 128, 128, 0.25);
-}
-
 .album-fab-btn {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 2px;
+  left: 2px;
 }
 
 .album-fab-btn :deep(.v-icon) {

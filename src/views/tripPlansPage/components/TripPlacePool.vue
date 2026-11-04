@@ -17,7 +17,7 @@
       :model-value="entries"
       :item-key="agendaEntryKey"
       :handle="AGENDA_HANDLE"
-      :group="agendaGroup(itemId)"
+      :group="{ name: agendaGroup(itemId), put: acceptsEntry }"
       class="place-pool__list"
       :class="{ 'place-pool__list--empty': !entries.length }"
       :animation="200"
@@ -125,6 +125,7 @@ import {
   agendaEntryKey,
   agendaGroup,
   handleAgendaChange,
+  acceptsEntry,
   toAgendaEntries,
   type AgendaChange
 } from '@/views/tripPlansPage/tripAgenda'
@@ -154,7 +155,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'add-place': [data: { addressId?: number; title: string; latitude?: number; longitude?: number; addressText?: string; photoUrl?: string; typeOfAdress?: string[] }]
-  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[] }]
+  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[]; startTime?: string | null; endTime?: string | null }]
   'remove-place': [placeId: number]
   'place-info': [place: ITripPlace]
   'recommendation-info': [rec: ITripRecommendedPlace]

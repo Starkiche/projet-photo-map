@@ -17,6 +17,19 @@ function parsePagination(req: AuthRequest): { limit: number; offset: number } {
   return { limit, offset }
 }
 
+// Tri de la page Explorer › Adresses de la communauté : plus récentes (défaut), plus likées, plus
+// fournies (le plus d'adresses), récemment enrichies (dernière adresse ajoutée).
+const BROWSE_SORTS = {
+  recent: 'al.created_at DESC, al.id DESC',
+  likes: 'like_count DESC, al.created_at DESC, al.id DESC',
+  items: 'item_count DESC, al.created_at DESC, al.id DESC',
+  // Expression complète (un alias du SELECT n'est pas utilisable dans une expression d'ORDER BY).
+  active: 'COALESCE((SELECT MAX(created_at) FROM address_list_items WHERE list_id = al.id), al.created_at) DESC, al.id DESC'
+} as const
+type BrowseSort = keyof typeof BROWSE_SORTS
+export const parseBrowseSort = (value: unknown): BrowseSort =>
+  typeof value === 'string' && value in BROWSE_SORTS ? (value as BrowseSort) : 'recent'
+
 function parseContributionScope(value: unknown): 'everyone' | 'followers' {
   return value === 'followers' ? 'followers' : 'everyone'
 }
@@ -154,6 +167,35 @@ interface AddressListItemRow extends AddressRow {
   like_count: string
 }
 
+// Explorer › Adresses de la communauté : une page de listes, triée et filtrée (cf. browse).
+export async function browseLists(req: AuthRequest, res: Response): Promise<void> {
+  const { limit, offset } = parsePagination(req)
+  const search = typeof req.query.search === 'string' ? req.query.search.trim() : ''
+  const sort = parseBrowseSort(req.query.sort)
+  const where = search ? 'WHERE al.title ILIKE $1' : ''
+  const whereParams = search ? [`%${search}%`] : []
+  const { rows } = await pool.query<AddressListBrowseRow>(
+    `SELECT al.id, al.user_id, al.title, al.description, al.contribution_scope, al.default_zoom, al.created_at,
+            u.username AS creator_username, u.display_name AS creator_display_name, u.avatar_url AS creator_avatar_url,
+            (SELECT COUNT(*) FROM address_list_items WHERE list_id = al.id) AS item_count,
+            COALESCE(lc.like_count, 0) AS like_count,
+            COUNT(*) OVER() AS total_count
+     FROM address_lists al
+     JOIN users u ON u.id = al.user_id
+     LEFT JOIN (SELECT target_id, COUNT(*) AS like_count FROM likes WHERE target_type = 'list' GROUP BY target_id) lc
+       ON lc.target_id = al.id
+     ${where}
+     ORDER BY ${BROWSE_SORTS[sort]}
+     LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
+    [...whereParams, limit, offset]
+  )
+  const previews = await loadListPreviews(rows.map((r) => r.id))
+  res.json({
+    items: rows.map((r) => ({ ...rowToBrowseItem(r), preview: previews.get(r.id) })),
+    total: rows[0] ? Number(rows[0].total_count) : 0
+  })
+}
+
 // Une adresse ajoutée à une liste garde son propriétaire d'origine (celui qui l'a ajoutée) — les
 // listes référencent des adresses existantes du répertoire personnel de chacun, elles n'en sont
 // jamais propriétaires. isOwnProfile côté frontend (AdresseCardSidebar.vue) doit donc être calculé
@@ -176,34 +218,17 @@ export const addressListsRoutes = {
     res.status(201).json({ id: newId })
   },
 
-  // Toutes les listes, triées par nombre de likes décroissant (les plus populaires en premier) —
+  // Toutes les listes, triées selon `sort` (cf. BROWSE_SORTS, plus récentes par défaut) —
   // pas de fenêtre temporelle contrairement au fil d'actualité, une liste utile reste utile.
   // `search` (optionnel) filtre par titre, même motif ILIKE que la recherche d'utilisateurs (users.ts).
   browse: async (req: AuthRequest, res: Response): Promise<void> => {
-    const { limit, offset } = parsePagination(req)
-    const search = typeof req.query.search === 'string' ? req.query.search.trim() : ''
-    const where = search ? 'WHERE al.title ILIKE $1' : ''
-    const whereParams = search ? [`%${search}%`] : []
-    const { rows } = await pool.query<AddressListBrowseRow>(
-      `SELECT al.id, al.user_id, al.title, al.description, al.contribution_scope, al.default_zoom, al.created_at,
-              u.username AS creator_username, u.display_name AS creator_display_name, u.avatar_url AS creator_avatar_url,
-              (SELECT COUNT(*) FROM address_list_items WHERE list_id = al.id) AS item_count,
-              COALESCE(lc.like_count, 0) AS like_count,
-              COUNT(*) OVER() AS total_count
-       FROM address_lists al
-       JOIN users u ON u.id = al.user_id
-       LEFT JOIN (SELECT target_id, COUNT(*) AS like_count FROM likes WHERE target_type = 'list' GROUP BY target_id) lc
-         ON lc.target_id = al.id
-       ${where}
-       ORDER BY like_count DESC, al.id DESC
-       LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
-      [...whereParams, limit, offset]
-    )
-    const previews = await loadListPreviews(rows.map((r) => r.id))
-    res.json({
-      items: rows.map((r) => ({ ...rowToBrowseItem(r), preview: previews.get(r.id) })),
-      total: rows[0] ? Number(rows[0].total_count) : 0
-    })
+    // Express 4 ne capte pas les erreurs async : sans ce try, une erreur SQL fait tomber le serveur.
+    try {
+      await browseLists(req, res)
+    } catch (error) {
+      console.error('[address-lists] browse', error)
+      if (!res.headersSent) res.status(500).json({ error: 'Erreur lors du chargement des listes' })
+    }
   },
 
   // Pas de canView() ici : une liste est toujours visible par tout le monde, par construction (pas

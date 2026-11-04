@@ -106,10 +106,20 @@ export const usersRoutes = {
     const limit = Math.min(Math.max(Number(req.query.limit) || EXPLORE_PAGE_SIZE, 1), 100)
     const offset = Math.max(Number(req.query.offset) || 0, 0)
 
+    // `suggest=1` (colonne « Voyageurs à suivre » du fil) : ni soi-même ni les comptes déjà
+    // suivis, les plus actifs d'abord (le plus d'albums publics). Ignore la recherche.
+    const viewerId = currentUserId(req)
+    const suggest = (req.query.suggest === '1' || req.query.suggest === 'true') && viewerId !== null
+
     try {
-      const whereParams: string[] = []
+      const whereParams: (string | number)[] = []
       let where = ''
-      if (search) {
+      let orderBy = search ? 'username ASC' : 'created_at DESC'
+      if (suggest) {
+        whereParams.push(viewerId)
+        where = 'WHERE id <> $1 AND id NOT IN (SELECT followed_id FROM follows WHERE follower_id = $1)'
+        orderBy = "(SELECT COUNT(*) FROM voyages v WHERE v.user_id = users.id AND v.visibility = 'public') DESC, created_at DESC"
+      } else if (search) {
         whereParams.push(`%${search}%`)
         where = 'WHERE username ILIKE $1 OR display_name ILIKE $1'
       }
@@ -117,7 +127,7 @@ export const usersRoutes = {
       const { rows } = await pool.query<{ id: number; username: string; display_name: string | null; avatar_url: string | null; bio: string | null; interests: string }>(
         `SELECT id, username, display_name, avatar_url, bio, interests FROM users
          ${where}
-         ORDER BY ${search ? 'username ASC' : 'created_at DESC'}
+         ORDER BY ${orderBy}
          LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
         [...whereParams, limit, offset]
       )

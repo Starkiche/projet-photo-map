@@ -65,9 +65,18 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
   gap: 8px;
 }
 
+/* Bouton icône seule (Modifier, Ajouter sur mobile) : bien rond. */
+.section-head__actions :slotted(.section-icon-btn) {
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+}
+
 @media (max-width: 600px) {
   .section-head {
-    flex-wrap: wrap;
+    gap: 10px;
     margin-top: 36px;
   }
 
@@ -75,9 +84,9 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
     font-size: 1.2rem !important;
   }
 
-  /* Actions sous le titre, sur toute la largeur. */
+  /* Actions sur la ligne du titre (icônes seules pour Ajouter / Modifier, cf. les sections). */
   .section-head__actions {
-    width: 100%;
+    gap: 6px;
   }
 }
 </style>

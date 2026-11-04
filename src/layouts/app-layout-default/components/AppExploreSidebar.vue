@@ -33,13 +33,18 @@
         <v-list-item
           v-for="item in items"
           :key="item.value"
-          :active="activeTab === item.value"
+          :active="isActive(item.value)"
           :prepend-icon="item.icon"
           :title="item.label"
           rounded="lg"
           class="mx-2"
           @click="goToTab(item.value)"
-        />
+        >
+          <!-- Défi du jour pas encore commencé. -->
+          <template v-if="item.value === CHALLENGE && showNewBadge && !collapsed" #append>
+            <span class="sidebar-new-chip">NEW</span>
+          </template>
+        </v-list-item>
       </v-list>
     </div>
   </v-navigation-drawer>
@@ -57,11 +62,13 @@ import {
   mdiChevronDoubleRight,
   mdiCompassOutline,
   mdiEarth,
+  mdiMapMarkerQuestionOutline,
   mdiMapMarkerMultipleOutline,
   mdiNewspaperVariantOutline,
   mdiTagOutline
 } from '@mdi/js'
 import { computed } from 'vue'
+import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
 import { useRoute } from 'vue-router'
 
 const route = useRoute()
@@ -69,27 +76,53 @@ const collapsed = useProfileSidebarCollapsed()
 
 // Mêmes 5 destinations que le dropdown "Explorer" du bottom nav mobile (AppNavMobile.vue) —
 // dupliqué plutôt que partagé, même choix déjà fait entre ExplorePage.vue et cette dernière.
+// Pas un onglet d'Explorer : page à part (/defi), rangée ici sous le fil d'actualité.
+const CHALLENGE = 'challenge'
 const items = [
-  { value: 'feed', label: "Fil d'actualité", icon: mdiNewspaperVariantOutline },
-  { value: 'communityGlobe', label: 'Photos de la communauté', icon: mdiEarth },
-  { value: 'addressLists', label: 'Adresses de la communauté', icon: mdiMapMarkerMultipleOutline },
-  { value: 'theme', label: 'Rechercher par thème', icon: mdiTagOutline },
-  { value: 'users', label: 'Utilisateurs', icon: mdiAccountSearchOutline }
+  { value: 'feed', label: "FIL D'ACTUALITÉ", icon: mdiNewspaperVariantOutline },
+  { value: CHALLENGE, label: 'DÉFI DU JOUR', icon: mdiMapMarkerQuestionOutline },
+  { value: 'communityGlobe', label: 'PHOTOS DE LA COMMUNAUTÉ', icon: mdiEarth },
+  { value: 'addressLists', label: 'ADRESSES DE LA COMMUNAUTÉ', icon: mdiMapMarkerMultipleOutline },
+  { value: 'theme', label: 'RECHERCHER PAR THÈME', icon: mdiTagOutline },
+  { value: 'users', label: 'UTILISATEURS', icon: mdiAccountSearchOutline }
 ]
 
 const activeTab = computed(() => (route.query.tab as string) || 'feed')
+const isChallengePage = computed(() => route.name === RouteName.CHALLENGES || route.name === RouteName.CHALLENGE_GAME)
+const isActive = (value: string) => (value === CHALLENGE ? isChallengePage.value : !isChallengePage.value && activeTab.value === value)
+const { showNewBadge } = useChallengeNewBadge()
 
 // Pas de `:to` sur les v-list-item (même raison que le dropdown "Explorer" d'AppNavMobile.vue) :
 // les 5 items pointent
 // vers la MÊME route nommée (EXPLORE), seule la query change — navigation pilotée manuellement,
 // `activeTab` (dérivé de la query) reste la seule source de vérité pour la sélection visible.
 const goToTab = (tab: string) => {
-  if (tab === activeTab.value) return
+  if (tab === CHALLENGE) {
+    if (route.name !== RouteName.CHALLENGES) router.push({ name: RouteName.CHALLENGES })
+    return
+  }
+  if (!isChallengePage.value && tab === activeTab.value) return
+  if (isChallengePage.value) {
+    router.push({ name: RouteName.EXPLORE, query: { tab } })
+    return
+  }
   router.push({ name: RouteName.EXPLORE, query: { ...route.query, tab } })
 }
 </script>
 
 <style scoped>
+/* Pastille "NEW" violette (défi du jour pas encore ouvert), comme dans la barre du haut. */
+.sidebar-new-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  font-weight: 800;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: #fff;
+  background: #7c3aed;
+}
+
 .app-explore-sidebar {
   top: 64px !important;
   height: calc(100% - 64px) !important;

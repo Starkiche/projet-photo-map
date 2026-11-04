@@ -1,6 +1,6 @@
 import type { ITripFileOwner } from '@/services/tripPlansService'
 import type { InjectionKey, Ref } from 'vue'
-import type { ITripPlace, ITripStay, ITripTicket, ITripTimeOfDay } from './interfaces/ITripPlan'
+import type { ITripDayNoteInput, ITripPlace, ITripStay, ITripTicket, ITripTimeOfDay } from './interfaces/ITripPlan'
 
 // Glisser-déposer des adresses d'une étape entre « À visiter » (sans jour ni moment) et les moments
 // des jours de l'agenda (TripPlacePool.vue, TripDayCard.vue) : toutes les listes d'une même étape
@@ -65,8 +65,8 @@ export interface ITripFilesActions {
 export const TRIP_FILES_KEY: InjectionKey<ITripFilesActions> = Symbol('tripFiles')
 
 export interface ITripDayNotesActions {
-  add: (itemId: number, dayDate: string, timeOfDay: ITripTimeOfDay | null, text: string) => Promise<unknown>
-  update: (noteId: number, data: { text?: string; timeOfDay?: ITripTimeOfDay | null }) => Promise<unknown>
+  add: (itemId: number, dayDate: string, timeOfDay: ITripTimeOfDay | null, data: ITripDayNoteInput & { text: string }) => Promise<unknown>
+  update: (noteId: number, data: ITripDayNoteInput) => Promise<unknown>
   remove: (noteId: number) => Promise<unknown>
 }
 export const TRIP_DAY_NOTES_KEY: InjectionKey<ITripDayNotesActions> = Symbol('tripDayNotes')
