@@ -114,7 +114,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
 .final-cta__text {
   max-width: 600px;
   margin: 18px auto 0;
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   line-height: 1.6;
   opacity: 0.85;
 }
@@ -143,7 +143,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
 }
 
 .final-cta__label {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   line-height: 1.4;
   opacity: 0.8;
 }
@@ -169,7 +169,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   bottom: 70%;
   margin-right: -4px;
   font-family: 'Caveat', cursive;
-  font-size: 1.7rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 500;
   white-space: nowrap;
   color: #9fd49a;

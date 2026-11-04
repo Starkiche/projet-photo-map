@@ -61,7 +61,7 @@ const authStore = useAuthStore()
 
 .address-list-panel__label {
   margin: 0 2px 10px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -78,6 +78,6 @@ const authStore = useAuthStore()
   border: 1px dashed rgba(var(--v-border-color), 0.3);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   text-align: center;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
 }
 </style>

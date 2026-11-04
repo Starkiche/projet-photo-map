@@ -147,8 +147,8 @@
           <div class="notif-sheet__empty-icon">
             <v-icon :icon="mdiBellCheckOutline" size="32" color="primary" />
           </div>
-          <div class="text-body-1 font-weight-bold">Vous êtes à jour</div>
-          <div class="text-body-2 text-medium-emphasis">Vos nouvelles notifications apparaîtront ici.</div>
+          <div class="pm-text-lg font-weight-bold">Vous êtes à jour</div>
+          <div class="pm-text-xs text-medium-emphasis">Vos nouvelles notifications apparaîtront ici.</div>
         </div>
         <template v-else>
           <NotificationRow
@@ -171,9 +171,11 @@ import { useNavSheetImages } from './useNavSheetImages'
 import useToast from '@/composables/utils/useToast'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
+import { ADMIN_ROUTE_NAMES } from '@/router/adminRouteNames'
 import { useAuthStore } from '@/stores/authStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
+  mdiShieldAccountOutline,
   mdiAccountCircleOutline,
   mdiAccountSearchOutline,
   mdiBellCheckOutline,
@@ -260,7 +262,11 @@ const profileDestinations = computed(() =>
       icon: mdiHelpCircleOutline,
       to: { name: RouteName.HELP },
       routes: [RouteName.HELP, RouteName.HELP_TOPIC]
-    }
+    },
+    // Admins seulement (simple raccourci : pages et API restent protégées).
+    authStore.isAdmin
+      ? { value: 'admin', label: 'Administration', icon: mdiShieldAccountOutline, to: { name: RouteName.ADMIN }, routes: ADMIN_ROUTE_NAMES }
+      : null
   ].filter((d): d is INavDestination => !!d)
 )
 
@@ -283,6 +289,7 @@ const ACCENTS: Record<string, string> = {
   trip_plans: '#b5793a',
   settings: '#5f6b73',
   aide: '#2f8f83',
+  admin: '#44593a',
   communityGlobe: '#3b6ea8',
   addressLists: '#d0643a',
   theme: '#8a5a9e',
@@ -314,7 +321,7 @@ const profileMenuItems = computed(() =>
           avatar: images.avatarUrl.value,
           description: currentUsername.value ? `@${currentUsername.value}` : undefined
         }
-      : { ...toSheetItem(d), accent: ACCENTS[d.value] }
+      : { ...toSheetItem(d), accent: ACCENTS[d.value], ...(d.value === 'admin' ? { wide: true, description: "Tableau de bord, gestion, charte…" } : {}) }
   )
 )
 const photosSheet = ref(false)
@@ -429,7 +436,8 @@ const PROFILE_MENU_ROUTES: string[] = [
   RouteName.SETTINGS,
   RouteName.HELP,
   RouteName.HELP_TOPIC,
-  RouteName.LANDING
+  RouteName.LANDING,
+  ...ADMIN_ROUTE_NAMES
 ]
 
 const activeNavItem = computed({
@@ -613,13 +621,13 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
 }
 
 .notif-sheet__title {
-  font-size: 1.25rem;
+  font-size: var(--pm-text-xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .notif-sheet__subtitle {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   opacity: 0.8;
 }
 
@@ -637,7 +645,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   padding: 6px 14px;
   border-radius: 999px;
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
   background: rgba(255, 255, 255, 0.18);

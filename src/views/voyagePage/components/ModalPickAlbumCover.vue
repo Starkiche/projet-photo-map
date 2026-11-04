@@ -3,10 +3,10 @@
     <template #dialog-text>
       <div class="pick-cover">
         <div class="d-flex align-center justify-space-between mb-1">
-          <div class="text-h6 font-weight-bold">Photo de couverture</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Photo de couverture</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
         </div>
-        <div class="text-body-2 text-medium-emphasis mb-3">Choisissez une photo de l'album.</div>
+        <div class="pm-text-xs text-medium-emphasis mb-3">Choisissez une photo de l'album.</div>
 
         <!-- Une vidéo ne peut pas être la couverture (1re version). -->
         <div v-if="photos.length" class="pick-cover__grid">
@@ -37,7 +37,7 @@
           </button>
         </div>
 
-        <div v-else class="text-center py-6 text-medium-emphasis text-body-2">
+        <div v-else class="text-center py-6 text-medium-emphasis pm-text-xs">
           Cet album ne contient pas encore de photo.
         </div>
       </div>

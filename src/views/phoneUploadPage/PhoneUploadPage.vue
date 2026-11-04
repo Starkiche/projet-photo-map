@@ -45,7 +45,7 @@
         <div v-if="sentCount > 0 && !files.length && !isSending" class="phone-upload-page__done">
           <v-icon :icon="mdiCheckCircle" size="44" color="#2e7d32" />
           <div class="font-weight-bold">{{ sentCount }} {{ sentCount > 1 ? 'fichiers ajoutés' : 'fichier ajouté' }} !</div>
-          <div class="text-body-2 text-medium-emphasis">Elles apparaissent déjà dans l'album sur votre ordinateur.</div>
+          <div class="pm-text-xs text-medium-emphasis">Elles apparaissent déjà dans l'album sur votre ordinateur.</div>
         </div>
 
         <!-- Comment choisir ses photos sans perdre leur géolocalisation (Android / iPhone), même conseil
@@ -66,7 +66,7 @@
 
         <div v-if="isSending" class="phone-upload-page__progress">
           <v-progress-linear :model-value="(sentInRun / Math.max(1, runTotal)) * 100" color="primary" height="8" rounded />
-          <div class="text-body-2 mt-2">
+          <div class="pm-text-xs mt-2">
             <template v-if="videoStep">
               {{ videoStep.step === 'compress' ? 'Préparation' : 'Envoi' }} de la vidéo {{ videoStep.index }} / {{ videoStep.total }}
               <template v-if="videoStep.step === 'compress'"> — {{ videoStep.percent }} %</template>
@@ -304,7 +304,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
 
 .phone-upload-page__retry {
   margin: 8px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
 
@@ -314,7 +314,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   justify-content: center;
   gap: 5px;
   margin: -4px 0 12px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -351,7 +351,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
 }
 
 .phone-upload-page__eyebrow {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -360,14 +360,14 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
 
 .phone-upload-page__title {
   margin: 4px 0 6px;
-  font-size: 1.4rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .phone-upload-page__text {
   margin: 0 0 16px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -432,7 +432,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
 
 .phone-upload-page__error {
   margin: 0 0 12px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgb(var(--v-theme-error));
 }
@@ -446,7 +446,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
 
 .phone-upload-page__hint {
   margin: 14px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

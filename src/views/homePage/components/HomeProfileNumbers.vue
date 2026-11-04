@@ -92,14 +92,14 @@ const tiles = computed(() => [
 }
 
 .profile-numbers__value {
-  font-size: 2.1rem;
+  font-size: var(--pm-text-4xl);
   font-weight: 800;
   line-height: 1;
   color: rgb(var(--v-theme-on-surface));
 }
 
 .profile-numbers__label {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
@@ -108,7 +108,7 @@ const tiles = computed(() => [
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
   text-decoration: none;
@@ -133,7 +133,7 @@ const tiles = computed(() => [
   }
 
   .profile-numbers__value {
-    font-size: 1.6rem;
+    font-size: var(--pm-text-3xl);
   }
 }
 </style>

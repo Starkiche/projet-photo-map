@@ -236,7 +236,7 @@ export const vuetify = createVuetify({
     BaseBtnPrimary: {
       variant: 'flat',
       color: 'primary',
-      class: ['base-btn-primary', 'text-body-2', 'font-weight-semiBold'],
+      class: ['base-btn-primary', 'pm-text-xs', 'font-weight-semiBold'],
       height: '2.25rem'
     },
     BaseBtnSecondary: {
@@ -251,7 +251,7 @@ export const vuetify = createVuetify({
         textDecoration: 'unset',
         textTransform: 'unset'
       },
-      class: ['base-btn-secondary', 'text-body-2', 'font-weight-semiBold']
+      class: ['base-btn-secondary', 'pm-text-xs', 'font-weight-semiBold']
     },
     BaseBtnTertiary: {
       variant: 'outlined',
@@ -261,7 +261,7 @@ export const vuetify = createVuetify({
         borderRadius: '0.25em',
         height: '2.25rem'
       },
-      class: ['base-btn-tertiary', 'text-body-2', 'font-weight-semiBold']
+      class: ['base-btn-tertiary', 'pm-text-xs', 'font-weight-semiBold']
     },
     BaseBtnLink: {
       variant: 'text',
@@ -269,7 +269,7 @@ export const vuetify = createVuetify({
       style: {
         maxHeight: '2.25rem'
       },
-      class: ['base-btn-link', 'text-body-2', 'font-weight-semiBold']
+      class: ['base-btn-link', 'pm-text-xs', 'font-weight-semiBold']
     },
     BaseBtnIcon: {
       variant: 'text',
@@ -279,7 +279,7 @@ export const vuetify = createVuetify({
     VCard: {
       elevation: 0,
       style: {
-        fontSize: '1.125rem',
+        fontSize: 'var(--pm-text-xl)',
         fontWeight: '700',
         color: 'rgb(var(--v-theme-black900))'
       }
@@ -288,14 +288,14 @@ export const vuetify = createVuetify({
       class: 'font-weight-bold d-flex justify-space-between align-center',
       style: {
         color: 'rgb(var(--v-theme-black900))',
-        fontSize: '1.125rem'
+        fontSize: 'var(--pm-text-xl)'
       }
     },
     VCardSubtitle: {
       class: 'font-weight-bold ma-2 pt-5',
       style: {
         fontWeight: '400',
-        fontSize: '1.125rem',
+        fontSize: 'var(--pm-text-xl)',
         letterSpacing: '0px !important'
       }
     },
@@ -327,7 +327,7 @@ export const vuetify = createVuetify({
         marginBottom: '0.5rem ',
         bgColor: 'rgb(var(--v-theme-white))'
       },
-      class: ['text-body-2']
+      class: ['pm-text-xs']
     },
     VFileInput: {
       variant: 'plain',

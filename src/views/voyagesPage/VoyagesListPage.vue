@@ -518,7 +518,7 @@ onUnmounted(() => {
 
 .voyages-title__heading {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -527,13 +527,13 @@ onUnmounted(() => {
 
 .voyages-title__sub {
   margin: 2px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 @media (max-width: 600px) {
   .voyages-title__heading {
-    font-size: 1.4rem;
+    font-size: var(--pm-text-2xl);
   }
 
   .voyages-title__icon {
@@ -561,13 +561,13 @@ onUnmounted(() => {
 }
 
 .voyages-no-result__title {
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .voyages-no-result__text {
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   line-height: 1.4;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -667,7 +667,7 @@ onUnmounted(() => {
   writing-mode: vertical-rl;
   letter-spacing: 0.04em;
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
 }
 
 /* 2e étage des boutons flottants, juste au-dessus de ScrollToTopButton (`--fab-bottom` +

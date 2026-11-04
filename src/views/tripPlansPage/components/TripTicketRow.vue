@@ -280,7 +280,7 @@ const onValidate = () => {
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -293,7 +293,7 @@ const onValidate = () => {
 
 .price-mode__hint {
   margin: 6px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
 
@@ -302,7 +302,7 @@ const onValidate = () => {
   align-items: center;
   gap: 4px;
   margin: 6px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.75);
 }
@@ -313,7 +313,7 @@ const onValidate = () => {
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -323,7 +323,7 @@ const onValidate = () => {
   flex-wrap: wrap;
   gap: 2px 12px;
   margin: 2px 0 0 18px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -343,7 +343,7 @@ const onValidate = () => {
 .trip-ticket-row__route {
   flex: 1;
   min-width: 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   line-height: 1.3;
 }
@@ -362,7 +362,7 @@ const onValidate = () => {
   padding: 6px 8px;
   border-radius: 8px;
   background: rgba(var(--v-theme-on-surface), 0.04);
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.4;
   white-space: pre-line;
   display: -webkit-box;

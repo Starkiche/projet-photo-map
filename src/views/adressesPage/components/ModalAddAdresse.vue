@@ -285,12 +285,12 @@ const add = async () => {
 }
 
 .add-search__result-title {
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
 .add-search__result-place {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   overflow: hidden;
   white-space: nowrap;
@@ -322,14 +322,14 @@ const add = async () => {
 }
 
 .add-search__empty-title {
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
 .add-search__empty-text {
   max-width: 400px;
   margin: 6px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   line-height: 1.45;
   color: rgba(var(--v-theme-on-surface), 0.62);
 }
@@ -341,7 +341,7 @@ const add = async () => {
   flex-wrap: wrap;
   gap: 2px 4px;
   margin-top: 18px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -355,7 +355,7 @@ const add = async () => {
   border: none;
   background: none;
   color: rgb(var(--v-theme-primary));
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
 }

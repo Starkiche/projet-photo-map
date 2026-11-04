@@ -142,7 +142,7 @@ const goToProfile = () => {
   gap: 4px;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(6px);
@@ -162,7 +162,7 @@ const goToProfile = () => {
   right: 14px;
   bottom: 10px;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.2;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
@@ -184,7 +184,7 @@ const goToProfile = () => {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
@@ -204,7 +204,7 @@ const goToProfile = () => {
 
 .list-card__description {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: var(--pm-text-sm);
   line-height: 1.4;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   display: -webkit-box;
@@ -248,7 +248,7 @@ const goToProfile = () => {
 }
 
 .list-card__initial {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   color: #fff;
 }
@@ -261,7 +261,7 @@ const goToProfile = () => {
 }
 
 .list-card__creator {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   overflow: hidden;
   white-space: nowrap;
@@ -269,7 +269,7 @@ const goToProfile = () => {
 }
 
 .list-card__others {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

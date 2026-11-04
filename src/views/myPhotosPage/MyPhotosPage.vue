@@ -43,7 +43,7 @@
       <div
         v-for="section in shownSections"
         :key="section.key"
-        class="position-absolute d-flex align-end ga-2 pb-2 text-subtitle-1 font-weight-bold"
+        class="position-absolute d-flex align-end ga-2 pb-2 pm-text-lg font-weight-bold"
         :style="{ top: `${section.top}px`, left: 0, right: 0, height: `${SECTION_HEADER_HEIGHT}px` }"
       >
         <!-- Mode sélection : coche tout le mois d'un coup. -->
@@ -787,7 +787,7 @@ onBeforeUnmount(() => {
   background: #fff;
   color: rgb(var(--v-theme-primary));
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-variant-numeric: tabular-nums;
 }
 

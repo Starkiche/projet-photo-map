@@ -38,6 +38,7 @@
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import useToast from '@/composables/utils/useToast'
+import axios from 'axios'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { PHOTO_REPORT_REASON_LABELS, photoReportsService, type PhotoReportReason } from '@/services/photoReportsService'
@@ -69,8 +70,15 @@ const submit = async () => {
     await photoReportsService.reportPhoto(props.photo.dbId, reason.value, comment.value || undefined)
     close()
     toast.displaySuccess({ message: 'Merci, votre signalement a été transmis aux administrateurs.', hideCloseButton: true })
-  } catch {
-    toast.displayError({ message: 'Signalement impossible, réessayez plus tard.' })
+  } catch (error) {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined
+    const message =
+      status === 400 && axios.isAxiosError(error) && error.response?.data?.error === 'Cannot report your own photo'
+        ? 'Vous ne pouvez pas signaler votre propre photo.'
+        : status === 404
+          ? 'Cette photo n’existe plus ou n’est plus visible.'
+          : 'Signalement impossible, réessayez plus tard.'
+    toast.displayError({ message })
   } finally {
     isLoading.value = false
   }

@@ -23,7 +23,7 @@
             >
               <v-avatar size="40" color="primary" class="flex-shrink-0">
                 <v-img v-if="liker.avatarUrl" :src="liker.avatarUrl" cover />
-                <span v-else class="text-body-1 font-weight-bold text-white">{{ initial(liker) }}</span>
+                <span v-else class="pm-text-lg font-weight-bold text-white">{{ initial(liker) }}</span>
               </v-avatar>
               <div style="min-width: 0">
                 <BaseTypography :text="liker.displayName || liker.username" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />

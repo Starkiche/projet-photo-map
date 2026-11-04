@@ -176,7 +176,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -192,12 +192,12 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 
 /* Mobile : un peu plus petit, à gauche de la pile ; passe à la ligne si besoin (jamais coupé). */
 .photos-hero--mobile .photos-hero__title {
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
 }
 
 .photos-hero__subtitle {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   opacity: 0.85;
 }
 
@@ -230,19 +230,19 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 }
 
 .photos-kpi__value {
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .photos-hero--mobile .photos-kpi__value {
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
 }
 
 .photos-kpi__label {
   margin-top: 4px;
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;

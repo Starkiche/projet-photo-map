@@ -78,7 +78,7 @@ export const renderAttachmentsHtml = async (plan: ITripPlanDetail, participants:
 // Mise en page des fichiers joints dans le document imprimé.
 export const ATTACHMENTS_PRINT_CSS =
   '.tp-att{break-before:page;font-family:inherit;color:#1f2328}' +
-  '.tp-att__head{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:12px;border-bottom:1px solid #e1e4e8;padding-bottom:4px}' +
+  '.tp-att__head{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:var(--pm-text-xs);border-bottom:1px solid #e1e4e8;padding-bottom:4px}' +
   '.tp-att__head span{color:#57606a}' +
   '.tp-att__page{display:block;max-width:100%;max-height:255mm;margin:0 auto;object-fit:contain}' +
   '.tp-att__page+.tp-att__page{break-before:page}' +

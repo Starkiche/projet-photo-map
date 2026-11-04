@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="share-photo">
         <div class="d-flex align-center justify-space-between mb-3">
-          <div class="text-h6 font-weight-bold">Partager la photo</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Partager la photo</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
         </div>
 
@@ -38,7 +38,7 @@
           </button>
         </div>
 
-        <div v-if="shareUrl && photo.visibility && photo.visibility !== 'public'" class="text-caption text-medium-emphasis mt-3 font-italic">
+        <div v-if="shareUrl && photo.visibility && photo.visibility !== 'public'" class="pm-text-xs text-medium-emphasis mt-3 font-italic">
           Album {{ photo.visibility === 'private' ? 'privé' : 'réservé aux abonnés' }} : seules les personnes autorisées pourront
           ouvrir le lien.
         </div>
@@ -201,11 +201,11 @@ const copyLink = async () => {
 
 .share-photo__title {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
 }
 
 .share-photo__hint {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

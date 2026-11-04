@@ -443,7 +443,7 @@ onMounted(async () => {
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(6px);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
@@ -452,7 +452,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   margin: 0 0 10px;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
@@ -480,11 +480,11 @@ onMounted(async () => {
   flex: 1 1 240px;
   display: flex;
   flex-direction: column;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
 }
 
 .trip-invites__sub {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -518,13 +518,13 @@ onMounted(async () => {
   padding: 4px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.2);
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
 }
 
 .trip-next__title {
   margin: 10px 0 2px;
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.2;
 }
@@ -573,7 +573,7 @@ onMounted(async () => {
 }
 
 .trip-card--new__sub {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -583,7 +583,7 @@ onMounted(async () => {
   gap: 6px;
   margin-top: 28px;
   color: rgba(var(--v-theme-on-surface), 0.65);
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   text-decoration: none;
 }
 
@@ -610,7 +610,7 @@ onMounted(async () => {
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
 }
@@ -626,7 +626,7 @@ onMounted(async () => {
   padding: 0 6px;
   border-radius: 999px;
   background: rgba(var(--v-theme-on-surface), 0.08);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   text-align: center;
 }
 
@@ -664,7 +664,7 @@ onMounted(async () => {
 
 .trip-card__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.25;
   overflow-wrap: anywhere;
@@ -675,7 +675,7 @@ onMounted(async () => {
   align-items: center;
   gap: 4px;
   margin-top: 3px;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -698,7 +698,7 @@ onMounted(async () => {
   flex-shrink: 0;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.1);
@@ -723,7 +723,7 @@ onMounted(async () => {
   border-radius: 999px;
   background: rgb(var(--v-theme-surface));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
@@ -736,7 +736,7 @@ onMounted(async () => {
 }
 
 .trip-card__no-stop {
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-style: italic;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -770,13 +770,13 @@ onMounted(async () => {
 }
 
 .trip-card__initial {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   color: #fff;
 }
 
 .trip-card__names {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   overflow: hidden;
   white-space: nowrap;
@@ -788,7 +788,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

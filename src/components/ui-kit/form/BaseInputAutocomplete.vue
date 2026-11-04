@@ -1,7 +1,7 @@
 <template>
   <v-autocomplete v-bind="$attrs" :clearable="isClearable" item-title="label" item-value="value">
     <template v-if="label" #label>
-      <span class="text-body-2">{{ label }}</span>
+      <span class="pm-text-xs">{{ label }}</span>
       <span class="text-red" v-if="required"><strong> *</strong></span>
     </template>
     <template v-if="$slots.item" #item="itemProps">

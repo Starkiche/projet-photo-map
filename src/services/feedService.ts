@@ -61,9 +61,12 @@ export const feedService = {
     return data
   },
 
-  async getPhotosByTag(params: { tags: string[]; limit?: number; offset?: number }): Promise<{ photos: IFeedPhoto[]; total: number }> {
+  // Sans tag mais avec `randomSeed` : photos taguées au hasard, tous thèmes confondus, dans un ordre
+  // stable pour une même graine (pages suivantes sans doublon).
+  async getPhotosByTag(params: { tags: string[]; limit?: number; offset?: number; randomSeed?: string }): Promise<{ photos: IFeedPhoto[]; total: number }> {
+    const { randomSeed, ...rest } = params
     const { data } = await axios.get<{ photos: IFeedPhoto[]; total: number }>(`${API_URL}/photos/by-tag`, {
-      params: { ...params, tags: params.tags.join(',') }
+      params: { ...rest, tags: params.tags.join(','), ...(randomSeed ? { random: 1, seed: randomSeed } : {}) }
     })
     return data
   },

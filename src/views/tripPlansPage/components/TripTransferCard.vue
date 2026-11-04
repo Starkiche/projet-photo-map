@@ -69,7 +69,7 @@ const ticket = computed(() => props.item.tickets[0])
 .trip-transfer__label {
   display: block;
   margin-bottom: 2px;
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;

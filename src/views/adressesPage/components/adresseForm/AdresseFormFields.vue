@@ -40,7 +40,7 @@
           @update:model-value="errors.country = ''"
         >
           <template #label>
-            <span class="text-body-2">Pays</span>
+            <span class="pm-text-xs">Pays</span>
             <span class="text-red"><strong> *</strong></span>
           </template>
           <template v-if="selectedPays" #prepend-inner>
@@ -398,7 +398,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
@@ -414,7 +414,7 @@ onBeforeUnmount(() => {
 
 .adresse-fields__optional {
   margin-left: auto;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
@@ -431,7 +431,7 @@ onBeforeUnmount(() => {
 
 .adresse-fields__label {
   margin-bottom: 8px;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
@@ -465,7 +465,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(20, 20, 20, 0.72);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -489,7 +489,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), 0.85);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   cursor: pointer;
   transition:

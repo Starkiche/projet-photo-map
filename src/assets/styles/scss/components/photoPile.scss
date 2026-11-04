@@ -88,7 +88,7 @@
   border-radius: 10px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  font-size: 11px;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   line-height: 20px;
   text-align: center;
@@ -149,7 +149,7 @@
 
 .photo-strip__title {
   color: #fff;
-  font-size: 13px;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 

@@ -340,7 +340,7 @@ const goToRegister = () => {
   gap: 6px;
   margin-bottom: 32px;
   color: rgba(255, 255, 255, 0.75);
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   text-decoration: none;
   transition: color 0.2s;
@@ -364,7 +364,7 @@ const goToRegister = () => {
 .feature-hero__phase {
   margin-bottom: 8px;
   color: rgba(255, 255, 255, 0.6);
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -382,7 +382,7 @@ const goToRegister = () => {
 .feature-hero__lead {
   margin: 0;
   color: rgba(255, 255, 255, 0.82);
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   line-height: 1.6;
 }
 
@@ -425,14 +425,14 @@ const goToRegister = () => {
 
 .feature-section__title {
   margin: 8px 0 10px;
-  font-size: 1.3rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 700;
 }
 
 .feature-section__paragraph {
   margin: 0;
   color: rgba(var(--v-theme-on-surface), 0.75);
-  font-size: 1.02rem;
+  font-size: var(--pm-text-lg);
   line-height: 1.7;
 }
 
@@ -489,7 +489,7 @@ const goToRegister = () => {
 
 .feature-compare__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
@@ -503,7 +503,7 @@ const goToRegister = () => {
 
 .feature-cta__title {
   margin: 0 0 8px;
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
 }
 
@@ -548,7 +548,7 @@ const goToRegister = () => {
   align-items: center;
   gap: 4px;
   color: rgba(var(--v-theme-on-surface), 0.6);
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 

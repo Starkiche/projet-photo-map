@@ -2,7 +2,7 @@
   .v-list-item-title {
     width: fit-content;
     height: fit-content;
-    font-size: 0.75rem;
+    font-size: var(--pm-text-xs);
   }
   &--active {
     .v-list-item-title {

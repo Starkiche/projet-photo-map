@@ -284,7 +284,7 @@ onBeforeUnmount(() => {
 
 .story-panel__body {
   margin: 12px 0 0;
-  font-size: clamp(1rem, 1.4vw, 1.15rem);
+  font-size: var(--pm-text-lg);
   line-height: 1.55;
   opacity: 0.9;
 }
@@ -336,7 +336,7 @@ onBeforeUnmount(() => {
   }
 
   .story__eyebrow {
-    font-size: 1.45rem;
+    font-size: var(--pm-text-2xl);
   }
 
   .story__track {

@@ -11,7 +11,7 @@
           <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
         </div>
         <!-- Compte créé avec Google : pas de mot de passe actuel à saisir. -->
-        <p v-if="hasNoPassword" class="text-body-2 text-medium-emphasis mb-2">
+        <p v-if="hasNoPassword" class="pm-text-xs text-medium-emphasis mb-2">
           Votre compte se connecte avec Google. Un mot de passe vous permettra aussi de vous connecter avec votre
           nom d'utilisateur ou votre email.
         </p>

@@ -52,7 +52,7 @@
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   white-space: nowrap;
   box-shadow:
@@ -152,7 +152,7 @@
   border-radius: 50%;
   background: rgb(var(--v-theme-on-surface));
   color: rgb(var(--v-theme-surface));
-  font-size: 13px;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   box-shadow:
     0 0 0 4px rgba(var(--v-theme-on-surface), 0.18),

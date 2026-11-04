@@ -1,13 +1,13 @@
 <template>
   <!-- Liste de classement du Défi (jour : fin de partie ; mois : page Défi). Podium or / argent /
        bronze, sa propre ligne surlignée, nombre de défis joués pour le classement du mois. -->
-  <div v-if="!entries.length" class="text-center text-medium-emphasis py-6 text-body-2">{{ emptyText }}</div>
+  <div v-if="!entries.length" class="text-center text-medium-emphasis py-6 pm-text-xs">{{ emptyText }}</div>
   <ol v-else class="challenge-ranking">
     <li v-for="entry in entries" :key="entry.username" class="challenge-ranking__row" :class="{ 'challenge-ranking__row--me': entry.isMe }">
       <span class="challenge-ranking__rank" :class="podiumClass(entry.rank)">{{ entry.rank }}</span>
       <v-avatar size="32" :color="entry.avatarUrl ? undefined : 'primary'">
         <v-img v-if="entry.avatarUrl" :src="entry.avatarUrl" cover />
-        <span v-else class="text-caption font-weight-bold text-white">{{ initial(entry) }}</span>
+        <span v-else class="pm-text-xs font-weight-bold text-white">{{ initial(entry) }}</span>
       </v-avatar>
       <span class="challenge-ranking__name">
         {{ entry.isMe ? 'Vous' : entry.displayName || entry.username }}
@@ -60,7 +60,7 @@ const podiumClass = (rank: number) => (rank <= 3 ? `challenge-ranking__rank--${r
   justify-content: center;
   border-radius: 50%;
   font-weight: 800;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
@@ -90,7 +90,7 @@ const podiumClass = (rank: number) => (rank <= 3 ? `challenge-ranking__rank--${r
 
 .challenge-ranking__days {
   margin-left: 6px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 500;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

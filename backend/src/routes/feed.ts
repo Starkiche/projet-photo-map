@@ -26,6 +26,15 @@ export const parseFeedFilters = (query: Record<string, unknown>): { type: FeedTy
   following: query.following === '1' || query.following === 'true'
 })
 
+// Recherche par tags : tags demandés (normalisés comme à la saisie : trim + minuscule) et, sans
+// tag, graine du tirage au hasard (lettres et chiffres, 32 max ; absente → pas de tirage).
+export const parseTagQuery = (query: Record<string, unknown>): { tags: string[]; randomSeed: string | null } => {
+  const raw = typeof query.tags === 'string' ? query.tags : ''
+  const tags = [...new Set(raw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))]
+  const seed = typeof query.seed === 'string' && /^[a-zA-Z0-9]{1,32}$/.test(query.seed) ? query.seed : null
+  return { tags, randomSeed: query.random === '1' || query.random === 'true' ? (seed ?? 'photomap') : null }
+}
+
 interface FeedItemRef {
   feed_type: 'album' | 'photo'
   ref_id: number
@@ -234,13 +243,37 @@ export const feedRoutes = {
   // `tags` est une colonne `jsonb` native avec index GIN (voir initDb) : sans ça, ce containment
   // tournerait en scan séquentiel sur toute la table à chaque recherche.
   getByTag: async (req: AuthRequest, res: Response): Promise<void> => {
-    const raw = typeof req.query.tags === 'string' ? req.query.tags : ''
-    const tags = [...new Set(raw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean))]
+    const { tags, randomSeed } = parseTagQuery(req.query)
+    const { limit, offset } = parsePagination(req)
+    // Sans tag : photos taguées au hasard, tous thèmes confondus (onglet Thème d'Explorer par
+    // défaut). Ordre tiré d'une graine choisie par le navigateur : stable d'une page à l'autre
+    // (défilement infini sans doublon ni trou), différent à chaque visite.
     if (tags.length === 0) {
-      res.json({ photos: [], total: 0 })
+      if (!randomSeed) {
+        res.json({ photos: [], total: 0 })
+        return
+      }
+      try {
+        const { rows } = await pool.query<FeedPhotoRow & { total_count: string }>(
+          `SELECT p.id, p.photo_id, p.voyage_folder, p.title, p.url, p.thumb, p."full", p.tags, p."displayedOnHomePageAt",
+                  u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url,
+                  COUNT(*) OVER() AS total_count
+           FROM photos p
+           JOIN voyages pv ON pv.folder = p.voyage_folder
+           JOIN users u ON u.id = p.user_id
+           WHERE ${publicPhotoSql('p', 'pv')}
+             AND jsonb_typeof(p.tags) = 'array'
+             AND p.tags <> '[]'::jsonb
+           ORDER BY md5(p.id::text || $1), p.id
+           LIMIT $2 OFFSET $3`,
+          [randomSeed, limit, offset]
+        )
+        res.json({ photos: rows.map(rowToFeedPhoto), total: rows[0] ? Number(rows[0].total_count) : 0 })
+      } catch (error) {
+        res.status(500).json({ error: 'Failed to load random tagged photos', details: error instanceof Error ? error.message : 'Unknown error' })
+      }
       return
     }
-    const { limit, offset } = parsePagination(req)
     try {
       // Vue communautaire : photos publiques d'albums publics seulement (cf. lib/photoVisibility.ts)
       const photoWhere = publicPhotoSql('p', 'pv')

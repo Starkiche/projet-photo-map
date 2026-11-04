@@ -14,7 +14,7 @@
       :split="!tabBanner.cover"
       :focus="tabBanner.focus"
       class="explore-banner"
-      :class="{ 'explore-banner--cover': tabBanner.cover }"
+      :class="{ 'explore-banner--cover': tabBanner.cover, 'explore-banner--feed': activeTab === 'feed' }"
     >
       <!-- Utilisateurs : ce qu'on gagne à suivre des voyageurs. -->
       <div v-if="activeTab === 'users'" class="explore-banner__chips">
@@ -410,13 +410,18 @@ onMounted(async () => {
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
 @media (max-width: 700px) {
   .explore-banner--cover {
     min-height: 420px;
+  }
+
+  /* Fil d'actualité : bandeau en paysage, bas, pour arriver vite aux publications. */
+  .explore-banner--cover.explore-banner--feed {
+    min-height: 240px;
   }
 }
 
@@ -475,7 +480,7 @@ onMounted(async () => {
   border-radius: 999px;
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), 0.75);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -502,7 +507,7 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   margin: 6px 0 -6px;
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -560,14 +565,14 @@ onMounted(async () => {
 
 .feed-empty__title {
   font-family: 'Fraunces Variable', Georgia, serif;
-  font-size: 1.3rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 700;
 }
 
 .feed-empty__text {
   max-width: 380px;
   margin-bottom: 8px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 

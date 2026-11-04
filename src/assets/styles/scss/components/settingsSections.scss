@@ -32,21 +32,21 @@
 
 .settings-section__title {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .settings-section__subtitle {
   margin: 2px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 // Libellé d'un groupe de lignes (au-dessus de sa carte).
 .settings-card-label {
   margin: 4px 4px -10px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -114,12 +114,12 @@ button.settings-item {
 }
 
 .settings-item__label {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 600;
 }
 
 .settings-item__value {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -127,7 +127,7 @@ button.settings-item {
 }
 
 .settings-item__hint {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.35;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -137,7 +137,7 @@ button.settings-item {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
 }
@@ -150,7 +150,7 @@ button.settings-item {
 .settings-item__badge {
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.75);
   background: rgba(var(--v-theme-on-surface), 0.07);

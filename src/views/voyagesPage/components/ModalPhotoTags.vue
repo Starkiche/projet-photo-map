@@ -31,7 +31,7 @@
           :text="`Un tag peut contenir des espaces (ex : « coucher de soleil »). Seule une virgule sépare deux tags. ${MAX_PHOTO_TAGS} tags maximum, ${MAX_PHOTO_TAG_LENGTH} caractères chacun (${tags.length} / ${MAX_PHOTO_TAGS}).`"
           :variant="ITypographyVariant.caption"
           class="mt-1 text-medium-emphasis font-italic"
-          style="font-size: 0.7rem"
+          style="font-size: var(--pm-text-2xs)"
         />
 
         <div class="d-flex justify-end ga-3 mt-4">

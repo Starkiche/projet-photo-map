@@ -221,7 +221,7 @@ onMounted(async () => {
   background: none;
   color: inherit;
   font-weight: 700;
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
   text-align: left;
   cursor: pointer;
 }
@@ -236,7 +236,7 @@ onMounted(async () => {
 
 .challenges-rules__body {
   padding: 0 16px 16px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   line-height: 1.5;
 }
 
@@ -275,13 +275,13 @@ onMounted(async () => {
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
 }
 
 .challenges-rules__steps li span {
   margin-left: auto;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   color: rgb(var(--v-theme-primary));
 }
@@ -330,7 +330,7 @@ onMounted(async () => {
 }
 
 .challenges-today__label {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -338,19 +338,19 @@ onMounted(async () => {
 }
 
 .challenges-today__state {
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .challenges-today__score {
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 900;
 }
 
 /* --- Calendrier --- */
 .challenges-calendar__month {
   margin: 0 0 12px;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   text-align: center;
 }
@@ -364,7 +364,7 @@ onMounted(async () => {
 
 .challenges-calendar__weekdays {
   margin-bottom: 6px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   text-align: center;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
@@ -429,7 +429,7 @@ onMounted(async () => {
 }
 
 .challenges-day__num {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   line-height: 1;
 }
@@ -441,7 +441,7 @@ onMounted(async () => {
 }
 
 .challenges-day__score {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 900;
   line-height: 1.1;
 }
@@ -469,7 +469,7 @@ onMounted(async () => {
   justify-content: center;
   gap: 6px 16px;
   margin-top: 14px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -509,14 +509,14 @@ onMounted(async () => {
 
 .challenges-ranking__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   text-align: center;
 }
 
 .challenges-ranking__sub {
   margin: 2px 0 12px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   text-align: center;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

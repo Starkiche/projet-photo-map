@@ -92,7 +92,7 @@ const onFilesSelected = async (event: Event) => {
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;

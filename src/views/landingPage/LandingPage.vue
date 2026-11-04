@@ -428,7 +428,7 @@ onBeforeUnmount(() => {
 .landing-intro__text {
   max-width: 720px;
   margin: 18px auto 0;
-  font-size: 1.08rem;
+  font-size: var(--pm-text-xl);
   line-height: 1.65;
   color: rgba(var(--v-theme-on-surface), 0.72);
 }
@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.08);
   color: rgb(var(--v-theme-on-surface));
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   cursor: pointer;
   transition: background 0.2s ease;
 }
@@ -477,11 +477,11 @@ onBeforeUnmount(() => {
   }
 
   .landing-intro__title {
-    font-size: 1.9rem !important;
+    font-size: var(--pm-text-3xl) !important;
   }
 
   .landing-intro__text {
-    font-size: 1rem;
+    font-size: var(--pm-text-lg);
   }
 }
 
@@ -564,7 +564,7 @@ onBeforeUnmount(() => {
   padding: 5px 14px;
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -652,7 +652,7 @@ onBeforeUnmount(() => {
 .landing-hero__subtitle {
   max-width: 620px;
   margin: 0 auto 32px;
-  font-size: clamp(1.02rem, 1.6vw, 1.2rem);
+  font-size: var(--pm-text-lg);
   line-height: 1.6;
   opacity: 0.95;
 }
@@ -665,7 +665,7 @@ onBeforeUnmount(() => {
   margin: 26px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
@@ -715,7 +715,7 @@ onBeforeUnmount(() => {
   padding: 8px 20px;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgb(var(--v-theme-black700));
   cursor: pointer;
   transition:
@@ -851,7 +851,7 @@ onBeforeUnmount(() => {
 /* Plus grand et en gras que le h3 standard (dont la taille est en !important), en Fraunces. */
 .feature-row__title {
   font-family: 'Fraunces Variable', Georgia, serif !important;
-  font-size: 1.9rem !important;
+  font-size: var(--pm-text-3xl) !important;
   font-weight: 700 !important;
   line-height: 1.12 !important;
   letter-spacing: -0.015em;
@@ -899,7 +899,7 @@ onBeforeUnmount(() => {
 
   .landing-phase-tabs__btn {
     padding: 6px 14px;
-    font-size: 0.75rem;
+    font-size: var(--pm-text-xs);
   }
 
   .feature-row,
@@ -931,7 +931,7 @@ onBeforeUnmount(() => {
   }
 
   .feature-row__title {
-    font-size: 1.5rem !important;
+    font-size: var(--pm-text-2xl) !important;
   }
 }
 </style>

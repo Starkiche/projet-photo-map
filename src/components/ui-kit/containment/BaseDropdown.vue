@@ -10,7 +10,7 @@
         :key="index"
         @click="handleAction(item, item.label)"
       >
-        <v-list-item-title class="text-body-2 font-weight-bold">
+        <v-list-item-title class="pm-text-xs font-weight-bold">
           <v-icon :icon="item.icon" class="mr-2 mb-1" />
           {{ item.label }}
         </v-list-item-title>

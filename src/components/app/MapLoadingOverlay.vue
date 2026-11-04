@@ -34,7 +34,7 @@ withDefaults(defineProps<{ show: boolean; label?: string }>(), { label: 'Chargem
   background: rgba(var(--v-theme-surface), 0.92);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   color: rgb(var(--v-theme-on-surface));
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 

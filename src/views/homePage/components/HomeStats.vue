@@ -8,7 +8,7 @@
       <div class="stats-hero__identity">
         <v-avatar size="64" color="primary" class="stats-hero__avatar">
           <v-img v-if="profile?.avatarUrl" :src="profile.avatarUrl" :alt="displayName" cover />
-          <span v-else class="text-h5 font-weight-bold text-white">{{ initial }}</span>
+          <span v-else class="pm-text-2xl font-weight-bold text-white">{{ initial }}</span>
         </v-avatar>
         <div class="stats-hero__titles">
           <div class="stats-hero__eyebrow">
@@ -610,7 +610,7 @@ onMounted(async () => {
   padding: 3px 10px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -648,7 +648,7 @@ onMounted(async () => {
 
 .stats-kpi__value {
   margin-top: 6px;
-  font-size: 1.9rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -656,7 +656,7 @@ onMounted(async () => {
 
 .stats-kpi__label {
   margin-top: 4px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -706,7 +706,7 @@ onMounted(async () => {
 }
 
 .stats-highlight__label {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -714,7 +714,7 @@ onMounted(async () => {
 }
 
 .stats-highlight__value {
-  font-size: 1.2rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.2;
   overflow: hidden;
@@ -723,7 +723,7 @@ onMounted(async () => {
 }
 
 .stats-highlight__detail {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: var(--stats-muted);
 }
 
@@ -747,13 +747,13 @@ onMounted(async () => {
 }
 
 .stats-section-title__text {
-  font-size: 1.3rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .stats-section-title__hint {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: var(--stats-muted);
 }
 
@@ -808,7 +808,7 @@ onMounted(async () => {
 
 .stats-card__title {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
@@ -817,13 +817,13 @@ onMounted(async () => {
   border-radius: 999px;
   background: var(--stats-tint);
   color: rgb(var(--v-theme-primary));
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
 }
 
 .stats-card__empty {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-style: italic;
   color: var(--stats-muted);
 }
@@ -870,7 +870,7 @@ onMounted(async () => {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   background: var(--stats-track);
   color: var(--stats-muted);
@@ -921,7 +921,7 @@ onMounted(async () => {
 
 .stats-ranking__name {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -929,7 +929,7 @@ onMounted(async () => {
 
 .stats-ranking__count {
   flex-shrink: 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   color: var(--stats-muted);
   font-variant-numeric: tabular-nums;
@@ -964,7 +964,7 @@ onMounted(async () => {
 }
 
 .stats-framing__pct {
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.1;
   color: var(--stats-muted);
@@ -975,7 +975,7 @@ onMounted(async () => {
 }
 
 .stats-framing__label {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -1040,7 +1040,7 @@ onMounted(async () => {
 
 .stats-devices__name {
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   overflow-wrap: anywhere;
 }
 
@@ -1079,7 +1079,7 @@ onMounted(async () => {
 
 .stats-exif__name {
   flex: 1;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1102,14 +1102,14 @@ onMounted(async () => {
 
 .stats-exif__headline {
   margin-top: 14px;
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.1;
   color: rgb(var(--v-theme-primary));
 }
 
 .stats-exif__caption {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: var(--stats-muted);
   margin-bottom: 12px;
 }
@@ -1125,7 +1125,7 @@ onMounted(async () => {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 38px;
   align-items: center;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: var(--stats-muted);
 }
 
@@ -1191,13 +1191,13 @@ onMounted(async () => {
 }
 
 .stats-types__count {
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.1;
 }
 
 .stats-types__name {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: var(--stats-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1244,7 +1244,7 @@ onMounted(async () => {
   }
 
   .stats-kpi__value {
-    font-size: 1.6rem;
+    font-size: var(--pm-text-3xl);
   }
 
   .stats-card {

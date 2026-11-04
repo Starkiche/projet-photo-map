@@ -140,7 +140,7 @@ onMounted(() => {
   border-radius: 999px;
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), 0.75);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
   transition:

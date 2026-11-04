@@ -118,7 +118,7 @@ const onAdd = async (addressId: number) => {
 
 .address-row__duplicate {
   flex-shrink: 0;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   line-height: 1.3;
   text-align: right;

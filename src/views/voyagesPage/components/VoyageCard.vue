@@ -1281,7 +1281,7 @@ const handleImageError = () => {
 }
 
 .voyage-card__postmark-year {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
 }
 </style>

@@ -46,7 +46,7 @@
           <div v-if="displayedOwner" class="photo-info-owner cursor-pointer mb-3" @click="goToOwnerProfile()">
             <v-avatar size="32" :color="displayedOwner.avatarUrl ? undefined : 'primary'">
               <v-img v-if="displayedOwner.avatarUrl" :src="displayedOwner.avatarUrl" cover />
-              <span v-else class="text-caption font-weight-bold text-white">{{ ownerInitial }}</span>
+              <span v-else class="pm-text-xs font-weight-bold text-white">{{ ownerInitial }}</span>
             </v-avatar>
             <BaseTypography
               :text="!owner && photo?.addedBy ? `Ajoutée par ${ownerName}` : ownerName"

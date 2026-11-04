@@ -124,7 +124,7 @@ const confirm = async () => {
   width: 100%;
   margin: 4px 0 0;
   padding-left: 18px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 

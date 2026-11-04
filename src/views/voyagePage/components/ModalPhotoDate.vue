@@ -147,13 +147,13 @@ const save = async () => {
 .photo-date__hint,
 .photo-date__current {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .photo-date__error {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgb(var(--v-theme-error));
 }
 

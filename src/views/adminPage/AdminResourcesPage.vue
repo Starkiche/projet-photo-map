@@ -635,12 +635,12 @@ const checkedAtLabel = computed(() =>
 }
 
 .resources-summary__title {
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .resources-summary__text {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.75);
 }
 
@@ -653,7 +653,7 @@ const checkedAtLabel = computed(() =>
   border-radius: 999px;
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
 }
@@ -724,7 +724,7 @@ const checkedAtLabel = computed(() =>
 
 .tables__title {
   margin-bottom: 6px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -740,7 +740,7 @@ const checkedAtLabel = computed(() =>
   padding: 5px 8px;
   overflow: hidden;
   border-radius: 8px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
 }
 
 .tables__bar {
@@ -789,7 +789,7 @@ const checkedAtLabel = computed(() =>
   flex-direction: row;
   align-items: center;
   gap: 12px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
 }
 
 .fact__icon {
@@ -797,25 +797,25 @@ const checkedAtLabel = computed(() =>
 }
 
 .fact__value {
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
 .fact__value--small {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .fact__label {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .note {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -849,12 +849,12 @@ const checkedAtLabel = computed(() =>
 
 .admin-card__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .admin-card__subtitle {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -893,7 +893,7 @@ const checkedAtLabel = computed(() =>
   min-width: 0;
   overflow: hidden;
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -924,12 +924,12 @@ const checkedAtLabel = computed(() =>
 }
 
 .storage-compare__label {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .storage-compare__value {
-  font-size: 1.2rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
@@ -942,7 +942,7 @@ const checkedAtLabel = computed(() =>
   border-radius: 999px;
   background: rgba(var(--v-theme-success), 0.14);
   color: rgb(var(--v-theme-success));
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
 }
 
@@ -951,7 +951,7 @@ const checkedAtLabel = computed(() =>
   padding: 10px 14px;
   border-radius: 14px;
   background: rgba(var(--v-theme-primary), 0.06);
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   line-height: 1.5;
   color: rgba(var(--v-theme-on-surface), 0.75);
 }
@@ -965,7 +965,7 @@ const checkedAtLabel = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   line-height: 1.55;
   color: rgba(var(--v-theme-on-surface), 0.8);
 }
@@ -982,7 +982,7 @@ const checkedAtLabel = computed(() =>
 
 .privacy-risk__title {
   margin: 0 0 4px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-on-surface));
 }
@@ -1002,13 +1002,13 @@ const checkedAtLabel = computed(() =>
 }
 
 .privacy-risk code {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   word-break: break-all;
 }
 
 .resources-footnote {
   margin: 20px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   text-align: center;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

@@ -122,14 +122,14 @@ const { retryNow } = coldStartStore
 
 .cold-start__title {
   margin: 0 0 8px;
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
 }
 
 .cold-start__subtitle {
   max-width: 360px;
   margin: 0 0 24px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   line-height: 1.45;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -141,7 +141,7 @@ const { retryNow } = coldStartStore
 
 .cold-start__percent {
   margin-top: 8px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
@@ -149,7 +149,7 @@ const { retryNow } = coldStartStore
 
 .cold-start__late {
   margin: 20px 0 12px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 

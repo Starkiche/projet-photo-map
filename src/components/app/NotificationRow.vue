@@ -18,7 +18,7 @@
       <v-icon v-else-if="notif.type === 'registration_request'" :icon="mdiAccountPlusOutline" size="20" color="#fff" />
       <v-icon v-else-if="notif.type === 'photo_removed_by_admin'" :icon="mdiShieldAlertOutline" size="20" color="#fff" />
       <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
-      <span v-else class="text-body-2 font-weight-bold text-white">{{ actorInitial }}</span>
+      <span v-else class="pm-text-xs font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
     <div class="flex-grow-1" style="min-width: 0">
       <BaseTypography :text="notificationText" :variant="ITypographyVariant.body2" />

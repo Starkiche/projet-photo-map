@@ -24,7 +24,7 @@
         </template>
         <div class="profile-badge-tooltip">
           <div class="font-weight-bold">{{ badge.label }} ({{ BADGE_TIER_LABELS[badge.tier] }})</div>
-          <div v-if="!nameOnly" class="text-caption">
+          <div v-if="!nameOnly" class="pm-text-xs">
             {{ badge.count }} {{ BADGE_CATEGORY_UNIT_LABELS[badge.category]
             }}{{
               nextThresholdFor(badge) ? ` — prochain palier : ${nextThresholdFor(badge)}` : ' — palier maximum atteint'
@@ -61,7 +61,7 @@
         </template>
         <div class="profile-badge-tooltip">
           <div class="font-weight-bold">{{ achievement.label }} (Défi)</div>
-          <div v-if="!nameOnly" class="text-caption">{{ achievement.description }}</div>
+          <div v-if="!nameOnly" class="pm-text-xs">{{ achievement.description }}</div>
         </div>
       </v-tooltip>
     </div>

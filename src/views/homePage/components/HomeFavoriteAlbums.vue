@@ -162,13 +162,13 @@ const createAlbum = () => {
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(4px);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
 }
 
 .favorite-album__title {
   overflow: hidden;
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -176,7 +176,7 @@ const createAlbum = () => {
 
 .favorite-album__meta {
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
   color: rgba(var(--v-theme-on-surface), 0.6);
@@ -200,7 +200,7 @@ const createAlbum = () => {
   background: transparent;
   box-shadow: none;
   color: rgba(var(--v-theme-on-surface), 0.5);
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   transition:
     border-color 0.2s ease,
@@ -241,17 +241,17 @@ const createAlbum = () => {
     bottom: 6px;
     gap: 2px;
     padding: 1px 6px;
-    font-size: 0.7rem;
+    font-size: var(--pm-text-2xs);
   }
 
   .favorite-album__count :deep(.v-icon) {
-    font-size: 12px;
+    font-size: var(--pm-text-xs);
     width: 12px;
     height: 12px;
   }
 
   .favorite-album__title {
-    font-size: 0.85rem;
+    font-size: var(--pm-text-md);
     font-weight: 700;
   }
 

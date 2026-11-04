@@ -327,13 +327,13 @@ const nextGoal = computed(() => {
 }
 
 .badges-hero__ring-count {
-  font-size: 1.375rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.1;
 }
 
 .badges-hero__ring-count small {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   opacity: 0.8;
 }
@@ -346,13 +346,13 @@ const nextGoal = computed(() => {
 }
 
 .badges-hero__title {
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.1;
 }
 
 .badges-hero__subtitle {
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   opacity: 0.85;
 }
 
@@ -383,7 +383,7 @@ const nextGoal = computed(() => {
   margin-top: 4px;
   padding: 5px 10px;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   background: rgba(255, 255, 255, 0.16);
 }
 
@@ -440,13 +440,13 @@ const nextGoal = computed(() => {
 }
 
 .badge-card__name {
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
   color: rgb(var(--v-theme-on-surface));
 }
 
 .badge-card__count {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -455,7 +455,7 @@ const nextGoal = computed(() => {
   padding: 3px 10px;
   border: 1.5px solid rgba(var(--v-theme-on-surface), 0.2);
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
@@ -536,7 +536,7 @@ const nextGoal = computed(() => {
 
 .badge-medal__tier {
   margin-top: 8px;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -545,7 +545,7 @@ const nextGoal = computed(() => {
 
 .badge-medal__label {
   margin-top: 2px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   line-height: 1.25;
   color: rgb(var(--v-theme-on-surface));
@@ -557,7 +557,7 @@ const nextGoal = computed(() => {
 
 .badge-medal__threshold {
   margin-top: 2px;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   color: rgba(var(--v-theme-on-surface), 0.45);
 }
 
@@ -572,7 +572,7 @@ const nextGoal = computed(() => {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgb(var(--v-theme-on-surface));
 }
 
@@ -595,7 +595,7 @@ const nextGoal = computed(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   color: rgb(var(--v-theme-on-surface));
 }
@@ -684,12 +684,12 @@ const nextGoal = computed(() => {
 }
 
 .challenge-achievement__label {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
 .challenge-achievement__desc {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   line-height: 1.3;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

@@ -1,7 +1,7 @@
 <template>
   <v-text-field :loading="isLoading" v-model="model" ref="textFieldRef">
     <template #label>
-      <span class="text-body-2">{{ label }}</span>
+      <span class="pm-text-xs">{{ label }}</span>
       <span class="text-red" v-if="required"><strong> *</strong></span>
     </template>
     <template v-slot:prepend v-if="showCircleLoader && isLoading">

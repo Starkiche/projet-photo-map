@@ -358,7 +358,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 /* Thèmes : le mot se tape (cache qui glisse), puis les vignettes apparaissent. */
 .ci-text {
-  font-size: 11px;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   fill: #2a2a2e;
 }
@@ -572,7 +572,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 /* Défi : le repère tombe, la ligne jusqu'au vrai lieu se trace, le score s'affiche. */
 .ci-question {
-  font-size: 22px;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   fill: #fff;
 }

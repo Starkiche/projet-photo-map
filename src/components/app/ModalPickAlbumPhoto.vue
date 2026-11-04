@@ -170,12 +170,12 @@ const pick = async (photo: IPhoto) => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
 .pick-photo__sub {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -226,7 +226,7 @@ const pick = async (photo: IPhoto) => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 

@@ -113,7 +113,6 @@
           title="Aide"
           @click="infoSheet = false"
         />
-        <v-list-item v-if="isAdmin" @click="goToAdminPage()" :prepend-icon="mdiChartBar" title="Administration" />
         <v-list-item
           v-if="isAuthenticated"
           @click="onLogout()"
@@ -154,7 +153,6 @@ import { useNavSection } from '@/composables/utils/useNavSection'
 import {
   mdiAccountCircleOutline,
   mdiAccountPlusOutline,
-  mdiChartBar,
   mdiCog,
   mdiLifebuoy,
   mdiCompassOutline,
@@ -178,7 +176,6 @@ const logoNameImage = computed(() => (themeStore.isDarkMode ? logoNameDarkImage 
 // hauteur visible du dessin plutôt que la même hauteur de fichier.
 const logoNameHeight = computed(() => (themeStore.isDarkMode ? '40px' : '36px'))
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const isAdmin = computed(() => authStore.isAdmin)
 const { homeRoute } = useHomeRoute()
 const modalStore = useModalStore()
 const notificationsStore = useNotificationsStore()
@@ -230,10 +227,6 @@ const goToTripPlans = async () => {
 
 const goToLanding = async () => {
   router.push({ name: RouteName.LANDING })
-}
-
-const goToAdminPage = async () => {
-  router.push({ name: RouteName.ADMIN })
 }
 
 // Page de son propre profil (albums, adresses, profil).

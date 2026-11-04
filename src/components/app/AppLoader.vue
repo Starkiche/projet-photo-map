@@ -51,7 +51,7 @@ const loaderStore = useLoaderStore()
 }
 
 .loader-title {
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
   letter-spacing: 0.02em;

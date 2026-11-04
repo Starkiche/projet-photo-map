@@ -130,12 +130,12 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
 }
 
 .trip-stay__title {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
 }
 
 .trip-stay__nights {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: #3f51b5;
 }
@@ -144,7 +144,7 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
 .trip-stay__price,
 .trip-stay__note {
   margin: 4px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.75);
 }
 
@@ -164,7 +164,7 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
   align-items: center;
   gap: 4px;
   margin-top: 4px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
 }

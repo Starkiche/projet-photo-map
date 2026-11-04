@@ -38,7 +38,7 @@
 
 .feed-card__name {
   overflow: hidden;
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -49,7 +49,7 @@
 }
 
 .feed-card__what {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -61,7 +61,7 @@
   padding: 2px 9px;
   border-radius: 999px;
   background: rgba(var(--v-theme-on-surface), 0.06);
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.7);
 }
@@ -129,14 +129,14 @@
 
 .feed-card__title {
   font-family: 'Fraunces Variable', Georgia, serif;
-  font-size: 1.5rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 700;
   line-height: 1.15;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
 }
 
 .feed-card__dates {
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   opacity: 0.9;
 }
 
@@ -169,7 +169,7 @@
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
 }
 
@@ -244,7 +244,7 @@
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.08);
   color: rgb(var(--v-theme-primary));
-  font-size: 0.76rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
 }
 
@@ -265,7 +265,7 @@
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   line-height: 1.5;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
@@ -278,7 +278,7 @@
 }
 
 .feed-card__tag {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
 }
@@ -300,7 +300,7 @@
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.75);
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
 }
@@ -327,7 +327,7 @@
   }
 
   .feed-card__title {
-    font-size: 1.25rem;
+    font-size: var(--pm-text-xl);
   }
 
   .feed-card__photo img {

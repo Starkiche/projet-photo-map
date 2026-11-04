@@ -276,7 +276,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
 }
 
@@ -287,13 +287,13 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 .place-pool__count {
   padding: 0 7px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: #fff;
   background: rgb(var(--v-theme-primary));
 }
 
 .place-pool__hint {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -315,7 +315,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   display: block;
   padding: 12px;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
 
@@ -335,7 +335,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   border: none;
   background: none;
   color: rgb(var(--v-theme-primary));
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -407,12 +407,12 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 }
 
 .place-pool__result-title {
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
 .place-pool__result-place {
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   overflow: hidden;
   white-space: nowrap;
@@ -422,7 +422,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 .place-pool__sub {
   display: block;
   margin-bottom: 10px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;

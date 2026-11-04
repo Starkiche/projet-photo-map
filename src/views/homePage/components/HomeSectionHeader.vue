@@ -47,14 +47,14 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
 /* !important : typography.scss impose la taille des h2. */
 .section-head__title {
   margin: 0;
-  font-size: 1.35rem !important;
+  font-size: var(--pm-text-2xl) !important;
   font-weight: 800;
   line-height: 1.2 !important;
 }
 
 .section-head__subtitle {
   margin: 2px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -81,7 +81,7 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
   }
 
   .section-head__title {
-    font-size: 1.2rem !important;
+    font-size: var(--pm-text-xl) !important;
   }
 
   /* Actions sur la ligne du titre (icônes seules pour Ajouter / Modifier, cf. les sections). */

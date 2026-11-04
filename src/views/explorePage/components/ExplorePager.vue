@@ -54,7 +54,7 @@ const rangeLabel = computed(() => {
 }
 
 .explore-pager__range {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
 </style>

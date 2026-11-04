@@ -19,7 +19,7 @@
       <div v-for="comment in comments" :key="comment.id" class="d-flex align-start ga-2">
         <v-avatar size="28" :color="comment.avatarUrl ? undefined : 'primary'" class="flex-shrink-0 cursor-pointer" @click="goToProfile(comment)">
           <v-img v-if="comment.avatarUrl" :src="comment.avatarUrl" cover />
-          <span v-else class="text-caption font-weight-bold text-white">{{ initial(comment) }}</span>
+          <span v-else class="pm-text-xs font-weight-bold text-white">{{ initial(comment) }}</span>
         </v-avatar>
         <div class="flex-grow-1" style="min-width: 0">
           <div class="d-flex align-center ga-2 flex-wrap">

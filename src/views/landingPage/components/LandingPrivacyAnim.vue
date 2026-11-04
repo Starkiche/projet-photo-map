@@ -118,7 +118,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   gap: 6px;
   padding: 8px 6px;
   color: rgba(255, 255, 255, 0.6);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
   transition: color 0.4s;
@@ -172,7 +172,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   min-height: 1.4em;
   text-align: center;
   color: rgba(255, 255, 255, 0.8);
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 

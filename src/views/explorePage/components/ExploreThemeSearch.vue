@@ -45,7 +45,7 @@
           text="Un tag peut contenir des espaces (ex : « coucher de soleil »). Seule une virgule sépare deux tags."
           :variant="ITypographyVariant.caption"
           class="mt-1 text-medium-emphasis font-italic"
-          style="font-size: 0.7rem"
+          style="font-size: var(--pm-text-2xs)"
         />
       </div>
     </div>
@@ -70,16 +70,48 @@
       </div>
     </div>
 
-    <div v-if="activeTags.length === 0" class="text-center py-8">
-      <BaseTypography text="Choisissez un ou plusieurs tags ci-dessus pour voir les photos correspondantes" :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
+    <!-- Quelles photos apparaissent ici, et invitation à taguer les siennes pour y figurer. -->
+    <aside class="theme-info">
+      <span class="theme-info__icon"><v-icon :icon="mdiTagHeartOutline" size="22" /></span>
+      <div class="theme-info__text">
+        <strong>Vos photos aussi peuvent apparaître ici</strong>
+        <span>
+          On y trouve toutes les photos publiques des albums publics qui ont au moins un tag (les photos de vitrine passent en premier dans
+          les recherches). Ajoutez des tags à vos photos publiques pour que la communauté les découvre en cherchant « plage », « montagne »
+          ou « coucher de soleil ».
+        </span>
+      </div>
+      <BaseBtnPrimary
+        v-if="authStore.currentUsername"
+        text="Taguer mes photos"
+        variant="outlined"
+        :prepend-icon="mdiTagPlusOutline"
+        class="theme-info__cta"
+        @click="router.push({ name: RouteName.MY_PHOTOS, params: { username: authStore.currentUsername } })"
+      />
+    </aside>
+
+    <!-- Sans tag choisi : photos taguées au hasard, tous thèmes confondus (nouveau tirage à chaque
+         visite). -->
+    <div v-if="activeTags.length === 0 && photos.length" class="theme-random-head">
+      <v-icon :icon="mdiShuffleVariant" size="18" />
+      <span>Au hasard, tous thèmes confondus</span>
+      <button type="button" class="theme-random-head__reshuffle" :disabled="isLoading" @click="search([])">
+        <v-icon :icon="mdiRefresh" size="16" />
+        Nouveau tirage
+      </button>
     </div>
 
-    <div v-else-if="isLoading && photos.length === 0" class="d-flex justify-center py-8">
+    <div v-if="isLoading && photos.length === 0" class="d-flex justify-center py-8">
       <v-progress-circular indeterminate color="primary" />
     </div>
 
     <div v-else-if="photos.length === 0" class="text-center py-8">
-      <BaseTypography :text="`Aucune photo avec ${activeTagsLabel}`" :variant="ITypographyVariant.body1" class="text-medium-emphasis" />
+      <BaseTypography
+        :text="activeTags.length ? `Aucune photo avec ${activeTagsLabel}` : 'Aucune photo taguée pour l’instant'"
+        :variant="ITypographyVariant.body1"
+        class="text-medium-emphasis"
+      />
     </div>
 
     <template v-else>
@@ -89,8 +121,9 @@
         </div>
       </div>
 
-      <div v-if="hasMore()" class="d-flex justify-center mt-6">
-        <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoading" @click="loadMore()" />
+      <!-- Repère en bas de la liste : arrivé dessus (400 px avant), la page suivante se charge. -->
+      <div v-if="hasMore()" ref="sentinel" class="d-flex justify-center py-6">
+        <v-progress-circular v-if="isLoading" indeterminate color="primary" size="28" />
       </div>
     </template>
   </div>
@@ -100,8 +133,11 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useTagSearch } from '@/composables/feed/useTagSearch'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { mdiCheck, mdiPound, mdiTagOutline } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import router from '@/router'
+import RouteName from '@/router/RouteName'
+import { useAuthStore } from '@/stores/authStore'
+import { mdiCheck, mdiPound, mdiRefresh, mdiShuffleVariant, mdiTagHeartOutline, mdiTagOutline, mdiTagPlusOutline } from '@mdi/js'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ExploreThemePhotoCard from './ExploreThemePhotoCard.vue'
 
 // Cycle de dégradés gris (demande explicite : pas de couleur) pour les puces du bandeau défilant —
@@ -117,6 +153,8 @@ const MARQUEE_GRADIENTS = [
 const gradientFor = (index: number) => MARQUEE_GRADIENTS[index % MARQUEE_GRADIENTS.length]
 
 const { isLoading, photos, popularTags, activeTags, hasMore, loadPopularTags, search, loadMore } = useTagSearch()
+
+const authStore = useAuthStore()
 
 const selectedTags = ref<string[]>([])
 const tagSearchText = ref('')
@@ -147,8 +185,37 @@ const addTag = (tag: string) => {
   }
 }
 
+// Défilement infini : la page suivante se charge quand le repère de fin de liste approche.
+const sentinel = ref<HTMLElement | null>(null)
+let observer: IntersectionObserver | null = null
+
+const observeSentinel = () => {
+  observer?.disconnect()
+  if (!sentinel.value) return
+  observer ??= new IntersectionObserver(
+    async (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting) || isLoading.value) return
+      await loadMore()
+      // Repère encore visible (grand écran) : le ré-observer relance la vérification.
+      observeSentinel()
+    },
+    { rootMargin: '400px 0px' }
+  )
+  observer.observe(sentinel.value)
+}
+
+watch(sentinel, () => observeSentinel())
+
 onMounted(() => {
   loadPopularTags()
+  // Par défaut : un tirage au hasard parmi toutes les photos taguées.
+  search([])
+})
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  observer = null
+  if (debounceTimeout) clearTimeout(debounceTimeout)
 })
 </script>
 
@@ -172,10 +239,111 @@ onMounted(() => {
   }
 }
 
+/* Mobile : 2 colonnes serrées, plus « liste » qu'une photo par ligne. */
 @media (max-width: 600px) {
   .theme-masonry {
-    column-count: 1;
+    column-count: 2;
+    column-gap: 10px;
   }
+
+  .theme-masonry__item {
+    margin-bottom: 10px;
+  }
+}
+
+/* Encart : quelles photos apparaissent, et invitation à taguer les siennes. */
+.theme-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: rgba(var(--v-theme-primary), 0.07);
+}
+
+.theme-info__icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+.theme-info__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--pm-text-sm);
+  line-height: 1.5;
+  color: rgba(var(--v-theme-on-surface), 0.75);
+}
+
+.theme-info__text strong {
+  font-size: var(--pm-text-md);
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.theme-info__cta {
+  flex-shrink: 0;
+}
+
+@media (max-width: 700px) {
+  .theme-info {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .theme-info__text {
+    flex-basis: calc(100% - 56px);
+  }
+
+  .theme-info__cta {
+    width: 100%;
+  }
+}
+
+/* Intitulé du tirage au hasard (sans tag choisi) et bouton pour un nouveau tirage. */
+.theme-random-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  color: rgb(var(--v-theme-primary));
+  font-size: var(--pm-text-md);
+  font-weight: 700;
+}
+
+.theme-random-head__reshuffle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 5px 12px;
+  border: 1px solid rgba(var(--v-theme-primary), 0.35);
+  border-radius: 999px;
+  background: none;
+  color: rgb(var(--v-theme-primary));
+  font-size: var(--pm-text-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.theme-random-head__reshuffle:hover:not(:disabled) {
+  background: rgba(var(--v-theme-primary), 0.08);
+}
+
+.theme-random-head__reshuffle:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Bandeau de tags défilant en continu, droite → gauche : 2 copies identiques du même contenu
@@ -216,7 +384,7 @@ onMounted(() => {
   border: none;
   border-radius: 999px;
   padding: 6px 16px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
@@ -243,7 +411,7 @@ onMounted(() => {
 }
 
 .theme-search-suggestion-text {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
 }
 
 .theme-search-suggestion--active {

@@ -184,7 +184,7 @@ const goToCreatorProfile = () => {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(6px);
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   letter-spacing: 0.04em;
 }
@@ -205,7 +205,7 @@ const goToCreatorProfile = () => {
   border: none;
   background: none;
   color: inherit;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   cursor: pointer;
 }
@@ -215,7 +215,7 @@ const goToCreatorProfile = () => {
 }
 
 .list-hero__initial {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   color: #fff;
 }
@@ -240,13 +240,13 @@ const goToCreatorProfile = () => {
 }
 
 .list-hero__stat-value {
-  font-size: 1.3rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
 }
 
 .list-hero__stat-label {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -254,7 +254,7 @@ const goToCreatorProfile = () => {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
@@ -269,7 +269,7 @@ const goToCreatorProfile = () => {
 }
 
 .list-hero__place-count {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -295,7 +295,7 @@ const goToCreatorProfile = () => {
 .list-hero__description-text {
   flex: 1;
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   line-height: 1.5;
   white-space: pre-line;
   color: rgba(var(--v-theme-on-surface), 0.8);
@@ -305,7 +305,7 @@ const goToCreatorProfile = () => {
   padding: 0;
   border: none;
   background: none;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-style: italic;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   cursor: pointer;

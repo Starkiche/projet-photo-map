@@ -276,7 +276,7 @@ const submitRename = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.76rem;
+  font-size: var(--pm-text-xs);
   opacity: 0.6;
   pointer-events: none;
 }

@@ -275,7 +275,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
   justify-content: center;
   color: #ffffff;
   font-weight: 700;
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   transition: transform 0.2s ease;
 
   img {
@@ -303,7 +303,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
   border-radius: 999px;
   background-color: rgba(0, 0, 0, 0.55);
   color: #ffffff;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 600;
   white-space: nowrap;
   max-width: 140px;

@@ -264,7 +264,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   top: 8px;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   color: #fff;
   background: rgb(var(--v-theme-primary));
@@ -285,7 +285,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 }
 
 .user-card__initial {
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   color: #fff;
 }
@@ -304,7 +304,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 
 .user-card__name {
   max-width: 100%;
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -313,7 +313,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 
 .user-card__username {
   margin-top: -3px;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -323,7 +323,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 
 .user-card__bio {
   margin: 6px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   line-height: 1.4;
   color: rgba(var(--v-theme-on-surface), 0.8);
   display: -webkit-box;
@@ -346,7 +346,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   gap: 4px;
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.1);

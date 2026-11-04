@@ -21,7 +21,7 @@
       <div v-if="profile" class="d-flex flex-column align-center text-center py-4 border-b-thin border-b" :class="collapsed ? 'px-1' : 'px-4'">
         <v-avatar :size="collapsed ? 32 : 64" color="primary">
           <v-img v-if="profile.avatarUrl" :src="profile.avatarUrl" :alt="displayName" cover />
-          <span v-else class="font-weight-bold text-white" :class="collapsed ? 'text-caption' : 'text-h6'">{{ initial }}</span>
+          <span v-else class="font-weight-bold text-white" :class="collapsed ? 'pm-text-xs' : 'pm-text-xl font-weight-medium'">{{ initial }}</span>
         </v-avatar>
         <BaseTypography v-if="!collapsed" :text="displayName" :variant="ITypographyVariant.body1" class="font-weight-semiBold mt-2" />
         <ProfileBadges v-if="!collapsed" :catalog="profile.badgeCatalog" :achievements="profile.challengeAchievements" class="mt-2" />
@@ -75,13 +75,15 @@ import { PROFILE_SIDEBAR_RAIL_WIDTH, PROFILE_SIDEBAR_WIDTH, useProfileSidebarCol
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
 import RouteName from '@/router/RouteName'
-import { mdiArrowLeft, mdiChevronDoubleLeft, mdiChevronDoubleRight, mdiCogOutline, mdiHelpCircleOutline } from '@mdi/js'
+import { ADMIN_ROUTE_NAMES } from '@/router/adminRouteNames'
+import { mdiArrowLeft, mdiChevronDoubleLeft, mdiChevronDoubleRight, mdiCogOutline, mdiHelpCircleOutline, mdiShieldAccountOutline } from '@mdi/js'
 import { useRoute } from 'vue-router'
 import { computed, onMounted, ref, watch, onUnmounted } from 'vue'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 
-// `ownMenu` : rubrique « Profil » du menu PC (son profil, statistiques, réglages, aide), aussi sur
+// `ownMenu` : rubrique « Profil » du menu PC (son profil, statistiques, réglages, aide, et
+// administration pour les admins), aussi sur
 // les pages sans `:username` (réglages, aide). Sinon : pages du profil de quelqu'un d'autre.
 const props = defineProps<{ ownMenu?: boolean }>()
 
@@ -133,7 +135,11 @@ const ownMenuItems = computed(() => {
     ...(profil ? [{ ...profil, label: 'MON PROFIL', active: name === RouteName.USER_PROFILE }] : []),
     ...(stats ? [{ ...stats, active: name === RouteName.PROFILE_STATS }] : []),
     { value: 'settings', label: 'RÉGLAGES', icon: mdiCogOutline, to: { name: RouteName.SETTINGS }, active: name === RouteName.SETTINGS },
-    { value: 'aide', label: 'AIDE', icon: mdiHelpCircleOutline, to: { name: RouteName.HELP }, active: name === RouteName.HELP || name === RouteName.HELP_TOPIC }
+    { value: 'aide', label: 'AIDE', icon: mdiHelpCircleOutline, to: { name: RouteName.HELP }, active: name === RouteName.HELP || name === RouteName.HELP_TOPIC },
+    // Admins seulement (le lien n'est qu'un raccourci : pages et API restent protégées).
+    ...(authStore.isAdmin
+      ? [{ value: 'admin', label: 'ADMINISTRATION', icon: mdiShieldAccountOutline, to: { name: RouteName.ADMIN }, active: ADMIN_ROUTE_NAMES.includes(name) }]
+      : [])
   ]
 })
 const items = computed(() => (props.ownMenu ? ownMenuItems.value : profileItems.value))

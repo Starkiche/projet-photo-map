@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="pick-albums">
         <div class="d-flex align-center justify-space-between mb-1">
-          <div class="text-h6 font-weight-bold">Albums préférés</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Albums préférés</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
         </div>
         <p class="pick-albums__hint">
@@ -45,7 +45,7 @@
           </button>
         </div>
 
-        <div v-else class="text-center py-6 text-medium-emphasis text-body-2">
+        <div v-else class="text-center py-6 text-medium-emphasis pm-text-xs">
           {{ albums.length ? 'Aucun album ne correspond à la recherche.' : "Vous n'avez pas encore d'album." }}
         </div>
 
@@ -132,7 +132,7 @@ const save = async () => {
 
 .pick-albums__hint {
   margin: 0 0 14px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
 
@@ -191,7 +191,7 @@ const save = async () => {
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
@@ -211,7 +211,7 @@ const save = async () => {
 
 .pick-albums__title {
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -219,7 +219,7 @@ const save = async () => {
 
 .pick-albums__note {
   margin: 12px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-style: italic;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }

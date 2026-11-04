@@ -51,12 +51,12 @@ const format = (n: number | null) => (props.kind === 'bytes' ? formatBytes(n) : 
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
 .admin-meter__value {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -68,7 +68,7 @@ const format = (n: number | null) => (props.kind === 'bytes' ? formatBytes(n) : 
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
 }
 
@@ -88,7 +88,7 @@ const format = (n: number | null) => (props.kind === 'bytes' ? formatBytes(n) : 
 }
 
 .admin-meter__hint {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

@@ -224,7 +224,7 @@ const remove = async () => {
 }
 
 .topic-editor__title {
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
@@ -263,7 +263,7 @@ const remove = async () => {
 }
 
 .topic-editor__label {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
@@ -283,7 +283,7 @@ const remove = async () => {
   background: rgb(var(--v-theme-surface));
   color: inherit;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   line-height: 1.55;
   resize: vertical;
   outline: none;
@@ -294,7 +294,7 @@ const remove = async () => {
 }
 
 .topic-editor__hint {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -310,7 +310,7 @@ const remove = async () => {
   align-items: center;
   gap: 10px;
   margin-top: 8px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   cursor: pointer;
 }

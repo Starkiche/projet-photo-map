@@ -225,7 +225,7 @@ const save = async () => {
 }
 
 .customizer__eyebrow {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -234,7 +234,7 @@ const save = async () => {
 
 .customizer__title {
   margin-top: 2px;
-  font-size: 1.25rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.2;
 }
@@ -286,13 +286,13 @@ const save = async () => {
 
 .customizer__label {
   margin-bottom: 10px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
 .customizer__group {
   margin: 4px 0 8px;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -326,7 +326,7 @@ const save = async () => {
   padding: 10px 12px;
   border-radius: 12px;
   background: rgba(var(--v-theme-primary), 0.08);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 
@@ -346,7 +346,7 @@ const save = async () => {
 
 .customizer__hint {
   margin-top: 8px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -420,7 +420,7 @@ const save = async () => {
 }
 
 .style-tile__name {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;

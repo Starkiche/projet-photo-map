@@ -11,7 +11,7 @@
           <slot name="dialog-subtitle"></slot>
         </v-card-subtitle>
 
-        <v-card-text v-if="slots['dialog-text']" class="pa-0 text-body-1">
+        <v-card-text v-if="slots['dialog-text']" class="pa-0 pm-text-lg">
           <slot name="dialog-text"></slot>
         </v-card-text>
 

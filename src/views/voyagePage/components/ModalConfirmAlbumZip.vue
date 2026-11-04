@@ -3,24 +3,24 @@
     <template #dialog-text>
       <div class="confirm-zip">
         <div class="d-flex align-center justify-space-between mb-1">
-          <div class="text-h6 font-weight-bold">Télécharger l'album</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Télécharger l'album</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="onCancel()" />
         </div>
-        <div class="text-body-2 text-medium-emphasis mb-4">{{ voyage.title }}</div>
+        <div class="pm-text-xs text-medium-emphasis mb-4">{{ voyage.title }}</div>
 
         <div v-if="loading" class="d-flex justify-center py-6">
           <v-progress-circular indeterminate color="primary" size="28" />
         </div>
-        <div v-else-if="loadError" class="text-body-2 text-error">{{ loadError }}</div>
+        <div v-else-if="loadError" class="pm-text-xs text-error">{{ loadError }}</div>
 
         <!-- Téléchargement en cours : progression, à garder ouvert jusqu'au bout. -->
         <div v-else-if="running" class="confirm-zip__progress">
-          <div class="d-flex justify-space-between text-body-2 mb-2">
+          <div class="d-flex justify-space-between pm-text-xs mb-2">
             <span>Photo {{ Math.min(currentFile, fileCount) }} sur {{ fileCount }}<template v-if="partCount > 1"> · partie {{ currentPart }} sur {{ partCount }}</template></span>
             <strong>{{ percent }} %</strong>
           </div>
           <v-progress-linear :model-value="percent" color="primary" height="8" rounded />
-          <p class="text-body-2 text-medium-emphasis mt-3 mb-0">
+          <p class="pm-text-xs text-medium-emphasis mt-3 mb-0">
             Restez sur cette page jusqu'à la fin : la quitter ou mettre le téléphone en veille interrompt le téléchargement.
           </p>
         </div>
@@ -173,7 +173,7 @@ const onCancel = () => {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   line-height: 1.45;
 }
 
@@ -197,7 +197,7 @@ const onCancel = () => {
   padding: 10px 12px;
   border-radius: 12px;
   background: rgba(var(--v-theme-warning), 0.12);
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   line-height: 1.45;
 }
 </style>

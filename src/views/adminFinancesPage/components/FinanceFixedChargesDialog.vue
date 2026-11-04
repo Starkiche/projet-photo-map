@@ -203,7 +203,7 @@ const statusOf = (item: IFixedCharge) => {
 
 .day-badge__label {
   font-weight: 800;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   line-height: 1.1;
 }
 

@@ -173,7 +173,7 @@
 
         <v-checkbox v-model="form.acceptCgu" color="primary" hide-details density="compact" class="mt-2">
           <template #label>
-            <span class="text-body-2">
+            <span class="pm-text-xs">
               J'ai lu et j'accepte les
               <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primary" @click.stop>conditions générales d'utilisation</router-link>
             </span>
@@ -320,7 +320,7 @@
           <!-- CGU : acceptation obligatoire pour envoyer la demande (vérifiée aussi par le serveur). -->
           <v-checkbox v-model="form.acceptCgu" color="primary" hide-details density="compact" class="mt-4">
             <template #label>
-              <span class="text-body-2">
+              <span class="pm-text-xs">
                 J'ai lu et j'accepte les
                 <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primary" @click.stop>conditions générales d'utilisation</router-link>
               </span>
@@ -721,7 +721,7 @@ onMounted(async () => {
   margin: 22px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 500;
 }
 
@@ -770,7 +770,7 @@ onMounted(async () => {
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
   color: #fff;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   transition: background 0.2s ease;
 }
@@ -819,7 +819,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.45);
 }
@@ -841,7 +841,7 @@ onMounted(async () => {
   height: 26px;
   border-radius: 50%;
   background: rgba(var(--v-theme-on-surface), 0.08);
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
 }
 
@@ -866,7 +866,7 @@ onMounted(async () => {
   border-radius: 999px;
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: rgba(var(--v-theme-on-surface), 0.65);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 500;
 }
 
@@ -906,7 +906,7 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   margin: 18px 0 22px;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
 
@@ -971,7 +971,7 @@ onMounted(async () => {
   }
 
   .register-visual__title {
-    font-size: 1.9rem !important;
+    font-size: var(--pm-text-3xl) !important;
   }
 
   .register-visual__perks {
@@ -992,7 +992,7 @@ onMounted(async () => {
   }
 
   .register-panel__body .register-title {
-    font-size: 1.8rem !important;
+    font-size: var(--pm-text-3xl) !important;
   }
 }
 </style>

@@ -7,63 +7,93 @@ body,
   font-family: "Material Icons", sans-serif !important;
 }
 
-h1,
-.text-h1 {
+// Tailles de texte : une seule source, l'échelle de tokens.scss (--pm-text-…). Dans les templates,
+// les classes pm-text-* ci-dessous (taille + interligne), à la place des classes de texte de
+// Vuetify (text-h1, text-body-2, text-caption…), qui ne sont plus utilisées. Dans le CSS des
+// composants : font-size: var(--pm-text-…).
+
+h1 {
   font-weight: 400;
-  font-size: 2rem !important;
-  line-height: 2.4rem;
+  font-size: var(--pm-text-3xl) !important;
+  line-height: 2.25rem;
 }
 
-h2,
-.text-h2 {
+h2 {
   font-weight: 400;
-  font-size: 1.5rem !important;
+  font-size: var(--pm-text-2xl) !important;
   line-height: 1.875rem;
 }
 
-h3,
-.text-h3 {
+h3 {
   font-weight: 400;
-  font-size: 1.25rem !important;
+  font-size: var(--pm-text-xl) !important;
   line-height: 1.5rem;
 }
 
-h4,
-.text-h4 {
+h4 {
   font-weight: 400;
-  font-size: 1rem !important;
+  font-size: var(--pm-text-lg) !important;
   line-height: 1.5rem;
 }
 
-.text-body-1 {
+// Comme les anciennes classes de texte : graisse normale (les classes font-weight-* l'emportent) et,
+// pour les tailles de texte courant (11 à 16 px), lettres légèrement resserrées.
+[class*="pm-text-"] {
   font-weight: 400;
-  font-size: 1rem !important;
+}
+
+.pm-text-2xs {
+  letter-spacing: -0.02rem;
+  font-size: var(--pm-text-2xs) !important;
+  line-height: 1rem;
+}
+
+.pm-text-xs {
+  letter-spacing: -0.04rem;
+  font-size: var(--pm-text-xs) !important;
+  line-height: 1.125rem;
+}
+
+.pm-text-sm {
+  letter-spacing: -0.04rem;
+  font-size: var(--pm-text-sm) !important;
   line-height: 1.25rem;
-  letter-spacing: -0.04rem !important;
 }
 
-.text-body-2 {
-  font-weight: 400;
-  font-size: 0.75rem !important;
-  line-height: 1.125rem;
-  letter-spacing: -0.04rem !important;
+.pm-text-md {
+  letter-spacing: -0.04rem;
+  font-size: var(--pm-text-md) !important;
+  line-height: 1.25rem;
 }
 
-.text-body-3 {
-  font-weight: 400;
-  font-size: 0.625rem !important;
-  line-height: 1.125rem;
-  letter-spacing: -0.02rem !important;
+.pm-text-lg {
+  letter-spacing: -0.04rem;
+  font-size: var(--pm-text-lg) !important;
+  line-height: 1.5rem;
 }
 
-.text-tiny {
-  font-size: 0.6875rem !important;
-  line-height: 1rem !important;
-  letter-spacing: normal !important;
+.pm-text-xl {
+  font-size: var(--pm-text-xl) !important;
+  line-height: 1.5rem;
+}
+
+.pm-text-2xl {
+  font-size: var(--pm-text-2xl) !important;
+  line-height: 1.875rem;
+}
+
+.pm-text-3xl {
+  font-size: var(--pm-text-3xl) !important;
+  line-height: 2.25rem;
+}
+
+.pm-text-4xl {
+  font-size: var(--pm-text-4xl) !important;
+  line-height: 2.75rem;
 }
 
 .link-btn {
-  font-size: 0.6875rem !important;
+  font-size: var(--pm-text-2xs) !important;
   line-height: 1.0625rem !important;
   letter-spacing: normal;
   .v-btn__content {

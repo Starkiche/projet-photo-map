@@ -6,23 +6,14 @@
           <v-progress-circular color="grey-lighten-4" indeterminate />
         </div>
       </template>
-      <!-- Propriétaire dans une pastille semi-opaque : nom lisible sur n'importe quelle photo (blanc
-           fixe : la couleur de thème "white" vaut #1a1a1a en mode sombre). -->
-      <div class="theme-photo-card__owner" @click.stop="goToProfile()">
-        <v-avatar size="26" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
-          <v-img v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
-          <span class="theme-photo-card__initial" v-else>{{ ownerInitial }}</span>
-        </v-avatar>
-        <span class="theme-photo-card__name">{{ ownerName }}</span>
-      </div>
+      <!-- Pas de pastille du propriétaire sur la vignette (demande explicite) : il est affiché dans
+           le détail de la photo (PhotoInfo, via ownerOf de useOpenFeedPhotoModal). -->
     </v-img>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useOpenFeedPhotoModal } from '@/composables/photos/useOpenFeedPhotoModal'
-import router from '@/router'
-import RouteName from '@/router/RouteName'
 import type { IFeedPhoto } from '@/services/feedService'
 import { useAuthStore } from '@/stores/authStore'
 import { computed } from 'vue'
@@ -35,9 +26,6 @@ const authStore = useAuthStore()
 const { openFeedPhotoModal, openFeedPhotoList } = useOpenFeedPhotoModal()
 const isOwn = computed(() => authStore.currentUsername === props.photo.ownerUsername)
 
-const ownerName = computed(() => props.photo.ownerDisplayName || props.photo.ownerUsername)
-const ownerInitial = computed(() => ownerName.value.charAt(0).toUpperCase())
-
 // Pas de carrousel ici : les résultats d'une recherche par tag viennent d'albums différents,
 // parcourir "l'album entier" au clic précédent/suivant y montrerait des photos sans rapport avec
 // la recherche en cours (bug signalé par l'utilisateur avec des résultats "montagne" mêlant
@@ -46,10 +34,6 @@ const openPhotoModal = () =>
   props.results && props.index !== undefined
     ? openFeedPhotoList(props.results, props.index)
     : openFeedPhotoModal(props.photo, isOwn.value, { carousel: false })
-
-const goToProfile = () => {
-  router.push({ name: RouteName.USER_PROFILE, params: { username: props.photo.ownerUsername } })
-}
 </script>
 
 <style scoped>
@@ -72,35 +56,4 @@ const goToProfile = () => {
   width: 100%;
 }
 
-.theme-photo-card__owner {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100% - 16px);
-  padding: 4px 12px 4px 4px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  cursor: pointer;
-}
-
-.theme-photo-card__name {
-  min-width: 0;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.theme-photo-card__initial {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #fff;
-}
 </style>

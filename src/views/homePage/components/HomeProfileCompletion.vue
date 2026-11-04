@@ -210,12 +210,12 @@ const encouragement = computed(() => {
   align-items: baseline;
   justify-content: center;
   white-space: nowrap;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .completion__ring-label strong {
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   color: rgb(var(--v-theme-on-surface));
 }
@@ -223,14 +223,14 @@ const encouragement = computed(() => {
 /* !important : typography.scss impose la taille des h2. */
 .completion__title {
   margin: 0;
-  font-size: 1.25rem !important;
+  font-size: var(--pm-text-xl) !important;
   font-weight: 800;
   line-height: 1.2 !important;
 }
 
 .completion__subtitle {
   margin: 4px 0 0;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
 
@@ -280,7 +280,7 @@ button.completion-step:hover {
 }
 
 .completion-step__label {
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   line-height: 1.25;
 }
@@ -289,7 +289,7 @@ button.completion-step:hover {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   color: var(--step-color);
 }

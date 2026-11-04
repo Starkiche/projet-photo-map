@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="share-album">
         <div class="d-flex align-center justify-space-between mb-3">
-          <div class="text-h6 font-weight-bold">Partager l'album</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Partager l'album</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
         </div>
 
@@ -26,11 +26,11 @@
         </div>
 
         <!-- Qui pourra ouvrir le lien : un album public s'ouvre sans compte (photos publiques seulement). -->
-        <div v-if="!voyage.visibility || voyage.visibility === 'public'" class="text-caption text-medium-emphasis mt-3 font-italic">
+        <div v-if="!voyage.visibility || voyage.visibility === 'public'" class="pm-text-xs text-medium-emphasis mt-3 font-italic">
           Album public : toute personne qui a le lien pourra l'ouvrir, même sans compte. Elle ne verra que les
           photos publiques ; celles réservées à vos abonnés ou privées resteront masquées.
         </div>
-        <div v-else class="text-caption text-medium-emphasis mt-3 font-italic">
+        <div v-else class="pm-text-xs text-medium-emphasis mt-3 font-italic">
           Album {{ voyage.visibility === 'private' ? 'privé' : 'réservé aux abonnés' }} : seules les personnes
           autorisées pourront ouvrir le lien.
         </div>
@@ -140,11 +140,11 @@ const copyLink = async () => {
 
 .share-album__title {
   font-weight: 600;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
 }
 
 .share-album__hint {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

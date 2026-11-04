@@ -105,7 +105,7 @@ const sentence = computed(() => {
 }
 
 .score-curve__tick {
-  font-size: 12px;
+  font-size: var(--pm-text-xs);
   text-anchor: middle;
   fill: rgba(var(--v-theme-on-surface), 0.6);
 }
@@ -122,7 +122,7 @@ const sentence = computed(() => {
 }
 
 .score-curve__me-label {
-  font-size: 12px;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   text-anchor: middle;
   letter-spacing: 0.06em;
@@ -131,7 +131,7 @@ const sentence = computed(() => {
 
 .score-curve__sentence {
   margin: 6px 0 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
   letter-spacing: 0.03em;
   text-align: center;

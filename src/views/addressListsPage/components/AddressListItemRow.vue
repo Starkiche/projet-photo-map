@@ -132,7 +132,7 @@ const goToProfile = () => {
   border: 2px solid rgb(var(--v-theme-surface));
   background: rgb(var(--v-theme-on-surface));
   color: rgb(var(--v-theme-surface));
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
 }
 
@@ -165,7 +165,7 @@ const goToProfile = () => {
 .list-item__title {
   flex: 1;
   min-width: 0;
-  font-size: 0.98rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   line-height: 1.25;
   display: -webkit-box;
@@ -182,7 +182,7 @@ const goToProfile = () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   overflow: hidden;
   white-space: nowrap;
@@ -205,7 +205,7 @@ const goToProfile = () => {
   border: none;
   background: none;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-  font-size: 0.76rem;
+  font-size: var(--pm-text-xs);
   cursor: pointer;
 }
 

@@ -111,7 +111,7 @@ defineProps<{ active: boolean }>()
   border-radius: 8px;
   background: #ffd54a;
   color: #4a3b00;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);

@@ -245,7 +245,7 @@ const submit = async () => {
   padding: 10px 12px;
   border-radius: 12px;
   background: rgba(var(--v-theme-on-surface), 0.05);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
 }
 
 .edit-album__open-photos {
@@ -256,7 +256,7 @@ const submit = async () => {
   border-radius: 12px;
   border: 1.5px solid rgba(var(--v-theme-primary), 0.35);
   background: rgba(var(--v-theme-primary), 0.06);
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
 }
 
 .edit-album__open-photos--error {
@@ -275,7 +275,7 @@ const submit = async () => {
   border: 1.5px solid rgba(var(--v-border-color), 0.25);
   background: rgb(var(--v-theme-surface));
   color: inherit;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -288,7 +288,7 @@ const submit = async () => {
 
 .edit-album__open-photos-error {
   color: rgb(var(--v-theme-error));
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
 }
 
 .edit-album__featured-warning {
@@ -299,7 +299,7 @@ const submit = async () => {
   padding: 12px 14px;
   border-radius: 12px;
   background: rgba(var(--v-theme-warning), 0.14);
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   line-height: 1.45;
 }
@@ -368,7 +368,7 @@ const submit = async () => {
 }
 
 .edit-album__eyebrow {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -376,7 +376,7 @@ const submit = async () => {
 }
 
 .edit-album__title {
-  font-size: 1.35rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.2;
   white-space: nowrap;
@@ -425,12 +425,12 @@ const submit = async () => {
 }
 
 .edit-album__switch-label {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
 .edit-album__switch-hint {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 

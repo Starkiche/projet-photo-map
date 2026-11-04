@@ -108,7 +108,7 @@ onBeforeUnmount(() => observer?.disconnect())
   padding: 4px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -137,7 +137,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .community__lead {
   max-width: 640px;
   margin: 14px auto 0;
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   line-height: 1.6;
   opacity: 0.88;
 }
@@ -193,7 +193,7 @@ onBeforeUnmount(() => observer?.disconnect())
   align-items: center;
   gap: 8px;
   margin-top: 4px;
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
@@ -202,7 +202,7 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .community-card__text {
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   line-height: 1.5;
   color: rgba(var(--v-theme-on-surface), 0.68);
 }
@@ -222,7 +222,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .community__why-text {
   margin: 16px auto 0;
   max-width: 700px;
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   line-height: 1.7;
   color: rgba(var(--v-theme-on-surface), 0.72);
 }
@@ -254,7 +254,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 .community__wall-caption {
   margin: 14px 0 24px;
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
@@ -271,11 +271,11 @@ onBeforeUnmount(() => observer?.disconnect())
   }
 
   .community__title {
-    font-size: 2rem !important;
+    font-size: var(--pm-text-3xl) !important;
   }
 
   .community__lead {
-    font-size: 1rem;
+    font-size: var(--pm-text-lg);
   }
 
   .community__cards {
@@ -289,7 +289,7 @@ onBeforeUnmount(() => observer?.disconnect())
   }
 
   .community__why-title {
-    font-size: 1.7rem !important;
+    font-size: var(--pm-text-3xl) !important;
   }
 
   .community__wall-item {

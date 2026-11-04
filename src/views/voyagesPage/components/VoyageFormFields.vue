@@ -51,7 +51,7 @@
         @update:model-value="onCountriesChange"
       >
         <template #label>
-          <span class="text-body-2">Pays</span>
+          <span class="pm-text-xs">Pays</span>
           <span class="text-red"><strong> *</strong></span>
         </template>
         <template #item="{ item, props: itemProps }">
@@ -74,7 +74,7 @@
         @update:model-value="errors.locations = ''"
       >
         <template #label>
-          <span class="text-body-2">Lieux</span>
+          <span class="pm-text-xs">Lieux</span>
           <span class="text-red"><strong> *</strong></span>
         </template>
       </v-combobox>
@@ -116,7 +116,7 @@
         <span class="album-form-section__title">Qui peut voir l'album</span>
       </header>
       <AlbumVisibilityPicker v-model="model.visibility" :disable-private="disablePrivate" />
-      <p v-if="disablePrivate" class="text-caption text-medium-emphasis mt-2 mb-0">Album partagé : public ou réservé aux abonnés (les vôtres et ceux des membres).</p>
+      <p v-if="disablePrivate" class="pm-text-xs text-medium-emphasis mt-2 mb-0">Album partagé : public ou réservé aux abonnés (les vôtres et ceux des membres).</p>
     </section>
 
     <slot />
@@ -268,7 +268,7 @@ defineExpose({ validate })
 }
 
 .album-form-section__title {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
@@ -283,13 +283,13 @@ defineExpose({ validate })
 }
 
 .album-form-section__count {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .album-form-section__hint {
   margin: 4px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.4;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

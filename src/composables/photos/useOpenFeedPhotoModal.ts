@@ -3,6 +3,7 @@ import type { IFeedPhoto } from '@/services/feedService'
 import { loadPhotosFromFolder } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
+import { useAuthStore } from '@/stores/authStore'
 import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 
 // `IFeedPhoto` (fil d'actualité, recherche par tag) n'a pas tous les champs d'un `IPhoto`
@@ -33,6 +34,10 @@ function buildFallbackPhoto(photo: IFeedPhoto): IPhoto {
   }
 }
 
+// Dossier (album) d'une photo : albumFolder, sinon le segment dossier de son publicId
+// (« photos/voyages/<dossier>/… »).
+const photoFolder = (photo: IPhoto): string | undefined => photo.albumFolder ?? photo.publicId?.split('/')[2]
+
 function findPhotoIndex(photos: IPhoto[], photo: IFeedPhoto): number {
   const byDbId = photos.findIndex((p) => p.dbId === photo.dbId)
   return byDbId !== -1 ? byDbId : photos.findIndex((p) => p.id === photo.id)
@@ -56,6 +61,7 @@ function findPhotoIndex(photos: IPhoto[], photo: IFeedPhoto): number {
 export const useOpenFeedPhotoModal = () => {
   const modalStore = useModalStore()
   const loaderStore = useLoaderStore()
+  const authStore = useAuthStore()
 
   const openFeedPhotoModal = async (photo: IFeedPhoto, isOwn: boolean, options?: { carousel?: boolean }) => {
     const carousel = options?.carousel ?? true
@@ -92,13 +98,27 @@ export const useOpenFeedPhotoModal = () => {
   // concerné chargé une seule fois, en parallèle — et remplacent les versions allégées dans la
   // modale encore ouverte (même ordre, même nombre : la photo affichée ne change pas).
   const openFeedPhotoList = async (list: IFeedPhoto[], index: number) => {
+    // Propriétaire de chaque résultat (affiché dans le détail : les vignettes ne le montrent pas),
+    // retrouvé par identifiant en base, sinon par dossier + numéro de photo.
+    const ownerKey = (photo: { dbId?: number; id: number }, folder?: string) => (photo.dbId ? `db:${photo.dbId}` : `${folder}:${photo.id}`)
+    const owners = new Map<string, { username: string; displayName?: string; avatarUrl?: string }>()
+    for (const photo of list) {
+      const owner = { username: photo.ownerUsername, displayName: photo.ownerDisplayName, avatarUrl: photo.ownerAvatarUrl }
+      owners.set(ownerKey(photo, photo.folder), owner)
+      owners.set(`${photo.folder}:${photo.id}`, owner)
+    }
+    const ownerOf = (photo: IPhoto) => owners.get(ownerKey(photo, photoFolder(photo))) ?? owners.get(`${photoFolder(photo)}:${photo.id}`)
+
     modalStore.open({
       component: ModalOpenPhoto,
       componentProps: {
         photos: list.map(buildFallbackPhoto),
         startIndex: index,
         readOnly: true,
-        isOwnContent: false
+        isOwnContent: false,
+        // Ses propres photos parmi les résultats : pas de « Signaler » (le serveur le refuse).
+        isOwnPhoto: (photo: IPhoto) => !!authStore.currentUsername && ownerOf(photo)?.username === authStore.currentUsername,
+        ownerOf
       }
     })
     const modalId = modalStore.state.id

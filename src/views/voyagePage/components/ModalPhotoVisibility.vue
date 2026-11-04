@@ -188,7 +188,7 @@ const choose = async (visibility: PhotoVisibility) => {
 .photo-visibility__hint,
 .photo-visibility__note {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -248,12 +248,12 @@ const choose = async (visibility: PhotoVisibility) => {
 }
 
 .photo-visibility__label {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
 .photo-visibility__desc {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   line-height: 1.3;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

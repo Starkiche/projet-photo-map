@@ -25,7 +25,7 @@
         <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: user.username } }" class="feed-aside__user-link">
           <v-avatar size="36" :color="user.avatarUrl ? undefined : 'primary'">
             <v-img v-if="user.avatarUrl" :src="user.avatarUrl" cover />
-            <span v-else class="text-caption font-weight-bold text-white">{{ initialOf(user) }}</span>
+            <span v-else class="pm-text-xs font-weight-bold text-white">{{ initialOf(user) }}</span>
           </v-avatar>
           <span class="feed-aside__user-text">
             <span class="feed-aside__user-name">{{ user.displayName || user.username }}</span>
@@ -162,7 +162,7 @@ const follow = async (username: string) => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -178,7 +178,7 @@ const follow = async (username: string) => {
 
 .feed-aside__challenge-title {
   font-family: 'Fraunces Variable', Georgia, serif;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 700;
   line-height: 1.2;
 }
@@ -188,7 +188,7 @@ const follow = async (username: string) => {
   align-items: center;
   gap: 4px;
   margin-top: 4px;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
 }
 
@@ -205,7 +205,7 @@ const follow = async (username: string) => {
 
 .feed-aside__title {
   margin: 0 0 2px;
-  font-size: 0.95rem !important;
+  font-size: var(--pm-text-lg) !important;
   font-weight: 800;
 }
 
@@ -236,7 +236,7 @@ const follow = async (username: string) => {
 .feed-aside__user-name,
 .feed-aside__list-title {
   overflow: hidden;
-  font-size: 0.86rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -252,7 +252,7 @@ const follow = async (username: string) => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
 
@@ -263,7 +263,7 @@ const follow = async (username: string) => {
   border-radius: 999px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  font-size: 0.76rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   cursor: pointer;
 }
@@ -294,7 +294,7 @@ const follow = async (username: string) => {
 
 .feed-aside__more {
   align-self: flex-start;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
   text-decoration: none;

@@ -171,7 +171,7 @@ const onPointerUp = () => {
   transform: translateY(-50%);
   padding: 1px 6px;
   border-radius: 8px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   white-space: nowrap;
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
@@ -192,7 +192,7 @@ const onPointerUp = () => {
   transform: translateY(-50%);
   padding: 6px 12px;
   border-radius: 16px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;
   background: rgb(var(--v-theme-primary));

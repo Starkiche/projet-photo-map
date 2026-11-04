@@ -143,7 +143,7 @@ const onTouchEnd = (e: TouchEvent) => {
   margin-bottom: 16px;
   text-align: center;
   font-family: 'Fraunces Variable', Georgia, serif;
-  font-size: 1.35rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -155,7 +155,7 @@ const onTouchEnd = (e: TouchEvent) => {
 .nav-sheet__subtitle {
   margin-bottom: 16px;
   text-align: center;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -356,7 +356,7 @@ const onTouchEnd = (e: TouchEvent) => {
 }
 
 .nav-sheet__label {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   line-height: 1.25;
   text-align: center;
@@ -402,7 +402,7 @@ const onTouchEnd = (e: TouchEvent) => {
 }
 
 .nav-sheet__tile--wide .nav-sheet__label {
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
 }
 
 /* Pastille d'icône un peu plus petite à l'horizontale, pour laisser la place au libellé. */
@@ -424,7 +424,7 @@ const onTouchEnd = (e: TouchEvent) => {
 }
 
 .nav-sheet__description {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.3;
   text-align: left;
   color: rgba(var(--v-theme-on-surface), 0.6);

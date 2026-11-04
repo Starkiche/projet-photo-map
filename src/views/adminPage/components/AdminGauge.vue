@@ -47,24 +47,24 @@ const format = (n: number | null) => (props.kind === 'bytes' ? formatBytes(n) : 
 }
 
 .admin-gauge__percent {
-  font-size: 1.35rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   color: rgb(var(--v-theme-on-surface));
 }
 
 .admin-gauge__unit {
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .admin-gauge__label {
   margin-top: 4px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
 .admin-gauge__value {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
