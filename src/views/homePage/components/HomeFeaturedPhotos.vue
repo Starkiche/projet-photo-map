@@ -16,10 +16,14 @@
         :prepend-icon="mdiDrag"
         @click="startReorder()"
       />
+      <!-- Mobile : icône seule, sur la ligne du titre. -->
       <BaseBtnPrimary
-        text="Ajouter"
+        :text="mobile ? undefined : 'Ajouter'"
+        :icon="mobile ? mdiPlus : undefined"
         size="small"
-        :prepend-icon="mdiPlus"
+        :prepend-icon="mobile ? undefined : mdiPlus"
+        :class="{ 'section-icon-btn': mobile }"
+        aria-label="Ajouter"
         :disabled="isFull"
         :title="isFull ? 'Vitrine pleine : retirez une photo pour en ajouter une autre' : 'Choisir des photos dans Toutes mes photos'"
         @click="router.push({ name: RouteName.MY_PHOTOS, params: { username } })"
@@ -92,6 +96,7 @@
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
 import HomeSectionHeader from './HomeSectionHeader.vue'
+import { useDisplay } from 'vuetify'
 import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import { useGetHomePagePhotos } from '@/composables/photos/useGetHomePagePhotos'
 import useToast from '@/composables/utils/useToast'
@@ -114,6 +119,7 @@ const { username, isOwnProfile } = defineProps<{ username: string; isOwnProfile:
 const PAGE_SIZE = 21
 
 const modalStore = useModalStore()
+const { mobile } = useDisplay()
 const authStore = useAuthStore()
 const toast = useToast()
 const { getHomePagePhotos } = useGetHomePagePhotos()

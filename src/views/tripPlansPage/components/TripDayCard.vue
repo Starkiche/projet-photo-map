@@ -21,10 +21,8 @@
           </button>
         </span>
         <div class="trip-day__slot-content">
-          <!-- Notes du moment, puis ajout d'une note. -->
-          <TripDayNote v-for="note in notesBySlot[slot.value]" :key="note.id" :note="note" :can-edit="canEdit" />
-          <TripDayNote v-if="addingNote === slot.value" :can-edit="canEdit" :item-id="itemId" :day-date="dayDate" :time-of-day="slot.value" @done="addingNote = null" />
-          <!-- Adresses et billets du moment, dans l'ordre (un train avant une adresse, un autre après). -->
+          <!-- Adresses, billets et notes du moment, dans l'ordre (un train avant une adresse, une note
+               après…), puis l'ajout d'une note. -->
           <draggable
             :model-value="entriesBySlot[slot.value]"
             :item-key="agendaEntryKey"
@@ -46,6 +44,7 @@
                 @remove="emit('remove-place', element.id)"
                 @info="emit('place-info', element.place)"
               />
+              <TripDayNote v-else-if="element.kind === 'note'" :note="element.note" :can-edit="canEdit" />
               <TripTicketRow
                 v-else
                 :ticket="element.ticket"
@@ -56,6 +55,7 @@
               />
             </template>
           </draggable>
+          <TripDayNote v-if="addingNote === slot.value" :can-edit="canEdit" :item-id="itemId" :day-date="dayDate" :time-of-day="slot.value" @done="addingNote = null" />
         </div>
       </div>
     </div>
@@ -71,9 +71,7 @@
           <v-icon :icon="mdiNotePlusOutline" size="15" />
         </button>
       </span>
-      <TripDayNote v-for="note in notesBySlot.unset" :key="note.id" :note="note" :can-edit="canEdit" />
-      <TripDayNote v-if="addingNote === 'unset'" :can-edit="canEdit" :item-id="itemId" :day-date="dayDate" :time-of-day="null" @done="addingNote = null" />
-      <!-- Adresses et billets du moment, dans l'ordre (un train avant une adresse, un autre après). -->
+      <!-- Adresses, billets et notes, dans l'ordre, puis l'ajout d'une note. -->
       <draggable
         :model-value="entriesBySlot.unset"
         :item-key="agendaEntryKey"
@@ -95,6 +93,7 @@
             @remove="emit('remove-place', element.id)"
             @info="emit('place-info', element.place)"
           />
+          <TripDayNote v-else-if="element.kind === 'note'" :note="element.note" :can-edit="canEdit" />
           <TripTicketRow
             v-else
             :ticket="element.ticket"
@@ -105,6 +104,7 @@
           />
         </template>
       </draggable>
+      <TripDayNote v-if="addingNote === 'unset'" :can-edit="canEdit" :item-id="itemId" :day-date="dayDate" :time-of-day="null" @done="addingNote = null" />
     </div>
     </div>
 
@@ -163,7 +163,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[] }]
+  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[]; startTime?: string | null; endTime?: string | null }]
   'remove-place': [placeId: number]
   'place-info': [place: ITripPlace]
   'update-ticket': [
@@ -203,7 +203,7 @@ const placesBySlot = computed(() => bySlot(props.places))
 const entriesBySlot = computed(() => {
   const result = {} as Record<ITripTimeOfDay | 'unset', IAgendaEntry[]>
   for (const key of ['morning', 'noon', 'afternoon', 'evening', 'night', 'unset'] as const) {
-    result[key] = toAgendaEntries(placesBySlot.value[key], ticketsBySlot.value[key])
+    result[key] = toAgendaEntries(placesBySlot.value[key], ticketsBySlot.value[key], notesBySlot.value[key])
   }
   return result
 })
@@ -226,7 +226,9 @@ const ticketsBySlot = computed(() => bySlot(props.tickets))
 
 // Matin, Midi, Après-midi, Soir toujours affichés ; Nuit seulement s'il y a du contenu.
 const visibleSlots = computed(() =>
-  TIME_OF_DAY_OPTIONS.filter((slot) => slot.value !== 'night' || placesBySlot.value.night.length || ticketsBySlot.value.night.length)
+  TIME_OF_DAY_OPTIONS.filter(
+    (slot) => slot.value !== 'night' || placesBySlot.value.night.length || ticketsBySlot.value.night.length || notesBySlot.value.night.length
+  )
 )
 
 </script>

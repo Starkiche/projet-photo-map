@@ -872,6 +872,9 @@ async function initDb() {
   await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS price_mode TEXT`)
   // Adresse ajoutée à la main : adresse en texte, position facultative (pas trouvée par la recherche).
   await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS address_text TEXT`)
+  // Heures facultatives d'une adresse (« HH:MM »), pour l'onglet Calendrier et l'export .ics.
+  await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS start_time TEXT`)
+  await pool.query(`ALTER TABLE trip_places ADD COLUMN IF NOT EXISTS end_time TEXT`)
   await pool.query(`ALTER TABLE trip_places ALTER COLUMN latitude DROP NOT NULL`)
   await pool.query(`ALTER TABLE trip_places ALTER COLUMN longitude DROP NOT NULL`)
   await pool.query(`ALTER TABLE trip_tickets ADD COLUMN IF NOT EXISTS price_mode TEXT`)
@@ -913,6 +916,14 @@ async function initDb() {
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_day_notes_item ON trip_day_notes(trip_item_id)`)
+  // Notes glissables parmi les adresses et billets du jour (position commune), avec horaire et prix
+  // facultatifs (prix partagé entre tous les participants, ou par personne).
+  await pool.query(`ALTER TABLE trip_day_notes ADD COLUMN IF NOT EXISTS position INTEGER NOT NULL DEFAULT 0`)
+  await pool.query(`ALTER TABLE trip_day_notes ADD COLUMN IF NOT EXISTS start_time TEXT`)
+  await pool.query(`ALTER TABLE trip_day_notes ADD COLUMN IF NOT EXISTS end_time TEXT`)
+  await pool.query(`ALTER TABLE trip_day_notes ADD COLUMN IF NOT EXISTS amount NUMERIC`)
+  await pool.query(`ALTER TABLE trip_day_notes ADD COLUMN IF NOT EXISTS currency TEXT NOT NULL DEFAULT 'EUR'`)
+  await pool.query(`ALTER TABLE trip_day_notes ADD COLUMN IF NOT EXISTS price_mode TEXT`)
   // Hébergements d'une étape : nuits de check_in_date (incluse) à check_out_date (exclue), prix
   // (total par défaut) et inscrits (« qui dort là »).
   await pool.query(`CREATE TABLE IF NOT EXISTS trip_stays (

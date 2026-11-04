@@ -63,36 +63,49 @@
       <v-btn v-if="plan.canDelete ?? plan.isOwner" :icon="mdiTrashCanOutline" variant="text" color="error" aria-label="Supprimer le voyage" @click="$emit('delete')" />
     </div>
 
-    <!-- Dessous : itinéraire (étapes et agenda) ou carte du voyage, et l'aperçu (lecture seule, PDF). -->
+    <!-- Dessous : itinéraire (étapes et agenda), carte ou calendrier du voyage, et l'aperçu (lecture seule, PDF). -->
     <div class="trip-bar__sub">
       <div class="trip-view-switch" data-tour="trip-plan-view">
         <button type="button" class="trip-view-switch__btn" :class="{ 'trip-view-switch__btn--active': view === 'itinerary' }" @click="$emit('update:view', 'itinerary')">
-          <v-icon :icon="mdiFormatListBulleted" size="17" />
+          <v-icon v-if="!mobile" :icon="mdiFormatListBulleted" size="17" />
           Itinéraire
         </button>
         <button type="button" class="trip-view-switch__btn" :class="{ 'trip-view-switch__btn--active': view === 'map' }" @click="$emit('update:view', 'map')">
-          <v-icon :icon="mdiMapOutline" size="17" />
+          <v-icon v-if="!mobile" :icon="mdiMapOutline" size="17" />
           Carte
         </button>
+        <button type="button" class="trip-view-switch__btn" :class="{ 'trip-view-switch__btn--active': view === 'calendar' }" @click="$emit('update:view', 'calendar')">
+          <v-icon v-if="!mobile" :icon="mdiCalendarMonthOutline" size="17" />
+          Calendrier
+        </button>
       </div>
-      <button type="button" class="trip-bar__preview" data-tour="trip-plan-preview" title="Aperçu (lecture seule) et export PDF" @click="$emit('preview')">
+      <!-- Mobile : icône seule (trois onglets à côté). -->
+      <button
+        type="button"
+        class="trip-bar__preview"
+        :class="{ 'trip-bar__preview--icon': mobile }"
+        data-tour="trip-plan-preview"
+        title="Aperçu (lecture seule) et export PDF"
+        aria-label="Aperçu"
+        @click="$emit('preview')"
+      >
         <v-icon :icon="mdiFileEyeOutline" size="17" />
-        Aperçu
+        <template v-if="!mobile">Aperçu</template>
       </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import type { ITripPlanDetail } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import type { ITripPlanDetail, ITripPlanView } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { formatTripDates, tripDurationDays } from '@/views/tripPlansPage/tripDays'
-import { mdiAccountPlusOutline, mdiArrowLeft, mdiCalendarRange, mdiFileEyeOutline, mdiFormatListBulleted, mdiMapOutline, mdiPencilOutline, mdiSendOutline, mdiTrashCanOutline } from '@mdi/js'
+import { mdiAccountPlusOutline, mdiArrowLeft, mdiCalendarMonthOutline, mdiCalendarRange, mdiFileEyeOutline, mdiFormatListBulleted, mdiMapOutline, mdiPencilOutline, mdiSendOutline, mdiTrashCanOutline } from '@mdi/js'
 import { computed } from 'vue'
 import { useDisplay } from 'vuetify'
 import TripBudgetSummary from './TripBudgetSummary.vue'
 
-const props = defineProps<{ plan: ITripPlanDetail; view: 'itinerary' | 'map' }>()
-defineEmits<{ back: []; edit: []; share: []; participants: []; delete: []; preview: []; 'update:view': [view: 'itinerary' | 'map'] }>()
+const props = defineProps<{ plan: ITripPlanDetail; view: ITripPlanView }>()
+defineEmits<{ back: []; edit: []; share: []; participants: []; delete: []; preview: []; 'update:view': [view: ITripPlanView] }>()
 
 const { mobile } = useDisplay()
 const duration = computed(() => tripDurationDays(props.plan.startDate, props.plan.endDate))
@@ -144,6 +157,19 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 .trip-bar__preview:hover {
   color: rgb(var(--v-theme-primary));
   border-color: rgb(var(--v-theme-primary));
+}
+
+.trip-bar__preview--icon {
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  padding: 0;
+}
+
+@media (max-width: 600px) {
+  .trip-view-switch__btn {
+    padding: 7px 13px;
+  }
 }
 
 .trip-view-switch {

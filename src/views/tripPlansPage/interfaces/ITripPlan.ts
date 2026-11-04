@@ -69,6 +69,9 @@ export interface ITripPlace {
   // dans un bloc sans dates, regroupé dans un bucket "Non classé" côté UI (cf. tripDays.ts).
   dayDate?: string
   timeOfDay?: ITripTimeOfDay
+  // Heures facultatives « HH:MM » (onglet Calendrier, export .ics).
+  startTime?: string
+  endTime?: string
 }
 
 export interface ITripTicketFile {
@@ -112,6 +115,27 @@ export interface ITripDayNote {
   dayDate: string
   timeOfDay?: ITripTimeOfDay
   text: string
+  // Place parmi les adresses et billets du jour (glisser-déposer, position commune).
+  position: number
+  // Horaire facultatif « HH:MM ».
+  startTime?: string
+  endTime?: string
+  // Prix facultatif, partagé entre tous les participants (ou par personne).
+  amount?: number
+  currency: string
+  priceMode: ITripPriceMode
+}
+
+// Champs d'une note à l'ajout / la modification (null : effacé).
+export interface ITripDayNoteInput {
+  text?: string
+  timeOfDay?: ITripTimeOfDay | null
+  dayDate?: string
+  startTime?: string | null
+  endTime?: string | null
+  amount?: number | null
+  currency?: string
+  priceMode?: ITripPriceMode
 }
 
 export interface ITripTicket {
@@ -220,3 +244,6 @@ export interface ITripRecommendedPlace {
 // Devises proposées pour une dépense — liste volontairement courte (destinations les plus
 // courantes), pas de conversion entre elles (cf. ITripBudgetByCurrency).
 export const TRIP_CURRENCY_OPTIONS: string[] = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD']
+
+// Vue de la page d'un voyage : itinéraire, carte ou calendrier.
+export type ITripPlanView = 'itinerary' | 'map' | 'calendar'

@@ -7,12 +7,23 @@
         </RouterLink>
 
         <div class="ms-8 me-4">
+          <!-- Photos, Adresses, Explorer (avec le défi du jour), Profil, puis Planifier un voyage à
+               part ; sous-menus dans la sidebar de gauche (AppLayoutDefault.vue).
+               Rubrique de la page affichée soulignée. -->
           <template v-if="isAuthenticated">
             <BaseMenuLink
-              :prepend-icon="mdiAccountCircleOutline"
-              buttonText="Mon profil"
-              class="mx-3"
-              @click="goToProfile()"
+              :prepend-icon="mdiImageMultipleOutline"
+              buttonText="Photos"
+              class="mx-2"
+              :class="{ 'nav-link--active': navSection === 'photos' }"
+              @click="goToOwn(RouteName.VOYAGES)"
+            />
+            <BaseMenuLink
+              :prepend-icon="mdiSilverwareForkKnife"
+              buttonText="Adresses"
+              class="mx-2"
+              :class="{ 'nav-link--active': navSection === 'adresses' }"
+              @click="goToOwn(RouteName.ADRESSES)"
             />
           </template>
           <BaseMenuLink
@@ -22,22 +33,30 @@
             class="mx-3"
             @click="goToLanding()"
           />
+          <!-- Explorer (le défi du jour en fait partie : sa pastille "NEW" est dans la sidebar). -->
           <BaseMenuLink
             :prepend-icon="mdiCompassOutline"
             buttonText="Explorer"
-            class="mx-3"
+            class="mx-2"
+            :class="{ 'nav-link--active': navSection === 'explorer' }"
             @click="goToExplorePage()"
           />
-          <!-- Défi quotidien, avec la pastille "NEW" tant que le défi du jour n'a pas été commencé. -->
-          <span v-if="isAuthenticated" class="nav-challenge-link">
-            <BaseMenuLink :prepend-icon="mdiMapMarkerQuestionOutline" buttonText="Défi" class="mx-3" @click="goToChallenges()" />
-            <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
-          </span>
+          <BaseMenuLink
+            v-if="isAuthenticated"
+            :prepend-icon="mdiAccountCircleOutline"
+            buttonText="Profil"
+            class="mx-2"
+            :class="{ 'nav-link--active': navSection === 'profil' }"
+            @click="goToOwn(RouteName.USER_PROFILE)"
+          />
+          <!-- À part (pas dans Profil) : séparé par un trait. -->
+          <span v-if="isAuthenticated" class="nav-sep" />
           <BaseMenuLink
             v-if="isAuthenticated"
             :prepend-icon="mdiMapMarkerPath"
             buttonText="Planifier un voyage"
-            class="mx-3"
+            class="mx-2"
+            :class="{ 'nav-link--active': navSection === 'plans' }"
             @click="goToTripPlans()"
           />
         </div>
@@ -131,7 +150,7 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import { useThemeStore } from '@/stores/themeStore'
-import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
+import { useNavSection } from '@/composables/utils/useNavSection'
 import {
   mdiAccountCircleOutline,
   mdiAccountPlusOutline,
@@ -141,10 +160,11 @@ import {
   mdiCompassOutline,
   mdiHelpCircleOutline,
   mdiHomeOutline,
+  mdiImageMultipleOutline,
+  mdiSilverwareForkKnife,
   mdiLogin,
   mdiLogout,
-  mdiMapMarkerPath,
-  mdiMapMarkerQuestionOutline
+  mdiMapMarkerPath
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -207,10 +227,6 @@ const goToTripPlans = async () => {
   router.push({ name: RouteName.TRIP_PLANS })
 }
 
-const { showNewBadge } = useChallengeNewBadge()
-const goToChallenges = async () => {
-  router.push({ name: RouteName.CHALLENGES })
-}
 
 const goToLanding = async () => {
   router.push({ name: RouteName.LANDING })
@@ -220,10 +236,13 @@ const goToAdminPage = async () => {
   router.push({ name: RouteName.ADMIN })
 }
 
-const goToProfile = () => {
+// Page de son propre profil (albums, adresses, profil).
+const goToOwn = (name: string) => {
   if (!authStore.currentUsername) return
-  router.push({ name: RouteName.USER_PROFILE, params: { username: authStore.currentUsername } })
+  router.push({ name, params: { username: authStore.currentUsername } })
 }
+
+const navSection = useNavSection()
 </script>
 
 <style scoped>
@@ -252,27 +271,34 @@ const goToProfile = () => {
   background: rgba(var(--v-theme-primary), 0.08);
 }
 
-/* Lien "Défi" + pastille "NEW" violette (défi du jour pas encore ouvert). */
-.nav-challenge-link {
-  position: relative;
-  display: inline-flex;
-  /* Comme les v-btn voisins (vertical-align: middle) : sans ça, le wrapper s'aligne sur la ligne de
-     base et le bouton "Défi" se retrouve décalé verticalement. */
+.nav-sep {
+  display: inline-block;
+  width: 1px;
+  height: 22px;
+  margin: 0 6px;
   vertical-align: middle;
+  background: rgba(var(--v-border-color), 0.25);
 }
 
-.nav-new-chip {
-  position: absolute;
-  top: -4px;
-  right: 0;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 0.6rem;
-  font-weight: 800;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-  color: #fff;
-  background: #7c3aed;
-  pointer-events: none;
+</style>
+
+<!-- Pas scoped : la classe est posée sur le bouton interne de BaseMenuLink, et le libellé
+     (BaseTypography) a sa propre couleur en style inline. -->
+<style>
+.nav-link--active,
+.nav-link--active .v-icon,
+.nav-link--active p,
+.nav-link--active span {
+  color: rgb(var(--v-theme-primary)) !important;
+}
+
+.nav-link--active {
+  background: rgba(var(--v-theme-primary), 0.12) !important;
+  border-radius: 999px !important;
+}
+
+.nav-link--active p,
+.nav-link--active span {
+  font-weight: 800 !important;
 }
 </style>

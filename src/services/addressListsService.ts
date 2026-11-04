@@ -1,4 +1,7 @@
 import axios from 'axios'
+
+// Tri d'Explorer › Adresses de la communauté (cf. BROWSE_SORTS côté serveur).
+export type IAddressListsSort = 'recent' | 'likes' | 'items' | 'active'
 import type { IAddressList, IAddressListContributionScope, IAddressListDetail } from '@/views/addressListsPage/interfaces/IAddressList'
 import type { IAddressListItem } from '@/views/addressListsPage/interfaces/IAddressListItem'
 
@@ -10,7 +13,7 @@ export const addressListsService = {
     return result
   },
 
-  async browse(params: { search?: string; limit?: number; offset?: number }): Promise<{ items: IAddressList[]; total: number }> {
+  async browse(params: { search?: string; sort?: IAddressListsSort; limit?: number; offset?: number }): Promise<{ items: IAddressList[]; total: number }> {
     const { data } = await axios.get<{ items: IAddressList[]; total: number }>(`${API_URL}/address-lists`, { params })
     return data
   },

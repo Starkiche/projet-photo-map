@@ -1,15 +1,12 @@
 <template>
   <!-- Bouton flottant "Paramètres" de son propre profil : même gabarit que ScrollToTopButton.vue
-       (anneau 56px + bouton primary 44px), empilé juste au-dessus de lui — même position que le
+       (bouton primary 52px, sans anneau), empilé juste au-dessus de lui — même position que le
        bouton de réglages d'un album (AlbumSettingsFab.vue). -->
   <div class="profile-settings-fab-wrapper">
-    <svg class="profile-settings-fab-ring" width="56" height="56" viewBox="0 0 56 56">
-      <circle class="profile-settings-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
-    </svg>
     <v-btn
       :icon="mdiCog"
       class="profile-settings-fab"
-      size="44"
+      size="52"
       variant="elevated"
       color="primary"
       aria-label="Paramètres"
@@ -36,19 +33,9 @@ import { mdiCog } from '@mdi/js'
   z-index: 1000;
 }
 
-.profile-settings-fab-ring {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.profile-settings-fab-ring__circle {
-  stroke: rgba(128, 128, 128, 0.25);
-}
-
 .profile-settings-fab {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 2px;
+  left: 2px;
 }
 </style>

@@ -18,6 +18,14 @@ function parsePagination(req: AuthRequest): { limit: number; offset: number } {
   return { limit, offset }
 }
 
+// Filtres du fil (pastilles d'Explorer) : type de publication et « mes abonnements » (seulement
+// les comptes qu'on suit).
+export type FeedType = 'all' | 'albums' | 'photos'
+export const parseFeedFilters = (query: Record<string, unknown>): { type: FeedType; following: boolean } => ({
+  type: query.type === 'albums' || query.type === 'photos' ? query.type : 'all',
+  following: query.following === '1' || query.following === 'true'
+})
+
 interface FeedItemRef {
   feed_type: 'album' | 'photo'
   ref_id: number
@@ -104,6 +112,21 @@ export const feedRoutes = {
       // visibilityParams (0 ou 1 élément) s'applique aux deux clauses à la fois, LIMIT/OFFSET
       // prennent la suite ($1/$2 ou $2/$3 selon le cas).
       const { where: albumWhere, params: visibilityParams } = await feedVisibilityScope(req, 'v')
+      const { type, following } = parseFeedFilters(req.query as Record<string, unknown>)
+      // « Mes abonnements » : $1 = le visiteur (toujours connecté ici, cf. verifyToken sur /api/feed).
+      const followingOnly = following && visibilityParams.length > 0
+      const albumFollowing = followingOnly ? 'AND v.user_id IN (SELECT followed_id FROM follows WHERE follower_id = $1)' : ''
+      const photoFollowing = followingOnly ? 'AND p.user_id IN (SELECT followed_id FROM follows WHERE follower_id = $1)' : ''
+      const albumBranch = `(SELECT 'album'::text AS feed_type, v.id AS ref_id, v.created_at AS sort_ts
+           FROM voyages v
+           WHERE ${albumWhere} AND NOT v."hiddenFromFeed" ${albumFollowing})`
+      const photoBranch = `(SELECT 'photo'::text AS feed_type, p.id AS ref_id, p."displayedOnHomePageAt" AS sort_ts
+           FROM photos p JOIN voyages pv ON pv.folder = p.voyage_folder
+           WHERE p."isDisplayedOnHomePage" = TRUE AND p."displayedOnHomePageAt" IS NOT NULL AND NOT p."hiddenFromFeed"
+             AND ${publicPhotoSql('p', 'pv')} ${photoFollowing})`
+      const eligibleSql = type === 'albums' ? albumBranch : type === 'photos' ? photoBranch : `${albumBranch}
+          UNION ALL
+          ${photoBranch}`
 
       // `eligible` : tout ce qui pourrait figurer au fil (sans limite de date). `cutoff` : début de
       // la fenêtre, normalement il y a FEED_WINDOW_DAYS jours, mais reculé jusqu'à la date de la
@@ -112,14 +135,7 @@ export const feedRoutes = {
       // Moins de FEED_MIN_ITEMS publications en tout : pas de limite (-infinity).
       const feedCte = `
         WITH eligible AS (
-          (SELECT 'album'::text AS feed_type, v.id AS ref_id, v.created_at AS sort_ts
-           FROM voyages v
-           WHERE ${albumWhere} AND NOT v."hiddenFromFeed")
-          UNION ALL
-          (SELECT 'photo'::text AS feed_type, p.id AS ref_id, p."displayedOnHomePageAt" AS sort_ts
-           FROM photos p JOIN voyages pv ON pv.folder = p.voyage_folder
-           WHERE p."isDisplayedOnHomePage" = TRUE AND p."displayedOnHomePageAt" IS NOT NULL AND NOT p."hiddenFromFeed"
-             AND ${publicPhotoSql('p', 'pv')})
+          ${eligibleSql}
         ),
         cutoff AS (
           SELECT LEAST(

@@ -36,6 +36,19 @@
         <v-icon :icon="typeConfig.icon" size="13" color="#fff" />
       </span>
       <button type="button" class="trip-place__title" @click="emit('info')">{{ place.title }}</button>
+      <!-- Horaire (début – fin) : cliquable pour le modifier. -->
+      <button
+        v-if="clockLabel && editing !== 'time'"
+        type="button"
+        class="trip-place__clock"
+        :class="{ 'trip-place__clock--static': !canEdit }"
+        :disabled="!canEdit"
+        title="Modifier l'horaire"
+        @click="startClock"
+      >
+        <v-icon :icon="mdiClockOutline" size="13" />
+        {{ clockLabel }}
+      </button>
     </div>
     <p v-if="place.addressText" class="trip-place__address">
       <v-icon :icon="mdiMapMarkerOutline" size="13" />
@@ -84,6 +97,20 @@
       </div>
     </div>
 
+    <!-- Horaire : heure de début et de fin (facultatives). Une heure de début range l'adresse dans le
+         bon moment de la journée. -->
+    <div v-else-if="editing === 'time'" class="trip-place__form">
+      <div class="trip-place__times">
+        <TripTimeSelect v-model="draftStart" label="Début" density="compact" hide-details />
+        <TripTimeSelect v-model="draftEnd" label="Fin" density="compact" hide-details />
+      </div>
+      <p v-if="timeError" class="trip-place__time-error">{{ timeError }}</p>
+      <div class="trip-place__form-actions">
+        <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="editing = null" />
+        <BaseBtnPrimary text="Valider" size="small" :disabled="!!timeError" @click="saveTime" />
+      </div>
+    </div>
+
     <!-- Prix -->
     <div v-else-if="editing === 'price'" class="trip-place__form">
       <div class="price-mode">
@@ -122,6 +149,10 @@
           <v-icon :icon="mdiNoteTextOutline" size="17" />
           <v-icon :icon="mdiPlus" size="12" class="trip-place__add-plus" />
         </button>
+        <button v-if="!clockLabel && place.dayDate" type="button" class="trip-place__add" aria-label="Ajouter un horaire" title="Ajouter un horaire" @click="startClock">
+          <v-icon :icon="mdiClockOutline" size="17" />
+          <v-icon :icon="mdiPlus" size="12" class="trip-place__add-plus" />
+        </button>
         <button v-if="!place.amount" type="button" class="trip-place__add" aria-label="Ajouter un prix" title="Ajouter un prix" @click="startPrice">
           <v-icon :icon="mdiCurrencyEur" size="17" />
           <v-icon :icon="mdiPlus" size="12" class="trip-place__add-plus" />
@@ -158,8 +189,11 @@ import { formatTripPrice } from '@/views/tripPlansPage/tripPrice'
 import TripFileAttach from './TripFileAttach.vue'
 import TripFileChips from './TripFileChips.vue'
 import TripParticipants from './TripParticipants.vue'
+import TripTimeSelect from './TripTimeSelect.vue'
+import { clockPlusOneHour, formatClockRange, timeOfDayFromClock } from '@/views/tripPlansPage/tripTimeOfDay'
 import {
   mdiCashMultiple,
+  mdiClockOutline,
   mdiCurrencyEur,
   mdiDrag,
   mdiInformationOutline,
@@ -169,7 +203,7 @@ import {
   mdiPlus,
   mdiTrashCanOutline
 } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 // Assez pour une vraie note, sans dépasser 3 lignes dans une carte étroite.
 const NOTE_MAX_LENGTH = 150
@@ -177,7 +211,7 @@ const NOTE_MAX_LINES = 3
 
 const props = defineProps<{ place: ITripPlace; participants: ITripParticipant[]; canEdit: boolean }>()
 const emit = defineEmits<{
-  update: [data: { noteText?: string; amount?: number | null; currency?: string; priceMode?: ITripPriceMode; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[] }]
+  update: [data: { noteText?: string; amount?: number | null; currency?: string; priceMode?: ITripPriceMode; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[]; startTime?: string | null; endTime?: string | null }]
   remove: []
   // Fiche de l'adresse (panneau de détail, cf. TripPlanDetailPage.vue).
   info: []
@@ -188,7 +222,14 @@ const TYPES = Object.values(ADRESSE_TYPE)
 const typeColor = (hex: string) => (hex === '#000000' ? '#555' : hex)
 const typeConfig = computed(() => getAdresseTypeConfig(props.place.typeOfAdress[0] as IAdresseType | undefined))
 
-const editing = ref<'note' | 'price' | null>(null)
+const editing = ref<'note' | 'price' | 'time' | null>(null)
+const draftStart = ref('')
+const draftEnd = ref('')
+
+// Heure de début choisie sans heure de fin : fin proposée à début + 1 h (modifiable ensuite).
+watch(draftStart, (start) => {
+  if (start && !draftEnd.value) draftEnd.value = clockPlusOneHour(start) ?? ''
+})
 const draftNoteText = ref('')
 const draftAmount = ref<number | null>(null)
 const draftCurrency = ref('EUR')
@@ -206,6 +247,29 @@ const startPrice = () => {
   // est lue comme « total »).
   draftPriceMode.value = props.place.amount ? props.place.priceMode : 'per_person'
   editing.value = 'price'
+}
+
+const clockLabel = computed(() => formatClockRange(props.place.startTime, props.place.endTime))
+
+const startClock = () => {
+  draftStart.value = props.place.startTime ?? ''
+  draftEnd.value = props.place.endTime ?? ''
+  editing.value = 'time'
+}
+
+// « HH:MM » se comparent comme des chaînes.
+const timeError = computed(() =>
+  draftStart.value && draftEnd.value && draftEnd.value <= draftStart.value ? 'La fin doit être après le début.' : ''
+)
+
+const saveTime = () => {
+  emit('update', {
+    startTime: draftStart.value || null,
+    endTime: draftEnd.value || null,
+    // Rangée dans le moment de son heure de début (sur un jour seulement).
+    ...(draftStart.value && props.place.dayDate ? { timeOfDay: timeOfDayFromClock(draftStart.value) } : {})
+  })
+  editing.value = null
 }
 
 const saveNote = () => {
@@ -277,6 +341,44 @@ const savePrice = () => {
   white-space: nowrap;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+
+.trip-place__clock {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-primary), 0.1);
+  color: rgb(var(--v-theme-primary));
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.trip-place__clock:hover:not(:disabled) {
+  background: rgba(var(--v-theme-primary), 0.18);
+}
+
+.trip-place__clock--static {
+  cursor: default;
+}
+
+.trip-place__times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.trip-place__time-error {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  color: rgb(var(--v-theme-error));
 }
 
 .trip-place__address {

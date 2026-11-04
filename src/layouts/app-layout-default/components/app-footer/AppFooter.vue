@@ -1,53 +1,185 @@
 <template>
-  <!-- Pied de page (PC uniquement) : une seule ligne fine, petit logo et liens côte à côte. -->
-  <v-footer id="footer" class="border-t border-opacity-30">
-    <div class="footer-row">
-      <img :src="logoImage" class="footer-logo" alt="photo-map-logo" />
-      <router-link :to="{ name: RouteName.ABOUT }" class="footer-link">À propos</router-link>
-      <router-link :to="{ name: RouteName.CONTACT }" class="footer-link">Contact</router-link>
-      <router-link :to="{ name: RouteName.MENTIONS_LEGALES }" class="footer-link">Mentions légales</router-link>
-      <router-link :to="{ name: RouteName.CGU }" class="footer-link">CGU</router-link>
+  <!-- Pied de page (PC uniquement) : à gauche le logo et une phrase ; à droite trois colonnes de liens (Découvrir, Aide, Informations) ; dessous une ligne
+       fine (copyright). Fond clair teinté de vert, liens soulignés en glissant au survol. -->
+  <v-footer id="footer">
+    <div class="footer">
+      <div class="footer__main">
+        <div class="footer__brand">
+          <img :src="logoNameImage" class="footer__logo" alt="PhotoMap" />
+          <p class="footer__tagline">Vos voyages, photo par photo, sur la carte.</p>
+        </div>
+
+        <nav v-for="column in COLUMNS" :key="column.title" class="footer__col" :aria-label="column.title">
+          <span class="footer__col-title">{{ column.title }}</span>
+          <router-link v-for="link in column.links" :key="link.label" :to="link.to" class="footer__link">
+            {{ link.label }}
+          </router-link>
+        </nav>
+      </div>
+
+      <div class="footer__bottom">
+        <span>© {{ year }} PhotoMap</span>
+        <span class="footer__dot" />
+        <span>Fait avec soin pour les voyageurs</span>
+      </div>
     </div>
   </v-footer>
 </template>
 
 <script lang="ts" setup>
-import logoImage from '@/assets/images/app_logo/logo.png'
+import '@fontsource-variable/fraunces'
+import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
+import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
 import RouteName from '@/router/RouteName'
+import { useThemeStore } from '@/stores/themeStore'
+import { computed } from 'vue'
+
+const themeStore = useThemeStore()
+const logoNameImage = computed(() => (themeStore.isDarkMode ? logoNameDarkImage : logoNameLightImage))
+const year = new Date().getFullYear()
+
+const COLUMNS = [
+  {
+    title: 'Découvrir',
+    links: [
+      { label: "Fil d'actualité", to: { name: RouteName.EXPLORE, query: { tab: 'feed' } } },
+      { label: 'Adresses de la communauté', to: { name: RouteName.EXPLORE, query: { tab: 'addressLists' } } },
+      { label: 'Défi du jour', to: { name: RouteName.CHALLENGES } }
+    ]
+  },
+  {
+    title: 'Aide',
+    links: [
+      { label: "Centre d'aide", to: { name: RouteName.HELP } },
+      { label: 'Contact', to: { name: RouteName.CONTACT } }
+    ]
+  },
+  {
+    title: 'Informations',
+    links: [
+      { label: 'À propos', to: { name: RouteName.ABOUT } },
+      { label: 'Mentions légales', to: { name: RouteName.MENTIONS_LEGALES } },
+      { label: "Conditions d'utilisation", to: { name: RouteName.CGU } }
+    ]
+  }
+]
 </script>
 
 <style scoped>
 #footer {
-  background-color: rgb(var(--v-theme-white));
-  height: 72px !important;
-  max-height: 72px !important;
-  min-height: 0;
   /* #main est une colonne flex de hauteur bornée : sans ça, sur une page plus haute que l'écran, le
-     pied de page était écrasé (logo et liens débordant à moitié dehors) au lieu de défiler */
+     pied de page serait écrasé au lieu de défiler. */
   flex-shrink: 0;
-  padding: 0 16px;
-  justify-content: center;
+  flex-grow: 0;
+  display: block;
+  padding: 0;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(var(--v-theme-primary), 0.08), transparent 45%),
+    rgba(var(--v-theme-primary), 0.035);
+  border-top: 1px solid rgba(var(--v-theme-primary), 0.12);
 }
 
-.footer-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
+.footer {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 40px 32px 20px;
 }
 
-.footer-logo {
-  height: 32px;
+.footer__main {
+  display: grid;
+  grid-template-columns: minmax(240px, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+
+.footer__logo {
+  display: block;
+  height: 34px;
   width: auto;
 }
 
-.footer-link {
-  color: rgb(var(--v-theme-black500));
-  font-size: 0.75rem;
-  text-decoration: none;
+.footer__tagline {
+  max-width: 280px;
+  margin: 12px 0 0;
+  font-family: 'Fraunces Variable', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: rgb(var(--v-theme-on-surface));
 }
 
-.footer-link:hover {
-  text-decoration: underline;
+.footer__col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footer__col-title {
+  margin-bottom: 2px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(var(--v-theme-primary));
+}
+
+/* Lien : soulignement qui glisse depuis la gauche au survol. */
+.footer__link {
+  position: relative;
+  color: rgba(var(--v-theme-on-surface), 0.72);
+  font-size: 0.86rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer__link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+
+.footer__link:hover {
+  color: rgb(var(--v-theme-primary)) !important;
+}
+
+.footer__link:hover::after {
+  transform: scaleX(1);
+}
+
+.footer__bottom {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(var(--v-theme-primary), 0.1);
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+}
+
+.footer__dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* PC étroit : marque au-dessus, colonnes de liens dessous. */
+@media (max-width: 960px) {
+  .footer__main {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .footer__brand {
+    grid-column: 1 / -1;
+  }
 }
 </style>

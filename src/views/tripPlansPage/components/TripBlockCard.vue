@@ -181,7 +181,7 @@ const emit = defineEmits<{
   'add-place': [
     data: { addressId?: number; title: string; latitude?: number; longitude?: number; addressText?: string; photoUrl?: string; typeOfAdress?: string[]; dayDate?: string; timeOfDay?: ITripTimeOfDay }
   ]
-  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[] }]
+  'update-place': [placeId: number, data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripTimeOfDay; typeOfAdress?: string[]; startTime?: string | null; endTime?: string | null }]
   'remove-place': [placeId: number]
   'reorder-places': [orderedIds: number[]]
   'move-place': [placeId: number, target: IPlaceDropTarget, orderedIds: number[]]

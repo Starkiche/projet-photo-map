@@ -173,13 +173,10 @@
       v-if="isOwnProfile && allVoyages.length"
       class="add-voyage-fab-wrapper"
     >
-      <svg class="add-voyage-fab-ring" width="56" height="56" viewBox="0 0 56 56">
-        <circle class="add-voyage-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
-      </svg>
       <v-btn
         :icon="mdiPlus"
         class="add-voyage-fab"
-        size="44"
+        size="52"
         variant="elevated"
         color="primary"
         title="Ajouter un album"
@@ -684,20 +681,10 @@ onUnmounted(() => {
   z-index: 1000;
 }
 
-.add-voyage-fab-ring {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.add-voyage-fab-ring__circle {
-  stroke: rgba(128, 128, 128, 0.25);
-}
-
 .add-voyage-fab {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 2px;
+  left: 2px;
 }
 
 </style>

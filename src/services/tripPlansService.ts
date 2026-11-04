@@ -7,6 +7,7 @@ import type {
   ITripRecommendedPlace,
   ITripStayInput,
   ITripTimeOfDay,
+  ITripDayNoteInput,
   ITripTransportType
 } from '@/views/tripPlansPage/interfaces/ITripPlan'
 
@@ -152,6 +153,9 @@ export const tripPlansService = {
       dayDate?: string | null
       timeOfDay?: ITripTimeOfDay | null
       typeOfAdress?: string[]
+      // Heures « HH:MM » (null : effacée).
+      startTime?: string | null
+      endTime?: string | null
     }
   ): Promise<void> {
     await axios.patch(`${API_URL}/trip-plans/${planId}/places/${placeId}`, data)
@@ -176,7 +180,7 @@ export const tripPlansService = {
   },
 
 // Ordre d'une liste de l'agenda (adresses et billets mêlés).
-  async reorderAgenda(planId: number, itemId: number, entries: { kind: 'place' | 'ticket'; id: number }[]): Promise<void> {
+  async reorderAgenda(planId: number, itemId: number, entries: { kind: 'place' | 'ticket' | 'note'; id: number }[]): Promise<void> {
     await axios.patch(`${API_URL}/trip-plans/${planId}/items/${itemId}/agenda-order`, { entries })
   },
 
@@ -263,11 +267,11 @@ export const tripPlansService = {
   },
 
   // Notes d'une journée (moment, ou « À caler » sans moment).
-  async addDayNote(planId: number, itemId: number, data: { dayDate: string; timeOfDay: ITripTimeOfDay | null; text: string }): Promise<void> {
+  async addDayNote(planId: number, itemId: number, data: ITripDayNoteInput & { dayDate: string; timeOfDay: ITripTimeOfDay | null; text: string }): Promise<void> {
     await axios.post(`${API_URL}/trip-plans/${planId}/items/${itemId}/day-notes`, data)
   },
 
-  async updateDayNote(planId: number, noteId: number, data: { text?: string; timeOfDay?: ITripTimeOfDay | null }): Promise<void> {
+  async updateDayNote(planId: number, noteId: number, data: ITripDayNoteInput): Promise<void> {
     await axios.patch(`${API_URL}/trip-plans/${planId}/day-notes/${noteId}`, data)
   },
 

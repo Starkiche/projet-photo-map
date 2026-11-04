@@ -1,6 +1,7 @@
 import { tripPlansService, type ITripFileOwner } from '@/services/tripPlansService'
-import type { ITripItemType, ITripPlanDetail, ITripPriceMode, ITripStayInput, ITripTimeOfDay, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import type { ITripDayNoteInput, ITripItemType, ITripPlace, ITripPlanDetail, ITripPriceMode, ITripStayInput, ITripTimeOfDay, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import type { IAgendaEntry } from '@/views/tripPlansPage/tripAgenda'
+import { timeOfDayFromClock } from '@/views/tripPlansPage/tripTimeOfDay'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
 
@@ -118,11 +119,24 @@ export const useTripPlanDetail = () => {
       dayDate?: string
       timeOfDay?: ITripTimeOfDay
       typeOfAdress?: string[]
+      startTime?: string | null
+      endTime?: string | null
     }
   ) => withReload(id, () => tripPlansService.updatePlace(id, placeId, data), 'Erreur lors de la modification du lieu')
 
   const removePlace = (id: number, placeId: number) =>
     withReload(id, () => tripPlansService.removePlace(id, placeId), 'Erreur lors de la suppression du lieu')
+
+  // Adresse avec horaire glissée vers un autre moment (ou « À caler », « À visiter ») : son horaire
+  // ne correspond plus, il est effacé. Vers le même moment d'un autre jour : gardé.
+  const placeMoveTarget = (place: ITripPlace | undefined, target: { dayDate: string | null; timeOfDay: ITripTimeOfDay | null }) => {
+    const clock = place?.startTime ?? place?.endTime
+    const keeps = clock && target.dayDate && target.timeOfDay === timeOfDayFromClock(clock)
+    if (!place || !(place.startTime || place.endTime) || keeps) return target
+    place.startTime = undefined
+    place.endTime = undefined
+    return { ...target, startTime: null, endTime: null }
+  }
 
   // Adresse glissée vers un autre jour / moment (ou vers « À visiter » : sans jour ni moment) :
   // déplacée tout de suite à l'écran, puis enregistrée (jour + moment, puis ordre de la liste
@@ -136,6 +150,7 @@ export const useTripPlanDetail = () => {
   ) => {
     const item = plan.value?.items.find((i) => i.id === itemId)
     const place = item?.places.find((p) => p.id === placeId)
+    const payload = placeMoveTarget(place, target)
     if (item && place) {
       place.dayDate = target.dayDate ?? undefined
       place.timeOfDay = target.timeOfDay ?? undefined
@@ -148,7 +163,7 @@ export const useTripPlanDetail = () => {
     return withReload(
       id,
       async () => {
-        await tripPlansService.updatePlace(id, placeId, target)
+        await tripPlansService.updatePlace(id, placeId, payload)
         await tripPlansService.reorderPlaces(id, itemId, orderedIds)
       },
       "Erreur lors du déplacement de l'adresse"
@@ -160,11 +175,17 @@ export const useTripPlanDetail = () => {
     const item = plan.value?.items.find((i) => i.id === itemId)
     if (!item) return
     ordered.forEach((entry, index) => {
-      const element = entry.kind === 'place' ? item.places.find((p) => p.id === entry.id) : item.tickets.find((t) => t.id === entry.id)
+      const element =
+        entry.kind === 'place'
+          ? item.places.find((p) => p.id === entry.id)
+          : entry.kind === 'note'
+            ? item.dayNotes.find((n) => n.id === entry.id)
+            : item.tickets.find((t) => t.id === entry.id)
       if (element) element.position = index
     })
     item.places = [...item.places].sort((a, b) => a.position - b.position)
     item.tickets = [...item.tickets].sort((a, b) => a.position - b.position)
+    item.dayNotes = [...item.dayNotes].sort((a, b) => a.position - b.position)
   }
   const agendaPayload = (ordered: IAgendaEntry[]) => ordered.map((e) => ({ kind: e.kind, id: e.id }))
 
@@ -178,16 +199,26 @@ export const useTripPlanDetail = () => {
     ordered: IAgendaEntry[]
   ) => {
     const item = plan.value?.items.find((i) => i.id === itemId)
-    const element = entry.kind === 'place' ? item?.places.find((p) => p.id === entry.id) : item?.tickets.find((t) => t.id === entry.id)
+    const element =
+      entry.kind === 'place'
+        ? item?.places.find((p) => p.id === entry.id)
+        : entry.kind === 'note'
+          ? item?.dayNotes.find((n) => n.id === entry.id)
+          : item?.tickets.find((t) => t.id === entry.id)
+    // Une note a toujours un jour : pas vers « À visiter ».
+    if (entry.kind === 'note' && !target.dayDate) return Promise.resolve()
+    const placePayload = entry.kind !== 'ticket' ? placeMoveTarget(element as ITripPlace | undefined, target) : target
     if (element) {
-      element.dayDate = target.dayDate ?? undefined
+      if (entry.kind === 'note') (element as { dayDate: string }).dayDate = target.dayDate!
+      else element.dayDate = target.dayDate ?? undefined
       element.timeOfDay = target.timeOfDay ?? undefined
     }
     applyAgendaOrder(itemId, ordered)
     return withReload(
       id,
       async () => {
-        if (entry.kind === 'place') await tripPlansService.updatePlace(id, entry.id, target)
+        if (entry.kind === 'place') await tripPlansService.updatePlace(id, entry.id, placePayload)
+        else if (entry.kind === 'note') await tripPlansService.updateDayNote(id, entry.id, { ...placePayload, dayDate: target.dayDate! })
         else await tripPlansService.updateTicket(id, entry.id, target)
         await tripPlansService.reorderAgenda(id, itemId, agendaPayload(ordered))
       },
@@ -320,10 +351,10 @@ export const useTripPlanDetail = () => {
     withReload(id, () => tripPlansService.removeFile(id, kind, ownerId, fileId), 'Erreur lors de la suppression du fichier')
 
   // Notes d'une journée.
-  const addDayNote = (id: number, itemId: number, data: { dayDate: string; timeOfDay: ITripTimeOfDay | null; text: string }) =>
+  const addDayNote = (id: number, itemId: number, data: ITripDayNoteInput & { dayDate: string; timeOfDay: ITripTimeOfDay | null; text: string }) =>
     withReload(id, () => tripPlansService.addDayNote(id, itemId, data), "Erreur lors de l'ajout de la note")
 
-  const updateDayNote = (id: number, noteId: number, data: { text?: string; timeOfDay?: ITripTimeOfDay | null }) =>
+  const updateDayNote = (id: number, noteId: number, data: ITripDayNoteInput) =>
     withReload(id, () => tripPlansService.updateDayNote(id, noteId, data), 'Erreur lors de la modification de la note')
 
   const removeDayNote = (id: number, noteId: number) =>

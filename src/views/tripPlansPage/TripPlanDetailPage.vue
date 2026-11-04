@@ -46,6 +46,20 @@
         @recommendation-click="openRecommendationInfo"
       />
 
+      <TripPlanCalendar
+        v-else-if="view === 'calendar'"
+        :plan="plan"
+        fill-height
+        :can-edit="plan.canEdit"
+        class="mt-2"
+        @place-click="openPlaceInfo"
+        @update-place="(placeId, data) => onUpdatePlace(placeId, data)"
+        @remove-place="(placeId) => onRemovePlace(placeId)"
+        @update-ticket="(ticketId, data) => onUpdateTicket(ticketId, data)"
+        @remove-ticket="(ticketId) => onRemoveTicket(ticketId)"
+        @remove-item="(itemId) => onRemoveItem(itemId)"
+      />
+
       <div v-else class="trip-plan-split">
         <div class="trip-plan-split__panel">
           <div class="trip-itinerary-head">
@@ -214,6 +228,8 @@ import TripBlockCard from './components/TripBlockCard.vue'
 import TripNoteCard from './components/TripNoteCard.vue'
 import TripTransferCard from './components/TripTransferCard.vue'
 import TripPlanOverviewMap from './components/TripPlanOverviewMap.vue'
+import TripPlanCalendar from './components/TripPlanCalendar.vue'
+import { usePageFullHeight } from '@/composables/utils/usePageFullHeight'
 import TripPlacePool from './components/TripPlacePool.vue'
 import TripPlanActionBar from './components/TripPlanActionBar.vue'
 import HelpTipsFab from '@/components/app/HelpTipsFab.vue'
@@ -237,7 +253,7 @@ import { tripPlansService } from '@/services/tripPlansService'
 import { getDaysBetween } from '@/views/tripPlansPage/tripDays'
 import { TRIP_AGENDA_KEY } from '@/views/tripPlansPage/tripAgenda'
 import { TRIP_DAY_NOTES_KEY, TRIP_STAYS_KEY, TRIP_DRAGGING_KIND_KEY, TRIP_JOIN_EVERYONE_KEY, TRIP_JOIN_KEY, TRIP_FILES_KEY, TRIP_ME_PARTICIPANT_KEY, TRIP_PLAN_ID_KEY } from '@/views/tripPlansPage/tripPlaceDrag'
-import type { ITripItem, ITripPlace, ITripRecommendedPlace, ITripStayInput, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
+import type { ITripItem, ITripPlace, ITripPlanView, ITripRecommendedPlace, ITripStayInput, ITripTransportType } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import {
   mdiArchiveOutline,
   mdiCityVariantOutline,
@@ -295,7 +311,9 @@ const {
 const mapHeight = computed(() => (mobile.value ? 320 : 640))
 
 // ─── Itinéraire ou carte du voyage ─────
-const view = ref<'itinerary' | 'map'>('itinerary')
+const view = ref<ITripPlanView>('itinerary')
+// Calendrier sur PC : seul le calendrier défile (pas la page, pas de pied de page).
+usePageFullHeight(computed(() => view.value === 'calendar' && !mobile.value))
 
 // Pour les listes d'adresses et de billets (étapes et panneau de droite) : voyage et type d'élément
 // en cours de glisser-déposer (cf. tripPlaceDrag.ts).
@@ -330,7 +348,7 @@ provide(TRIP_STAYS_KEY, {
   remove: (stayId) => removeStay(planId.value, stayId)
 })
 provide(TRIP_DAY_NOTES_KEY, {
-  add: (itemId, dayDate, timeOfDay, text) => addDayNote(planId.value, itemId, { dayDate, timeOfDay, text }),
+  add: (itemId, dayDate, timeOfDay, data) => addDayNote(planId.value, itemId, { ...data, dayDate, timeOfDay }),
   update: (noteId, data) => updateDayNote(planId.value, noteId, data),
   remove: (noteId) => removeDayNote(planId.value, noteId)
 })
@@ -554,7 +572,7 @@ const onAddPlace = (
 ) => addPlace(planId.value, itemId, data)
 const onUpdatePlace = (
   placeId: number,
-  data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripItem['places'][number]['timeOfDay']; typeOfAdress?: string[] }
+  data: { noteText?: string; amount?: number | null; currency?: string; payerParticipantIds?: number[]; priceMode?: 'per_person' | 'total'; timeOfDay?: ITripItem['places'][number]['timeOfDay']; typeOfAdress?: string[]; startTime?: string | null; endTime?: string | null }
 ) => updatePlace(planId.value, placeId, data)
 const onRemovePlace = (placeId: number) => removePlace(planId.value, placeId)
 
@@ -696,8 +714,8 @@ const tourSteps: GuidedTourStep[] = [
   },
   {
     selector: '[data-tour="trip-plan-view"]',
-    title: 'Itinéraire ou carte',
-    text: 'Ton voyage jour par jour (matin, midi, après-midi, soir), ou toutes tes adresses sur une carte, avec les lieux conseillés autour. Glisse les adresses d\'un jour à l\'autre dans l\'itinéraire.'
+    title: 'Itinéraire, carte ou calendrier',
+    text: 'Ton voyage jour par jour (matin, midi, après-midi, soir), toutes tes adresses sur une carte avec les lieux conseillés autour, ou un calendrier heure par heure à exporter dans ton agenda. Glisse les adresses d\'un jour à l\'autre dans l\'itinéraire.'
   },
   {
     selector: '[data-tour="trip-plan-participants"]',

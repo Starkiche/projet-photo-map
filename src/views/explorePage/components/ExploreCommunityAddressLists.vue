@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div ref="topEl">
     <div class="d-flex justify-center mb-4">
       <div style="width: min(500px, 100%)">
         <BaseInputTextFields
@@ -11,6 +11,23 @@
           rounded
         />
       </div>
+    </div>
+
+    <!-- Tri (plus récentes par défaut). -->
+    <div class="lists-sort" role="radiogroup" aria-label="Trier les listes">
+      <button
+        v-for="option in SORT_OPTIONS"
+        :key="option.value"
+        type="button"
+        role="radio"
+        class="lists-sort__btn"
+        :class="{ 'lists-sort__btn--active': sort === option.value }"
+        :aria-checked="sort === option.value"
+        @click="onSort(option.value)"
+      >
+        <v-icon :icon="option.icon" size="16" />
+        {{ option.label }}
+      </button>
     </div>
 
     <!-- Chargement : cartes squelettes (même gabarit que ExploreAddressListCard). -->
@@ -33,24 +50,19 @@
       />
     </div>
 
-    <div v-else class="address-lists-grid">
+    <div v-else class="address-lists-grid" :class="{ 'address-lists-grid--loading': isLoading }">
       <ExploreAddressListCard v-for="list in lists" :key="list.id" :list="list" />
     </div>
 
-    <div v-if="hasMore()" class="d-flex justify-center mt-6">
-      <BaseBtnPrimary text="Charger plus" variant="outlined" :loading="isLoading" @click="loadMore()" />
-    </div>
+    <ExplorePager :model-value="page" :total="total" :page-size="ADDRESS_LISTS_PAGE_SIZE" item-label="listes" @update:model-value="onPage" />
 
     <!-- Bouton flottant "Créer une liste" : même gabarit que ScrollToTopButton.vue (anneau + bouton
          circulaire élevé), en position basse — remplace l'ancien bouton centré en haut de page. -->
     <div class="add-list-fab-wrapper">
-      <svg class="add-list-fab-ring" width="56" height="56" viewBox="0 0 56 56">
-        <circle class="add-list-fab-ring__circle" cx="28" cy="28" r="26" fill="none" stroke-width="3" />
-      </svg>
       <v-btn
         :icon="mdiPlus"
         class="add-list-fab"
-        size="44"
+        size="52"
         variant="elevated"
         color="primary"
         title="Créer une liste"
@@ -64,15 +76,33 @@
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import { useAddressListsBrowse } from '@/composables/addressLists/useAddressListsBrowse'
+import { ADDRESS_LISTS_PAGE_SIZE, useAddressListsBrowse } from '@/composables/addressLists/useAddressListsBrowse'
+import type { IAddressListsSort } from '@/services/addressListsService'
+import ExplorePager from './ExplorePager.vue'
+import { scrollMainTo } from '@/views/explorePage/explorePagination'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import useModalStore from '@/stores/modalStore'
 import ModalCreateAddressList from '@/views/addressListsPage/components/ModalCreateAddressList.vue'
-import { mdiMagnify, mdiPlus } from '@mdi/js'
+import { mdiClockOutline, mdiFormatListNumbered, mdiHeartOutline, mdiMagnify, mdiPlus, mdiUpdate } from '@mdi/js'
 import { onMounted, ref, watch } from 'vue'
 import ExploreAddressListCard from './ExploreAddressListCard.vue'
 
-const { isLoading, lists, hasMore, load, search, loadMore } = useAddressListsBrowse()
+const { isLoading, lists, total, page, sort, load, search, setSort, goToPage } = useAddressListsBrowse()
+
+const SORT_OPTIONS: { value: IAddressListsSort; label: string; icon: string }[] = [
+  { value: 'recent', label: 'Plus récentes', icon: mdiClockOutline },
+  { value: 'likes', label: 'Plus likées', icon: mdiHeartOutline },
+  { value: 'items', label: 'Plus fournies', icon: mdiFormatListNumbered },
+  { value: 'active', label: 'Récemment enrichies', icon: mdiUpdate }
+]
+
+// Changement de page : retour en haut de la liste.
+const topEl = ref<HTMLElement | null>(null)
+const onPage = async (value: number) => {
+  scrollMainTo(topEl.value)
+  await goToPage(value)
+}
+const onSort = (value: IAddressListsSort) => void setSort(value)
 const modalStore = useModalStore()
 
 const searchInput = ref('')
@@ -93,6 +123,50 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.lists-sort {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 20px;
+}
+
+.lists-sort__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid rgba(var(--v-border-color), 0.2);
+  border-radius: 999px;
+  background: rgb(var(--v-theme-surface));
+  color: rgba(var(--v-theme-on-surface), 0.75);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.lists-sort__btn:hover {
+  border-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary));
+}
+
+.lists-sort__btn--active,
+.lists-sort__btn--active:hover {
+  border-color: rgb(var(--v-theme-primary));
+  background: rgb(var(--v-theme-primary));
+  color: #fff;
+}
+
+/* Page suivante en cours de chargement : la page affichée s'estompe. */
+.address-lists-grid--loading {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
+}
+
 .address-lists-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -124,20 +198,10 @@ onMounted(() => {
   z-index: 1000;
 }
 
-.add-list-fab-ring {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.add-list-fab-ring__circle {
-  stroke: rgba(128, 128, 128, 0.25);
-}
-
 .add-list-fab {
   position: absolute;
-  top: 6px;
-  left: 6px;
+  top: 2px;
+  left: 2px;
 }
 
 </style>

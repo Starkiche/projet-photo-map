@@ -20,7 +20,22 @@
     </div>
     <p v-else-if="!plan" class="text-center py-12 text-medium-emphasis">{{ token ? 'Ce lien n’existe pas ou a été désactivé.' : 'Plan introuvable' }}</p>
 
-    <article v-else ref="sheet" class="trip-preview">
+    <!-- Liste (la feuille, exportée en PDF) ou calendrier heure par heure (comme sur un téléphone). -->
+    <div v-if="plan" class="trip-preview-mode">
+      <button type="button" class="trip-preview-mode__btn" :class="{ 'trip-preview-mode__btn--active': mode === 'list' }" @click="mode = 'list'">
+        <v-icon :icon="mdiFormatListBulleted" size="17" />
+        Liste
+      </button>
+      <button type="button" class="trip-preview-mode__btn" :class="{ 'trip-preview-mode__btn--active': mode === 'calendar' }" @click="mode = 'calendar'">
+        <v-icon :icon="mdiCalendarMonthOutline" size="17" />
+        Calendrier
+      </button>
+    </div>
+
+    <TripPlanCalendar v-if="plan && mode === 'calendar'" :plan="plan" readonly fill-height class="trip-preview-calendar" />
+
+    <!-- v-show : la feuille reste dans la page pour l'export PDF, même en mode calendrier. -->
+    <article v-if="plan" v-show="mode === 'list'" ref="sheet" class="trip-preview">
       <header class="tp-header">
         <h1 class="tp-title">{{ plan.title }}</h1>
         <p v-if="plan.destination" class="tp-subtitle">{{ plan.destination }}</p>
@@ -38,7 +53,7 @@
         <!-- Trajet entre deux étapes -->
         <section v-if="section.kind === 'transfer'" class="tp-transfer">
           <span class="tp-transfer__label">Trajet</span>
-          <TripPreviewEntry :entry="section.entry" :participants="plan.participants" show-date />
+          <TripPreviewEntry :entry="section.entry as IPreviewEntry" :participants="plan.participants" show-date />
         </section>
 
         <!-- Note libre -->
@@ -64,8 +79,13 @@
                 {{ slot.label }}
               </span>
               <div class="tp-slot__content">
-                <TripPreviewEntry v-for="entry in slot.entries" :key="entry.key" :entry="entry" :participants="plan.participants" />
-                <p v-for="note in slot.notes" :key="note.id" class="tp-day-note">{{ note.text }}</p>
+                <template v-for="entry in slot.entries" :key="entry.key">
+                  <p v-if="entry.kind === 'note'" class="tp-day-note">
+                    {{ entry.note.text }}
+                    <span v-if="noteMeta(entry.note)" class="tp-day-note__meta">{{ noteMeta(entry.note) }}</span>
+                  </p>
+                  <TripPreviewEntry v-else :entry="entry" :participants="plan.participants" />
+                </template>
               </div>
             </div>
             <div v-if="day.stay" class="tp-stay">
@@ -93,7 +113,7 @@
           <div v-if="section.unscheduled.length" class="tp-day">
             <h3 class="tp-day__title">{{ section.days.length ? 'Autres idées' : 'Au programme' }}</h3>
             <div class="tp-slot__content">
-              <TripPreviewEntry v-for="entry in section.unscheduled" :key="entry.key" :entry="entry" :participants="plan.participants" />
+              <TripPreviewEntry v-for="entry in section.unscheduled" :key="entry.key" :entry="entry as IPreviewEntry" :participants="plan.participants" />
             </div>
           </div>
         </section>
@@ -123,8 +143,8 @@ import type { ITripDayNote, ITripItem, ITripStay } from '@/views/tripPlansPage/i
 import { toAgendaEntries, type IAgendaEntry } from '@/views/tripPlansPage/tripAgenda'
 import { formatTripDates, getDaysBetween, parseDashDate, tripDurationDays } from '@/views/tripPlansPage/tripDays'
 import { currencySymbol, formatTripPrice } from '@/views/tripPlansPage/tripPrice'
-import { TIME_OF_DAY_OPTIONS } from '@/views/tripPlansPage/tripTimeOfDay'
-import { mdiAccountGroupOutline, mdiArrowLeft, mdiBedOutline, mdiCalendarRange, mdiFilePdfBox, mdiNoteTextOutline, mdiShareVariantOutline } from '@mdi/js'
+import { TIME_OF_DAY_OPTIONS, formatClockRange } from '@/views/tripPlansPage/tripTimeOfDay'
+import { mdiAccountGroupOutline, mdiArrowLeft, mdiBedOutline, mdiCalendarMonthOutline, mdiCalendarRange, mdiFilePdfBox, mdiFormatListBulleted, mdiNoteTextOutline, mdiShareVariantOutline } from '@mdi/js'
 import { tripPlansService } from '@/services/tripPlansService'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
@@ -135,6 +155,8 @@ import useToast from '@/composables/utils/useToast'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TripPreviewEntry from './components/TripPreviewEntry.vue'
+import TripPlanCalendar from './components/TripPlanCalendar.vue'
+import { usePageFullHeight } from '@/composables/utils/usePageFullHeight'
 import TripPreviewPeople from './components/TripPreviewPeople.vue'
 
 // `id` : participant connecté ; `token` : lien public (lecture seule, sans compte).
@@ -169,6 +191,10 @@ const openShare = () => {
   open({ component: ModalShareTripPreview, componentProps: { planId: parseInt(props.id), title: plan.value.title, canEdit: plan.value.canEdit } })
 }
 
+const mode = ref<'list' | 'calendar'>('list')
+// Calendrier sur PC : seul le calendrier défile (pas la page, pas de pied de page).
+usePageFullHeight(computed(() => mode.value === 'calendar' && !mobile.value))
+
 const duration = computed(() => (plan.value ? tripDurationDays(plan.value.startDate, plan.value.endDate) : null))
 
 // Impression dans un document à part (iframe invisible) ne contenant que la feuille : la page de
@@ -178,6 +204,8 @@ const sheet = ref<HTMLElement | null>(null)
 const isPreparing = ref(false)
 const print = async () => {
   if (!plan.value || !sheet.value || isPreparing.value) return
+  // Feuille masquée en mode calendrier (v-show) : imprimée visible quand même.
+  const sheetHtml = sheet.value.outerHTML.replace(/display: none;?/, '')
   // À la fin : tous les fichiers joints (PDF page par page, photos) — participants seulement
   // (fichiers privés, absents du lien public).
   let attachments = ''
@@ -206,7 +234,7 @@ const print = async () => {
       `body{font-family:${getComputedStyle(document.body).fontFamily}}` +
       `.trip-preview{max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
       ATTACHMENTS_PRINT_CSS +
-      `</style></head><body>${sheet.value.outerHTML}${attachments}</body></html>`
+      `</style></head><body>${sheetHtml}${attachments}</body></html>`
   )
   doc.close()
   const previousTitle = document.title
@@ -234,30 +262,40 @@ const dayLabel = (iso: string) => {
 }
 const nightsBetween = (a: string, b: string) => Math.round(((toDate(b)?.getTime() ?? 0) - (toDate(a)?.getTime() ?? 0)) / 86400000)
 
+// Adresse ou billet (les notes sont affichées à part).
+type IPreviewEntry = Exclude<IAgendaEntry, { kind: 'note' }>
+
 interface IPreviewSlot {
   key: string
   label: string
   icon?: string
   entries: IAgendaEntry[]
-  notes: ITripDayNote[]
 }
+
+// « 20:00 – 22:00 · 45 € / pers. »
+const noteMeta = (note: ITripDayNote) =>
+  [
+    formatClockRange(note.startTime, note.endTime),
+    note.amount ? `${note.amount} ${currencySymbol(note.currency)}${note.priceMode === 'per_person' ? ' / pers.' : ''}` : ''
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 const buildDay = (item: ITripItem, date: string) => {
   const entries = toAgendaEntries(
     item.places.filter((p) => p.dayDate === date),
-    item.tickets.filter((t) => t.dayDate === date)
+    item.tickets.filter((t) => t.dayDate === date),
+    item.dayNotes.filter((n) => n.dayDate === date)
   )
-  const notes = item.dayNotes.filter((n) => n.dayDate === date)
-  const slotOf = (e: IAgendaEntry) => (e.kind === 'place' ? e.place.timeOfDay : e.ticket.timeOfDay)
+  const slotOf = (e: IAgendaEntry) => (e.kind === 'place' ? e.place.timeOfDay : e.kind === 'note' ? e.note.timeOfDay : e.ticket.timeOfDay)
   const slots: IPreviewSlot[] = TIME_OF_DAY_OPTIONS.map((o) => ({
     key: o.value,
     label: o.label,
     icon: o.icon,
-    entries: entries.filter((e) => slotOf(e) === o.value),
-    notes: notes.filter((n) => n.timeOfDay === o.value)
+    entries: entries.filter((e) => slotOf(e) === o.value)
   }))
-  slots.push({ key: 'unset', label: 'Dans la journée', entries: entries.filter((e) => !slotOf(e)), notes: notes.filter((n) => !n.timeOfDay) })
-  const filled = slots.filter((s) => s.entries.length || s.notes.length)
+  slots.push({ key: 'unset', label: 'Dans la journée', entries: entries.filter((e) => !slotOf(e)) })
+  const filled = slots.filter((s) => s.entries.length)
   const stay = item.stays.find((s: ITripStay) => s.checkInDate <= date && date < s.checkOutDate)
   const total = stay ? Math.max(1, nightsBetween(stay.checkInDate, stay.checkOutDate)) : 0
   const index = stay ? nightsBetween(stay.checkInDate, date) + 1 : 0
@@ -329,6 +367,41 @@ const sections = computed(() => {
 }
 
 /* Feuille : toujours claire (lisible à l'écran comme sur le PDF). */
+.trip-preview-mode {
+  display: flex;
+  width: fit-content;
+  gap: 4px;
+  margin: 0 auto 16px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.trip-preview-mode__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 18px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), 0.7);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trip-preview-mode__btn--active {
+  background: rgb(var(--v-theme-surface));
+  color: rgb(var(--v-theme-primary));
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.trip-preview-calendar {
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
 .trip-preview {
   max-width: 820px;
   margin: 0 auto;

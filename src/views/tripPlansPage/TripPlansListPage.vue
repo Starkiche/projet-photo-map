@@ -16,9 +16,6 @@
           {{ feature.label }}
         </span>
       </div>
-      <template #actions>
-        <BaseBtnPrimary text="Planifier un voyage" size="large" :prepend-icon="mdiPlus" @click="openCreateModal()" />
-      </template>
     </PageHeroBanner>
 
     <!-- Invitations en attente : réponse sans ouvrir le voyage. -->
