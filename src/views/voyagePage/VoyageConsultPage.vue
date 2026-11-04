@@ -1702,7 +1702,7 @@ watch(folder, async (newFolder) => {
 
 .mobile-photo-item--selected .mobile-photo-item__img {
   transform: scale(0.88);
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
 }
 
 .mobile-photo-item--selected {
@@ -1721,7 +1721,7 @@ watch(folder, async (newFolder) => {
   border-radius: 50%;
   border: 2px solid #fff;
   background: rgba(0, 0, 0, 0.25);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .mobile-photo-item--selected .mobile-photo-item__check {
@@ -1741,11 +1741,10 @@ watch(folder, async (newFolder) => {
   gap: 12px;
   width: min(620px, calc(100vw - 24px));
   padding: 12px 12px 12px 14px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-primary), 0.4),
-    0 8px 28px rgba(0, 0, 0, 0.22);
+    var(--pm-ring-focus), var(--pm-shadow-lg);
   transform: translateX(-50%);
 }
 
@@ -1756,8 +1755,7 @@ watch(folder, async (newFolder) => {
   padding: 10px 12px;
   border-radius: 0;
   box-shadow:
-    0 -1px 0 rgba(var(--v-theme-primary), 0.35),
-    0 -6px 18px rgba(0, 0, 0, 0.12);
+    var(--pm-shadow-up);
   transform: none;
 }
 
@@ -1814,7 +1812,7 @@ watch(folder, async (newFolder) => {
   margin: 12px 0;
   padding: 8px 12px;
   border: 1px solid rgba(var(--v-theme-primary), 0.3);
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.05);
   color: inherit;
   cursor: pointer;
@@ -1830,7 +1828,7 @@ watch(folder, async (newFolder) => {
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   font-size: var(--pm-text-xs);
@@ -1911,7 +1909,7 @@ watch(folder, async (newFolder) => {
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
   color: inherit;
   font-size: var(--pm-text-sm);
@@ -1939,7 +1937,7 @@ watch(folder, async (newFolder) => {
   gap: 6px;
   padding: 4px 12px 4px 4px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: inherit;
   font-size: var(--pm-text-sm);
@@ -1996,7 +1994,7 @@ watch(folder, async (newFolder) => {
   width: 22px;
   height: 22px;
   border: 2px solid #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   font-size: 0.625rem;
   pointer-events: none;
 }
@@ -2022,7 +2020,7 @@ watch(folder, async (newFolder) => {
   padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-md);
 }
 
 /* Pastille blanche, chiffre en primary : lisible d'un coup d'œil, jamais sur deux lignes. */
@@ -2031,7 +2029,7 @@ watch(folder, async (newFolder) => {
   min-width: 32px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2082,7 +2080,7 @@ watch(folder, async (newFolder) => {
 
 .reorder-item {
   cursor: grab;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
 }
 
 .reorder-item:active {
@@ -2110,7 +2108,7 @@ watch(folder, async (newFolder) => {
 
 .reorder-dragging {
   opacity: 0.9;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .masonry-container {
@@ -2159,9 +2157,9 @@ watch(folder, async (newFolder) => {
    vignettes n'avaient jusque-là aucun chrome (bord net, aucun retour visuel au survol). */
 .masonry-photo-frame {
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-shadow-md);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
@@ -2182,7 +2180,7 @@ watch(folder, async (newFolder) => {
   border: 2px solid #fff;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.3);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-strong);
   opacity: 0;
   cursor: pointer;
   transition:
@@ -2219,12 +2217,12 @@ watch(folder, async (newFolder) => {
 
 .masonry-photo-frame--selected .masonry-photo-img {
   transform: scale(0.92);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
 }
 
 .masonry-photo-frame:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 /* Bandeau d'actions "carte élevée" — même langage que .voyage-header-card
@@ -2234,9 +2232,9 @@ watch(folder, async (newFolder) => {
 .voyage-toolbar {
   margin-top: 20px;
   background: rgb(var(--v-theme-surface));
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   border: 1px solid rgba(var(--v-border-color), 0.08);
-  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-shadow-lg);
   padding: 12px 20px;
   display: flex;
   flex-direction: column;
@@ -2272,12 +2270,12 @@ watch(folder, async (newFolder) => {
   max-height: calc(100vh - 4rem - 120px);
   overflow-y: auto;
   padding: 8px 6px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-surface), 0.72);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(var(--v-border-color), 0.15);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-lg);
   color: rgb(var(--v-theme-on-surface));
   scrollbar-width: none;
 }
@@ -2290,7 +2288,7 @@ watch(folder, async (newFolder) => {
   gap: 4px;
   padding: 10px 4px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -2339,7 +2337,7 @@ watch(folder, async (newFolder) => {
 .tabs-bar {
   height: 44px !important;
   border: none !important;
-  border-radius: 12px !important;
+  border-radius: var(--pm-radius-md) !important;
   background: rgba(var(--v-theme-primary), 0.1);
   overflow: hidden;
 }

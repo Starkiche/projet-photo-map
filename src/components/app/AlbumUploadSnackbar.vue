@@ -93,10 +93,10 @@ watch(
   align-items: center;
   gap: 12px;
   padding: 10px 12px 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.14);
-  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-lg);
   pointer-events: auto;
 }
 
@@ -140,7 +140,7 @@ watch(
   flex-shrink: 0;
   padding: 6px 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);

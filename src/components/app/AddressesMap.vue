@@ -184,10 +184,10 @@ defineExpose({
 <style scoped>
 .addresses-map-container {
   width: 100%;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   overflow: hidden;
   position: relative;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-md);
 }
 
 /* Bouton recentrer en haut à droite, zoom Leaflet (restylé dans adresseMapPins.scss) juste dessous

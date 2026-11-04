@@ -119,14 +119,13 @@ watch(showToast, (visible) => {
   min-width: 280px;
   max-width: min(480px, calc(100vw - 32px));
   padding: 10px 10px 10px 12px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   border: 1px solid rgba(var(--v-border-color), 0.12);
   border-left: 4px solid rgb(var(--toast-accent));
   box-shadow:
-    0 10px 30px rgba(0, 0, 0, 0.14),
-    0 2px 6px rgba(0, 0, 0, 0.08);
+    var(--pm-shadow-lg);
 }
 
 .app-toast__icon {

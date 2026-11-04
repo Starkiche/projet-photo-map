@@ -157,7 +157,7 @@ const encouragement = computed(() => {
   margin-top: 28px;
   padding: 22px;
   border: 1px solid rgba(var(--v-theme-primary), 0.14);
-  border-radius: 22px;
+  border-radius: var(--pm-radius-xl);
   background:
     radial-gradient(circle at 0% 0%, rgba(var(--v-theme-primary), 0.1), transparent 55%),
     rgb(var(--v-theme-surface));
@@ -247,7 +247,7 @@ const encouragement = computed(() => {
   min-width: 0;
   padding: 12px 14px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   text-align: left;
   transition:
@@ -258,7 +258,7 @@ const encouragement = computed(() => {
 
 button.completion-step:hover {
   border-color: color-mix(in srgb, var(--step-color) 45%, transparent);
-  box-shadow: 0 8px 20px -12px color-mix(in srgb, var(--step-color) 70%, transparent);
+  box-shadow: var(--pm-shadow-primary);
   translate: 0 -2px;
 }
 
@@ -268,7 +268,7 @@ button.completion-step:hover {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: color-mix(in srgb, var(--step-color) 13%, transparent);
   color: var(--step-color);
 }

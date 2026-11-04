@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.14);
 }
 
@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -438,7 +438,7 @@ onBeforeUnmount(() => {
 /* ---------- Carte ---------- */
 .adresse-fields__map-wrap {
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   overflow: hidden;
   border: 1px solid rgba(var(--v-border-color), 0.14);
 }
@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(20, 20, 20, 0.72);
   color: #fff;
   font-size: var(--pm-text-xs);
@@ -486,7 +486,7 @@ onBeforeUnmount(() => {
   height: 34px;
   padding: 0 13px 0 11px;
   border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), 0.85);
   font-size: var(--pm-text-sm);

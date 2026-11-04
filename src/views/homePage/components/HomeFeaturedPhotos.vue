@@ -309,7 +309,7 @@ onMounted(async () => {
 
 .reorder-dragging {
   opacity: 0.9;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 @media (max-width: 600px) {

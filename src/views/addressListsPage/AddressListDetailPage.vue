@@ -237,8 +237,8 @@ onMounted(async () => {
 
 .address-list-map {
   overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.35);
+  border-radius: var(--pm-radius-xl);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 @media (max-width: 900px) {

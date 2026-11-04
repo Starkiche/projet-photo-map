@@ -116,8 +116,8 @@ const onDeleteAll = async () => {
 
 .notif-panel {
   overflow: hidden;
-  border-radius: 20px !important;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22) !important;
+  border-radius: var(--pm-radius-xl) !important;
+  box-shadow: var(--pm-shadow-lg) !important;
 }
 
 .notif-panel__header {
@@ -179,7 +179,7 @@ const onDeleteAll = async () => {
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   color: #fff;
   font-size: var(--pm-text-sm);
   font-weight: 600;

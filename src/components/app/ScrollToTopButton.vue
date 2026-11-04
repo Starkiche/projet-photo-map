@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   isolation: isolate;
   transition:
     translate 0.2s ease,
@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
 
 .scroll-top:hover {
   translate: 0 -2px;
-  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .scroll-top__icon {

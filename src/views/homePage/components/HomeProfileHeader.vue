@@ -174,7 +174,7 @@ defineExpose({ triggerAvatarInput })
 
 .profile-header-avatar {
   border: 4px solid rgb(var(--v-theme-white));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .profile-header-avatar--editable {
@@ -260,13 +260,13 @@ defineExpose({ triggerAvatarInput })
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: linear-gradient(135deg, #c9a24a, #e7c873);
   color: #3b2c07;
   font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.04em;
-  box-shadow: 0 2px 6px -2px rgba(150, 110, 20, 0.6);
+  box-shadow: var(--pm-shadow-strong);
   text-decoration: none;
   transition: transform 0.15s;
 }

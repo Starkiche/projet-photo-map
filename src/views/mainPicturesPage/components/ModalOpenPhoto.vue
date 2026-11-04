@@ -1015,7 +1015,7 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -1113,7 +1113,7 @@ onBeforeUnmount(() => {
   min-width: 52px;
   padding: 6px 4px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: none;
   color: inherit;
   -webkit-tap-highlight-color: transparent;
@@ -1161,11 +1161,11 @@ onBeforeUnmount(() => {
   right: 0;
   z-index: 30;
   background: white;
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0;
   max-height: 75vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-up);
 }
 
 /* Zone transparente sur la photo, sous les détails ouverts : un appui ferme les détails. */
@@ -1265,7 +1265,7 @@ onBeforeUnmount(() => {
   /* Photo ouverte : angles droits, pas d'arrondi (demande explicite). */
   border-radius: 0;
   cursor: zoom-in;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--pm-shadow-lg);
   user-select: none;
 }
 
@@ -1358,12 +1358,12 @@ onBeforeUnmount(() => {
   gap: 4px;
   width: 96px;
   padding: 8px 6px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-surface), 0.72);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(var(--v-border-color), 0.15);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-lg);
   color: rgb(var(--v-theme-on-surface));
 }
 
@@ -1379,7 +1379,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 10px 4px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: none;
   color: inherit;
   cursor: pointer;
@@ -1445,7 +1445,7 @@ onBeforeUnmount(() => {
 .photo-nav__count {
   min-width: 56px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(20, 20, 20, 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -1505,8 +1505,8 @@ onBeforeUnmount(() => {
 <!-- Menu « Plus » (mobile) : téléporté hors du composant par v-menu, styles non scopés. -->
 <style>
 .more-actions-menu {
-  border-radius: 20px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  border-radius: var(--pm-radius-xl);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .more-actions {
@@ -1515,7 +1515,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   width: min(290px, calc(100vw - 32px));
   padding: 8px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgba(255, 255, 255, 0.97);
   border: 1px solid rgba(0, 0, 0, 0.06);
   color: #1a1a1a;
@@ -1536,7 +1536,7 @@ onBeforeUnmount(() => {
   width: 100%;
   padding: 10px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: none;
   color: inherit;
   text-align: left;

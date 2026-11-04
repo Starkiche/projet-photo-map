@@ -287,11 +287,10 @@ const onLogout = () => {
 /* Groupe arrondi de lignes, séparées par un trait fin. */
 .settings-group {
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 2px 8px rgba(0, 0, 0, 0.05);
+    var(--pm-ring), var(--pm-shadow-md);
 }
 
 .settings-row {
@@ -323,7 +322,7 @@ const onLogout = () => {
   flex-shrink: 0;
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-primary));
 }
 
@@ -384,7 +383,7 @@ const onLogout = () => {
   gap: 2px;
   padding: 6px 10px 6px 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgb(var(--v-theme-on-surface));
   font-size: var(--pm-text-md);

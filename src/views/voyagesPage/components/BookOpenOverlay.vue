@@ -142,7 +142,7 @@ onMounted(() => {
 .book-scene__spine {
   width: 40px;
   flex-shrink: 0;
-  border-radius: 8px 0 0 8px;
+  border-radius: var(--pm-radius-sm) 0 0 var(--pm-radius-sm);
   background-color: var(--book-spine-color);
   background-image: linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.08));
   z-index: 2;
@@ -161,7 +161,7 @@ onMounted(() => {
   position: absolute;
   inset: 0;
   background: #faf7f0;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   border: 2px solid var(--book-spine-color);
   border-left: none;
   display: flex;
@@ -213,7 +213,7 @@ onMounted(() => {
   position: absolute;
   inset: 0;
   backface-visibility: hidden;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   overflow: hidden;
   border: 2px solid var(--book-spine-color);
   border-left: none;
@@ -245,7 +245,7 @@ onMounted(() => {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
 }
 
 .book-cover__bottom {
@@ -284,7 +284,7 @@ onMounted(() => {
   position: absolute;
   inset: 0;
   background: #ede8dc;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   backface-visibility: hidden;
   transform: rotateY(180deg);
   border: 2px solid var(--book-spine-color);
@@ -377,14 +377,14 @@ onMounted(() => {
 /* ── Carnet à élastique ── */
 .book-scene--elastic .book-scene__spine {
   width: 26px;
-  border-radius: 22px 0 0 22px;
+  border-radius: var(--pm-radius-xl) 0 0 var(--pm-radius-xl);
   background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.05));
 }
 
 .book-scene--elastic .book-cover__front,
 .book-scene--elastic .book-cover__back,
 .book-scene--elastic .book-inner {
-  border-radius: 0 26px 26px 0;
+  border-radius: 0 var(--pm-radius-xl) var(--pm-radius-xl) 0;
 }
 
 .book-scene--elastic .book-cover__front {
@@ -401,12 +401,12 @@ onMounted(() => {
   right: 44px;
   width: 18px;
   z-index: 3;
-  border-radius: 5px;
+  border-radius: var(--pm-radius-xs);
   background:
     linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.18) 45%, rgba(0, 0, 0, 0.3)),
     repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 4px),
     color-mix(in srgb, var(--book-spine-color) 45%, #111);
-  box-shadow: -3px 0 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-strong);
   transition:
     transform 0.4s cubic-bezier(0.5, 0, 0.75, 0),
     opacity 0.4s ease;
@@ -438,7 +438,7 @@ onMounted(() => {
 }
 
 .book-scene--antique .book-cover__front {
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   background:
     var(--grain),
     linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.32)),
@@ -449,7 +449,7 @@ onMounted(() => {
 
 .book-scene--antique .book-inner {
   background: #f4ead0;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   box-shadow:
     6px 0 0 #d9b75e,
     11px 0 0 #bf973c;
@@ -487,11 +487,10 @@ onMounted(() => {
   width: 52px;
   height: 60px;
   z-index: 3;
-  border-radius: 9px;
+  border-radius: var(--pm-radius-sm);
   background: radial-gradient(circle at 70% 50%, #5d4316 0 6px, transparent 7px), var(--brass);
   box-shadow:
-    0 4px 10px rgba(0, 0, 0, 0.45),
-    inset 0 0 0 3px rgba(122, 90, 28, 0.55);
+    var(--pm-ring-focus), var(--pm-shadow-strong);
   transition:
     transform 0.35s ease,
     opacity 0.35s ease;
@@ -513,7 +512,7 @@ onMounted(() => {
 .book-scene--spiral .book-cover__front {
   border: 2px solid #cfcfcf;
   border-left: 18px solid var(--book-spine-color);
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
 }
 
 .ov-holes {
@@ -561,7 +560,7 @@ onMounted(() => {
 }
 
 .book-scene--kraft .book-cover__front {
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   background:
     var(--grain),
     repeating-linear-gradient(80deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px),
@@ -585,9 +584,9 @@ onMounted(() => {
   right: 60px;
   width: 8px;
   z-index: 3;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
   background: repeating-linear-gradient(160deg, #dcc092 0 3px, #a5814f 3px 6px);
-  box-shadow: 2px 0 3px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   transform-origin: top center;
   transition:
     transform 0.4s ease,
@@ -640,9 +639,7 @@ onMounted(() => {
   overflow: hidden;
   border: 4px solid #e9cf86;
   box-shadow:
-    0 0 0 6px rgba(0, 0, 0, 0.25),
-    0 0 0 8px rgba(233, 207, 134, 0.6),
-    0 8px 20px rgba(0, 0, 0, 0.4);
+    var(--pm-ring-focus), var(--pm-shadow-strong);
 }
 
 .tb-medallion img {

@@ -211,7 +211,7 @@ watch(mobile, restart)
   padding: 1cqw 1cqw 0.6cqw;
   border-radius: 0.8cqw;
   background: #fff;
-  box-shadow: 0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-cqw);
   transition: opacity 0.2s ease;
 }
 
@@ -271,8 +271,7 @@ watch(mobile, restart)
   border-radius: 2.2cqw;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 2cqw 5cqw rgba(0, 0, 0, 0.14);
+    var(--pm-ring), var(--pm-shadow-cqw-float);
 }
 
 .alb-anim--phone .alb-anim__album {
@@ -374,7 +373,7 @@ watch(mobile, restart)
   border: 0.45cqw solid #fff;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 0.4cqw 1cqw rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-cqw);
   translate: -50% -50%;
   scale: 0;
   transition: scale 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -423,7 +422,7 @@ watch(mobile, restart)
   left: 0.6cqw;
   bottom: 0.6cqw;
   padding: 0.2cqw 0.8cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.55);
   color: #fff;
   font-size: 1.3cqw;
@@ -453,7 +452,7 @@ watch(mobile, restart)
   padding: 1.2cqw 1.6cqw;
   border-radius: 1.4cqw;
   background: #fff;
-  box-shadow: 0 1.4cqw 3cqw rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-cqw);
   font-size: 1.5cqw;
   color: rgba(0, 0, 0, 0.7);
   opacity: 0;

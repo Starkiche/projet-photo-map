@@ -402,10 +402,10 @@ onMounted(async () => {
   flex-direction: column;
   gap: 14px;
   padding: 18px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.1);
-  box-shadow: 0 4px 18px -8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
     transform 0.2s ease,
@@ -414,7 +414,7 @@ onMounted(async () => {
 
 .trip-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .trip-card--skeleton {
@@ -439,7 +439,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 5px 12px;
   border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(6px);
   color: #fff;
@@ -459,7 +459,7 @@ onMounted(async () => {
 .trip-invites {
   margin-bottom: 22px;
   padding: 14px 16px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
   border: 1px solid rgba(var(--v-theme-primary), 0.25);
 }
@@ -499,10 +499,10 @@ onMounted(async () => {
   position: relative;
   margin-bottom: 20px;
   padding: 22px 24px;
-  border-radius: 22px;
+  border-radius: var(--pm-radius-xl);
   color: #fff;
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgba(var(--v-theme-primary), 0.72));
-  box-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--pm-shadow-lg);
   cursor: pointer;
   transition: transform 0.15s ease;
 }
@@ -516,7 +516,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.2);
   font-size: var(--pm-text-sm);
   font-weight: 800;
@@ -597,7 +597,7 @@ onMounted(async () => {
   gap: 4px;
   padding: 4px;
   margin-bottom: 18px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
@@ -607,7 +607,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 7px 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-md);
@@ -618,13 +618,13 @@ onMounted(async () => {
 .trip-tabs__btn--active {
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .trip-tabs__count {
   min-width: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.08);
   font-size: var(--pm-text-xs);
   text-align: center;
@@ -652,7 +652,7 @@ onMounted(async () => {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   color: #fff;
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
 }
@@ -697,7 +697,7 @@ onMounted(async () => {
 .trip-card__shared {
   flex-shrink: 0;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
@@ -711,7 +711,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px 4px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
 }
 
@@ -720,9 +720,9 @@ onMounted(async () => {
   align-items: center;
   gap: 3px;
   padding: 4px 10px 4px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-shadow-sm);
   font-size: var(--pm-text-sm);
   font-weight: 700;
 }

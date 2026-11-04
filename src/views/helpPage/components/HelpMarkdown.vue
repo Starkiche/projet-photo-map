@@ -83,7 +83,7 @@ const onClick = (e: MouseEvent) => {
   margin: 0 0 14px;
   padding: 10px 14px;
   border-left: 3px solid rgb(var(--v-theme-primary));
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   background: rgba(var(--v-theme-primary), 0.08);
 }
 
@@ -95,8 +95,8 @@ const onClick = (e: MouseEvent) => {
   display: block;
   max-width: 100%;
   margin: 12px auto 16px;
-  border-radius: 12px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.14);
+  border-radius: var(--pm-radius-md);
+  box-shadow: var(--pm-shadow-md);
   cursor: zoom-in;
 }
 
@@ -121,7 +121,7 @@ const onClick = (e: MouseEvent) => {
 
 .help-markdown :deep(code) {
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-on-surface), 0.08);
   font-size: 0.875em;
 }

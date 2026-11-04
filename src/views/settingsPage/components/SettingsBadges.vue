@@ -280,12 +280,12 @@ const nextGoal = computed(() => {
   gap: 20px;
   overflow: hidden;
   padding: 20px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   color: #fff;
   background:
     radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.18) 0%, transparent 45%),
     linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.75) 100%);
-  box-shadow: 0 10px 30px rgba(var(--v-theme-primary), 0.3);
+  box-shadow: var(--pm-shadow-primary);
 }
 
 .badges-hero__ring {
@@ -371,8 +371,7 @@ const nextGoal = computed(() => {
   height: 26px;
   border-radius: 50%;
   box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.85),
-    0 2px 6px rgba(0, 0, 0, 0.25);
+    var(--pm-ring-focus), var(--pm-shadow-strong);
 }
 
 .badges-hero__goal {
@@ -382,7 +381,7 @@ const nextGoal = computed(() => {
   align-self: flex-start;
   margin-top: 4px;
   padding: 5px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
   background: rgba(255, 255, 255, 0.16);
 }
@@ -405,11 +404,10 @@ const nextGoal = computed(() => {
   flex-direction: column;
   gap: 18px;
   padding: 18px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.07),
-    0 4px 16px rgba(0, 0, 0, 0.06);
+    var(--pm-ring), var(--pm-shadow-md);
 }
 
 .badge-card__header {
@@ -425,8 +423,8 @@ const nextGoal = computed(() => {
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .badge-card__icon--none {
@@ -454,7 +452,7 @@ const nextGoal = computed(() => {
   flex-shrink: 0;
   padding: 3px 10px;
   border: 1.5px solid rgba(var(--v-theme-on-surface), 0.2);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.55);
@@ -531,7 +529,7 @@ const nextGoal = computed(() => {
   height: 18px;
   border-radius: 50%;
   background: rgb(var(--v-theme-success, var(--v-theme-primary)));
-  box-shadow: 0 0 0 2px rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-ring-focus);
 }
 
 .badge-medal__tier {
@@ -580,14 +578,14 @@ const nextGoal = computed(() => {
   position: relative;
   height: 8px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.08);
 }
 
 .badge-card__bar-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   transition: width 1s cubic-bezier(0.22, 1, 0.36, 1) 0.2s;
 }
 
@@ -632,7 +630,7 @@ const nextGoal = computed(() => {
 .challenge-achievements {
   margin-top: 16px;
   padding: 16px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.12);
   background: rgb(var(--v-theme-surface));
 }
@@ -676,7 +674,7 @@ const nextGoal = computed(() => {
   height: 52px;
   border-radius: 50%;
   background: rgba(var(--v-theme-on-surface), 0.08);
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.25);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .challenge-achievement--locked .challenge-achievement__disc {

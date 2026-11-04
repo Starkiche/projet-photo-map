@@ -510,11 +510,10 @@ onMounted(async () => {
 
 .admin-card {
   padding: 20px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.05);
+    var(--pm-ring), var(--pm-shadow-md);
 }
 
 .admin-card__head {
@@ -531,7 +530,7 @@ onMounted(async () => {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -586,7 +585,7 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.05);
 }
 
@@ -624,7 +623,7 @@ onMounted(async () => {
   align-items: center;
   gap: 4px 10px;
   padding: 8px 6px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
 }
 
 .manage-user:hover {
@@ -675,7 +674,7 @@ onMounted(async () => {
 
 .admin-pill {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
 }
@@ -704,7 +703,7 @@ onMounted(async () => {
   flex-direction: column;
   align-items: center;
   padding: 12px 6px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
 }
 

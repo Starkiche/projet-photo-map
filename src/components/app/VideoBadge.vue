@@ -30,7 +30,7 @@ const label = computed(() => {
   align-items: center;
   gap: 2px;
   padding: 2px 7px 2px 4px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   font-size: var(--pm-text-2xs);

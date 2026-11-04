@@ -163,7 +163,7 @@ const save = async () => {
   display: block;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   outline: 3px solid transparent;
   outline-offset: -3px;
   transition: outline-color 0.15s ease;
@@ -193,7 +193,7 @@ const save = async () => {
   color: #fff;
   font-size: var(--pm-text-md);
   font-weight: 800;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .pick-albums__lock {

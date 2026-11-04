@@ -264,7 +264,7 @@ const submitRename = () => {
   position: relative;
   min-height: 48px;
   border: 1px dashed rgba(var(--v-theme-on-surface), 0.2);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
 }
 
 /* Texte d'aide en pseudo-élément, pas en vrai nœud : un enfant non-item dans la liste (slot footer +

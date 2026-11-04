@@ -641,9 +641,9 @@ const undatedPhotos = computed<IPhoto[]>(() => {
    BaseDivider sous l'en-tête. */
 .day-section {
   background: rgb(var(--v-theme-surface));
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   border: 1px solid rgba(var(--v-border-color), 0.08);
-  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-shadow-lg);
   padding: 24px;
 }
 
@@ -657,7 +657,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   justify-content: center;
   flex-shrink: 0;
   line-height: 1;
-  box-shadow: 0 2px 8px rgba(var(--v-theme-primary), 0.4);
+  box-shadow: var(--pm-shadow-primary);
 }
 
 .day-badge--undated {
@@ -702,9 +702,9 @@ const undatedPhotos = computed<IPhoto[]>(() => {
    affiche des vignettes cliquables dans cette page. */
 .photo-thumb {
   position: relative;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-shadow-md);
   transition:
     transform 0.2s ease,
     box-shadow 0.2s ease;
@@ -712,7 +712,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 
 .photo-thumb:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .no-photos-placeholder {
@@ -728,17 +728,17 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   padding: 14px 18px;
   background: rgba(var(--v-theme-primary), 0.06);
   border-left: 3px solid rgb(var(--v-theme-primary));
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
 }
 
 .note-editable {
   cursor: text;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   transition: background 0.15s ease;
 }
 
 .note-text.note-editable {
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
 }
 
 .note-editable:hover {
@@ -762,7 +762,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 @media (max-width: 600px) {
   .day-section {
     padding: 16px;
-    border-radius: 16px;
+    border-radius: var(--pm-radius-lg);
   }
 
   .photos-grid {
@@ -770,7 +770,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   }
 
   .photo-thumb {
-    border-radius: 8px;
+    border-radius: var(--pm-radius-sm);
   }
 }
 </style>

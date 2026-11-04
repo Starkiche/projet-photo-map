@@ -34,6 +34,7 @@
           <span class="ds-stat__value">{{ stat.current }}</span>
           <span class="ds-stat__label">{{ stat.label }}</span>
           <span class="ds-stat__target">cible : {{ stat.target }}</span>
+          <span v-if="stat.extra" class="ds-stat__extra">{{ stat.extra }}</span>
         </div>
       </div>
 
@@ -299,7 +300,11 @@
     <section id="ds-arrondis" class="ds-section">
       <header class="ds-section__head">
         <h2 class="ds-section__title">Arrondis</h2>
-        <p class="ds-section__subtitle">Échelle proposée : {{ RADIUS_SCALE.join(', ') }} px, pilule (999px) et cercle (50 %).</p>
+        <p class="ds-section__subtitle">
+          Échelle : {{ RADIUS_SCALE.map((px) => `${px} px`).join(', ') }} (variables --pm-radius-xs à --pm-radius-xl), pilule
+          (--pm-radius-pill) et cercle (50 %). Les arrondis de Vuetify (classes rounded-*, composants) pointent aussi sur ces
+          variables. Restent écrits à la main, exprès : les détails de moins de 3 px et les arrondis proportionnels (cqw).
+        </p>
       </header>
       <div class="ds-rows">
         <DesignUsageRow
@@ -322,18 +327,30 @@
     <section id="ds-ombres" class="ds-section">
       <header class="ds-section__head">
         <h2 class="ds-section__title">Ombres</h2>
-        <p class="ds-section__subtitle">Proposition en 3 niveaux, puis les {{ filtered.shadows.length }} ombres différentes du code.</p>
+        <p class="ds-section__subtitle">
+          Les {{ SHADOW_SCALE.length }} ombres de l'échelle (variables de tokens.scss, aussi utilisées pour les élévations de Vuetify),
+          puis toutes les valeurs du code : en variable (seule, ou contour + ombre), effets qui ne sont pas des ombres (spot qui
+          assombrit l'écran, tranches pleines du livre), ou à convertir.
+        </p>
       </header>
       <div class="ds-shadow-scale">
         <div v-for="shadow in SHADOW_SCALE" :key="shadow.name" class="ds-shadow-scale__item">
-          <span class="ds-shadow-box ds-shadow-box--large" :style="{ boxShadow: shadow.value }" />
+          <span class="ds-shadow-box ds-shadow-box--large" :style="{ boxShadow: `var(${shadow.token})` }" />
           <strong>{{ shadow.name }}</strong>
-          <code>{{ shadow.value }}</code>
+          <code>var({{ shadow.token }})</code>
+          <span>{{ shadowCount(shadow.token) }} usages</span>
           <span>{{ shadow.use }}</span>
         </div>
       </div>
       <div class="ds-rows">
-        <DesignUsageRow v-for="usage in shown(filtered.shadows, 'shadows', 12)" :key="usage.value" :usage="usage" :max="maxOf(filtered.shadows)">
+        <DesignUsageRow
+          v-for="usage in shown(filtered.shadows, 'shadows', 12)"
+          :key="usage.value"
+          :usage="usage"
+          :max="maxOf(filtered.shadows)"
+          :tag="shadowTag(usage.value).text"
+          :tag-tone="shadowTag(usage.value).tone"
+        >
           <template #preview>
             <span class="ds-shadow-box" :style="{ boxShadow: usage.value }" />
           </template>
@@ -412,6 +429,7 @@ import inventory from 'virtual:design-inventory'
 import { computed, defineComponent, h, reactive, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import AdminLayout from '../components/AdminLayout.vue'
+import { mapRadiusValue, mapShadowValue } from '@/assets/styles/designTokens'
 import type { IDesignUsage } from './designInventory.types'
 import DesignUsageRow from './DesignUsageRow.vue'
 import {
@@ -551,6 +569,24 @@ const ROUNDED_CLASSES: Record<string, string> = {
   'classe rounded-circle': '50%',
   'classe rounded-shaped': '24px 0'
 }
+// Ombre : de l'échelle, effet laissé exprès, ou valeur à convertir (règles de designTokens.ts).
+const shadowTag = (value: string): { text: string; tone: 'ok' | 'warn' | 'info' } => {
+  if (/^(var\(--pm-[\w-]+\)(, )?)+( ?!important)?$/.test(value.trim())) return { text: 'échelle', tone: 'ok' }
+  if (value.trim().startsWith('none')) return { text: 'aucune', tone: 'info' }
+  return mapShadowValue(value) ? { text: `→ ${mapShadowValue(value)}`, tone: 'warn' } : { text: 'effet', tone: 'info' }
+}
+const shadowsToFix = computed(() => filtered.value.shadows.filter((usage) => shadowTag(usage.value).tone === 'warn'))
+// Arrondis encore écrits à la main qui ont une variable (classes Vuetify et variables : déjà dans l'échelle).
+const radiiToFix = computed(() =>
+  filtered.value.radii.filter(
+    (usage) => !usage.value.startsWith('classe') && Object.keys(usage.details ?? {}).some((spelling) => mapRadiusValue(spelling))
+  )
+)
+
+// Usages d'une ombre de l'échelle (seule ou derrière un contour simulé).
+const shadowCount = (token: string) =>
+  totalCount(filtered.value.shadows.filter((usage) => usage.value.includes(`var(${token})`)))
+
 const radiusPreview = (usage: IDesignUsage) => ROUNDED_CLASSES[usage.value] ?? (usage.px === 999 ? '999px' : usage.value)
 
 // ─── Couleurs ───
@@ -582,16 +618,56 @@ const buttonDemoProps = (tag: string, detail: string) => {
 }
 
 // ─── Synthèse ───
+// Nombre de valeurs utilisées dans l'app : celles de l'échelle effectivement employées, plus celles
+// encore à convertir ; les exceptions voulues (effets, extrêmes) sont indiquées à part.
+const textSizesInUse = computed(() => scaleUsages.value.filter((usage) => usage.count > 0).length + outOfScaleToFix.value.length)
+const textSizesExceptions = computed(() => outOfScale.value.length - outOfScaleToFix.value.length)
+
+const shadowTokensInUse = computed(
+  () => SHADOW_SCALE.filter((shadow) => filtered.value.shadows.some((usage) => usage.value.includes(`var(${shadow.token})`))).length
+)
+const shadowEffects = computed(() => filtered.value.shadows.filter((usage) => shadowTag(usage.value).text === 'effet').length)
+
+// Arrondis de l'échelle employés : 4 / 8 / 12 / 16 / 24 px, pilule, cercle (valeurs, variables ou classes).
+const RADIUS_IN_SCALE = ['--pm-radius-xs', '--pm-radius-sm', '--pm-radius-md', '--pm-radius-lg', '--pm-radius-xl', '--pm-radius-pill']
+const radiusTokensInUse = computed(() => {
+  const values = filtered.value.radii.flatMap((usage) => [usage.value, ...Object.keys(usage.details ?? {})])
+  const tokens = RADIUS_IN_SCALE.filter((token) => values.some((value) => value.includes(`var(${token})`)))
+  return tokens.length + (values.some((value) => value === '50%') ? 1 : 0)
+})
+const radiusExceptions = computed(
+  () => filtered.value.radii.filter((usage) => usage.px === undefined && !usage.value.includes('var(') && !usage.value.startsWith('classe') && usage.value !== '50%').length +
+    filtered.value.radii.filter((usage) => usage.px !== undefined && usage.px < 3).length
+)
+
 const stats = computed(() => {
   const value = filtered.value
   return [
     { label: 'polices', icon: mdiFormatFont, current: value.fonts.length, target: 4 },
-    { label: 'tailles de texte hors échelle à corriger', icon: mdiFormatSize, current: outOfScaleToFix.value.length, target: 0 },
+    {
+      label: 'tailles de texte',
+      icon: mdiFormatSize,
+      current: textSizesInUse.value,
+      target: TEXT_SCALE.length,
+      extra: textSizesExceptions.value ? `+ ${textSizesExceptions.value} hors échelle voulues (très petites, très grands titres)` : ''
+    },
     { label: 'graisses', icon: mdiFormatFont, current: value.fontWeights.length, target: WEIGHT_SCALE.length },
     { label: 'couleurs en dur', icon: mdiPaletteOutline, current: value.colors.length, target: 10 },
     { label: 'styles de boutons', icon: mdiCursorDefaultClickOutline, current: value.buttons.length + value.customButtons.length, target: 5 },
-    { label: 'arrondis', icon: mdiRoundedCorner, current: value.radii.length, target: RADIUS_SCALE.length + 2 },
-    { label: 'ombres', icon: mdiImageFilterHdr, current: value.shadows.length, target: SHADOW_SCALE.length },
+    {
+      label: 'arrondis',
+      icon: mdiRoundedCorner,
+      current: radiusTokensInUse.value + radiiToFix.value.length,
+      target: RADIUS_IN_SCALE.length + 1,
+      extra: radiusExceptions.value ? `+ ${radiusExceptions.value} voulus (moins de 3 px, proportionnels)` : ''
+    },
+    {
+      label: 'ombres',
+      icon: mdiImageFilterHdr,
+      current: shadowTokensInUse.value + shadowsToFix.value.length,
+      target: SHADOW_SCALE.length,
+      extra: shadowEffects.value ? `+ ${shadowEffects.value} effets voulus (spot, tranches du livre)` : ''
+    },
     { label: "tailles d'icônes", icon: mdiShape, current: value.iconSizes.length, target: ICON_SCALE.length },
     { label: 'points de rupture', icon: mdiMonitorCellphone, current: value.breakpoints.length, target: BREAKPOINT_SCALE.length }
   ]
@@ -623,8 +699,8 @@ const tips = computed(() => {
       text: 'Entre 560 et 600 px de large, le JS dit « PC » mais le CSS dit « mobile ». S’aligner sur 560 / 960 / 1280 px.'
     },
     {
-      title: `Arrondis (${value.radii.length}) et ombres (${value.shadows.length})`,
-      text: 'Ramener aux échelles proposées : 4 / 8 / 12 / 16 / 24 px + pilule + cercle, et 3 niveaux d’ombre (légère, carte, flottante).'
+      title: `Arrondis et ombres : ${radiiToFix.value.length + shadowsToFix.value.length} valeurs hors échelle à corriger`,
+      text: `Fait : une seule source, les variables --pm-radius-… (4 / 8 / 12 / 16 / 24 px, pilule ; cercle = 50 %) et les ${SHADOW_SCALE.length} ombres --pm-shadow-… / --pm-ring-…, pour le code de l’appli comme pour Vuetify (étape de build). Restent écrits à la main, exprès : les détails de moins de 3 px, les arrondis proportionnels (cqw) et quelques effets qui ne sont pas des ombres.`
     }
   ]
 })
@@ -807,6 +883,11 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
 .ds-stat__label {
   font-size: var(--pm-text-sm);
   font-weight: 700;
+}
+
+.ds-stat__extra {
+  font-size: var(--pm-text-2xs);
+  color: rgba(var(--v-theme-on-surface), 0.5);
 }
 
 .ds-stat__target {

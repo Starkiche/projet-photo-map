@@ -160,7 +160,7 @@ const copyLink = async () => {
   width: 100%;
   padding: 10px 8px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: none;
   appearance: none;
   color: inherit;

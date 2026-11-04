@@ -240,7 +240,7 @@ const add = async () => {
   flex-direction: column;
   margin-top: 14px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.14);
 }
 
@@ -272,7 +272,7 @@ const add = async () => {
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
 }

@@ -24,10 +24,10 @@
   justify-content: center;
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   color: #fff;
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
-  box-shadow: 0 4px 14px rgba(var(--v-theme-primary), 0.3);
+  box-shadow: var(--pm-shadow-primary);
 }
 
 .settings-section__title {
@@ -55,10 +55,10 @@
 
 .settings-card {
   overflow: hidden;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .settings-card__body {
@@ -100,7 +100,7 @@ button.settings-item {
   justify-content: center;
   width: 36px;
   height: 36px;
-  border-radius: 11px;
+  border-radius: var(--pm-radius-md);
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.12);
 }
@@ -149,7 +149,7 @@ button.settings-item {
 
 .settings-item__badge {
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.75);

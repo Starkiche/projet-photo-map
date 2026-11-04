@@ -84,7 +84,7 @@ const goToProfile = () => {
   display: flex;
   gap: 12px;
   padding: 10px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   background: rgb(var(--v-theme-surface));
   cursor: pointer;
@@ -110,7 +110,7 @@ const goToProfile = () => {
 .list-item__photo {
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   object-fit: cover;
   display: block;
 }
@@ -128,7 +128,7 @@ const goToProfile = () => {
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 2px solid rgb(var(--v-theme-surface));
   background: rgb(var(--v-theme-on-surface));
   color: rgb(var(--v-theme-surface));

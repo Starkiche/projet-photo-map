@@ -77,7 +77,7 @@ const { mobile } = useDisplay()
   height: 42px;
   display: grid;
   place-items: center;
-  border-radius: 13px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -157,7 +157,7 @@ const { mobile } = useDisplay()
 <!-- Carte de la fenêtre (téléportée par v-dialog) : coins arrondis sur PC. -->
 <style>
 .adresse-form-card {
-  border-radius: 20px !important;
+  border-radius: var(--pm-radius-xl) !important;
 }
 
 .v-dialog--fullscreen .adresse-form-card {

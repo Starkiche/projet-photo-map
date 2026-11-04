@@ -1021,7 +1021,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin-left: 6px;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: var(--pe-accent);
   color: #14200e;
   font-weight: 700;
@@ -1092,7 +1092,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 4px 12px 4px 4px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
   font-size: var(--pm-text-xs);
@@ -1124,7 +1124,7 @@ onBeforeUnmount(() => {
   gap: 14px;
   width: 100%;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(255, 255, 255, 0.15);
   text-align: left;
 }
@@ -1155,7 +1155,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
   color: #fff;
@@ -1218,7 +1218,7 @@ onBeforeUnmount(() => {
 .pe-chip {
   flex-shrink: 0;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
   font-size: var(--pm-text-sm);
@@ -1259,7 +1259,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
   padding: 6px 4px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   color: var(--pe-muted);
   font-size: var(--pm-text-2xs);
   font-weight: 600;
@@ -1367,7 +1367,7 @@ onBeforeUnmount(() => {
 .pe-filter__thumb {
   width: 64px;
   height: 64px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   overflow: hidden;
   background: rgba(255, 255, 255, 0.06);
   border: 2px solid transparent;
@@ -1473,7 +1473,7 @@ onBeforeUnmount(() => {
 .pe-confirm__card {
   width: min(360px, 100%);
   padding: 20px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: #222;
 }
 
@@ -1497,7 +1497,7 @@ onBeforeUnmount(() => {
 
 .pe-confirm__btn {
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-weight: 600;
   font-size: var(--pm-text-md);
   color: #fff;
@@ -1516,10 +1516,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   min-width: 220px;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: #262626;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .pe-menu__item {
@@ -1529,7 +1529,7 @@ onBeforeUnmount(() => {
   width: 100%;
   padding: 10px 12px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: none;
   color: #fff;
   font: inherit;

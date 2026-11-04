@@ -244,7 +244,7 @@ defineExpose({ validate })
 
 .album-form-section {
   padding: 16px 16px 12px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.03);
   border: 1px solid rgba(var(--v-border-color), 0.1);
 }

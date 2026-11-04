@@ -93,7 +93,7 @@ const render = () => {
       icon: L.divIcon({
         className: '',
         html: `<span style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
-          background:${primary()};color:#fff;font:800 var(--pm-text-xs) sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">
+          background:${primary()};color:#fff;font:800 var(--pm-text-xs) sans-serif;border:2px solid #fff;box-shadow:var(--pm-shadow-strong)">
           ${round.round}</span>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12]
@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 6px 12px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
   font-weight: 700;
   color: #fff;
@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   min-height: 320px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   overflow: hidden;
 }
 
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
 .results-map :deep(.results-map__distance) {
   padding: 2px 7px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
   color: #fff;

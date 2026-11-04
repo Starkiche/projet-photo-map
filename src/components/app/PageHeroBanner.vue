@@ -52,7 +52,7 @@ withDefaults(
   align-items: flex-end;
   min-height: 300px;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: #101a0e;
   color: #fff;
   isolation: isolate;
@@ -112,7 +112,7 @@ withDefaults(
   margin-bottom: 10px;
   padding: 4px 12px;
   border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(6px);
   font-size: var(--pm-text-xs);
@@ -227,7 +227,7 @@ withDefaults(
 @media (max-width: 700px) {
   .page-hero {
     min-height: 260px;
-    border-radius: 20px;
+    border-radius: var(--pm-radius-xl);
   }
 
   .page-hero__content {

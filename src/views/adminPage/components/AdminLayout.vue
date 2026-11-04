@@ -68,10 +68,10 @@ const NAV = [
   position: relative;
   overflow: hidden;
   padding: 26px 26px 24px;
-  border-radius: 28px;
+  border-radius: var(--pm-radius-xl);
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.78) 55%, #1f3a2c 100%);
   color: #fff;
-  box-shadow: 0 18px 40px rgba(var(--v-theme-primary), 0.28);
+  box-shadow: var(--pm-shadow-primary);
 }
 
 .admin-hero__glow {
@@ -99,7 +99,7 @@ const NAV = [
   justify-content: center;
   width: 58px;
   height: 58px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(6px);
 }
@@ -131,7 +131,7 @@ const NAV = [
   gap: 6px;
   padding: 8px 14px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
   font-size: var(--pm-text-sm);
@@ -158,9 +158,9 @@ const NAV = [
   align-items: center;
   gap: 8px;
   padding: 9px 16px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 0 0 1px rgba(var(--v-theme-on-surface), 0.08);
+  box-shadow: var(--pm-ring);
   color: inherit;
   font-size: var(--pm-text-md);
   font-weight: 700;
@@ -183,7 +183,7 @@ const NAV = [
 @media (max-width: 600px) {
   .admin-hero {
     padding: 20px 18px;
-    border-radius: 22px;
+    border-radius: var(--pm-radius-xl);
   }
 
   .admin-hero__title {

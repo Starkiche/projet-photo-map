@@ -296,7 +296,7 @@ const confirm = async () => {
 /* Sélecteur segmenté, même esprit que les onglets Photos / Notes de l'album. */
 .transfer-mode {
   display: flex;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   overflow: hidden;
   background: rgba(var(--v-theme-primary), 0.1);
 }
@@ -352,7 +352,7 @@ const confirm = async () => {
   width: 100%;
   padding: 8px;
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: none;
   color: inherit;
   text-align: left;
@@ -384,7 +384,7 @@ const confirm = async () => {
   height: 48px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.08);
 }
 
@@ -422,7 +422,7 @@ const confirm = async () => {
   align-items: center;
   gap: 3px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 700;
 }
@@ -448,7 +448,7 @@ const confirm = async () => {
   gap: 8px;
   margin-top: 12px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-warning), 0.12);
   font-size: var(--pm-text-sm);
   font-weight: 600;

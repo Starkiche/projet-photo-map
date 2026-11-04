@@ -554,13 +554,13 @@ onMounted(async () => {
 .stats-hero {
   position: relative;
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--pm-radius-xl);
   padding: 28px;
   color: #fff;
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
     linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
-  box-shadow: 0 18px 40px -18px rgba(47, 63, 40, 0.65);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .stats-hero__glow {
@@ -595,7 +595,7 @@ onMounted(async () => {
 
 .stats-hero__avatar {
   border: 3px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   flex-shrink: 0;
 }
 
@@ -608,7 +608,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.16);
   font-size: var(--pm-text-2xs);
   font-weight: 700;
@@ -635,7 +635,7 @@ onMounted(async () => {
 
 .stats-kpi {
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(6px);
@@ -688,7 +688,7 @@ onMounted(async () => {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: var(--stats-tint);
   color: rgb(var(--v-theme-primary));
   overflow: hidden;
@@ -697,8 +697,8 @@ onMounted(async () => {
 .stats-highlight__flag {
   width: 40px;
   height: auto;
-  border-radius: 4px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  border-radius: var(--pm-radius-xs);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .stats-highlight__text {
@@ -740,7 +740,7 @@ onMounted(async () => {
   height: 40px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   flex-shrink: 0;
@@ -787,7 +787,7 @@ onMounted(async () => {
 }
 
 .stats-card:hover {
-  box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 /* "Pays les plus photographiés" et "Style photographique" toujours seuls sur leur ligne ;
@@ -814,7 +814,7 @@ onMounted(async () => {
 
 .stats-card__badge {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: var(--stats-tint);
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
@@ -831,7 +831,7 @@ onMounted(async () => {
 /* ---------- Barres ---------- */
 .stats-bar {
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: var(--stats-track);
   overflow: hidden;
 }
@@ -896,9 +896,9 @@ onMounted(async () => {
   width: 24px;
   height: 18px;
   flex-shrink: 0;
-  border-radius: 3px;
+  border-radius: var(--pm-radius-xs);
   object-fit: cover;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .stats-ranking__flag--empty {
@@ -952,7 +952,7 @@ onMounted(async () => {
 }
 
 .stats-framing__shape {
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   border: 2px solid rgba(var(--v-theme-primary), 0.45);
   background: rgba(var(--v-theme-primary), 0.08);
 }
@@ -960,7 +960,7 @@ onMounted(async () => {
 .stats-framing__item--top .stats-framing__shape {
   border-color: rgb(var(--v-theme-primary));
   background: linear-gradient(160deg, rgba(var(--v-theme-primary), 0.85), rgb(var(--v-theme-primary)));
-  box-shadow: 0 6px 14px -6px rgba(var(--v-theme-primary), 0.8);
+  box-shadow: var(--pm-shadow-primary);
 }
 
 .stats-framing__pct {
@@ -986,7 +986,7 @@ onMounted(async () => {
   display: flex;
   height: 10px;
   margin-top: 18px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   overflow: hidden;
   background: var(--stats-track);
 }
@@ -1023,7 +1023,7 @@ onMounted(async () => {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: var(--stats-track);
   color: var(--stats-muted);
 }
@@ -1054,7 +1054,7 @@ onMounted(async () => {
 .stats-exif__tile {
   position: relative;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: linear-gradient(180deg, var(--stats-tint), transparent 70%);
   border: 1px solid var(--stats-border);
   overflow: hidden;
@@ -1071,7 +1071,7 @@ onMounted(async () => {
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--pm-radius-sm);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   flex-shrink: 0;
@@ -1180,7 +1180,7 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   padding: 10px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid var(--stats-border);
 }
 
@@ -1235,7 +1235,7 @@ onMounted(async () => {
 
   .stats-hero {
     padding: 20px;
-    border-radius: 22px;
+    border-radius: var(--pm-radius-xl);
   }
 
   .stats-hero__kpis {
@@ -1261,7 +1261,7 @@ onMounted(async () => {
 .exif-info-tooltip {
   background: white !important;
   padding: 0 !important;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18) !important;
+  box-shadow: var(--pm-shadow-md) !important;
   border: 1px solid rgba(0, 0, 0, 0.08) !important;
 }
 
@@ -1278,6 +1278,6 @@ onMounted(async () => {
 .exif-tooltip-img {
   width: 100%;
   display: block;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
 }
 </style>

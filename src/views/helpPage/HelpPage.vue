@@ -220,7 +220,7 @@ const moveCategory = async (index: number, delta: number) => {
   justify-content: center;
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-primary));
   color: #fff;
 }
@@ -268,7 +268,7 @@ const moveCategory = async (index: number, delta: number) => {
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -304,9 +304,9 @@ const moveCategory = async (index: number, delta: number) => {
   padding: 16px;
   overflow: hidden;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--pm-shadow-md);
   color: inherit;
   text-align: left;
   text-decoration: none;
@@ -319,7 +319,7 @@ const moveCategory = async (index: number, delta: number) => {
 
 .help-card:hover {
   border-color: rgba(var(--v-theme-primary), 0.5);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--pm-shadow-md);
   transform: translateY(-2px);
 }
 
@@ -330,7 +330,7 @@ const moveCategory = async (index: number, delta: number) => {
   width: 48px;
   height: 48px;
   margin-bottom: 4px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -388,7 +388,7 @@ const moveCategory = async (index: number, delta: number) => {
   top: 10px;
   right: 10px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-warning), 0.2);
   font-size: var(--pm-text-2xs);
   font-weight: 700;

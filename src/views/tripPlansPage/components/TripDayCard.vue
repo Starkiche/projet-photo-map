@@ -236,7 +236,7 @@ const visibleSlots = computed(() =>
 <style scoped>
 .trip-day {
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.12);
   background: rgb(var(--v-theme-surface));
 }
@@ -266,7 +266,7 @@ const visibleSlots = computed(() =>
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.03);
 }
 
@@ -295,7 +295,7 @@ const visibleSlots = computed(() =>
   justify-content: center;
   gap: 5px;
   padding: 8px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   border: 1px dashed rgba(63, 81, 181, 0.45);
   background: none;
   color: #3f51b5;
@@ -326,7 +326,7 @@ const visibleSlots = computed(() =>
   height: 22px;
   margin-top: 2px;
   border: 1px dashed rgba(var(--v-border-color), 0.4);
-  border-radius: 7px;
+  border-radius: var(--pm-radius-sm);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.5);
   cursor: pointer;
@@ -389,7 +389,7 @@ const visibleSlots = computed(() =>
   flex-direction: column;
   gap: 6px;
   min-height: 36px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
 }
 
 /* Moment vide : zone de dépôt des adresses. */

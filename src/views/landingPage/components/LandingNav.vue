@@ -116,7 +116,7 @@ const scrollToTop = () => {
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   transition:
     background 0.25s ease,
     box-shadow 0.25s ease;
@@ -125,7 +125,7 @@ const scrollToTop = () => {
 .landing-nav--solid {
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .landing-nav__logo {

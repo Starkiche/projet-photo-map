@@ -138,12 +138,11 @@ onBeforeUnmount(() => {
   max-width: 480px;
   margin: 0 auto;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 10px 30px rgba(0, 0, 0, 0.25);
+    var(--pm-ring), var(--pm-shadow-lg);
 }
 
 .install-banner__close {
@@ -165,8 +164,8 @@ onBeforeUnmount(() => {
   width: 52px;
   height: 52px;
   flex-shrink: 0;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .install-banner__title {

@@ -125,7 +125,7 @@ const filesLabel = (count: number) => (count === 1 ? '1 billet joint' : `${count
 .tp-entry__tag {
   margin-left: 4px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #f0f2f4;
   color: #57606a;
   font-size: var(--pm-text-2xs);

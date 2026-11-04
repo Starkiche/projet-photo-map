@@ -138,11 +138,10 @@ onMounted(async () => {
   width: 320px;
   max-width: calc(100vw - 32px);
   padding: 16px 10px 10px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 18px 44px -12px rgba(0, 0, 0, 0.28);
+    var(--pm-ring), var(--pm-shadow-lg);
 }
 
 .follow-alerts__head {
@@ -158,7 +157,7 @@ onMounted(async () => {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
 }
@@ -179,7 +178,7 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   padding: 6px 8px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   cursor: pointer;
   transition: background 0.15s ease;
 }

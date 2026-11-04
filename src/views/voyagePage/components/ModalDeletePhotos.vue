@@ -152,7 +152,7 @@ const confirm = async () => {
   align-items: center;
   gap: 8px;
   background: rgba(var(--v-theme-error), 0.08);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   padding: 10px 14px;
   width: 100%;
 }

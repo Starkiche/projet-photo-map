@@ -14,6 +14,7 @@ import LandingPlannerAnim from './LandingPlannerAnim.vue'
 import LandingProfileAnim from './LandingProfileAnim.vue'
 import LandingRetoucheAnim from './LandingRetoucheAnim.vue'
 import LandingSharedAnim from './LandingSharedAnim.vue'
+import LandingVisibilityAnim from './LandingVisibilityAnim.vue'
 
 defineProps<{ animation: ILandingAnimation }>()
 
@@ -25,6 +26,7 @@ const components: Record<ILandingAnimation, Component> = {
   profile: LandingProfileAnim,
   adresses: LandingAdressesAnim,
   globe: LandingGlobeMiniAnim,
-  planner: LandingPlannerAnim
+  planner: LandingPlannerAnim,
+  visibility: LandingVisibilityAnim
 }
 </script>

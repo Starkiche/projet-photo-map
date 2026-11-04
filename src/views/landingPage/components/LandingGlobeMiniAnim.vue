@@ -139,7 +139,7 @@ const PINS = CITIES.map((city, i) => ({
   padding: 0.42%;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   animation: gm-pop 4.2s ease-in-out infinite;
 }
 
@@ -159,7 +159,7 @@ const PINS = CITIES.map((city, i) => ({
   background:
     radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.45), transparent 42%),
     radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.32) 100%);
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--pm-ring);
   pointer-events: none;
 }
 

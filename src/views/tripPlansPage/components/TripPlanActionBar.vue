@@ -124,12 +124,12 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   gap: 10px 16px;
   padding: 12px 16px;
   margin: 0 -4px 20px;
-  border-radius: 0 0 20px 20px;
+  border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
   background: rgba(var(--v-theme-surface), 0.92);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   border-top: none;
-  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .trip-bar__sub {
@@ -146,7 +146,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   gap: 6px;
   padding: 7px 14px;
   border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.75);
   font-size: var(--pm-text-md);
@@ -176,7 +176,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   display: inline-flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
@@ -186,7 +186,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   gap: 6px;
   padding: 7px 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-md);
@@ -197,7 +197,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 .trip-view-switch__btn--active {
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .trip-bar__main {
@@ -233,7 +233,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 
 .trip-bar__duration {
   padding: 1px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
@@ -254,7 +254,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   height: 36px;
   padding: 0 12px 0 6px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: inherit;
   font-size: var(--pm-text-md);
@@ -288,7 +288,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   .trip-bar {
     margin: 0 -12px 16px;
     padding: 10px 12px;
-    border-radius: 0 0 16px 16px;
+    border-radius: 0 0 var(--pm-radius-lg) var(--pm-radius-lg);
   }
 
   .trip-bar__title {

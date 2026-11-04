@@ -244,7 +244,7 @@ const confirm = async () => {
   flex-direction: column;
   margin-top: 6px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   border: 1px solid rgba(var(--v-border-color), 0.15);
 }
 
@@ -291,14 +291,14 @@ const confirm = async () => {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .price-mode__btn {
   padding: 4px 12px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-xs);
@@ -309,7 +309,7 @@ const confirm = async () => {
 .price-mode__btn--active {
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 @media (max-width: 520px) {

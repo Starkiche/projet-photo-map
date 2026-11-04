@@ -218,7 +218,7 @@ watch(mobile, restart)
   padding: 1cqw;
   border-radius: 5cqw;
   background: #1d1d20;
-  box-shadow: 0 2.4cqw 5cqw rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-cqw-float);
   transition: opacity 0.5s ease;
 }
 
@@ -298,7 +298,7 @@ watch(mobile, restart)
   align-items: center;
   gap: 1cqw;
   padding: 0 1cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   font-size: 1.5cqw;
@@ -450,7 +450,7 @@ watch(mobile, restart)
   right: 0.6cqw;
   bottom: 3%;
   width: 0.4cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.08);
 }
 
@@ -459,9 +459,9 @@ watch(mobile, restart)
   right: 0.2cqw;
   width: 1.2cqw;
   height: 4cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 0.4cqw 1cqw rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-cqw);
   transition-property: top;
   transition-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -476,7 +476,7 @@ watch(mobile, restart)
   top: 50%;
   right: 2.4cqw;
   padding: 0.6cqw 1.4cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #1d1d20;
   color: #fff;
   font-size: 1.5cqw;
@@ -509,8 +509,7 @@ watch(mobile, restart)
   border-radius: 2cqw;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 1.6cqw 4cqw rgba(0, 0, 0, 0.14);
+    var(--pm-ring), var(--pm-shadow-cqw-float);
   transition:
     scale 0.16s ease,
     opacity 0.5s ease;
@@ -537,7 +536,7 @@ watch(mobile, restart)
   overflow: hidden;
   border-left: 0.8cqw solid color-mix(in srgb, rgb(var(--v-theme-primary)) 75%, #000);
   border-radius: 0.6cqw 1cqw 1cqw 0.6cqw;
-  box-shadow: 0 0.6cqw 1.4cqw rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-cqw);
 }
 
 .ph-anim--phone .ph-anim__album-cover {
@@ -579,7 +578,7 @@ watch(mobile, restart)
   top: -1.4cqw;
   right: -1.4cqw;
   padding: 0.4cqw 1.2cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   font-size: 1.6cqw;

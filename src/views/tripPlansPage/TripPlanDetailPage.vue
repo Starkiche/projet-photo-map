@@ -771,7 +771,7 @@ onMounted(async () => {
   width: calc(100% - 22px);
   margin: 0 0 12px 22px;
   padding: 9px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   border: 1px dashed rgba(var(--v-theme-primary), 0.45);
   background: none;
   color: rgb(var(--v-theme-primary));
@@ -836,7 +836,7 @@ onMounted(async () => {
   border-radius: 50%;
   border: 3px solid rgb(var(--v-theme-surface));
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 0 0 1px rgba(var(--v-theme-primary), 0.4);
+  box-shadow: var(--pm-ring-focus);
 }
 
 .trip-empty {
@@ -846,7 +846,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 32px 20px;
   margin-bottom: 16px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   border: 1px dashed rgba(var(--v-border-color), 0.35);
   text-align: center;
 }
@@ -889,7 +889,7 @@ onMounted(async () => {
   gap: 8px 12px;
   margin-bottom: 16px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.05);
   color: rgba(var(--v-theme-on-surface), 0.75);
   font-size: var(--pm-text-md);
@@ -922,10 +922,10 @@ onMounted(async () => {
   max-height: calc(100vh - 4rem - 120px);
   overflow-y: auto;
   padding: 16px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.1);
-  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .trip-side__head {
@@ -955,7 +955,7 @@ onMounted(async () => {
 .trip-side__stage {
   flex-shrink: 0;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(var(--v-border-color), 0.2);
   background: none;
   color: inherit;

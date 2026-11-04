@@ -36,11 +36,27 @@ export const ICON_SCALE = [14, 16, 18, 20, 24, 32, 48]
 // Points de rupture : mobile (= useDisplay().mobile, Vuetify « sm »), tablette, grand écran.
 export const BREAKPOINT_SCALE = [560, 960, 1280]
 
+// Les 10 ombres de l'échelle (tokens.scss) ; correspondance des valeurs : assets/styles/designTokens.ts.
 export const SHADOW_SCALE = [
-  { name: 'Légère', value: '0 1px 3px rgba(0, 0, 0, 0.12)', use: 'Pastilles, vignettes, petits boutons flottants' },
-  { name: 'Carte', value: '0 6px 24px rgba(0, 0, 0, 0.06)', use: 'Cartes posées sur la page (publications, listes)' },
-  { name: 'Flottante', value: '0 12px 32px rgba(0, 0, 0, 0.18)', use: 'Menus, fenêtres, boutons flottants' }
+  { name: 'Légère', token: '--pm-shadow-sm', use: 'Pastilles, vignettes, boutons' },
+  { name: 'Carte', token: '--pm-shadow-md', use: 'Cartes posées sur la page' },
+  { name: 'Flottante', token: '--pm-shadow-lg', use: 'Menus, fenêtres, éléments flottants' },
+  { name: 'Marquée', token: '--pm-shadow-strong', use: 'Sur une photo ou un fond sombre' },
+  { name: 'Vers le haut', token: '--pm-shadow-up', use: 'Barres fixées en bas de l’écran' },
+  { name: 'Halo vert', token: '--pm-shadow-primary', use: 'Élément mis en avant' },
+  { name: 'Contour fin', token: '--pm-ring', use: 'Cartes, champs (se combine avec une ombre)' },
+  { name: 'Contour de sélection', token: '--pm-ring-focus', use: 'Élément sélectionné ou actif' },
+  { name: 'Proportionnelle', token: '--pm-shadow-cqw', use: 'Couvertures, livre photo' },
+  { name: 'Proportionnelle flottante', token: '--pm-shadow-cqw-float', use: 'Éléments flottants des animations' }
 ]
+// Arrondis de l'échelle (tokens.scss), en plus de la pilule (--pm-radius-pill) et du cercle (50 %).
+export const RADIUS_TOKENS: Record<number, string> = {
+  4: '--pm-radius-xs',
+  8: '--pm-radius-sm',
+  12: '--pm-radius-md',
+  16: '--pm-radius-lg',
+  24: '--pm-radius-xl'
+}
 
 // Polices : rôle et recommandation.
 export const FONT_ROLES: Record<string, { role: string; keep: boolean; css: string }> = {

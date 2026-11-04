@@ -192,7 +192,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
 .photos-field__count {
   min-width: 20px;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.14);
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
@@ -207,15 +207,15 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   aspect-ratio: 16 / 9;
   max-height: 260px;
   width: 100%;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   overflow: hidden;
   background: #111;
   outline: none;
-  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .photos-field__cover--dragging {
-  box-shadow: 0 0 0 3px rgb(var(--v-theme-primary));
+  box-shadow: var(--pm-ring-focus);
 }
 
 .photos-field__cover img {
@@ -240,7 +240,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   height: 32px;
   padding: 0 12px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(20, 20, 20, 0.7);
   backdrop-filter: blur(6px);
   color: #fff;
@@ -262,7 +262,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   gap: 4px;
   width: 100%;
   border: 2px dashed rgba(var(--v-border-color), 0.25);
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.02);
   color: rgba(var(--v-theme-on-surface), 0.7);
   cursor: pointer;
@@ -314,7 +314,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
 .photos-field__thumb {
   position: relative;
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   overflow: hidden;
   background: rgba(var(--v-theme-on-surface), 0.06);
 }

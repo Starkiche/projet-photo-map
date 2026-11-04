@@ -354,7 +354,7 @@ const confirmRemove = async () => {
   flex-direction: column;
   gap: 8px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }
@@ -384,7 +384,7 @@ const confirmRemove = async () => {
 
 .members-results {
   padding: 4px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.06);
 }
 
@@ -403,7 +403,7 @@ const confirmRemove = async () => {
   width: 100%;
   padding: 6px 4px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: none;
   color: inherit;
   text-align: left;
@@ -457,7 +457,7 @@ const confirmRemove = async () => {
 .members-badge {
   flex-shrink: 0;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.08);
   font-size: var(--pm-text-2xs);
   font-weight: 700;

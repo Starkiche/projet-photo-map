@@ -79,7 +79,7 @@ const dotClass = (value: number) => {
   min-width: 0;
   height: 32px;
   border: none;
-  border-radius: 9px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-sm);

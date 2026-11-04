@@ -40,7 +40,7 @@ const { toggleTheme } = useThemeStore()
   align-items: center;
   justify-content: center;
   padding: 0;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: transparent;
   color: rgb(var(--v-theme-black700));

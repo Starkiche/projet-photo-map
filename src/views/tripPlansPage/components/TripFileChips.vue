@@ -103,7 +103,7 @@ const openFile = async (file: ITripTicketFile) => {
   max-width: 100%;
   padding: 3px 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.1);
   font-size: var(--pm-text-xs);
@@ -114,7 +114,7 @@ const openFile = async (file: ITripTicketFile) => {
 .trip-files__owner {
   flex-shrink: 0;
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   font-size: var(--pm-text-2xs);

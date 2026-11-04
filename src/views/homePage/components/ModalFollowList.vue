@@ -167,7 +167,7 @@ onMounted(load)
 <style scoped>
 .follow-row {
   padding: 8px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
 }
 
 .follow-row:hover {

@@ -139,7 +139,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   border-radius: 50%;
   color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   opacity: 0;
   pointer-events: none;
   transform: translate(0, 0) scale(0.4);
@@ -176,10 +176,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   right: calc(100% + 10px);
   transform: translateY(-50%);
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   color: rgb(var(--v-theme-on-surface));
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;

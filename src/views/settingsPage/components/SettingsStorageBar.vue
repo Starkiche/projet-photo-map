@@ -67,7 +67,7 @@ onMounted(async () => {
 .storage--card {
   max-width: none;
   padding: 18px 20px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.12);
 }
@@ -90,7 +90,7 @@ onMounted(async () => {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -155,7 +155,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);
@@ -172,7 +172,7 @@ onMounted(async () => {
   position: relative;
   width: 100%;
   height: 12px;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   overflow: hidden;
   background: rgba(var(--v-theme-on-surface), 0.08);
   border: 1px solid rgba(var(--v-theme-on-surface), 0.25);

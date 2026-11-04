@@ -164,7 +164,7 @@ const openEditor = async () => {
   width: 60px;
   height: 60px;
   flex-shrink: 0;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-primary));
   color: #fff;
 }
@@ -193,7 +193,7 @@ const openEditor = async () => {
 .topic-draft {
   margin-bottom: 16px;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-warning), 0.16);
   font-size: var(--pm-text-sm);
   font-weight: 700;
@@ -201,9 +201,9 @@ const openEditor = async () => {
 
 .topic-content {
   padding: 22px 24px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--pm-shadow-md);
 }
 
 @media (max-width: 600px) {
@@ -229,7 +229,7 @@ const openEditor = async () => {
   gap: 6px;
   max-width: 48%;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.08);
   color: inherit;
   font-weight: 700;
@@ -271,7 +271,7 @@ const openEditor = async () => {
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   color: inherit;
   font-size: var(--pm-text-md);
   font-weight: 600;

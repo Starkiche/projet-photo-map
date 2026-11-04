@@ -155,7 +155,7 @@ const confirm = async () => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   border: 1px solid rgba(var(--v-border-color), 0.15);
 }
 

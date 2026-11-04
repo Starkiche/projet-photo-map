@@ -126,6 +126,6 @@ const onAdd = async (addressId: number) => {
 
 .address-row:hover {
   background: rgba(var(--v-theme-primary), 0.05);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
 }
 </style>

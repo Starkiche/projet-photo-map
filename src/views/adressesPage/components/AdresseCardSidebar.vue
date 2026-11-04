@@ -424,7 +424,7 @@ const getNoteColor = (note: number): string => {
   z-index: 1900;
   display: flex;
   flex-direction: column;
-  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
   overflow: hidden;
 }
 
@@ -468,7 +468,7 @@ const getNoteColor = (note: number): string => {
   height: 36px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -526,7 +526,7 @@ const getNoteColor = (note: number): string => {
   gap: 4px;
   flex-shrink: 0;
   padding: 4px 10px 4px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   color: #fff;
   font-size: var(--pm-text-2xs);
   font-weight: 700;
@@ -589,7 +589,7 @@ const getNoteColor = (note: number): string => {
 
 .note-bar {
   border: 1px solid rgba(var(--v-theme-on-surface), 0.5) !important;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
 }
 
 .sidebar-map {
@@ -611,12 +611,12 @@ const getNoteColor = (note: number): string => {
   right: 0;
   width: 100%;
   height: 75vh;
-  border-radius: 16px 16px 0 0;
-  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.15);
+  border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0;
+  box-shadow: var(--pm-shadow-up);
 
   .sidebar-hero {
     height: 140px;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0;
   }
 }
 

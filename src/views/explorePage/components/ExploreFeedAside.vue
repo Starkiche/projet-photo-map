@@ -121,7 +121,7 @@ const follow = async (username: string) => {
   display: block;
   overflow: hidden;
   min-height: 150px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   color: #fff;
   text-decoration: none;
   isolation: isolate;
@@ -170,7 +170,7 @@ const follow = async (username: string) => {
 
 .feed-aside__new {
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #7c3aed;
   font-size: 0.6rem;
   letter-spacing: 0.04em;
@@ -199,7 +199,7 @@ const follow = async (username: string) => {
   gap: 10px;
   padding: 16px;
   border: 1px solid rgba(var(--v-border-color), 0.12);
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
 }
 
@@ -260,7 +260,7 @@ const follow = async (username: string) => {
   flex-shrink: 0;
   padding: 5px 12px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   font-size: var(--pm-text-xs);
@@ -281,7 +281,7 @@ const follow = async (username: string) => {
   width: 44px;
   height: 44px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
 }

@@ -1,5 +1,5 @@
 <template>
-  <div :id="mapId" style="height: 100%; width: 100%; border-radius: 4px" />
+  <div :id="mapId" style="height: 100%; width: 100%; border-radius: var(--pm-radius-xs)" />
 </template>
 
 <script setup lang="ts">

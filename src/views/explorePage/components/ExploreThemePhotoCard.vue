@@ -41,14 +41,14 @@ const openPhotoModal = () =>
    agencée en cascade façon masonry par le parent (ExploreThemeSearch.vue), plutôt qu'une grille
    régulière de petites vignettes carrées. */
 .theme-photo-card {
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   overflow: hidden;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .theme-photo-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .theme-photo-card__img {

@@ -206,8 +206,8 @@ defineExpose({
   width: 64px;
   height: 64px;
   object-fit: contain;
-  border-radius: 18px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .auth-modal-body {

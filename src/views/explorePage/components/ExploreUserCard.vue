@@ -140,12 +140,12 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   flex-direction: column;
   height: 100%;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   background: rgb(var(--v-theme-surface));
   color: inherit;
   text-decoration: none;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--pm-shadow-md);
   transition:
     transform 0.18s ease,
     box-shadow 0.18s ease;
@@ -153,7 +153,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 
 .user-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .user-card--me {
@@ -251,7 +251,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   height: 6px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 0 3px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .user-card__dot--active {
@@ -263,7 +263,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   left: 8px;
   top: 8px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
   color: #fff;
@@ -281,7 +281,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 
 .user-card__avatar :deep(.v-avatar) {
   border: 4px solid rgb(var(--v-theme-surface));
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .user-card__initial {
@@ -345,7 +345,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgb(var(--v-theme-primary));

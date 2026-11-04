@@ -352,8 +352,7 @@ onBeforeUnmount(() => {
   border-radius: 2.2cqw;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 2cqw 5cqw rgba(0, 0, 0, 0.14);
+    var(--pm-ring), var(--pm-shadow-cqw-float);
   overflow: hidden;
 }
 
@@ -539,8 +538,7 @@ onBeforeUnmount(() => {
   background: #fff;
   color: var(--color);
   box-shadow:
-    0 0 0 0.35cqw color-mix(in srgb, var(--color) 30%, transparent),
-    0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.18);
+    var(--pm-ring-focus), var(--pm-shadow-cqw);
 }
 
 .plan-anim__badge .v-icon {
@@ -555,7 +553,7 @@ onBeforeUnmount(() => {
   height: 7.4cqw;
   border-radius: 1.2cqw;
   background: #fff;
-  box-shadow: 0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-cqw);
   overflow: hidden;
   -webkit-mask:
     radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 0, #0000 98%, #000) top / 100% 51% no-repeat,
@@ -618,7 +616,7 @@ onBeforeUnmount(() => {
   border-radius: 1.8cqw;
   background: #fff;
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1.4cqw 3cqw rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-cqw);
   opacity: 0;
   rotate: -6deg;
   scale: 1.6;

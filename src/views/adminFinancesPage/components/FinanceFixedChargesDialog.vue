@@ -191,7 +191,7 @@ const statusOf = (item: IFixedCharge) => {
   flex-shrink: 0;
   width: 56px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
 }

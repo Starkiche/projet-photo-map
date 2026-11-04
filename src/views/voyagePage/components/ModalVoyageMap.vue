@@ -61,7 +61,7 @@ const mapHeight = computed(() => height.value)
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
     background 0.15s ease,

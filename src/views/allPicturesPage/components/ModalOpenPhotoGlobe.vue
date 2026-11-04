@@ -240,7 +240,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: background 0.15s ease, transform 0.15s ease;
 }
@@ -256,9 +256,9 @@ const extractFolderFromPublicId = (publicId: string): string => {
   object-fit: contain;
   display: block;
   transition: transform 0.15s ease-in-out;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   /* Même mise en valeur "photo flottante" que ModalOpenPhoto.vue, pour rester cohérent. */
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .photo-img-vertical {
@@ -305,7 +305,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
@@ -328,9 +328,9 @@ const extractFolderFromPublicId = (publicId: string): string => {
   min-width: 0;
   max-width: 60vw;
   padding: 4px 14px 4px 4px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(245, 245, 245, 0.92);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.15s ease;
@@ -363,7 +363,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
 
 .photo-counter {
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(20, 20, 20, 0.55);
   color: #fff;
   font-size: var(--pm-text-sm);

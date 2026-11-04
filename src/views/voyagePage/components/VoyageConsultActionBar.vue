@@ -388,8 +388,8 @@ const openCoverPicker = () => {
   position: relative;
   height: 300px;
   overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  border-radius: var(--pm-radius-xl);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .album-desk__back {
@@ -420,7 +420,7 @@ const openCoverPicker = () => {
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 700;
 }
@@ -456,19 +456,19 @@ const openCoverPicker = () => {
   max-height: 340px;
   overflow-y: auto;
   padding: 20px 22px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.08);
-  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 /* --- Bannière --------------------------------------------------------------------------- */
 .album-hero {
   position: relative;
   height: 380px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   overflow: hidden;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 /* Mobile : bord à bord (déborde du padding horizontal de 20px de la page). */
@@ -476,7 +476,7 @@ const openCoverPicker = () => {
   height: auto;
   aspect-ratio: 4 / 3;
   margin: 0 -20px;
-  border-radius: 0 0 24px 24px;
+  border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
 }
 
 .album-hero__img {
@@ -615,7 +615,7 @@ const openCoverPicker = () => {
   align-items: center;
   gap: 4px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
   font-weight: 700;
 }
@@ -671,7 +671,7 @@ const openCoverPicker = () => {
   gap: 6px;
   max-width: 100%;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgb(var(--v-theme-on-surface));
@@ -702,10 +702,10 @@ const openCoverPicker = () => {
 .album-body__resume {
   min-width: 0;
   padding: 20px 22px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.08);
-  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .album-header--mobile .album-body__resume {
@@ -729,9 +729,9 @@ const openCoverPicker = () => {
 
 .album-map {
   position: relative;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-md);
 }
 
 /* Mobile : carte bord à bord, comme la bannière. */
@@ -756,7 +756,7 @@ const openCoverPicker = () => {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
     background 0.15s ease,

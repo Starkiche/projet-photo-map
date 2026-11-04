@@ -338,9 +338,9 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   align-items: center;
   text-align: center;
   padding: 24px 20px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .phone-upload-page__logo {
@@ -379,7 +379,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   width: 100%;
   margin-bottom: 16px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(46, 125, 50, 0.1);
 }
 
@@ -399,7 +399,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.08);
 }
 

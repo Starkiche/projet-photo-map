@@ -67,7 +67,6 @@ const palette = computed(() =>
 
 .swatch--active {
   box-shadow:
-    0 0 0 2px rgb(var(--v-theme-surface)),
-    0 0 0 4px rgb(var(--v-theme-on-surface));
+    var(--pm-ring-focus);
 }
 </style>

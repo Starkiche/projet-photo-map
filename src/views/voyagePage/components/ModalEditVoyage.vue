@@ -243,7 +243,7 @@ const submit = async () => {
   align-items: flex-start;
   gap: 8px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.05);
   font-size: var(--pm-text-sm);
 }
@@ -253,7 +253,7 @@ const submit = async () => {
   flex-direction: column;
   gap: 10px;
   padding: 12px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   border: 1.5px solid rgba(var(--v-theme-primary), 0.35);
   background: rgba(var(--v-theme-primary), 0.06);
   font-size: var(--pm-text-md);
@@ -271,7 +271,7 @@ const submit = async () => {
 
 .edit-album__open-photos-btn {
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 1.5px solid rgba(var(--v-border-color), 0.25);
   background: rgb(var(--v-theme-surface));
   color: inherit;
@@ -297,7 +297,7 @@ const submit = async () => {
   gap: 10px;
   margin: -4px 0 20px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-warning), 0.14);
   font-size: var(--pm-text-sm);
   font-weight: 600;
@@ -450,7 +450,7 @@ const submit = async () => {
 /* Carte de la modale (hors portée scoped : posée par BaseDialog) : coins arrondis sur ordinateur,
    aucun sur mobile (plein écran). */
 .edit-album-card {
-  border-radius: 20px !important;
+  border-radius: var(--pm-radius-xl) !important;
 }
 
 .v-dialog--fullscreen .edit-album-card {

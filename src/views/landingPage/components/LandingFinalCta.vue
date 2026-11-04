@@ -66,7 +66,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   overflow: hidden;
   margin: 48px auto 0;
   max-width: 1300px;
-  border-radius: 32px;
+  border-radius: var(--pm-radius-xl);
   color: #fff;
   text-align: center;
 }
@@ -85,7 +85,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
 }
 
 .final-cta__shade {
@@ -190,7 +190,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
 @media (max-width: 700px) {
   .final-cta {
     margin-inline: 12px;
-    border-radius: 24px;
+    border-radius: var(--pm-radius-xl);
   }
 
   .final-cta__content {

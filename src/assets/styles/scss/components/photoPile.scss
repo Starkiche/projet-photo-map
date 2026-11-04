@@ -34,9 +34,9 @@
   height: 40px;
   margin-bottom: 7px;
   border: 3px solid #fff;
-  border-radius: 9px;
+  border-radius: var(--pm-radius-sm);
   background: #2a2a35;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--pm-shadow-strong);
   transition: transform 0.15s ease-out;
   transform-origin: 50% calc(100% + 7px);
 
@@ -50,7 +50,7 @@
     max-width: 100% !important;
     max-height: 100% !important;
     object-fit: cover;
-    border-radius: 6px;
+    border-radius: var(--pm-radius-sm);
   }
 
   // Pointe sous le cadre, qui désigne l'emplacement exact de la photo.
@@ -85,14 +85,14 @@
   min-width: 20px;
   height: 20px;
   padding: 0 5px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   line-height: 20px;
   text-align: center;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .photo-marker--selected {
@@ -136,8 +136,8 @@
   background-color: rgba(20, 20, 30, 0.85);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  border-radius: var(--pm-radius-md);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .photo-strip__header {
@@ -190,7 +190,7 @@
   height: 84px;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   overflow: hidden;
   background: #2a2a35;
   cursor: pointer;

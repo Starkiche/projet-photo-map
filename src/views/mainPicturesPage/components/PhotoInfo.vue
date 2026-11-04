@@ -293,7 +293,7 @@ const goToOwnerProfile = () => {
   height: 32px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: filter 0.15s ease;
@@ -327,9 +327,9 @@ const goToOwnerProfile = () => {
   background: rgba(var(--v-theme-surface), 0.72);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-radius: 16px !important;
+  border-radius: var(--pm-radius-lg) !important;
   border: 1px solid rgba(var(--v-border-color), 0.15) !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .photo-info-panel :deep(.v-expansion-panel),
@@ -341,7 +341,7 @@ const goToOwnerProfile = () => {
 /* Bloc du titre : fond primaire et texte blanc, quel que soit le thème (tous les visualiseurs). */
 .photo-info-panel :deep(.v-expansion-panel-title) {
   background: rgb(var(--v-theme-primary)) !important;
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0;
   opacity: 1 !important;
   /* Le titre peut rétrécir (nom tronqué au lieu de déborder). */
   min-width: 0;

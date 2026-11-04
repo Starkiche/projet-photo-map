@@ -687,7 +687,7 @@ onBeforeUnmount(() => {
 
 .my-photos-cell.is-selected img {
   transform: scale(0.88);
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
 }
 
 .my-photos-cell__visibility {
@@ -714,7 +714,7 @@ onBeforeUnmount(() => {
   border: 2px solid #fff;
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.3);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
     opacity 0.15s ease,
@@ -772,7 +772,7 @@ onBeforeUnmount(() => {
   padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .selection-bar__count {
@@ -780,7 +780,7 @@ onBeforeUnmount(() => {
   min-width: 32px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;

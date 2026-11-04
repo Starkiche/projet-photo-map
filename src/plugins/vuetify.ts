@@ -258,7 +258,7 @@ export const vuetify = createVuetify({
       style: {
         border: '1px rgb(var(--v-theme-lightBorder)) solid',
         textTransform: 'unset',
-        borderRadius: '0.25em',
+        borderRadius: 'var(--pm-radius-xs)',
         height: '2.25rem'
       },
       class: ['base-btn-tertiary', 'pm-text-xs', 'font-weight-semiBold']

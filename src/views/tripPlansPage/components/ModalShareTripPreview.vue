@@ -135,7 +135,7 @@ const disableLink = async () => {
   align-items: center;
   gap: 8px;
   padding: 6px 6px 6px 12px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.05);
 }
 

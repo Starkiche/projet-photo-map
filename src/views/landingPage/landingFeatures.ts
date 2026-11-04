@@ -20,6 +20,7 @@ import {
   mdiGamepadVariantOutline,
   mdiImageEditOutline,
   mdiImageMultipleOutline,
+  mdiLockOutline,
   mdiMagnify,
   mdiMapMarkerMultipleOutline,
   mdiMapMarkerPath,
@@ -93,6 +94,7 @@ export type ILandingAnimation =
   | 'adresses'
   | 'globe'
   | 'planner'
+  | 'visibility'
 
 export interface LandingFeature {
   slug: string
@@ -121,7 +123,7 @@ export interface LandingFeature {
   wideMedia?: boolean
   // Écran partagé : à droite, au lieu des images, une seule page d'exemple qui défile jusqu'à la
   // partie de la section en cours de lecture (repérée par l'`anchor` de la section).
-  showcase?: 'profile'
+  showcase?: 'profile' | 'visibility'
 }
 
 export interface LandingPhase {
@@ -201,6 +203,71 @@ export const landingPhases: LandingPhase[] = [
             bullets: [
               'Un clic sur une journée pour modifier sa note',
               'Adresses de votre carnet liées à chaque journée'
+            ]
+          }
+        ]
+      },
+      {
+        slug: 'visibilite',
+        icon: mdiLockOutline,
+        title: 'Qui voit quoi : c’est vous qui choisissez',
+        description:
+          'Un album peut être public, réservé à vos abonnés ou privé. Et dans chaque album, vous choisissez photo par photo : celles que tout le monde voit, celles que vos abonnés voient, celles que vous gardez pour vous.',
+        sectionIndex: 11,
+        animation: 'visibility',
+        split: true,
+        night: true,
+        showcase: 'visibility',
+        lead: 'Ajoutez tous vos souvenirs sans hésiter : chaque album est fait pour être vu par ceux qui le souhaitent, mais c’est vous qui décidez ce que vous montrez, et à qui.',
+        sections: [
+          {
+            anchor: 'public',
+            icon: mdiEarth,
+            title: 'Un album public',
+            text: 'Visible par tout le monde, même sans compte. Mais à l’intérieur, chaque photo garde son propre réglage : laissez-en publiques, réservez-en à vos abonnés, gardez-en pour vous.',
+            bullets: [
+              'Un visiteur voit les photos publiques',
+              'Vos abonnés voient aussi celles qui leur sont réservées',
+              'Vous voyez tout l’album'
+            ]
+          },
+          {
+            anchor: 'abonnes',
+            icon: mdiAccountHeartOutline,
+            title: 'Un album réservé à vos abonnés',
+            text: 'Seules les personnes qui vous suivent le voient. Pour les autres, il n’existe pas : il n’apparaît ni sur votre profil, ni dans les recherches.',
+            bullets: [
+              'Ses photos sont réservées aux abonnés ou privées',
+              'Compte privé : vous validez vous-même chaque demande d’abonnement'
+            ]
+          },
+          {
+            anchor: 'prive',
+            icon: mdiLockOutline,
+            title: 'Un album privé',
+            text: 'Rien que pour vous : idéal pour ranger tous vos souvenirs, même ceux que vous ne montrerez jamais. Personne d’autre ne le voit, et toutes ses photos restent privées.',
+            bullets: [
+              'Ouvrez-le plus tard si vous le souhaitez : PhotoMap vous demande si ses photos doivent suivre, ou garder leur visibilité'
+            ]
+          },
+          {
+            anchor: 'photo',
+            icon: mdiCheckboxMultipleMarkedOutline,
+            title: 'Photo par photo',
+            text: 'Depuis une photo, ou en en sélectionnant plusieurs d’un coup, choisissez Public, Abonnés ou Privé. Une photo masquée n’apparaît nulle part pour ceux qui ne peuvent pas la voir : ni dans l’album, ni sur la carte, ni dans le nombre de photos.',
+            bullets: [
+              'Une photo n’est jamais plus visible que son album',
+              'Les nouvelles photos prennent la visibilité de leur album'
+            ]
+          },
+          {
+            anchor: 'resume',
+            icon: mdiEyeOutline,
+            title: 'Qui voit quoi, en résumé',
+            text: 'Vous voyez toujours tout. Vos abonnés voient vos albums publics et ceux qui leur sont réservés, sans vos photos privées. Un visiteur ne voit que les photos publiques de vos albums publics.',
+            bullets: [
+              'La communauté (fil d’actualité, recherche par thème, carte, Défi du jour) ne reprend que les photos publiques des albums publics',
+              'Album partagé : public ou réservé aux abonnés, et ses membres voient toujours toutes ses photos'
             ]
           }
         ]

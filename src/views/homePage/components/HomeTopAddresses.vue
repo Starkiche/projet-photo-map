@@ -174,10 +174,10 @@ watch(
   aspect-ratio: 4 / 3;
   overflow: hidden;
   padding: 10px 12px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background-size: cover;
   background-position: center;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -188,7 +188,7 @@ watch(
 
 .top-address-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-md);
 }
 
 /* Dégradé sombre en bas : texte blanc lisible quelle que soit la photo. */
@@ -218,7 +218,7 @@ watch(
   border-radius: 50%;
   appearance: none;
   background: rgba(0, 0, 0, 0.8);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.12s ease;
@@ -238,7 +238,7 @@ watch(
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+  box-shadow: var(--pm-ring-focus);
 }
 
 .top-address-card__text {

@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
   position: relative;
   flex: 0 0 min(72vw, 1000px);
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--pm-radius-xl);
   background: #101a0e;
   scale: 0.94;
   transition: scale 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
   width: calc(100% - 48px);
   height: 3px;
   margin: 20px auto 0;
-  border-radius: 3px;
+  border-radius: var(--pm-radius-xs);
   background: rgba(var(--v-theme-on-surface), 0.1);
   overflow: hidden;
 }
@@ -346,7 +346,7 @@ onBeforeUnmount(() => {
 
   .story-panel {
     flex-basis: 86vw;
-    border-radius: 22px;
+    border-radius: var(--pm-radius-xl);
   }
 
   .story-panel__text {

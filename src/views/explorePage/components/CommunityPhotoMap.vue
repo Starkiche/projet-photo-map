@@ -298,9 +298,9 @@ onBeforeUnmount(() => {
 /* Zoom Leaflet en carte blanche arrondie, même traitement que les cartes d'adresses. */
 .community-map :deep(.leaflet-control-zoom) {
   border: none !important;
-  border-radius: 12px !important;
+  border-radius: var(--pm-radius-md) !important;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+  box-shadow: var(--pm-shadow-md) !important;
 }
 
 .community-map :deep(.leaflet-control-zoom a) {
@@ -327,11 +327,11 @@ onBeforeUnmount(() => {
   max-width: min(460px, calc(100% - 140px));
   text-align: center;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-surface), 0.88);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
   color: rgb(var(--v-theme-on-surface));
   pointer-events: none;
 }
@@ -376,8 +376,8 @@ onBeforeUnmount(() => {
   z-index: 1000;
   width: min(420px, 90vw);
   background: rgb(var(--v-theme-surface));
-  border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+  border-radius: var(--pm-radius-md);
+  box-shadow: var(--pm-shadow-md);
 }
 </style>
 

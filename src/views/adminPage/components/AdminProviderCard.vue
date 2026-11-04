@@ -65,11 +65,10 @@ const showUsages = ref(false)
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 8px 22px rgba(0, 0, 0, 0.06);
+    var(--pm-ring), var(--pm-shadow-md);
 }
 
 .provider-card__head {
@@ -87,9 +86,9 @@ const showUsages = ref(false)
   justify-content: center;
   width: 42px;
   height: 42px;
-  border-radius: 13px;
+  border-radius: var(--pm-radius-md);
   background: var(--provider-color);
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--provider-color) 40%, transparent);
+  box-shadow: var(--pm-shadow-primary);
 }
 
 .provider-card__name {
@@ -104,7 +103,7 @@ const showUsages = ref(false)
 
 .provider-card__plan {
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: color-mix(in srgb, var(--provider-color) 18%, transparent);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
@@ -129,7 +128,7 @@ const showUsages = ref(false)
 
 .provider-card__usages {
   margin: 0 18px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: color-mix(in srgb, var(--provider-color) 7%, transparent);
 }
 
