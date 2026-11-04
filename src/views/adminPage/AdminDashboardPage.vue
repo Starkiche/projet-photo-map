@@ -213,13 +213,13 @@ onMounted(async () => {
 }
 
 .admin-kpi__value {
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.1;
 }
 
 .admin-kpi__label {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -273,7 +273,7 @@ onMounted(async () => {
 }
 
 .admin-shortcut__ring {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
 }
 
@@ -287,12 +287,12 @@ onMounted(async () => {
 }
 
 .admin-shortcut__title {
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
 .admin-shortcut__desc {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -305,7 +305,7 @@ onMounted(async () => {
   margin-top: 4px;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
 }
 
@@ -355,12 +355,12 @@ onMounted(async () => {
 
 .admin-card__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .admin-card__subtitle {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -368,12 +368,12 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .admin-visits-total strong {
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.1;
   color: rgb(var(--v-theme-on-surface));
@@ -393,7 +393,7 @@ onMounted(async () => {
 
 .admin-visits__title {
   margin-bottom: 8px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -401,7 +401,7 @@ onMounted(async () => {
 }
 
 .admin-visits__empty {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -415,7 +415,7 @@ onMounted(async () => {
   padding: 7px 10px;
   overflow: hidden;
   border-radius: 10px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
 }
 
 .admin-visits__bar {

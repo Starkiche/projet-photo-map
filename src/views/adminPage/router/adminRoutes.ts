@@ -3,7 +3,7 @@ import RouteName from '@/router/RouteName'
 import type { RouteRecordRaw } from 'vue-router'
 
 // Administration : vue d'ensemble, gestion (comptes, inscriptions, défi, aide), ressources & limites
-// (plans gratuits des services), finances.
+// (plans gratuits des services), finances, charte graphique (inventaire des styles).
 export const adminRoutes: RouteRecordRaw[] = [
   {
     path: '/admin',
@@ -27,6 +27,15 @@ export const adminRoutes: RouteRecordRaw[] = [
     path: '/admin/ressources',
     name: RouteName.ADMIN_RESOURCES,
     component: () => import('@/views/adminPage/AdminResourcesPage.vue'),
+    meta: {
+      requiresAdmin: true,
+      layout: AppLayoutDefault
+    }
+  },
+  {
+    path: '/admin/charte',
+    name: RouteName.ADMIN_DESIGN,
+    component: () => import('@/views/adminPage/designSystem/AdminDesignSystemPage.vue'),
     meta: {
       requiresAdmin: true,
       layout: AppLayoutDefault

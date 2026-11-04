@@ -142,7 +142,7 @@ const ariaLabel = computed(
 }
 
 .donut-center__label {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   opacity: 0.7;
   max-width: 100%;
   overflow: hidden;
@@ -151,7 +151,7 @@ const ariaLabel = computed(
 }
 
 .donut-center__value {
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 

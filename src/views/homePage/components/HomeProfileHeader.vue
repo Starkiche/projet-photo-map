@@ -14,7 +14,7 @@
         <v-progress-circular v-if="isUploadingAvatar" indeterminate color="#fff" size="32" />
         <template v-else>
           <v-img v-if="avatarUrl" :src="avatarUrl" :alt="displayName" cover />
-          <span v-else class="text-h4 font-weight-bold" style="color: #fff">{{ initial }}</span>
+          <span v-else class="pm-text-lg font-weight-bold" style="color: #fff">{{ initial }}</span>
         </template>
         <transition name="avatar-actions-fade">
           <div v-if="isOwnProfile && avatarActionsVisible && !isUploadingAvatar" class="profile-header-avatar-actions">
@@ -263,7 +263,7 @@ defineExpose({ triggerAvatarInput })
   border-radius: 999px;
   background: linear-gradient(135deg, #c9a24a, #e7c873);
   color: #3b2c07;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.04em;
   box-shadow: 0 2px 6px -2px rgba(150, 110, 20, 0.6);

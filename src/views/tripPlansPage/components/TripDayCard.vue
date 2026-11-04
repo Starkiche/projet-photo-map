@@ -250,7 +250,7 @@ const visibleSlots = computed(() =>
 }
 
 .trip-day__label {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
@@ -284,7 +284,7 @@ const visibleSlots = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: #3f51b5;
 }
@@ -299,7 +299,7 @@ const visibleSlots = computed(() =>
   border: 1px dashed rgba(63, 81, 181, 0.45);
   background: none;
   color: #3f51b5;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -372,7 +372,7 @@ const visibleSlots = computed(() =>
   align-items: flex-start;
   gap: 2px;
   padding-top: 8px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
@@ -401,7 +401,7 @@ const visibleSlots = computed(() =>
   content: 'Glissez une adresse ou un billet ici';
   display: block;
   padding: 8px 10px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.4);
 }
 

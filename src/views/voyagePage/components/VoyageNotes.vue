@@ -1,7 +1,7 @@
 <template>
   <div class="notes-view">
     <!-- Album de plus d'un mois sans photo : aucun jour à afficher (cf. albumNoteDays.ts) -->
-    <p v-if="!dayGroups.length" class="text-body-2 text-medium-emphasis text-center py-8">
+    <p v-if="!dayGroups.length" class="pm-text-xs text-medium-emphasis text-center py-8">
       Album de plus d'un mois : seuls les jours où il y a des photos peuvent avoir une note. Ajoutez des photos pour
       commencer.
     </p>
@@ -579,7 +579,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
@@ -594,7 +594,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
 }
 
 .note-author__avatar img {

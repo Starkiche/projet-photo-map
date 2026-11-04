@@ -188,7 +188,7 @@ const save = async () => {
 
 .day-note__text {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   line-height: 1.4;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -209,7 +209,7 @@ const save = async () => {
   border-radius: 999px;
   background: rgba(185, 138, 23, 0.16);
   color: #8a6510;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -243,7 +243,7 @@ const save = async () => {
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -256,7 +256,7 @@ const save = async () => {
 
 .day-note__error {
   margin: 6px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgb(var(--v-theme-error));
 }
 

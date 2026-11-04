@@ -11,7 +11,7 @@
         hide-details
         style="max-width: 220px"
       />
-      <div v-if="status" class="text-body-2 text-medium-emphasis">
+      <div v-if="status" class="pm-text-xs text-medium-emphasis">
         <template v-if="status.exists">
           {{ status.photosCount }} photo{{ status.photosCount > 1 ? 's' : '' }} tirée{{ status.photosCount > 1 ? 's' : '' }} ·
           {{ status.playersCount }} joueur{{ status.playersCount > 1 ? 's' : '' }}
@@ -23,8 +23,8 @@
     <!-- Texte qui se replie, interrupteur à taille fixe : sur mobile il était écrasé (à moitié visible). -->
     <div class="d-flex align-center justify-space-between ga-4">
       <div class="flex-grow-1" style="min-width: 0">
-        <div class="text-body-1 font-weight-semiBold">Désactiver le défi de ce jour</div>
-        <div class="text-body-2 text-medium-emphasis" style="max-width: 480px">
+        <div class="pm-text-lg font-weight-semiBold">Désactiver le défi de ce jour</div>
+        <div class="pm-text-xs text-medium-emphasis" style="max-width: 480px">
           Plus personne ne peut le jouer ; la page du défi affiche le message ci-dessous à tout le monde.
         </div>
       </div>

@@ -261,7 +261,7 @@ const goTo = (index: number) => {
 }
 
 .feature-shot__soon {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   opacity: 0.7;
 }
 

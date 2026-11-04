@@ -266,7 +266,7 @@ onUnmounted(() => {
   border: 1px solid rgba(var(--v-border-color), 0.2);
   background: rgb(var(--v-theme-surface));
   color: inherit;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
 }
@@ -295,7 +295,7 @@ onUnmounted(() => {
   border-radius: 999px;
   background: rgba(var(--v-theme-surface), 0.92);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
 }
 

@@ -143,7 +143,7 @@ const confirm = async () => {
 .delete-photos-progress {
   margin: 6px 0 0;
   text-align: center;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
 

@@ -623,13 +623,13 @@ onBeforeUnmount(() => {
 
 .instructions-content {
   color: rgba(255, 255, 255, 0.95);
-  font-size: 13px;
+  font-size: var(--pm-text-sm);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 .instructions-title {
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--pm-text-md);
   margin-bottom: 10px;
   color: #fff;
   text-align: center;

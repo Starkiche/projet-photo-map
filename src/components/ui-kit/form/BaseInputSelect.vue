@@ -1,7 +1,7 @@
 <template>
   <v-select v-bind="$attrs" clearable>
     <template v-if="label" #label>
-      <span class="text-body-2">{{ label }}</span>
+      <span class="pm-text-xs">{{ label }}</span>
       <span class="text-red" v-if="required"><strong> *</strong></span>
     </template>
     <template v-slot:selection="{ item }">
@@ -9,7 +9,7 @@
       {{ item?.title }}
     </template>
     <template v-slot:item="{ props, item }">
-      <v-list-item v-bind="props" class="text-body-2">
+      <v-list-item v-bind="props" class="pm-text-xs">
         <template #title>
           <div class="d-flex align-center ga-2">
             <img

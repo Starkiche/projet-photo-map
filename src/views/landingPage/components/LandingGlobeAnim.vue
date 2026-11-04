@@ -490,7 +490,7 @@ onBeforeUnmount(() => {
 
 .globe-anim__thumb-icon {
   color: rgba(255, 255, 255, 0.95);
-  font-size: 24px;
+  font-size: var(--pm-text-2xl);
   width: 1em;
   height: 1em;
 }
@@ -515,7 +515,7 @@ onBeforeUnmount(() => {
   }
 
   .globe-anim__thumb-icon {
-    font-size: 19px;
+    font-size: var(--pm-text-xl);
   }
 }
 </style>

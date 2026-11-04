@@ -12,7 +12,7 @@ defineProps<{ bio?: string }>()
 .profile-bio {
   max-width: 640px;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   line-height: 1.6;
   white-space: pre-line;
   color: rgba(var(--v-theme-on-surface), 0.8);

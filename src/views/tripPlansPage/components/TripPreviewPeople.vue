@@ -43,7 +43,7 @@ const isEveryone = computed(() => props.participants.length > 1 && joined.value.
   border-radius: 999px;
   background: #f0f2f4;
   color: #1f2328;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
 }
 

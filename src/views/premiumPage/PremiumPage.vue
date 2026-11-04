@@ -179,7 +179,7 @@ onMounted(async () => {
   padding: 4px 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -197,7 +197,7 @@ onMounted(async () => {
   position: relative;
   max-width: 520px;
   margin: 0 auto;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   opacity: 0.88;
 }
 
@@ -213,7 +213,7 @@ onMounted(async () => {
 
 .premium-hero__period {
   margin-left: 4px;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   opacity: 0.85;
 }
 
@@ -227,7 +227,7 @@ onMounted(async () => {
   border-radius: 999px;
   background: #fff;
   color: rgb(var(--v-theme-primary));
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
@@ -239,7 +239,7 @@ onMounted(async () => {
 .premium-hero__note {
   position: relative;
   margin: 10px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   opacity: 0.8;
 }
 
@@ -276,7 +276,7 @@ onMounted(async () => {
 
 .premium-warning__text {
   margin-top: 4px;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   line-height: 1.45;
 }
 
@@ -309,7 +309,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -324,7 +324,7 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
@@ -333,13 +333,13 @@ onMounted(async () => {
 .premium-compare__hint {
   grid-column: 1 / -1;
   margin-top: -4px;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   line-height: 1.3;
   white-space: nowrap;
 }
 
 .premium-compare__value {
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.7);
 }
 
@@ -350,7 +350,7 @@ onMounted(async () => {
 
 .premium-footnote {
   margin: 16px 4px 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.5;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
@@ -363,7 +363,7 @@ onMounted(async () => {
   }
 
   .premium-compare__label {
-    font-size: 0.8rem;
+    font-size: var(--pm-text-sm);
   }
 
   .premium-compare__hint {
@@ -371,7 +371,7 @@ onMounted(async () => {
   }
 
   .premium-compare__value {
-    font-size: 0.8rem;
+    font-size: var(--pm-text-sm);
   }
 }
 </style>

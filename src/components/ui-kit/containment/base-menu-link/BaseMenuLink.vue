@@ -1,5 +1,5 @@
 <template>
-  <BaseBtnLink :prepend-icon="icon" class="no-anim nav-btn text-body-2 text-uppercase px-2">
+  <BaseBtnLink :prepend-icon="icon" class="no-anim nav-btn pm-text-xs text-uppercase px-2">
     <span v-if="buttonText"><BaseTypography :text="buttonText" :variant="ITypographyVariant.body2" /></span>
     <v-menu open-on-hover open-delay="1" close-delay="1" class="mt-5" location="bottom" activator="parent">
       <v-list v-if="items" class="mt-4">

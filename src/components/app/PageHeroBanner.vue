@@ -115,7 +115,7 @@ withDefaults(
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(6px);
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -134,7 +134,7 @@ withDefaults(
 
 .page-hero__subtitle {
   margin: 10px 0 0;
-  font-size: 1.02rem;
+  font-size: var(--pm-text-lg);
   line-height: 1.55;
   opacity: 0.92;
 }

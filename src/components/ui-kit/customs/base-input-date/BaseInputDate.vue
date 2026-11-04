@@ -2,7 +2,7 @@
   <v-menu v-model="isOpen" :close-on-content-click="false" location="right">
     <template v-slot:activator="{ props }">
       <v-text-field
-        class="text-body-1"
+        class="pm-text-lg"
         v-model="inputDateText"
         v-bind="props"
         :ripple="false"

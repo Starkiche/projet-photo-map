@@ -491,7 +491,7 @@ const getNoteColor = (note: number): string => {
   color: #fff;
   font-weight: 700;
   line-height: 1.2 !important;
-  font-size: 1.4rem !important;
+  font-size: var(--pm-text-2xl) !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
   /* Deux lignes au maximum, "…" au-delà : le titre reste toujours dans la photo. */
   display: -webkit-box;
@@ -528,7 +528,7 @@ const getNoteColor = (note: number): string => {
   padding: 4px 10px 4px 8px;
   border-radius: 999px;
   color: #fff;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -583,7 +583,7 @@ const getNoteColor = (note: number): string => {
 }
 
 .sidebar-address-text {
-  font-size: 0.8rem !important;
+  font-size: var(--pm-text-sm) !important;
   line-height: 1.3 !important;
 }
 

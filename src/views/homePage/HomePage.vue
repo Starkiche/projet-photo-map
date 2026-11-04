@@ -369,7 +369,7 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 500;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
@@ -409,14 +409,14 @@ onUnmounted(() => {
 }
 
 .profile-follow-stat__value {
-  font-size: 1.25rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.15;
   color: rgb(var(--v-theme-primary));
 }
 
 .profile-follow-stat__label {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

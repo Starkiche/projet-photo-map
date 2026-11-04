@@ -116,7 +116,7 @@ const rows = computed(() => {
   padding: 14px;
   border-radius: 12px;
   background: rgba(var(--v-theme-on-surface), 0.04);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -125,7 +125,7 @@ const rows = computed(() => {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
 }
 
@@ -138,7 +138,7 @@ const rows = computed(() => {
 }
 
 .trip-recos__row-count {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
@@ -210,7 +210,7 @@ const rows = computed(() => {
   border: none;
   background: none;
   color: inherit;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   text-align: left;
   overflow: hidden;
@@ -221,7 +221,7 @@ const rows = computed(() => {
 
 .trip-recos__place {
   display: block;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   overflow: hidden;
   white-space: nowrap;

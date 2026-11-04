@@ -128,14 +128,14 @@ const filesLabel = (count: number) => (count === 1 ? '1 billet joint' : `${count
   border-radius: 999px;
   background: #f0f2f4;
   color: #57606a;
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 600;
   vertical-align: 1px;
 }
 
 .tp-entry__line {
   margin: 1px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: #57606a;
 }
 

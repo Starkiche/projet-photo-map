@@ -67,7 +67,7 @@ const respond = async (accept: boolean) => {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
 }
 
 .trip-invite__text span {

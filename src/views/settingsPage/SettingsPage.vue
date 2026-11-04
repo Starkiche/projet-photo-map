@@ -37,17 +37,6 @@
           </router-link>
         </div>
 
-        <template v-if="isAdmin">
-          <div class="settings-group-label">Administration</div>
-          <div class="settings-group mb-5">
-            <router-link :to="{ name: RouteName.ADMIN }" class="settings-row">
-              <span class="settings-row__icon"><v-icon :icon="mdiChartBar" size="20" color="white" /></span>
-              <span class="settings-row__title">Tableau de bord</span>
-              <v-icon :icon="mdiChevronRight" size="20" class="settings-row__chevron" />
-            </router-link>
-          </div>
-        </template>
-
         <div class="settings-group-label">Informations</div>
         <div class="settings-group mb-6">
           <router-link v-for="link in infoLinks" :key="link.title" :to="link.to" class="settings-row">
@@ -117,14 +106,6 @@
           @click="selectDesktopSection(item.value)"
         />
         <v-list-item :prepend-icon="mdiLifebuoy" title="Aide" rounded="lg" color="primary" :to="{ name: RouteName.HELP }" />
-        <v-list-item
-          v-if="isAdmin"
-          :prepend-icon="mdiChartBar"
-          title="Administration"
-          rounded="lg"
-          color="primary"
-          @click="goToAdmin"
-        />
 
         <v-divider class="my-2" />
         <v-list-item :prepend-icon="mdiLogout" title="Se déconnecter" rounded="lg" class="text-error" @click="onLogout" />
@@ -166,7 +147,6 @@ import useModalStore from '@/stores/modalStore'
 import {
   mdiAccountCogOutline,
   mdiArrowLeft,
-  mdiChartBar,
   mdiLifebuoy,
   mdiChevronLeft,
   mdiChevronRight,
@@ -191,7 +171,6 @@ const loaderStore = useLoaderStore()
 const route = useRoute()
 const { homeRoute } = useHomeRoute()
 const { mobile } = useDisplay()
-const isAdmin = computed(() => authStore.isAdmin)
 
 type SettingsSection = 'general' | 'profile' | 'account' | 'badges' | 'storage' | 'subscription'
 const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'storage', 'subscription']
@@ -255,10 +234,6 @@ onMounted(() => {
   loaderStore.hide()
 })
 
-const goToAdmin = () => {
-  router.push({ name: RouteName.ADMIN })
-}
-
 const onLogout = () => {
   modalStore.open({
     component: ModalConfirmLogout,
@@ -302,7 +277,7 @@ const onLogout = () => {
 
 .settings-group-label {
   margin: 0 4px 6px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -383,7 +358,7 @@ const onLogout = () => {
 
 .settings-row__title {
   flex: 1 1 auto;
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
@@ -412,7 +387,7 @@ const onLogout = () => {
   border-radius: 999px;
   background: none;
   color: rgb(var(--v-theme-on-surface));
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   outline: none;
   appearance: none;

@@ -179,14 +179,14 @@ onMounted(() => {
 }
 
 .book-inner__title {
-  font-size: 2rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 700;
   color: var(--book-spine-color);
   line-height: 1.2;
 }
 
 .book-inner__country {
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 500;
   color: rgba(0, 0, 0, 0.5);
   text-transform: uppercase;
@@ -240,7 +240,7 @@ onMounted(() => {
   align-self: flex-start;
   background: rgba(255, 255, 255, 0.9);
   color: rgba(0, 0, 0, 0.7);
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -255,7 +255,7 @@ onMounted(() => {
 }
 
 .book-cover__title {
-  font-size: 1.8rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 700;
   color: white;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
@@ -263,7 +263,7 @@ onMounted(() => {
 }
 
 .book-cover__dates {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 }
@@ -298,15 +298,15 @@ onMounted(() => {
   }
 
   .book-inner__title {
-    font-size: 1.2rem;
+    font-size: var(--pm-text-xl);
   }
 
   .book-cover__title {
-    font-size: 1.1rem;
+    font-size: var(--pm-text-xl);
   }
 
   .book-cover__dates {
-    font-size: 0.8rem;
+    font-size: var(--pm-text-sm);
   }
 }
 
@@ -620,7 +620,7 @@ onMounted(() => {
 }
 
 .tb-eyebrow {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
   letter-spacing: 0.3em;
   text-transform: uppercase;
@@ -628,7 +628,7 @@ onMounted(() => {
 
 .tb-title {
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 2.4rem;
+  font-size: var(--pm-text-4xl);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -653,7 +653,7 @@ onMounted(() => {
 }
 
 .tb-dates {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
@@ -672,7 +672,7 @@ onMounted(() => {
   }
 
   .tb-title {
-    font-size: 1.5rem;
+    font-size: var(--pm-text-2xl);
   }
 }
 

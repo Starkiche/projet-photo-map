@@ -108,13 +108,13 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 
 .trip-who__more {
   margin-left: 4px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .trip-who__none {
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   font-style: italic;
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
@@ -129,7 +129,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   border: 1px solid rgba(var(--v-theme-primary), 0.5);
   background: none;
   color: rgb(var(--v-theme-primary));
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   cursor: pointer;
 }
@@ -166,7 +166,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 }
 
 .trip-who__menu-title {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
 }
 
@@ -176,7 +176,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   border-radius: 999px;
   background: none;
   color: rgb(var(--v-theme-primary));
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   cursor: pointer;
 }
@@ -190,7 +190,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   align-items: center;
   gap: 8px;
   padding: 4px 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   cursor: pointer;
 }
 
@@ -200,7 +200,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 
 .trip-who__menu-hint {
   margin-left: auto;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
 </style>

@@ -324,13 +324,13 @@ const confirmRemove = async () => {
 }
 
 .members-title {
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .members-subtitle {
   margin-top: 2px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -355,7 +355,7 @@ const confirmRemove = async () => {
   gap: 8px;
   padding: 10px 14px;
   border-radius: 10px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 
@@ -371,7 +371,7 @@ const confirmRemove = async () => {
 
 .members-hint {
   margin: -4px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -389,7 +389,7 @@ const confirmRemove = async () => {
 }
 
 .members-count {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -424,7 +424,7 @@ const confirmRemove = async () => {
   min-width: 0;
   overflow: hidden;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -459,7 +459,7 @@ const confirmRemove = async () => {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(var(--v-theme-on-surface), 0.08);
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
 }
 

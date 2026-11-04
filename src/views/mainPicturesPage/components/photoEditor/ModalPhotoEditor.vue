@@ -988,7 +988,7 @@ onBeforeUnmount(() => {
 .pe-topbar__title {
   flex: 1;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
 }
 
 .pe-topbar__actions {
@@ -1025,7 +1025,7 @@ onBeforeUnmount(() => {
   background: var(--pe-accent);
   color: #14200e;
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
 }
 
 .pe-save-btn:disabled {
@@ -1095,7 +1095,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
@@ -1113,7 +1113,7 @@ onBeforeUnmount(() => {
 .pe-trim-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: var(--pe-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1159,7 +1159,7 @@ onBeforeUnmount(() => {
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(6px);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   touch-action: none;
   -webkit-touch-callout: none;
@@ -1198,7 +1198,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   padding: 8px 4px 10px;
   color: var(--pe-muted);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1221,7 +1221,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.2);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 
@@ -1261,7 +1261,7 @@ onBeforeUnmount(() => {
   padding: 6px 4px;
   border-radius: 12px;
   color: var(--pe-muted);
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 600;
   white-space: nowrap;
   -webkit-tap-highlight-color: transparent;
@@ -1307,7 +1307,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 
@@ -1335,7 +1335,7 @@ onBeforeUnmount(() => {
 
 .pe-group__title {
   margin-bottom: 4px;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1359,7 +1359,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   color: var(--pe-muted);
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 600;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1414,7 +1414,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 6px;
   padding: 14px 4px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
 }
 
 /* Vidéo (5 onglets) : icône au-dessus du libellé, pour tout faire tenir dans le panneau. */
@@ -1423,7 +1423,7 @@ onBeforeUnmount(() => {
   gap: 2px;
   min-width: 0;
   padding: 10px 2px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
 }
 
 .photo-editor--desktop .pe-tab-content {
@@ -1479,12 +1479,12 @@ onBeforeUnmount(() => {
 
 .pe-confirm__title {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
 }
 
 .pe-confirm__text {
   margin-top: 6px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   color: var(--pe-muted);
 }
 
@@ -1499,7 +1499,7 @@ onBeforeUnmount(() => {
   padding: 8px 14px;
   border-radius: 999px;
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   color: #fff;
 }
 
@@ -1533,7 +1533,7 @@ onBeforeUnmount(() => {
   background: none;
   color: #fff;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   text-align: left;
   cursor: pointer;

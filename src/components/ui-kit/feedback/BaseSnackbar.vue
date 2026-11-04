@@ -144,7 +144,7 @@ watch(showToast, (visible) => {
 .app-toast__message {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   line-height: 1.35;
   font-weight: 500;
 }

@@ -11,8 +11,8 @@
 
     <div v-else-if="blockingMessage" class="challenge-game__center text-center pa-6">
       <v-icon :icon="mdiInformationOutline" size="44" color="primary" class="mb-3" />
-      <div class="text-h6 font-weight-bold mb-2">{{ blockingMessage.title }}</div>
-      <div class="text-body-2 text-medium-emphasis mb-5">{{ blockingMessage.text }}</div>
+      <div class="pm-text-xl font-weight-medium font-weight-bold mb-2">{{ blockingMessage.title }}</div>
+      <div class="pm-text-xs text-medium-emphasis mb-5">{{ blockingMessage.text }}</div>
       <BaseBtnPrimary text="Retour aux défis" :prepend-icon="mdiArrowLeft" @click="goToChallenges()" />
     </div>
 
@@ -120,7 +120,7 @@
               </span>
               <div class="challenge-dock__result-text">
                 <div class="font-weight-bold">{{ resultTitle }}</div>
-                <div v-if="resultDetail" class="text-caption text-medium-emphasis">{{ resultDetail }}</div>
+                <div v-if="resultDetail" class="pm-text-xs text-medium-emphasis">{{ resultDetail }}</div>
               </div>
               <BaseBtnPrimary :text="continueLabel" :append-icon="mdiArrowRight" @click="goOn()" />
             </div>
@@ -544,14 +544,14 @@ onMounted(load)
 }
 
 .challenge-title__heading {
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   line-height: 1.25;
 }
 
 .challenge-title__sub {
   margin-top: 2px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -599,14 +599,14 @@ onMounted(load)
 }
 
 .challenge-intro__label {
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.85;
 }
 
 .challenge-intro__hint {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 500;
   opacity: 0.7;
 }
@@ -735,7 +735,7 @@ onMounted(load)
   padding: 6px 10px;
   white-space: nowrap;
   border-radius: 12px;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 900;
   text-align: center;
   color: #fff;
@@ -743,7 +743,7 @@ onMounted(load)
 
 .challenge-dock__points small {
   margin-left: 2px;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   opacity: 0.85;
 }
@@ -769,7 +769,7 @@ onMounted(load)
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 5px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

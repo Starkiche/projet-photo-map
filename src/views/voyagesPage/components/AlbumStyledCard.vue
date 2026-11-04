@@ -251,7 +251,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   color: #fff;
   font-family: 'Montserrat Variable', sans-serif;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   white-space: nowrap;
   opacity: 0;
@@ -348,7 +348,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pola__title {
   font-family: var(--hand);
-  font-size: 1.95rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 700;
   line-height: 1.05;
   overflow-wrap: anywhere;
@@ -356,7 +356,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pola__sub {
   font-family: var(--hand);
-  font-size: 1.2rem;
+  font-size: var(--pm-text-xl);
   font-weight: 500;
   color: #5a5a5a;
 }
@@ -367,7 +367,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   justify-content: space-between;
   gap: 8px;
   margin-top: 6px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: #777;
 }
@@ -438,7 +438,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pc__greeting-title {
   font-family: var(--hand);
-  font-size: 2.3rem;
+  font-size: var(--pm-text-4xl);
   font-weight: 700;
   line-height: 0.95;
   overflow-wrap: anywhere;
@@ -549,7 +549,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pc__note {
   font-family: var(--hand);
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 500;
   line-height: 1.15;
   color: #23406b;
@@ -585,7 +585,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .pc__line {
   padding-bottom: 2px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.2);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -594,7 +594,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pc__line--title {
   font-family: var(--hand);
-  font-size: 1.3rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 700;
   color: #23406b;
 }
@@ -614,7 +614,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   border-radius: 8px;
   background: var(--album-color);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -649,13 +649,13 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 }
 
 .tb__page-big {
-  font-size: 2.4rem;
+  font-size: var(--pm-text-4xl);
   font-weight: 700;
   line-height: 1;
 }
 
 .tb__page-small {
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   line-height: 1.1;
 }
 
@@ -698,7 +698,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   background: var(--album-color);
   color: #fff;
   font-family: 'Montserrat Variable', sans-serif;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   line-height: 1.2;
   cursor: pointer;
@@ -744,7 +744,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .tb__title {
   margin-top: 6px;
   font-family: Georgia, 'Times New Roman', serif;
-  font-size: 1.7rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 700;
   line-height: 1.1;
   overflow-wrap: anywhere;
@@ -815,11 +815,11 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 }
 
 .tb__stamp-year {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
 }
 
 .tb__dates {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -908,7 +908,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 }
 
 .mag__big-label {
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -916,7 +916,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .mag__line {
   margin-top: 3px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
 }
 

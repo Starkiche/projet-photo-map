@@ -69,7 +69,7 @@ defineProps<{ icon: string; label: string; image?: string; phone?: boolean }>()
 
 .section-media__soon {
   color: rgba(var(--v-theme-on-surface), 0.6);
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-style: italic;
 }
 </style>

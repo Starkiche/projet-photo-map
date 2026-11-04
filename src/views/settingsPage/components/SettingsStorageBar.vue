@@ -103,18 +103,18 @@ onMounted(async () => {
 }
 
 .storage__title {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
 .storage__sub {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
 
 .storage__pct {
   flex-shrink: 0;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
   color: rgba(var(--v-theme-on-surface), 0.75);
 }
@@ -122,7 +122,7 @@ onMounted(async () => {
 .storage__used {
   display: block;
   margin-top: 6px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-style: italic;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
@@ -146,7 +146,7 @@ onMounted(async () => {
 
 .storage__hint {
   flex: 1 1 260px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -158,7 +158,7 @@ onMounted(async () => {
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
   text-decoration: none;
 }

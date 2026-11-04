@@ -33,7 +33,7 @@ const label = computed(() => {
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   pointer-events: none;

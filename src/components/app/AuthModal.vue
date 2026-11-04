@@ -254,7 +254,7 @@ defineExpose({
   align-items: center;
   gap: 12px;
   margin: 16px 0;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
 

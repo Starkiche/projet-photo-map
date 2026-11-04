@@ -35,6 +35,7 @@ const RouteName = {
   HELP_TOPIC: 'help_topic',
   ADMIN_MANAGE: 'admin_manage',
   ADMIN_RESOURCES: 'admin_resources',
+  ADMIN_DESIGN: 'admin_design',
   PREMIUM: 'premium'
 }
 

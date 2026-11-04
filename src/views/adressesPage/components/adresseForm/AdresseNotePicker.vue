@@ -59,12 +59,12 @@ const dotClass = (value: number) => {
 
 .note-picker__label {
   flex: 1;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
 .note-picker__value {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
   color: rgba(var(--v-theme-on-surface), 0.45);
 }
@@ -82,7 +82,7 @@ const dotClass = (value: number) => {
   border-radius: 9px;
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
   transition:

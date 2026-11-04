@@ -72,7 +72,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 
 .google-signin__error {
   margin: 6px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   text-align: center;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }

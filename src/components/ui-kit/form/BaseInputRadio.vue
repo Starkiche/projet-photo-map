@@ -1,7 +1,7 @@
 <template>
   <v-radio-group inline :true-icon="mdiCheckCircle" color="red500">
     <template #label>
-      <span class="text-body-2">{{ label }}</span>
+      <span class="pm-text-xs">{{ label }}</span>
       <span class="text-red" v-if="required"><strong> *</strong></span>
     </template>
     <v-radio v-for="item in items" :key="item.title" :value="item.value" @click="handleClick(String(item.value))">

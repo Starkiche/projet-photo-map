@@ -10,7 +10,7 @@
     :persistent-placeholder="persistentPlaceholder"
   >
     <template #label>
-      <span class="text-body-2">{{ label }}</span>
+      <span class="pm-text-xs">{{ label }}</span>
       <span class="text-red" v-if="required"><strong> *</strong></span>
     </template>
   </v-textarea>

@@ -421,13 +421,13 @@ const openCoverPicker = () => {
   gap: 4px;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
 }
 
 .album-desk__title {
   margin: 0;
-  font-size: 2rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -438,7 +438,7 @@ const openCoverPicker = () => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -580,7 +580,7 @@ const openCoverPicker = () => {
 
 .album-hero__title {
   margin: 0;
-  font-size: 2.25rem;
+  font-size: var(--pm-text-4xl);
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.01em;
@@ -597,7 +597,7 @@ const openCoverPicker = () => {
   align-items: center;
   gap: 8px 14px;
   margin-top: 8px;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 500;
   opacity: 0.95;
 }
@@ -616,7 +616,7 @@ const openCoverPicker = () => {
   gap: 4px;
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
@@ -645,11 +645,11 @@ const openCoverPicker = () => {
 }
 
 .album-header--mobile .album-hero__title {
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
 }
 
 .album-header--mobile .album-hero__meta {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
 }
 
 /* Mobile : boutons un peu plus petits pour laisser la largeur au titre et aux dates. */
@@ -672,7 +672,7 @@ const openCoverPicker = () => {
   max-width: 100%;
   padding: 6px 12px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgb(var(--v-theme-on-surface));
   background: rgba(var(--v-theme-primary), 0.08);
@@ -713,7 +713,7 @@ const openCoverPicker = () => {
 }
 
 .album-body__label {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;

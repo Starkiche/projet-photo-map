@@ -88,7 +88,7 @@
           @update:model-value="onCountriesChange"
         >
           <template #label>
-            <span class="text-body-2">Pays</span>
+            <span class="pm-text-xs">Pays</span>
           </template>
           <template #item="{ item, props: itemProps }">
             <v-list-item v-bind="itemProps" :title="item.label">
@@ -112,7 +112,7 @@
           @update:model-value="fieldErrors.locations = ''"
         >
           <template #label>
-            <span class="text-body-2">Lieux</span>
+            <span class="pm-text-xs">Lieux</span>
           </template>
         </v-combobox>
         <p class="add-album-hint">
@@ -258,7 +258,7 @@
             <v-icon :icon="mdiChevronRight" size="20" class="add-album-phone__chevron" />
           </button>
 
-          <p class="d-flex align-center ga-1 mt-2 mb-0 text-caption text-medium-emphasis">
+          <p class="d-flex align-center ga-1 mt-2 mb-0 pm-text-xs text-medium-emphasis">
             <v-icon :icon="mdiVideoOutline" size="16" />
             Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi (720p).
           </p>
@@ -587,7 +587,7 @@ const createThenPhoneUpload = async () => {
 <style scoped>
 .add-album-limit {
   margin: 0 0 12px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -637,11 +637,11 @@ const createThenPhoneUpload = async () => {
 
 .add-album-phone__title {
   font-weight: 700;
-  font-size: 0.92rem;
+  font-size: var(--pm-text-md);
 }
 
 .add-album-phone__hint {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -665,7 +665,7 @@ const createThenPhoneUpload = async () => {
   border: 1px dashed rgba(var(--v-theme-primary), 0.5);
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.06);
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
   cursor: pointer;
@@ -689,7 +689,7 @@ const createThenPhoneUpload = async () => {
 
 .add-album-hint {
   margin: 4px 0 0;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-style: italic;
   line-height: 1.4;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));

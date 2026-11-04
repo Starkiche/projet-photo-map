@@ -211,7 +211,7 @@ onMounted(() => {
   flex-shrink: 0;
   padding: 3px 10px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   background: rgba(var(--v-theme-success), 0.14);
   color: rgb(var(--v-theme-success));
@@ -243,7 +243,7 @@ onMounted(() => {
 
 .subscription__note {
   margin: 0 4px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
 </style>

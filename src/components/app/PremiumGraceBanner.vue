@@ -67,7 +67,7 @@ const dismiss = () => {
   background: rgba(var(--v-theme-error), 0.08);
   border: 1px solid rgba(var(--v-theme-error), 0.3);
   color: rgb(var(--v-theme-on-surface));
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   line-height: 1.4;
 }
 

@@ -84,12 +84,12 @@ const remove = async () => {
 
 .help-editor__title {
   margin-bottom: 8px;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .help-editor__label {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 </style>

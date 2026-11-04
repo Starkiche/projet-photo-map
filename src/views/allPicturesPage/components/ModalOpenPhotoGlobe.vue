@@ -24,7 +24,7 @@
           <button type="button" class="photo-pill" @click="goToOwnerProfile()">
             <v-avatar size="28" :color="currentOwner.avatarUrl ? undefined : 'primary'">
               <v-img v-if="currentOwner.avatarUrl" :src="currentOwner.avatarUrl" cover />
-              <span v-else class="text-caption font-weight-bold" style="color: #fff">{{ ownerInitial }}</span>
+              <span v-else class="pm-text-xs font-weight-bold" style="color: #fff">{{ ownerInitial }}</span>
             </v-avatar>
             <span class="photo-pill__label">{{ ownerName }}</span>
           </button>
@@ -355,7 +355,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
 .photo-pill__label {
   overflow: hidden;
   color: #1a1a1a;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -366,7 +366,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
   border-radius: 12px;
   background: rgba(20, 20, 20, 0.55);
   color: #fff;
-  font-size: 13px;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 

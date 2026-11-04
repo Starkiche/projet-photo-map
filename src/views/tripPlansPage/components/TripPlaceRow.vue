@@ -334,7 +334,7 @@ const savePrice = () => {
   border: none;
   background: none;
   color: inherit;
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   text-align: left;
   overflow: hidden;
@@ -354,7 +354,7 @@ const savePrice = () => {
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -377,7 +377,7 @@ const savePrice = () => {
 
 .trip-place__time-error {
   margin: 6px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgb(var(--v-theme-error));
 }
 
@@ -386,7 +386,7 @@ const savePrice = () => {
   align-items: center;
   gap: 3px;
   margin: 2px 0 0 28px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
   overflow: hidden;
   white-space: nowrap;
@@ -405,7 +405,7 @@ const savePrice = () => {
   padding: 6px 4px 6px 8px;
   border-radius: 8px;
   background: rgba(var(--v-theme-on-surface), 0.04);
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.4;
 }
 
@@ -471,7 +471,7 @@ const savePrice = () => {
   align-items: center;
   gap: 4px;
   margin: 6px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), 0.75);
 }
@@ -490,7 +490,7 @@ const savePrice = () => {
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
 }
@@ -503,7 +503,7 @@ const savePrice = () => {
 
 .price-mode__hint {
   margin: 6px 0 0;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
 
@@ -534,7 +534,7 @@ const savePrice = () => {
   border: none;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.65);
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   cursor: pointer;
 }

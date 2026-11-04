@@ -1,4 +1,5 @@
 import RouteName from '@/router/RouteName'
+import { ADMIN_ROUTE_NAMES } from '@/router/adminRouteNames'
 import { useAuthStore } from '@/stores/authStore'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -26,6 +27,8 @@ export const useNavSection = () => {
     if (name === RouteName.ADRESSES) return isOwn ? 'adresses' : 'other'
     if (OWN_PROFILE_ROUTES.includes(name)) return isOwn ? 'profil' : 'other'
     if (PROFILE_MENU_ROUTES.includes(name)) return 'profil'
+    // Administration : sous-menu du profil (admins seulement, cf. AppProfileSidebar.vue).
+    if (ADMIN_ROUTE_NAMES.includes(name)) return 'profil'
     if (name === RouteName.EXPLORE) return 'explorer'
     // Le défi fait partie d'Explorer (sous-menu « Défi du jour »).
     if (name === RouteName.CHALLENGES || name === RouteName.CHALLENGE_GAME) return 'explorer'

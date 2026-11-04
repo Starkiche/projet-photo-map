@@ -75,7 +75,7 @@ defineProps<{ src: string; alt: string }>()
   height: 34px;
   padding: 0 22px 0 26px;
   color: #111;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
 }
 

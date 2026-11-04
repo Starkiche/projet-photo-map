@@ -22,7 +22,7 @@
         <div class="profile-preview">
           <v-avatar size="48" :color="avatarUrl ? undefined : 'primary'">
             <v-img v-if="avatarUrl" :src="avatarUrl" cover />
-            <span v-else class="text-h6 font-weight-bold text-white">{{ initial }}</span>
+            <span v-else class="pm-text-xl font-weight-medium font-weight-bold text-white">{{ initial }}</span>
           </v-avatar>
           <div class="profile-preview__text">
             <div class="profile-preview__name">{{ displayName.trim() || authStore.currentUsername }}</div>
@@ -193,7 +193,7 @@ onMounted(async () => {
 .profile-savebar__state {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
@@ -232,13 +232,13 @@ onMounted(async () => {
 }
 
 .profile-preview__username {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .profile-counter {
   margin-top: 4px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   text-align: right;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

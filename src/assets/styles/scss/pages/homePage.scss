@@ -9,11 +9,11 @@
     line-height: 3.75rem;
   }
   .typography__h4 {
-    font-size: 2.375rem;
+    font-size: var(--pm-text-4xl);
     line-height: 2.15rem;
   }
   .typography__h5 {
-    font-size: 1.75rem;
+    font-size: var(--pm-text-3xl);
     line-height: 2rem;
   }
 }

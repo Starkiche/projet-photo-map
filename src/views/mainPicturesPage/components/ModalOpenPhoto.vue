@@ -183,6 +183,7 @@
                 :is-own-content="isCurrentOwn"
                 :can-delete-any="props.canDeleteAny"
                 :read-only="props.readOnly"
+                :owner="currentOwner"
                 in-viewer
                 hide-album-link
               />
@@ -327,6 +328,7 @@
                 :is-own-content="isCurrentOwn"
                 :can-delete-any="props.canDeleteAny"
                 :read-only="props.readOnly"
+                :owner="currentOwner"
                 hide-actions
                 hide-album-link
                 class="photo-info"
@@ -382,6 +384,9 @@ interface IProps {
   readOnly?: boolean
   // Aucune barre d'actions (ex. photo ouverte depuis la carte d'un album) : la photo seule.
   hideActions?: boolean
+  // Propriétaire de chaque photo (photos de la communauté, ex. recherche par thème) : affiché dans
+  // le détail (PhotoInfo), les vignettes des résultats ne le montrant pas.
+  ownerOf?: (photo: IPhoto) => { username: string; displayName?: string; avatarUrl?: string } | undefined
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
 // Mobile, ouvert depuis « Toutes mes photos » : « Voir l'album » comme les autres boutons de la barre,
@@ -403,6 +408,7 @@ const photoKey = (photo: IPhoto) => photo.dbId ?? `${photo.publicId ?? ''}-${pho
 
 const currentIndex = ref<number>(props.startIndex)
 const currentPhoto = ref<IPhoto>()
+const currentOwner = computed(() => (currentPhoto.value && props.ownerOf ? props.ownerOf(currentPhoto.value) : undefined))
 // Gestion de la photo affichée : à moi (album partagé : chaque membre gère les siennes) ?
 const isCurrentOwn = computed(() =>
   props.isOwnPhoto ? !!currentPhoto.value && props.isOwnPhoto(currentPhoto.value) : !!props.isOwnContent
@@ -1142,7 +1148,7 @@ onBeforeUnmount(() => {
 }
 
 .mobile-actions-bar__label {
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1405,7 +1411,7 @@ onBeforeUnmount(() => {
 }
 
 .desktop-actions-bar__label {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -1444,7 +1450,7 @@ onBeforeUnmount(() => {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: #fff;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -1576,14 +1582,14 @@ onBeforeUnmount(() => {
 }
 
 .more-actions__label {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   line-height: 1.25;
 }
 
 .more-actions__hint {
   margin-top: 1px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.3;
   opacity: 0.6;
 }

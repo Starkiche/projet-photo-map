@@ -386,7 +386,7 @@ const sections = computed(() => {
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
 }
@@ -410,7 +410,7 @@ const sections = computed(() => {
   background: #fff;
   color: #1f2328;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
-  font-size: 0.86rem;
+  font-size: var(--pm-text-md);
   line-height: 1.45;
 }
 
@@ -422,13 +422,13 @@ const sections = computed(() => {
 
 .tp-title {
   margin: 0;
-  font-size: 1.8rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
 }
 
 .tp-subtitle {
   margin: 2px 0 6px;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   color: #57606a;
 }
 
@@ -450,7 +450,7 @@ const sections = computed(() => {
   flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 10px;
-  font-size: 1.25rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   break-after: avoid;
 }
@@ -463,11 +463,11 @@ const sections = computed(() => {
   border-radius: 50%;
   background: #2e7d32;
   color: #fff;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
 }
 
 .tp-stage__dates {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: #57606a;
 }
@@ -480,7 +480,7 @@ const sections = computed(() => {
 
 .tp-day__title {
   margin: 0 0 6px;
-  font-size: 0.98rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   break-after: avoid;
 }
@@ -498,7 +498,7 @@ const sections = computed(() => {
   align-items: flex-start;
   gap: 4px;
   padding-top: 2px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -541,7 +541,7 @@ const sections = computed(() => {
 .tp-transfer__label {
   display: block;
   margin-bottom: 4px;
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -571,7 +571,7 @@ const sections = computed(() => {
 
 .tp-small {
   margin: 2px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: #57606a;
 }
 

@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="share-trip">
         <div class="d-flex align-center justify-space-between mb-1">
-          <div class="text-h6 font-weight-bold">Partager l'aperçu</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Partager l'aperçu</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
         </div>
         <p class="share-trip__intro">Toute personne qui a le lien voit l'itinéraire, sans compte et sans pouvoir le modifier.</p>
@@ -126,7 +126,7 @@ const disableLink = async () => {
 
 .share-trip__intro {
   margin: 0 0 14px;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
 
@@ -145,7 +145,7 @@ const disableLink = async () => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
 }
 
 .share-trip__networks {
@@ -166,7 +166,7 @@ const disableLink = async () => {
   border: none;
   background: none;
   color: inherit;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -193,7 +193,7 @@ const disableLink = async () => {
   border: none;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.55);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   cursor: pointer;
 }
 

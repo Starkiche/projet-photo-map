@@ -226,7 +226,7 @@ const confirm = async () => {
 
 .stay-form__hint {
   margin: 6px 2px 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -235,7 +235,7 @@ const confirm = async () => {
   align-items: center;
   gap: 5px;
   margin: 4px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgb(var(--v-theme-success));
 }
 
@@ -275,12 +275,12 @@ const confirm = async () => {
 }
 
 .stay-form__suggestion-title {
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
 .stay-form__suggestion-place {
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   overflow: hidden;
   white-space: nowrap;
@@ -301,7 +301,7 @@ const confirm = async () => {
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
 }

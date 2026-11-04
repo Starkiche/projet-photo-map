@@ -135,7 +135,7 @@ const openEditor = async () => {
   align-items: center;
   gap: 4px;
   margin-bottom: 16px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
   text-decoration: none;
@@ -170,7 +170,7 @@ const openEditor = async () => {
 }
 
 .topic-header__category {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -179,14 +179,14 @@ const openEditor = async () => {
 
 .topic-header__title {
   margin: 2px 0 4px;
-  font-size: 1.75rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .topic-header__summary {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -195,7 +195,7 @@ const openEditor = async () => {
   padding: 8px 14px;
   border-radius: 10px;
   background: rgba(var(--v-theme-warning), 0.16);
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
@@ -208,7 +208,7 @@ const openEditor = async () => {
 
 @media (max-width: 600px) {
   .topic-header__title {
-    font-size: 1.4rem;
+    font-size: var(--pm-text-2xl);
   }
 
   .topic-content {
@@ -233,7 +233,7 @@ const openEditor = async () => {
   background: rgba(var(--v-theme-primary), 0.08);
   color: inherit;
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   text-decoration: none;
 }
 
@@ -245,7 +245,7 @@ const openEditor = async () => {
 
 .topic-nav__link small {
   font-weight: 600;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   color: rgb(var(--v-theme-primary));
 }
 
@@ -255,7 +255,7 @@ const openEditor = async () => {
 
 .topic-related__title {
   margin: 0 0 10px;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
@@ -273,7 +273,7 @@ const openEditor = async () => {
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
   border-radius: 12px;
   color: inherit;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   text-decoration: none;
 }

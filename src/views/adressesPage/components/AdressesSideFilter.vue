@@ -386,24 +386,24 @@ watch(
 /* Typo locale plutôt que BaseTypography : celui-ci force une couleur inline (black900) qui casse le
    thème sombre et les nuances d'emphase voulues ici. */
 .filters-title {
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .filters-count {
   white-space: nowrap;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   opacity: 0.65;
 }
 
 .section-title {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
 .group-label {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -411,7 +411,7 @@ watch(
 }
 
 .note-label {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 

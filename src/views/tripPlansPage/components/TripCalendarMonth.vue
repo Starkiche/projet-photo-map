@@ -386,7 +386,7 @@ const timeLabel = (event: ICalendarEvent) => {
 }
 
 .cal-month__title {
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
@@ -418,7 +418,7 @@ const timeLabel = (event: ICalendarEvent) => {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   padding: 4px 0;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   text-align: center;
   color: rgba(var(--v-theme-on-surface), 0.5);
@@ -507,7 +507,7 @@ const timeLabel = (event: ICalendarEvent) => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
@@ -600,7 +600,7 @@ const timeLabel = (event: ICalendarEvent) => {
 
 .cal-month__agenda-title {
   margin: 0;
-  font-size: 1rem !important;
+  font-size: var(--pm-text-lg) !important;
   font-weight: 800;
 }
 
@@ -617,7 +617,7 @@ const timeLabel = (event: ICalendarEvent) => {
   padding: 2px 10px;
   border-radius: 999px;
   color: #fff;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
 }
 
@@ -628,7 +628,7 @@ const timeLabel = (event: ICalendarEvent) => {
 
 .cal-month__agenda-empty {
   margin: 4px 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), 0.55);
 }
 
@@ -649,7 +649,7 @@ const timeLabel = (event: ICalendarEvent) => {
 .cal-month__event-time {
   flex-shrink: 0;
   width: 58px;
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
@@ -666,7 +666,7 @@ const timeLabel = (event: ICalendarEvent) => {
 
 /* Titre et note en entier (passent à la ligne). */
 .cal-month__event-title {
-  font-size: 0.86rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -679,7 +679,7 @@ const timeLabel = (event: ICalendarEvent) => {
 
 .cal-month__event-note {
   margin-top: 2px;
-  font-size: 0.76rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.35;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -688,7 +688,7 @@ const timeLabel = (event: ICalendarEvent) => {
 
 .cal-month__event-sub {
   overflow: hidden;
-  font-size: 0.74rem;
+  font-size: var(--pm-text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
   color: rgba(var(--v-theme-on-surface), 0.6);

@@ -131,7 +131,7 @@ const confirm = async () => {
   align-items: flex-start;
   gap: 6px;
   margin: 0 0 18px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 

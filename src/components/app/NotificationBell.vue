@@ -47,8 +47,8 @@
           <div class="notif-panel__empty-icon">
             <v-icon :icon="mdiBellCheckOutline" size="32" color="primary" />
           </div>
-          <div class="text-body-1 font-weight-bold">Vous êtes à jour</div>
-          <div class="text-body-2 text-medium-emphasis">Vos nouvelles notifications apparaîtront ici.</div>
+          <div class="pm-text-lg font-weight-bold">Vous êtes à jour</div>
+          <div class="pm-text-xs text-medium-emphasis">Vos nouvelles notifications apparaîtront ici.</div>
         </div>
         <template v-else>
           <NotificationRow v-for="notif in store.notifications" :key="notif.id" :notif="notif" @close="isOpen = false" />
@@ -157,13 +157,13 @@ const onDeleteAll = async () => {
 }
 
 .notif-panel__title {
-  font-size: 1.25rem;
+  font-size: var(--pm-text-xl);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .notif-panel__subtitle {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   opacity: 0.8;
 }
 
@@ -181,7 +181,7 @@ const onDeleteAll = async () => {
   padding: 6px 14px;
   border-radius: 999px;
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
   background: rgba(255, 255, 255, 0.18);

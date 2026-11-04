@@ -444,7 +444,7 @@ const confirm = async () => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -453,7 +453,7 @@ const confirm = async () => {
 
 .edit-photo__heading {
   margin-top: 2px;
-  font-size: 1.2rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.25;
   overflow: hidden;
@@ -540,7 +540,7 @@ const confirm = async () => {
   align-items: center;
   gap: 8px;
   padding: 7px 4px;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   border-bottom: 1px dashed rgba(var(--v-border-color), 0.14);
 }
 
@@ -583,7 +583,7 @@ const confirm = async () => {
   border-radius: 14px;
   background: rgba(var(--v-theme-primary), 0.08);
   color: rgba(var(--v-theme-on-surface), 0.8);
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   line-height: 1.4;
 }
 
@@ -607,7 +607,7 @@ const confirm = async () => {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
@@ -653,7 +653,7 @@ const confirm = async () => {
   border-radius: 999px;
   background: rgba(20, 20, 20, 0.72);
   color: #fff;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -680,7 +680,7 @@ const confirm = async () => {
   border: none;
   background: none;
   color: rgb(var(--v-theme-error));
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -722,18 +722,18 @@ const confirm = async () => {
 
 .edit-photo__toggle-title {
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
 }
 
 .edit-photo__toggle-hint {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.35;
   color: rgba(var(--v-theme-on-surface), 0.62);
 }
 
 .edit-photo__help {
   margin: -4px 0 0;
-  font-size: 0.76rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.4;
   color: rgba(var(--v-theme-on-surface), 0.6);
 }

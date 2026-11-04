@@ -180,7 +180,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   color: rgb(var(--v-theme-on-surface));
   background: rgb(var(--v-theme-surface));
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;

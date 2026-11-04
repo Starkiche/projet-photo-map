@@ -168,7 +168,7 @@ const submitRename = () => {
 }
 
 .row-comment {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-style: italic;
   opacity: 0.75;
 }

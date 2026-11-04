@@ -149,7 +149,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.75);
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
 }
@@ -189,7 +189,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   border-radius: 999px;
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
 }
@@ -214,7 +214,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 
 .trip-bar__title {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.2;
   overflow: hidden;
@@ -227,14 +227,14 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .trip-bar__duration {
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.1);
@@ -257,7 +257,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   border-radius: 10px;
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: inherit;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   cursor: pointer;
 }
@@ -279,7 +279,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 }
 
 .trip-bar__initial {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   color: #fff;
 }
@@ -292,7 +292,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   }
 
   .trip-bar__title {
-    font-size: 1.1rem;
+    font-size: var(--pm-text-xl);
   }
 
   .trip-bar__hide-mobile {

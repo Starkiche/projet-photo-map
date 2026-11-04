@@ -392,13 +392,13 @@ const retryFailed = () => send(failedItems.value)
 
 .add-photos__title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--pm-text-xl);
   font-weight: 700;
 }
 
 .add-photos__album {
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -446,7 +446,7 @@ const retryFailed = () => send(failedItems.value)
 }
 
 .add-photos__drop-hint {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -458,7 +458,7 @@ const retryFailed = () => send(failedItems.value)
   border-radius: 14px;
   background: rgba(var(--v-theme-error), 0.08);
   color: rgb(var(--v-theme-error));
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
 }
 
 .add-photos__phone {
@@ -471,7 +471,7 @@ const retryFailed = () => send(failedItems.value)
   border: none;
   background: none;
   color: inherit;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   text-align: left;
   cursor: pointer;
 }
@@ -491,7 +491,7 @@ const retryFailed = () => send(failedItems.value)
   align-items: flex-start;
   gap: 6px;
   margin: 10px 0 0;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -507,7 +507,7 @@ const retryFailed = () => send(failedItems.value)
   justify-content: space-between;
   gap: 4px 12px;
   margin: 16px 0 8px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
 }
 
 .add-photos__grid {
@@ -604,7 +604,7 @@ const retryFailed = () => send(failedItems.value)
   justify-content: space-between;
   gap: 4px 12px;
   margin-bottom: 8px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
@@ -621,7 +621,7 @@ const retryFailed = () => send(failedItems.value)
   gap: 4px;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
@@ -674,14 +674,14 @@ const retryFailed = () => send(failedItems.value)
 
 .add-photos__failure-name {
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .add-photos__failure-reason {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgb(var(--v-theme-error));
 }
 

@@ -40,20 +40,20 @@ const onClick = (e: MouseEvent) => {
 
 <style scoped>
 .help-markdown {
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
 
 .help-markdown :deep(h2) {
   margin: 28px 0 10px;
-  font-size: 1.25rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .help-markdown :deep(h3) {
   margin: 22px 0 8px;
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
@@ -104,7 +104,7 @@ const onClick = (e: MouseEvent) => {
   width: 100%;
   margin: 0 0 16px;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
 }
 
 .help-markdown :deep(th),

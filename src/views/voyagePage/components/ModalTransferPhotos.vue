@@ -312,7 +312,7 @@ const confirm = async () => {
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.85);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   cursor: pointer;
   transition: background 0.15s ease;
 }
@@ -324,7 +324,7 @@ const confirm = async () => {
 
 .transfer-hint {
   margin: 10px 2px 14px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -341,7 +341,7 @@ const confirm = async () => {
 .transfer-empty {
   margin: 16px 0;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -402,7 +402,7 @@ const confirm = async () => {
 .transfer-album__title {
   overflow: hidden;
   font-weight: 700;
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -413,7 +413,7 @@ const confirm = async () => {
   align-items: center;
   gap: 4px 8px;
   margin-top: 2px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -423,7 +423,7 @@ const confirm = async () => {
   gap: 3px;
   padding: 1px 7px;
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
 }
 
@@ -450,7 +450,7 @@ const confirm = async () => {
   padding: 10px 14px;
   border-radius: 8px;
   background: rgba(var(--v-theme-warning), 0.12);
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 </style>

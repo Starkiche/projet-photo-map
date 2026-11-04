@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="phone-upload">
         <div class="d-flex align-center justify-space-between mb-1">
-          <div class="text-h6 font-weight-bold">Depuis mon téléphone</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Depuis mon téléphone</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="onClose()" />
         </div>
         <p class="phone-upload__intro">
@@ -162,7 +162,7 @@ onBeforeUnmount(() => {
 
 .phone-upload__intro {
   margin: 0 0 16px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   line-height: 1.45;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -198,7 +198,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   margin-top: 10px;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -217,7 +217,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
 }
@@ -229,7 +229,7 @@ onBeforeUnmount(() => {
   margin-top: 16px;
   padding: 12px 14px;
   border-radius: 14px;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   background: rgba(var(--v-theme-on-surface), 0.05);

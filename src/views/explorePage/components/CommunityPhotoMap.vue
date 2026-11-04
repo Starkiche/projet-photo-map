@@ -338,14 +338,14 @@ onBeforeUnmount(() => {
 
 .community-map-title__heading {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .community-map-title__sub {
   margin: 2px 0 0;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.35;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

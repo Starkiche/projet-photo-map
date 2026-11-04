@@ -196,6 +196,6 @@ watch(
 
 .alias-pattern {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
 }
 </style>

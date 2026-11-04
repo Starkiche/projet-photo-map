@@ -40,7 +40,7 @@
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { mdiArrowLeft, mdiCogOutline, mdiGaugeLow, mdiViewDashboardOutline, mdiWalletOutline } from '@mdi/js'
+import { mdiArrowLeft, mdiCogOutline, mdiGaugeLow, mdiPaletteOutline, mdiViewDashboardOutline, mdiWalletOutline } from '@mdi/js'
 import { useRoute } from 'vue-router'
 
 defineProps<{ title: string; subtitle?: string; icon: string }>()
@@ -52,7 +52,8 @@ const NAV = [
   { name: RouteName.ADMIN, label: "Vue d'ensemble", icon: mdiViewDashboardOutline },
   { name: RouteName.ADMIN_MANAGE, label: 'Gestion', icon: mdiCogOutline },
   { name: RouteName.ADMIN_RESOURCES, label: 'Ressources & limites', icon: mdiGaugeLow },
-  { name: RouteName.ADMIN_FINANCES, label: 'Finances', icon: mdiWalletOutline }
+  { name: RouteName.ADMIN_FINANCES, label: 'Finances', icon: mdiWalletOutline },
+  { name: RouteName.ADMIN_DESIGN, label: 'Charte graphique', icon: mdiPaletteOutline }
 ]
 </script>
 
@@ -104,7 +105,7 @@ const NAV = [
 }
 
 .admin-hero__eyebrow {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -113,14 +114,14 @@ const NAV = [
 
 .admin-hero__title {
   margin: 2px 0 0;
-  font-size: 1.75rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .admin-hero__subtitle {
   margin: 4px 0 0;
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
   opacity: 0.85;
 }
 
@@ -133,7 +134,7 @@ const NAV = [
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -161,7 +162,7 @@ const NAV = [
   background: rgb(var(--v-theme-surface));
   box-shadow: 0 0 0 1px rgba(var(--v-theme-on-surface), 0.08);
   color: inherit;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   text-decoration: none;
   transition:
@@ -186,7 +187,7 @@ const NAV = [
   }
 
   .admin-hero__title {
-    font-size: 1.35rem;
+    font-size: var(--pm-text-2xl);
   }
 }
 </style>

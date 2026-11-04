@@ -415,7 +415,7 @@ watch([search, onlyUnclassified], () => {
 }
 
 .row-comment {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 400;
   font-style: italic;
   opacity: 0.75;

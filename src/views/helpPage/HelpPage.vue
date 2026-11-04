@@ -227,14 +227,14 @@ const moveCategory = async (index: number, delta: number) => {
 
 .help-header__title {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.2;
 }
 
 .help-header__sub {
   margin: 2px 0 0;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -242,7 +242,7 @@ const moveCategory = async (index: number, delta: number) => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
 }
@@ -276,7 +276,7 @@ const moveCategory = async (index: number, delta: number) => {
 .help-category__title {
   flex: 1 1 auto;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
@@ -336,7 +336,7 @@ const moveCategory = async (index: number, delta: number) => {
 }
 
 .help-card__title {
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
   line-height: 1.25;
 }
@@ -344,7 +344,7 @@ const moveCategory = async (index: number, delta: number) => {
 .help-card__summary {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   line-height: 1.35;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   -webkit-box-orient: vertical;
@@ -362,7 +362,7 @@ const moveCategory = async (index: number, delta: number) => {
   }
 
   .help-card__title {
-    font-size: 0.875rem;
+    font-size: var(--pm-text-md);
   }
 
   .help-card__summary {
@@ -390,7 +390,7 @@ const moveCategory = async (index: number, delta: number) => {
   padding: 2px 8px;
   border-radius: 999px;
   background: rgba(var(--v-theme-warning), 0.2);
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
 }
 
@@ -420,7 +420,7 @@ const moveCategory = async (index: number, delta: number) => {
 
 .help-edit-hint {
   margin-top: 12px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

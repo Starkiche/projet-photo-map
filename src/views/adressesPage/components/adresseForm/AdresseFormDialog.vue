@@ -88,7 +88,7 @@ const { mobile } = useDisplay()
 }
 
 .adresse-form__eyebrow {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -97,7 +97,7 @@ const { mobile } = useDisplay()
 
 .adresse-form__heading {
   margin-top: 1px;
-  font-size: 1.2rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.25;
   overflow: hidden;

@@ -127,12 +127,12 @@ watch(
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.86rem;
+  font-size: var(--pm-text-md);
   font-weight: 800;
 }
 
 .album-upload__text {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.68);
 }
 
@@ -143,7 +143,7 @@ watch(
   border-radius: 999px;
   background: none;
   color: rgb(var(--v-theme-primary));
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
   white-space: nowrap;
   cursor: pointer;

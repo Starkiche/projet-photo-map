@@ -74,12 +74,12 @@ const goToRegister = () => {
 
 .visitor-banner__title {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   color: rgb(var(--v-theme-primary));
 }
 
 .visitor-banner__tagline {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   white-space: nowrap;
   overflow: hidden;

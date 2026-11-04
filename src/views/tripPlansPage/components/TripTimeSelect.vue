@@ -133,7 +133,7 @@ watch(isOpen, async (open) => {
   border-radius: 6px;
   background: none;
   color: rgb(var(--v-theme-on-surface));
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }

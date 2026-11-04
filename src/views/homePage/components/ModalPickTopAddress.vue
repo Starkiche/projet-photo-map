@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="pick-top-address">
         <div class="d-flex align-center justify-space-between mb-3">
-          <div class="text-h6 font-weight-bold">Ajouter une top adresse</div>
+          <div class="pm-text-xl font-weight-medium font-weight-bold">Ajouter une top adresse</div>
           <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
         </div>
 
@@ -45,13 +45,13 @@
           </button>
         </div>
 
-        <div v-else class="text-center py-6 text-medium-emphasis text-body-2">
+        <div v-else class="text-center py-6 text-medium-emphasis pm-text-xs">
           {{ candidates.length ? 'Aucune adresse ne correspond à la recherche.' : 'Aucune adresse publique disponible.' }}
         </div>
 
         <!-- Le backend n'accepte que des adresses publiques en top adresse (visibles par tous sur le
              profil) : on explique pourquoi certaines adresses n'apparaissent pas. -->
-        <div v-if="nonPublicCount" class="text-caption text-medium-emphasis mt-3 font-italic">
+        <div v-if="nonPublicCount" class="pm-text-xs text-medium-emphasis mt-3 font-italic">
           {{ nonPublicCount }} adresse{{ nonPublicCount > 1 ? 's' : '' }} non publique{{ nonPublicCount > 1 ? 's' : '' }}
           non proposée{{ nonPublicCount > 1 ? 's' : '' }} : seule une adresse publique peut être mise en avant sur le profil.
         </div>
@@ -165,12 +165,12 @@ const pick = async (adresse: IAdresse) => {
 }
 
 .pick-top-address__title {
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 
 .pick-top-address__place {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 </style>

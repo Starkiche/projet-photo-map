@@ -101,7 +101,7 @@ const COLUMNS = [
   max-width: 280px;
   margin: 12px 0 0;
   font-family: 'Fraunces Variable', Georgia, serif;
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 600;
   line-height: 1.3;
   color: rgb(var(--v-theme-on-surface));
@@ -116,7 +116,7 @@ const COLUMNS = [
 
 .footer__col-title {
   margin-bottom: 2px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -127,7 +127,7 @@ const COLUMNS = [
 .footer__link {
   position: relative;
   color: rgba(var(--v-theme-on-surface), 0.72);
-  font-size: 0.86rem;
+  font-size: var(--pm-text-md);
   text-decoration: none;
   transition: color 0.2s ease;
 }
@@ -161,7 +161,7 @@ const COLUMNS = [
   margin-top: 32px;
   padding-top: 16px;
   border-top: 1px solid rgba(var(--v-theme-primary), 0.1);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.5);
 }
 

@@ -538,19 +538,19 @@ onMounted(async () => {
 
 .admin-card__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
 }
 
 .admin-card__subtitle {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .manage-empty {
   padding: 24px 0;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
@@ -569,7 +569,7 @@ onMounted(async () => {
 }
 
 .manage-option__title {
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
 }
 
@@ -599,7 +599,7 @@ onMounted(async () => {
 
 /* Un email n'a pas de point de coupure : sans ça, il impose sa largeur à la carte. */
 .manage-request__email {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   overflow-wrap: anywhere;
   color: rgb(var(--v-theme-primary));
 }
@@ -650,18 +650,18 @@ onMounted(async () => {
 .manage-user__name {
   overflow: hidden;
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .manage-user__username {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .manage-user__meta {
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   overflow-wrap: anywhere;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -676,7 +676,7 @@ onMounted(async () => {
 .admin-pill {
   padding: 2px 10px;
   border-radius: 999px;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
 }
 
@@ -709,12 +709,12 @@ onMounted(async () => {
 }
 
 .manage-help-stats strong {
-  font-size: 1.4rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
 }
 
 .manage-help-stats span {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 

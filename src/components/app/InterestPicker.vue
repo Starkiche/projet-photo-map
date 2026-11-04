@@ -162,7 +162,7 @@ const toggle = (value: string) => {
   border-radius: 999px;
   background: rgb(var(--v-theme-surface));
   color: inherit;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -181,7 +181,7 @@ const toggle = (value: string) => {
   min-width: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   line-height: 18px;
   text-align: center;
   color: #fff;
@@ -200,14 +200,14 @@ const toggle = (value: string) => {
 
 .interest-picker__limit {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .interest-picker__selected-label {
   margin-right: 4px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
 }
@@ -224,7 +224,7 @@ const toggle = (value: string) => {
 
 .interest-picker__empty {
   padding: 12px 0;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   text-align: center;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }

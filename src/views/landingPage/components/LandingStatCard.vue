@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.75);
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;
   transition:

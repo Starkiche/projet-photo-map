@@ -257,13 +257,13 @@ watch(
 }
 
 .top-address-card__title {
-  font-size: 0.9375rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 .top-address-card__place {
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   opacity: 0.9;
 }
 

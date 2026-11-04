@@ -44,7 +44,7 @@ const typeColor = (type: string) => {
   gap: 4px;
   padding: 2px 4px 2px 8px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   color: var(--type-color);
   background: color-mix(in srgb, var(--type-color) 12%, transparent);
@@ -55,7 +55,7 @@ const typeColor = (type: string) => {
   padding: 0 5px;
   border-radius: 999px;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 800;
   color: #fff;
   background: var(--type-color);

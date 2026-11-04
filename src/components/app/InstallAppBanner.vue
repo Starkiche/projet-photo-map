@@ -171,13 +171,13 @@ onBeforeUnmount(() => {
 
 .install-banner__title {
   padding-right: 28px;
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
 }
 
 .install-banner__subtitle {
   margin-top: 2px;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   line-height: 1.35;
   color: rgba(var(--v-theme-on-surface), 0.7);
 }
@@ -188,7 +188,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 0;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
 }
 
 .install-banner__step-num {
@@ -199,7 +199,7 @@ onBeforeUnmount(() => {
   height: 22px;
   border-radius: 50%;
   color: #fff;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   background: rgb(var(--v-theme-primary));
 }

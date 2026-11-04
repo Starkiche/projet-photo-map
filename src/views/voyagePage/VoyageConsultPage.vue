@@ -1653,7 +1653,7 @@ watch(folder, async (newFolder) => {
   min-width: 0;
   flex: 1 1 0;
   padding: 0 4px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   letter-spacing: 0.02em;
 }
 
@@ -1783,7 +1783,7 @@ watch(folder, async (newFolder) => {
 .shared-invite__text {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   line-height: 1.35;
 }
 
@@ -1833,7 +1833,7 @@ watch(folder, async (newFolder) => {
   border-radius: 999px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -1868,7 +1868,7 @@ watch(folder, async (newFolder) => {
   height: 28px;
   margin-left: -8px;
   border: 2px solid rgb(var(--v-theme-surface));
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
 }
 
 .shared-strip__avatar:first-child {
@@ -1876,7 +1876,7 @@ watch(folder, async (newFolder) => {
 }
 
 .shared-strip__count {
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
@@ -1914,7 +1914,7 @@ watch(folder, async (newFolder) => {
   border-radius: 999px;
   background: rgb(var(--v-theme-surface));
   color: inherit;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
 }
@@ -1942,7 +1942,7 @@ watch(folder, async (newFolder) => {
   border-radius: 999px;
   background: none;
   color: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--pm-text-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1960,7 +1960,7 @@ watch(folder, async (newFolder) => {
 .author-filter__avatar {
   width: 22px;
   height: 22px;
-  font-size: 0.6875rem;
+  font-size: var(--pm-text-2xs);
 }
 
 /* Auteur d'une photo (album partagé), en bas à gauche de la vignette. */
@@ -2006,7 +2006,7 @@ watch(folder, async (newFolder) => {
   left: 10px;
   width: 28px;
   height: 28px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
 }
 
 /* Barre du mode sélection, fixée en haut de l'écran. */
@@ -2038,7 +2038,7 @@ watch(folder, async (newFolder) => {
   background: #fff;
   color: rgb(var(--v-theme-primary));
   font-weight: 800;
-  font-size: 0.95rem;
+  font-size: var(--pm-text-lg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2249,7 +2249,7 @@ watch(folder, async (newFolder) => {
 .photos-sort__hint {
   max-width: 260px;
   margin: 0 16px 6px;
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   line-height: 1.35;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -2306,7 +2306,7 @@ watch(folder, async (newFolder) => {
 }
 
 .album-actions-bar__label {
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -2363,7 +2363,7 @@ watch(folder, async (newFolder) => {
 }
 
 .tabs-bar__label {
-  font-size: 0.875rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 

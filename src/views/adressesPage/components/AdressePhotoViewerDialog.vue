@@ -196,7 +196,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .viewer-counter {
   color: rgba(255, 255, 255, 0.85);
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   letter-spacing: 0.05em;
 }

@@ -150,7 +150,7 @@ onMounted(loadResults)
   padding: 6px 14px 6px 10px;
   border: none;
   border-radius: 999px;
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.1);
@@ -163,7 +163,7 @@ onMounted(loadResults)
 }
 
 .challenge-results__eyebrow {
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -179,13 +179,13 @@ onMounted(loadResults)
 
 .challenge-results__score span {
   margin-left: 6px;
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   font-weight: 700;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .challenge-results__rank {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -235,13 +235,13 @@ onMounted(loadResults)
 }
 
 .challenge-results__round-points {
-  font-size: 1.05rem;
+  font-size: var(--pm-text-lg);
   color: rgb(var(--v-theme-primary));
 }
 
 .challenge-results__round-points small {
   margin-left: 2px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -256,7 +256,7 @@ onMounted(loadResults)
 .challenge-results__step {
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: var(--pm-text-2xs);
   font-weight: 700;
   white-space: nowrap;
 }

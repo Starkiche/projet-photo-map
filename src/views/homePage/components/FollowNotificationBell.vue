@@ -164,12 +164,12 @@ onMounted(async () => {
 }
 
 .follow-alerts__title {
-  font-size: 1rem;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
 }
 
 .follow-alerts__subtitle {
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
@@ -201,7 +201,7 @@ onMounted(async () => {
 
 .follow-alerts__label {
   flex: 1 1 auto;
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   font-weight: 600;
 }
 

@@ -19,7 +19,7 @@
       <div class="settings-card account-identity">
         <v-avatar size="64" :color="avatarUrl ? undefined : 'primary'">
           <v-img v-if="avatarUrl" :src="avatarUrl" cover />
-          <span v-else class="text-h5 font-weight-bold text-white">{{ initial }}</span>
+          <span v-else class="pm-text-2xl font-weight-bold text-white">{{ initial }}</span>
         </v-avatar>
         <div class="account-identity__text">
           <div class="account-identity__name">{{ displayName || account.username }}</div>
@@ -114,7 +114,7 @@ onMounted(load)
 }
 
 .account-identity__name {
-  font-size: 1.15rem;
+  font-size: var(--pm-text-xl);
   font-weight: 800;
   white-space: nowrap;
   overflow: hidden;
@@ -122,7 +122,7 @@ onMounted(load)
 }
 
 .account-identity__username {
-  font-size: 0.9rem;
+  font-size: var(--pm-text-md);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 </style>

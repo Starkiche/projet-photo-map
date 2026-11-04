@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: #fff;
   color: rgba(0, 0, 0, 0.55);
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   text-align: center;
 }
 
@@ -416,14 +416,14 @@ onBeforeUnmount(() => {
   gap: 6px;
   margin: 0 0 12px;
   color: rgb(var(--v-theme-primary));
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .pshow__heading .v-icon {
-  font-size: 18px;
+  font-size: var(--pm-text-xl);
 }
 
 /* ---------- Histoire ---------- */
@@ -454,7 +454,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__avatar .v-icon {
-  font-size: 40px;
+  font-size: var(--pm-text-4xl);
 }
 
 .pshow__who {
@@ -465,13 +465,13 @@ onBeforeUnmount(() => {
 }
 
 .pshow__who strong {
-  font-size: 1.1rem;
+  font-size: var(--pm-text-xl);
 }
 
 .pshow__who small {
   overflow: hidden;
   color: rgba(0, 0, 0, 0.55);
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -483,14 +483,14 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgb(var(--v-theme-primary));
   color: #fff;
-  font-size: 0.8rem;
+  font-size: var(--pm-text-sm);
   font-weight: 700;
 }
 
 .pshow__bio {
   margin: 12px 0 10px;
   color: rgba(0, 0, 0, 0.72);
-  font-size: 0.88rem;
+  font-size: var(--pm-text-md);
   line-height: 1.5;
 }
 
@@ -506,7 +506,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
-  font-size: 0.75rem;
+  font-size: var(--pm-text-xs);
   font-weight: 700;
 }
 
@@ -532,14 +532,14 @@ onBeforeUnmount(() => {
 
 .pshow__album strong {
   overflow: hidden;
-  font-size: 0.82rem;
+  font-size: var(--pm-text-sm);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .pshow__album small {
   color: rgba(0, 0, 0, 0.5);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
 }
 
 /* ---------- Vitrine ---------- */
@@ -595,7 +595,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__place-icon .v-icon {
-  font-size: 18px;
+  font-size: var(--pm-text-xl);
 }
 
 .pshow__place-text {
@@ -612,19 +612,19 @@ onBeforeUnmount(() => {
 }
 
 .pshow__place-text strong {
-  font-size: 0.85rem;
+  font-size: var(--pm-text-md);
 }
 
 .pshow__place-text small {
   color: rgba(0, 0, 0, 0.5);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
 }
 
 .pshow__place-heart {
   flex-shrink: 0;
   margin-left: auto;
   color: #e5484d;
-  font-size: 16px;
+  font-size: var(--pm-text-lg);
 }
 
 /* ---------- Statistiques ---------- */
@@ -646,14 +646,14 @@ onBeforeUnmount(() => {
 
 .pshow__tile strong {
   color: rgb(var(--v-theme-primary));
-  font-size: 1.3rem;
+  font-size: var(--pm-text-2xl);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .pshow__tile small {
   color: rgba(0, 0, 0, 0.55);
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
 }
 
 .pshow__charts {
@@ -674,7 +674,7 @@ onBeforeUnmount(() => {
 
 .pshow__chart-title {
   margin-bottom: 2px;
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   font-weight: 800;
 }
 
@@ -683,7 +683,7 @@ onBeforeUnmount(() => {
   grid-template-columns: 58px 1fr 28px;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
 }
 
 .pshow__hbar-name {
@@ -739,7 +739,7 @@ onBeforeUnmount(() => {
 
 .pshow__vbar small {
   color: rgba(0, 0, 0, 0.5);
-  font-size: 0.68rem;
+  font-size: var(--pm-text-2xs);
 }
 
 .pshow__vbar-track {
@@ -789,7 +789,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-  font-size: 0.72rem;
+  font-size: var(--pm-text-xs);
   color: rgba(0, 0, 0, 0.7);
 }
 
@@ -814,7 +814,7 @@ onBeforeUnmount(() => {
   padding: 6px 8px;
   border-radius: 10px;
   background: rgba(var(--v-theme-primary), 0.08);
-  font-size: 0.78rem;
+  font-size: var(--pm-text-xs);
   opacity: 0;
   translate: 0 6px;
   transition:
@@ -829,7 +829,7 @@ onBeforeUnmount(() => {
 
 .pshow__camera .v-icon {
   color: rgb(var(--v-theme-primary));
-  font-size: 18px;
+  font-size: var(--pm-text-xl);
 }
 
 .pshow__camera-name {
@@ -867,7 +867,7 @@ onBeforeUnmount(() => {
   }
 
   .pshow__avatar .v-icon {
-    font-size: 32px;
+    font-size: var(--pm-text-3xl);
   }
 
   .pshow__follow {
