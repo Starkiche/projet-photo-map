@@ -3,7 +3,7 @@
        son tableau de bord et ses tarifs. -->
   <section class="provider-card" :style="{ '--provider-color': color }">
     <header class="provider-card__head">
-      <span class="provider-card__logo"><v-icon :icon="icon" size="22" color="#fff" /></span>
+      <span class="provider-card__logo"><v-icon :icon="icon" size="22" color="pmWhite" /></span>
       <div class="flex-grow-1">
         <div class="provider-card__name">{{ name }}</div>
         <div class="provider-card__role">{{ role }}</div>

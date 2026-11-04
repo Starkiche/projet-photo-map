@@ -352,8 +352,8 @@ const ticketsByDay = computed(() => {
   width: 38px;
   height: 38px;
   border-radius: var(--pm-radius-md);
-  color: #fff;
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
+  color: rgb(var(--v-theme-pmWhite));
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgb(var(--v-theme-pmForest)));
 }
 
 .trip-block-card__heading {

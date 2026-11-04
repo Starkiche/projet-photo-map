@@ -105,7 +105,7 @@ onMounted(() => {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0);
+  background: rgba(var(--v-theme-pmBlack), 0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -114,7 +114,7 @@ onMounted(() => {
 }
 
 .book-overlay--visible {
-  background: rgba(0, 0, 0, 0.82);
+  background: rgba(var(--v-theme-pmBlack), 0.82);
   pointer-events: auto;
 }
 
@@ -130,7 +130,7 @@ onMounted(() => {
   transition:
     opacity 0.35s ease,
     transform 0.35s ease;
-  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 24px 48px rgba(var(--v-theme-pmBlack), 0.6));
 }
 
 .book-scene--entered {
@@ -144,7 +144,7 @@ onMounted(() => {
   flex-shrink: 0;
   border-radius: var(--pm-radius-sm) 0 0 var(--pm-radius-sm);
   background-color: var(--book-spine-color);
-  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.08));
+  background-image: linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.5), rgba(var(--v-theme-pmBlack), 0.08));
   z-index: 2;
 }
 
@@ -160,7 +160,7 @@ onMounted(() => {
 .book-inner {
   position: absolute;
   inset: 0;
-  background: #faf7f0;
+  background: rgb(var(--v-theme-pmPaper));
   border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   border: 2px solid var(--book-spine-color);
   border-left: none;
@@ -188,7 +188,7 @@ onMounted(() => {
 .book-inner__country {
   font-size: var(--pm-text-lg);
   font-weight: 500;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(var(--v-theme-pmBlack), 0.5);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
@@ -229,7 +229,7 @@ onMounted(() => {
 .book-cover__front-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0) 35%, rgba(0,0,0,0.65) 100%);
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0.15) 0%, rgba(var(--v-theme-pmBlack), 0) 35%, rgba(var(--v-theme-pmBlack), 0.65) 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -238,8 +238,8 @@ onMounted(() => {
 
 .book-cover__country-chip {
   align-self: flex-start;
-  background: rgba(255, 255, 255, 0.9);
-  color: rgba(0, 0, 0, 0.7);
+  background: rgba(var(--v-theme-pmWhite), 0.9);
+  color: rgba(var(--v-theme-pmBlack), 0.7);
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -258,14 +258,14 @@ onMounted(() => {
   font-size: var(--pm-text-3xl);
   font-weight: 700;
   color: white;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 2px 8px rgba(var(--v-theme-pmBlack), 0.5);
   line-height: 1.2;
 }
 
 .book-cover__dates {
   font-size: var(--pm-text-lg);
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  color: rgba(var(--v-theme-pmWhite), 0.85);
+  text-shadow: 0 1px 4px rgba(var(--v-theme-pmBlack), 0.4);
 }
 
 /* Pli de reliure sur la face avant */
@@ -275,7 +275,7 @@ onMounted(() => {
   left: 0;
   width: 28px;
   height: 100%;
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.28), transparent);
+  background: linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.28), transparent);
   pointer-events: none;
 }
 
@@ -283,7 +283,7 @@ onMounted(() => {
 .book-cover__back {
   position: absolute;
   inset: 0;
-  background: #ede8dc;
+  background: rgb(var(--v-theme-pmParchment));
   border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   backface-visibility: hidden;
   transform: rotateY(180deg);
@@ -314,10 +314,10 @@ onMounted(() => {
 .book-scene {
   /* Grain : petite image toute prête (un filtre SVG de bruit était recalculé pour chaque carte, coûteux au défilement). */
   --grain: url('@/assets/images/grain.png');
-  --linen: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
-  --brass: linear-gradient(135deg, #f6e19a 0%, #c9a046 38%, #8a6420 62%, #e2bf66 100%);
-  --kraft-color: #b98d57;
+  --linen: repeating-linear-gradient(0deg, rgba(var(--v-theme-pmWhite), 0.08) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(var(--v-theme-pmBlack), 0.1) 0 1px, transparent 1px 3px);
+  --brass: linear-gradient(135deg, rgb(var(--v-theme-pmHoney)) 0%, rgb(var(--v-theme-pmGold)) 38%, rgb(var(--v-theme-pmBronze)) 62%, rgb(var(--v-theme-pmGoldLight)) 100%);
+  --kraft-color: rgb(var(--v-theme-pmBronze));
 }
 
 .ov-deco,
@@ -347,8 +347,8 @@ onMounted(() => {
 /* ── Cuir cousu ── */
 .book-scene--leather .book-scene__spine,
 .book-scene--travelbook .book-scene__spine {
-  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.1));
-  box-shadow: inset -6px 0 0 -4.5px rgba(255, 236, 214, 0.75);
+  background-image: var(--grain), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.5), rgba(var(--v-theme-pmBlack), 0.1));
+  box-shadow: inset -6px 0 0 -4.5px rgba(var(--v-theme-pmCream), 0.75);
 }
 
 .book-scene--leather .book-cover__front,
@@ -356,9 +356,9 @@ onMounted(() => {
   border: none;
   background:
     var(--grain),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.28)),
+    linear-gradient(160deg, rgba(var(--v-theme-pmWhite), 0.16), rgba(var(--v-theme-pmBlack), 0.28)),
     var(--book-spine-color);
-  outline: 2px dashed rgba(255, 236, 214, 0.8);
+  outline: 2px dashed rgba(var(--v-theme-pmCream), 0.8);
   outline-offset: -9px;
 }
 
@@ -378,7 +378,7 @@ onMounted(() => {
 .book-scene--elastic .book-scene__spine {
   width: 26px;
   border-radius: var(--pm-radius-xl) 0 0 var(--pm-radius-xl);
-  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.05));
+  background-image: var(--grain), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.35), rgba(var(--v-theme-pmBlack), 0.05));
 }
 
 .book-scene--elastic .book-cover__front,
@@ -392,7 +392,7 @@ onMounted(() => {
 }
 
 .book-scene--elastic .book-inner {
-  background: #f3eee2;
+  background: rgb(var(--v-theme-pmParchment));
 }
 
 .ov-deco--elastic {
@@ -403,9 +403,9 @@ onMounted(() => {
   z-index: 3;
   border-radius: var(--pm-radius-xs);
   background:
-    linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.18) 45%, rgba(0, 0, 0, 0.3)),
-    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 4px),
-    color-mix(in srgb, var(--book-spine-color) 45%, #111);
+    linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.35), rgba(var(--v-theme-pmWhite), 0.18) 45%, rgba(var(--v-theme-pmBlack), 0.3)),
+    repeating-linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.1) 0 2px, transparent 2px 4px),
+    color-mix(in srgb, var(--book-spine-color) 45%, rgb(var(--v-theme-pmBlack)));
   box-shadow: var(--pm-shadow-strong);
   transition:
     transform 0.4s cubic-bezier(0.5, 0, 0.75, 0),
@@ -424,35 +424,35 @@ onMounted(() => {
   width: 22px;
   height: 64px;
   z-index: 0;
-  background: linear-gradient(to right, #a8781f, #e2b552 50%, #a8781f);
+  background: linear-gradient(to right, rgb(var(--v-theme-pmOchre)), rgb(var(--v-theme-pmGoldLight)) 50%, rgb(var(--v-theme-pmOchre)));
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
 }
 
 /* ── Livre ancien ── */
 .book-scene--antique .book-scene__spine {
   background-image:
-    repeating-linear-gradient(to bottom, transparent 0 70px, rgba(0, 0, 0, 0.45) 70px 73px, rgba(255, 255, 255, 0.22) 73px 79px, rgba(0, 0, 0, 0.4) 79px 82px),
-    linear-gradient(to right, transparent 5px, rgba(226, 191, 102, 0.85) 5px 7px, transparent 7px calc(100% - 7px), rgba(226, 191, 102, 0.85) calc(100% - 7px) calc(100% - 5px), transparent 0),
+    repeating-linear-gradient(to bottom, transparent 0 70px, rgba(var(--v-theme-pmBlack), 0.45) 70px 73px, rgba(var(--v-theme-pmWhite), 0.22) 73px 79px, rgba(var(--v-theme-pmBlack), 0.4) 79px 82px),
+    linear-gradient(to right, transparent 5px, rgba(var(--v-theme-pmGoldLight), 0.85) 5px 7px, transparent 7px calc(100% - 7px), rgba(var(--v-theme-pmGoldLight), 0.85) calc(100% - 7px) calc(100% - 5px), transparent 0),
     var(--grain),
-    linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.12));
+    linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.5), rgba(var(--v-theme-pmBlack), 0.12));
 }
 
 .book-scene--antique .book-cover__front {
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   background:
     var(--grain),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.32)),
+    linear-gradient(160deg, rgba(var(--v-theme-pmWhite), 0.1), rgba(var(--v-theme-pmBlack), 0.32)),
     var(--book-spine-color);
-  outline: 1.5px solid rgba(226, 191, 102, 0.9);
+  outline: 1.5px solid rgba(var(--v-theme-pmGoldLight), 0.9);
   outline-offset: -8px;
 }
 
 .book-scene--antique .book-inner {
-  background: #f4ead0;
+  background: rgb(var(--v-theme-pmCream));
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   box-shadow:
-    6px 0 0 #d9b75e,
-    11px 0 0 #bf973c;
+    6px 0 0 rgb(var(--v-theme-pmGoldLight)),
+    11px 0 0 rgb(var(--v-theme-pmGold));
 }
 
 .book-scene--antique .book-inner__title,
@@ -488,7 +488,7 @@ onMounted(() => {
   height: 60px;
   z-index: 3;
   border-radius: var(--pm-radius-sm);
-  background: radial-gradient(circle at 70% 50%, #5d4316 0 6px, transparent 7px), var(--brass);
+  background: radial-gradient(circle at 70% 50%, rgb(var(--v-theme-pmUmber)) 0 6px, transparent 7px), var(--brass);
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-strong);
   transition:
@@ -510,7 +510,7 @@ onMounted(() => {
 }
 
 .book-scene--spiral .book-cover__front {
-  border: 2px solid #cfcfcf;
+  border: 2px solid rgb(var(--v-theme-pmSilver));
   border-left: 18px solid var(--book-spine-color);
   border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
 }
@@ -521,60 +521,60 @@ onMounted(() => {
   left: 3px;
   width: 11px;
   z-index: 2;
-  background: radial-gradient(circle at 50% 50%, #2b2b2b 0 4px, rgba(0, 0, 0, 0.25) 4.6px, transparent 5.4px) 0 0 / 11px 26px repeat-y;
+  background: radial-gradient(circle at 50% 50%, rgb(var(--v-theme-pmGraphite)) 0 4px, rgba(var(--v-theme-pmBlack), 0.25) 4.6px, transparent 5.4px) 0 0 / 11px 26px repeat-y;
 }
 
 .book-scene--spiral .book-inner,
 .book-scene--spiral .book-cover__back {
-  border: 2px solid #cfcfcf;
+  border: 2px solid rgb(var(--v-theme-pmSilver));
   border-left: none;
-  background: repeating-linear-gradient(to bottom, #fff 0 31px, rgba(60, 110, 200, 0.2) 31px 32px), #fff;
+  background: repeating-linear-gradient(to bottom, rgb(var(--v-theme-pmWhite)) 0 31px, rgba(var(--v-theme-pmMapBlue), 0.2) 31px 32px), rgb(var(--v-theme-pmWhite));
 }
 
 .book-scene--spiral .book-cover__back {
-  border-left: 2px solid #cfcfcf;
+  border-left: 2px solid rgb(var(--v-theme-pmSilver));
   border-right: none;
 }
 
 /* ── Toile reliée ── */
 .book-scene--cloth .book-scene__spine {
-  background-image: var(--linen), linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.08));
+  background-image: var(--linen), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.4), rgba(var(--v-theme-pmBlack), 0.08));
 }
 
 .book-scene--cloth .book-cover__front {
   background:
     var(--linen),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.2)),
+    linear-gradient(160deg, rgba(var(--v-theme-pmWhite), 0.12), rgba(var(--v-theme-pmBlack), 0.2)),
     var(--book-spine-color);
-  outline: 1px solid rgba(255, 255, 255, 0.3);
+  outline: 1px solid rgba(var(--v-theme-pmWhite), 0.3);
   outline-offset: -6px;
 }
 
 /* ── Kraft & ficelle ── */
 .book-scene--kraft .book-scene__spine {
-  background-color: #9c7142;
+  background-color: rgb(var(--v-theme-pmBronze));
   background-image:
     linear-gradient(to bottom, transparent 30px, var(--book-spine-color) 30px 70px, transparent 70px),
     var(--grain),
-    linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.05));
+    linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.4), rgba(var(--v-theme-pmBlack), 0.05));
 }
 
 .book-scene--kraft .book-cover__front {
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   background:
     var(--grain),
-    repeating-linear-gradient(80deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(80deg, rgba(var(--v-theme-pmWhite), 0.05) 0 1px, transparent 1px 7px),
     var(--kraft-color);
 }
 
 .book-scene--kraft .book-inner {
-  background: #f1e8d4;
-  border-color: #8f6c3f;
+  background: rgb(var(--v-theme-pmCream));
+  border-color: rgb(var(--v-theme-pmBronze));
 }
 
 .book-scene--kraft .book-cover__back {
-  background: #e4d7bb;
-  border-color: #8f6c3f;
+  background: rgb(var(--v-theme-pmCream));
+  border-color: rgb(var(--v-theme-pmBronze));
 }
 
 /* Ficelle : se dénoue (remonte et disparaît) avant l'ouverture. */
@@ -585,7 +585,7 @@ onMounted(() => {
   width: 8px;
   z-index: 3;
   border-radius: var(--pm-radius-xs);
-  background: repeating-linear-gradient(160deg, #dcc092 0 3px, #a5814f 3px 6px);
+  background: repeating-linear-gradient(160deg, rgb(var(--v-theme-pmTan)) 0 3px, rgb(var(--v-theme-pmBronze)) 3px 6px);
   box-shadow: var(--pm-shadow-strong);
   transform-origin: top center;
   transition:
@@ -612,10 +612,10 @@ onMounted(() => {
 .tb-eyebrow,
 .tb-title,
 .tb-dates {
-  color: #e9cf86;
+  color: rgb(var(--v-theme-pmHoney));
   text-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.5),
-    0 -1px 0 rgba(255, 255, 255, 0.12);
+    0 1px 0 rgba(var(--v-theme-pmBlack), 0.5),
+    0 -1px 0 rgba(var(--v-theme-pmWhite), 0.12);
 }
 
 .tb-eyebrow {
@@ -637,7 +637,7 @@ onMounted(() => {
   aspect-ratio: 1;
   border-radius: 50%;
   overflow: hidden;
-  border: 4px solid #e9cf86;
+  border: 4px solid rgb(var(--v-theme-pmHoney));
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-strong);
 }
@@ -655,7 +655,7 @@ onMounted(() => {
 }
 
 .book-scene--travelbook .book-inner {
-  background: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(60, 90, 140, 0.18) 31px 32px), #f8f3e6;
+  background: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(var(--v-theme-pmBlue), 0.18) 31px 32px), rgb(var(--v-theme-pmParchment));
 }
 
 @media (max-width: 600px) {

@@ -133,7 +133,7 @@ onMounted(() => {
   right: 6%;
   top: 2%;
   color: rgb(var(--v-theme-error));
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.18));
+  filter: drop-shadow(0 6px 8px rgba(var(--v-theme-pmBlack), 0.18));
   animation: not-found-float 3s ease-in-out infinite;
 }
 

@@ -139,6 +139,7 @@ import draggable from 'vuedraggable'
 import TripPlaceRow from './TripPlaceRow.vue'
 import TripRecommendationRows from './TripRecommendationRows.vue'
 import TripTicketRow from './TripTicketRow.vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{
   itemId: number
@@ -205,7 +206,7 @@ const TYPE_ITEMS = Object.values(ADRESSE_TYPE).map((type) => ({
   title: type,
   value: type,
   icon: ADRESSE_TYPE_CONFIG[type].icon,
-  color: ADRESSE_TYPE_CONFIG[type].hexColor === '#000000' ? '#555' : ADRESSE_TYPE_CONFIG[type].hexColor
+  color: ADRESSE_TYPE_CONFIG[type].hexColor === PALETTE.pmBlack ? PALETTE.pmSlate : ADRESSE_TYPE_CONFIG[type].hexColor
 }))
 const toast = useToast()
 const manualOpen = ref(false)
@@ -288,7 +289,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   padding: 0 7px;
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-primary));
 }
 

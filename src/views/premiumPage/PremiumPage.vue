@@ -152,10 +152,10 @@ onMounted(async () => {
   padding: 36px 28px 30px;
   border-radius: var(--pm-radius-xl);
   text-align: center;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
-    linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--v-theme-pmWhite), 0.14) 0%, transparent 55%),
+    linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-primary)) 55%, rgb(var(--v-theme-pmSage)) 100%);
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -166,7 +166,7 @@ onMounted(async () => {
   right: -80px;
   top: -110px;
   border-radius: 50%;
-  background: rgba(255, 214, 140, 0.25);
+  background: rgba(var(--v-theme-pmHoney), 0.25);
   filter: blur(40px);
   pointer-events: none;
 }
@@ -178,7 +178,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 4px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(var(--v-theme-pmWhite), 0.16);
   font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.1em;
@@ -225,7 +225,7 @@ onMounted(async () => {
   padding: 12px 26px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-lg);
   font-weight: 800;
@@ -250,7 +250,7 @@ onMounted(async () => {
   gap: 8px;
   padding: 10px 18px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.18);
   font-weight: 700;
 }
 

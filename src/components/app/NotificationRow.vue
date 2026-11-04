@@ -6,17 +6,17 @@
   >
     <v-avatar size="36" color="primary" class="flex-shrink-0">
       <!-- Notification sans auteur (photo tirée pour le défi) : icône du Défi. -->
-      <v-icon v-if="notif.type === 'challenge_photo'" :icon="mdiMapMarkerQuestionOutline" size="20" color="#fff" />
-      <v-icon v-else-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="#fff" />
+      <v-icon v-if="notif.type === 'challenge_photo'" :icon="mdiMapMarkerQuestionOutline" size="20" color="pmWhite" />
+      <v-icon v-else-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="pmWhite" />
       <!-- Nouveau badge / succès : médaille aux couleurs du palier -->
       <v-icon
         v-else-if="notif.type === 'award_unlocked'"
         :icon="notif.meta?.kind === 'achievement' ? mdiTrophyOutline : mdiMedalOutline"
         size="20"
-        :color="AWARD_COLORS[notif.meta?.tier ?? ''] ?? '#fff'"
+        :color="AWARD_COLORS[notif.meta?.tier ?? ''] ?? 'pmWhite'"
       />
-      <v-icon v-else-if="notif.type === 'registration_request'" :icon="mdiAccountPlusOutline" size="20" color="#fff" />
-      <v-icon v-else-if="notif.type === 'photo_removed_by_admin'" :icon="mdiShieldAlertOutline" size="20" color="#fff" />
+      <v-icon v-else-if="notif.type === 'registration_request'" :icon="mdiAccountPlusOutline" size="20" color="pmWhite" />
+      <v-icon v-else-if="notif.type === 'photo_removed_by_admin'" :icon="mdiShieldAlertOutline" size="20" color="pmWhite" />
       <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="pm-text-xs font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
@@ -77,6 +77,7 @@ import {
   mdiTrophyOutline
 } from '@mdi/js'
 import { computed, ref } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{ notif: Notification }>()
 const emit = defineEmits<{ close: [] }>()
@@ -94,7 +95,7 @@ const relativeTime = computed(() =>
 // Notifications de fin de premium (sans auteur) : icône de couronne, et lien vers la page Premium.
 const isPremiumNotif = computed(() => props.notif.type.startsWith('premium_'))
 // Médaille d'un badge : couleur de son palier (succès du Défi : blanc)
-const AWARD_COLORS: Record<string, string> = { bronze: '#e0a46a', silver: '#e3e7ec', gold: '#ffd54a' }
+const AWARD_COLORS: Record<string, string> = { bronze: PALETTE.pmGold, silver: PALETTE.pmMist, gold: PALETTE.pmYellow }
 const AWARD_TIERS: Record<string, string> = { bronze: 'bronze', silver: 'argent', gold: 'or' }
 
 const formatDay = (iso: string) =>

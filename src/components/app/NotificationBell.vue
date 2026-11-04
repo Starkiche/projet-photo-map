@@ -124,7 +124,7 @@ const onDeleteAll = async () => {
   position: relative;
   padding: 16px 16px 14px;
   text-align: center;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.82) 100%);
 }
 
@@ -148,12 +148,12 @@ const onDeleteAll = async () => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgba(var(--v-theme-pmWhite), 0.15);
 }
 
 .notif-panel__close:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(var(--v-theme-pmWhite), 0.28);
 }
 
 .notif-panel__title {
@@ -180,15 +180,15 @@ const onDeleteAll = async () => {
   gap: 6px;
   padding: 6px 14px;
   border-radius: var(--pm-radius-pill);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.18);
 }
 
 .notif-panel__action:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(var(--v-theme-pmWhite), 0.3);
 }
 
 .notif-panel__action:disabled {

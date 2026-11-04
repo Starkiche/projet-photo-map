@@ -46,7 +46,7 @@
         <div v-show="photoExpanded" class="challenge-stage__photo">
           <img :src="photoSrc" alt="Photo du round" draggable="false" />
           <button type="button" class="challenge-glass-btn challenge-stage__zoom" aria-label="Zoomer sur la photo" @click="openPhoto()">
-            <v-icon :icon="mdiMagnifyPlusOutline" size="20" color="#fff" />
+            <v-icon :icon="mdiMagnifyPlusOutline" size="20" color="pmWhite" />
           </button>
         </div>
 
@@ -101,7 +101,7 @@
             @click="togglePhoto()"
           >
             <span v-if="photoExpanded" class="challenge-thumb__fake-map">
-              <v-icon :icon="mdiMapOutline" size="26" color="#fff" />
+              <v-icon :icon="mdiMapOutline" size="26" color="pmWhite" />
             </span>
             <img v-else :src="photoSrc" alt="Photo du round" draggable="false" />
           </button>
@@ -479,7 +479,7 @@ onMounted(load)
   align-items: center;
   justify-content: center;
   padding: 92px 0 150px;
-  background: #000;
+  background: rgb(var(--v-theme-pmBlack));
 }
 
 .challenge-stage__photo img {
@@ -502,8 +502,8 @@ onMounted(load)
   height: 40px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(20, 20, 20, 0.5);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
+  background: rgba(var(--v-theme-pmInk), 0.5);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
@@ -581,19 +581,19 @@ onMounted(load)
   justify-content: center;
   gap: 14px;
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-  background: rgba(0, 0, 0, 0.92);
+  background: rgba(var(--v-theme-pmBlack), 0.92);
   cursor: pointer;
   transition: background 0.45s ease;
 }
 
 .challenge-intro--folding {
-  background: rgba(0, 0, 0, 0);
+  background: rgba(var(--v-theme-pmBlack), 0);
   pointer-events: none;
 }
 
 .challenge-intro__label,
 .challenge-intro__hint {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-weight: 700;
   transition: opacity 0.2s ease;
 }
@@ -626,7 +626,7 @@ onMounted(load)
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(var(--v-theme-pmWhite), 0.2);
 }
 
 .challenge-intro__timer-bar {
@@ -663,8 +663,8 @@ onMounted(load)
   padding: 0;
   overflow: hidden;
   border-radius: var(--pm-radius-lg);
-  border: 2px solid #fff;
-  background: #000;
+  border: 2px solid rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmBlack));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: transform 0.15s ease;
@@ -689,7 +689,7 @@ onMounted(load)
   justify-content: center;
   width: 100%;
   height: 100%;
-  background: #aad3df url('https://tile.openstreetmap.org/1/0/0.png') center / cover;
+  background: rgb(var(--v-theme-pmWater)) url('https://tile.openstreetmap.org/1/0/0.png') center / cover;
 }
 
 .challenge-dock__card {
@@ -738,7 +738,7 @@ onMounted(load)
   font-size: var(--pm-text-xl);
   font-weight: 900;
   text-align: center;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .challenge-dock__points small {
@@ -749,15 +749,15 @@ onMounted(load)
 }
 
 .challenge-dock__points--perfect {
-  background: #2e7d32;
+  background: rgb(var(--v-theme-pmGreen));
 }
 
 .challenge-dock__points--partial {
-  background: #ef6c00;
+  background: rgb(var(--v-theme-pmAmber));
 }
 
 .challenge-dock__points--zero {
-  background: #c62828;
+  background: rgb(var(--v-theme-pmRed));
 }
 
 .challenge-dock__progress {

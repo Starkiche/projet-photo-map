@@ -53,7 +53,7 @@ defineProps<{ active: boolean }>()
 .noads-anim__page {
   height: 100%;
   border-radius: var(--pm-radius-lg);
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(var(--v-theme-pmWhite), 0.95);
   overflow: hidden;
   box-shadow: var(--pm-shadow-lg);
 }
@@ -62,14 +62,14 @@ defineProps<{ active: boolean }>()
   display: flex;
   gap: 5px;
   padding: 8px 10px;
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .noads-anim__bar span {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(var(--v-theme-pmBlack), 0.18);
 }
 
 .noads-anim__content {
@@ -85,7 +85,7 @@ defineProps<{ active: boolean }>()
   flex: 0 0 42%;
   height: 112px;
   border-radius: var(--pm-radius-md);
-  background: linear-gradient(135deg, #f5a25d 0%, #c2533a 55%, #6b2b4a 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmOrange)) 0%, rgb(var(--v-theme-pmBrick)) 55%, rgb(var(--v-theme-pmPlum)) 100%);
 }
 
 .noads-anim__lines {
@@ -99,7 +99,7 @@ defineProps<{ active: boolean }>()
 .noads-anim__lines span {
   height: 9px;
   border-radius: var(--pm-radius-xs);
-  background: rgba(0, 0, 0, 0.1);
+  background: rgba(var(--v-theme-pmBlack), 0.1);
 }
 
 .noads-anim__ad {
@@ -109,8 +109,8 @@ defineProps<{ active: boolean }>()
   justify-content: center;
   gap: 6px;
   border-radius: var(--pm-radius-sm);
-  background: #ffd54a;
-  color: #4a3b00;
+  background: rgb(var(--v-theme-pmYellow));
+  color: rgb(var(--v-theme-pmUmber));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -149,7 +149,7 @@ defineProps<{ active: boolean }>()
 
 .noads-anim__strike path {
   fill: none;
-  stroke: #e0262b;
+  stroke: rgb(var(--v-theme-pmRed));
   stroke-width: 4;
   stroke-linecap: round;
 }
@@ -163,7 +163,7 @@ defineProps<{ active: boolean }>()
   gap: 6px;
   padding: 8px 16px;
   border-radius: var(--pm-radius-pill);
-  background: #8a1f1f;
+  background: rgb(var(--v-theme-pmWine));
   color: white;
   font-weight: 800;
   box-shadow: var(--pm-shadow-strong);

@@ -57,7 +57,10 @@ const designInventoryPlugin = (): Plugin => {
         .map((path) => path.replace(/\\/g, '/'))
         .filter(isScanned)
         .map((path) => ({ path, content: readFileSync(join(srcDir, path), 'utf8') }))
-      const themeNames = themeColorNames(readFileSync(join(srcDir, 'plugins/vuetify.ts'), 'utf8'))
+      // Couleurs du thème : palette fixe (assets/styles/palette.ts) + thème clair (plugins/vuetify.ts).
+      const themeNames = themeColorNames(
+        readFileSync(join(srcDir, 'assets/styles/palette.ts'), 'utf8') + readFileSync(join(srcDir, 'plugins/vuetify.ts'), 'utf8')
+      )
       return `export default ${JSON.stringify(scanDesignInventory(files, themeNames))}`
     },
     handleHotUpdate({ file, server }) {

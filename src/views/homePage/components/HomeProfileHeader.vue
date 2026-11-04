@@ -11,10 +11,10 @@
         :class="{ 'profile-header-avatar--editable': isOwnProfile }"
         @click="isOwnProfile && !isUploadingAvatar && (avatarActionsVisible = !avatarActionsVisible)"
       >
-        <v-progress-circular v-if="isUploadingAvatar" indeterminate color="#fff" size="32" />
+        <v-progress-circular v-if="isUploadingAvatar" indeterminate color="pmWhite" size="32" />
         <template v-else>
           <v-img v-if="avatarUrl" :src="avatarUrl" :alt="displayName" cover />
-          <span v-else class="pm-text-lg font-weight-bold" style="color: #fff">{{ initial }}</span>
+          <span v-else class="pm-text-lg font-weight-bold" style="color: rgb(var(--v-theme-pmWhite))">{{ initial }}</span>
         </template>
         <transition name="avatar-actions-fade">
           <div v-if="isOwnProfile && avatarActionsVisible && !isUploadingAvatar" class="profile-header-avatar-actions">
@@ -28,7 +28,7 @@
                   :aria-label="avatarUrl ? 'Modifier la photo de profil' : 'Ajouter une photo de profil'"
                   @click.stop
                 >
-                  <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+                  <v-icon :icon="mdiCameraOutline" size="20" color="pmWhite" />
                 </button>
               </template>
             <v-list density="compact">
@@ -43,7 +43,7 @@
               aria-label="Supprimer la photo de profil"
               @click.stop="onDeleteAvatar"
             >
-              <v-icon :icon="mdiDeleteOutline" size="20" color="#fff" />
+              <v-icon :icon="mdiDeleteOutline" size="20" color="pmWhite" />
             </button>
           </div>
         </transition>
@@ -191,7 +191,7 @@ defineExpose({ triggerAvatarInput })
   justify-content: center;
   gap: 8px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .profile-header-avatar-action {
@@ -201,9 +201,9 @@ defineExpose({ triggerAvatarInput })
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
+  border: 1.5px solid rgba(var(--v-theme-pmWhite), 0.6);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(var(--v-theme-pmWhite), 0.15);
   appearance: none;
   outline: none;
   cursor: pointer;
@@ -261,8 +261,8 @@ defineExpose({ triggerAvatarInput })
   gap: 4px;
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
-  background: linear-gradient(135deg, #c9a24a, #e7c873);
-  color: #3b2c07;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGold)), rgb(var(--v-theme-pmGoldLight)));
+  color: rgb(var(--v-theme-pmUmber));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.04em;

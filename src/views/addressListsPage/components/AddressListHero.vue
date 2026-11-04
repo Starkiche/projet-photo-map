@@ -139,13 +139,13 @@ const goToCreatorProfile = () => {
 .list-hero__cover {
   position: relative;
   height: 230px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .list-hero__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.2) 55%, rgba(0, 0, 0, 0) 75%);
+  background: linear-gradient(to top, rgba(var(--v-theme-pmBlack), 0.78) 0%, rgba(var(--v-theme-pmBlack), 0.2) 55%, rgba(var(--v-theme-pmBlack), 0) 75%);
   pointer-events: none;
 }
 
@@ -159,9 +159,9 @@ const goToCreatorProfile = () => {
   height: 36px;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(var(--v-theme-pmBlack), 0.5);
   backdrop-filter: blur(6px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   cursor: pointer;
 }
 
@@ -182,7 +182,7 @@ const goToCreatorProfile = () => {
   gap: 5px;
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.18);
   backdrop-filter: blur(6px);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
@@ -194,7 +194,7 @@ const goToCreatorProfile = () => {
   font-size: clamp(1.4rem, 3vw, 2rem);
   font-weight: 800;
   line-height: 1.15;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 10px rgba(var(--v-theme-pmBlack), 0.4);
 }
 
 .list-hero__creator {
@@ -211,13 +211,13 @@ const goToCreatorProfile = () => {
 }
 
 .list-hero__avatar {
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  border: 2px solid rgba(var(--v-theme-pmWhite), 0.85);
 }
 
 .list-hero__initial {
   font-size: var(--pm-text-xs);
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .list-hero__body {

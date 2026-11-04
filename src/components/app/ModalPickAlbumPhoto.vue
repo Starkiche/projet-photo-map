@@ -262,6 +262,6 @@ const pick = async (photo: IPhoto) => {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(var(--v-theme-pmBlack), 0.35);
 }
 </style>

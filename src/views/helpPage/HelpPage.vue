@@ -222,7 +222,7 @@ const moveCategory = async (index: number, delta: number) => {
   height: 48px;
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .help-header__title {
@@ -405,7 +405,7 @@ const moveCategory = async (index: number, delta: number) => {
   height: 28px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .help-card--add {

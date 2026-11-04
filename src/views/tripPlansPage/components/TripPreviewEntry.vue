@@ -2,7 +2,7 @@
   <div class="tp-entry">
     <!-- Adresse ou billet de l'aperçu (lecture seule, cf. TripPlanPreviewPage.vue). -->
     <span class="tp-entry__icon" :style="{ background: color }">
-      <v-icon :icon="icon" size="13" color="#fff" />
+      <v-icon :icon="icon" size="13" color="pmWhite" />
     </span>
     <div class="tp-entry__body">
       <template v-if="entry.kind === 'place'">
@@ -46,6 +46,7 @@ import { currencySymbol, formatTripPrice } from '@/views/tripPlansPage/tripPrice
 import { TRANSPORT_OPTIONS, getTransportIcon } from '@/views/tripPlansPage/tripTransportConfig'
 import { computed } from 'vue'
 import TripPreviewPeople from './TripPreviewPeople.vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{ entry: Exclude<IAgendaEntry, { kind: 'note' }>; participants: ITripParticipant[]; showDate?: boolean }>()
 
@@ -53,9 +54,9 @@ const icon = computed(() =>
   props.entry.kind === 'place' ? getAdresseTypeConfig(props.entry.place.typeOfAdress[0] as IAdresseType | undefined).icon : getTransportIcon(props.entry.ticket.transportType)
 )
 const color = computed(() => {
-  if (props.entry.kind === 'ticket') return '#2e7d32'
+  if (props.entry.kind === 'ticket') return PALETTE.pmGreen
   const hex = getAdresseTypeConfig(props.entry.place.typeOfAdress[0] as IAdresseType | undefined).hexColor
-  return hex === '#000000' ? '#555' : hex
+  return hex === PALETTE.pmBlack ? PALETTE.pmSlate : hex
 })
 
 // Voiture : « location 250 €, carburant ≈ 62 €, péages 24 € ».
@@ -126,8 +127,8 @@ const filesLabel = (count: number) => (count === 1 ? '1 billet joint' : `${count
   margin-left: 4px;
   padding: 0 6px;
   border-radius: var(--pm-radius-pill);
-  background: #f0f2f4;
-  color: #57606a;
+  background: rgb(var(--v-theme-pmPaper));
+  color: rgb(var(--v-theme-pmSlate));
   font-size: var(--pm-text-2xs);
   font-weight: 600;
   vertical-align: 1px;
@@ -136,12 +137,12 @@ const filesLabel = (count: number) => (count === 1 ? '1 billet joint' : `${count
 .tp-entry__line {
   margin: 1px 0 0;
   font-size: var(--pm-text-xs);
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .tp-entry__note {
   white-space: pre-line;
-  color: #1f2328;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .tp-entry__clock {

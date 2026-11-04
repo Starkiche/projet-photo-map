@@ -116,10 +116,10 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   margin-bottom: 8px;
   border-radius: var(--pm-radius-xl);
   padding: 28px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
-    linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--v-theme-pmWhite), 0.14) 0%, transparent 55%),
+    linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-primary)) 55%, rgb(var(--v-theme-pmSage)) 100%);
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -141,7 +141,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   height: 260px;
   right: -60px;
   top: -90px;
-  background: rgba(214, 233, 196, 0.35);
+  background: rgba(var(--v-theme-pmMint), 0.35);
 }
 
 .photos-hero__glow--b {
@@ -149,7 +149,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   height: 200px;
   left: 30%;
   bottom: -120px;
-  background: rgba(255, 214, 140, 0.18);
+  background: rgba(var(--v-theme-pmHoney), 0.18);
 }
 
 .photos-hero__content {
@@ -175,7 +175,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   gap: 6px;
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(var(--v-theme-pmWhite), 0.16);
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -217,8 +217,8 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   min-width: 84px;
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.12);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.18);
   backdrop-filter: blur(6px);
   animation: photos-hero-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -273,7 +273,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   inset: 0;
   padding: 6px 6px 20px;
   border-radius: var(--pm-radius-sm);
-  background: #fbfaf6;
+  background: rgb(var(--v-theme-pmPaper));
   box-shadow: var(--pm-shadow-strong);
   transform: translateX(calc(var(--shift) * -1)) rotate(var(--tilt));
   animation: photos-hero-drop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -302,7 +302,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   object-fit: cover;
   display: block;
   border-radius: 2px;
-  background: #e6e2d8;
+  background: rgb(var(--v-theme-pmMist));
   opacity: 0;
   transition: opacity 0.3s ease;
 }
@@ -319,8 +319,8 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   align-items: center;
   justify-content: center;
   border-radius: 2px;
-  background: linear-gradient(135deg, #ece8dd, #ddd7c8);
-  color: rgba(47, 63, 40, 0.55);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmParchment)), rgb(var(--v-theme-pmMist)));
+  color: rgba(var(--v-theme-pmForest), 0.55);
 }
 
 @keyframes photos-hero-rise {

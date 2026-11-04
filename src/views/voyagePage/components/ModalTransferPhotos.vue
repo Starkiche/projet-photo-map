@@ -319,7 +319,7 @@ const confirm = async () => {
 
 .transfer-mode__btn--active {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .transfer-hint {

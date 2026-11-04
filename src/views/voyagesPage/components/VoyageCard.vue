@@ -288,7 +288,7 @@
       :image-src="imageSrc"
       :dates="getDatesRange()"
       :photo-count-label="photoCountLabel"
-      :color="localSpineColor || '#44593a'"
+      :color="localSpineColor || SPINE_COLORS[0]!"
       :visibility="visibilityBadge"
       @open="goToVoyagePage"
       @image-settled="emit('image-settled')"
@@ -317,6 +317,7 @@ import ModalDuplicateVoyage from '@/views/voyagePage/components/ModalDuplicateVo
 import ModalShareAlbum from '@/views/voyagePage/components/ModalShareAlbum.vue'
 import ModalEditVoyage from '@/views/voyagePage/components/ModalEditVoyage.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
+import { SPINE_COLORS } from '../constants/spinePatterns'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
 import { isBookCardStyle, resolveAlbumCardStyle, type OtherCardStyle } from '../constants/albumCardStyles'
 import AlbumStyledCard from './AlbumStyledCard.vue'
@@ -610,7 +611,7 @@ const handleImageError = () => {
 .book-wrapper {
   display: flex;
   align-items: stretch;
-  filter: drop-shadow(3px 6px 14px rgba(0, 0, 0, 0.18));
+  filter: drop-shadow(3px 6px 14px rgba(var(--v-theme-pmBlack), 0.18));
   transition:
     transform 0.2s ease,
     filter 0.2s ease;
@@ -620,7 +621,7 @@ const handleImageError = () => {
 
 .book-wrapper:hover {
   transform: translateY(-3px);
-  filter: drop-shadow(5px 10px 22px rgba(0, 0, 0, 0.28));
+  filter: drop-shadow(5px 10px 22px rgba(var(--v-theme-pmBlack), 0.28));
 }
 
 /* ── Tranche / spine ───────────────────────────── */
@@ -629,7 +630,7 @@ const handleImageError = () => {
   flex-shrink: 0;
   border-radius: var(--pm-radius-sm) 0 0 0;
   background-color: var(--spine-color, rgb(var(--v-theme-primary)));
-  background-image: var(--spine-pattern, none), linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08));
+  background-image: var(--spine-pattern, none), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.45), rgba(var(--v-theme-pmBlack), 0.08));
   background-size: var(--spine-bg-size, auto), auto;
   background-repeat: repeat, no-repeat;
   box-shadow: var(--pm-shadow-strong);
@@ -646,7 +647,7 @@ const handleImageError = () => {
   height: 18px;
   border-radius: 0 0 0 var(--pm-radius-sm);
   background-color: var(--spine-color, rgb(var(--v-theme-primary)));
-  background-image: linear-gradient(to right, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.4));
+  background-image: linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.7), rgba(var(--v-theme-pmBlack), 0.4));
   z-index: 2;
 }
 
@@ -658,7 +659,7 @@ const handleImageError = () => {
   opacity: 0;
   transition: opacity 0.2s;
   cursor: pointer;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(var(--v-theme-pmBlack), 0.35);
   border-radius: 50%;
   width: 22px;
   height: 22px;
@@ -686,7 +687,7 @@ const handleImageError = () => {
   left: 0;
   right: -18px;
   bottom: -18px;
-  background: #bfb89e;
+  background: rgb(var(--v-theme-pmTan));
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   border-right: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
@@ -702,7 +703,7 @@ const handleImageError = () => {
   left: 0;
   right: -11px;
   bottom: -11px;
-  background: #d4ccb0;
+  background: rgb(var(--v-theme-pmTan));
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   z-index: 1;
@@ -715,7 +716,7 @@ const handleImageError = () => {
   left: 0;
   right: -5px;
   bottom: -5px;
-  background: #e6e0ca;
+  background: rgb(var(--v-theme-pmCream));
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   z-index: 1;
@@ -750,7 +751,7 @@ const handleImageError = () => {
 .voyage-card__tag:hover,
 .voyage-card__tag--active {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .voyage-card {
@@ -759,7 +760,7 @@ const handleImageError = () => {
   border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0 !important;
   overflow: hidden;
   border: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary))) !important;
-  background-color: #ffffff !important;
+  background-color: rgb(var(--v-theme-pmWhite)) !important;
 }
 
 /* Bouton réglages caché au repos : révélé au survol de la carte (PC) ou quand on la touche (mobile,
@@ -795,7 +796,7 @@ const handleImageError = () => {
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-md);
   cursor: pointer;
@@ -806,7 +807,7 @@ const handleImageError = () => {
 
 .voyage-card__settings-btn--open {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Arc ouvert : la carte passe devant le voile (z 1001) et les cartes voisines, sans l'effet de
@@ -848,7 +849,7 @@ const handleImageError = () => {
 .voyage-card__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.65) 100%);
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0.1) 0%, rgba(var(--v-theme-pmBlack), 0) 40%, rgba(var(--v-theme-pmBlack), 0.65) 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -870,19 +871,19 @@ const handleImageError = () => {
 
 .voyage-card__title {
   line-height: 1.2 !important;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 4px rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .voyage-card__dates {
   opacity: 0.9;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 3px rgba(var(--v-theme-pmBlack), 0.4);
 }
 
 /* Fond gris translucide fixe, quelle que soit la couleur du texte (vert/orange/rouge selon la
    visibilité) — le v-chip `variant="text"` de Vuetify n'a aucun fond par défaut, seule cette
    couche grise assure la lisibilité par-dessus une photo de couverture claire ou sombre. */
 .voyage-card__visibility-badge {
-  background: rgba(60, 60, 60, 0.8) !important;
+  background: rgba(var(--v-theme-pmGraphite), 0.8) !important;
 }
 
 /* ══ Designs de livre (constants/albumCardStyles.ts) ══════════════════════════════════════════════
@@ -893,9 +894,9 @@ const handleImageError = () => {
 .book-wrapper {
   /* Grain : petite image toute prête (un filtre SVG de bruit était recalculé pour chaque carte, coûteux au défilement). */
   --grain: url('@/assets/images/grain.png');
-  --linen: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 3px);
-  --brass: linear-gradient(135deg, #f6e19a 0%, #c9a046 38%, #8a6420 62%, #e2bf66 100%);
+  --linen: repeating-linear-gradient(0deg, rgba(var(--v-theme-pmWhite), 0.08) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(var(--v-theme-pmBlack), 0.1) 0 1px, transparent 1px 3px);
+  --brass: linear-gradient(135deg, rgb(var(--v-theme-pmHoney)) 0%, rgb(var(--v-theme-pmGold)) 38%, rgb(var(--v-theme-pmBronze)) 62%, rgb(var(--v-theme-pmGoldLight)) 100%);
 }
 
 .book-deco {
@@ -906,7 +907,7 @@ const handleImageError = () => {
 /* ── Cuir cousu ── */
 .book--leather .book-spine,
 .book--leather .book-spine::after {
-  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.1));
+  background-image: var(--grain), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.5), rgba(var(--v-theme-pmBlack), 0.1));
   background-size: 140px 140px, auto;
 }
 
@@ -916,7 +917,7 @@ const handleImageError = () => {
   top: 8px;
   bottom: -10px;
   right: 5px;
-  border-right: 1.5px dashed rgba(255, 236, 214, 0.75);
+  border-right: 1.5px dashed rgba(var(--v-theme-pmCream), 0.75);
   z-index: 3;
 }
 
@@ -924,12 +925,12 @@ const handleImageError = () => {
   border: 8px solid transparent !important;
   border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0 !important;
   background:
-    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(rgb(var(--v-theme-pmWhite)), rgb(var(--v-theme-pmWhite))) padding-box,
     var(--grain) border-box,
-    linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(0, 0, 0, 0.28)) border-box,
+    linear-gradient(160deg, rgba(var(--v-theme-pmWhite), 0.16), rgba(var(--v-theme-pmBlack), 0.28)) border-box,
     var(--spine-color) border-box !important;
   /* Coutures : contour pointillé au milieu de la bordure (outline : jamais rogné par overflow). */
-  outline: 1.5px dashed rgba(255, 236, 214, 0.8);
+  outline: 1.5px dashed rgba(var(--v-theme-pmCream), 0.8);
   outline-offset: -5px;
 }
 
@@ -941,19 +942,19 @@ const handleImageError = () => {
 .book--elastic .book-spine {
   width: 14px;
   border-radius: var(--pm-radius-lg) 0 0 0;
-  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.05));
+  background-image: var(--grain), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.35), rgba(var(--v-theme-pmBlack), 0.05));
 }
 
 .book--elastic .book-spine::after {
   border-radius: 0 0 0 var(--pm-radius-lg);
-  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.35));
+  background-image: var(--grain), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.6), rgba(var(--v-theme-pmBlack), 0.35));
 }
 
 .book--elastic .voyage-card {
   border: 7px solid transparent !important;
   border-radius: 0 var(--pm-radius-lg) var(--pm-radius-lg) 0 !important;
   background:
-    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(rgb(var(--v-theme-pmWhite)), rgb(var(--v-theme-pmWhite))) padding-box,
     var(--grain) border-box,
     var(--spine-color) border-box !important;
 }
@@ -966,7 +967,7 @@ const handleImageError = () => {
 .book--elastic .book-body::after,
 .book--elastic .book-page3 {
   border-radius: 0 var(--pm-radius-lg) var(--pm-radius-lg) 0;
-  background: #f3eee2;
+  background: rgb(var(--v-theme-pmParchment));
 }
 
 .book--elastic .voyage-card__settings {
@@ -981,9 +982,9 @@ const handleImageError = () => {
   z-index: 4;
   border-radius: var(--pm-radius-xs);
   background:
-    linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.18) 45%, rgba(0, 0, 0, 0.3)),
-    repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 4px),
-    color-mix(in srgb, var(--spine-color) 45%, #111);
+    linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.35), rgba(var(--v-theme-pmWhite), 0.18) 45%, rgba(var(--v-theme-pmBlack), 0.3)),
+    repeating-linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.1) 0 2px, transparent 2px 4px),
+    color-mix(in srgb, var(--spine-color) 45%, rgb(var(--v-theme-pmBlack)));
   box-shadow:
     var(--pm-shadow-strong);
 }
@@ -994,7 +995,7 @@ const handleImageError = () => {
   width: 13px;
   height: 36px;
   z-index: 1;
-  background: linear-gradient(to right, #a8781f, #e2b552 50%, #a8781f);
+  background: linear-gradient(to right, rgb(var(--v-theme-pmOchre)), rgb(var(--v-theme-pmGoldLight)) 50%, rgb(var(--v-theme-pmOchre)));
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
 }
 
@@ -1002,10 +1003,10 @@ const handleImageError = () => {
 .book--antique .book-spine {
   width: 26px;
   background-image:
-    repeating-linear-gradient(to bottom, transparent 0 42px, rgba(0, 0, 0, 0.45) 42px 44px, rgba(255, 255, 255, 0.22) 44px 48px, rgba(0, 0, 0, 0.4) 48px 50px),
-    linear-gradient(to right, transparent 3px, rgba(226, 191, 102, 0.85) 3px 4px, transparent 4px calc(100% - 4px), rgba(226, 191, 102, 0.85) calc(100% - 4px) calc(100% - 3px), transparent 0),
+    repeating-linear-gradient(to bottom, transparent 0 42px, rgba(var(--v-theme-pmBlack), 0.45) 42px 44px, rgba(var(--v-theme-pmWhite), 0.22) 44px 48px, rgba(var(--v-theme-pmBlack), 0.4) 48px 50px),
+    linear-gradient(to right, transparent 3px, rgba(var(--v-theme-pmGoldLight), 0.85) 3px 4px, transparent 4px calc(100% - 4px), rgba(var(--v-theme-pmGoldLight), 0.85) calc(100% - 4px) calc(100% - 3px), transparent 0),
     var(--grain),
-    linear-gradient(to right, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.12));
+    linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.5), rgba(var(--v-theme-pmBlack), 0.12));
   background-size: auto, auto, 140px 140px, auto;
 }
 
@@ -1013,12 +1014,12 @@ const handleImageError = () => {
   border: 7px solid transparent !important;
   border-radius: 0 var(--pm-radius-xs) var(--pm-radius-xs) 0 !important;
   background:
-    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(rgb(var(--v-theme-pmWhite)), rgb(var(--v-theme-pmWhite))) padding-box,
     var(--grain) border-box,
-    linear-gradient(160deg, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.32)) border-box,
+    linear-gradient(160deg, rgba(var(--v-theme-pmWhite), 0.1), rgba(var(--v-theme-pmBlack), 0.32)) border-box,
     var(--spine-color) border-box !important;
   /* Filet doré dans la bordure. */
-  outline: 1px solid rgba(226, 191, 102, 0.9);
+  outline: 1px solid rgba(var(--v-theme-pmGoldLight), 0.9);
   outline-offset: -4px;
 }
 
@@ -1033,15 +1034,15 @@ const handleImageError = () => {
 
 /* Tranche des pages dorée. */
 .book--antique .book-page3 {
-  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 0 1px, transparent 1px 3px), #ecd383;
+  background: repeating-linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.35) 0 1px, transparent 1px 3px), rgb(var(--v-theme-pmHoney));
 }
 
 .book--antique .book-body::before {
-  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.3) 0 1px, transparent 1px 3px), #d9b75e;
+  background: repeating-linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.3) 0 1px, transparent 1px 3px), rgb(var(--v-theme-pmGoldLight));
 }
 
 .book--antique .book-body::after {
-  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.25) 0 1px, transparent 1px 3px), #bf973c;
+  background: repeating-linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.25) 0 1px, transparent 1px 3px), rgb(var(--v-theme-pmGold));
 }
 
 .book--antique .voyage-card__settings {
@@ -1076,7 +1077,7 @@ const handleImageError = () => {
   height: 34px;
   z-index: 4;
   border-radius: var(--pm-radius-xs);
-  background: radial-gradient(circle at 70% 50%, #5d4316 0 3px, transparent 3.5px), var(--brass);
+  background: radial-gradient(circle at 70% 50%, rgb(var(--v-theme-pmUmber)) 0 3px, transparent 3.5px), var(--brass);
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-strong);
 }
@@ -1095,7 +1096,7 @@ const handleImageError = () => {
 }
 
 .book--spiral .voyage-card {
-  border: 1.5px solid #cfcfcf !important;
+  border: 1.5px solid rgb(var(--v-theme-pmSilver)) !important;
   border-left: 11px solid var(--spine-color) !important;
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0 !important;
 }
@@ -1107,19 +1108,19 @@ const handleImageError = () => {
 .book--spiral .book-page3,
 .book--spiral .book-body::before,
 .book--spiral .book-body::after {
-  border-color: #c8c8c8;
+  border-color: rgb(var(--v-theme-pmSilver));
 }
 
 .book--spiral .book-page3 {
-  background: #fbfbfb;
+  background: rgb(var(--v-theme-pmWhite));
 }
 
 .book--spiral .book-body::before {
-  background: #f0f0f0;
+  background: rgb(var(--v-theme-pmPaper));
 }
 
 .book--spiral .book-body::after {
-  background: #e3e3e3;
+  background: rgb(var(--v-theme-pmMist));
 }
 
 /* Trous de la spirale dans la bande colorée de la couverture (même pas que les anneaux). */
@@ -1129,27 +1130,27 @@ const handleImageError = () => {
   left: 2px;
   width: 7px;
   z-index: 4;
-  background: radial-gradient(circle at 50% 50%, #2b2b2b 0 2.6px, rgba(0, 0, 0, 0.25) 3px, transparent 3.6px) 0 0 / 7px 16px repeat-y;
+  background: radial-gradient(circle at 50% 50%, rgb(var(--v-theme-pmGraphite)) 0 2.6px, rgba(var(--v-theme-pmBlack), 0.25) 3px, transparent 3.6px) 0 0 / 7px 16px repeat-y;
 }
 
 /* ── Toile reliée ── */
 .book--cloth .book-spine,
 .book--cloth .book-spine::after {
   background-image:
-    linear-gradient(to bottom, transparent 22px, rgba(0, 0, 0, 0.25) 22px 23px, rgba(255, 255, 255, 0.2) 23px 25px, transparent 25px calc(100% - 25px), rgba(0, 0, 0, 0.25) calc(100% - 25px) calc(100% - 24px), rgba(255, 255, 255, 0.2) calc(100% - 24px) calc(100% - 22px), transparent 0),
+    linear-gradient(to bottom, transparent 22px, rgba(var(--v-theme-pmBlack), 0.25) 22px 23px, rgba(var(--v-theme-pmWhite), 0.2) 23px 25px, transparent 25px calc(100% - 25px), rgba(var(--v-theme-pmBlack), 0.25) calc(100% - 25px) calc(100% - 24px), rgba(var(--v-theme-pmWhite), 0.2) calc(100% - 24px) calc(100% - 22px), transparent 0),
     var(--linen),
-    linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.08));
+    linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.4), rgba(var(--v-theme-pmBlack), 0.08));
 }
 
 .book--cloth .voyage-card {
   border: 8px solid transparent !important;
   border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0 !important;
   background:
-    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(rgb(var(--v-theme-pmWhite)), rgb(var(--v-theme-pmWhite))) padding-box,
     var(--linen) border-box,
-    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(0, 0, 0, 0.2)) border-box,
+    linear-gradient(160deg, rgba(var(--v-theme-pmWhite), 0.12), rgba(var(--v-theme-pmBlack), 0.2)) border-box,
     var(--spine-color) border-box !important;
-  outline: 1px solid rgba(255, 255, 255, 0.28);
+  outline: 1px solid rgba(var(--v-theme-pmWhite), 0.28);
   outline-offset: -3px;
 }
 
@@ -1158,43 +1159,43 @@ const handleImageError = () => {
 }
 
 .book--cloth .book-page3 {
-  background: #f8f5ee;
+  background: rgb(var(--v-theme-pmPaper));
 }
 
 .book--cloth .book-body::before {
-  background: #ede7d8;
+  background: rgb(var(--v-theme-pmParchment));
 }
 
 .book--cloth .book-body::after {
-  background: #e0d7c2;
+  background: rgb(var(--v-theme-pmCream));
 }
 
 /* ── Kraft & ficelle ── */
 .book--kraft {
-  --kraft: var(--grain), repeating-linear-gradient(80deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 7px);
+  --kraft: var(--grain), repeating-linear-gradient(80deg, rgba(var(--v-theme-pmWhite), 0.05) 0 1px, transparent 1px 7px);
 }
 
 .book--kraft .book-spine,
 .book--kraft .book-spine::after {
-  background-color: #9c7142;
+  background-color: rgb(var(--v-theme-pmBronze));
   background-image:
     linear-gradient(to bottom, transparent 16px, var(--spine-color) 16px 36px, transparent 36px),
     var(--grain),
-    linear-gradient(to right, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.05));
+    linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.4), rgba(var(--v-theme-pmBlack), 0.05));
   background-size: auto, 140px 140px, auto;
 }
 
 .book--kraft .book-spine::after {
-  background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.35));
+  background-image: var(--grain), linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.6), rgba(var(--v-theme-pmBlack), 0.35));
 }
 
 .book--kraft .voyage-card {
   border: 9px solid transparent !important;
   border-radius: 0 var(--pm-radius-xs) var(--pm-radius-xs) 0 !important;
   background:
-    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(rgb(var(--v-theme-pmWhite)), rgb(var(--v-theme-pmWhite))) padding-box,
     var(--kraft) border-box,
-    #b98d57 border-box !important;
+    rgb(var(--v-theme-pmBronze)) border-box !important;
 }
 
 .book--kraft .voyage-card__hero {
@@ -1204,19 +1205,19 @@ const handleImageError = () => {
 .book--kraft .book-page3,
 .book--kraft .book-body::before,
 .book--kraft .book-body::after {
-  border-color: #8f6c3f;
+  border-color: rgb(var(--v-theme-pmBronze));
 }
 
 .book--kraft .book-page3 {
-  background: #f1e8d4;
+  background: rgb(var(--v-theme-pmCream));
 }
 
 .book--kraft .book-body::before {
-  background: #e4d7bb;
+  background: rgb(var(--v-theme-pmCream));
 }
 
 .book--kraft .book-body::after {
-  background: #d6c5a2;
+  background: rgb(var(--v-theme-pmTan));
 }
 
 .book--kraft .voyage-card__settings {
@@ -1230,7 +1231,7 @@ const handleImageError = () => {
   width: 5px;
   z-index: 4;
   border-radius: var(--pm-radius-xs);
-  background: repeating-linear-gradient(160deg, #dcc092 0 2px, #a5814f 2px 4px);
+  background: repeating-linear-gradient(160deg, rgb(var(--v-theme-pmTan)) 0 2px, rgb(var(--v-theme-pmBronze)) 2px 4px);
   box-shadow: var(--pm-shadow-strong);
 }
 
@@ -1240,11 +1241,11 @@ const handleImageError = () => {
   width: 41px;
   height: 29px;
   z-index: 5;
-  fill: #cfae76;
-  stroke: #87673a;
+  fill: rgb(var(--v-theme-pmTan));
+  stroke: rgb(var(--v-theme-pmBronze));
   stroke-width: 1.5;
   stroke-linecap: round;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 1px 1px rgba(var(--v-theme-pmBlack), 0.35));
 }
 
 /* Tampon de la poste (pays + année) sur la couverture. */
@@ -1257,13 +1258,13 @@ const handleImageError = () => {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  outline: 1px dashed rgba(255, 255, 255, 0.75);
+  border: 2px solid rgba(var(--v-theme-pmWhite), 0.9);
+  outline: 1px dashed rgba(var(--v-theme-pmWhite), 0.75);
   outline-offset: -6px;
-  background: rgba(0, 0, 0, 0.2);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.2);
+  color: rgb(var(--v-theme-pmWhite));
   transform: rotate(-14deg);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 2px rgba(var(--v-theme-pmBlack), 0.5);
   line-height: 1.1;
 }
 

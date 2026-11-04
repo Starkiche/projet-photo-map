@@ -5,7 +5,7 @@
     <header class="admin-hero">
       <div class="admin-hero__glow" />
       <div class="admin-hero__content">
-        <span class="admin-hero__icon"><v-icon :icon="icon" size="30" color="#fff" /></span>
+        <span class="admin-hero__icon"><v-icon :icon="icon" size="30" color="pmWhite" /></span>
         <div class="flex-grow-1">
           <div class="admin-hero__eyebrow">Administration</div>
           <h1 class="admin-hero__title">{{ title }}</h1>
@@ -69,8 +69,8 @@ const NAV = [
   overflow: hidden;
   padding: 26px 26px 24px;
   border-radius: var(--pm-radius-xl);
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.78) 55%, #1f3a2c 100%);
-  color: #fff;
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.78) 55%, rgb(var(--v-theme-pmForest)) 100%);
+  color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-primary);
 }
 
@@ -81,7 +81,7 @@ const NAV = [
   width: 340px;
   height: 340px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(var(--v-theme-pmWhite), 0.22) 0%, rgba(var(--v-theme-pmWhite), 0) 70%);
   pointer-events: none;
 }
 
@@ -100,7 +100,7 @@ const NAV = [
   width: 58px;
   height: 58px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.18);
   backdrop-filter: blur(6px);
 }
 
@@ -132,8 +132,8 @@ const NAV = [
   padding: 8px 14px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: rgba(var(--v-theme-pmWhite), 0.16);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
@@ -141,7 +141,7 @@ const NAV = [
 }
 
 .admin-hero__back:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(var(--v-theme-pmWhite), 0.28);
 }
 
 .admin-nav {
@@ -177,7 +177,7 @@ const NAV = [
 .admin-nav__item--active {
   background: rgb(var(--v-theme-primary));
   box-shadow: none;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 @media (max-width: 600px) {

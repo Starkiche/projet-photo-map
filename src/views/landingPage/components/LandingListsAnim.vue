@@ -27,11 +27,11 @@
     <!-- Carte de la liste : un repère par adresse ajoutée -->
     <div class="lists-anim__map" :style="box(mapBox)">
       <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice">
-        <rect width="120" height="120" fill="#f2efe9" />
-        <path d="M70 0 C 80 18 100 22 120 20 L120 0 Z" fill="#d8ecc9" />
-        <path d="M-5 92 C 30 84 60 100 90 90 S 115 86 125 88 L125 125 L-5 125 Z" fill="#aad3ec" />
-        <path v-for="d in STREETS" :key="d" :d="d" stroke="#fff" stroke-width="3.5" fill="none" />
-        <path d="M0 78 L120 40" stroke="#f6d58b" stroke-width="4" fill="none" />
+        <rect width="120" height="120" :fill="PALETTE.pmPaper" />
+        <path d="M70 0 C 80 18 100 22 120 20 L120 0 Z" :fill="PALETTE.pmMint" />
+        <path d="M-5 92 C 30 84 60 100 90 90 S 115 86 125 88 L125 125 L-5 125 Z" :fill="PALETTE.pmWater" />
+        <path v-for="d in STREETS" :key="d" :d="d" :stroke="PALETTE.pmWhite" stroke-width="3.5" fill="none" />
+        <path d="M0 78 L120 40" :stroke="PALETTE.pmHoney" stroke-width="4" fill="none" />
       </svg>
       <span
         v-for="(row, i) in ROWS"
@@ -115,6 +115,7 @@ import { ADRESSE_TYPE } from '@/views/adressesPage/interfaces/IAdresseType'
 import { mdiAccount, mdiHeart, mdiMedal } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
+import { PALETTE } from '@/assets/styles/palette'
 
 interface IRect {
   left: number
@@ -125,9 +126,9 @@ interface IRect {
 
 // Mêmes couleurs que l'animation confidentialité (LandingPrivacyAnim).
 const PEOPLE = [
-  { name: 'Léa', color: '#e0262b' },
-  { name: 'Tom', color: '#f39c32' },
-  { name: 'Inès', color: '#38a1e8' }
+  { name: 'Léa', color: PALETTE.pmRed },
+  { name: 'Tom', color: PALETTE.pmOrange },
+  { name: 'Inès', color: PALETTE.pmSky }
 ]
 
 // Une adresse par contributeur, dans l'ordre d'ajout ; `pin` : position sur la carte (% de la carte).
@@ -354,7 +355,7 @@ onBeforeUnmount(() => {
   position: absolute;
   overflow: hidden;
   border-radius: 2.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
 }
@@ -366,7 +367,7 @@ onBeforeUnmount(() => {
   gap: 0.8cqw;
   padding: 0 3cqw;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .lists-anim__title {
@@ -401,7 +402,7 @@ onBeforeUnmount(() => {
   position: absolute;
   overflow: hidden;
   border-radius: 1.6cqw;
-  background: #f2efe9;
+  background: rgb(var(--v-theme-pmPaper));
   box-shadow: var(--pm-ring);
 }
 
@@ -418,10 +419,10 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 4.6cqw;
   height: 4.6cqw;
-  border: 0.35cqw solid #fff;
+  border: 0.35cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50% 50% 50% 0;
   background: var(--color);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   rotate: -45deg;
   translate: -50% -100%;
   box-shadow: var(--pm-shadow-cqw);
@@ -476,7 +477,7 @@ onBeforeUnmount(() => {
 }
 
 .lists-anim__slot {
-  border: 0.25cqw dashed rgba(0, 0, 0, 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
 }
 
 .lists-anim__row {
@@ -485,7 +486,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 1.6cqw;
   padding: 0 1.8cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw);
   opacity: 0;
@@ -513,7 +514,7 @@ onBeforeUnmount(() => {
   width: 5.4cqw;
   height: 5.4cqw;
   border-radius: 1.4cqw;
-  background: color-mix(in srgb, var(--color) 14%, #fff);
+  background: color-mix(in srgb, var(--color) 14%, rgb(var(--v-theme-pmWhite)));
   color: var(--color);
 }
 
@@ -534,7 +535,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   font-size: 2cqw;
   font-weight: 700;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -544,7 +545,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 0.7cqw;
   font-size: 1.4cqw;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .lists-anim__row-dot {
@@ -556,7 +557,7 @@ onBeforeUnmount(() => {
 .lists-anim__medal {
   display: grid;
   place-items: center;
-  color: #f5b301;
+  color: rgb(var(--v-theme-pmYellow));
   animation: lists-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -574,8 +575,8 @@ onBeforeUnmount(() => {
   min-width: 6cqw;
   padding: 0.6cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(224, 38, 43, 0.08);
-  color: #e0262b;
+  background: rgba(var(--v-theme-pmRed), 0.08);
+  color: rgb(var(--v-theme-pmRed));
   font-size: 1.7cqw;
   font-weight: 800;
   transition: scale 0.2s ease;
@@ -633,10 +634,10 @@ onBeforeUnmount(() => {
   place-items: center;
   width: 8cqw;
   height: 8cqw;
-  border: 0.5cqw solid #fff;
+  border: 0.5cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
   background: var(--color);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
 }
 
@@ -649,7 +650,7 @@ onBeforeUnmount(() => {
 .lists-anim__name {
   padding: 0.2cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: var(--color);
   font-size: 1.5cqw;
   font-weight: 800;
@@ -695,7 +696,7 @@ onBeforeUnmount(() => {
   width: 5.6cqw;
   height: 5.6cqw;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: var(--color);
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-cqw);
@@ -714,7 +715,7 @@ onBeforeUnmount(() => {
   left: var(--fx);
   top: var(--fy);
   translate: -50% -50%;
-  color: #e0262b;
+  color: rgb(var(--v-theme-pmRed));
   opacity: 0;
   pointer-events: none;
 }
@@ -723,7 +724,7 @@ onBeforeUnmount(() => {
   width: 1em;
   height: 1em;
   font-size: 4cqw;
-  filter: drop-shadow(0 0.4cqw 0.8cqw rgba(224, 38, 43, 0.4));
+  filter: drop-shadow(0 0.4cqw 0.8cqw rgba(var(--v-theme-pmRed), 0.4));
 }
 
 .lists-anim__heart--fly {

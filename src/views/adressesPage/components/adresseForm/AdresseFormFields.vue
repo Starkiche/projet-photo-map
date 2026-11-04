@@ -291,7 +291,7 @@ let resizeObserver: ResizeObserver | undefined
 let movedFromMap = false
 
 const markerIcon = L.divIcon({
-  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:38px;height:38px;fill:#44593a;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));"><path d="${mdiMapMarker}"></path></svg>`,
+  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:38px;height:38px;fill:rgb(var(--v-theme-pmForest));filter:drop-shadow(0 2px 4px rgba(var(--v-theme-pmBlack), 0.35));"><path d="${mdiMapMarker}"></path></svg>`,
   iconSize: [38, 38],
   iconAnchor: [19, 38],
   className: ''
@@ -463,8 +463,8 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(20, 20, 20, 0.72);
-  color: #fff;
+  background: rgba(var(--v-theme-pmInk), 0.72);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 600;
   white-space: nowrap;

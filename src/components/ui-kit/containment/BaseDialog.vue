@@ -1,5 +1,5 @@
 <template>
-  <v-dialog :fullscreen="props.fullscreen" width="auto" scrim="rgba(0,0,0,0.5)">
+  <v-dialog :fullscreen="props.fullscreen" width="auto" scrim="rgba(var(--v-theme-pmBlack), 0.5)">
     <template v-slot:default="{ isActive }">
       <v-card class="overflow-hidden" :class="[props.transparent ? 'bg-transparent' : '', props.cardClass ?? '']" :style="props.cardStyle">
         <v-card-title v-if="slots['dialog-title']" :class="[props.transparent ? '' : 'border-b', props.titleClass ?? '']">

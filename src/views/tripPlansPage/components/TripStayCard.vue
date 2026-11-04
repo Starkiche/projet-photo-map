@@ -91,8 +91,8 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--pm-radius-md);
-  background: rgba(63, 81, 181, 0.07);
-  border: 1px solid rgba(63, 81, 181, 0.2);
+  background: rgba(var(--v-theme-pmIndigo), 0.07);
+  border: 1px solid rgba(var(--v-theme-pmIndigo), 0.2);
 }
 
 .trip-stay--continued {
@@ -108,8 +108,8 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: #fff;
-  background: #3f51b5;
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmIndigo));
 }
 
 .trip-stay--continued .trip-stay__icon {
@@ -137,7 +137,7 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
 .trip-stay__nights {
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: #3f51b5;
+  color: rgb(var(--v-theme-pmIndigo));
 }
 
 .trip-stay__meta,

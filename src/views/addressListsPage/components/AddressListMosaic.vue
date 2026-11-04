@@ -68,9 +68,9 @@ defineProps<{ photos: string[] }>()
   place-items: center;
   width: 100%;
   height: 100%;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(var(--v-theme-pmWhite), 0.85);
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.16) 0%, transparent 55%),
-    linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 60%, #6c8a5c 100%);
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--v-theme-pmWhite), 0.16) 0%, transparent 55%),
+    linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-primary)) 60%, rgb(var(--v-theme-pmSage)) 100%);
 }
 </style>

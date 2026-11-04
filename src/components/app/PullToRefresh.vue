@@ -118,7 +118,7 @@ onBeforeUnmount(() => {
 
 /* Seuil atteint (ou rechargement en cours) : pastille pleine, relâcher recharge la page. */
 .ptr-indicator--ready {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-primary));
 }
 </style>

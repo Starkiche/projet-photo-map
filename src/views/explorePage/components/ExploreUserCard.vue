@@ -30,7 +30,7 @@
             aria-label="Photos précédentes"
             @click.stop.prevent="goToPage(pageIndex - 1)"
           >
-            <v-icon :icon="mdiChevronLeft" size="20" color="#fff" />
+            <v-icon :icon="mdiChevronLeft" size="20" color="pmWhite" />
           </button>
           <button
             v-if="!mobile && pageIndex < photoPages.length - 1"
@@ -39,7 +39,7 @@
             aria-label="Photos suivantes"
             @click.stop.prevent="goToPage(pageIndex + 1)"
           >
-            <v-icon :icon="mdiChevronRight" size="20" color="#fff" />
+            <v-icon :icon="mdiChevronRight" size="20" color="pmWhite" />
           </button>
           <div class="user-card__dots">
             <span
@@ -171,8 +171,8 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 /* Sans vitrine : bandeau dégradé aux couleurs de l'app, motif de points discret. */
 .user-card__cover--empty {
   background:
-    radial-gradient(rgba(255, 255, 255, 0.18) 1.2px, transparent 1.2px) 0 0 / 14px 14px,
-    linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
+    radial-gradient(rgba(var(--v-theme-pmWhite), 0.18) 1.2px, transparent 1.2px) 0 0 / 14px 14px,
+    linear-gradient(135deg, rgb(var(--v-theme-primary)), rgb(var(--v-theme-pmForest)));
 }
 
 /* Carrousel : défilement horizontal natif avec arrêt sur chaque page, barre masquée. */
@@ -216,7 +216,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(var(--v-theme-pmBlack), 0.5);
   transform: translateY(-50%);
   opacity: 0;
   cursor: pointer;
@@ -250,12 +250,12 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--v-theme-pmWhite), 0.55);
   box-shadow: var(--pm-shadow-strong);
 }
 
 .user-card__dot--active {
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
 }
 
 .user-card__me {
@@ -266,7 +266,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-primary));
 }
 
@@ -287,7 +287,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 .user-card__initial {
   font-size: var(--pm-text-3xl);
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* --- Infos --- */

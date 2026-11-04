@@ -36,6 +36,7 @@ import {
   mdiMapMarkerOutline
 } from '@mdi/js'
 import { computed } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{
   username: string
@@ -55,10 +56,10 @@ const countryCount = computed(
 const plural = (count: number, one: string, many: string) => (count > 1 ? many : one)
 
 const tiles = computed(() => [
-  { icon: mdiEarth, color: '#1e88e5', value: countryCount.value, label: 'pays' },
-  { icon: mdiBookOpenPageVariantOutline, color: '#43a047', value: props.albumCount, label: plural(props.albumCount, 'album', 'albums') },
-  { icon: mdiImageMultipleOutline, color: '#8e24aa', value: props.photoCount, label: plural(props.photoCount, 'photo', 'photos') },
-  { icon: mdiMapMarkerOutline, color: '#f4511e', value: props.addressCount, label: plural(props.addressCount, 'adresse', 'adresses') }
+  { icon: mdiEarth, color: PALETTE.pmMapBlue, value: countryCount.value, label: 'pays' },
+  { icon: mdiBookOpenPageVariantOutline, color: PALETTE.pmEmerald, value: props.albumCount, label: plural(props.albumCount, 'album', 'albums') },
+  { icon: mdiImageMultipleOutline, color: PALETTE.pmGrape, value: props.photoCount, label: plural(props.photoCount, 'photo', 'photos') },
+  { icon: mdiMapMarkerOutline, color: PALETTE.pmAmber, value: props.addressCount, label: plural(props.addressCount, 'adresse', 'adresses') }
 ])
 </script>
 

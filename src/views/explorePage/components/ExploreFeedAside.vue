@@ -122,7 +122,7 @@ const follow = async (username: string) => {
   overflow: hidden;
   min-height: 150px;
   border-radius: var(--pm-radius-xl);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   text-decoration: none;
   isolation: isolate;
 }
@@ -142,7 +142,7 @@ const follow = async (username: string) => {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(0deg, rgba(10, 16, 8, 0.85) 0%, rgba(10, 16, 8, 0.35) 70%, rgba(10, 16, 8, 0.2) 100%);
+  background: linear-gradient(0deg, rgba(var(--v-theme-pmBlack), 0.85) 0%, rgba(var(--v-theme-pmBlack), 0.35) 70%, rgba(var(--v-theme-pmBlack), 0.2) 100%);
 }
 
 .feed-aside__challenge:hover img {
@@ -171,7 +171,7 @@ const follow = async (username: string) => {
 .feed-aside__new {
   padding: 1px 6px;
   border-radius: var(--pm-radius-pill);
-  background: #7c3aed;
+  background: rgb(var(--v-theme-pmViolet));
   font-size: 0.6rem;
   letter-spacing: 0.04em;
 }
@@ -262,7 +262,7 @@ const follow = async (username: string) => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   cursor: pointer;

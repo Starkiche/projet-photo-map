@@ -128,7 +128,7 @@ const dotClass = (value: number) => {
 }
 
 .note-picker__dot--current {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   transform: scale(1.08);
 }
 

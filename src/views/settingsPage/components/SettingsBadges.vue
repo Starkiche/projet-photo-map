@@ -129,7 +129,7 @@
       <!-- Succès du Défi quotidien : badges ponctuels (débloqués une fois pour toutes), pas des paliers. -->
       <section v-if="achievements.length" class="challenge-achievements">
         <header class="challenge-achievements__header">
-          <span class="challenge-achievements__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="22" color="#fff" /></span>
+          <span class="challenge-achievements__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="22" color="pmWhite" /></span>
           <div>
             <div class="badge-card__name">Défi quotidien</div>
             <div class="badge-card__count">{{ achievements.filter((a) => a.unlocked).length }} / {{ achievements.length }} succès</div>
@@ -149,7 +149,7 @@
               <v-icon
                 :icon="achievement.unlocked ? CHALLENGE_ACHIEVEMENT_ICONS[achievement.key] : mdiLockOutline"
                 size="22"
-                :color="achievement.unlocked ? '#fff' : undefined"
+                :color="achievement.unlocked ? 'pmWhite' : undefined"
               />
             </span>
             <span class="challenge-achievement__label">{{ achievement.label }}</span>
@@ -181,13 +181,14 @@ import {
 import { useAuthStore } from '@/stores/authStore'
 import { mdiCheck, mdiFlagCheckered, mdiLockOutline, mdiMapMarkerQuestionOutline, mdiStarCircle, mdiTrophyVariant } from '@mdi/js'
 import { computed, nextTick, onMounted, ref } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Rendu "métal" des médailles débloquées (dégradés fixes, indépendants du thème — même choix que
 // BADGE_TIER_COLORS).
 const TIER_GRADIENTS: Record<BadgeTier, string> = {
-  bronze: 'linear-gradient(135deg, #f3c08c 0%, #cd7f32 45%, #8a5221 100%)',
-  silver: 'linear-gradient(135deg, #ffffff 0%, #b9b9b9 45%, #7d7d7d 100%)',
-  gold: 'linear-gradient(135deg, #fff1a8 0%, #d4af37 45%, #96730f 100%)'
+  bronze: `linear-gradient(135deg, ${PALETTE.pmHoney} 0%, ${PALETTE.pmRust} 45%, ${PALETTE.pmBronze} 100%)`,
+  silver: `linear-gradient(135deg, ${PALETTE.pmWhite} 0%, ${PALETTE.pmSilver} 45%, ${PALETTE.pmGray} 100%)`,
+  gold: `linear-gradient(135deg, ${PALETTE.pmHoney} 0%, ${PALETTE.pmGold} 45%, ${PALETTE.pmOchre} 100%)`
 }
 const RING_CIRCUMFERENCE = 2 * Math.PI * 44
 
@@ -281,9 +282,9 @@ const nextGoal = computed(() => {
   overflow: hidden;
   padding: 20px;
   border-radius: var(--pm-radius-xl);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 85% 15%, rgba(var(--v-theme-pmWhite), 0.18) 0%, transparent 45%),
     linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.75) 100%);
   box-shadow: var(--pm-shadow-primary);
 }
@@ -308,11 +309,11 @@ const nextGoal = computed(() => {
 }
 
 .badges-hero__ring-track {
-  stroke: rgba(255, 255, 255, 0.22);
+  stroke: rgba(var(--v-theme-pmWhite), 0.22);
 }
 
 .badges-hero__ring-bar {
-  stroke: #fff;
+  stroke: rgb(var(--v-theme-pmWhite));
   stroke-linecap: round;
   transition: stroke-dashoffset 1s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -383,7 +384,7 @@ const nextGoal = computed(() => {
   padding: 5px 10px;
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(var(--v-theme-pmWhite), 0.16);
 }
 
 /* ---------- Cartes par catégorie ---------- */
@@ -508,7 +509,7 @@ const nextGoal = computed(() => {
   inset: 4px 10px auto 10px;
   height: 40%;
   border-radius: 50% 50% 40% 40%;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.55), rgba(var(--v-theme-pmWhite), 0));
   pointer-events: none;
 }
 
@@ -649,7 +650,7 @@ const nextGoal = computed(() => {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #c4b5fd 0%, #7c3aed 50%, #4c1d95 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmLavender)) 0%, rgb(var(--v-theme-pmViolet)) 50%, rgb(var(--v-theme-pmGrape)) 100%);
 }
 
 .challenge-achievements__list {

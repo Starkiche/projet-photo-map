@@ -35,10 +35,10 @@
       </div>
       <div class="alb-anim__map">
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" class="alb-anim__map-bg">
-          <rect width="100" height="40" fill="#f2efe9" />
-          <path d="M0 30 C 20 26 30 36 50 32 S 80 26 100 30 L100 40 L0 40 Z" fill="#aad3ec" />
-          <path d="M62 0 C 66 10 80 12 100 10 L100 0 Z" fill="#d8ecc9" />
-          <path d="M0 8 L100 14 M30 0 L36 40 M70 0 L64 40" stroke="#fff" stroke-width="1.6" fill="none" />
+          <rect width="100" height="40" :fill="PALETTE.pmPaper" />
+          <path d="M0 30 C 20 26 30 36 50 32 S 80 26 100 30 L100 40 L0 40 Z" :fill="PALETTE.pmWater" />
+          <path d="M62 0 C 66 10 80 12 100 10 L100 0 Z" :fill="PALETTE.pmMint" />
+          <path d="M0 8 L100 14 M30 0 L36 40 M70 0 L64 40" :stroke="PALETTE.pmWhite" stroke-width="1.6" fill="none" />
           <path
             :d="ROUTE"
             class="alb-anim__route"
@@ -77,6 +77,7 @@ import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { landingThumb, useLandingFlyers, useLandingLoop, wait } from './landingAnim'
 import LandingFlyers from './LandingFlyers.vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Six photos, dans l'ordre des dates (= ordre des cases de l'album et des repères).
 const BY_DATE = ['12 mai', '13 mai', '14 mai', '15 mai', '16 mai', '17 mai'].map((date, i) => ({
@@ -210,7 +211,7 @@ watch(mobile, restart)
   height: fit-content;
   padding: 1cqw 1cqw 0.6cqw;
   border-radius: 0.8cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   transition: opacity 0.2s ease;
 }
@@ -239,7 +240,7 @@ watch(mobile, restart)
   margin-top: 0.6cqw;
   font-size: 1.5cqw;
   font-weight: 700;
-  color: rgba(0, 0, 0, 0.6);
+  color: rgba(var(--v-theme-pmBlack), 0.6);
 }
 
 .alb-anim__tag .v-icon {
@@ -269,7 +270,7 @@ watch(mobile, restart)
   gap: 1.6cqw;
   padding: 2cqw;
   border-radius: 2.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
 }
@@ -313,12 +314,12 @@ watch(mobile, restart)
 .alb-anim__title {
   font-size: 2.4cqw;
   font-weight: 800;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .alb-anim__sub {
   font-size: 1.5cqw;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .alb-anim--phone .alb-anim__head-icon {
@@ -370,7 +371,7 @@ watch(mobile, restart)
   position: absolute;
   width: 2.2cqw;
   height: 2.2cqw;
-  border: 0.45cqw solid #fff;
+  border: 0.45cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-cqw);
@@ -402,7 +403,7 @@ watch(mobile, restart)
 .alb-anim__slot {
   position: relative;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(0, 0, 0, 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
   border-radius: 1cqw;
 }
 
@@ -423,8 +424,8 @@ watch(mobile, restart)
   bottom: 0.6cqw;
   padding: 0.2cqw 0.8cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 1.3cqw;
   font-weight: 700;
 }
@@ -451,10 +452,10 @@ watch(mobile, restart)
   gap: 1cqw;
   padding: 1.2cqw 1.6cqw;
   border-radius: 1.4cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   font-size: 1.5cqw;
-  color: rgba(0, 0, 0, 0.7);
+  color: rgba(var(--v-theme-pmBlack), 0.7);
   opacity: 0;
   translate: 0 2cqw;
   transition:

@@ -123,7 +123,7 @@ const scrollToTop = () => {
 }
 
 .landing-nav--solid {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(var(--v-theme-pmWhite), 0.92);
   backdrop-filter: blur(8px);
   box-shadow: var(--pm-shadow-md);
 }
@@ -164,7 +164,7 @@ const scrollToTop = () => {
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.18);
   color: white;
   transition:
     background 0.25s ease,
@@ -172,7 +172,7 @@ const scrollToTop = () => {
 }
 
 .landing-nav--solid .landing-nav__burger {
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(var(--v-theme-pmBlack), 0.06);
   color: rgb(var(--v-theme-black900));
 }
 

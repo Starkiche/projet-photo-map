@@ -82,12 +82,13 @@ import { ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { landingThumb, useLandingFlyers, useLandingLoop, wait } from './landingAnim'
 import LandingFlyers from './LandingFlyers.vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Mêmes couleurs que l'animation confidentialité (LandingPrivacyAnim).
 const PEOPLE = [
-  { name: 'Léa', color: '#e0262b' },
-  { name: 'Tom', color: '#f39c32' },
-  { name: 'Inès', color: '#38a1e8' }
+  { name: 'Léa', color: PALETTE.pmRed },
+  { name: 'Tom', color: PALETTE.pmOrange },
+  { name: 'Inès', color: PALETTE.pmSky }
 ]
 // Six photos, chacune envoyée par un membre (dans l'ordre d'envoi = ordre des cases).
 const SHOTS = [0, 1, 2, 0, 1, 2].map((by, i) => ({ by, src: landingThumb(i * 3 + 2) }))
@@ -174,7 +175,7 @@ watch(mobile, restart)
   gap: 1.6cqw;
   padding: 2cqw;
   border-radius: 2.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
 }
@@ -201,12 +202,12 @@ watch(mobile, restart)
 
 .sh-anim__head-text strong {
   font-size: 2.4cqw;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .sh-anim__head-text small {
   font-size: 1.5cqw;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .sh-anim--phone .sh-anim__head-text strong {
@@ -225,7 +226,7 @@ watch(mobile, restart)
   width: 3cqw;
   height: 3cqw;
   margin-left: -0.8cqw;
-  border: 0.35cqw solid #fff;
+  border: 0.35cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
   transition: filter 0.4s ease;
 }
@@ -247,7 +248,7 @@ watch(mobile, restart)
 .sh-anim__slot {
   position: relative;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(0, 0, 0, 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
   border-radius: 1.2cqw;
 }
 
@@ -277,9 +278,9 @@ watch(mobile, restart)
   place-items: center;
   width: 3cqw;
   height: 3cqw;
-  border: 0.3cqw solid #fff;
+  border: 0.3cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 1.4cqw;
   font-weight: 800;
 }
@@ -302,9 +303,9 @@ watch(mobile, restart)
   align-items: center;
   gap: 0.5cqw;
   padding: 0.4cqw 1.2cqw;
-  border: 0.2cqw solid rgba(0, 0, 0, 0.1);
+  border: 0.2cqw solid rgba(var(--v-theme-pmBlack), 0.1);
   border-radius: var(--pm-radius-pill);
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
   font-size: 1.4cqw;
   font-weight: 700;
   transition:
@@ -320,7 +321,7 @@ watch(mobile, restart)
 .sh-anim__filter--on {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .sh-anim__slot img,
@@ -414,10 +415,10 @@ watch(mobile, restart)
   place-items: center;
   width: 8cqw;
   height: 8cqw;
-  border: 0.5cqw solid #fff;
+  border: 0.5cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
   background: var(--color);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
 }
 
@@ -439,7 +440,7 @@ watch(mobile, restart)
 .sh-anim__name {
   padding: 0.2cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: var(--color);
   font-size: 1.5cqw;
   font-weight: 800;

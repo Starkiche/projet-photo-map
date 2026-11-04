@@ -18,7 +18,7 @@
             :title="backLabel"
             @click="goToAlbumsList()"
           >
-            <v-icon :icon="mdiArrowLeft" size="20" color="#fff" />
+            <v-icon :icon="mdiArrowLeft" size="20" color="pmWhite" />
           </button>
           <button
             v-if="canEditCover"
@@ -28,7 +28,7 @@
             title="Changer la couverture"
             @click="openCoverPicker()"
           >
-            <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+            <v-icon :icon="mdiCameraOutline" size="20" color="pmWhite" />
           </button>
         </div>
 
@@ -87,7 +87,7 @@
         <div v-if="photosWithLoc.length" class="album-map">
           <PhotoMap key="map-consult" :photos="photosWithLoc" :height="340" thumbnails :on-photo-click="onPhotoClick" />
           <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
-            <v-icon :icon="mdiFullscreen" size="20" color="#fff" />
+            <v-icon :icon="mdiFullscreen" size="20" color="pmWhite" />
           </button>
         </div>
       </div>
@@ -112,7 +112,7 @@
           :title="backLabel"
           @click="goToAlbumsList()"
         >
-          <v-icon :icon="mdiArrowLeft" size="20" color="#fff" />
+          <v-icon :icon="mdiArrowLeft" size="20" color="pmWhite" />
         </button>
 
         <div v-if="canEditCover && !mobile" class="album-hero__actions">
@@ -123,7 +123,7 @@
             title="Changer la couverture"
             @click="openCoverPicker()"
           >
-            <v-icon :icon="mdiCameraOutline" size="20" color="#fff" />
+            <v-icon :icon="mdiCameraOutline" size="20" color="pmWhite" />
           </button>
         </div>
 
@@ -148,7 +148,7 @@
               title="Partager l'album"
               @click="openShare()"
             >
-              <v-icon :icon="mdiShareVariantOutline" size="20" color="#fff" />
+              <v-icon :icon="mdiShareVariantOutline" size="20" color="pmWhite" />
             </button>
             <!-- Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG. -->
             <button
@@ -159,7 +159,7 @@
               :title="`Télécharger les ${photos.length} photos (ZIP)`"
               @click="openZipConfirm()"
             >
-              <v-icon :icon="mdiTrayArrowDown" size="20" color="#fff" />
+              <v-icon :icon="mdiTrayArrowDown" size="20" color="pmWhite" />
             </button>
           </div>
         </div>
@@ -206,7 +206,7 @@
             :on-photo-click="onPhotoClick"
           />
           <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
-            <v-icon :icon="mdiFullscreen" size="20" color="#fff" />
+            <v-icon :icon="mdiFullscreen" size="20" color="pmWhite" />
           </button>
         </div>
       </div>
@@ -492,10 +492,10 @@ const openCoverPicker = () => {
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.35) 0%,
-    rgba(0, 0, 0, 0) 30%,
-    rgba(0, 0, 0, 0) 45%,
-    rgba(0, 0, 0, 0.75) 100%
+    rgba(var(--v-theme-pmBlack), 0.35) 0%,
+    rgba(var(--v-theme-pmBlack), 0) 30%,
+    rgba(var(--v-theme-pmBlack), 0) 45%,
+    rgba(var(--v-theme-pmBlack), 0.75) 100%
   );
 }
 
@@ -515,8 +515,8 @@ const openCoverPicker = () => {
   gap: 8px;
 }
 
-/* Même bouton "verre" que l'agrandissement de la carte. Icônes en blanc fixe (#fff) : la couleur
-   de thème "white" vaut #1a1a1a en mode sombre (vuetify.ts), elles y devenaient quasi invisibles. */
+/* Même bouton "verre" que l'agrandissement de la carte. Icônes en blanc fixe (rgb(var(--v-theme-pmWhite))) : la couleur
+   de thème "white" vaut rgb(var(--v-theme-pmInk)) en mode sombre (vuetify.ts), elles y devenaient quasi invisibles. */
 .album-hero__btn {
   display: flex;
   align-items: center;
@@ -525,8 +525,8 @@ const openCoverPicker = () => {
   height: 40px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(20, 20, 20, 0.45);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
+  background: rgba(var(--v-theme-pmInk), 0.45);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   appearance: none;
@@ -538,7 +538,7 @@ const openCoverPicker = () => {
 }
 
 .album-hero__btn:hover {
-  background: rgba(20, 20, 20, 0.7);
+  background: rgba(var(--v-theme-pmInk), 0.7);
 }
 
 .album-hero__btn:active {
@@ -584,7 +584,7 @@ const openCoverPicker = () => {
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.01em;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), 0.35);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -623,7 +623,7 @@ const openCoverPicker = () => {
 /* Statut de l'album : même colorimétrie que dans la liste des albums (VoyageCard.vue) — texte
    vert / orange / rouge sur fond gris translucide, lisible sur une photo comme sur la page. */
 .visibility-badge {
-  background: rgba(60, 60, 60, 0.8);
+  background: rgba(var(--v-theme-pmGraphite), 0.8);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -752,10 +752,10 @@ const openCoverPicker = () => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(20, 20, 20, 0.55);
+  background: rgba(var(--v-theme-pmInk), 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -764,7 +764,7 @@ const openCoverPicker = () => {
 }
 
 .album-map__expand:hover {
-  background: rgba(20, 20, 20, 0.75);
+  background: rgba(var(--v-theme-pmInk), 0.75);
   transform: scale(1.05);
 }
 

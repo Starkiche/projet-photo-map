@@ -184,7 +184,7 @@ const toggle = (value: string) => {
   font-size: var(--pm-text-2xs);
   line-height: 18px;
   text-align: center;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-primary));
 }
 

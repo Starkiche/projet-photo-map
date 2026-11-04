@@ -405,11 +405,11 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.35);
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(var(--v-theme-pmWhite), 0.14);
   backdrop-filter: blur(8px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 700;
 }
@@ -498,7 +498,7 @@ onMounted(async () => {
 .feed-filters__btn--active:hover {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Repère dans le temps : petit intertitre entre deux traits. */

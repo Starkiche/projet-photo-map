@@ -79,9 +79,9 @@ onBeforeUnmount(() => {
   width: 52px;
   height: 52px;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-strong);
   isolation: isolate;
   transition:
@@ -97,13 +97,13 @@ onBeforeUnmount(() => {
 .scroll-top__icon {
   grid-area: 1 / 1;
   z-index: 0;
-  color: #2a2a2e;
+  color: rgb(var(--v-theme-pmGraphite));
 }
 
 /* Flèche blanche coupée à la ligne d'eau. */
 .scroll-top__icon--light {
   z-index: 2;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   clip-path: inset(calc((1 - var(--level)) * 100%) 0 0 0);
   transition: clip-path 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
 }

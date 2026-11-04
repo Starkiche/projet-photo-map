@@ -95,7 +95,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   grid-template-columns: repeat(3, 1fr);
   padding: 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--v-theme-pmWhite), 0.08);
 }
 
 .privacy-anim__indicator {
@@ -117,7 +117,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   justify-content: center;
   gap: 6px;
   padding: 8px 6px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(var(--v-theme-pmWhite), 0.6);
   font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
@@ -142,7 +142,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(var(--v-theme-pmWhite), 0.16);
   color: white;
   transition:
     opacity 0.45s,
@@ -151,16 +151,16 @@ onBeforeUnmount(() => timer && clearInterval(timer))
 }
 
 .privacy-anim__avatar--me {
-  background: #e0262b;
+  background: rgb(var(--v-theme-pmRed));
   box-shadow: var(--pm-ring-focus);
 }
 
 .privacy-anim__avatar--follower {
-  background: #f39c32;
+  background: rgb(var(--v-theme-pmOrange));
 }
 
 .privacy-anim__avatar--other {
-  background: #38a1e8;
+  background: rgb(var(--v-theme-pmSky));
 }
 
 .privacy-anim__avatar--off {
@@ -171,7 +171,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
 .privacy-anim__caption {
   min-height: 1.4em;
   text-align: center;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(var(--v-theme-pmWhite), 0.8);
   font-size: var(--pm-text-md);
   font-weight: 600;
 }

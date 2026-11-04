@@ -99,7 +99,7 @@ const PINS = CITIES.map((city, i) => ({
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 50%;
-  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 14%, #fff);
+  background: color-mix(in srgb, rgb(var(--v-theme-primary)) 14%, rgb(var(--v-theme-pmWhite)));
 }
 
 .gm-anim__track {
@@ -138,7 +138,7 @@ const PINS = CITIES.map((city, i) => ({
   margin: -2.36% 0 0 -2.36%;
   padding: 0.42%;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-strong);
   animation: gm-pop 4.2s ease-in-out infinite;
 }
@@ -157,8 +157,8 @@ const PINS = CITIES.map((city, i) => ({
   inset: 0;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.45), transparent 42%),
-    radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.32) 100%);
+    radial-gradient(circle at 32% 28%, rgba(var(--v-theme-pmWhite), 0.45), transparent 42%),
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(var(--v-theme-pmBlack), 0.32) 100%);
   box-shadow: var(--pm-ring);
   pointer-events: none;
 }
@@ -182,7 +182,7 @@ const PINS = CITIES.map((city, i) => ({
   width: 50%;
   height: 5%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.18), transparent);
+  background: radial-gradient(closest-side, rgba(var(--v-theme-pmBlack), 0.18), transparent);
 }
 
 @keyframes gm-spin {

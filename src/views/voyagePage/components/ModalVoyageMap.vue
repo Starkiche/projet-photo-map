@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="voyage-map-modal">
         <div class="modal-close-btn" @click="close()">
-          <v-icon :icon="mdiClose" color="#fff" size="22" />
+          <v-icon :icon="mdiClose" color="pmWhite" size="22" />
         </div>
         <PhotoMap
           :key="`map-consult-fullscreen`"
@@ -57,10 +57,10 @@ const mapHeight = computed(() => height.value)
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(20, 20, 20, 0.55);
+  background: rgba(var(--v-theme-pmInk), 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -69,7 +69,7 @@ const mapHeight = computed(() => height.value)
 }
 
 .modal-close-btn:hover {
-  background: rgba(20, 20, 20, 0.75);
+  background: rgba(var(--v-theme-pmInk), 0.75);
   transform: scale(1.05);
 }
 </style>

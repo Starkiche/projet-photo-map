@@ -101,7 +101,7 @@ const stayIcon = (stay: ITripStay) => {
   const nights = Math.max(1, Math.round(((parseDashDate(stay.checkOutDate.split('-').reverse().join('/'))?.getTime() ?? 0) - (parseDashDate(stay.checkInDate.split('-').reverse().join('/'))?.getTime() ?? 0)) / 86400000))
   const title = stay.title.length > 16 ? `${stay.title.slice(0, 16)}…` : stay.title
   return L.divIcon({
-    html: `<div class="adr-pin trip-pin" style="--pin-color: #3f51b5">
+    html: `<div class="adr-pin trip-pin" style="--pin-color: rgb(var(--v-theme-pmIndigo))">
         <span class="trip-pin__meta">${escapeHtml(`${shortDay(stay.checkInDate)} · ${nights} nuit${nights > 1 ? 's' : ''}`)}</span>
         <span class="adr-pin__icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${mdiBed}"></path></svg></span>
         <span class="adr-pin__label">${escapeHtml(title)}</span>
@@ -129,7 +129,7 @@ const placeIcon = (place: ITripPlace) => {
   const config = getAdresseTypeConfig(place.typeOfAdress[0] as IAdresseType | undefined)
   const title = place.title.length > 16 ? `${place.title.slice(0, 16)}…` : place.title
   return L.divIcon({
-    html: `<div class="adr-pin trip-pin" style="--pin-color: ${config.hexColor === '#000000' ? '#555' : config.hexColor}">
+    html: `<div class="adr-pin trip-pin" style="--pin-color: ${config.hexColor === 'rgb(var(--v-theme-pmBlack))' ? 'rgb(var(--v-theme-pmSlate))' : config.hexColor}">
         <span class="trip-pin__meta">${escapeHtml(metaOf(place))}</span>
         <span class="adr-pin__icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${config.icon}"></path></svg></span>
         <span class="adr-pin__label">${escapeHtml(title)}</span>
@@ -274,7 +274,7 @@ onUnmounted(() => {
 .trip-overview__chip--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .trip-overview__map-wrap {
@@ -309,7 +309,7 @@ onUnmounted(() => {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #8a8a8a;
+  background: rgb(var(--v-theme-pmGray));
 }
 
 .trip-overview__dot--mine {

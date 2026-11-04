@@ -274,7 +274,7 @@ onMounted(async () => {
   height: 22px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 700;
 }
@@ -316,9 +316,9 @@ onMounted(async () => {
   padding: 16px 18px;
   border: none;
   border-radius: var(--pm-radius-lg);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   text-align: left;
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgb(var(--v-theme-pmForest)));
   box-shadow: var(--pm-shadow-md);
   cursor: pointer;
 }
@@ -453,7 +453,7 @@ onMounted(async () => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #ef6c00;
+  background: rgb(var(--v-theme-pmAmber));
 }
 
 .challenges-day__off {
@@ -498,7 +498,7 @@ onMounted(async () => {
 
 .challenges-legend__swatch--progress {
   border-color: transparent;
-  background: #ef6c00;
+  background: rgb(var(--v-theme-pmAmber));
   border-radius: 50%;
 }
 

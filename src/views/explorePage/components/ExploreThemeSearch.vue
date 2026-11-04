@@ -139,6 +139,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { mdiCheck, mdiPound, mdiRefresh, mdiShuffleVariant, mdiTagHeartOutline, mdiTagOutline, mdiTagPlusOutline } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ExploreThemePhotoCard from './ExploreThemePhotoCard.vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Cycle de dégradés gris (demande explicite : pas de couleur) pour les puces du bandeau défilant —
 // légère variation de nuance entre puces plutôt qu'un aplat unique. Valeurs fixes (pas des
@@ -146,9 +147,9 @@ import ExploreThemePhotoCard from './ExploreThemePhotoCard.vue'
 // (cf. vuetify.ts), un gradient "toujours gris" ne doit pas se retrouver presque blanc en mode
 // sombre — même choix déjà fait pour les couleurs de palier des badges (ProfileBadges.vue).
 const MARQUEE_GRADIENTS = [
-  'linear-gradient(135deg, #6b6b6b, #3a3a3a)',
-  'linear-gradient(135deg, #7d7d7d, #4a4a4a)',
-  'linear-gradient(135deg, #595959, #2c2c2c)'
+  `linear-gradient(135deg, ${PALETTE.pmSlate}, ${PALETTE.pmGraphite})`,
+  `linear-gradient(135deg, ${PALETTE.pmGray}, ${PALETTE.pmSlate})`,
+  `linear-gradient(135deg, ${PALETTE.pmSlate}, ${PALETTE.pmGraphite})`
 ]
 const gradientFor = (index: number) => MARQUEE_GRADIENTS[index % MARQUEE_GRADIENTS.length]
 
@@ -271,7 +272,7 @@ onBeforeUnmount(() => {
   height: 42px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .theme-info__text {
@@ -386,8 +387,8 @@ onBeforeUnmount(() => {
   padding: 6px 16px;
   font-size: var(--pm-text-sm);
   font-weight: 600;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  color: rgb(var(--v-theme-pmWhite));
+  text-shadow: 0 1px 2px rgba(var(--v-theme-pmBlack), 0.25);
   cursor: pointer;
   transition: transform 0.15s ease;
 }

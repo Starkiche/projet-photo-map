@@ -31,8 +31,8 @@ const label = computed(() => {
   gap: 2px;
   padding: 2px 7px 2px 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.6);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.6);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

@@ -438,11 +438,11 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.3);
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(var(--v-theme-pmWhite), 0.14);
   backdrop-filter: blur(6px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 700;
 }
@@ -500,7 +500,7 @@ onMounted(async () => {
   margin-bottom: 20px;
   padding: 22px 24px;
   border-radius: var(--pm-radius-xl);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgba(var(--v-theme-primary), 0.72));
   box-shadow: var(--pm-shadow-lg);
   cursor: pointer;
@@ -517,7 +517,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 4px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(var(--v-theme-pmWhite), 0.2);
   font-size: var(--pm-text-sm);
   font-weight: 800;
 }
@@ -653,8 +653,8 @@ onMounted(async () => {
   width: 44px;
   height: 44px;
   border-radius: var(--pm-radius-lg);
-  color: #fff;
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
+  color: rgb(var(--v-theme-pmWhite));
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgb(var(--v-theme-pmForest)));
 }
 
 .trip-card__heading {
@@ -684,13 +684,13 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  color: #8a5a00 !important;
-  background: #fff3d6 !important;
+  color: rgb(var(--v-theme-pmOchre)) !important;
+  background: rgb(var(--v-theme-pmCream)) !important;
 }
 
 /* Invitation à accepter ou refuser (dans le voyage). */
 .trip-card__shared--invite {
-  color: #fff !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
   background: rgb(var(--v-theme-primary)) !important;
 }
 
@@ -772,7 +772,7 @@ onMounted(async () => {
 .trip-card__initial {
   font-size: var(--pm-text-xs);
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .trip-card__names {

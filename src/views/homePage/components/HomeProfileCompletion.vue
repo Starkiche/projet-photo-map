@@ -72,6 +72,7 @@ import {
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { computed } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{ profile: PublicProfile }>()
 
@@ -85,7 +86,7 @@ const items = computed(() => [
     label: 'Votre pseudo',
     cta: 'Ajouter',
     icon: mdiTagTextOutline,
-    color: '#5e35b1',
+    color: PALETTE.pmGrape,
     done: !!props.profile.displayName,
     action: goToProfileSettings
   },
@@ -94,7 +95,7 @@ const items = computed(() => [
     label: 'Photo de profil',
     cta: 'Ajouter',
     icon: mdiAccountCircleOutline,
-    color: '#1e88e5',
+    color: PALETTE.pmMapBlue,
     done: !!props.profile.avatarUrl,
     action: () => emit('trigger-avatar')
   },
@@ -103,17 +104,17 @@ const items = computed(() => [
     label: 'Photo de couverture',
     cta: 'Ajouter',
     icon: mdiImageOutline,
-    color: '#00897b',
+    color: PALETTE.pmSage,
     done: !!props.profile.coverUrl,
     action: () => emit('trigger-cover')
   },
-  { key: 'bio', label: 'Une bio', cta: 'Rédiger', icon: mdiTextAccount, color: '#f4511e', done: !!props.profile.bio, action: goToProfileSettings },
+  { key: 'bio', label: 'Une bio', cta: 'Rédiger', icon: mdiTextAccount, color: PALETTE.pmAmber, done: !!props.profile.bio, action: goToProfileSettings },
   {
     key: 'interests',
     label: "Centres d'intérêt photo",
     cta: 'Choisir',
     icon: mdiHeartOutline,
-    color: '#d81b60',
+    color: PALETTE.pmCoral,
     done: props.profile.interests.length > 0,
     action: goToProfileSettings
   },
@@ -122,7 +123,7 @@ const items = computed(() => [
     label: 'Un premier album',
     cta: 'Créer',
     icon: mdiBookOpenPageVariantOutline,
-    color: '#43a047',
+    color: PALETTE.pmEmerald,
     done: props.profile.voyageCount > 0,
     action: () => emit('add-album')
   },
@@ -131,7 +132,7 @@ const items = computed(() => [
     label: 'Une première adresse',
     cta: 'Ajouter',
     icon: mdiMapMarkerOutline,
-    color: '#fb8c00',
+    color: PALETTE.pmAmber,
     done: props.profile.addressCount > 0,
     action: () => emit('add-address')
   }
@@ -297,12 +298,12 @@ button.completion-step:hover {
 /* Étape faite : verte, cochée, discrète (couleurs posées ici : la couleur de l'étape est en style
    en ligne, une variable redéfinie dans cette classe ne l'emporterait pas). */
 .completion-step--done .completion-step__icon {
-  background: rgba(67, 160, 71, 0.13);
-  color: #43a047;
+  background: rgba(var(--v-theme-pmEmerald), 0.13);
+  color: rgb(var(--v-theme-pmEmerald));
 }
 
 .completion-step--done .completion-step__hint {
-  color: #43a047;
+  color: rgb(var(--v-theme-pmEmerald));
 }
 
 .completion-step--done {

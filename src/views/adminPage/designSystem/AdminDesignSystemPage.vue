@@ -57,7 +57,29 @@
         </p>
       </header>
 
-      <h3 class="ds-subtitle">Couleurs de base</h3>
+      <h3 class="ds-subtitle">Palette fixe ({{ PALETTE_COLOR_COUNT }} couleurs)</h3>
+      <p class="ds-note">
+        assets/styles/palette.ts : mêmes valeurs en clair et en sombre. CSS : <code>rgb(var(--v-theme-pmInk))</code> ; props :
+        <code>color="pmInk"</code> ; code : <code>PALETTE.pmInk</code>.
+      </p>
+      <div v-for="family in PALETTE_FAMILIES" :key="family.label" class="ds-scale ds-scale--palette">
+        <span class="ds-scale__name">{{ family.label }}</span>
+        <div class="ds-palette-row">
+          <span
+            v-for="name in family.colors"
+            :key="name"
+            class="ds-palette-chip"
+            :class="{ 'ds-scale__step--unused': !themeUsage(name) }"
+            :style="{ background: PALETTE[name], color: readableOn(PALETTE[name]) }"
+            :title="`${name} · ${PALETTE[name]} · ${themeUsage(name)} utilisation(s)`"
+          >
+            <span>{{ name.replace(/^pm/, '') }}</span>
+            <strong>{{ themeUsage(name) || '—' }}</strong>
+          </span>
+        </div>
+      </div>
+
+      <h3 class="ds-subtitle">Couleurs du thème (changent avec le mode sombre)</h3>
       <div class="ds-swatches">
         <div v-for="name in BASE_COLORS" :key="name" class="ds-swatch" :class="{ 'ds-swatch--unused': !themeUsage(name) }">
           <span class="ds-swatch__color" :style="{ background: palette[name], color: readableOn(palette[name] ?? '#ffffff') }">
@@ -100,8 +122,8 @@
 
       <h3 class="ds-subtitle">Couleurs écrites en dur ({{ filtered.colors.length }})</h3>
       <p class="ds-note">
-        {{ nearColorsCount }} sont identiques ou très proches d'une couleur du thème. Les blancs et noirs translucides servent surtout de voiles sur
-        les photos.
+        Presque toutes dans les palettes de données (catégories des finances, types d'adresses, tranches d'albums, couleurs proposées,
+        logos et couleurs de marques, drapeau), qui ont chacune leur propre fichier. Les autres sont à passer sur la palette.
       </p>
       <div class="ds-rows">
         <DesignUsageRow
@@ -109,8 +131,8 @@
           :key="usage.value"
           :usage="usage"
           :max="maxOf(filtered.colors)"
-          :tag="colorTag(usage.value)?.text"
-          :tag-tone="colorTag(usage.value)?.tone"
+          :tag="colorTag(usage).text"
+          :tag-tone="colorTag(usage).tone"
         >
           <template #preview>
             <span class="ds-color-chip ds-color-chip--wide" :style="{ background: usage.value }" />
@@ -430,13 +452,13 @@ import { computed, defineComponent, h, reactive, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import AdminLayout from '../components/AdminLayout.vue'
 import { mapRadiusValue, mapShadowValue } from '@/assets/styles/designTokens'
+import { DATA_PALETTE_FILES, PALETTE, PALETTE_FAMILIES, nearestPaletteColor, type IPaletteColor } from '@/assets/styles/palette'
 import type { IDesignUsage } from './designInventory.types'
 import DesignUsageRow from './DesignUsageRow.vue'
 import {
   BREAKPOINT_SCALE,
   FONT_ROLES,
   ICON_SCALE,
-  NEAR_COLOR_DISTANCE,
   RADIUS_SCALE,
   SHADOW_SCALE,
   TEXT_SCALE,
@@ -446,7 +468,6 @@ import {
   WEIGHT_SCALE,
   filterInventory,
   nearestStep,
-  nearestThemeColor,
   readableOn,
   totalCount
 } from './designGuide'
@@ -590,14 +611,16 @@ const shadowCount = (token: string) =>
 const radiusPreview = (usage: IDesignUsage) => ROUNDED_CLASSES[usage.value] ?? (usage.px === 999 ? '999px' : usage.value)
 
 // ─── Couleurs ───
-const colorTag = (hex: string): { text: string; tone: 'ok' | 'warn' | 'info' } | undefined => {
-  const nearest = nearestThemeColor(hex, palette.value)
-  if (!nearest) return undefined
-  if (nearest.distance === 0) return { text: `= ${nearest.name}`, tone: 'warn' }
-  if (nearest.distance <= NEAR_COLOR_DISTANCE) return { text: `≈ ${nearest.name}`, tone: 'warn' }
-  return undefined
+const PALETTE_COLOR_COUNT = Object.keys(PALETTE).length
+// Couleur écrite en dur : dans une palette de données (voulu), ou à passer sur la palette.
+const isDataPaletteColor = (usage: IDesignUsage) => usage.files.every((file) => DATA_PALETTE_FILES.includes(file.file))
+const colorTag = (usage: IDesignUsage): { text: string; tone: 'ok' | 'warn' | 'info' } => {
+  if (isDataPaletteColor(usage)) return { text: 'palette de données', tone: 'info' }
+  return { text: `→ ${nearestPaletteColor(usage.value).name}`, tone: 'warn' }
 }
-const nearColorsCount = computed(() => filtered.value.colors.filter((usage) => colorTag(usage.value)).length)
+const colorsToFix = computed(() => filtered.value.colors.filter((usage) => !isDataPaletteColor(usage)))
+const paletteInUse = computed(() => (Object.keys(PALETTE) as IPaletteColor[]).filter((name) => themeUsage(name) > 0).length)
+const baseInUse = computed(() => BASE_COLORS.filter((name) => themeUsage(name) > 0).length)
 
 // ─── Boutons : rendu d'une variante ───
 const buttonDemoProps = (tag: string, detail: string) => {
@@ -652,7 +675,13 @@ const stats = computed(() => {
       extra: textSizesExceptions.value ? `+ ${textSizesExceptions.value} hors échelle voulues (très petites, très grands titres)` : ''
     },
     { label: 'graisses', icon: mdiFormatFont, current: value.fontWeights.length, target: WEIGHT_SCALE.length },
-    { label: 'couleurs en dur', icon: mdiPaletteOutline, current: value.colors.length, target: 10 },
+    {
+      label: 'couleurs',
+      icon: mdiPaletteOutline,
+      current: paletteInUse.value + baseInUse.value + colorsToFix.value.length,
+      target: PALETTE_COLOR_COUNT + BASE_COLORS.length,
+      extra: `palette fixe ${paletteInUse.value} + thème ${baseInUse.value}${colorsToFix.value.length ? ` + ${colorsToFix.value.length} en dur` : ''} · + ${value.colors.length - colorsToFix.value.length} dans les palettes de données`
+    },
     { label: 'styles de boutons', icon: mdiCursorDefaultClickOutline, current: value.buttons.length + value.customButtons.length, target: 5 },
     {
       label: 'arrondis',
@@ -687,8 +716,8 @@ const tips = computed(() => {
       text: 'Créer les 4 boutons de base et la pastille proposés (section Boutons) puis remplacer les styles maison au fil des retouches ; les pastilles de filtre (feed, tri, notes…) sont les premières candidates.'
     },
     {
-      title: `Couleurs : ${value.colors.length} couleurs écrites en dur, dont ${nearColorsCount.value} quasi identiques au thème`,
-      text: 'Les remplacer par rgb(var(--v-theme-…)) : elles suivront le mode sombre. Les voiles noirs/blancs sur photos gagneraient à devenir 3 ou 4 variables (--pm-veil-soft, --pm-veil-strong…).'
+      title: `Couleurs : palette fixe de ${PALETTE_COLOR_COUNT} couleurs + couleurs du thème, ${colorsToFix.value.length} écrites en dur hors palettes de données`,
+      text: 'Fait : une seule source, assets/styles/palette.ts (ajoutée aux deux thèmes Vuetify), pour le CSS, les props et le code. Restent en dur, chacune dans son propre fichier, les palettes de données. Prochaine étape possible : ramener les opacités des voiles noirs et blancs sur photos (une quarantaine de valeurs) à quelques niveaux.'
     },
     {
       title: 'Polices : 4 familles suffisent',
@@ -955,6 +984,33 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+/* Palette fixe : une rangée de pastilles par famille. */
+.ds-scale--palette {
+  margin-bottom: 8px;
+}
+
+.ds-palette-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ds-palette-chip {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 92px;
+  height: 56px;
+  padding: 6px 8px;
+  border-radius: var(--pm-radius-md);
+  box-shadow: var(--pm-ring);
+  font-size: var(--pm-text-2xs);
+}
+
+.ds-palette-chip strong {
+  font-size: var(--pm-text-xs);
 }
 
 .ds-scales {

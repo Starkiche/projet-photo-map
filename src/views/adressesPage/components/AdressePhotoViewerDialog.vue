@@ -164,7 +164,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   justify-content: center;
   width: 100vw;
   height: 100dvh;
-  background: rgba(0, 0, 0, 0.94);
+  background: rgba(var(--v-theme-pmBlack), 0.94);
 }
 
 .adresse-pic-img {
@@ -195,21 +195,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .viewer-counter {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(var(--v-theme-pmWhite), 0.85);
   font-size: var(--pm-text-md);
   font-weight: 600;
   letter-spacing: 0.05em;
 }
 
 .viewer-btn {
-  background: rgba(255, 255, 255, 0.12) !important;
-  color: #fff !important;
+  background: rgba(var(--v-theme-pmWhite), 0.12) !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
   backdrop-filter: blur(6px);
   transition: background 0.15s ease;
 }
 
 .viewer-btn:hover {
-  background: rgba(255, 255, 255, 0.25) !important;
+  background: rgba(var(--v-theme-pmWhite), 0.25) !important;
 }
 
 .nav-btn {
@@ -260,7 +260,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .viewer-thumb--active {
   opacity: 1;
-  outline-color: #fff;
+  outline-color: rgb(var(--v-theme-pmWhite));
 }
 
 @media (max-width: 1023px) {

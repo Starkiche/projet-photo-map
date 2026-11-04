@@ -146,7 +146,7 @@ const goTo = (index: number) => {
   overflow: hidden;
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-lg);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .feature-shot--phone {
@@ -170,15 +170,15 @@ const goTo = (index: number) => {
   align-items: center;
   gap: 6px;
   padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.03);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(var(--v-theme-pmBlack), 0.03);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .feature-shot__dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(var(--v-theme-pmBlack), 0.15);
 }
 
 .feature-shot__body {
@@ -198,7 +198,7 @@ const goTo = (index: number) => {
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(var(--v-theme-pmWhite), 0.9);
   box-shadow: var(--pm-shadow-md);
   color: rgb(var(--v-theme-black900));
   transition:
@@ -271,7 +271,7 @@ const goTo = (index: number) => {
   align-items: center;
   gap: 6px;
   padding: 10px 0;
-  border-top: 1px solid rgba(0, 0, 0, 0.06);
+  border-top: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .feature-shot__dot-indicator {
@@ -280,7 +280,7 @@ const goTo = (index: number) => {
   padding: 0;
   border: none;
   border-radius: var(--pm-radius-xs);
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(var(--v-theme-pmBlack), 0.15);
   cursor: pointer;
   transition: all 0.2s ease;
 }

@@ -43,7 +43,7 @@
 
         <!-- Envoi terminé -->
         <div v-if="sentCount > 0 && !files.length && !isSending" class="phone-upload-page__done">
-          <v-icon :icon="mdiCheckCircle" size="44" color="#2e7d32" />
+          <v-icon :icon="mdiCheckCircle" size="44" color="pmGreen" />
           <div class="font-weight-bold">{{ sentCount }} {{ sentCount > 1 ? 'fichiers ajoutés' : 'fichier ajouté' }} !</div>
           <div class="pm-text-xs text-medium-emphasis">Elles apparaissent déjà dans l'album sur votre ordinateur.</div>
         </div>
@@ -57,9 +57,9 @@
           <div v-for="(file, index) in files" :key="index" class="phone-upload-page__thumb">
             <video v-if="isVideoFile(file)" :src="previews[index]" muted playsinline preload="metadata" />
             <img v-else :src="previews[index]" alt="" />
-            <span v-if="isVideoFile(file)" class="phone-upload-page__video-badge"><v-icon :icon="mdiVideoOutline" size="14" color="#fff" /></span>
+            <span v-if="isVideoFile(file)" class="phone-upload-page__video-badge"><v-icon :icon="mdiVideoOutline" size="14" color="pmWhite" /></span>
             <button v-if="!isSending" type="button" class="phone-upload-page__remove" aria-label="Retirer" @click="removeFile(index)">
-              <v-icon :icon="mdiClose" size="14" color="#fff" />
+              <v-icon :icon="mdiClose" size="14" color="pmWhite" />
             </button>
           </div>
         </div>
@@ -327,7 +327,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .phone-upload-page__card {
@@ -380,7 +380,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   margin-bottom: 16px;
   padding: 16px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(46, 125, 50, 0.1);
+  background: rgba(var(--v-theme-pmGreen), 0.1);
 }
 
 .phone-upload-page__tip {
@@ -422,7 +422,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(var(--v-theme-pmBlack), 0.7);
 }
 
 .phone-upload-page__progress {

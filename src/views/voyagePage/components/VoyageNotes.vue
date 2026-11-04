@@ -593,7 +593,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   overflow: hidden;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-2xs);
 }
 

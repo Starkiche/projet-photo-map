@@ -17,7 +17,7 @@
 /* Sidebars de gauche (PC) : page affichée sur fond primary, texte blanc (même au survol). */
 .v-navigation-drawer .v-list-item--nav.v-list-item--active {
   background: rgb(var(--v-theme-primary));
-  color: #fff !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
 
   .v-list-item__overlay {
     opacity: 0 !important;
@@ -25,11 +25,11 @@
 
   .v-list-item-title,
   .v-icon {
-    color: #fff !important;
+    color: rgb(var(--v-theme-pmWhite)) !important;
   }
 
   &:hover,
   &:hover .v-list-item-title {
-    color: #fff !important;
+    color: rgb(var(--v-theme-pmWhite)) !important;
   }
 }

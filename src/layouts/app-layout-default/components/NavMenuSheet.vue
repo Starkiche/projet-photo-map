@@ -224,12 +224,12 @@ const onTouchEnd = (e: TouchEvent) => {
 /* ---------- Tuile photo ---------- */
 .nav-sheet__tile--photo {
   min-height: 124px;
-  color: #fff;
-  background: #1d2a19;
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmForestDeep));
 }
 
 .nav-sheet__tile--photo:active {
-  background: #1d2a19;
+  background: rgb(var(--v-theme-pmForestDeep));
 }
 
 .nav-sheet__bg {
@@ -243,11 +243,11 @@ const onTouchEnd = (e: TouchEvent) => {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, rgba(10, 16, 8, 0.88) 0%, rgba(10, 16, 8, 0.5) 55%, rgba(10, 16, 8, 0.35) 100%);
+  background: linear-gradient(0deg, rgba(var(--v-theme-pmBlack), 0.88) 0%, rgba(var(--v-theme-pmBlack), 0.5) 55%, rgba(var(--v-theme-pmBlack), 0.35) 100%);
 }
 
 .nav-sheet__tile--wide .nav-sheet__bg::after {
-  background: linear-gradient(90deg, rgba(10, 16, 8, 0.88) 0%, rgba(10, 16, 8, 0.62) 55%, rgba(10, 16, 8, 0.4) 100%);
+  background: linear-gradient(90deg, rgba(var(--v-theme-pmBlack), 0.88) 0%, rgba(var(--v-theme-pmBlack), 0.62) 55%, rgba(var(--v-theme-pmBlack), 0.4) 100%);
 }
 
 /* La photo avance doucement à l'ouverture. */
@@ -286,7 +286,7 @@ const onTouchEnd = (e: TouchEvent) => {
 
 /* Tuile photo : icône en primary sur pastille blanche ; titre en blanc. */
 .nav-sheet__tile--photo .nav-sheet__icon {
-  background: rgba(255, 255, 255, 0.94);
+  background: rgba(var(--v-theme-pmWhite), 0.94);
   color: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-strong);
 }
@@ -299,17 +299,17 @@ const onTouchEnd = (e: TouchEvent) => {
 
 .nav-sheet__tile--photo .nav-sheet__label {
   font-weight: 800;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 8px rgba(var(--v-theme-pmBlack), 0.6);
 }
 
 
 
 .nav-sheet__tile--photo .nav-sheet__description {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(var(--v-theme-pmWhite), 0.85);
 }
 
 .nav-sheet__tile--photo.nav-sheet__tile--active {
-  border-color: #fff;
+  border-color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-ring-focus);
 }
 
@@ -319,7 +319,7 @@ const onTouchEnd = (e: TouchEvent) => {
   width: 52px;
   height: 52px;
   overflow: hidden;
-  border: 2px solid #fff;
+  border: 2px solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
   box-shadow: var(--pm-shadow-strong);
   animation: nav-icon-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) var(--icon-delay, 260ms) backwards;
@@ -340,7 +340,7 @@ const onTouchEnd = (e: TouchEvent) => {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-primary);
   /* Petit rebond de l'icône juste après l'arrivée de sa tuile. */
@@ -430,16 +430,16 @@ const onTouchEnd = (e: TouchEvent) => {
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
-/* Mode sombre : le vert primaire (#44593a) à 6 % disparaissait presque sur le fond sombre du
+/* Mode sombre : le vert primaire (rgb(var(--v-theme-pmForest))) à 6 % disparaissait presque sur le fond sombre du
    panneau. Tuiles éclaircies (blanc translucide) avec un léger contour, et page active soulignée
    par le vert clair du thème sombre (green500), bien plus lisible que le primaire foncé. */
 .v-theme--darkTheme .nav-sheet__tile {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.07);
+  background: rgba(var(--v-theme-pmWhite), 0.09);
+  border-color: rgba(var(--v-theme-pmWhite), 0.07);
 }
 
 .v-theme--darkTheme .nav-sheet__tile:active {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(var(--v-theme-pmWhite), 0.15);
 }
 
 .v-theme--darkTheme .nav-sheet__tile--active {
@@ -453,7 +453,7 @@ const onTouchEnd = (e: TouchEvent) => {
 
 /* Les tuiles photo gardent leur fond en mode sombre ; les tuiles colorées, leur teinte. */
 .v-theme--darkTheme .nav-sheet__tile--photo {
-  background: #1d2a19;
+  background: rgb(var(--v-theme-pmForestDeep));
   border-color: transparent;
 }
 

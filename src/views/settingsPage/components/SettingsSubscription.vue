@@ -192,14 +192,14 @@ onMounted(() => {
 
 <style scoped>
 .subscription__header-icon {
-  background: linear-gradient(135deg, #c9a24a, #e7c873);
-  color: #3b2c07;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGold)), rgb(var(--v-theme-pmGoldLight)));
+  color: rgb(var(--v-theme-pmUmber));
   box-shadow: var(--pm-shadow-strong);
 }
 
 .subscription__gold-icon {
-  background: linear-gradient(135deg, #c9a24a, #e7c873) !important;
-  color: #3b2c07 !important;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGold)), rgb(var(--v-theme-pmGoldLight))) !important;
+  color: rgb(var(--v-theme-pmUmber)) !important;
 }
 
 .subscription__warning-icon {
@@ -234,8 +234,8 @@ onMounted(() => {
   gap: 8px;
   padding: 12px 18px;
   border-radius: var(--pm-radius-pill);
-  background: linear-gradient(135deg, #c9a24a, #e7c873);
-  color: #3b2c07;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGold)), rgb(var(--v-theme-pmGoldLight)));
+  color: rgb(var(--v-theme-pmUmber));
   font-weight: 800;
   text-decoration: none;
   box-shadow: var(--pm-shadow-strong);

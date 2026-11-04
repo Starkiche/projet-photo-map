@@ -114,7 +114,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   position: fixed;
   inset: 0;
   z-index: 1001;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(var(--v-theme-pmBlack), 0.35);
   backdrop-filter: blur(2px);
 }
 

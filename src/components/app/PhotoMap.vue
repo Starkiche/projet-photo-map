@@ -243,7 +243,7 @@ const createMap = async () => {
     const icon = L.divIcon({
       html: `<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-          style="width:24px;height:24px;fill:#1976D2;filter:drop-shadow(0 1px 3px rgba(0,0,0,0.35));">
+          style="width:24px;height:24px;fill:rgb(var(--v-theme-pmMapBlue));filter:drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), 0.35));">
           <path d="${mdiMapMarker}"></path>
         </svg>
       </div>`,
@@ -260,7 +260,7 @@ const createMap = async () => {
         <div style="text-align:center; min-width: 200px;">
           <strong>${photo.title}</strong><br/>
           <img src="${photo.url || photo.full}" width="180" style="margin-top: 8px; border-radius: var(--pm-radius-xs);" />
-          <p style="font-size: var(--pm-text-xs); margin-top: 8px; color: #666;">
+          <p style="font-size: var(--pm-text-xs); margin-top: 8px; color: rgb(var(--v-theme-pmSlate));">
             ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}
           </p>
         </div>

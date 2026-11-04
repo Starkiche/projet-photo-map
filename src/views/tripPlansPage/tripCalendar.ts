@@ -4,6 +4,7 @@ import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
 import { dateToISO, getDaysBetween, parseDashDate } from './tripDays'
 import { TRANSPORT_OPTIONS, getTransportIcon } from './tripTransportConfig'
 import { mdiBedOutline, mdiNoteTextOutline } from '@mdi/js'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Onglet « Calendrier » d'un voyage et export .ics : tout ce qui a un jour (adresses, billets et
 // trajets, hébergements), à son heure quand elle est connue, sinon « sans heure » (rangé par moment).
@@ -64,8 +65,8 @@ export interface ITripCalendar {
   stays: ICalendarStay[]
 }
 
-const TICKET_COLOR = '#3b6ea8'
-const STAY_COLOR = '#8a5a9e'
+const TICKET_COLOR = PALETTE.pmBlue
+const STAY_COLOR = PALETTE.pmPlum
 
 // Adresse ou note rangée à un moment de la journée mais sans horaire : créneau d'une heure affiché par
 // défaut dans le calendrier et l'export .ics (rien n'est enregistré ; un horaire saisi l'emporte).
@@ -76,8 +77,8 @@ export const DEFAULT_PLACE_SLOTS: Record<ITripTimeOfDay, { start: string; end: s
   evening: { start: '19:00', end: '20:00' },
   night: { start: '22:00', end: '23:00' }
 }
-const NOTE_COLOR = '#b98a17'
-const typeColor = (hex: string) => (hex === '#000000' ? '#555555' : hex)
+const NOTE_COLOR = PALETTE.pmOchre
+const typeColor = (hex: string) => (hex === PALETTE.pmBlack ? PALETTE.pmSlate : hex)
 
 const transportLabel = (type?: string) => TRANSPORT_OPTIONS.find((o) => o.value === type)?.title ?? 'Trajet'
 

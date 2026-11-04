@@ -23,11 +23,11 @@
           <!-- Réseaux et messageries -->
           <div class="share-trip__networks">
             <button v-if="canShare" type="button" class="share-trip__network" @click="sendLink">
-              <span class="share-trip__network-icon" style="background: rgb(var(--v-theme-primary))"><v-icon :icon="mdiSendOutline" size="20" color="#fff" /></span>
+              <span class="share-trip__network-icon" style="background: rgb(var(--v-theme-primary))"><v-icon :icon="mdiSendOutline" size="20" color="pmWhite" /></span>
               Envoyer
             </button>
             <a v-for="network in networks" :key="network.label" :href="network.href" target="_blank" rel="noopener" class="share-trip__network">
-              <span class="share-trip__network-icon" :style="{ background: network.color }"><v-icon :icon="network.icon" size="20" color="#fff" /></span>
+              <span class="share-trip__network-icon" :style="{ background: network.color }"><v-icon :icon="network.icon" size="20" color="pmWhite" /></span>
               {{ network.label }}
             </a>
           </div>
@@ -51,6 +51,7 @@ import useModalStore from '@/stores/modalStore'
 import { mdiCheck, mdiClose, mdiContentCopy, mdiEmailOutline, mdiFacebook, mdiLinkOff, mdiSendOutline, mdiTwitter, mdiWhatsapp } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Lien public de l'aperçu d'un voyage (barre de TripPlanPreviewPage.vue) : créé à l'ouverture
 // (ou repris s'il existe), à copier ou envoyer ; désactivable.
@@ -79,10 +80,10 @@ const networks = computed(() => {
   const u = encodeURIComponent(url.value)
   const t = encodeURIComponent(text.value)
   return [
-    { label: 'WhatsApp', icon: mdiWhatsapp, color: '#25D366', href: `https://wa.me/?text=${t}%20${u}` },
-    { label: 'Facebook', icon: mdiFacebook, color: '#1877F2', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-    { label: 'X', icon: mdiTwitter, color: '#111', href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
-    { label: 'E-mail', icon: mdiEmailOutline, color: '#757575', href: `mailto:?subject=${t}&body=${t}%0A${u}` }
+    { label: 'WhatsApp', icon: mdiWhatsapp, color: PALETTE.pmEmerald, href: `https://wa.me/?text=${t}%20${u}` },
+    { label: 'Facebook', icon: mdiFacebook, color: PALETTE.pmMapBlue, href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+    { label: 'X', icon: mdiTwitter, color: PALETTE.pmBlack, href: `https://twitter.com/intent/tweet?text=${t}&url=${u}` },
+    { label: 'E-mail', icon: mdiEmailOutline, color: PALETTE.pmGray, href: `mailto:?subject=${t}&body=${t}%0A${u}` }
   ]
 })
 

@@ -20,6 +20,7 @@
 <script setup lang="ts">
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
+import { PALETTE } from '@/assets/styles/palette'
 
 defineProps<{ types: { type: string; count: number }[] }>()
 
@@ -27,7 +28,7 @@ const typeIcon = (type: string) => getAdresseTypeConfig(type as IAdresseType).ic
 // « Ville/Village » est noir : illisible en thème sombre, on prend la couleur du texte.
 const typeColor = (type: string) => {
   const hex = getAdresseTypeConfig(type as IAdresseType).hexColor
-  return hex === '#000000' ? 'rgb(var(--v-theme-on-surface))' : hex
+  return hex === PALETTE.pmBlack ? 'rgb(var(--v-theme-on-surface))' : hex
 }
 </script>
 
@@ -57,7 +58,7 @@ const typeColor = (type: string) => {
   text-align: center;
   font-size: var(--pm-text-2xs);
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: var(--type-color);
 }
 </style>

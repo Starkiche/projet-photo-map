@@ -24,7 +24,7 @@
           <button type="button" class="photo-pill" @click="goToOwnerProfile()">
             <v-avatar size="28" :color="currentOwner.avatarUrl ? undefined : 'primary'">
               <v-img v-if="currentOwner.avatarUrl" :src="currentOwner.avatarUrl" cover />
-              <span v-else class="pm-text-xs font-weight-bold" style="color: #fff">{{ ownerInitial }}</span>
+              <span v-else class="pm-text-xs font-weight-bold" style="color: rgb(var(--v-theme-pmWhite))">{{ ownerInitial }}</span>
             </v-avatar>
             <span class="photo-pill__label">{{ ownerName }}</span>
           </button>
@@ -236,17 +236,17 @@ const extractFolderFromPublicId = (publicId: string): string => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(20, 20, 20, 0.55);
+  background: rgba(var(--v-theme-pmInk), 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .modal-close-btn:hover {
-  background: rgba(20, 20, 20, 0.75);
+  background: rgba(var(--v-theme-pmInk), 0.75);
   transform: scale(1.05);
 }
 
@@ -301,17 +301,17 @@ const extractFolderFromPublicId = (publicId: string): string => {
   height: 48px;
   margin: 0 16px;
   border-radius: 50%;
-  background: rgba(20, 20, 20, 0.55);
+  background: rgba(var(--v-theme-pmInk), 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 
 .nav-btn:hover:not(:disabled) {
-  background: rgba(20, 20, 20, 0.75);
+  background: rgba(var(--v-theme-pmInk), 0.75);
 }
 
 .nav-btn:disabled {
@@ -329,7 +329,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
   max-width: 60vw;
   padding: 4px 14px 4px 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(245, 245, 245, 0.92);
+  background: rgba(var(--v-theme-pmPaper), 0.92);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -354,7 +354,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
 
 .photo-pill__label {
   overflow: hidden;
-  color: #1a1a1a;
+  color: rgb(var(--v-theme-pmInk));
   font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;
@@ -364,8 +364,8 @@ const extractFolderFromPublicId = (publicId: string): string => {
 .photo-counter {
   padding: 2px 10px;
   border-radius: var(--pm-radius-md);
-  background: rgba(20, 20, 20, 0.55);
-  color: #fff;
+  background: rgba(var(--v-theme-pmInk), 0.55);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }

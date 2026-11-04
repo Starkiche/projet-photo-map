@@ -131,7 +131,7 @@
 
   // Spécificité renforcée : certains boutons imposent leur couleur de texte (ex. blanc sur photo).
   &.btn-fill--in {
-    color: var(--fill-text, #fff) !important;
+    color: var(--fill-text, rgb(var(--v-theme-pmWhite))) !important;
     border-color: var(--fill-color, currentColor) !important;
     // Texte qui change de couleur un peu après le départ du cercle (sinon blanc sur blanc au début).
     transition: color 0.2s ease 0.16s;

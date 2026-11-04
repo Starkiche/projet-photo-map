@@ -540,7 +540,7 @@ onBeforeUnmount(() => {
   position: relative;
   border-radius: 0;
   overflow: hidden;
-  background-color: #000;
+  background-color: rgb(var(--v-theme-pmBlack));
 }
 
 @media (max-width: 1023px) {
@@ -579,9 +579,9 @@ onBeforeUnmount(() => {
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 1000;
-  background-color: rgba(20, 20, 30, 0.85);
+  background-color: rgba(var(--v-theme-pmInk), 0.85);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
   border-radius: var(--pm-radius-sm);
   width: min(420px, 90vw);
 }
@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
    donc :deep() imbriqué dans un bloc ne compile pas et était silencieusement ignoré. */
 .globe-empty-state :deep(.v-icon),
 .globe-empty-state :deep(#typography) {
-  color: rgba(255, 255, 255, 0.95) !important;
+  color: rgba(var(--v-theme-pmWhite), 0.95) !important;
 }
 
 .cesium-instructions {
@@ -600,9 +600,9 @@ onBeforeUnmount(() => {
   top: 20px;
   left: 20px;
   z-index: 1000;
-  background-color: rgba(20, 20, 30, 0.85);
+  background-color: rgba(var(--v-theme-pmInk), 0.85);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
   border-radius: var(--pm-radius-sm);
   padding: 16px;
   max-width: 300px;
@@ -622,7 +622,7 @@ onBeforeUnmount(() => {
 }
 
 .instructions-content {
-  color: rgba(255, 255, 255, 0.95);
+  color: rgba(var(--v-theme-pmWhite), 0.95);
   font-size: var(--pm-text-sm);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
@@ -631,7 +631,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
   font-size: var(--pm-text-md);
   margin-bottom: 10px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   text-align: center;
 }
 
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
 
 .instructions-list li {
   padding: 6px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(var(--v-theme-pmWhite), 0.1);
   line-height: 1.4;
 }
 
@@ -658,7 +658,7 @@ onBeforeUnmount(() => {
 }
 
 .instructions-list strong {
-  color: #64b5f6;
+  color: rgb(var(--v-theme-pmSky));
   font-weight: 600;
 }
 </style>

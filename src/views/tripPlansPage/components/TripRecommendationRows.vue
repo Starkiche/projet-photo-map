@@ -9,7 +9,7 @@
     </div>
     <section v-for="row in rows" :key="row.type" class="trip-recos__row">
       <header class="trip-recos__row-head">
-        <span class="trip-recos__row-icon" :style="{ background: row.color }"><v-icon :icon="row.icon" size="14" color="#fff" /></span>
+        <span class="trip-recos__row-icon" :style="{ background: row.color }"><v-icon :icon="row.icon" size="14" color="pmWhite" /></span>
         {{ row.label }}
         <span class="trip-recos__row-count">{{ row.places.length }}</span>
       </header>
@@ -18,7 +18,7 @@
           <button type="button" class="trip-recos__photo" :aria-label="`Détail de ${rec.title}`" @click="emit('info', rec)">
             <img v-if="rec.photoUrl" :src="rec.photoUrl" alt="" loading="lazy" />
             <span v-else class="trip-recos__photo-empty" :style="{ background: row.color }">
-              <v-icon :icon="row.icon" size="24" color="#fff" />
+              <v-icon :icon="row.icon" size="24" color="pmWhite" />
             </span>
             <span v-if="rec.source === 'mine'" class="trip-recos__mine">Mon adresse</span>
           </button>
@@ -46,6 +46,7 @@ import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
 import type { ITripPlace, ITripRecommendedPlace } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { mdiLightbulbOnOutline, mdiPlus } from '@mdi/js'
 import { computed } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{
   stageTitle: string
@@ -93,7 +94,7 @@ const rows = computed(() => {
         type,
         label: ROW_LABELS[type] ?? type,
         icon: config.icon,
-        color: config.hexColor === '#000000' ? '#555' : config.hexColor,
+        color: config.hexColor === PALETTE.pmBlack ? PALETTE.pmSlate : config.hexColor,
         // Mes adresses d'abord.
         places: [...places].sort((a, b) => Number(b.source === 'mine') - Number(a.source === 'mine'))
       }
@@ -198,8 +199,8 @@ const rows = computed(() => {
   border-radius: var(--pm-radius-pill);
   font-size: 0.62rem;
   font-weight: 800;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .trip-recos__title {

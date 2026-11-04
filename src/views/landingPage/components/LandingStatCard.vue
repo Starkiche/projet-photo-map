@@ -109,7 +109,7 @@ onBeforeUnmount(() => {
   gap: 32px;
   padding: 48px 56px;
   border-radius: var(--pm-radius-xl);
-  background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-pmForestDeep)) 100%);
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
   width: 40px;
   height: 40px;
   border-radius: var(--pm-radius-md);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--v-theme-pmWhite), 0.12);
   flex-shrink: 0;
 }
 
@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
 }
 
 .stat-card__subtitle {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: rgba(var(--v-theme-pmWhite), 0.75) !important;
 }
 
 .stat-card__pills {
@@ -149,8 +149,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 8px 16px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.75);
+  background: rgba(var(--v-theme-pmWhite), 0.08);
+  color: rgba(var(--v-theme-pmWhite), 0.75);
   font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;
@@ -172,23 +172,23 @@ onBeforeUnmount(() => {
 /* Variantes de couleur (demande explicite, pour distinguer les cartes entre elles) : même
    traitement sombre, teinte différente à chaque fois. */
 .stat-card--blue {
-  background: linear-gradient(135deg, #1a3a52 0%, #0a1826 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmNavy)) 0%, rgb(var(--v-theme-pmInk)) 100%);
 }
 
 .stat-card--blue .stat-card__pill--highlight {
-  background: #38a1e8;
+  background: rgb(var(--v-theme-pmSky));
 }
 
 .stat-card--red {
-  background: linear-gradient(135deg, #c23838 0%, #8a1f1f 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmBrick)) 0%, rgb(var(--v-theme-pmWine)) 100%);
 }
 
 .stat-card--red .stat-card__pill--highlight {
-  background: #e35353;
+  background: rgb(var(--v-theme-pmCoral));
 }
 
 .stat-card--navy {
-  background: linear-gradient(135deg, #1f3170 0%, #0b1433 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmNavy)) 0%, rgb(var(--v-theme-pmNight)) 100%);
 }
 
 .stat-card__visual {

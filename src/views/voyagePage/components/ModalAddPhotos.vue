@@ -562,8 +562,8 @@ const retryFailed = () => send(failedItems.value)
   height: 24px;
   border: none;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .add-photos__tile-remove {

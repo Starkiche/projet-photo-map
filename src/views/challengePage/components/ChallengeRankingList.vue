@@ -65,18 +65,18 @@ const podiumClass = (rank: number) => (rank <= 3 ? `challenge-ranking__rank--${r
 }
 
 .challenge-ranking__rank--1 {
-  color: #fff;
-  background: #d4af37;
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmGold));
 }
 
 .challenge-ranking__rank--2 {
-  color: #fff;
-  background: #9e9e9e;
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmGray));
 }
 
 .challenge-ranking__rank--3 {
-  color: #fff;
-  background: #cd7f32;
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmRust));
 }
 
 .challenge-ranking__name {

@@ -161,7 +161,7 @@ export const scanDesignInventory = (files: ISourceFile[], themeNames: string[], 
   }
 
   for (const { path, content } of sources) {
-    const isPalette = path === 'plugins/vuetify.ts'
+    const isPalette = path === 'plugins/vuetify.ts' || path === 'assets/styles/palette.ts'
     const isTypographySheet = path.endsWith('typography.scss')
 
     // ─── Polices ───
@@ -233,6 +233,10 @@ export const scanDesignInventory = (files: ISourceFile[], themeNames: string[], 
     }
     for (const match of content.matchAll(/(?<![\w-])(?:bg|text)-([a-zA-Z]\w*)\b(?!-)/g)) {
       if (theme.has(match[1]!)) themeColors.add(match[1]!, path, { detail: 'classe bg-/text-' })
+    }
+    // Palette fixe utilisée dans le code (PALETTE.pmInk, paletteRgba('pmBlack', 0.5)).
+    for (const match of content.matchAll(/PALETTE\.(pm\w+)|paletteRgba\('(pm\w+)'/g)) {
+      if (!isPalette) themeColors.add((match[1] ?? match[2])!, path, { detail: 'code PALETTE' })
     }
 
     // ─── Boutons ───

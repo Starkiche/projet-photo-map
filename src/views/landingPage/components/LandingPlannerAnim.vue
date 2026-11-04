@@ -18,7 +18,7 @@
           <div class="plan-anim__dates">12 → {{ 11 + layout.days }} mai · {{ layout.days }} jours</div>
         </div>
         <div class="plan-anim__avatars">
-          <span v-for="color in ['#e0262b', '#f39c32', '#38a1e8']" :key="color" :style="{ background: color }">
+          <span v-for="color in [PALETTE.pmRed, PALETTE.pmOrange, PALETTE.pmSky]" :key="color" :style="{ background: color }">
             <v-icon :icon="mdiAccount" />
           </span>
         </div>
@@ -93,6 +93,7 @@ import {
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
+import { PALETTE } from '@/assets/styles/palette'
 
 interface IRect {
   left: number
@@ -124,7 +125,7 @@ const ALL_ITEMS: IPlanItem[] = [
     key: 'pass',
     kind: 'pass',
     icon: mdiAirplane,
-    color: '#1E88E5',
+    color: PALETTE.pmMapBlue,
     label: 'Vol PAR → LIS',
     route: 'PAR ✈ LIS',
     time: '08:40',
@@ -138,7 +139,7 @@ const ALL_ITEMS: IPlanItem[] = [
     key: 'bed',
     kind: 'badge',
     icon: mdiBedOutline,
-    color: '#3949AB',
+    color: PALETTE.pmIndigo,
     label: 'Airbnb Alfama · 3 nuits',
     day: 0,
     span: 3,
@@ -150,7 +151,7 @@ const ALL_ITEMS: IPlanItem[] = [
     key: 'pin',
     kind: 'badge',
     icon: mdiMapMarker,
-    color: '#2E7D32',
+    color: PALETTE.pmGreen,
     label: 'Tour de Belém',
     day: 1,
     span: 1,
@@ -162,7 +163,7 @@ const ALL_ITEMS: IPlanItem[] = [
     key: 'idea',
     kind: 'badge',
     icon: mdiLightbulbOnOutline,
-    color: '#F9A825',
+    color: PALETTE.pmOrange,
     label: 'Pastéis de Belém',
     day: 1,
     span: 1,
@@ -174,7 +175,7 @@ const ALL_ITEMS: IPlanItem[] = [
     key: 'museum',
     kind: 'badge',
     icon: mdiTicketOutline,
-    color: '#8E24AA',
+    color: PALETTE.pmGrape,
     label: 'Musée Gulbenkian',
     day: 2,
     span: 1,
@@ -186,7 +187,7 @@ const ALL_ITEMS: IPlanItem[] = [
     key: 'train',
     kind: 'train',
     icon: mdiTrain,
-    color: '#00897B',
+    color: PALETTE.pmSage,
     label: 'Train → Sintra',
     route: 'LIS → Sintra',
     time: '09:10',
@@ -350,7 +351,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   border-radius: 2.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
   overflow: hidden;
@@ -363,7 +364,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   padding: 0 3cqw;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .plan-anim__title {
@@ -389,7 +390,7 @@ onBeforeUnmount(() => {
   margin-left: -1cqw;
   border: 0.35cqw solid rgb(var(--v-theme-primary));
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .plan-anim__avatars .v-icon {
@@ -410,13 +411,13 @@ onBeforeUnmount(() => {
 }
 
 .plan-anim__day + .plan-anim__day {
-  border-left: 1px solid rgba(0, 0, 0, 0.06);
+  border-left: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .plan-anim__day-name {
   font-size: 1.5cqw;
   font-weight: 700;
-  color: rgba(0, 0, 0, 0.45);
+  color: rgba(var(--v-theme-pmBlack), 0.45);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -429,7 +430,7 @@ onBeforeUnmount(() => {
 }
 
 .plan-anim__slot {
-  border: 0.25cqw dashed rgba(0, 0, 0, 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
 }
 
 .plan-anim__block {
@@ -440,8 +441,8 @@ onBeforeUnmount(() => {
   padding: 0 1cqw;
   overflow: hidden;
   border-left: 0.7cqw solid var(--color);
-  background: color-mix(in srgb, var(--color) 14%, #fff);
-  color: color-mix(in srgb, var(--color) 75%, #000);
+  background: color-mix(in srgb, var(--color) 14%, rgb(var(--v-theme-pmWhite)));
+  color: color-mix(in srgb, var(--color) 75%, rgb(var(--v-theme-pmBlack)));
   opacity: 0;
   scale: 0.6;
   transition:
@@ -535,7 +536,7 @@ onBeforeUnmount(() => {
   width: 7.6cqw;
   height: 7.6cqw;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: var(--color);
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-cqw);
@@ -552,15 +553,15 @@ onBeforeUnmount(() => {
   display: flex;
   height: 7.4cqw;
   border-radius: 1.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   overflow: hidden;
   -webkit-mask:
-    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 0, #0000 98%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 0, rgba(var(--v-theme-pmBlack), 0) 98%, rgb(var(--v-theme-pmBlack))) top / 100% 51% no-repeat,
+    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 100%, rgba(var(--v-theme-pmBlack), 0) 98%, rgb(var(--v-theme-pmBlack))) bottom / 100% 51% no-repeat;
   mask:
-    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 0, #0000 98%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 0, rgba(var(--v-theme-pmBlack), 0) 98%, rgb(var(--v-theme-pmBlack))) top / 100% 51% no-repeat,
+    radial-gradient(circle 0.9cqw at calc(100% - 6.4cqw) 100%, rgba(var(--v-theme-pmBlack), 0) 98%, rgb(var(--v-theme-pmBlack))) bottom / 100% 51% no-repeat;
 }
 
 .plan-anim__ticket-main {
@@ -575,23 +576,23 @@ onBeforeUnmount(() => {
   font-size: 2.1cqw;
   font-weight: 800;
   letter-spacing: 0.03em;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
   white-space: nowrap;
 }
 
 .plan-anim__ticket-time {
   font-size: 1.5cqw;
   font-weight: 600;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .plan-anim__ticket-stub {
   display: grid;
   place-items: center;
   width: 6.4cqw;
-  border-left: 0.25cqw dashed rgba(0, 0, 0, 0.18);
+  border-left: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.18);
   background: var(--color);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .plan-anim__ticket-stub .v-icon {
@@ -614,7 +615,7 @@ onBeforeUnmount(() => {
   padding: 1.2cqw 1.8cqw;
   border: 0.4cqw solid rgb(var(--v-theme-primary));
   border-radius: 1.8cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-cqw);
   opacity: 0;

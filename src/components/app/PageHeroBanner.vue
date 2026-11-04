@@ -53,8 +53,8 @@ withDefaults(
   min-height: 300px;
   overflow: hidden;
   border-radius: var(--pm-radius-xl);
-  background: #101a0e;
-  color: #fff;
+  background: rgb(var(--v-theme-pmForestDeep));
+  color: rgb(var(--v-theme-pmWhite));
   isolation: isolate;
 }
 
@@ -87,8 +87,8 @@ withDefaults(
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, rgba(8, 14, 7, 0.78) 0%, rgba(8, 14, 7, 0.45) 45%, rgba(8, 14, 7, 0.05) 75%),
-    linear-gradient(0deg, rgba(8, 14, 7, 0.55) 0%, transparent 55%);
+    linear-gradient(90deg, rgba(var(--v-theme-pmBlack), 0.78) 0%, rgba(var(--v-theme-pmBlack), 0.45) 45%, rgba(var(--v-theme-pmBlack), 0.05) 75%),
+    linear-gradient(0deg, rgba(var(--v-theme-pmBlack), 0.55) 0%, transparent 55%);
 }
 
 .page-hero__content {
@@ -111,9 +111,9 @@ withDefaults(
   gap: 6px;
   margin-bottom: 10px;
   padding: 4px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.4);
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--v-theme-pmWhite), 0.12);
   backdrop-filter: blur(6px);
   font-size: var(--pm-text-xs);
   font-weight: 800;
@@ -129,7 +129,7 @@ withDefaults(
   font-weight: 700;
   line-height: 1.05 !important;
   letter-spacing: -0.02em;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 2px 16px rgba(var(--v-theme-pmBlack), 0.3);
 }
 
 .page-hero__subtitle {
@@ -151,7 +151,7 @@ withDefaults(
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   align-items: stretch;
   min-height: 0;
-  background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-pmForestDeep)) 100%);
 }
 
 /* Photo : sa hauteur naturelle fixe celle du bandeau (photo entière) ; si le texte est plus haut,
@@ -237,7 +237,7 @@ withDefaults(
   }
 
   .page-hero__shade {
-    background: linear-gradient(0deg, rgba(8, 14, 7, 0.85) 0%, rgba(8, 14, 7, 0.35) 60%, rgba(8, 14, 7, 0.1) 100%);
+    background: linear-gradient(0deg, rgba(var(--v-theme-pmBlack), 0.85) 0%, rgba(var(--v-theme-pmBlack), 0.35) 60%, rgba(var(--v-theme-pmBlack), 0.1) 100%);
   }
 }
 

@@ -67,7 +67,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   margin: 48px auto 0;
   max-width: 1300px;
   border-radius: var(--pm-radius-xl);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   text-align: center;
 }
 
@@ -92,8 +92,8 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 40%, rgba(16, 26, 14, 0.72), rgba(16, 26, 14, 0.94) 70%),
-    rgba(16, 26, 14, 0.4);
+    radial-gradient(circle at 50% 40%, rgba(var(--v-theme-pmForestDeep), 0.72), rgba(var(--v-theme-pmForestDeep), 0.94) 70%),
+    rgba(var(--v-theme-pmForestDeep), 0.4);
 }
 
 .final-cta__content {
@@ -139,7 +139,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   font-size: clamp(2.6rem, 6vw, 4rem);
   font-weight: 700;
   line-height: 1;
-  color: #9fd49a;
+  color: rgb(var(--v-theme-pmLeaf));
 }
 
 .final-cta__label {
@@ -158,8 +158,8 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
 }
 
 .final-cta__login {
-  color: #fff !important;
-  border-color: rgba(255, 255, 255, 0.7) !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
+  border-color: rgba(var(--v-theme-pmWhite), 0.7) !important;
 }
 
 /* Petit mot écrit à la main, flèche vers « S'inscrire ». */
@@ -172,7 +172,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   font-size: var(--pm-text-3xl);
   font-weight: 500;
   white-space: nowrap;
-  color: #9fd49a;
+  color: rgb(var(--v-theme-pmLeaf));
   rotate: -8deg;
 }
 

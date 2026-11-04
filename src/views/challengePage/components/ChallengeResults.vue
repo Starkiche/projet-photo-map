@@ -262,18 +262,18 @@ onMounted(loadResults)
 }
 
 .challenge-results__step--perfect {
-  color: #1b5e20;
-  background: rgba(46, 125, 50, 0.16);
+  color: rgb(var(--v-theme-pmGreen));
+  background: rgba(var(--v-theme-pmGreen), 0.16);
 }
 
 .challenge-results__step--partial {
-  color: #b45309;
-  background: rgba(239, 108, 0, 0.16);
+  color: rgb(var(--v-theme-pmRust));
+  background: rgba(var(--v-theme-pmAmber), 0.16);
 }
 
 .challenge-results__step--zero {
-  color: #b71c1c;
-  background: rgba(198, 40, 40, 0.14);
+  color: rgb(var(--v-theme-pmRed));
+  background: rgba(var(--v-theme-pmRed), 0.14);
 }
 
 .challenge-results__map-title {

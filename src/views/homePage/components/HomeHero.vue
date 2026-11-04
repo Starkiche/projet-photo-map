@@ -147,12 +147,12 @@ defineExpose({ triggerCoverInput })
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
+  background: linear-gradient(to bottom, transparent 55%, rgba(var(--v-theme-pmBlack), 0.45) 100%);
   pointer-events: none;
 }
 
 .hero-parallax--empty {
-  background-color: #9e9e9e;
+  background-color: rgb(var(--v-theme-pmGray));
 }
 
 @media (max-width: 600px) {
@@ -179,7 +179,7 @@ defineExpose({ triggerCoverInput })
   /* La photo de profil chevauche le bas de la couverture (48px sur mobile, cf.
      .profile-header-avatar-wrapper) : actions centrées dans la partie réellement visible. */
   padding-bottom: 40px;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 /* Ce <style> n'est pas scopé et le navigateur donne par défaut un fond gris et une bordure aux
@@ -201,8 +201,8 @@ defineExpose({ triggerCoverInput })
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.15);
+  border: 1.5px solid rgba(var(--v-theme-pmWhite), 0.6);
+  background: rgba(var(--v-theme-pmWhite), 0.15);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   transition: transform 0.15s ease;

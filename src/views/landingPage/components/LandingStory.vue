@@ -221,7 +221,7 @@ onBeforeUnmount(() => {
   flex: 0 0 min(72vw, 1000px);
   overflow: hidden;
   border-radius: var(--pm-radius-xl);
-  background: #101a0e;
+  background: rgb(var(--v-theme-pmForestDeep));
   scale: 0.94;
   transition: scale 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
@@ -247,7 +247,7 @@ onBeforeUnmount(() => {
 .story-panel__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 45%, rgba(8, 14, 7, 0.82) 100%);
+  background: linear-gradient(180deg, transparent 45%, rgba(var(--v-theme-pmBlack), 0.82) 100%);
 }
 
 /* Texte de la photo : apparaît quand elle arrive au centre. */
@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
   bottom: 0;
   max-width: 640px;
   padding: 36px 40px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   opacity: 0;
   translate: 0 24px;
   transition:
@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
 
 /* Dernier panneau : invitation à s'inscrire, centrée. */
 .story-panel--cta .story-panel__shade {
-  background: rgba(8, 14, 7, 0.55);
+  background: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .story-panel--cta .story-panel__text {

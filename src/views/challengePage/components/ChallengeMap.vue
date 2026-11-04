@@ -18,6 +18,7 @@ import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useDisplay, useTheme } from 'vuetify'
+import { PALETTE } from '@/assets/styles/palette'
 
 interface CountryProps {
   id: string
@@ -69,10 +70,10 @@ const loadCountries = () => {
   return countriesPromise
 }
 
-const COLORS = { correct: '#2e7d32', wrong: '#d32f2f' }
+const COLORS = { correct: PALETTE.pmGreen, wrong: PALETTE.pmRed }
 // Survol et sélection en noir : bien visibles sur la carte en couleurs.
-const SELECTED: L.PathOptions = { fillColor: '#000000', fillOpacity: 0.55, color: '#ffffff', opacity: 1, weight: 1.5 }
-const HOVERED: L.PathOptions = { fillColor: '#000000', fillOpacity: 0.3, color: '#ffffff', opacity: 0.9, weight: 1 }
+const SELECTED: L.PathOptions = { fillColor: PALETTE.pmBlack, fillOpacity: 0.55, color: PALETTE.pmWhite, opacity: 1, weight: 1.5 }
+const HOVERED: L.PathOptions = { fillColor: PALETTE.pmBlack, fillOpacity: 0.3, color: PALETTE.pmWhite, opacity: 0.9, weight: 1 }
 // Zone survolée (continent à l'étape 1, pays à l'étape 2).
 const hovered = ref<string | null>(null)
 // Zone réellement visible : la question couvre le haut, la barre d'action et la vignette photo le bas.
@@ -80,14 +81,14 @@ const hovered = ref<string | null>(null)
 const FIT_PADDING = { paddingTopLeft: [24, 160] as L.PointTuple, paddingBottomRight: [24, 210] as L.PointTuple }
 const primary = (): string => {
   const color = theme.current.value.colors.primary
-  return typeof color === 'string' ? color : '#44593a'
+  return typeof color === 'string' ? color : PALETTE.pmForest
 }
 
 const featureProps = (feature?: GeoJSON.Feature) => (feature?.properties ?? {}) as CountryProps
 
 const styleFor = (feature?: GeoJSON.Feature): L.PathOptions => {
   const p = featureProps(feature)
-  const base: L.PathOptions = { color: '#5f6b73', weight: 0.7, fillColor: '#888', fillOpacity: 0.04 }
+  const base: L.PathOptions = { color: PALETTE.pmSlate, weight: 0.7, fillColor: PALETTE.pmGray, fillOpacity: 0.04 }
   const reveal = props.reveal
   const selection = props.selection
   if (props.step === 1) {
@@ -115,7 +116,7 @@ const pinIcon = (color: string) =>
   L.divIcon({
     className: '',
     html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="34" height="34"
-      style="fill:${color};filter:drop-shadow(0 1px 3px rgba(0,0,0,.4))"><path d="M12,2C8.13,2 5,5.13 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9C19,5.13 15.87,2 12,2M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5Z"/></svg>`,
+      style="fill:${color};filter:drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), 0.4))"><path d="M12,2C8.13,2 5,5.13 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9C19,5.13 15.87,2 12,2M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5Z"/></svg>`,
     iconSize: [34, 34],
     iconAnchor: [17, 34]
   })
@@ -158,7 +159,7 @@ const renderMarkers = () => {
     }).addTo(m)
     if (guessMarker) {
       answerLine = L.polyline([guessMarker.getLatLng(), answerMarker.getLatLng()], {
-        color: '#222',
+        color: PALETTE.pmInk,
         weight: 2,
         dashArray: '6 6'
       }).addTo(m)
@@ -291,7 +292,7 @@ defineExpose({ invalidateSize: () => map.value?.invalidateSize() })
 .challenge-map {
   width: 100%;
   height: 100%;
-  background: #aad3df;
+  background: rgb(var(--v-theme-pmWater));
 }
 
 /* Contrôles Leaflet hors des calques (question en haut, barre d'action en bas). */
@@ -308,8 +309,8 @@ defineExpose({ invalidateSize: () => map.value?.invalidateSize() })
   margin: 0;
   padding: 1px 6px;
   border-radius: var(--pm-radius-sm) 0 0 0;
-  background: rgba(0, 0, 0, 0.45);
-  color: rgba(255, 255, 255, 0.85);
+  background: rgba(var(--v-theme-pmBlack), 0.45);
+  color: rgba(var(--v-theme-pmWhite), 0.85);
   font-size: 10px;
 }
 

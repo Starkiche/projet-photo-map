@@ -208,7 +208,7 @@ watch(mobile, restart)
   gap: 1.4cqw;
   overflow: hidden;
   border-radius: 2.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
 }
@@ -247,10 +247,10 @@ watch(mobile, restart)
   place-items: center;
   width: 8cqw;
   height: 8cqw;
-  border: 0.5cqw solid #fff;
+  border: 0.5cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .pr-anim--phone .pr-anim__avatar {
@@ -276,12 +276,12 @@ watch(mobile, restart)
 
 .pr-anim__who strong {
   font-size: 2.3cqw;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .pr-anim__who small {
   font-size: 1.5cqw;
-  color: rgba(0, 0, 0, 0.55);
+  color: rgba(var(--v-theme-pmBlack), 0.55);
   font-variant-numeric: tabular-nums;
 }
 
@@ -340,7 +340,7 @@ watch(mobile, restart)
 .pr-anim__shot {
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(0, 0, 0, 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
   border-radius: 1.2cqw;
 }
 
@@ -368,11 +368,11 @@ watch(mobile, restart)
   min-height: 4.6cqw;
   padding: 0 1cqw;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(0, 0, 0, 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
   border-radius: 1.2cqw;
   font-size: 1.4cqw;
   font-weight: 700;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
   white-space: nowrap;
 }
 
@@ -383,7 +383,7 @@ watch(mobile, restart)
 
 .pr-anim__place:has(.pr-anim__place-icon) {
   border-style: solid;
-  border-color: rgba(0, 0, 0, 0.06);
+  border-color: rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .pr-anim__place-icon {
@@ -393,7 +393,7 @@ watch(mobile, restart)
   width: 3cqw;
   height: 3cqw;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .pr-anim--phone .pr-anim__place-icon {
@@ -425,7 +425,7 @@ watch(mobile, restart)
   gap: 1cqw;
   font-size: 1.4cqw;
   font-weight: 600;
-  color: rgba(0, 0, 0, 0.7);
+  color: rgba(var(--v-theme-pmBlack), 0.7);
 }
 
 .pr-anim--phone .pr-anim__bar {
@@ -437,7 +437,7 @@ watch(mobile, restart)
   height: 1.2cqw;
   overflow: hidden;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .pr-anim--phone .pr-anim__bar-track {
@@ -501,7 +501,7 @@ watch(mobile, restart)
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   translate: -50% -50%;
   animation: pr-bob 2.6s ease-in-out infinite alternate;
@@ -516,7 +516,7 @@ watch(mobile, restart)
 .pr-anim__float--shot {
   width: 10cqw;
   aspect-ratio: 4 / 3;
-  border: 0.5cqw solid #fff;
+  border: 0.5cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 1.2cqw;
 }
 

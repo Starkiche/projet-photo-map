@@ -190,7 +190,7 @@ const save = async () => {
   height: 26px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-md);
   font-weight: 800;
   box-shadow: var(--pm-shadow-strong);
@@ -205,8 +205,8 @@ const save = async () => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .pick-albums__title {

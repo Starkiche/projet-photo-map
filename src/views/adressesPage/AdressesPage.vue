@@ -180,7 +180,7 @@ const createUserMarker = (latitude: number, longitude: number) => {
     html: `
       <div style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px;">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-          style="width: 32px; height: 32px; fill: #FF0000; filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));">
+          style="width: 32px; height: 32px; fill: rgb(var(--v-theme-pmRed)); filter: drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), 0.3));">
           <path d="${mdiMapMarker}"></path>
         </svg>
       </div>

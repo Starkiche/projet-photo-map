@@ -336,19 +336,19 @@ const onLogout = () => {
 }
 
 .settings-row__icon--gold {
-  background: linear-gradient(135deg, #c9a24a, #e7c873);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGold)), rgb(var(--v-theme-pmGoldLight)));
 }
 
 .settings-sidebar__gold {
-  color: #a8822b;
+  color: rgb(var(--v-theme-pmOchre));
 }
 
 .settings-sidebar__gold.v-list-item--active {
-  color: #8a6a1f;
+  color: rgb(var(--v-theme-pmOchre));
 }
 
 .settings-sidebar__gold :deep(.v-list-item__overlay) {
-  background: #c9a24a;
+  background: rgb(var(--v-theme-pmGold));
 }
 
 .settings-row__icon--muted {
