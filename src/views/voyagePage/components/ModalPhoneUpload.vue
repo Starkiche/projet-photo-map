@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
   min-height: 280px;
   padding: 10px;
   border-radius: var(--pm-radius-xl);
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   border: 1px solid rgba(var(--v-border-color), 0.15);
 }
 
@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  color: #333;
+  color: rgb(var(--v-theme-pmGraphite));
 }
 
 .phone-upload__meta {
@@ -236,7 +236,7 @@ onBeforeUnmount(() => {
 }
 
 .phone-upload__received--active {
-  color: #1b5e20;
-  background: rgba(46, 125, 50, 0.14);
+  color: rgb(var(--v-theme-pmGreen));
+  background: rgba(var(--v-theme-pmGreen), 0.14);
 }
 </style>

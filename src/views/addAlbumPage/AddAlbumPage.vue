@@ -210,7 +210,7 @@
           <div
             v-if="isSelectionLimitReached"
             class="d-flex flex-column align-center text-center pa-4 rounded"
-            style="border: 2px dashed rgba(0, 0, 0, 0.1)"
+            style="border: 2px dashed rgba(var(--v-theme-pmBlack), 0.1)"
           >
             <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
             <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
@@ -225,7 +225,7 @@
             v-else
             class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
             @click="triggerFileInput()"
-            style="cursor: pointer; border-color: rgba(0, 0, 0, 0.1)"
+            style="cursor: pointer; border-color: rgba(var(--v-theme-pmBlack), 0.1)"
           >
             <input
               ref="fileInputRef"
@@ -624,7 +624,7 @@ const createThenPhoneUpload = async () => {
   width: 40px;
   height: 40px;
   border-radius: var(--pm-radius-md);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-primary));
 }
 

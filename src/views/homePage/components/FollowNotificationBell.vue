@@ -58,6 +58,7 @@ import {
   mdiMapMarkerOutline
 } from '@mdi/js'
 import { computed, onMounted, reactive, ref } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const { username } = defineProps<{ username: string }>()
 
@@ -71,9 +72,9 @@ const prefs = reactive<FollowNotificationPrefs>({
 })
 
 const items: { key: keyof FollowNotificationPrefs; label: string; icon: string; color: string }[] = [
-  { key: 'notifyNewVoyage', label: 'Un nouvel album', icon: mdiBookOpenPageVariantOutline, color: '#43a047' },
-  { key: 'notifyNewAddressList', label: "Une nouvelle liste d'adresses", icon: mdiFormatListBulleted, color: '#1e88e5' },
-  { key: 'notifyNewAddress', label: 'Une nouvelle adresse', icon: mdiMapMarkerOutline, color: '#f4511e' }
+  { key: 'notifyNewVoyage', label: 'Un nouvel album', icon: mdiBookOpenPageVariantOutline, color: PALETTE.pmEmerald },
+  { key: 'notifyNewAddressList', label: "Une nouvelle liste d'adresses", icon: mdiFormatListBulleted, color: PALETTE.pmMapBlue },
+  { key: 'notifyNewAddress', label: 'Une nouvelle adresse', icon: mdiMapMarkerOutline, color: PALETTE.pmAmber }
 ]
 
 const hasAnyPref = computed(() => prefs.notifyNewVoyage || prefs.notifyNewAddressList || prefs.notifyNewAddress)

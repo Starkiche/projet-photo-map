@@ -166,7 +166,7 @@ const openEditor = async () => {
   flex-shrink: 0;
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .topic-header__category {

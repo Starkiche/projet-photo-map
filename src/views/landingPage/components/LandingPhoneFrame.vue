@@ -32,7 +32,7 @@ defineProps<{ src: string; alt: string }>()
   margin: 0 auto;
   padding: 9px;
   border-radius: var(--pm-radius-xl);
-  background: linear-gradient(145deg, #2b2b2f 0%, #0d0d0f 60%, #1f1f23 100%);
+  background: linear-gradient(145deg, rgb(var(--v-theme-pmGraphite)) 0%, rgb(var(--v-theme-pmBlack)) 60%, rgb(var(--v-theme-pmInk)) 100%);
   box-shadow:
     var(--pm-ring), var(--pm-shadow-lg);
 }
@@ -44,14 +44,14 @@ defineProps<{ src: string; alt: string }>()
   position: absolute;
   width: 3px;
   border-radius: 2px;
-  background: #2b2b2f;
+  background: rgb(var(--v-theme-pmGraphite));
 }
 
 .phone-frame::before {
   left: -3px;
   top: 22%;
   height: 52px;
-  box-shadow: 0 64px 0 #2b2b2f;
+  box-shadow: 0 64px 0 rgb(var(--v-theme-pmGraphite));
 }
 
 .phone-frame::after {
@@ -73,7 +73,7 @@ defineProps<{ src: string; alt: string }>()
   justify-content: space-between;
   height: 34px;
   padding: 0 22px 0 26px;
-  color: #111;
+  color: rgb(var(--v-theme-pmBlack));
   font-size: var(--pm-text-xs);
   font-weight: 700;
 }
@@ -85,7 +85,7 @@ defineProps<{ src: string; alt: string }>()
   width: 34%;
   height: 20px;
   border-radius: var(--pm-radius-md);
-  background: #0d0d0f;
+  background: rgb(var(--v-theme-pmBlack));
   transform: translateX(-50%);
 }
 

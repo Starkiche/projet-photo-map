@@ -29,10 +29,10 @@
               class="pick-cover__img"
             />
             <span v-if="photo.isMain" class="pick-cover__badge">
-              <v-icon :icon="mdiCheck" size="16" color="#fff" />
+              <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
             </span>
             <span v-if="savingId === photo.id" class="pick-cover__saving">
-              <v-progress-circular indeterminate size="24" width="2" color="#fff" />
+              <v-progress-circular indeterminate size="24" width="2" color="pmWhite" />
             </span>
           </button>
         </div>
@@ -151,6 +151,6 @@ const pick = async (photo: IPhoto) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(var(--v-theme-pmBlack), 0.45);
 }
 </style>

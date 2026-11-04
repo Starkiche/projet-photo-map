@@ -22,6 +22,7 @@ import 'leaflet/dist/leaflet.css'
 import { mdiArrowExpandAll } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useTheme } from 'vuetify'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{ rounds: ChallengeResultsRound[] }>()
 
@@ -51,7 +52,7 @@ const zoomOn = (answer: L.LatLng, guess: L.LatLng | null) => {
 
 const primary = (): string => {
   const color = theme.current.value.colors.primary
-  return typeof color === 'string' ? color : '#44593a'
+  return typeof color === 'string' ? color : PALETTE.pmForest
 }
 
 const formatKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km).toLocaleString('fr-FR')} km`)
@@ -93,7 +94,7 @@ const render = () => {
       icon: L.divIcon({
         className: '',
         html: `<span style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;
-          background:${primary()};color:#fff;font:800 var(--pm-text-xs) sans-serif;border:2px solid #fff;box-shadow:var(--pm-shadow-strong)">
+          background:${primary()};color:rgb(var(--v-theme-pmWhite));font:800 var(--pm-text-xs) sans-serif;border:2px solid rgb(var(--v-theme-pmWhite));box-shadow:var(--pm-shadow-strong)">
           ${round.round}</span>`,
         iconSize: [24, 24],
         iconAnchor: [12, 12]
@@ -143,8 +144,8 @@ onBeforeUnmount(() => {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
   font-weight: 700;
-  color: #fff;
-  background: rgba(20, 20, 20, 0.7);
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgba(var(--v-theme-pmInk), 0.7);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   cursor: pointer;
@@ -171,8 +172,8 @@ onBeforeUnmount(() => {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
-  color: #fff;
-  background: rgba(20, 20, 20, 0.75);
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgba(var(--v-theme-pmInk), 0.75);
   box-shadow: none;
 }
 

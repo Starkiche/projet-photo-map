@@ -217,7 +217,7 @@ watch(mobile, restart)
   aspect-ratio: 9 / 18.5;
   padding: 1cqw;
   border-radius: 5cqw;
-  background: #1d1d20;
+  background: rgb(var(--v-theme-pmInk));
   box-shadow: var(--pm-shadow-cqw-float);
   transition: opacity 0.5s ease;
 }
@@ -237,7 +237,7 @@ watch(mobile, restart)
   height: 100%;
   overflow: hidden;
   border-radius: 4cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
 }
 
 .ph-anim--phone .ph-anim__screen {
@@ -252,7 +252,7 @@ watch(mobile, restart)
   width: 34%;
   height: 1.8cqw;
   border-radius: 1cqw;
-  background: #1d1d20;
+  background: rgb(var(--v-theme-pmInk));
   translate: -50% 0;
 }
 
@@ -267,7 +267,7 @@ watch(mobile, restart)
   flex: 0 0 auto;
   height: 9cqw;
   padding: 3.4cqw 1.6cqw 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .ph-anim--phone .ph-anim__bar {
@@ -279,7 +279,7 @@ watch(mobile, restart)
   display: block;
   font-size: 2cqw;
   font-weight: 800;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
   transition: opacity 0.2s ease;
 }
 
@@ -300,7 +300,7 @@ watch(mobile, restart)
   padding: 0 1cqw;
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 1.5cqw;
   opacity: 0;
   translate: 0 -1cqw;
@@ -366,7 +366,7 @@ watch(mobile, restart)
   padding: 1.6cqw 0 0.8cqw;
   font-size: 1.5cqw;
   font-weight: 800;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .ph-anim--phone .ph-anim__month-label {
@@ -384,7 +384,7 @@ watch(mobile, restart)
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  background: #eee;
+  background: rgb(var(--v-theme-pmPaper));
 }
 
 .ph-anim__tile img {
@@ -413,9 +413,9 @@ watch(mobile, restart)
   place-items: center;
   width: 2.6cqw;
   height: 2.6cqw;
-  border: 0.3cqw solid #fff;
+  border: 0.3cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(var(--v-theme-pmBlack), 0.2);
   color: transparent;
   transition:
     background 0.2s ease,
@@ -440,7 +440,7 @@ watch(mobile, restart)
 
 .ph-anim__tile--checked .ph-anim__check {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Barre de défilement rapide */
@@ -451,7 +451,7 @@ watch(mobile, restart)
   bottom: 3%;
   width: 0.4cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.08);
+  background: rgba(var(--v-theme-pmBlack), 0.08);
 }
 
 .ph-anim__handle {
@@ -477,8 +477,8 @@ watch(mobile, restart)
   right: 2.4cqw;
   padding: 0.6cqw 1.4cqw;
   border-radius: var(--pm-radius-pill);
-  background: #1d1d20;
-  color: #fff;
+  background: rgb(var(--v-theme-pmInk));
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 1.5cqw;
   font-weight: 700;
   white-space: nowrap;
@@ -507,7 +507,7 @@ watch(mobile, restart)
   gap: 1.6cqw;
   padding: 1.4cqw 2.4cqw 1.4cqw 1.4cqw;
   border-radius: 2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
   transition:
@@ -534,7 +534,7 @@ watch(mobile, restart)
   width: 9cqw;
   height: 11cqw;
   overflow: hidden;
-  border-left: 0.8cqw solid color-mix(in srgb, rgb(var(--v-theme-primary)) 75%, #000);
+  border-left: 0.8cqw solid color-mix(in srgb, rgb(var(--v-theme-primary)) 75%, rgb(var(--v-theme-pmBlack)));
   border-radius: 0.6cqw 1cqw 1cqw 0.6cqw;
   box-shadow: var(--pm-shadow-cqw);
 }
@@ -557,12 +557,12 @@ watch(mobile, restart)
 
 .ph-anim__album-text strong {
   font-size: 2.1cqw;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .ph-anim__album-text small {
   font-size: 1.5cqw;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .ph-anim--phone .ph-anim__album-text strong {
@@ -580,7 +580,7 @@ watch(mobile, restart)
   padding: 0.4cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 1.6cqw;
   font-weight: 800;
   scale: 0;

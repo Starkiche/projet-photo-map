@@ -683,8 +683,8 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: linear-gradient(135deg, #c9a24a, #e7c873);
-  color: #3b2c07;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGold)), rgb(var(--v-theme-pmGoldLight)));
+  color: rgb(var(--v-theme-pmUmber));
 }
 
 .admin-pill--ok {

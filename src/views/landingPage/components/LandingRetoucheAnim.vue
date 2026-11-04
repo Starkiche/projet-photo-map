@@ -205,7 +205,7 @@ watch(mobile, restart)
   height: 72%;
   overflow: hidden;
   border-radius: 2cqw;
-  background: #111;
+  background: rgb(var(--v-theme-pmBlack));
   box-shadow: var(--pm-shadow-cqw-float);
   transition: opacity 0.5s ease;
 }
@@ -230,8 +230,8 @@ watch(mobile, restart)
 .ret-anim__crop {
   position: absolute;
   inset: 0;
-  border: 0.4cqw solid #fff;
-  box-shadow: 0 0 0 100cqw rgba(0, 0, 0, 0.5);
+  border: 0.4cqw solid rgb(var(--v-theme-pmWhite));
+  box-shadow: 0 0 0 100cqw rgba(var(--v-theme-pmBlack), 0.5);
   opacity: 0;
   transition:
     inset 0.8s cubic-bezier(0.65, 0, 0.35, 1),
@@ -253,27 +253,27 @@ watch(mobile, restart)
     linear-gradient(
       90deg,
       transparent calc(33.3% - 1px),
-      rgba(255, 255, 255, 0.6) 0,
-      rgba(255, 255, 255, 0.6) 33.3%,
+      rgba(var(--v-theme-pmWhite), 0.6) 0,
+      rgba(var(--v-theme-pmWhite), 0.6) 33.3%,
       transparent 0
     ),
     linear-gradient(
       90deg,
       transparent calc(66.6% - 1px),
-      rgba(255, 255, 255, 0.6) 0,
-      rgba(255, 255, 255, 0.6) 66.6%,
+      rgba(var(--v-theme-pmWhite), 0.6) 0,
+      rgba(var(--v-theme-pmWhite), 0.6) 66.6%,
       transparent 0
     ),
     linear-gradient(
       transparent calc(33.3% - 1px),
-      rgba(255, 255, 255, 0.6) 0,
-      rgba(255, 255, 255, 0.6) 33.3%,
+      rgba(var(--v-theme-pmWhite), 0.6) 0,
+      rgba(var(--v-theme-pmWhite), 0.6) 33.3%,
       transparent 0
     ),
     linear-gradient(
       transparent calc(66.6% - 1px),
-      rgba(255, 255, 255, 0.6) 0,
-      rgba(255, 255, 255, 0.6) 66.6%,
+      rgba(var(--v-theme-pmWhite), 0.6) 0,
+      rgba(var(--v-theme-pmWhite), 0.6) 66.6%,
       transparent 0
     );
 }
@@ -287,9 +287,9 @@ watch(mobile, restart)
   gap: 0.8cqw;
   padding: 0.8cqw 1.8cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(20, 20, 20, 0.75);
+  background: rgba(var(--v-theme-pmInk), 0.75);
   backdrop-filter: blur(6px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 1.6cqw;
   font-weight: 700;
   white-space: nowrap;
@@ -304,7 +304,7 @@ watch(mobile, restart)
   width: 1em;
   height: 1em;
   font-size: 2cqw;
-  color: #9fd49a;
+  color: rgb(var(--v-theme-pmLeaf));
 }
 
 .ret-anim__saved--on {
@@ -333,8 +333,8 @@ watch(mobile, restart)
   gap: 1.4cqw;
   padding: 2cqw;
   border-radius: 2cqw;
-  background: #1f2022;
-  color: rgba(255, 255, 255, 0.85);
+  background: rgb(var(--v-theme-pmInk));
+  color: rgba(var(--v-theme-pmWhite), 0.85);
   box-shadow: var(--pm-shadow-cqw-float);
   transition: opacity 0.5s ease;
 }
@@ -367,15 +367,15 @@ watch(mobile, restart)
 }
 
 .ret-anim__tool--active {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
+  background: rgba(var(--v-theme-pmWhite), 0.1);
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .ret-anim__tool .v-icon {
   width: 1em;
   height: 1em;
   font-size: 2.1cqw;
-  color: #9fd49a;
+  color: rgb(var(--v-theme-pmLeaf));
 }
 
 .ret-anim--phone .ret-anim__tool .v-icon {
@@ -399,7 +399,7 @@ watch(mobile, restart)
   justify-self: start;
   padding: 0.2cqw 1cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(var(--v-theme-pmWhite), 0.12);
   font-size: 1.3cqw;
 }
 
@@ -413,7 +413,7 @@ watch(mobile, restart)
   height: 0.5cqw;
   margin: 0.8cqw 0.6cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(var(--v-theme-pmWhite), 0.2);
 }
 
 .ret-anim--phone .ret-anim__slider {
@@ -426,7 +426,7 @@ watch(mobile, restart)
   width: 1.8cqw;
   height: 1.8cqw;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   translate: -50% -50%;
   transition: left 0.9s cubic-bezier(0.65, 0, 0.35, 1);
@@ -449,7 +449,7 @@ watch(mobile, restart)
 .ret-anim__filters span {
   padding: 0.3cqw 0.8cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(var(--v-theme-pmWhite), 0.1);
   font-size: 1.2cqw;
   transition:
     background 0.3s ease,
@@ -461,8 +461,8 @@ watch(mobile, restart)
 }
 
 .ret-anim__filters span.on {
-  background: #f39c32;
-  color: #fff;
+  background: rgb(var(--v-theme-pmOrange));
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* ---------- Partage ---------- */
@@ -487,8 +487,8 @@ watch(mobile, restart)
   gap: 1cqw;
   padding: 0.9cqw 1.8cqw 0.9cqw 0.9cqw;
   border-radius: var(--pm-radius-pill);
-  background: #fff;
-  color: #1d1d20;
+  background: rgb(var(--v-theme-pmWhite));
+  color: rgb(var(--v-theme-pmInk));
   font-size: 1.7cqw;
   font-weight: 700;
   white-space: nowrap;
@@ -519,7 +519,7 @@ watch(mobile, restart)
   height: 3.6cqw;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .ret-anim--phone .ret-anim__action-icon {
@@ -538,11 +538,11 @@ watch(mobile, restart)
 }
 
 .ret-anim__action-icon--link {
-  background: #38a1e8;
+  background: rgb(var(--v-theme-pmSky));
 }
 
 .ret-anim__action-icon--zip {
-  background: #f39c32;
+  background: rgb(var(--v-theme-pmOrange));
 }
 
 /* Petits gestes à l'apparition : l'avion part, la flèche du zip descend. */

@@ -245,11 +245,11 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   padding: 10px 16px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(20, 20, 20, 0.62);
+  background: rgba(var(--v-theme-pmInk), 0.62);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   box-shadow: var(--pm-shadow-strong);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-family: 'Montserrat Variable', sans-serif;
   font-size: var(--pm-text-md);
   font-weight: 700;
@@ -276,26 +276,26 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   border-radius: var(--pm-radius-pill);
   font-size: 0.65rem;
   font-weight: 700;
-  background: rgba(0, 0, 0, 0.06);
+  background: rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .styled-card__badge--success {
-  color: #2e7d32;
+  color: rgb(var(--v-theme-pmGreen));
 }
 
 .styled-card__badge--warning {
-  color: #b26a00;
+  color: rgb(var(--v-theme-pmOchre));
 }
 
 .styled-card__badge--error {
-  color: #c62828;
+  color: rgb(var(--v-theme-pmRed));
 }
 
 /* ══ Polaroïd ══ */
 .pola {
   position: relative;
   padding: 12px 12px 0;
-  background: #fdfdfb;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-shadow-strong);
   transform: rotate(var(--tilt));
@@ -320,7 +320,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   height: 28px;
   margin-left: -52px;
   z-index: 2;
-  background: color-mix(in srgb, var(--album-color) 55%, #fff);
+  background: color-mix(in srgb, var(--album-color) 55%, rgb(var(--v-theme-pmWhite)));
   opacity: 0.85;
   transform: rotate(-3deg);
   clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 80%, 96% 100%, 4% 96%, 0 72%, 3% 48%, 0 22%);
@@ -331,7 +331,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  background: #222;
+  background: rgb(var(--v-theme-pmInk));
   box-shadow: var(--pm-ring);
 }
 
@@ -341,7 +341,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pola__caption {
   padding: 8px 6px 14px;
-  color: #2b2b2b;
+  color: rgb(var(--v-theme-pmGraphite));
 }
 
 .pola__title {
@@ -356,7 +356,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   font-family: var(--hand);
   font-size: var(--pm-text-xl);
   font-weight: 500;
-  color: #5a5a5a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .pola__meta {
@@ -367,7 +367,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   margin-top: 6px;
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: #777;
+  color: rgb(var(--v-theme-pmGray));
 }
 
 /* ══ Carte postale ══ */
@@ -406,14 +406,14 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 }
 
 .pc__front {
-  border: 8px solid #fbf8f1;
-  background: #fbf8f1;
+  border: 8px solid rgb(var(--v-theme-pmPaper));
+  background: rgb(var(--v-theme-pmPaper));
 }
 
 .pc__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0) 55%);
+  background: linear-gradient(to top, rgba(var(--v-theme-pmBlack), 0.6), rgba(var(--v-theme-pmBlack), 0) 55%);
 }
 
 .pc__greeting {
@@ -423,8 +423,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   bottom: 10px;
   display: flex;
   flex-direction: column;
-  color: #fff;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  color: rgb(var(--v-theme-pmWhite));
+  text-shadow: 0 2px 6px rgba(var(--v-theme-pmBlack), 0.45);
 }
 
 .pc__greeting-small {
@@ -453,15 +453,15 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   transform: rotate(4deg);
   -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    radial-gradient(circle at 50% 50%, transparent 2px, #000 2.5px) -3.5px -3.5px / 7px 7px;
+    linear-gradient(rgb(var(--v-theme-pmBlack)) 0 0) content-box,
+    radial-gradient(circle at 50% 50%, transparent 2px, rgb(var(--v-theme-pmBlack)) 2.5px) -3.5px -3.5px / 7px 7px;
   mask:
-    linear-gradient(#000 0 0) content-box,
-    radial-gradient(circle at 50% 50%, transparent 2px, #000 2.5px) -3.5px -3.5px / 7px 7px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+    linear-gradient(rgb(var(--v-theme-pmBlack)) 0 0) content-box,
+    radial-gradient(circle at 50% 50%, transparent 2px, rgb(var(--v-theme-pmBlack)) 2.5px) -3.5px -3.5px / 7px 7px;
+  filter: drop-shadow(0 1px 2px rgba(var(--v-theme-pmBlack), 0.3));
 }
 
 .pc__stamp-flag {
@@ -479,7 +479,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   font-size: 0.6rem;
   font-weight: 800;
   text-align: right;
-  color: #333;
+  color: rgb(var(--v-theme-pmGraphite));
   line-height: 1;
 }
 
@@ -490,14 +490,14 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   width: 112px;
   height: 56px;
   fill: none;
-  stroke: rgba(25, 25, 25, 0.55);
+  stroke: rgba(var(--v-theme-pmInk), 0.55);
   stroke-width: 1.6;
   transform: rotate(-8deg);
   pointer-events: none;
 }
 
 .pc__postmark text {
-  fill: rgba(25, 25, 25, 0.6);
+  fill: rgba(var(--v-theme-pmInk), 0.6);
   stroke: none;
   font-size: 8px;
   font-weight: 800;
@@ -514,8 +514,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   gap: 4px;
   padding: 3px 9px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.45);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 0.62rem;
   font-weight: 600;
   white-space: nowrap;
@@ -540,9 +540,9 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   grid-template-columns: 1.1fr auto 1fr;
   gap: 12px;
   padding: 14px;
-  background: linear-gradient(rgba(250, 245, 233, 0.88), rgba(250, 245, 233, 0.88)), var(--grain), #f3ead6;
+  background: linear-gradient(rgba(var(--v-theme-pmParchment), 0.88), rgba(var(--v-theme-pmParchment), 0.88)), var(--grain), rgb(var(--v-theme-pmCream));
   background-size: auto, 140px 140px, auto;
-  color: #2b2b2b;
+  color: rgb(var(--v-theme-pmGraphite));
 }
 
 .pc__note {
@@ -550,7 +550,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   font-size: var(--pm-text-xl);
   font-weight: 500;
   line-height: 1.15;
-  color: #23406b;
+  color: rgb(var(--v-theme-pmNavy));
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 8;
@@ -559,7 +559,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pc__divider {
   width: 1px;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(var(--v-theme-pmBlack), 0.25);
 }
 
 .pc__address {
@@ -577,12 +577,12 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   right: 0;
   width: 38px;
   height: 46px;
-  border: 1.5px dashed rgba(0, 0, 0, 0.3);
+  border: 1.5px dashed rgba(var(--v-theme-pmBlack), 0.3);
 }
 
 .pc__line {
   padding-bottom: 2px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.2);
   font-size: var(--pm-text-xs);
   font-weight: 600;
   overflow: hidden;
@@ -594,7 +594,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   font-family: var(--hand);
   font-size: var(--pm-text-2xl);
   font-weight: 700;
-  color: #23406b;
+  color: rgb(var(--v-theme-pmNavy));
 }
 
 .pc__footer {
@@ -611,7 +611,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   border: none;
   border-radius: var(--pm-radius-sm);
   background: var(--album-color);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
@@ -630,8 +630,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   inset: 4px 0 4px 6px;
   border-radius: var(--pm-radius-xs) var(--pm-radius-md) var(--pm-radius-md) var(--pm-radius-xs);
   background:
-    repeating-linear-gradient(to bottom, transparent 0 21px, rgba(60, 90, 140, 0.18) 21px 22px),
-    #f8f3e6;
+    repeating-linear-gradient(to bottom, transparent 0 21px, rgba(var(--v-theme-pmBlue), 0.18) 21px 22px),
+    rgb(var(--v-theme-pmParchment));
   box-shadow: var(--pm-shadow-strong);
   display: flex;
   align-items: center;
@@ -642,7 +642,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   width: 22%;
   padding-right: 6px;
   text-align: center;
-  color: #23406b;
+  color: rgb(var(--v-theme-pmNavy));
   font-family: var(--hand);
 }
 
@@ -667,7 +667,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   border-radius: var(--pm-radius-xs) var(--pm-radius-md) var(--pm-radius-md) var(--pm-radius-xs);
   background:
     var(--grain),
-    linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.3)),
+    linear-gradient(150deg, rgba(var(--v-theme-pmWhite), 0.14), rgba(var(--v-theme-pmBlack), 0.3)),
     var(--album-color);
   background-size: 140px 140px, auto, auto;
   box-shadow:
@@ -693,7 +693,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   border: none;
   border-radius: var(--pm-radius-sm);
   background: var(--album-color);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-family: 'Montserrat Variable', sans-serif;
   font-size: var(--pm-text-xs);
   font-weight: 700;
@@ -717,17 +717,17 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   left: 0;
   width: 16px;
   border-radius: var(--pm-radius-xs) 0 0 var(--pm-radius-xs);
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.15));
-  border-right: 1.5px dashed rgba(233, 207, 134, 0.55);
+  background: linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.45), rgba(var(--v-theme-pmBlack), 0.15));
+  border-right: 1.5px dashed rgba(var(--v-theme-pmHoney), 0.55);
 }
 
 .tb__eyebrow,
 .tb__title,
 .tb__dates {
-  color: #e9cf86;
+  color: rgb(var(--v-theme-pmHoney));
   text-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.5),
-    0 -1px 0 rgba(255, 255, 255, 0.12);
+    0 1px 0 rgba(var(--v-theme-pmBlack), 0.5),
+    0 -1px 0 rgba(var(--v-theme-pmWhite), 0.12);
   text-align: center;
 }
 
@@ -753,7 +753,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   margin: 12px 0 8px;
   border-radius: 50%;
   overflow: hidden;
-  border: 3px solid #e9cf86;
+  border: 3px solid rgb(var(--v-theme-pmHoney));
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-strong);
 }
@@ -784,19 +784,19 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 }
 
 .tb__stamp--0 {
-  color: #f2a99f;
+  color: rgb(var(--v-theme-pmRose));
   transform: rotate(-8deg);
 }
 
 .tb__stamp--1 {
-  color: #9fd0f2;
+  color: rgb(var(--v-theme-pmWater));
   border-radius: 50%;
   padding: 6px 8px;
   transform: rotate(6deg);
 }
 
 .tb__stamp--2 {
-  color: #b5e8bf;
+  color: rgb(var(--v-theme-pmMint));
   transform: rotate(-3deg);
 }
 
@@ -825,7 +825,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: var(--pm-radius-xs);
-  background: #111;
+  background: rgb(var(--v-theme-pmBlack));
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -843,7 +843,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .mag__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0) 38%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.65));
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0.5), rgba(var(--v-theme-pmBlack), 0) 38%, rgba(var(--v-theme-pmBlack), 0) 60%, rgba(var(--v-theme-pmBlack), 0.65));
 }
 
 .mag__top {
@@ -851,7 +851,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   top: 12px;
   left: 14px;
   right: 14px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .mag__issue {
@@ -870,7 +870,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   letter-spacing: 0.01em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), 0.35);
 }
 
 .mag__kicker {
@@ -893,7 +893,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   align-items: flex-end;
   justify-content: space-between;
   gap: 10px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .mag__big {
@@ -920,8 +920,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   flex-shrink: 0;
   width: 54px;
   height: 34px;
-  border: 3px solid #fff;
-  background: repeating-linear-gradient(90deg, #111 0 1px, #fff 1px 2px, #111 2px 4px, #fff 4px 5px, #111 5px 6px, #fff 6px 8px), #fff;
+  border: 3px solid rgb(var(--v-theme-pmWhite));
+  background: repeating-linear-gradient(90deg, rgb(var(--v-theme-pmBlack)) 0 1px, rgb(var(--v-theme-pmWhite)) 1px 2px, rgb(var(--v-theme-pmBlack)) 2px 4px, rgb(var(--v-theme-pmWhite)) 4px 5px, rgb(var(--v-theme-pmBlack)) 5px 6px, rgb(var(--v-theme-pmWhite)) 6px 8px), rgb(var(--v-theme-pmWhite));
 }
 
 @media (hover: hover) {

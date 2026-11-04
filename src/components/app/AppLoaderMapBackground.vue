@@ -223,7 +223,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 }
 
 .map-bg__point--b {
-  fill: #e87f00;
+  fill: rgb(var(--v-theme-pmAmber));
 }
 
 .map-bg__pulse {
@@ -262,7 +262,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
   border-radius: 50%;
   overflow: hidden;
   background-color: rgb(var(--v-theme-primary));
-  border: 2px solid #ffffff;
+  border: 2px solid rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-strong);
   animation: map-traveler-bob 0.6s ease-in-out infinite alternate;
 }
@@ -273,7 +273,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: rgb(var(--v-theme-pmWhite));
   font-weight: 700;
   font-size: var(--pm-text-xl);
   transition: transform 0.2s ease;
@@ -301,8 +301,8 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 .map-bg__traveler-name {
   padding: 2px 10px;
   border-radius: var(--pm-radius-pill);
-  background-color: rgba(0, 0, 0, 0.55);
-  color: #ffffff;
+  background-color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-2xs);
   font-weight: 600;
   white-space: nowrap;

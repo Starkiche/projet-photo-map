@@ -72,7 +72,7 @@
               <span class="pe-player__time">{{ formatTime(currentTime - trimRange.start) }} / {{ formatTime(trimRange.end - trimRange.start) }}</span>
             </div>
             <div v-if="!isReady && !loadError" class="pe-stage__overlay">
-              <v-progress-circular indeterminate color="#ffffff" />
+              <v-progress-circular indeterminate color="pmWhite" />
             </div>
             <div v-if="loadError" class="pe-stage__overlay pe-stage__overlay--error">
               <v-icon :icon="mdiImageEditOutline" size="40" />
@@ -114,8 +114,8 @@
                     :step="0.1"
                     strict
                     hide-details
-                    color="#ffffff"
-                    track-color="rgba(255,255,255,0.25)"
+                    color="pmWhite"
+                    track-color="rgba(var(--v-theme-pmWhite), 0.25)"
                     thumb-size="18"
                     @update:model-value="onTrimInput"
                     @end="commit"
@@ -185,8 +185,8 @@
                     :max="45"
                     :step="0.5"
                     hide-details
-                    color="#ffffff"
-                    track-color="rgba(255,255,255,0.25)"
+                    color="pmWhite"
+                    track-color="rgba(var(--v-theme-pmWhite), 0.25)"
                     thumb-size="18"
                     @update:model-value="(v: number) => setStraighten(v)"
                     @start="straightening = true"
@@ -228,8 +228,8 @@
                         :max="100"
                         :step="1"
                         hide-details
-                        color="#ffffff"
-                        track-color="rgba(255,255,255,0.25)"
+                        color="pmWhite"
+                        track-color="rgba(var(--v-theme-pmWhite), 0.25)"
                         thumb-size="16"
                         @update:model-value="(v: number) => setTool(tool.key, v)"
                         @end="commit"
@@ -261,8 +261,8 @@
                       :max="100"
                       :step="1"
                       hide-details
-                      color="#ffffff"
-                      track-color="rgba(255,255,255,0.25)"
+                      color="pmWhite"
+                      track-color="rgba(var(--v-theme-pmWhite), 0.25)"
                       thumb-size="18"
                       @update:model-value="(v: number) => setTool(activeTool.key, v)"
                       @end="commit"
@@ -301,8 +301,8 @@
                     :step="1"
                     :disabled="!settings.filter.id"
                     hide-details
-                    color="#ffffff"
-                    track-color="rgba(255,255,255,0.25)"
+                    color="pmWhite"
+                    track-color="rgba(var(--v-theme-pmWhite), 0.25)"
                     thumb-size="18"
                     @update:model-value="(v: number) => (settings.filter.intensity = v / 100)"
                     @end="commit"
@@ -943,17 +943,17 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .photo-editor {
-  --pe-bg: #0e0e0e;
-  --pe-panel: #181818;
-  --pe-border: rgba(255, 255, 255, 0.08);
-  --pe-muted: rgba(255, 255, 255, 0.6);
-  --pe-accent: #a8d08d;
+  --pe-bg: rgb(var(--v-theme-pmBlack));
+  --pe-panel: rgb(var(--v-theme-pmInk));
+  --pe-border: rgba(var(--v-theme-pmWhite), 0.08);
+  --pe-muted: rgba(var(--v-theme-pmWhite), 0.6);
+  --pe-accent: rgb(var(--v-theme-pmLeaf));
   position: fixed;
   inset: 0;
   display: flex;
   flex-direction: column;
   background: var(--pe-bg);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1003,12 +1003,12 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   -webkit-tap-highlight-color: transparent;
 }
 
 .pe-icon-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--v-theme-pmWhite), 0.08);
 }
 
 .pe-icon-btn:disabled {
@@ -1023,7 +1023,7 @@ onBeforeUnmount(() => {
   padding: 8px 14px;
   border-radius: var(--pm-radius-pill);
   background: var(--pe-accent);
-  color: #14200e;
+  color: rgb(var(--v-theme-pmForestDeep));
   font-weight: 700;
   font-size: var(--pm-text-md);
 }
@@ -1093,7 +1093,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 4px 12px 4px 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(var(--v-theme-pmBlack), 0.55);
   backdrop-filter: blur(6px);
   font-size: var(--pm-text-xs);
   font-weight: 600;
@@ -1106,8 +1106,8 @@ onBeforeUnmount(() => {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #fff;
-  color: #000;
+  background: rgb(var(--v-theme-pmWhite));
+  color: rgb(var(--v-theme-pmBlack));
 }
 
 .pe-trim-labels {
@@ -1125,7 +1125,7 @@ onBeforeUnmount(() => {
   width: 100%;
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
   text-align: left;
 }
 
@@ -1156,9 +1156,9 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(var(--v-theme-pmBlack), 0.55);
   backdrop-filter: blur(6px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 600;
   touch-action: none;
@@ -1166,8 +1166,8 @@ onBeforeUnmount(() => {
 }
 
 .pe-compare--active {
-  background: #fff;
-  color: #000;
+  background: rgb(var(--v-theme-pmWhite));
+  color: rgb(var(--v-theme-pmBlack));
 }
 
 /* ---------- Panneau d'outils ---------- */
@@ -1219,16 +1219,16 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #fff;
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }
 
 .pe-chip--active {
-  background: #fff;
-  border-color: #fff;
-  color: #000;
+  background: rgb(var(--v-theme-pmWhite));
+  border-color: rgb(var(--v-theme-pmWhite));
+  color: rgb(var(--v-theme-pmBlack));
 }
 
 .pe-tools-row {
@@ -1268,11 +1268,11 @@ onBeforeUnmount(() => {
 }
 
 .pe-tool:active {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--v-theme-pmWhite), 0.08);
 }
 
 .pe-tool--active {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .pe-tool--active .v-icon {
@@ -1325,8 +1325,8 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  background: rgba(var(--v-theme-pmWhite), 0.15);
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .pe-group + .pe-group {
@@ -1369,7 +1369,7 @@ onBeforeUnmount(() => {
   height: 64px;
   border-radius: var(--pm-radius-md);
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--v-theme-pmWhite), 0.06);
   border: 2px solid transparent;
 }
 
@@ -1381,7 +1381,7 @@ onBeforeUnmount(() => {
 }
 
 .pe-filter--active {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .pe-filter--active .pe-filter__thumb {
@@ -1467,14 +1467,14 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(var(--v-theme-pmBlack), 0.6);
 }
 
 .pe-confirm__card {
   width: min(360px, 100%);
   padding: 20px;
   border-radius: var(--pm-radius-lg);
-  background: #222;
+  background: rgb(var(--v-theme-pmInk));
 }
 
 .pe-confirm__title {
@@ -1500,12 +1500,12 @@ onBeforeUnmount(() => {
   border-radius: var(--pm-radius-pill);
   font-weight: 600;
   font-size: var(--pm-text-md);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .pe-confirm__btn--danger {
-  background: #fff;
-  color: #000;
+  background: rgb(var(--v-theme-pmWhite));
+  color: rgb(var(--v-theme-pmBlack));
 }
 </style>
 
@@ -1517,8 +1517,8 @@ onBeforeUnmount(() => {
   min-width: 220px;
   padding: 6px;
   border-radius: var(--pm-radius-lg);
-  background: #262626;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgb(var(--v-theme-pmInk));
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.1);
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -1531,7 +1531,7 @@ onBeforeUnmount(() => {
   border: none;
   border-radius: var(--pm-radius-md);
   background: none;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font: inherit;
   font-size: var(--pm-text-md);
   font-weight: 600;
@@ -1540,11 +1540,11 @@ onBeforeUnmount(() => {
 }
 
 .pe-menu__item:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(var(--v-theme-pmWhite), 0.1);
 }
 
 .pe-menu__item:disabled {
-  color: rgba(255, 255, 255, 0.38);
+  color: rgba(var(--v-theme-pmWhite), 0.38);
   cursor: default;
 }
 </style>

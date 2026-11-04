@@ -116,7 +116,7 @@ const openFile = async (file: ITripTicketFile) => {
   padding: 0 6px;
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-2xs);
 }
 

@@ -129,13 +129,14 @@ import { getTimeOfDayOption } from '@/views/tripPlansPage/tripTimeOfDay'
 import type { ITripTimeOfDay } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { mdiChevronLeft, mdiChevronRight, mdiWeatherNight } from '@mdi/js'
 import { computed, nextTick, ref, watch } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const props = defineProps<{ calendar: ITripCalendar; stageColors: string[] }>()
 const emit = defineEmits<{ open: [event: ICalendarEvent] }>()
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 // Hébergements (même couleur que dans tripCalendar.ts).
-const STAY_COLOR = '#8a5a9e'
+const STAY_COLOR = PALETTE.pmPlum
 const MAX_BARS = 5
 // Hauteur de la barre de navigation du bas (AppNavMobile.vue) + marge.
 const BOTTOM_SPACE = 56 + 20
@@ -457,7 +458,7 @@ const timeLabel = (event: ICalendarEvent) => {
   overflow: hidden;
   padding: 0 4px;
   background: var(--entry);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 0.6rem;
   font-weight: 800;
   line-height: var(--bar);
@@ -522,7 +523,7 @@ const timeLabel = (event: ICalendarEvent) => {
 
 .cal-month__day--selected .cal-month__num {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Replié : barres de couleur. */
@@ -564,7 +565,7 @@ const timeLabel = (event: ICalendarEvent) => {
 .cal-month__label--stage {
   border-left: none;
   background: var(--entry);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .cal-month__more {
@@ -616,14 +617,14 @@ const timeLabel = (event: ICalendarEvent) => {
   gap: 4px;
   padding: 2px 10px;
   border-radius: var(--pm-radius-pill);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 800;
 }
 
 .cal-month__tag--night {
-  background: rgba(138, 90, 158, 0.12);
-  color: #8a5a9e;
+  background: rgba(var(--v-theme-pmPlum), 0.12);
+  color: rgb(var(--v-theme-pmPlum));
 }
 
 .cal-month__agenda-empty {

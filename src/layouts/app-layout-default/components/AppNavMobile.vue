@@ -198,6 +198,7 @@ import {
 import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
+import { PALETTE } from '@/assets/styles/palette'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -285,15 +286,15 @@ const images = useNavSheetImages()
 
 // Couleur propre à chaque petite tuile (fond pastel et pastille).
 const ACCENTS: Record<string, string> = {
-  stats: '#3b6ea8',
-  trip_plans: '#b5793a',
-  settings: '#5f6b73',
-  aide: '#2f8f83',
-  admin: '#44593a',
-  communityGlobe: '#3b6ea8',
-  addressLists: '#d0643a',
-  theme: '#8a5a9e',
-  users: '#2f8f83'
+  stats: PALETTE.pmBlue,
+  trip_plans: PALETTE.pmOchre,
+  settings: PALETTE.pmSlate,
+  aide: PALETTE.pmSage,
+  admin: PALETTE.pmForest,
+  communityGlobe: PALETTE.pmBlue,
+  addressLists: PALETTE.pmRust,
+  theme: PALETTE.pmPlum,
+  users: PALETTE.pmSage
 }
 
 // Photos : 3 tuiles photo côte à côte — couverture du dernier album, mosaïque des dernières
@@ -548,8 +549,8 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: 0.04em;
-  color: #fff;
-  background: #7c3aed;
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmViolet));
   box-shadow: var(--pm-shadow-strong);
 }
 
@@ -594,7 +595,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   position: relative;
   padding: 10px 16px 14px;
   text-align: center;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.82) 100%);
 }
 
@@ -603,7 +604,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   height: 4px;
   margin: 0 auto 10px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(var(--v-theme-pmWhite), 0.5);
 }
 
 .notif-sheet__close {
@@ -616,8 +617,8 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.15);
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgba(var(--v-theme-pmWhite), 0.15);
 }
 
 .notif-sheet__title {
@@ -644,18 +645,18 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   gap: 6px;
   padding: 6px 14px;
   border-radius: var(--pm-radius-pill);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.18);
   transition:
     background 0.15s ease,
     opacity 0.15s ease;
 }
 
 .notif-sheet__action:active:not(:disabled) {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(var(--v-theme-pmWhite), 0.3);
 }
 
 .notif-sheet__action:disabled {

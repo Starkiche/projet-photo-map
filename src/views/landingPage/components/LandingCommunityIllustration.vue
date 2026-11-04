@@ -163,7 +163,7 @@
       </g>
       <g class="ci-flag">
         <path d="M160 66 v-14" class="ci-stroke" stroke-width="1.8" />
-        <path d="M160 52 h10 l-3 4 l3 4 h-10 z" fill="#e0262b" />
+        <path d="M160 52 h10 l-3 4 l3 4 h-10 z" :fill="PALETTE.pmRed" />
       </g>
       <g class="ci-score">
         <rect x="58" y="96" width="84" height="18" rx="9" class="ci-primary" />
@@ -176,31 +176,32 @@
 <script setup lang="ts">
 import type { ILandingCommunityKind } from '../landingFeatures'
 import { landingThumb } from './landingAnim'
+import { PALETTE } from '@/assets/styles/palette'
 
 defineProps<{ kind: ILandingCommunityKind }>()
 
-const AVATARS = ['#e0262b', '#f39c32', '#38a1e8']
+const AVATARS = [PALETTE.pmRed, PALETTE.pmOrange, PALETTE.pmSky]
 // Fiches de l'annuaire : aperçu de quelques photos et thèmes photo de chacun.
 const TRAVELERS = [
   {
     name: 'Léa',
     meta: '14 pays · 32 albums',
-    color: '#e0262b',
+    color: PALETTE.pmRed,
     themes: ['plage', 'food'],
     photos: [landingThumb(2), landingThumb(8), landingThumb(14)]
   },
   {
     name: 'Tom',
     meta: '9 pays · 18 albums',
-    color: '#38a1e8',
+    color: PALETTE.pmSky,
     themes: ['rando', 'montagne'],
     photos: [landingThumb(5), landingThumb(11), landingThumb(20)]
   }
 ]
 const LIST_ROWS = [
-  { color: '#6D4C41', width: 48 },
-  { color: '#1E88E5', width: 34 },
-  { color: '#F06292', width: 42 }
+  { color: PALETTE.pmBronze, width: 48 },
+  { color: PALETTE.pmMapBlue, width: 34 },
+  { color: PALETTE.pmCoral, width: 42 }
 ]
 // Continents stylisés (défilent derrière les méridiens) et photos posées sur le globe.
 const GLOBE_LAND = [
@@ -226,11 +227,11 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-card {
-  fill: #fff;
+  fill: rgb(var(--v-theme-pmWhite));
 }
 
 .ci-outline {
-  stroke: rgba(0, 0, 0, 0.08);
+  stroke: rgba(var(--v-theme-pmBlack), 0.08);
   stroke-width: 1;
 }
 
@@ -239,21 +240,21 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-white {
-  fill: #fff;
+  fill: rgb(var(--v-theme-pmWhite));
 }
 
 .ci-white-stroke {
-  stroke: #fff;
+  stroke: rgb(var(--v-theme-pmWhite));
   stroke-width: 1.6;
   stroke-linecap: round;
 }
 
 .ci-ink {
-  fill: #2a2a2e;
+  fill: rgb(var(--v-theme-pmGraphite));
 }
 
 .ci-faint {
-  fill: rgba(0, 0, 0, 0.14);
+  fill: rgba(var(--v-theme-pmBlack), 0.14);
 }
 
 .ci-stroke {
@@ -262,19 +263,19 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-photo--0 {
-  fill: #8ec5d6;
+  fill: rgb(var(--v-theme-pmWater));
 }
 
 .ci-photo--1 {
-  fill: #f2b880;
+  fill: rgb(var(--v-theme-pmHoney));
 }
 
 .ci-photo--2 {
-  fill: #9fd49a;
+  fill: rgb(var(--v-theme-pmLeaf));
 }
 
 .ci-heart {
-  fill: rgba(224, 38, 43, 0.25);
+  fill: rgba(var(--v-theme-pmRed), 0.25);
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -286,16 +287,16 @@ const GLOBE_SPOTS: [number, number][] = [
 @keyframes ci-heart {
   0%,
   20% {
-    fill: rgba(224, 38, 43, 0.25);
+    fill: rgba(var(--v-theme-pmRed), 0.25);
     scale: 1;
   }
   28% {
-    fill: #e0262b;
+    fill: rgb(var(--v-theme-pmRed));
     scale: 1.6;
   }
   36%,
   100% {
-    fill: #e0262b;
+    fill: rgb(var(--v-theme-pmRed));
     scale: 1;
   }
 }
@@ -360,11 +361,11 @@ const GLOBE_SPOTS: [number, number][] = [
 .ci-text {
   font-size: var(--pm-text-2xs);
   font-weight: 700;
-  fill: #2a2a2e;
+  fill: rgb(var(--v-theme-pmGraphite));
 }
 
 .ci-type-mask {
-  fill: #fff;
+  fill: rgb(var(--v-theme-pmWhite));
   animation: ci-type 4.5s steps(6) infinite;
   transform-box: fill-box;
   transform-origin: right;
@@ -445,12 +446,12 @@ const GLOBE_SPOTS: [number, number][] = [
 .ci-name {
   font-size: 8.5px;
   font-weight: 800;
-  fill: #2a2a2e;
+  fill: rgb(var(--v-theme-pmGraphite));
 }
 
 .ci-meta {
   font-size: 5.5px;
-  fill: rgba(0, 0, 0, 0.5);
+  fill: rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .ci-user-photo,
@@ -494,7 +495,7 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-sea {
-  fill: #e8f1ec;
+  fill: rgb(var(--v-theme-pmPaper));
 }
 
 .ci-land {
@@ -517,7 +518,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 .ci-meridian {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.7);
+  stroke: rgba(var(--v-theme-pmWhite), 0.7);
   stroke-width: 0.8;
   animation: ci-meridian 6s linear infinite;
 }
@@ -535,7 +536,7 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-parallel {
-  stroke: rgba(255, 255, 255, 0.5);
+  stroke: rgba(var(--v-theme-pmWhite), 0.5);
   stroke-width: 0.8;
   fill: none;
 }
@@ -566,7 +567,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 .ci-spot-frame {
   fill: none;
-  stroke: #fff;
+  stroke: rgb(var(--v-theme-pmWhite));
   stroke-width: 1.6;
 }
 
@@ -574,7 +575,7 @@ const GLOBE_SPOTS: [number, number][] = [
 .ci-question {
   font-size: var(--pm-text-2xl);
   font-weight: 800;
-  fill: #fff;
+  fill: rgb(var(--v-theme-pmWhite));
 }
 
 .ci-guess-pin {
@@ -599,7 +600,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 .ci-guess-line {
   fill: none;
-  stroke: #2a2a2e;
+  stroke: rgb(var(--v-theme-pmGraphite));
   stroke-width: 1.4;
   stroke-dasharray: 0.06 0.04;
   animation: ci-line 4.5s ease infinite;
@@ -662,7 +663,7 @@ const GLOBE_SPOTS: [number, number][] = [
 .ci-score-text {
   font-size: 9px;
   font-weight: 800;
-  fill: #fff;
+  fill: rgb(var(--v-theme-pmWhite));
 }
 
 @media (prefers-reduced-motion: reduce) {

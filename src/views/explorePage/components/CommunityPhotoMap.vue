@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   z-index: 1000;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), 0.6));
 }
 
 .community-map-empty-state {

@@ -112,7 +112,7 @@ watch(
 }
 
 .album-upload__icon--done {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-primary));
 }
 

@@ -41,16 +41,16 @@ const isEveryone = computed(() => props.participants.length > 1 && joined.value.
   gap: 4px;
   padding: 1px 8px 1px 2px;
   border-radius: var(--pm-radius-pill);
-  background: #f0f2f4;
-  color: #1f2328;
+  background: rgb(var(--v-theme-pmPaper));
+  color: rgb(var(--v-theme-pmInk));
   font-size: var(--pm-text-xs);
   font-weight: 600;
 }
 
 .tp-people__all {
   padding-left: 7px;
-  background: #e8f5e9;
-  color: #2e7d32;
+  background: rgb(var(--v-theme-pmParchment));
+  color: rgb(var(--v-theme-pmGreen));
 }
 
 .tp-people__avatar {
@@ -63,8 +63,8 @@ const isEveryone = computed(() => props.participants.length > 1 && joined.value.
 .tp-people__avatar--initial {
   display: grid;
   place-items: center;
-  background: #2e7d32;
-  color: #fff;
+  background: rgb(var(--v-theme-pmGreen));
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 0.62rem;
   font-weight: 800;
 }

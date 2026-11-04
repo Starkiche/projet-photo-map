@@ -33,9 +33,9 @@
   width: 40px;
   height: 40px;
   margin-bottom: 7px;
-  border: 3px solid #fff;
+  border: 3px solid rgb(var(--v-theme-pmWhite));
   border-radius: var(--pm-radius-sm);
-  background: #2a2a35;
+  background: rgb(var(--v-theme-pmGraphite));
   box-shadow: var(--pm-shadow-strong);
   transition: transform 0.15s ease-out;
   transform-origin: 50% calc(100% + 7px);
@@ -61,7 +61,7 @@
     bottom: -10px;
     transform: translateX(-50%);
     border: 6px solid transparent;
-    border-top-color: #fff;
+    border-top-color: rgb(var(--v-theme-pmWhite));
     border-bottom-width: 0;
   }
 }
@@ -74,8 +74,8 @@
 // Pile : une carte décalée derrière la vignette de couverture.
 .photo-marker--group .photo-marker__frame {
   box-shadow:
-    4px -4px 0 -1px rgba(255, 255, 255, 0.85),
-    0 3px 10px rgba(0, 0, 0, 0.55);
+    4px -4px 0 -1px rgba(var(--v-theme-pmWhite), 0.85),
+    0 3px 10px rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .photo-marker__count {
@@ -87,7 +87,7 @@
   padding: 0 5px;
   border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   line-height: 20px;
@@ -133,9 +133,9 @@
   max-width: 720px;
   margin: 0 auto;
   padding: 8px 0 10px;
-  background-color: rgba(20, 20, 30, 0.85);
+  background-color: rgba(var(--v-theme-pmInk), 0.85);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
   border-radius: var(--pm-radius-md);
   box-shadow: var(--pm-shadow-strong);
 }
@@ -148,7 +148,7 @@
 }
 
 .photo-strip__title {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }
@@ -164,7 +164,7 @@
   transition: background 0.15s ease;
 
   &:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(var(--v-theme-pmWhite), 0.12);
   }
 }
 
@@ -192,7 +192,7 @@
   border: 2px solid transparent;
   border-radius: var(--pm-radius-sm);
   overflow: hidden;
-  background: #2a2a35;
+  background: rgb(var(--v-theme-pmGraphite));
   cursor: pointer;
   scroll-snap-align: start;
   transition:
@@ -201,7 +201,7 @@
 
   &:hover,
   &:focus-visible {
-    border-color: #fff;
+    border-color: rgb(var(--v-theme-pmWhite));
     outline: none;
   }
 
@@ -220,7 +220,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(var(--v-theme-pmBlack), 0.45);
 }
 
 .photo-strip-enter-active,

@@ -50,7 +50,7 @@ const rangeLabel = computed(() => {
 
 .explore-pager :deep(.v-pagination__item--is-active .v-btn) {
   background: rgb(var(--v-theme-primary)) !important;
-  color: #fff !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
 }
 
 .explore-pager__range {

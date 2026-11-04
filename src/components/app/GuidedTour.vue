@@ -132,7 +132,7 @@ onUnmounted(() => {
 }
 
 .guided-tour-backdrop--dim {
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(var(--v-theme-pmBlack), 0.6);
 }
 
 /* Technique du "spotlight" : une box-shadow qui s'étend à l'infini (9999px) assombrit tout l'écran
@@ -144,7 +144,7 @@ onUnmounted(() => {
   position: fixed;
   z-index: 3001;
   border-radius: var(--pm-radius-md);
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 9999px rgba(var(--v-theme-pmBlack), 0.6);
   transition:
     top 0.25s ease,
     left 0.25s ease,

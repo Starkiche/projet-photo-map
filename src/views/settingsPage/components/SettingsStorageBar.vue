@@ -164,8 +164,8 @@ onMounted(async () => {
 }
 
 .storage-plan--active {
-  background: linear-gradient(135deg, #c9a24a, #e7c873);
-  color: #3b2c07;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGold)), rgb(var(--v-theme-pmGoldLight)));
+  color: rgb(var(--v-theme-pmUmber));
 }
 
 .storage-track {
@@ -185,7 +185,7 @@ onMounted(async () => {
 .storage-gradient {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to right, #43a047, #c0d92c, #f9a825, #e53935);
+  background: linear-gradient(to right, rgb(var(--v-theme-pmEmerald)), rgb(var(--v-theme-pmLime)), rgb(var(--v-theme-pmOrange)), rgb(var(--v-theme-pmRed)));
 }
 
 .storage-mask {

@@ -7,7 +7,7 @@
         <header class="edit-album__hero" :style="coverStyle">
           <div class="edit-album__hero-shade" />
           <button type="button" class="edit-album__close" aria-label="Fermer" @click="close()">
-            <v-icon :icon="mdiClose" size="20" color="#fff" />
+            <v-icon :icon="mdiClose" size="20" color="pmWhite" />
           </button>
           <div class="edit-album__hero-text">
             <span class="edit-album__eyebrow">Modifier l'album</span>
@@ -334,7 +334,7 @@ const submit = async () => {
 .edit-album__hero-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.7));
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0.25), rgba(var(--v-theme-pmBlack), 0.7));
 }
 
 .edit-album__close {
@@ -349,8 +349,8 @@ const submit = async () => {
   height: 36px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(20, 20, 20, 0.45);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
+  background: rgba(var(--v-theme-pmInk), 0.45);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   appearance: none;
@@ -364,7 +364,7 @@ const submit = async () => {
   bottom: 14px;
   display: flex;
   flex-direction: column;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .edit-album__eyebrow {

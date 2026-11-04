@@ -444,7 +444,7 @@ const confirmRemove = async () => {
   overflow: hidden;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-weight: 700;
 }
 

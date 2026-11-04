@@ -37,8 +37,8 @@
           title="Retirer des top adresses"
           @click.stop="removeTopAddress(adresse)"
         >
-          <v-progress-circular v-if="removingId === adresse.id" indeterminate size="14" width="2" color="#fff" />
-          <v-icon v-else :icon="mdiClose" size="16" color="#fff" />
+          <v-progress-circular v-if="removingId === adresse.id" indeterminate size="14" width="2" color="pmWhite" />
+          <v-icon v-else :icon="mdiClose" size="16" color="pmWhite" />
         </button>
         <span class="top-address-card__type" :style="{ background: typeOf(adresse).hexColor }">
           <v-icon :icon="typeOf(adresse).icon" size="16" color="white" />
@@ -195,13 +195,13 @@ watch(
 .top-address-card__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.7) 100%);
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0) 35%, rgba(var(--v-theme-pmBlack), 0.7) 100%);
 }
 
 /* Croix de retrait (son propre profil) en haut à gauche ; pastille du type en haut à droite.
    Bouton simple : rond noir bien opaque, sans bordure ni contour, pas de changement de couleur au
-   survol / au focus (juste un léger enfoncement à l'appui). Croix en blanc fixe (#fff) : la couleur
-   de thème "white" vaut #1a1a1a en mode sombre. */
+   survol / au focus (juste un léger enfoncement à l'appui). Croix en blanc fixe (rgb(var(--v-theme-pmWhite))) : la couleur
+   de thème "white" vaut rgb(var(--v-theme-pmInk)) en mode sombre. */
 .top-address-card__remove {
   position: absolute;
   top: 8px;
@@ -217,7 +217,7 @@ watch(
   outline: none;
   border-radius: 50%;
   appearance: none;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(var(--v-theme-pmBlack), 0.8);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -246,7 +246,7 @@ watch(
   display: flex;
   flex-direction: column;
   min-width: 0;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .top-address-card__title,
@@ -259,7 +259,7 @@ watch(
 .top-address-card__title {
   font-size: var(--pm-text-md);
   font-weight: 700;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 3px rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .top-address-card__place {

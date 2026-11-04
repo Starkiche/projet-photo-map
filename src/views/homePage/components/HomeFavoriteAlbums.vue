@@ -159,9 +159,9 @@ const createAlbum = () => {
   gap: 4px;
   padding: 3px 9px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(0, 0, 0, 0.55);
+  background: rgba(var(--v-theme-pmBlack), 0.55);
   backdrop-filter: blur(4px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 700;
 }

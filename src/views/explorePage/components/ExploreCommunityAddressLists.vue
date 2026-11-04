@@ -158,7 +158,7 @@ onMounted(() => {
 .lists-sort__btn--active:hover {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Page suivante en cours de chargement : la page affichée s'estompe. */

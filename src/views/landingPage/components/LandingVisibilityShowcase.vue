@@ -118,6 +118,7 @@ import {
 } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { landingThumb, wait } from './landingAnim'
+import { PALETTE } from '@/assets/styles/palette'
 
 type ILevel = 'public' | 'followers' | 'private'
 type IViewer = 'me' | 'follower' | 'everyone'
@@ -136,9 +137,9 @@ const LEVELS: Record<ILevel, { label: string; icon: string }> = {
 }
 const ALBUM_LABELS: Record<ILevel, string> = { public: 'Public', followers: 'Abonnés', private: 'Privé' }
 const VIEWERS: Record<IViewer, { label: string; icon: string; color: string; sees: ILevel[] }> = {
-  me: { label: 'Vous', icon: mdiAccountCircle, color: '#c0453b', sees: ['public', 'followers', 'private'] },
-  follower: { label: 'Un abonné', icon: mdiAccountHeart, color: '#d0843a', sees: ['public', 'followers'] },
-  everyone: { label: 'Un visiteur', icon: mdiAccount, color: '#3b6ea8', sees: ['public'] }
+  me: { label: 'Vous', icon: mdiAccountCircle, color: PALETTE.pmBrick, sees: ['public', 'followers', 'private'] },
+  follower: { label: 'Un abonné', icon: mdiAccountHeart, color: PALETTE.pmRust, sees: ['public', 'followers'] },
+  everyone: { label: 'Un visiteur', icon: mdiAccount, color: PALETTE.pmBlue, sees: ['public'] }
 }
 
 const PHOTOS = Array.from({ length: 6 }, (_, i) => landingThumb(i * 5 + 3))
@@ -169,10 +170,10 @@ const SCENES: Record<Exclude<IPart, 'resume'>, { album: ILevel; photos: ILevel[]
 }
 
 const MATRIX_COLUMNS = [
-  { label: 'Vous', icon: mdiAccountCircle, color: '#c0453b' },
-  { label: 'Un abonné', icon: mdiAccountHeart, color: '#d0843a' },
-  { label: 'Un visiteur', icon: mdiAccount, color: '#3b6ea8' },
-  { label: 'Communauté', icon: mdiAccountGroup, color: '#44593a' }
+  { label: 'Vous', icon: mdiAccountCircle, color: PALETTE.pmBrick },
+  { label: 'Un abonné', icon: mdiAccountHeart, color: PALETTE.pmRust },
+  { label: 'Un visiteur', icon: mdiAccount, color: PALETTE.pmBlue },
+  { label: 'Communauté', icon: mdiAccountGroup, color: PALETTE.pmForest }
 ]
 const MATRIX_ROWS: { level: ILevel; label: string; cells: { tone: 'all' | 'some' | 'none'; text: string }[] }[] = [
   {
@@ -309,8 +310,8 @@ onBeforeUnmount(() => {
   padding: 22px;
   overflow: hidden;
   border-radius: var(--pm-radius-xl);
-  background: #fff;
-  color: #1d1d20;
+  background: rgb(var(--v-theme-pmWhite));
+  color: rgb(var(--v-theme-pmInk));
   box-shadow: var(--pm-shadow-lg);
   container-type: inline-size;
 }
@@ -363,7 +364,7 @@ onBeforeUnmount(() => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.15);
+  background: rgba(var(--v-theme-pmBlack), 0.15);
   transition:
     width 0.3s ease,
     background 0.3s ease;
@@ -407,7 +408,7 @@ onBeforeUnmount(() => {
 
 .vshow__album-text small {
   font-size: var(--pm-text-sm);
-  color: rgba(0, 0, 0, 0.55);
+  color: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .vshow__album-pill {
@@ -417,22 +418,22 @@ onBeforeUnmount(() => {
   gap: 5px;
   padding: 5px 12px;
   border-radius: var(--pm-radius-pill);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 800;
   animation: vshow-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .vshow__level--public {
-  background: #3b6ea8;
+  background: rgb(var(--v-theme-pmBlue));
 }
 
 .vshow__level--followers {
-  background: #d0843a;
+  background: rgb(var(--v-theme-pmRust));
 }
 
 .vshow__level--private {
-  background: #c0453b;
+  background: rgb(var(--v-theme-pmBrick));
 }
 
 /* Trois personnes */
@@ -449,7 +450,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   padding: 12px;
   border-radius: var(--pm-radius-lg);
-  background: #f6f5f2;
+  background: rgb(var(--v-theme-pmPaper));
 }
 
 .vshow__viewer-head {
@@ -465,7 +466,7 @@ onBeforeUnmount(() => {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 18px;
 }
 
@@ -481,7 +482,7 @@ onBeforeUnmount(() => {
 
 .vshow__viewer-text small {
   font-size: var(--pm-text-2xs);
-  color: rgba(0, 0, 0, 0.55);
+  color: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .vshow__grid {
@@ -495,7 +496,7 @@ onBeforeUnmount(() => {
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--pm-radius-md);
-  background: #eceae6;
+  background: rgb(var(--v-theme-pmMist));
   animation: vshow-in 0.4s ease both;
   transition:
     box-shadow 0.25s ease,
@@ -525,7 +526,7 @@ onBeforeUnmount(() => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 13px;
   box-shadow: var(--pm-shadow-strong);
   animation: vshow-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -536,16 +537,16 @@ onBeforeUnmount(() => {
   inset: 0;
   display: grid;
   place-items: center;
-  border: 2px dashed rgba(0, 0, 0, 0.16);
+  border: 2px dashed rgba(var(--v-theme-pmBlack), 0.16);
   border-radius: inherit;
-  color: rgba(0, 0, 0, 0.32);
+  color: rgba(var(--v-theme-pmBlack), 0.32);
   font-size: var(--pm-text-xl);
   opacity: 0;
   transition: opacity 0.45s ease;
 }
 
 .vshow__photo--hidden {
-  background: #fbfaf8;
+  background: rgb(var(--v-theme-pmPaper));
 }
 
 .vshow__photo--hidden img {
@@ -567,9 +568,9 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 8px;
   padding: 12px;
-  border: 2px dashed rgba(0, 0, 0, 0.14);
+  border: 2px dashed rgba(var(--v-theme-pmBlack), 0.14);
   border-radius: var(--pm-radius-lg);
-  color: rgba(0, 0, 0, 0.45);
+  color: rgba(var(--v-theme-pmBlack), 0.45);
   font-size: var(--pm-text-xs);
   font-weight: 700;
   text-align: center;
@@ -595,7 +596,7 @@ onBeforeUnmount(() => {
   border-radius: var(--pm-radius-md);
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgba(0, 0, 0, 0.6);
+  color: rgba(var(--v-theme-pmBlack), 0.6);
   transition:
     background 0.25s ease,
     color 0.25s ease;
@@ -603,7 +604,7 @@ onBeforeUnmount(() => {
 
 .vshow__pick--on {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .vshow__pick .vshow__level {
@@ -612,7 +613,7 @@ onBeforeUnmount(() => {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 11px;
 }
 
@@ -660,7 +661,7 @@ onBeforeUnmount(() => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-md);
 }
 
@@ -693,13 +694,13 @@ onBeforeUnmount(() => {
 }
 
 .vshow__cell--some {
-  background: rgba(208, 132, 58, 0.14);
-  color: #a8601f;
+  background: rgba(var(--v-theme-pmRust), 0.14);
+  color: rgb(var(--v-theme-pmRust));
 }
 
 .vshow__cell--none {
-  background: rgba(0, 0, 0, 0.05);
-  color: rgba(0, 0, 0, 0.4);
+  background: rgba(var(--v-theme-pmBlack), 0.05);
+  color: rgba(var(--v-theme-pmBlack), 0.4);
 }
 
 @keyframes vshow-in {

@@ -288,7 +288,7 @@ let marker: L.Marker | null = null
 let resizeObserver: ResizeObserver | undefined
 
 const markerIcon = L.divIcon({
-  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:36px;height:36px;fill:#44593a;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));"><path d="${mdiMapMarker}"></path></svg>`,
+  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:36px;height:36px;fill:rgb(var(--v-theme-pmForest));filter:drop-shadow(0 2px 4px rgba(var(--v-theme-pmBlack), 0.35));"><path d="${mdiMapMarker}"></path></svg>`,
   iconSize: [36, 36],
   iconAnchor: [18, 36],
   className: ''
@@ -510,7 +510,7 @@ const confirm = async () => {
   place-items: center;
   border-radius: var(--pm-radius-lg);
   overflow: hidden;
-  background: #111;
+  background: rgb(var(--v-theme-pmBlack));
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -651,8 +651,8 @@ const confirm = async () => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(20, 20, 20, 0.72);
-  color: #fff;
+  background: rgba(var(--v-theme-pmInk), 0.72);
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 600;
   white-space: nowrap;

@@ -364,7 +364,7 @@ const goToOwnerProfile = () => {
   text-overflow: ellipsis;
   letter-spacing: -0.01em;
   /* BaseTypography pose sa couleur en style inline : !important pour imposer le blanc. */
-  color: #fff !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
 }
 
 /* Sur PC : la hauteur du panneau (titre + détails + likes/commentaires, tout en une colonne) est

@@ -10,7 +10,7 @@
 }
 
 .adr-map--dark {
-  background: #1c1c1c;
+  background: rgb(var(--v-theme-pmInk));
 
   .leaflet-tile-pane {
     filter: grayscale(1) invert(1) contrast(0.85) brightness(0.9);
@@ -30,7 +30,7 @@
     line-height: 36px !important;
     background: rgb(var(--v-theme-surface)) !important;
     color: rgb(var(--v-theme-on-surface)) !important;
-    border-bottom-color: rgba(128, 128, 128, 0.2) !important;
+    border-bottom-color: rgba(var(--v-theme-pmGray), 0.2) !important;
   }
 }
 
@@ -94,7 +94,7 @@
   svg {
     width: 14px;
     height: 14px;
-    fill: #fff;
+    fill: rgb(var(--v-theme-pmWhite));
   }
 }
 
@@ -124,7 +124,7 @@
   svg {
     width: 13px;
     height: 13px;
-    fill: #f5b400;
+    fill: rgb(var(--v-theme-pmYellow));
   }
 }
 
@@ -175,7 +175,7 @@
   padding: 2px 8px;
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
@@ -190,8 +190,8 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(120, 120, 120, 0.85);
-  border: 1.5px solid #fff;
+  background: rgba(var(--v-theme-pmGray), 0.85);
+  border: 1.5px solid rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -201,11 +201,11 @@
   svg {
     width: 14px;
     height: 14px;
-    fill: #fff;
+    fill: rgb(var(--v-theme-pmWhite));
   }
 
   &:hover {
     transform: scale(1.15);
-    background: rgba(90, 90, 90, 0.95);
+    background: rgba(var(--v-theme-pmSlate), 0.95);
   }
 }

@@ -556,10 +556,10 @@ onMounted(async () => {
   overflow: hidden;
   border-radius: var(--pm-radius-xl);
   padding: 28px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
-    linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--v-theme-pmWhite), 0.14) 0%, transparent 55%),
+    linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-primary)) 55%, rgb(var(--v-theme-pmSage)) 100%);
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -575,7 +575,7 @@ onMounted(async () => {
   height: 260px;
   right: -60px;
   top: -90px;
-  background: rgba(214, 233, 196, 0.35);
+  background: rgba(var(--v-theme-pmMint), 0.35);
 }
 
 .stats-hero__glow--b {
@@ -583,7 +583,7 @@ onMounted(async () => {
   height: 200px;
   left: 30%;
   bottom: -120px;
-  background: rgba(255, 214, 140, 0.18);
+  background: rgba(var(--v-theme-pmHoney), 0.18);
 }
 
 .stats-hero__identity {
@@ -594,7 +594,7 @@ onMounted(async () => {
 }
 
 .stats-hero__avatar {
-  border: 3px solid rgba(255, 255, 255, 0.85);
+  border: 3px solid rgba(var(--v-theme-pmWhite), 0.85);
   box-shadow: var(--pm-shadow-strong);
   flex-shrink: 0;
 }
@@ -609,7 +609,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(var(--v-theme-pmWhite), 0.16);
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -636,8 +636,8 @@ onMounted(async () => {
 .stats-kpi {
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.12);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.18);
   backdrop-filter: blur(6px);
   animation: stats-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -742,7 +742,7 @@ onMounted(async () => {
   place-items: center;
   border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   flex-shrink: 0;
 }
 
@@ -878,18 +878,18 @@ onMounted(async () => {
 
 /* Podium : or / argent / bronze. */
 .stats-ranking__rank--1 {
-  background: linear-gradient(135deg, #f7d774, #d4a017);
-  color: #4a3500;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmGoldLight)), rgb(var(--v-theme-pmYellow)));
+  color: rgb(var(--v-theme-pmUmber));
 }
 
 .stats-ranking__rank--2 {
-  background: linear-gradient(135deg, #e9edf1, #aab4be);
-  color: #2f3a44;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmMist)), rgb(var(--v-theme-pmSilver)));
+  color: rgb(var(--v-theme-pmGraphite));
 }
 
 .stats-ranking__rank--3 {
-  background: linear-gradient(135deg, #f0c39b, #b8703a);
-  color: #3f2210;
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmTan)), rgb(var(--v-theme-pmRust)));
+  color: rgb(var(--v-theme-pmUmber));
 }
 
 .stats-ranking__flag {
@@ -1073,7 +1073,7 @@ onMounted(async () => {
   place-items: center;
   border-radius: var(--pm-radius-sm);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   flex-shrink: 0;
 }
 
@@ -1262,7 +1262,7 @@ onMounted(async () => {
   background: white !important;
   padding: 0 !important;
   box-shadow: var(--pm-shadow-md) !important;
-  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border: 1px solid rgba(var(--v-theme-pmBlack), 0.08) !important;
 }
 
 .exif-tooltip-content {

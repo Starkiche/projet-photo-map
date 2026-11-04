@@ -55,7 +55,7 @@
           :aria-label="isSectionSelected(section) ? `Désélectionner ${section.label}` : `Sélectionner ${section.label}`"
           @click="toggleSection(section)"
         >
-          <v-icon :icon="mdiCheck" size="14" color="#fff" />
+          <v-icon :icon="mdiCheck" size="14" color="pmWhite" />
         </button>
         {{ section.label }}
       </div>
@@ -106,7 +106,7 @@
           :aria-label="isSelected(cell.index) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
           @click.stop="toggleSelect(cell.index)"
         >
-          <v-icon :icon="mdiCheck" size="16" color="#fff" />
+          <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
         </button>
       </div>
     </div>
@@ -700,8 +700,8 @@ onBeforeUnmount(() => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgb(var(--v-theme-pmWhite));
   pointer-events: none;
 }
 
@@ -711,9 +711,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 2px solid #fff;
+  border: 2px solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(var(--v-theme-pmBlack), 0.3);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -771,7 +771,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-md);
 }
 
@@ -784,7 +784,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: rgb(var(--v-theme-primary));
   font-weight: 800;
   font-size: var(--pm-text-lg);
@@ -808,7 +808,7 @@ onBeforeUnmount(() => {
 }
 
 .selection-bar__btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(var(--v-theme-pmWhite), 0.24);
 }
 
 .selection-bar__btn:disabled {

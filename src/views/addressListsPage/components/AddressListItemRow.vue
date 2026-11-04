@@ -212,6 +212,6 @@ const goToProfile = () => {
 .list-item__initial {
   font-size: 0.6rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 </style>

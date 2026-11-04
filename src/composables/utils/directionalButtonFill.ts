@@ -1,3 +1,4 @@
+import { PALETTE } from '@/assets/styles/palette'
 // Boutons à bordure (variant « outlined ») sur ordinateur : au survol, le bouton se remplit de sa
 // couleur à partir du point exact où le curseur entre (un cercle qui grandit depuis ce point), et se
 // vide vers le point où il sort — inspiré de gsap.com. Un seul écouteur pour toute l'application
@@ -12,7 +13,7 @@ const SELECTOR = '.v-btn--variant-outlined:not(.v-btn--disabled)'
 const readableTextOn = (color: string): string => {
   const [r = 0, g = 0, b = 0] = (color.match(/\d+(\.\d+)?/g) ?? []).map(Number)
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-  return luminance > 0.6 ? '#1b1f1a' : '#ffffff'
+  return luminance > 0.6 ? PALETTE.pmForestDeep : PALETTE.pmWhite
 }
 
 // Point d'entrée / de sortie du curseur, et rayon qui couvre tout le bouton depuis ce point.

@@ -11,7 +11,8 @@
   </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts">import { PALETTE, paletteRgba } from '@/assets/styles/palette'
+
 // Positions en vw / vh : le ciel couvre l'écran quelle que soit sa taille. Tirées une seule fois
 // par affichage de la page.
 const stars = (count: number, colors: string[]) =>
@@ -20,9 +21,9 @@ const stars = (count: number, colors: string[]) =>
     return `${(Math.random() * 100).toFixed(2)}vw ${(Math.random() * 100).toFixed(2)}vh ${color}`
   }).join(', ')
 
-const small = stars(220, ['rgba(255,255,255,0.7)', 'rgba(200,215,255,0.6)'])
-const medium = stars(70, ['#ffffff', '#dfe8ff', '#fff4dc'])
-const large = stars(18, ['#ffffff', '#cfe0ff'])
+const small = stars(220, [paletteRgba('pmWhite', 0.7), paletteRgba('pmWater', 0.6)])
+const medium = stars(70, [PALETTE.pmWhite, PALETTE.pmSilver, PALETTE.pmCream])
+const large = stars(18, [PALETTE.pmWhite, PALETTE.pmWater])
 </script>
 
 <style scoped>
@@ -33,9 +34,9 @@ const large = stars(18, ['#ffffff', '#cfe0ff'])
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(76, 94, 170, 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse at 85% 100%, rgba(90, 60, 140, 0.3) 0%, transparent 50%),
-    linear-gradient(180deg, #070b1f 0%, #0b1230 55%, #121a3d 100%);
+    radial-gradient(ellipse at 20% 0%, rgba(var(--v-theme-pmMapBlue), 0.35) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, rgba(var(--v-theme-pmPlum), 0.3) 0%, transparent 50%),
+    linear-gradient(180deg, rgb(var(--v-theme-pmNight)) 0%, rgb(var(--v-theme-pmNight)) 55%, rgb(var(--v-theme-pmNight)) 100%);
 }
 
 .night-sky__stars {
@@ -61,7 +62,7 @@ const large = stars(18, ['#ffffff', '#cfe0ff'])
 .night-sky__stars--large {
   width: 3px;
   height: 3px;
-  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.8));
+  filter: drop-shadow(0 0 3px rgba(var(--v-theme-pmWhite), 0.8));
   animation: night-twinkle 9s ease-in-out 3s infinite;
 }
 
@@ -84,7 +85,7 @@ const large = stars(18, ['#ffffff', '#cfe0ff'])
   width: 140px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), transparent);
+  background: linear-gradient(90deg, rgba(var(--v-theme-pmWhite), 0.9), transparent);
   opacity: 0;
   transform: rotate(-30deg);
   animation: night-shooting 11s ease-out 2s infinite;

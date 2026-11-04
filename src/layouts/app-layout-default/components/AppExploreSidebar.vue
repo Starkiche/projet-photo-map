@@ -119,8 +119,8 @@ const goToTab = (tab: string) => {
   font-weight: 800;
   line-height: 1.4;
   letter-spacing: 0.04em;
-  color: #fff;
-  background: #7c3aed;
+  color: rgb(var(--v-theme-pmWhite));
+  background: rgb(var(--v-theme-pmViolet));
 }
 
 .app-explore-sidebar {

@@ -103,7 +103,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 .trip-who__initial {
   font-size: 0.62rem;
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .trip-who__more {
@@ -137,7 +137,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 .trip-who__me--joined {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .trip-who__others {

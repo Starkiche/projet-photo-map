@@ -80,7 +80,7 @@
             :key="chip.key"
             closable
             size="small"
-            color="#4a90d9"
+            color="pmSky"
             variant="flat"
             style="color: black"
             @click="removeFilter(chip.key)"

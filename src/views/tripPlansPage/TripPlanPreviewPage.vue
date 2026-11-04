@@ -230,7 +230,7 @@ const print = async () => {
   doc.open()
   doc.write(
     `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>${styles}<style>` +
-      `@page{margin:14mm}html,body{margin:0;background:#fff;height:auto;overflow:visible}` +
+      `@page{margin:14mm}html,body{margin:0;background:rgb(var(--v-theme-pmWhite));height:auto;overflow:visible}` +
       `body{font-family:${getComputedStyle(document.body).fontFamily}}` +
       `.trip-preview{max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important;border-radius:0!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}` +
       ATTACHMENTS_PRINT_CSS +
@@ -407,8 +407,8 @@ const sections = computed(() => {
   margin: 0 auto;
   padding: 40px 48px;
   border-radius: var(--pm-radius-sm);
-  background: #fff;
-  color: #1f2328;
+  background: rgb(var(--v-theme-pmWhite));
+  color: rgb(var(--v-theme-pmInk));
   box-shadow: var(--pm-shadow-md);
   font-size: var(--pm-text-md);
   line-height: 1.45;
@@ -417,7 +417,7 @@ const sections = computed(() => {
 .tp-header {
   padding-bottom: 16px;
   margin-bottom: 20px;
-  border-bottom: 2px solid #2e7d32;
+  border-bottom: 2px solid rgb(var(--v-theme-pmGreen));
 }
 
 .tp-title {
@@ -429,7 +429,7 @@ const sections = computed(() => {
 .tp-subtitle {
   margin: 2px 0 6px;
   font-size: var(--pm-text-lg);
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .tp-meta {
@@ -437,7 +437,7 @@ const sections = computed(() => {
   align-items: center;
   gap: 6px;
   margin: 2px 0 0;
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .tp-stage {
@@ -461,21 +461,21 @@ const sections = computed(() => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #2e7d32;
-  color: #fff;
+  background: rgb(var(--v-theme-pmGreen));
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-md);
 }
 
 .tp-stage__dates {
   font-size: var(--pm-text-md);
   font-weight: 600;
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .tp-day {
   margin: 0 0 14px 12px;
   padding-left: 14px;
-  border-left: 2px solid #e1e4e8;
+  border-left: 2px solid rgb(var(--v-theme-pmMist));
 }
 
 .tp-day__title {
@@ -502,7 +502,7 @@ const sections = computed(() => {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .tp-slot__content {
@@ -516,7 +516,7 @@ const sections = computed(() => {
   margin: 0;
   padding: 4px 8px;
   border-radius: var(--pm-radius-sm);
-  background: #fff8e1;
+  background: rgb(var(--v-theme-pmCream));
   white-space: pre-line;
 }
 
@@ -526,7 +526,7 @@ const sections = computed(() => {
   margin-top: 6px;
   padding: 6px 10px;
   border-radius: var(--pm-radius-sm);
-  background: #eef0fb;
+  background: rgb(var(--v-theme-pmPaper));
   break-inside: avoid;
 }
 
@@ -534,7 +534,7 @@ const sections = computed(() => {
   margin: 0 0 24px;
   padding: 10px 14px;
   border-radius: var(--pm-radius-md);
-  border: 1px dashed #b0b7c0;
+  border: 1px dashed rgb(var(--v-theme-pmSilver));
   break-inside: avoid;
 }
 
@@ -545,7 +545,7 @@ const sections = computed(() => {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #2e7d32;
+  color: rgb(var(--v-theme-pmGreen));
 }
 
 .tp-note-item {
@@ -562,17 +562,17 @@ const sections = computed(() => {
 .tp-empty {
   margin: 0;
   font-style: italic;
-  color: #8c959f;
+  color: rgb(var(--v-theme-pmGray));
 }
 
 .tp-muted {
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .tp-small {
   margin: 2px 0 0;
   font-size: var(--pm-text-xs);
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 .tp-pre {
@@ -586,7 +586,7 @@ const sections = computed(() => {
 .tp-budget {
   margin-top: 28px;
   padding-top: 16px;
-  border-top: 1px solid #e1e4e8;
+  border-top: 1px solid rgb(var(--v-theme-pmMist));
   break-inside: avoid;
 }
 
@@ -599,7 +599,7 @@ const sections = computed(() => {
   justify-content: space-between;
   max-width: 320px;
   margin: 0;
-  color: #57606a;
+  color: rgb(var(--v-theme-pmSlate));
 }
 
 @media (max-width: 600px) {

@@ -27,7 +27,7 @@ const loaderStore = useLoaderStore()
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background-color: #ffffff;
+  background-color: rgb(var(--v-theme-pmWhite));
   display: flex;
   flex-direction: column;
   align-items: center;

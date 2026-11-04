@@ -160,8 +160,8 @@ const save = async () => {
   gap: 6px;
   padding: 7px 8px 7px 8px;
   border-radius: var(--pm-radius-md);
-  border-left: 3px solid #e2b23c;
-  background: rgba(226, 178, 60, 0.12);
+  border-left: 3px solid rgb(var(--v-theme-pmGold));
+  background: rgba(var(--v-theme-pmGold), 0.12);
 }
 
 .day-note--editing {
@@ -171,14 +171,14 @@ const save = async () => {
 
 .day-note__icon {
   margin-top: 1px;
-  color: #b98a17;
+  color: rgb(var(--v-theme-pmOchre));
 }
 
 .trip-note-drag-handle {
   flex-shrink: 0;
   margin-top: 1px;
   cursor: grab;
-  color: #b98a17;
+  color: rgb(var(--v-theme-pmOchre));
 }
 
 .day-note__body {
@@ -207,8 +207,8 @@ const save = async () => {
   gap: 3px;
   padding: 1px 7px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(185, 138, 23, 0.16);
-  color: #8a6510;
+  background: rgba(var(--v-theme-pmOchre), 0.16);
+  color: rgb(var(--v-theme-pmOchre));
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

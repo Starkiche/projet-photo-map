@@ -151,7 +151,7 @@ const goBack = () => {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   background: rgb(var(--v-theme-error));
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-strong);

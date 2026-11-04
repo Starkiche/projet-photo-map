@@ -40,6 +40,7 @@ import {
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useTheme } from 'vuetify'
 import { GLOBE_LAND } from './globeLand'
+import { PALETTE, paletteRgba } from '@/assets/styles/palette'
 
 // --- Vignettes : miniatures carrées 128 px (assets/images/globe_animation_thumbs, une par ville),
 // réparties au hasard à chaque visite. Moins de photos que de villes : elles reviennent. Aucune
@@ -60,13 +61,13 @@ const photos = shuffle(Object.values(photoFiles))
 
 // Fonds des vignettes sans photo.
 const GRADIENTS = {
-  city: 'linear-gradient(135deg,#a18cd1,#fbc2eb)',
-  sea: 'linear-gradient(135deg,#84fab0,#8fd3f4)',
-  sun: 'linear-gradient(135deg,#f6d365,#fda085)',
-  mount: 'linear-gradient(135deg,#89f7fe,#66a6ff)',
-  green: 'linear-gradient(135deg,#d4fc79,#96e6a1)',
-  pink: 'linear-gradient(135deg,#ff9a9e,#fad0c4)',
-  ice: 'linear-gradient(135deg,#a1c4fd,#c2e9fb)'
+  city: `linear-gradient(135deg,${PALETTE.pmLavender},${PALETTE.pmLavender})`,
+  sea: `linear-gradient(135deg,${PALETTE.pmLeaf},${PALETTE.pmWater})`,
+  sun: `linear-gradient(135deg,${PALETTE.pmGoldLight},${PALETTE.pmRose})`,
+  mount: `linear-gradient(135deg,${PALETTE.pmWater},${PALETTE.pmSky})`,
+  green: `linear-gradient(135deg,${PALETTE.pmLime},${PALETTE.pmLeaf})`,
+  pink: `linear-gradient(135deg,${PALETTE.pmRose},${PALETTE.pmCream})`,
+  ice: `linear-gradient(135deg,${PALETTE.pmLavender},${PALETTE.pmWater})`
 }
 
 // 29 villes entre 23° et 68° N : la seule partie du globe visible dans le bandeau.
@@ -173,8 +174,8 @@ const geometry = () => {
 const FADE_FROM = 0.78
 const fadeBottom = (ctx: CanvasRenderingContext2D) => {
   const fade = ctx.createLinearGradient(0, height * FADE_FROM, 0, height)
-  fade.addColorStop(0, 'rgba(0, 0, 0, 0)')
-  fade.addColorStop(1, 'rgba(0, 0, 0, 1)')
+  fade.addColorStop(0, paletteRgba('pmBlack', 0))
+  fade.addColorStop(1, paletteRgba('pmBlack', 1))
   ctx.globalCompositeOperation = 'destination-out'
   ctx.fillStyle = fade
   ctx.fillRect(0, height * FADE_FROM, width, height * (1 - FADE_FROM))
@@ -202,7 +203,7 @@ const drawStatic = () => {
   const ocean = back.createRadialGradient(cx, cy - radius * 0.6, radius * 0.1, cx, cy, radius)
   ocean.addColorStop(0, `rgba(${rgb}, 0.03)`)
   ocean.addColorStop(1, `rgba(${rgb}, 0.1)`)
-  back.fillStyle = '#fff'
+  back.fillStyle = PALETTE.pmWhite
   back.beginPath()
   back.arc(cx, cy, radius, 0, Math.PI * 2)
   back.fill()
@@ -216,8 +217,8 @@ const drawStatic = () => {
   shade.setTransform(dpr, 0, 0, dpr, 0, 0)
   shade.clearRect(0, 0, width, height)
   const light = shade.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius)
-  light.addColorStop(0, 'rgba(255, 255, 255, 0)')
-  light.addColorStop(1, 'rgba(255, 255, 255, 0.45)')
+  light.addColorStop(0, paletteRgba('pmWhite', 0))
+  light.addColorStop(1, paletteRgba('pmWhite', 0.45))
   shade.fillStyle = light
   shade.beginPath()
   shade.arc(cx, cy, radius, 0, Math.PI * 2)
@@ -476,7 +477,7 @@ onBeforeUnmount(() => {
   width: 52px;
   height: 52px;
   overflow: hidden;
-  border: 3px solid #fff;
+  border: 3px solid rgb(var(--v-theme-pmWhite));
   border-radius: var(--pm-radius-lg);
   background: var(--thumb-bg);
   box-shadow: var(--pm-shadow-md);
@@ -489,7 +490,7 @@ onBeforeUnmount(() => {
 }
 
 .globe-anim__thumb-icon {
-  color: rgba(255, 255, 255, 0.95);
+  color: rgba(var(--v-theme-pmWhite), 0.95);
   font-size: var(--pm-text-2xl);
   width: 1em;
   height: 1em;
@@ -500,7 +501,7 @@ onBeforeUnmount(() => {
   width: 10px;
   height: 10px;
   margin-top: 4px;
-  border: 2px solid #fff;
+  border: 2px solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-strong);

@@ -201,6 +201,7 @@ import { getTimeOfDayOption } from '@/views/tripPlansPage/tripTimeOfDay'
 import { mdiCalendarBlankOutline, mdiCalendarExport, mdiClockOutline, mdiClose, mdiBedOutline } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
+import { PALETTE } from '@/assets/styles/palette'
 
 // `readonly` : aperçu (pas d'invitation à ajouter des horaires).
 // `canEdit` : modifications possibles dans le détail d'un élément (page du voyage, pas l'aperçu).
@@ -223,7 +224,7 @@ const { mobile } = useDisplay()
 const HOUR_PX = 52
 const GUTTER = 50
 // Teintes des étapes (bandeaux), dans l'ordre de l'itinéraire.
-const STAGE_COLORS = ['#44593a', '#b5793a', '#3b6ea8', '#8a5a9e', '#c0504d', '#2f8f83']
+const STAGE_COLORS = [PALETTE.pmForest, PALETTE.pmOchre, PALETTE.pmBlue, PALETTE.pmPlum, PALETTE.pmBrick, PALETTE.pmSage]
 
 const calendar = computed(() => buildTripCalendar(props.plan))
 
@@ -338,7 +339,7 @@ const daysShown = (band: IBand, day: string) => shownDays.value.filter((d) => d 
 // Pour un jour : le bandeau de chaque ligne, ou null (case vide gardant la hauteur).
 const bandsOn = (lanes: IBand[][], day: string) => lanes.map((lane) => lane.find((b) => b.first <= day && b.last >= day) ?? null)
 
-const STAY_COLOR = '#8a5a9e'
+const STAY_COLOR = PALETTE.pmPlum
 const stageLanes = computed(() =>
   toLanes(
     calendar.value.stages.map((stage) => ({
@@ -424,7 +425,7 @@ const detail = computed(() => {
       isTransfer: item.type === 'transfer',
       kindLabel: KIND_LABEL[target.kind],
       icon: event?.icon ?? mdiClockOutline,
-      color: event?.color ?? '#44593a',
+      color: event?.color ?? PALETTE.pmForest,
       when
     }
   }
@@ -639,7 +640,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   margin: 0 -1px;
   padding: 3px 10px;
   background: var(--stage);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   white-space: nowrap;

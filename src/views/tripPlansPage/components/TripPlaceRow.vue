@@ -16,7 +16,7 @@
             aria-label="Changer la catégorie"
             title="Changer la catégorie"
           >
-            <v-icon :icon="typeConfig.icon" size="13" color="#fff" />
+            <v-icon :icon="typeConfig.icon" size="13" color="pmWhite" />
           </button>
         </template>
         <v-list density="compact" max-height="320">
@@ -33,7 +33,7 @@
         </v-list>
       </v-menu>
       <span v-else class="trip-place__type" :style="{ background: typeColor(typeConfig.hexColor) }">
-        <v-icon :icon="typeConfig.icon" size="13" color="#fff" />
+        <v-icon :icon="typeConfig.icon" size="13" color="pmWhite" />
       </span>
       <button type="button" class="trip-place__title" @click="emit('info')">{{ place.title }}</button>
       <!-- Horaire (début – fin) : cliquable pour le modifier. -->
@@ -204,6 +204,7 @@ import {
   mdiTrashCanOutline
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Assez pour une vraie note, sans dépasser 3 lignes dans une carte étroite.
 const NOTE_MAX_LENGTH = 150
@@ -219,7 +220,7 @@ const emit = defineEmits<{
 
 const TYPES = Object.values(ADRESSE_TYPE)
 // Noir (« Ville/Village ») adouci, comme ailleurs.
-const typeColor = (hex: string) => (hex === '#000000' ? '#555' : hex)
+const typeColor = (hex: string) => (hex === PALETTE.pmBlack ? PALETTE.pmSlate : hex)
 const typeConfig = computed(() => getAdresseTypeConfig(props.place.typeOfAdress[0] as IAdresseType | undefined))
 
 const editing = ref<'note' | 'price' | 'time' | null>(null)
@@ -463,7 +464,7 @@ const savePrice = () => {
   top: -5px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
 }
 
 .trip-place__price {

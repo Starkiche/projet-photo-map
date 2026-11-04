@@ -1,5 +1,6 @@
 import { tripPlansService, type ITripFileOwner } from '@/services/tripPlansService'
 import type { ITripParticipant, ITripPlanDetail, ITripTicket, ITripTicketFile } from './interfaces/ITripPlan'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Export PDF de l'aperçu (TripPlanPreviewPage.vue) : après l'itinéraire, tous les fichiers joints
 // (billets, entrées, réservations), une page par page de PDF (rendue en image par pdf.js) ou par
@@ -77,9 +78,9 @@ export const renderAttachmentsHtml = async (plan: ITripPlanDetail, participants:
 
 // Mise en page des fichiers joints dans le document imprimé.
 export const ATTACHMENTS_PRINT_CSS =
-  '.tp-att{break-before:page;font-family:inherit;color:#1f2328}' +
-  '.tp-att__head{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:var(--pm-text-xs);border-bottom:1px solid #e1e4e8;padding-bottom:4px}' +
-  '.tp-att__head span{color:#57606a}' +
+  `.tp-att{break-before:page;font-family:inherit;color:${PALETTE.pmInk}}` +
+  `.tp-att__head{display:flex;justify-content:space-between;gap:12px;margin:0 0 8px;font-size:var(--pm-text-xs);border-bottom:1px solid ${PALETTE.pmMist};padding-bottom:4px}` +
+  `.tp-att__head span{color:${PALETTE.pmSlate}}` +
   '.tp-att__page{display:block;max-width:100%;max-height:255mm;margin:0 auto;object-fit:contain}' +
   '.tp-att__page+.tp-att__page{break-before:page}' +
-  '.tp-att__error{font-style:italic;color:#8c959f}'
+  `.tp-att__error{font-style:italic;color:${PALETTE.pmGray}}`

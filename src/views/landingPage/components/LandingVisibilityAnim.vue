@@ -102,6 +102,7 @@ import {
 import { computed, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import { landingThumb, useLandingLoop, wait } from './landingAnim'
+import { PALETTE } from '@/assets/styles/palette'
 
 type ILevel = 'public' | 'followers' | 'private'
 type IViewer = 'everyone' | 'follower' | 'me'
@@ -114,9 +115,9 @@ const LEVELS: Record<ILevel, { label: string; icon: string }> = {
   private: { label: 'Privé', icon: mdiLockOutline }
 }
 const VIEWERS: Record<IViewer, { label: string; icon: string; color: string; sees: ILevel[] }> = {
-  everyone: { label: 'Tout le monde', icon: mdiAccount, color: '#3b6ea8', sees: ['public'] },
-  follower: { label: 'Un abonné', icon: mdiAccountHeart, color: '#d0843a', sees: ['public', 'followers'] },
-  me: { label: 'Vous', icon: mdiAccountCircle, color: '#c0453b', sees: ['public', 'followers', 'private'] }
+  everyone: { label: 'Tout le monde', icon: mdiAccount, color: PALETTE.pmBlue, sees: ['public'] },
+  follower: { label: 'Un abonné', icon: mdiAccountHeart, color: PALETTE.pmRust, sees: ['public', 'followers'] },
+  me: { label: 'Vous', icon: mdiAccountCircle, color: PALETTE.pmBrick, sees: ['public', 'followers', 'private'] }
 }
 
 const PHOTOS = Array.from({ length: 9 }, (_, i) => landingThumb(i * 3 + 2))
@@ -259,7 +260,7 @@ watch(mobile, restart)
   padding: 2.2cqw;
   overflow: hidden;
   border-radius: 2.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
 }
@@ -300,12 +301,12 @@ watch(mobile, restart)
 .vis-anim__title {
   font-size: 2.4cqw;
   font-weight: 800;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .vis-anim__sub {
   font-size: 1.5cqw;
-  color: rgba(0, 0, 0, 0.5);
+  color: rgba(var(--v-theme-pmBlack), 0.5);
 }
 
 .vis-anim__album-pill {
@@ -314,8 +315,8 @@ watch(mobile, restart)
   gap: 0.5cqw;
   padding: 0.5cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(59, 110, 168, 0.12);
-  color: #3b6ea8;
+  background: rgba(var(--v-theme-pmBlue), 0.12);
+  color: rgb(var(--v-theme-pmBlue));
   font-size: 1.4cqw;
   font-weight: 800;
 }
@@ -363,8 +364,8 @@ watch(mobile, restart)
   height: 3.4cqw;
   padding: 0 1.2cqw;
   border-radius: 1cqw;
-  background: rgba(0, 0, 0, 0.04);
-  color: rgba(0, 0, 0, 0.45);
+  background: rgba(var(--v-theme-pmBlack), 0.04);
+  color: rgba(var(--v-theme-pmBlack), 0.45);
   font-size: 1.5cqw;
   opacity: 0.5;
   transition: opacity 0.3s ease;
@@ -372,7 +373,7 @@ watch(mobile, restart)
 
 .vis-anim__viewer--on {
   opacity: 1;
-  color: rgba(0, 0, 0, 0.7);
+  color: rgba(var(--v-theme-pmBlack), 0.7);
 }
 
 .vis-anim__viewer strong {
@@ -423,7 +424,7 @@ watch(mobile, restart)
   position: relative;
   overflow: hidden;
   border-radius: 1cqw;
-  background: #eceae6;
+  background: rgb(var(--v-theme-pmMist));
   transition:
     scale 0.3s ease,
     box-shadow 0.2s ease;
@@ -452,9 +453,9 @@ watch(mobile, restart)
   place-items: center;
   width: 2.6cqw;
   height: 2.6cqw;
-  border: 0.3cqw solid #fff;
+  border: 0.3cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.25);
+  background: rgba(var(--v-theme-pmBlack), 0.25);
   color: transparent;
   opacity: 0;
   transition:
@@ -472,7 +473,7 @@ watch(mobile, restart)
 
 .vis-anim__photo--selected .vis-anim__check {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Pastille de visibilité (abonnés / privé) */
@@ -485,7 +486,7 @@ watch(mobile, restart)
   width: 3cqw;
   height: 3cqw;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   animation: vis-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -495,15 +496,15 @@ watch(mobile, restart)
 }
 
 .vis-anim__badge--public {
-  background: #3b6ea8;
+  background: rgb(var(--v-theme-pmBlue));
 }
 
 .vis-anim__badge--followers {
-  background: #d0843a;
+  background: rgb(var(--v-theme-pmRust));
 }
 
 .vis-anim__badge--private {
-  background: #c0453b;
+  background: rgb(var(--v-theme-pmBrick));
 }
 
 @keyframes vis-pop {
@@ -518,9 +519,9 @@ watch(mobile, restart)
   inset: 0;
   display: grid;
   place-items: center;
-  border: 0.25cqw dashed rgba(0, 0, 0, 0.18);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.18);
   border-radius: inherit;
-  color: rgba(0, 0, 0, 0.35);
+  color: rgba(var(--v-theme-pmBlack), 0.35);
   opacity: 0;
   transition: opacity 0.45s ease;
 }
@@ -530,7 +531,7 @@ watch(mobile, restart)
 }
 
 .vis-anim__photo--hidden {
-  background: #f6f5f2;
+  background: rgb(var(--v-theme-pmPaper));
 }
 
 .vis-anim__photo--hidden img,
@@ -574,7 +575,7 @@ watch(mobile, restart)
   gap: 1cqw;
   padding: 1.4cqw 1.6cqw;
   border-radius: 1.6cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   opacity: 0;
   translate: 0 4cqw;
@@ -592,7 +593,7 @@ watch(mobile, restart)
   flex-basis: 100%;
   font-size: 1.5cqw;
   font-weight: 800;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .vis-anim__option {
@@ -602,10 +603,10 @@ watch(mobile, restart)
   gap: 0.7cqw;
   padding: 0.8cqw 1cqw;
   border-radius: 1cqw;
-  background: rgba(0, 0, 0, 0.04);
+  background: rgba(var(--v-theme-pmBlack), 0.04);
   font-size: 1.45cqw;
   font-weight: 700;
-  color: rgba(0, 0, 0, 0.7);
+  color: rgba(var(--v-theme-pmBlack), 0.7);
   transition:
     background 0.2s ease,
     color 0.2s ease;
@@ -613,7 +614,7 @@ watch(mobile, restart)
 
 .vis-anim__option--picked {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .vis-anim__option-icon {
@@ -622,7 +623,7 @@ watch(mobile, restart)
   width: 2.4cqw;
   height: 2.4cqw;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .vis-anim__option-icon .v-icon {
@@ -654,7 +655,7 @@ watch(mobile, restart)
   gap: 1.4cqw;
   padding: 2cqw;
   border-radius: 2.2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow:
     var(--pm-ring), var(--pm-shadow-cqw-float);
 }
@@ -674,7 +675,7 @@ watch(mobile, restart)
 .vis-anim__panel-title {
   font-size: 1.7cqw;
   font-weight: 800;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .vis-anim--phone .vis-anim__panel-title {
@@ -713,7 +714,7 @@ watch(mobile, restart)
   width: 4.4cqw;
   height: 4.4cqw;
   border-radius: 50%;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .vis-anim__who-avatar .v-icon {
@@ -737,12 +738,12 @@ watch(mobile, restart)
 
 .vis-anim__who-text strong {
   font-size: 1.6cqw;
-  color: #1d1d20;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .vis-anim__who-text small {
   font-size: 1.35cqw;
-  color: rgba(0, 0, 0, 0.55);
+  color: rgba(var(--v-theme-pmBlack), 0.55);
 }
 
 .vis-anim--phone .vis-anim__who-text strong {
@@ -757,8 +758,8 @@ watch(mobile, restart)
 .vis-anim__cursor {
   position: absolute;
   z-index: 3;
-  color: #1d1d20;
-  filter: drop-shadow(0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.35));
+  color: rgb(var(--v-theme-pmInk));
+  filter: drop-shadow(0 0.3cqw 0.6cqw rgba(var(--v-theme-pmBlack), 0.35));
   opacity: 0;
   pointer-events: none;
   transition:

@@ -336,7 +336,7 @@ const goToRegister = () => {
 .feature-hero {
   margin-top: -92px;
   border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
-  background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-pmForestDeep)) 100%);
 }
 
 .feature-hero__content {
@@ -351,7 +351,7 @@ const goToRegister = () => {
   align-items: center;
   gap: 6px;
   margin-bottom: 32px;
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(var(--v-theme-pmWhite), 0.75);
   font-size: var(--pm-text-md);
   font-weight: 600;
   text-decoration: none;
@@ -375,7 +375,7 @@ const goToRegister = () => {
 
 .feature-hero__phase {
   margin-bottom: 8px;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(var(--v-theme-pmWhite), 0.6);
   font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -393,7 +393,7 @@ const goToRegister = () => {
 
 .feature-hero__lead {
   margin: 0;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(var(--v-theme-pmWhite), 0.82);
   font-size: var(--pm-text-xl);
   line-height: 1.6;
 }
@@ -490,13 +490,13 @@ const goToRegister = () => {
 }
 
 .feature-compare__col--after {
-  background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-pmForestDeep)) 100%);
   color: white;
 }
 
 /* Vert clair : le vert du thème est trop proche du fond sombre de la carte. */
 .feature-compare__col--after .v-icon {
-  color: #9fd49a;
+  color: rgb(var(--v-theme-pmLeaf));
 }
 
 .feature-compare__title {
@@ -735,7 +735,7 @@ const goToRegister = () => {
   }
 
   .feature-page--night .feature-section--split + .feature-section--split {
-    border-top-color: rgba(255, 255, 255, 0.18);
+    border-top-color: rgba(var(--v-theme-pmWhite), 0.18);
   }
 
   .feature-section__inline-media {
@@ -803,44 +803,44 @@ const goToRegister = () => {
 .feature-page--night .feature-section__icon .v-icon,
 .feature-page--night .feature-section__bullets .v-icon,
 .feature-page--night :deep(.section-media__placeholder .v-icon) {
-  color: #9fd49a !important;
+  color: rgb(var(--v-theme-pmLeaf)) !important;
 }
 
 .feature-page--night .feature-section__icon {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(var(--v-theme-pmWhite), 0.08);
 }
 
 .feature-page--night .feature-section__paragraph {
-  color: rgba(255, 255, 255, 0.75);
+  color: rgba(var(--v-theme-pmWhite), 0.75);
 }
 
 .feature-page--night :deep(.section-media:not(.section-media--image)) {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(var(--v-theme-pmWhite), 0.05);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.1);
   box-shadow: var(--pm-shadow-lg);
   backdrop-filter: blur(2px);
 }
 
 .feature-page--night :deep(.section-media__soon) {
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(var(--v-theme-pmWhite), 0.6);
 }
 
 .feature-page--night .feature-compare__col--before {
-  background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.75);
+  background: rgba(var(--v-theme-pmWhite), 0.06);
+  color: rgba(var(--v-theme-pmWhite), 0.75);
 }
 
 .feature-page--night .feature-compare__col--after {
-  border: 1px solid rgba(159, 212, 154, 0.25);
+  border: 1px solid rgba(var(--v-theme-pmLeaf), 0.25);
 }
 
 .feature-page--night .feature-cta {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(var(--v-theme-pmWhite), 0.06);
 }
 
 .feature-page--night .feature-cta__text,
 .feature-page--night .feature-others__hint {
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(var(--v-theme-pmWhite), 0.65);
 }
 
 .feature-page--night .feature-cta :deep(.v-btn--variant-outlined) {
@@ -848,10 +848,10 @@ const goToRegister = () => {
 }
 
 .feature-page--night .feature-others__link {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: rgba(var(--v-theme-pmWhite), 0.15);
 }
 
 .feature-page--night .feature-others__link:hover {
-  border-color: rgba(159, 212, 154, 0.8);
+  border-color: rgba(var(--v-theme-pmLeaf), 0.8);
 }
 </style>

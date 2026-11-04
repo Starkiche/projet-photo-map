@@ -98,8 +98,8 @@ onBeforeUnmount(() => observer?.disconnect())
   padding: 72px 24px clamp(90px, 11vw, 170px);
   border-radius: 0 0 50% 50% / 0 0 clamp(70px, 12vw, 180px) clamp(70px, 12vw, 180px);
   background:
-    radial-gradient(circle at 20% 0%, rgba(255, 255, 255, 0.12), transparent 45%), rgb(var(--v-theme-primary));
-  color: #fff;
+    radial-gradient(circle at 20% 0%, rgba(var(--v-theme-pmWhite), 0.12), transparent 45%), rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-pmWhite));
   text-align: center;
 }
 
@@ -107,7 +107,7 @@ onBeforeUnmount(() => observer?.disconnect())
   display: inline-block;
   padding: 4px 14px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(var(--v-theme-pmWhite), 0.16);
   font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -241,7 +241,7 @@ onBeforeUnmount(() => observer?.disconnect())
   width: 72px;
   height: 72px;
   object-fit: cover;
-  border: 3px solid #fff;
+  border: 3px solid rgb(var(--v-theme-pmWhite));
   border-radius: var(--pm-radius-lg);
   box-shadow: var(--pm-shadow-md);
   transition: translate 0.2s ease;

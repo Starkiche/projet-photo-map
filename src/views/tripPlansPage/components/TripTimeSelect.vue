@@ -144,7 +144,7 @@ watch(isOpen, async (open) => {
 
 .time-select__cell--active {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-weight: 700;
 }
 

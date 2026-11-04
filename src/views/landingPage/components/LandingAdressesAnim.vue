@@ -53,18 +53,19 @@ import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import { ADRESSE_TYPE } from '@/views/adressesPage/interfaces/IAdresseType'
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
+import { PALETTE } from '@/assets/styles/palette'
 
 // Carte stylisée (îlots, parc, rivière, avenues), recadrée pour remplir l'écran.
 const MapBackground = defineComponent(
   () => () =>
     h('svg', { viewBox: '0 0 200 130', preserveAspectRatio: 'xMidYMid slice' }, [
-      h('rect', { width: 200, height: 130, fill: '#f2efe9' }),
-      h('path', { d: 'M120 0 C 130 30 150 40 200 38 L200 0 Z', fill: '#d8ecc9' }),
-      h('path', { d: 'M0 96 C 30 88 50 110 80 100 S 120 120 130 130 L0 130 Z', fill: '#d8ecc9' }),
+      h('rect', { width: 200, height: 130, fill: PALETTE.pmPaper }),
+      h('path', { d: 'M120 0 C 130 30 150 40 200 38 L200 0 Z', fill: PALETTE.pmMint }),
+      h('path', { d: 'M0 96 C 30 88 50 110 80 100 S 120 120 130 130 L0 130 Z', fill: PALETTE.pmMint }),
       h('path', {
         d: 'M-5 40 C 40 50 70 30 105 55 S 160 90 205 80',
         fill: 'none',
-        stroke: '#aad3ec',
+        stroke: PALETTE.pmWater,
         'stroke-width': 7,
         'stroke-linecap': 'round'
       }),
@@ -75,8 +76,8 @@ const MapBackground = defineComponent(
         'M150 0 L130 130',
         'M95 0 L100 130',
         'M0 115 L200 105'
-      ].map((d) => h('path', { d, stroke: '#ffffff', 'stroke-width': 4, fill: 'none' })),
-      h('path', { d: 'M0 50 L200 118', stroke: '#f6d58b', 'stroke-width': 5, fill: 'none' })
+      ].map((d) => h('path', { d, stroke: PALETTE.pmWhite, 'stroke-width': 4, fill: 'none' })),
+      h('path', { d: 'M0 50 L200 118', stroke: PALETTE.pmHoney, 'stroke-width': 5, fill: 'none' })
     ])
 )
 
@@ -172,9 +173,9 @@ onBeforeUnmount(() => observer?.disconnect())
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1.4cqw solid #1d1d20;
+  border: 1.4cqw solid rgb(var(--v-theme-pmInk));
   border-radius: 2cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw-float);
 }
 
@@ -183,7 +184,7 @@ onBeforeUnmount(() => observer?.disconnect())
   height: 2.2cqw;
   margin-left: -8%;
   border-radius: 0 0 2cqw 2cqw;
-  background: linear-gradient(#d4d5d9, #a9abb1);
+  background: linear-gradient(rgb(var(--v-theme-pmSilver)), rgb(var(--v-theme-pmGray)));
   box-shadow: var(--pm-shadow-cqw);
 }
 
@@ -194,21 +195,21 @@ onBeforeUnmount(() => observer?.disconnect())
   gap: 0.8cqw;
   height: 4.2cqw;
   padding: 0 1.4cqw;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .adr-anim__appbar-dot {
   width: 1cqw;
   height: 1cqw;
   border-radius: 50%;
-  background: #d9dadd;
+  background: rgb(var(--v-theme-pmSilver));
 }
 
 .adr-anim__appbar-title {
   margin-left: 1.2cqw;
   font-size: 1.6cqw;
   font-weight: 700;
-  color: #2f3b28;
+  color: rgb(var(--v-theme-pmForest));
 }
 
 .adr-anim__laptop-body {
@@ -223,13 +224,13 @@ onBeforeUnmount(() => observer?.disconnect())
   flex-direction: column;
   gap: 1.3cqw;
   padding: 1.6cqw 1.4cqw;
-  border-right: 1px solid rgba(0, 0, 0, 0.06);
+  border-right: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
 }
 
 .adr-anim__sidebar span {
   height: 1cqw;
   border-radius: 1cqw;
-  background: #e6e7e3;
+  background: rgb(var(--v-theme-pmMist));
 }
 
 .adr-anim__map {
@@ -249,7 +250,7 @@ onBeforeUnmount(() => observer?.disconnect())
   aspect-ratio: 9 / 18.5;
   padding: 0.9cqw;
   border-radius: 3.4cqw;
-  background: #1d1d20;
+  background: rgb(var(--v-theme-pmInk));
   box-shadow: var(--pm-shadow-cqw-float);
 }
 
@@ -258,7 +259,7 @@ onBeforeUnmount(() => observer?.disconnect())
   height: 100%;
   overflow: hidden;
   border-radius: 2.6cqw;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
 }
 
 .adr-anim__phone-notch {
@@ -269,7 +270,7 @@ onBeforeUnmount(() => observer?.disconnect())
   width: 36%;
   height: 1.6cqw;
   border-radius: 1cqw;
-  background: #1d1d20;
+  background: rgb(var(--v-theme-pmInk));
   transform: translateX(-50%);
 }
 
@@ -340,7 +341,7 @@ onBeforeUnmount(() => observer?.disconnect())
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: var(--color);
   box-shadow:
     var(--pm-ring-focus), var(--pm-shadow-cqw);
@@ -398,10 +399,10 @@ onBeforeUnmount(() => observer?.disconnect())
   place-items: center;
   width: 4.4cqw;
   height: 4.4cqw;
-  border: 0.3cqw solid #fff;
+  border: 0.3cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50% 50% 50% 0;
   background: var(--color);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   rotate: -45deg;
   translate: -50% -100%;
   box-shadow: var(--pm-shadow-cqw);

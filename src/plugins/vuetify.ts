@@ -6,6 +6,7 @@ import { VBtn } from 'vuetify/components'
 import * as directives from 'vuetify/directives'
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 import { en } from 'vuetify/locale'
+import { PALETTE } from '@/assets/styles/palette'
 import 'vuetify/styles'
 
 const lightTheme: ThemeDefinition = {
@@ -93,7 +94,10 @@ const lightTheme: ThemeDefinition = {
     white: '#FFFFFF',
     mainBg: '#ffffff',
     lightBorder: '#EDEDF0',
-    darkBorder: '#CBD5E1'
+    darkBorder: '#CBD5E1',
+
+    // Palette fixe (mêmes valeurs en clair et en sombre), cf. assets/styles/palette.ts
+    ...PALETTE
   }
 }
 
@@ -182,7 +186,10 @@ const darkTheme: ThemeDefinition = {
     white: '#1a1a1a',
     mainBg: '#0d0d0d',
     lightBorder: '#3a3a3a',
-    darkBorder: '#2a2a2a'
+    darkBorder: '#2a2a2a',
+
+    // Palette fixe (mêmes valeurs en clair et en sombre), cf. assets/styles/palette.ts
+    ...PALETTE
   }
 }
 

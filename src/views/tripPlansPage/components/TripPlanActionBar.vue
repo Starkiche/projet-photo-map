@@ -281,7 +281,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 .trip-bar__initial {
   font-size: var(--pm-text-2xs);
   font-weight: 800;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 @media (max-width: 700px) {

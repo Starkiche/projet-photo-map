@@ -296,7 +296,7 @@ onMounted(async () => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(var(--v-theme-pmBlack), 0.45);
   display: flex;
   align-items: center;
   justify-content: center;

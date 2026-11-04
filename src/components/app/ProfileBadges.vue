@@ -55,7 +55,7 @@
             <v-icon
               :icon="CHALLENGE_ACHIEVEMENT_ICONS[achievement.key]"
               :size="Math.round(props.size * 0.57)"
-              color="#fff"
+              color="pmWhite"
             />
           </div>
         </template>

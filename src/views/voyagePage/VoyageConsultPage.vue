@@ -339,7 +339,7 @@
                 <span v-else>{{ (photo.addedBy.displayName || photo.addedBy.username).charAt(0).toUpperCase() }}</span>
               </span>
               <span v-if="selectionMode && isSelectable(photo)" class="mobile-photo-item__check">
-                <v-icon v-if="selectedIds.includes(photo.id)" :icon="mdiCheck" size="16" color="#fff" />
+                <v-icon v-if="selectedIds.includes(photo.id)" :icon="mdiCheck" size="16" color="pmWhite" />
               </span>
             </div>
           </div>
@@ -375,7 +375,7 @@
                     :aria-label="selectedIds.includes(photo.id) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
                     @click.stop="toggleSelect(photo)"
                   >
-                    <v-icon :icon="mdiCheck" size="16" color="#fff" />
+                    <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
                   </button>
                   <v-img
                     class="cursor-pointer masonry-photo-img"
@@ -1719,8 +1719,8 @@ watch(folder, async (newFolder) => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 2px solid #fff;
-  background: rgba(0, 0, 0, 0.25);
+  border: 2px solid rgb(var(--v-theme-pmWhite));
+  background: rgba(var(--v-theme-pmBlack), 0.25);
   box-shadow: var(--pm-shadow-strong);
 }
 
@@ -1769,7 +1769,7 @@ watch(folder, async (newFolder) => {
   overflow: hidden;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .shared-invite__avatar img {
@@ -1830,7 +1830,7 @@ watch(folder, async (newFolder) => {
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   white-space: nowrap;
@@ -1849,7 +1849,7 @@ watch(folder, async (newFolder) => {
   overflow: hidden;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-weight: 700;
 }
 
@@ -1952,7 +1952,7 @@ watch(folder, async (newFolder) => {
 .author-filter__chip--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .author-filter__avatar {
@@ -1974,8 +1974,8 @@ watch(folder, async (newFolder) => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.55);
-  color: #fff;
+  background: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgb(var(--v-theme-pmWhite));
   pointer-events: none;
 }
 
@@ -1993,7 +1993,7 @@ watch(folder, async (newFolder) => {
   z-index: 1;
   width: 22px;
   height: 22px;
-  border: 2px solid #fff;
+  border: 2px solid rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-strong);
   font-size: 0.625rem;
   pointer-events: none;
@@ -2019,7 +2019,7 @@ watch(folder, async (newFolder) => {
   gap: 4px;
   padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-md);
 }
 
@@ -2033,7 +2033,7 @@ watch(folder, async (newFolder) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
+  background: rgb(var(--v-theme-pmWhite));
   color: rgb(var(--v-theme-primary));
   font-weight: 800;
   font-size: var(--pm-text-lg);
@@ -2060,7 +2060,7 @@ watch(folder, async (newFolder) => {
 }
 
 .selection-bar__btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(var(--v-theme-pmWhite), 0.24);
 }
 
 .selection-bar__btn:disabled {
@@ -2095,7 +2095,7 @@ watch(folder, async (newFolder) => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(var(--v-theme-pmBlack), 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2177,9 +2177,9 @@ watch(folder, async (newFolder) => {
   width: 26px;
   height: 26px;
   padding: 0;
-  border: 2px solid #fff;
+  border: 2px solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(var(--v-theme-pmBlack), 0.3);
   box-shadow: var(--pm-shadow-strong);
   opacity: 0;
   cursor: pointer;
@@ -2349,11 +2349,11 @@ watch(folder, async (newFolder) => {
   color: rgba(var(--v-theme-on-surface), 0.85);
 }
 
-/* Onglet actif : fond primary plein, texte et icône blancs (#fff, le "white" du thème sombre
+/* Onglet actif : fond primary plein, texte et icône blancs (rgb(var(--v-theme-pmWhite)), le "white" du thème sombre
    est foncé). */
 .tabs-bar .v-btn--active {
   background: rgb(var(--v-theme-primary)) !important;
-  color: #fff !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
 }
 
 .tabs-bar .v-btn--active .v-btn__overlay {

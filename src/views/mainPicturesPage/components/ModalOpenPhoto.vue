@@ -304,7 +304,7 @@
                 <v-btn
                   :icon="mdiChevronLeft"
                   variant="text"
-                  color="#fff"
+                  color="pmWhite"
                   class="photo-nav__btn"
                   :disabled="!hasPrevious"
                   aria-label="Photo précédente"
@@ -314,7 +314,7 @@
                 <v-btn
                   :icon="mdiChevronRight"
                   variant="text"
-                  color="#fff"
+                  color="pmWhite"
                   class="photo-nav__btn"
                   :disabled="!hasNext"
                   aria-label="Photo suivante"
@@ -360,6 +360,7 @@ import { photoFolderOf } from '@/composables/photos/photoFolder'
 import { usePhotoActions, type IPhotoAction } from '@/composables/photos/usePhotoActions'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
+import { PALETTE } from '@/assets/styles/palette'
 
 const { mobile } = useDisplay()
 const { close } = useModalStore()
@@ -544,7 +545,7 @@ let gestureAxis: 'x' | 'y' | null = null
 // rendre transparent ferait apparaître le voile sombre global des modales, pas la page : un fond
 // blanc virerait au gris) — c'est la photo qui s'estompe légèrement en descendant.
 const { isDarkMode } = storeToRefs(useThemeStore())
-const mobileBackground = computed(() => (isDarkMode.value ? '#000' : '#fff'))
+const mobileBackground = computed(() => (isDarkMode.value ? PALETTE.pmBlack : PALETTE.pmWhite))
 
 // ---- Zoom (mobile) ----
 // La photo courante est agrandie par `translate(panX, panY) scale(mobileZoom)` (origine au centre).
@@ -1011,10 +1012,10 @@ onBeforeUnmount(() => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(20, 20, 20, 0.55);
+  background: rgba(var(--v-theme-pmInk), 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -1023,7 +1024,7 @@ onBeforeUnmount(() => {
 }
 
 .modal-close-btn:hover {
-  background: rgba(20, 20, 20, 0.75);
+  background: rgba(var(--v-theme-pmInk), 0.75);
   transform: scale(1.05);
 }
 
@@ -1098,11 +1099,11 @@ onBeforeUnmount(() => {
   justify-content: space-around;
   align-items: flex-start;
   padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
-  color: #1a1a1a;
+  color: rgb(var(--v-theme-pmInk));
 }
 
 .mobile-actions-bar--dark {
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .mobile-actions-bar__btn {
@@ -1120,7 +1121,7 @@ onBeforeUnmount(() => {
 }
 
 .mobile-actions-bar__btn:active:not(:disabled) {
-  background: rgba(128, 128, 128, 0.18);
+  background: rgba(var(--v-theme-pmGray), 0.18);
 }
 
 .mobile-actions-bar__btn:disabled {
@@ -1134,7 +1135,7 @@ onBeforeUnmount(() => {
 /* « Voir l'album » : pastille pleine, couleur primaire. */
 .mobile-actions-bar__btn--primary {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .mobile-actions-bar__btn--primary:active:not(:disabled) {
@@ -1144,7 +1145,7 @@ onBeforeUnmount(() => {
 
 /* Bouton « Plus » pendant que son menu est ouvert. */
 .mobile-actions-bar__btn--open {
-  background: rgba(128, 128, 128, 0.18);
+  background: rgba(var(--v-theme-pmGray), 0.18);
 }
 
 .mobile-actions-bar__label {
@@ -1188,7 +1189,7 @@ onBeforeUnmount(() => {
 .sheet-handle {
   width: 40px;
   height: 4px;
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(var(--v-theme-pmBlack), 0.2);
   border-radius: 2px;
 }
 
@@ -1313,7 +1314,7 @@ onBeforeUnmount(() => {
    de lecture, son, plein écran — était coupé. */
 .photo-video {
   display: block;
-  background: #000;
+  background: rgb(var(--v-theme-pmBlack));
   cursor: default;
 }
 
@@ -1369,7 +1370,7 @@ onBeforeUnmount(() => {
 
 /* Bouton « Plus » pendant que son menu est ouvert. */
 .desktop-actions-bar__btn--open {
-  background: rgba(128, 128, 128, 0.18);
+  background: rgba(var(--v-theme-pmGray), 0.18);
 }
 
 .desktop-actions-bar__btn {
@@ -1403,7 +1404,7 @@ onBeforeUnmount(() => {
 .desktop-actions-bar__btn--primary,
 .desktop-actions-bar__btn--primary:hover:not(:disabled) {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .desktop-actions-bar__btn--primary:hover:not(:disabled) {
@@ -1446,10 +1447,10 @@ onBeforeUnmount(() => {
   min-width: 56px;
   padding: 4px 10px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(20, 20, 20, 0.55);
+  background: rgba(var(--v-theme-pmInk), 0.55);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;
   text-align: center;
@@ -1457,14 +1458,14 @@ onBeforeUnmount(() => {
 }
 
 .photo-nav__btn {
-  background: rgba(20, 20, 20, 0.55) !important;
+  background: rgba(var(--v-theme-pmInk), 0.55) !important;
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
 }
 
 .photo-nav__btn:hover {
-  background: rgba(20, 20, 20, 0.75) !important;
+  background: rgba(var(--v-theme-pmInk), 0.75) !important;
 }
 
 .photo-nav__btn:disabled,
@@ -1516,17 +1517,17 @@ onBeforeUnmount(() => {
   width: min(290px, calc(100vw - 32px));
   padding: 8px;
   border-radius: var(--pm-radius-xl);
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  color: #1a1a1a;
+  background: rgba(var(--v-theme-pmWhite), 0.97);
+  border: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  color: rgb(var(--v-theme-pmInk));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 
 .more-actions--dark {
-  background: rgba(32, 32, 32, 0.96);
-  border-color: rgba(255, 255, 255, 0.08);
-  color: #fff;
+  background: rgba(var(--v-theme-pmInk), 0.96);
+  border-color: rgba(var(--v-theme-pmWhite), 0.08);
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .more-actions__item {
@@ -1546,7 +1547,7 @@ onBeforeUnmount(() => {
 }
 
 .more-actions__item:active:not(:disabled) {
-  background: rgba(128, 128, 128, 0.14);
+  background: rgba(var(--v-theme-pmGray), 0.14);
 }
 
 .more-actions__item:disabled {
@@ -1566,8 +1567,8 @@ onBeforeUnmount(() => {
 }
 
 .more-actions--dark .more-actions__icon {
-  background: rgba(168, 208, 141, 0.16);
-  color: #a8d08d;
+  background: rgba(var(--v-theme-pmLeaf), 0.16);
+  color: rgb(var(--v-theme-pmLeaf));
 }
 
 .more-actions__item--danger .more-actions__icon {

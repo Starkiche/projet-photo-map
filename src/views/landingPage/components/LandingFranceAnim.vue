@@ -96,7 +96,7 @@ watch(
 
 .france-anim__route {
   fill: none;
-  stroke: #0b1433;
+  stroke: rgb(var(--v-theme-pmNight));
   stroke-width: 1.4;
   stroke-dasharray: 2.2 2;
   stroke-linecap: round;
@@ -105,7 +105,7 @@ watch(
 /* Liseré blanc sous les pointillés, pour qu'ils restent lisibles sur la bande bleue. */
 .france-anim__route-halo {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.85);
+  stroke: rgba(var(--v-theme-pmWhite), 0.85);
   stroke-width: 2.6;
   stroke-linecap: round;
 }
@@ -130,14 +130,14 @@ watch(
 }
 
 .france-anim__dot {
-  fill: #0b1433;
+  fill: rgb(var(--v-theme-pmNight));
   stroke: white;
   stroke-width: 1.1;
 }
 
 .france-anim__pulse {
   fill: none;
-  stroke: #0b1433;
+  stroke: rgb(var(--v-theme-pmNight));
   stroke-width: 1;
   transform-box: fill-box;
   transform-origin: center;

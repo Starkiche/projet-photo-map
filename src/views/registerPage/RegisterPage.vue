@@ -667,7 +667,7 @@ onMounted(async () => {
   margin: 16px 0 16px 16px;
   overflow: hidden;
   border-radius: var(--pm-radius-xl);
-  background: #101a0e;
+  background: rgb(var(--v-theme-pmForestDeep));
 }
 
 /* Photos superposées : l'active apparaît en fondu, et avance très lentement (zoom). */
@@ -692,7 +692,7 @@ onMounted(async () => {
 .register-visual__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 30%, rgba(10, 18, 9, 0.82) 100%);
+  background: linear-gradient(180deg, rgba(var(--v-theme-pmBlack), 0.1) 30%, rgba(var(--v-theme-pmForestDeep), 0.82) 100%);
 }
 
 .register-visual__content {
@@ -701,7 +701,7 @@ onMounted(async () => {
   right: 0;
   bottom: 0;
   padding: 40px 44px 44px;
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 .register-visual__title {
@@ -732,7 +732,7 @@ onMounted(async () => {
 }
 
 .register-visual__perks .v-icon {
-  color: #9fd49a;
+  color: rgb(var(--v-theme-pmLeaf));
 }
 
 /* ---------- Formulaire ---------- */
@@ -765,18 +765,18 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 8px 16px 8px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(var(--v-theme-pmWhite), 0.35);
   border-radius: var(--pm-radius-pill);
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(var(--v-theme-pmWhite), 0.18);
   backdrop-filter: blur(10px);
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-md);
   font-weight: 600;
   transition: background 0.2s ease;
 }
 
 .register-visual__back:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(var(--v-theme-pmWhite), 0.3);
 }
 
 .register-panel__login {
@@ -853,7 +853,7 @@ onMounted(async () => {
 .register-steps__item--active .register-steps__dot,
 .register-steps__item--done .register-steps__dot {
   background: rgb(var(--v-theme-primary));
-  color: #fff;
+  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* ---------- Disponibilité du nom d'utilisateur ---------- */

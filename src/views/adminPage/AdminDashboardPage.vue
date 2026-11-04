@@ -113,6 +113,7 @@ import {
 import { computed, onMounted, ref, watch } from 'vue'
 import { formatNumber, USAGE_COLORS, USAGE_LABELS, usageLevel } from './adminFormat'
 import AdminLayout from './components/AdminLayout.vue'
+import { PALETTE } from '@/assets/styles/palette'
 
 const authStore = useAuthStore()
 const loaderStore = useLoaderStore()
@@ -133,11 +134,11 @@ const registrationsEnabled = ref(true)
 const API_BASE = import.meta.env.VITE_API_URL || '/api'
 
 const kpis = computed(() => [
-  { label: 'Utilisateurs', value: stats.value?.content.userCount ?? null, icon: mdiAccountGroupOutline, color: '#5b8def' },
-  { label: 'Albums', value: stats.value?.content.voyageCount ?? null, icon: mdiBookOpenPageVariantOutline, color: '#3f8f63' },
-  { label: 'Photos', value: stats.value?.content.photoCount ?? null, icon: mdiImageMultipleOutline, color: '#e0a03a' },
-  { label: 'Adresses', value: stats.value?.content.addressCount ?? null, icon: mdiMapMarkerOutline, color: '#d4566b' },
-  { label: 'Pages vues ce mois', value: stats.value?.analytics?.totalVisits ?? null, icon: mdiEyeOutline, color: '#8a63d2' }
+  { label: 'Utilisateurs', value: stats.value?.content.userCount ?? null, icon: mdiAccountGroupOutline, color: PALETTE.pmMapBlue },
+  { label: 'Albums', value: stats.value?.content.voyageCount ?? null, icon: mdiBookOpenPageVariantOutline, color: PALETTE.pmSage },
+  { label: 'Photos', value: stats.value?.content.photoCount ?? null, icon: mdiImageMultipleOutline, color: PALETTE.pmOrange },
+  { label: 'Adresses', value: stats.value?.content.addressCount ?? null, icon: mdiMapMarkerOutline, color: PALETTE.pmBrick },
+  { label: 'Pages vues ce mois', value: stats.value?.analytics?.totalVisits ?? null, icon: mdiEyeOutline, color: PALETTE.pmIndigo }
 ])
 
 const visitBlocks = computed(() => {
