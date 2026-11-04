@@ -356,8 +356,7 @@ onBeforeUnmount(() => {
   border-radius: 2.2cqw;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 2cqw 5cqw rgba(0, 0, 0, 0.14);
+    var(--pm-ring), var(--pm-shadow-cqw-float);
 }
 
 .lists-anim__head {
@@ -403,7 +402,7 @@ onBeforeUnmount(() => {
   overflow: hidden;
   border-radius: 1.6cqw;
   background: #f2efe9;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--pm-ring);
 }
 
 .lists-anim__map svg {
@@ -425,7 +424,7 @@ onBeforeUnmount(() => {
   color: #fff;
   rotate: -45deg;
   translate: -50% -100%;
-  box-shadow: 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-cqw);
   opacity: 0;
   scale: 0;
   transform-origin: 0 100%;
@@ -461,13 +460,11 @@ onBeforeUnmount(() => {
 @keyframes lists-pulse {
   0% {
     box-shadow:
-      0 0 0 0 color-mix(in srgb, var(--color) 55%, transparent),
-      0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.25);
+      var(--pm-shadow-cqw);
   }
   100% {
     box-shadow:
-      0 0 0 2.4cqw transparent,
-      0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.25);
+      var(--pm-shadow-cqw);
   }
 }
 
@@ -490,8 +487,7 @@ onBeforeUnmount(() => {
   padding: 0 1.8cqw;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.06),
-    0 0.8cqw 2cqw rgba(0, 0, 0, 0.08);
+    var(--pm-ring), var(--pm-shadow-cqw);
   opacity: 0;
   scale: 0.7;
   transition:
@@ -577,7 +573,7 @@ onBeforeUnmount(() => {
   gap: 0.5cqw;
   min-width: 6cqw;
   padding: 0.6cqw 1.2cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(224, 38, 43, 0.08);
   color: #e0262b;
   font-size: 1.7cqw;
@@ -641,7 +637,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   background: var(--color);
   color: #fff;
-  box-shadow: 0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-cqw);
 }
 
 .lists-anim__avatar .v-icon {
@@ -652,12 +648,12 @@ onBeforeUnmount(() => {
 
 .lists-anim__name {
   padding: 0.2cqw 1.2cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #fff;
   color: var(--color);
   font-size: 1.5cqw;
   font-weight: 800;
-  box-shadow: 0 0.4cqw 1cqw rgba(0, 0, 0, 0.1);
+  box-shadow: var(--pm-shadow-cqw);
 }
 
 /* ---------- Adresses volantes ---------- */
@@ -702,8 +698,7 @@ onBeforeUnmount(() => {
   background: #fff;
   color: var(--color);
   box-shadow:
-    0 0 0 0.3cqw color-mix(in srgb, var(--color) 30%, transparent),
-    0 1cqw 2cqw rgba(0, 0, 0, 0.18);
+    var(--pm-ring-focus), var(--pm-shadow-cqw);
 }
 
 .lists-anim__fly-badge .v-icon {

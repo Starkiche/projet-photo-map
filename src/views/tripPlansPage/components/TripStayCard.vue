@@ -90,7 +90,7 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(63, 81, 181, 0.07);
   border: 1px solid rgba(63, 81, 181, 0.2);
 }

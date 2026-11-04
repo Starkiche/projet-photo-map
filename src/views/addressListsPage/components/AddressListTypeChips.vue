@@ -43,7 +43,7 @@ const typeColor = (type: string) => {
   align-items: center;
   gap: 4px;
   padding: 2px 4px 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 700;
   color: var(--type-color);
@@ -53,7 +53,7 @@ const typeColor = (type: string) => {
 .list-types__count {
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   text-align: center;
   font-size: var(--pm-text-2xs);
   font-weight: 800;

@@ -89,7 +89,7 @@ const onFilesSelected = async (event: Event) => {
   gap: 5px;
   padding: 3px 10px;
   border: 1px dashed rgba(var(--v-border-color), 0.4);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-xs);
@@ -104,7 +104,7 @@ const onFilesSelected = async (event: Event) => {
   width: 30px;
   height: 26px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   color: rgba(var(--v-theme-on-surface), 0.65);
 }
 

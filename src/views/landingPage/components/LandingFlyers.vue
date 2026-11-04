@@ -35,7 +35,7 @@ defineProps<{ flyers: ILandingFlyer[] }>()
   overflow: hidden;
   border-radius: 1.2cqw;
   background: #fff;
-  box-shadow: 0 1.4cqw 3cqw rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-cqw);
   transition-property: transform;
   transition-timing-function: cubic-bezier(0.55, 0, 0.35, 1);
   pointer-events: none;

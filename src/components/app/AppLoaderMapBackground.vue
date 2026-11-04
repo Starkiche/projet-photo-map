@@ -180,8 +180,8 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 .map-bg {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+  border-radius: var(--pm-radius-xl);
+  box-shadow: var(--pm-shadow-lg);
   flex-shrink: 0;
 }
 
@@ -263,7 +263,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
   overflow: hidden;
   background-color: rgb(var(--v-theme-primary));
   border: 2px solid #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   animation: map-traveler-bob 0.6s ease-in-out infinite alternate;
 }
 
@@ -300,7 +300,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 
 .map-bg__traveler-name {
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background-color: rgba(0, 0, 0, 0.55);
   color: #ffffff;
   font-size: var(--pm-text-2xs);

@@ -210,8 +210,7 @@ watch(mobile, restart)
   border-radius: 2.2cqw;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 2cqw 5cqw rgba(0, 0, 0, 0.14);
+    var(--pm-ring), var(--pm-shadow-cqw-float);
 }
 
 .pr-anim--phone .pr-anim__card {
@@ -437,7 +436,7 @@ watch(mobile, restart)
 .pr-anim__bar-track {
   height: 1.2cqw;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.06);
 }
 
@@ -448,7 +447,7 @@ watch(mobile, restart)
 .pr-anim__bar-track span {
   display: block;
   height: 100%;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
   transition: width 1s cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -468,7 +467,7 @@ watch(mobile, restart)
   gap: 0.6cqw;
   margin-top: 0.4cqw;
   padding: 0.4cqw 1.2cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
   font-size: 1.4cqw;
@@ -503,7 +502,7 @@ watch(mobile, restart)
   place-items: center;
   overflow: hidden;
   background: #fff;
-  box-shadow: 0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-cqw);
   translate: -50% -50%;
   animation: pr-bob 2.6s ease-in-out infinite alternate;
   transition: opacity 0.4s ease;
@@ -533,8 +532,7 @@ watch(mobile, restart)
   border-radius: 50%;
   color: var(--color);
   box-shadow:
-    0 0 0 0.35cqw color-mix(in srgb, var(--color) 30%, transparent),
-    0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.18);
+    var(--pm-ring-focus), var(--pm-shadow-cqw);
 }
 
 .pr-anim__float--place .v-icon {

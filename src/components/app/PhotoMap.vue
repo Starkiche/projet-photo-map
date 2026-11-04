@@ -259,7 +259,7 @@ const createMap = async () => {
       marker.bindPopup(`
         <div style="text-align:center; min-width: 200px;">
           <strong>${photo.title}</strong><br/>
-          <img src="${photo.url || photo.full}" width="180" style="margin-top: 8px; border-radius: 4px;" />
+          <img src="${photo.url || photo.full}" width="180" style="margin-top: 8px; border-radius: var(--pm-radius-xs);" />
           <p style="font-size: var(--pm-text-xs); margin-top: 8px; color: #666;">
             ${photo.latitude.toFixed(4)}, ${photo.longitude.toFixed(4)}
           </p>
@@ -296,7 +296,7 @@ onUnmounted(() => {
 <style scoped>
 .photo-map-container {
   width: 100%;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
   overflow: hidden;
   position: relative;
 }

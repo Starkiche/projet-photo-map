@@ -523,7 +523,7 @@ onMounted(load)
   background: rgba(var(--v-theme-surface), 0.86);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .challenge-title__back {
@@ -614,9 +614,9 @@ onMounted(load)
 .challenge-intro__img {
   max-width: min(100%, 1100px);
   max-height: calc(100% - 120px);
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   object-fit: contain;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--pm-shadow-lg);
   transform-origin: center;
   transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -662,10 +662,10 @@ onMounted(load)
   height: 128px;
   padding: 0;
   overflow: hidden;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   border: 2px solid #fff;
   background: #000;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: transform 0.15s ease;
 }
@@ -696,11 +696,11 @@ onMounted(load)
   max-width: 640px;
   margin: 0 auto;
   padding: 12px 14px 12px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-surface), 0.94);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .challenge-dock__action {
@@ -734,7 +734,7 @@ onMounted(load)
   min-width: 58px;
   padding: 6px 10px;
   white-space: nowrap;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   font-size: var(--pm-text-xl);
   font-weight: 900;
   text-align: center;

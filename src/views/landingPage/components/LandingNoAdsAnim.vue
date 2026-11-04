@@ -52,10 +52,10 @@ defineProps<{ active: boolean }>()
 
 .noads-anim__page {
   height: 100%;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(255, 255, 255, 0.95);
   overflow: hidden;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .noads-anim__bar {
@@ -84,7 +84,7 @@ defineProps<{ active: boolean }>()
   justify-content: center;
   flex: 0 0 42%;
   height: 112px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: linear-gradient(135deg, #f5a25d 0%, #c2533a 55%, #6b2b4a 100%);
 }
 
@@ -98,7 +98,7 @@ defineProps<{ active: boolean }>()
 
 .noads-anim__lines span {
   height: 9px;
-  border-radius: 5px;
+  border-radius: var(--pm-radius-xs);
   background: rgba(0, 0, 0, 0.1);
 }
 
@@ -108,13 +108,13 @@ defineProps<{ active: boolean }>()
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: #ffd54a;
   color: #4a3b00;
   font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.08em;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   opacity: 0;
   animation: noads-ad var(--noads-loop) ease-in-out infinite paused;
 }
@@ -162,11 +162,11 @@ defineProps<{ active: boolean }>()
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #8a1f1f;
   color: white;
   font-weight: 800;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.5);
   animation: noads-badge var(--noads-loop) ease-out infinite paused;

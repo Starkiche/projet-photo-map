@@ -23,10 +23,10 @@
   }
 
   &.v-pagination__prev button {
-    border-radius: 4px 0 0 4px !important;
+    border-radius: var(--pm-radius-xs) 0 0 var(--pm-radius-xs) !important;
   }
 
   &.v-pagination__next button {
-    border-radius: 0 4px 4px 0 !important;
+    border-radius: 0 var(--pm-radius-xs) var(--pm-radius-xs) 0 !important;
   }
 }

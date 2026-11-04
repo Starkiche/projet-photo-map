@@ -132,7 +132,7 @@ const onValidate = () => {
   align-items: flex-start;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.06);
   border-left: 3px solid rgb(var(--v-theme-primary));
 }

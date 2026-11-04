@@ -20,9 +20,9 @@
 // Zoom Leaflet restylé (carte blanche arrondie). La position reste propre à chaque page.
 .adr-map .leaflet-control-zoom {
   border: none !important;
-  border-radius: 12px !important;
+  border-radius: var(--pm-radius-md) !important;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+  box-shadow: var(--pm-shadow-md) !important;
 
   a {
     width: 36px !important;
@@ -48,7 +48,7 @@
   align-items: center;
   gap: 4px;
   padding: 3px 9px 3px 3px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   font-family: inherit;
@@ -56,8 +56,7 @@
   font-weight: 700;
   white-space: nowrap;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    0 2px 6px rgba(0, 0, 0, 0.22);
+    var(--pm-ring), var(--pm-shadow-sm);
   cursor: pointer;
   transition:
     transform 0.15s ease,
@@ -74,7 +73,7 @@
     height: 10px;
     background: inherit;
     transform: translateX(-50%) rotate(45deg);
-    box-shadow: 2px 2px 3px rgba(0, 0, 0, 0.12);
+    box-shadow: var(--pm-shadow-sm);
     z-index: -1;
   }
 
@@ -106,7 +105,7 @@
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-on-surface));
   color: rgb(var(--v-theme-surface));
   font-size: 10px;
@@ -136,7 +135,7 @@
   transform: translate(-50%, calc(-100% - 6px)) scale(1.1);
 
   .adr-pin__icon {
-    box-shadow: 0 0 0 2px rgb(var(--v-theme-surface));
+    box-shadow: var(--pm-ring-focus);
   }
 }
 
@@ -155,8 +154,7 @@
   font-size: var(--pm-text-sm);
   font-weight: 700;
   box-shadow:
-    0 0 0 4px rgba(var(--v-theme-on-surface), 0.18),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+    var(--pm-ring-focus), var(--pm-shadow-strong);
   transition: transform 0.15s ease;
 
   &:hover {
@@ -175,13 +173,13 @@
   bottom: calc(100% + 4px);
   transform: translateX(-50%);
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
   color: #fff;
   font-size: 10px;
   font-weight: 800;
   white-space: nowrap;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 // Adresse conseillée sur la carte d'un voyage : rond gris discret, icône du type au milieu.
@@ -194,7 +192,7 @@
   border-radius: 50%;
   background: rgba(120, 120, 120, 0.85);
   border: 1.5px solid #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
     transform 0.15s ease,

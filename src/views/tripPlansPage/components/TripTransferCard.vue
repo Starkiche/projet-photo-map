@@ -50,7 +50,7 @@ const ticket = computed(() => props.item.tickets[0])
   align-items: flex-start;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px dashed rgba(var(--v-theme-primary), 0.45);
   background: rgba(var(--v-theme-primary), 0.04);
 }

@@ -627,12 +627,12 @@ const handleImageError = () => {
 .book-spine {
   width: 22px;
   flex-shrink: 0;
-  border-radius: 6px 0 0 0;
+  border-radius: var(--pm-radius-sm) 0 0 0;
   background-color: var(--spine-color, rgb(var(--v-theme-primary)));
   background-image: var(--spine-pattern, none), linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.08));
   background-size: var(--spine-bg-size, auto), auto;
   background-repeat: repeat, no-repeat;
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: var(--pm-shadow-strong);
   position: relative;
   z-index: 2;
 }
@@ -644,7 +644,7 @@ const handleImageError = () => {
   left: 0;
   right: 0;
   height: 18px;
-  border-radius: 0 0 0 6px;
+  border-radius: 0 0 0 var(--pm-radius-sm);
   background-color: var(--spine-color, rgb(var(--v-theme-primary)));
   background-image: linear-gradient(to right, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.4));
   z-index: 2;
@@ -687,7 +687,7 @@ const handleImageError = () => {
   right: -18px;
   bottom: -18px;
   background: #bfb89e;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   border-right: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   border-bottom: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
@@ -703,7 +703,7 @@ const handleImageError = () => {
   right: -11px;
   bottom: -11px;
   background: #d4ccb0;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   z-index: 1;
 }
@@ -716,7 +716,7 @@ const handleImageError = () => {
   right: -5px;
   bottom: -5px;
   background: #e6e0ca;
-  border-radius: 0 6px 6px 0;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0;
   border-left: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary)));
   z-index: 1;
 }
@@ -756,7 +756,7 @@ const handleImageError = () => {
 .voyage-card {
   position: relative;
   z-index: 2;
-  border-radius: 0 10px 10px 0 !important;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0 !important;
   overflow: hidden;
   border: 1.5px solid var(--spine-color, rgb(var(--v-theme-primary))) !important;
   background-color: #ffffff !important;
@@ -797,7 +797,7 @@ const handleImageError = () => {
   border-radius: 50%;
   background: #fff;
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-md);
   cursor: pointer;
   transition:
     background 0.15s ease,
@@ -838,7 +838,7 @@ const handleImageError = () => {
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
-  border-radius: 0 10px 0 0;
+  border-radius: 0 var(--pm-radius-md) 0 0;
 }
 
 .voyage-card__img {
@@ -922,7 +922,7 @@ const handleImageError = () => {
 
 .book--leather .voyage-card {
   border: 8px solid transparent !important;
-  border-radius: 0 10px 10px 0 !important;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0 !important;
   background:
     linear-gradient(#fff, #fff) padding-box,
     var(--grain) border-box,
@@ -934,24 +934,24 @@ const handleImageError = () => {
 }
 
 .book--leather .voyage-card__hero {
-  border-radius: 0 3px 0 0;
+  border-radius: 0 var(--pm-radius-xs) 0 0;
 }
 
 /* ── Carnet à élastique ── */
 .book--elastic .book-spine {
   width: 14px;
-  border-radius: 14px 0 0 0;
+  border-radius: var(--pm-radius-lg) 0 0 0;
   background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.05));
 }
 
 .book--elastic .book-spine::after {
-  border-radius: 0 0 0 14px;
+  border-radius: 0 0 0 var(--pm-radius-lg);
   background-image: var(--grain), linear-gradient(to right, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.35));
 }
 
 .book--elastic .voyage-card {
   border: 7px solid transparent !important;
-  border-radius: 0 18px 18px 0 !important;
+  border-radius: 0 var(--pm-radius-lg) var(--pm-radius-lg) 0 !important;
   background:
     linear-gradient(#fff, #fff) padding-box,
     var(--grain) border-box,
@@ -959,13 +959,13 @@ const handleImageError = () => {
 }
 
 .book--elastic .voyage-card__hero {
-  border-radius: 0 11px 0 0;
+  border-radius: 0 var(--pm-radius-md) 0 0;
 }
 
 .book--elastic .book-body::before,
 .book--elastic .book-body::after,
 .book--elastic .book-page3 {
-  border-radius: 0 16px 16px 0;
+  border-radius: 0 var(--pm-radius-lg) var(--pm-radius-lg) 0;
   background: #f3eee2;
 }
 
@@ -979,14 +979,13 @@ const handleImageError = () => {
   right: 20px;
   width: 11px;
   z-index: 4;
-  border-radius: 3px;
+  border-radius: var(--pm-radius-xs);
   background:
     linear-gradient(to right, rgba(0, 0, 0, 0.35), rgba(255, 255, 255, 0.18) 45%, rgba(0, 0, 0, 0.3)),
     repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 4px),
     color-mix(in srgb, var(--spine-color) 45%, #111);
   box-shadow:
-    -2px 0 5px rgba(0, 0, 0, 0.35),
-    2px 0 3px rgba(0, 0, 0, 0.2);
+    var(--pm-shadow-strong);
 }
 
 .book-deco--ribbon {
@@ -1012,7 +1011,7 @@ const handleImageError = () => {
 
 .book--antique .voyage-card {
   border: 7px solid transparent !important;
-  border-radius: 0 4px 4px 0 !important;
+  border-radius: 0 var(--pm-radius-xs) var(--pm-radius-xs) 0 !important;
   background:
     linear-gradient(#fff, #fff) padding-box,
     var(--grain) border-box,
@@ -1076,11 +1075,10 @@ const handleImageError = () => {
   width: 30px;
   height: 34px;
   z-index: 4;
-  border-radius: 5px;
+  border-radius: var(--pm-radius-xs);
   background: radial-gradient(circle at 70% 50%, #5d4316 0 3px, transparent 3.5px), var(--brass);
   box-shadow:
-    0 2px 5px rgba(0, 0, 0, 0.4),
-    inset 0 0 0 2px rgba(122, 90, 28, 0.55);
+    var(--pm-ring-focus), var(--pm-shadow-strong);
 }
 
 /* ── Carnet à spirale ── */
@@ -1099,11 +1097,11 @@ const handleImageError = () => {
 .book--spiral .voyage-card {
   border: 1.5px solid #cfcfcf !important;
   border-left: 11px solid var(--spine-color) !important;
-  border-radius: 0 8px 8px 0 !important;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0 !important;
 }
 
 .book--spiral .voyage-card__hero {
-  border-radius: 0 6px 0 0;
+  border-radius: 0 var(--pm-radius-sm) 0 0;
 }
 
 .book--spiral .book-page3,
@@ -1145,7 +1143,7 @@ const handleImageError = () => {
 
 .book--cloth .voyage-card {
   border: 8px solid transparent !important;
-  border-radius: 0 6px 6px 0 !important;
+  border-radius: 0 var(--pm-radius-sm) var(--pm-radius-sm) 0 !important;
   background:
     linear-gradient(#fff, #fff) padding-box,
     var(--linen) border-box,
@@ -1192,7 +1190,7 @@ const handleImageError = () => {
 
 .book--kraft .voyage-card {
   border: 9px solid transparent !important;
-  border-radius: 0 4px 4px 0 !important;
+  border-radius: 0 var(--pm-radius-xs) var(--pm-radius-xs) 0 !important;
   background:
     linear-gradient(#fff, #fff) padding-box,
     var(--kraft) border-box,
@@ -1231,9 +1229,9 @@ const handleImageError = () => {
   right: 30px;
   width: 5px;
   z-index: 4;
-  border-radius: 3px;
+  border-radius: var(--pm-radius-xs);
   background: repeating-linear-gradient(160deg, #dcc092 0 2px, #a5814f 2px 4px);
-  box-shadow: 1px 0 2px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .book-deco--knot {

@@ -91,7 +91,7 @@ const goTo = (i: number) => {
   height: 8px;
   padding: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: currentColor;
   opacity: 0.3;
   cursor: pointer;

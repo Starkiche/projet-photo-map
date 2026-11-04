@@ -507,7 +507,7 @@ onUnmounted(() => {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.12);
 }
@@ -539,7 +539,7 @@ onUnmounted(() => {
   .voyages-title__icon {
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: var(--pm-radius-md);
   }
 }
 
@@ -607,7 +607,7 @@ onUnmounted(() => {
   flex-direction: column;
   gap: 12px;
   padding-bottom: 12px;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   border: 1px solid rgba(var(--v-border-color), 0.12);
   overflow: hidden;
 }
@@ -649,11 +649,11 @@ onUnmounted(() => {
   align-items: center;
   gap: 6px;
   padding: 14px 8px;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
   background: rgb(var(--v-theme-primary));
   color: white;
   cursor: pointer;
-  box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-md);
   transition:
     left 0.2s ease,
     padding 0.15s ease;

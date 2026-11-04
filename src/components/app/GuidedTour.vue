@@ -143,7 +143,7 @@ onUnmounted(() => {
 .guided-tour-spotlight {
   position: fixed;
   z-index: 3001;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
   transition:
     top 0.25s ease,
@@ -157,8 +157,8 @@ onUnmounted(() => {
   position: fixed;
   z-index: 3002;
   background: rgb(var(--v-theme-surface));
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-lg);
   padding: 20px;
   transition:
     top 0.25s ease,

@@ -130,10 +130,10 @@ const goToCreatorProfile = () => {
 <style scoped>
 .list-hero {
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.1);
-  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .list-hero__cover {
@@ -181,7 +181,7 @@ const goToCreatorProfile = () => {
   align-items: center;
   gap: 5px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(6px);
   font-size: var(--pm-text-2xs);
@@ -279,7 +279,7 @@ const goToCreatorProfile = () => {
   height: 14px;
   object-fit: cover;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-ring);
 }
 
 .list-hero__like {

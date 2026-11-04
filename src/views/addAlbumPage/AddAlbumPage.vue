@@ -599,7 +599,7 @@ const createThenPhoneUpload = async () => {
   margin-top: 12px;
   padding: 12px 14px;
   border: 1px solid rgba(var(--v-theme-primary), 0.25);
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
   color: inherit;
   text-align: left;
@@ -623,7 +623,7 @@ const createThenPhoneUpload = async () => {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   color: #fff;
   background: rgb(var(--v-theme-primary));
 }
@@ -663,7 +663,7 @@ const createThenPhoneUpload = async () => {
   gap: 4px;
   padding: 6px 14px 6px 16px;
   border: 1px dashed rgba(var(--v-theme-primary), 0.5);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.06);
   font-size: var(--pm-text-md);
   font-weight: 700;

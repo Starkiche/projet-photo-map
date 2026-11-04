@@ -242,7 +242,7 @@ watch(
 
 .preview-table {
   border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
 }
 
 .preview-label {

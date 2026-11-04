@@ -30,7 +30,7 @@
         <!-- Page d'exemple (`feature.showcase`) sur mobile : une seule fois, au-dessus du texte, et
              elle défile toute seule. -->
         <div v-if="feature.showcase" class="feature-split__showcase-mobile">
-          <LandingProfileShowcase auto />
+          <component :is="SHOWCASES[feature.showcase]" auto />
         </div>
         <section
           v-for="(section, i) in feature.sections"
@@ -81,7 +81,11 @@
 
       <div class="feature-split__media">
         <div class="feature-split__frame">
-          <LandingProfileShowcase v-if="feature.showcase" :part="feature.sections[activeSection]?.anchor" />
+          <component
+            :is="SHOWCASES[feature.showcase]"
+            v-if="feature.showcase"
+            :part="feature.sections[activeSection]?.anchor"
+          />
           <template v-else>
             <LandingSectionMedia
               v-for="(step, s) in steps"
@@ -191,13 +195,14 @@ import RouteName from '@/router/RouteName'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiArrowLeft, mdiArrowRight, mdiCheck, mdiClose } from '@mdi/js'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component, type ComponentPublicInstance } from 'vue'
 import { useRoute } from 'vue-router'
 import LandingFeatureAnim from './components/LandingFeatureAnim.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
 import LandingNav from './components/LandingNav.vue'
 import LandingNightSky from './components/LandingNightSky.vue'
 import LandingProfileShowcase from './components/LandingProfileShowcase.vue'
+import LandingVisibilityShowcase from './components/LandingVisibilityShowcase.vue'
 import LandingSectionMedia from './components/LandingSectionMedia.vue'
 import LandingSectionSlides from './components/LandingSectionSlides.vue'
 import {
@@ -206,8 +211,15 @@ import {
   landingFeatures,
   landingPhaseOf,
   sectionSlidesOf,
+  type LandingFeature,
   type LandingFeatureSection
 } from './landingFeatures'
+
+// Page d'exemple animée à droite (écran partagé), selon la fonctionnalité.
+const SHOWCASES: Record<NonNullable<LandingFeature['showcase']>, Component> = {
+  profile: LandingProfileShowcase,
+  visibility: LandingVisibilityShowcase
+}
 
 const props = defineProps<{ slug: string }>()
 
@@ -323,7 +335,7 @@ const goToRegister = () => {
    défilement sur PC et faisait défiler la page de côté). */
 .feature-hero {
   margin-top: -92px;
-  border-radius: 0 0 24px 24px;
+  border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
   background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
 }
 
@@ -357,7 +369,7 @@ const goToRegister = () => {
   width: 56px;
   height: 56px;
   margin-bottom: 18px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-primary));
 }
 
@@ -415,7 +427,7 @@ const goToRegister = () => {
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.1);
 }
 
@@ -469,7 +481,7 @@ const goToRegister = () => {
 
 .feature-compare__col {
   padding: 24px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
 }
 
 .feature-compare__col--before {
@@ -496,7 +508,7 @@ const goToRegister = () => {
 .feature-cta {
   margin-top: 48px;
   padding: 40px 24px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   text-align: center;
   background: rgba(var(--v-theme-primary), 0.08);
 }
@@ -524,7 +536,7 @@ const goToRegister = () => {
   flex-direction: column;
   gap: 4px;
   padding: 16px 20px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   color: inherit;
   text-decoration: none;
@@ -639,7 +651,7 @@ const goToRegister = () => {
 .feature-section__progress-dot {
   width: 8px;
   height: 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: currentColor;
   opacity: 0.25;
   transition:
@@ -805,7 +817,7 @@ const goToRegister = () => {
 .feature-page--night :deep(.section-media:not(.section-media--image)) {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-lg);
   backdrop-filter: blur(2px);
 }
 

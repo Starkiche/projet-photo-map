@@ -406,7 +406,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 5px 12px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   color: #fff;
@@ -477,7 +477,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 6px 14px;
   border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), 0.75);
   font-size: var(--pm-text-sm);
@@ -558,9 +558,9 @@ onMounted(async () => {
   width: min(360px, 100%);
   aspect-ratio: 3 / 2;
   margin-bottom: 8px;
-  border-radius: 22px;
+  border-radius: var(--pm-radius-xl);
   object-fit: cover;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .feed-empty__title {

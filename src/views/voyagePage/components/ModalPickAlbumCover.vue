@@ -103,7 +103,7 @@ const pick = async (photo: IPhoto) => {
   aspect-ratio: 1;
   padding: 0;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   overflow: hidden;
   background: rgba(var(--v-theme-on-surface), 0.06);
   appearance: none;

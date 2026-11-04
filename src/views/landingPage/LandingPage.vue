@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 10px 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.08);
   color: rgb(var(--v-theme-on-surface));
   font-size: var(--pm-text-md);
@@ -508,7 +508,7 @@ onBeforeUnmount(() => {
 .landing-hero__frame {
   position: relative;
   overflow: hidden;
-  border-radius: 0 0 24px 24px;
+  border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -563,7 +563,7 @@ onBeforeUnmount(() => {
   margin-bottom: 18px;
   padding: 5px 14px;
   border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -702,10 +702,10 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 6px;
   padding: 6px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(8px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--pm-shadow-md);
   pointer-events: auto;
 }
 
@@ -713,7 +713,7 @@ onBeforeUnmount(() => {
   border: none;
   background: transparent;
   padding: 8px 20px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-weight: 700;
   font-size: var(--pm-text-md);
   color: rgb(var(--v-theme-black700));
@@ -737,7 +737,7 @@ onBeforeUnmount(() => {
   .landing-features {
     margin: 24px 16px 0;
     padding: 24px 48px 8px;
-    border-radius: 32px;
+    border-radius: var(--pm-radius-xl);
   }
 
   .landing-features .feature-row:last-child {
@@ -806,9 +806,9 @@ onBeforeUnmount(() => {
   display: none;
   width: 96px;
   padding: 6px 6px 18px;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
   background: #fff;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--pm-shadow-lg);
   rotate: 7deg;
   pointer-events: none;
 }
@@ -864,7 +864,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.1);
 }
 

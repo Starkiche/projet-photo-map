@@ -30,7 +30,7 @@ const model = defineModel<string>({ required: true })
   max-height: 168px;
   overflow-y: auto;
   padding: 6px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
@@ -40,7 +40,7 @@ const model = defineModel<string>({ required: true })
   justify-content: center;
   height: 38px;
   border: 1.5px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: none;
   color: inherit;
   cursor: pointer;

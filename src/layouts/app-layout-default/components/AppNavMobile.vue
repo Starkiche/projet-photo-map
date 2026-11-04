@@ -510,7 +510,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   background: rgba(var(--v-theme-surface), 0.78);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-md);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -543,14 +543,14 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   top: -6px;
   left: 14px;
   padding: 1px 5px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: 0.55rem;
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: 0.04em;
   color: #fff;
   background: #7c3aed;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .app-nav-mobile {
@@ -586,7 +586,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   box-shadow: none;
 }
 .notif-sheet {
-  border-radius: 20px 20px 0 0 !important;
+  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0 !important;
   overflow: hidden;
 }
 
@@ -643,7 +643,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   color: #fff;
   font-size: var(--pm-text-sm);
   font-weight: 600;

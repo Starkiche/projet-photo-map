@@ -149,7 +149,7 @@ onMounted(loadResults)
   margin-bottom: 10px;
   padding: 6px 14px 6px 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
@@ -210,14 +210,14 @@ onMounted(loadResults)
   align-items: center;
   gap: 12px;
   padding: 8px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
 .challenge-results__thumb {
   width: 60px;
   height: 60px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -255,7 +255,7 @@ onMounted(loadResults)
 
 .challenge-results__step {
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   white-space: nowrap;

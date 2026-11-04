@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
   border-radius: 50%;
   color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   pointer-events: none;
   transition: background 0.15s ease, color 0.15s ease;
 }

@@ -114,19 +114,19 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   overflow: hidden;
   min-height: 248px;
   margin-bottom: 8px;
-  border-radius: 28px;
+  border-radius: var(--pm-radius-xl);
   padding: 28px;
   color: #fff;
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
     linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
-  box-shadow: 0 18px 40px -18px rgba(47, 63, 40, 0.65);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .photos-hero--mobile {
   min-height: 220px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: var(--pm-radius-xl);
 }
 
 .photos-hero__glow {
@@ -174,7 +174,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.16);
   font-size: var(--pm-text-2xs);
   font-weight: 700;
@@ -216,7 +216,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 .photos-kpi {
   min-width: 84px;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(255, 255, 255, 0.12);
   border: 1px solid rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(6px);
@@ -226,7 +226,7 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 .photos-hero--mobile .photos-kpi {
   min-width: 0;
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
 }
 
 .photos-kpi__value {
@@ -272,16 +272,16 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   position: absolute;
   inset: 0;
   padding: 6px 6px 20px;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   background: #fbfaf6;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   transform: translateX(calc(var(--shift) * -1)) rotate(var(--tilt));
   animation: photos-hero-drop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 .photos-hero--mobile .photos-hero__print {
   padding: 4px 4px 12px;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
 }
 
 .photos-hero__print:nth-child(2) {

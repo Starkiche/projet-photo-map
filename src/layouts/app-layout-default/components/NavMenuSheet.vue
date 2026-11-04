@@ -124,7 +124,7 @@ const onTouchEnd = (e: TouchEvent) => {
 <style scoped>
 /* Léger dégradé vert en haut du panneau. */
 .nav-sheet {
-  border-radius: 24px 24px 0 0 !important;
+  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0 !important;
   padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
   background:
     radial-gradient(120% 70% at 50% -20%, rgba(var(--v-theme-primary), 0.12), transparent 60%),
@@ -176,7 +176,7 @@ const onTouchEnd = (e: TouchEvent) => {
   min-height: 104px;
   padding: 14px 8px;
   border: 1.5px solid transparent;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
   color: rgb(var(--v-theme-on-surface));
   outline: none;
@@ -199,7 +199,7 @@ const onTouchEnd = (e: TouchEvent) => {
 .nav-sheet__tile--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.1);
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.18);
+  box-shadow: var(--pm-ring-focus);
 }
 
 /* Couleur propre (tuiles sans photo) : fond pastel et pastille de cette couleur. */
@@ -213,12 +213,12 @@ const onTouchEnd = (e: TouchEvent) => {
 
 .nav-sheet__tile--accent .nav-sheet__icon {
   background: var(--accent);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent);
+  box-shadow: var(--pm-shadow-primary);
 }
 
 .nav-sheet__tile--accent.nav-sheet__tile--active {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  box-shadow: var(--pm-ring-focus);
 }
 
 /* ---------- Tuile photo ---------- */
@@ -288,7 +288,7 @@ const onTouchEnd = (e: TouchEvent) => {
 .nav-sheet__tile--photo .nav-sheet__icon {
   background: rgba(255, 255, 255, 0.94);
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 /* Tuile photo verticale (panneau Photos) : pastille en haut, libellé en bas. */
@@ -310,7 +310,7 @@ const onTouchEnd = (e: TouchEvent) => {
 
 .nav-sheet__tile--photo.nav-sheet__tile--active {
   border-color: #fff;
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.55);
+  box-shadow: var(--pm-ring-focus);
 }
 
 /* Avatar (tuile « Mon profil »). */
@@ -321,7 +321,7 @@ const onTouchEnd = (e: TouchEvent) => {
   overflow: hidden;
   border: 2px solid #fff;
   border-radius: 50%;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   animation: nav-icon-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) var(--icon-delay, 260ms) backwards;
 }
 
@@ -342,7 +342,7 @@ const onTouchEnd = (e: TouchEvent) => {
   border-radius: 50%;
   color: #fff;
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 4px 12px rgba(var(--v-theme-primary), 0.35);
+  box-shadow: var(--pm-shadow-primary);
   /* Petit rebond de l'icône juste après l'arrivée de sa tuile. */
   animation: nav-icon-pop 0.5s cubic-bezier(0.34, 1.6, 0.64, 1) var(--icon-delay, 260ms) backwards;
 }
@@ -448,7 +448,7 @@ const onTouchEnd = (e: TouchEvent) => {
 }
 
 .v-theme--darkTheme .nav-sheet__icon {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 /* Les tuiles photo gardent leur fond en mode sombre ; les tuiles colorées, leur teinte. */

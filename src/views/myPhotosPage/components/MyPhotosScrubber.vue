@@ -151,10 +151,10 @@ const onPointerUp = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 11px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   opacity: 0.85;
   cursor: grab;
   touch-action: none;
@@ -170,12 +170,12 @@ const onPointerUp = () => {
   right: 30px;
   transform: translateY(-50%);
   padding: 1px 6px;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   font-size: var(--pm-text-xs);
   white-space: nowrap;
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-sm);
   opacity: 0;
   transition: opacity 0.15s ease;
   pointer-events: none;
@@ -191,13 +191,13 @@ const onPointerUp = () => {
   top: 50%;
   transform: translateY(-50%);
   padding: 6px 12px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;
   background: rgb(var(--v-theme-primary));
   color: rgb(var(--v-theme-on-primary));
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   pointer-events: none;
 }
 </style>

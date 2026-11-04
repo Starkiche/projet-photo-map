@@ -114,7 +114,7 @@ const rows = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.04);
   font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
@@ -166,7 +166,7 @@ const rows = computed(() => {
   padding: 0;
   overflow: hidden;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.06);
   cursor: pointer;
 }
@@ -195,7 +195,7 @@ const rows = computed(() => {
   left: 6px;
   bottom: 6px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: 0.62rem;
   font-weight: 800;
   color: #fff;
@@ -232,6 +232,6 @@ const rows = computed(() => {
   position: absolute !important;
   top: 6px;
   right: 6px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 </style>

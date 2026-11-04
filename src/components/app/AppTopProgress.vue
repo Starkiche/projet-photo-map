@@ -77,8 +77,7 @@ onBeforeUnmount(() => {
   height: 100%;
   background: rgb(var(--v-theme-primary));
   box-shadow:
-    0 0 8px rgba(var(--v-theme-primary), 0.7),
-    0 0 2px rgba(var(--v-theme-primary), 0.9);
+    var(--pm-shadow-primary);
   border-radius: 0 2px 2px 0;
   transform-origin: left center;
   transition: transform 0.2s ease-out;

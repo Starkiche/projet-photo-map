@@ -488,7 +488,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   gap: 6px;
   padding: 40px 20px;
   border: 1px dashed rgba(var(--v-border-color), 0.3);
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   text-align: center;
 }
 
@@ -515,7 +515,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
 /* ---------- Grille ---------- */
 .trip-cal__frame {
   border: 1px solid rgba(var(--v-border-color), 0.12);
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
 }
 
@@ -523,14 +523,14 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   position: sticky;
   z-index: 4;
   overflow: hidden;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0;
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 6px 10px -10px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .trip-cal__scroll {
   overflow-x: auto;
-  border-radius: 0 0 20px 20px;
+  border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
 }
 
 .trip-cal__grid {
@@ -688,7 +688,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   padding: 3px 8px;
   border: none;
   border-left: 3px solid var(--event);
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   background: color-mix(in srgb, var(--event) 10%, rgb(var(--v-theme-surface)));
   color: inherit;
   font-weight: 600;
@@ -769,7 +769,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   padding: 4px 7px;
   border: none;
   border-left: 3px solid var(--event);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: color-mix(in srgb, var(--event) 14%, rgb(var(--v-theme-surface)));
   color: inherit;
   text-align: left;
@@ -778,7 +778,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
 }
 
 .trip-cal__event:hover {
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .trip-cal__event--short {
@@ -842,7 +842,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
 
 /* ---------- Détail d'un élément ---------- */
 .trip-cal-detail {
-  border-radius: 20px !important;
+  border-radius: var(--pm-radius-xl) !important;
 }
 
 .trip-cal-detail__head {
@@ -858,7 +858,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: color-mix(in srgb, var(--event) 16%, rgb(var(--v-theme-surface)));
   color: var(--event);
 }

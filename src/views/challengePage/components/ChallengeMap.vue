@@ -307,7 +307,7 @@ defineExpose({ invalidateSize: () => map.value?.invalidateSize() })
 .challenge-map :deep(.leaflet-control-attribution) {
   margin: 0;
   padding: 1px 6px;
-  border-radius: 6px 0 0 0;
+  border-radius: var(--pm-radius-sm) 0 0 0;
   background: rgba(0, 0, 0, 0.45);
   color: rgba(255, 255, 255, 0.85);
   font-size: 10px;

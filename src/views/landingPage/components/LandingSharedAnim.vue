@@ -176,8 +176,7 @@ watch(mobile, restart)
   border-radius: 2.2cqw;
   background: #fff;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 2cqw 5cqw rgba(0, 0, 0, 0.14);
+    var(--pm-ring), var(--pm-shadow-cqw-float);
 }
 
 .sh-anim--phone .sh-anim__album {
@@ -304,7 +303,7 @@ watch(mobile, restart)
   gap: 0.5cqw;
   padding: 0.4cqw 1.2cqw;
   border: 0.2cqw solid rgba(0, 0, 0, 0.1);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   color: #1d1d20;
   font-size: 1.4cqw;
   font-weight: 700;
@@ -419,7 +418,7 @@ watch(mobile, restart)
   border-radius: 50%;
   background: var(--color);
   color: #fff;
-  box-shadow: 0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-cqw);
 }
 
 .sh-anim--phone .sh-anim__avatar {
@@ -439,12 +438,12 @@ watch(mobile, restart)
 
 .sh-anim__name {
   padding: 0.2cqw 1.2cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #fff;
   color: var(--color);
   font-size: 1.5cqw;
   font-weight: 800;
-  box-shadow: 0 0.4cqw 1cqw rgba(0, 0, 0, 0.1);
+  box-shadow: var(--pm-shadow-cqw);
 }
 
 .sh-anim--phone .sh-anim__name {

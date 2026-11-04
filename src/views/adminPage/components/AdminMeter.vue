@@ -67,7 +67,7 @@ const format = (n: number | null) => (props.kind === 'bytes' ? formatBytes(n) : 
 .admin-meter__percent {
   margin-left: 6px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
 }

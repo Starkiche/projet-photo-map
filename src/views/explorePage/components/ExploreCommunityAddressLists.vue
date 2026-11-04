@@ -137,7 +137,7 @@ onMounted(() => {
   gap: 6px;
   padding: 6px 14px;
   border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), 0.75);
   font-size: var(--pm-text-sm);
@@ -175,7 +175,7 @@ onMounted(() => {
 
 .list-skeleton {
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   background: rgb(var(--v-theme-surface));
 }

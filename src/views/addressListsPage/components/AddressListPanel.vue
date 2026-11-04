@@ -74,7 +74,7 @@ const authStore = useAuthStore()
   align-items: center;
   gap: 10px;
   padding: 32px 16px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px dashed rgba(var(--v-border-color), 0.3);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
   text-align: center;

@@ -259,7 +259,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 <style scoped>
 .place-pool {
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.05);
   border: 1px dashed rgba(var(--v-theme-primary), 0.3);
 }
@@ -286,7 +286,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 
 .place-pool__count {
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   color: #fff;
   background: rgb(var(--v-theme-primary));
@@ -306,7 +306,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 /* Liste vide : zone de dépôt visible (pour y remettre une adresse depuis un jour). */
 .place-pool__list--empty {
   min-height: 44px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   border: 1px dashed rgba(var(--v-border-color), 0.35);
 }
 
@@ -350,7 +350,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   gap: 8px;
   margin-top: 10px;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.12);
 }
@@ -371,7 +371,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   flex-direction: column;
   margin-top: 6px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   border: 1px solid rgba(var(--v-border-color), 0.15);
   background: rgb(var(--v-theme-surface));
 }

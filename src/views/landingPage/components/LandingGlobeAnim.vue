@@ -477,9 +477,9 @@ onBeforeUnmount(() => {
   height: 52px;
   overflow: hidden;
   border: 3px solid #fff;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: var(--thumb-bg);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .globe-anim__thumb img {
@@ -503,7 +503,7 @@ onBeforeUnmount(() => {
   border: 2px solid #fff;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 @media (max-width: 700px) {
@@ -511,7 +511,7 @@ onBeforeUnmount(() => {
     width: 40px;
     height: 40px;
     border-width: 2px;
-    border-radius: 11px;
+    border-radius: var(--pm-radius-md);
   }
 
   .globe-anim__thumb-icon {

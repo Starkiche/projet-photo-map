@@ -374,7 +374,7 @@ const timeLabel = (event: ICalendarEvent) => {
   flex-direction: column;
   overflow: hidden;
   border: 1px solid rgba(var(--v-border-color), 0.12);
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
 }
 
@@ -517,7 +517,7 @@ const timeLabel = (event: ICalendarEvent) => {
 
 .cal-month__day--today .cal-month__num {
   color: rgb(var(--v-theme-primary));
-  box-shadow: inset 0 0 0 1.5px rgb(var(--v-theme-primary));
+  box-shadow: var(--pm-ring-focus);
 }
 
 .cal-month__day--selected .cal-month__num {
@@ -551,7 +551,7 @@ const timeLabel = (event: ICalendarEvent) => {
   overflow: hidden;
   padding: 0 3px;
   border-left: 2px solid var(--entry);
-  border-radius: 3px;
+  border-radius: var(--pm-radius-xs);
   background: color-mix(in srgb, var(--entry) 16%, rgb(var(--v-theme-surface)));
   font-size: 0.6rem;
   font-weight: 700;
@@ -615,7 +615,7 @@ const timeLabel = (event: ICalendarEvent) => {
   align-items: center;
   gap: 4px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   color: #fff;
   font-size: var(--pm-text-xs);
   font-weight: 800;
@@ -639,7 +639,7 @@ const timeLabel = (event: ICalendarEvent) => {
   padding: 8px 6px 8px 10px;
   border: none;
   border-left: 4px solid var(--entry);
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: color-mix(in srgb, var(--entry) 9%, rgb(var(--v-theme-surface)));
   color: inherit;
   text-align: left;

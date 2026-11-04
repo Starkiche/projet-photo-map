@@ -94,7 +94,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.08);
 }
 
@@ -104,9 +104,9 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   bottom: 4px;
   left: 4px;
   width: calc((100% - 8px) / 3);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-primary));
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1);
 }
 
@@ -152,7 +152,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
 
 .privacy-anim__avatar--me {
   background: #e0262b;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
+  box-shadow: var(--pm-ring-focus);
 }
 
 .privacy-anim__avatar--follower {

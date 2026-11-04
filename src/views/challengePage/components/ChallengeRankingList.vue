@@ -44,7 +44,7 @@ const podiumClass = (rank: number) => (rank <= 3 ? `challenge-ranking__rank--${r
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
 }
 
 .challenge-ranking__row--me {

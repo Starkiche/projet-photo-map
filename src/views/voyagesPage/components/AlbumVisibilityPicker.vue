@@ -70,7 +70,7 @@ const VISIBILITY_CHOICES: {
   align-items: center;
   gap: 4px;
   padding: 12px 8px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   border: 1.5px solid rgba(var(--v-border-color), 0.18);
   background: rgb(var(--v-theme-surface));
   color: inherit;

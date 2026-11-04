@@ -172,8 +172,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   max-height: calc(100dvh - 120px);
   object-fit: contain;
   display: block;
-  border-radius: 8px;
-  box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+  border-radius: var(--pm-radius-sm);
+  box-shadow: var(--pm-shadow-lg);
   user-select: none;
 }
 
@@ -245,7 +245,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   height: 48px;
   flex-shrink: 0;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   cursor: pointer;
   opacity: 0.5;
   outline: 2px solid transparent;

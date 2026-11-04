@@ -326,16 +326,16 @@ const ticketsByDay = computed(() => {
 <style scoped>
 .trip-block-card {
   background: rgb(var(--v-theme-surface));
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   transition: border-color 0.2s, box-shadow 0.2s;
-  box-shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   padding: 16px;
 }
 
 .trip-block-card--active {
   border-color: rgba(var(--v-theme-primary), 0.55);
-  box-shadow: 0 0 0 1px rgba(var(--v-theme-primary), 0.35), 0 6px 20px -12px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-ring-focus), var(--pm-shadow-strong);
 }
 
 .trip-block-card__header {
@@ -351,7 +351,7 @@ const ticketsByDay = computed(() => {
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   color: #fff;
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
 }
@@ -381,7 +381,7 @@ const ticketsByDay = computed(() => {
 
 .trip-block-card__chip {
   padding: 0 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
@@ -406,7 +406,7 @@ const ticketsByDay = computed(() => {
   width: 100%;
   margin-top: 12px;
   padding: 9px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   border: 1px dashed rgba(var(--v-theme-primary), 0.45);
   background: none;
   color: rgb(var(--v-theme-primary));
@@ -433,7 +433,7 @@ const ticketsByDay = computed(() => {
 .trip-block-card__note-readonly {
   margin: 0 0 12px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.06);
   font-size: var(--pm-text-md);
   line-height: 1.45;

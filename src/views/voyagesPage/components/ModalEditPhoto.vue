@@ -508,10 +508,10 @@ const confirm = async () => {
 .edit-photo__preview {
   display: grid;
   place-items: center;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   overflow: hidden;
   background: #111;
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .edit-photo__preview img {
@@ -580,7 +580,7 @@ const confirm = async () => {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.08);
   color: rgba(var(--v-theme-on-surface), 0.8);
   font-size: var(--pm-text-sm);
@@ -599,7 +599,7 @@ const confirm = async () => {
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   border: 1px solid rgba(var(--v-border-color), 0.14);
 }
 
@@ -616,7 +616,7 @@ const confirm = async () => {
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -630,7 +630,7 @@ const confirm = async () => {
 /* ---------- Carte ---------- */
 .edit-photo__map-wrap {
   position: relative;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   overflow: hidden;
   border: 1px solid rgba(var(--v-border-color), 0.14);
 }
@@ -650,7 +650,7 @@ const confirm = async () => {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(20, 20, 20, 0.72);
   color: #fff;
   font-size: var(--pm-text-xs);
@@ -691,7 +691,7 @@ const confirm = async () => {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.035);
   cursor: pointer;
   transition: background 0.2s ease;
@@ -710,7 +710,7 @@ const confirm = async () => {
   border-radius: 50%;
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .edit-photo__toggle-text {
@@ -761,7 +761,7 @@ const confirm = async () => {
 <!-- Carte de la fenêtre (téléportée par v-dialog) : coins arrondis sur PC. -->
 <style>
 .edit-photo-card {
-  border-radius: 20px !important;
+  border-radius: var(--pm-radius-xl) !important;
 }
 
 .v-dialog--fullscreen .edit-photo-card {

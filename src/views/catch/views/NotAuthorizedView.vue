@@ -154,8 +154,7 @@ const goBack = () => {
   color: #fff;
   background: rgb(var(--v-theme-error));
   box-shadow:
-    0 0 0 6px rgba(var(--v-theme-error), 0.15),
-    0 10px 20px -8px rgba(0, 0, 0, 0.35);
+    var(--pm-ring-focus), var(--pm-shadow-strong);
   transform: translate(-50%, -50%);
   animation: not-allowed-shake 3.2s ease-in-out infinite;
 }

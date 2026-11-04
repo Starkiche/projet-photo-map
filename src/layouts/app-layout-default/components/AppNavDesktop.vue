@@ -247,7 +247,7 @@ const navSection = useNavSection()
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   color: rgb(var(--v-theme-black700));
   text-decoration: none;
@@ -287,7 +287,7 @@ const navSection = useNavSection()
 
 .nav-link--active {
   background: rgba(var(--v-theme-primary), 0.12) !important;
-  border-radius: 999px !important;
+  border-radius: var(--pm-radius-pill) !important;
 }
 
 .nav-link--active p,

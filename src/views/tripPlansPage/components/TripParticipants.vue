@@ -125,7 +125,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   gap: 3px;
   margin-left: auto;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(var(--v-theme-primary), 0.5);
   background: none;
   color: rgb(var(--v-theme-primary));
@@ -173,7 +173,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 .trip-who__menu-all {
   padding: 2px 10px;
   border: 1px solid rgba(var(--v-theme-primary), 0.5);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);

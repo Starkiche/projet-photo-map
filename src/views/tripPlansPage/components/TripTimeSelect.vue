@@ -90,9 +90,9 @@ watch(isOpen, async (open) => {
   display: flex;
   width: fit-content;
   padding: 6px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-md);
 }
 
 .time-select__col {
@@ -130,7 +130,7 @@ watch(isOpen, async (open) => {
   width: 48px;
   padding: 6px 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   background: none;
   color: rgb(var(--v-theme-on-surface));
   font-size: var(--pm-text-md);

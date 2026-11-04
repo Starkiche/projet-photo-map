@@ -34,7 +34,7 @@ withDefaults(defineProps<IProps>(), {
 .tooltip-white {
   background: white !important;
   color: rgba(0, 0, 0, 0.87) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+  box-shadow: var(--pm-shadow-md) !important;
   border: 1px solid rgba(0, 0, 0, 0.1) !important;
 }
 </style>

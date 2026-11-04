@@ -63,7 +63,7 @@ const dismiss = () => {
   gap: 10px;
   margin: 12px 16px 0;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-error), 0.08);
   border: 1px solid rgba(var(--v-theme-error), 0.3);
   color: rgb(var(--v-theme-on-surface));

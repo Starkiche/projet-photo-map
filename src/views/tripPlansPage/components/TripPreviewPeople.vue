@@ -40,7 +40,7 @@ const isEveryone = computed(() => props.participants.length > 1 && joined.value.
   align-items: center;
   gap: 4px;
   padding: 1px 8px 1px 2px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #f0f2f4;
   color: #1f2328;
   font-size: var(--pm-text-xs);

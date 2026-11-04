@@ -182,11 +182,10 @@ onMounted(async () => {
   gap: 8px;
   width: min(560px, calc(100vw - 24px));
   padding: 10px 10px 10px 18px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-primary), 0.35),
-    0 8px 28px rgba(0, 0, 0, 0.22);
+    var(--pm-ring-focus), var(--pm-shadow-lg);
   transform: translateX(-50%);
 }
 
@@ -216,7 +215,7 @@ onMounted(async () => {
   gap: 12px;
   margin-bottom: 16px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
 }
 

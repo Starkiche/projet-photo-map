@@ -305,7 +305,7 @@ const save = async () => {
   gap: 3px;
   margin-left: 6px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
   letter-spacing: 0.04em;
@@ -324,7 +324,7 @@ const save = async () => {
   gap: 8px;
   margin-top: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.08);
   font-size: var(--pm-text-sm);
   font-weight: 600;
@@ -364,7 +364,7 @@ const save = async () => {
   gap: 6px;
   padding: 8px 6px 8px;
   border: 2px solid transparent;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.04);
   color: inherit;
   cursor: pointer;
@@ -399,7 +399,7 @@ const save = async () => {
   border-radius: 50%;
   background: rgba(var(--v-theme-surface), 0.92);
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .style-tile__thumb {
@@ -431,7 +431,7 @@ const save = async () => {
   height: 30px;
   border-radius: 50%;
   border: 2px solid transparent;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-ring);
   cursor: pointer;
   transition:
     transform 0.15s,
@@ -444,7 +444,7 @@ const save = async () => {
 
 .color-swatch--selected {
   border-color: rgb(var(--v-theme-surface));
-  box-shadow: 0 0 0 2px rgb(var(--v-theme-on-surface));
+  box-shadow: var(--pm-ring-focus);
   transform: scale(1.12);
 }
 
@@ -467,7 +467,7 @@ const save = async () => {
 .pattern-swatch {
   width: 60px;
   height: 44px;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   border: 2px solid transparent;
   display: flex;
   align-items: flex-end;
@@ -535,6 +535,6 @@ const save = async () => {
 
 <style>
 .customizer-card {
-  border-radius: 22px !important;
+  border-radius: var(--pm-radius-xl) !important;
 }
 </style>

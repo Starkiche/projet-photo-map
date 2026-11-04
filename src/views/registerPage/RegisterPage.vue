@@ -666,7 +666,7 @@ onMounted(async () => {
   height: calc(100vh - 32px);
   margin: 16px 0 16px 16px;
   overflow: hidden;
-  border-radius: 28px;
+  border-radius: var(--pm-radius-xl);
   background: #101a0e;
 }
 
@@ -766,7 +766,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 8px 16px 8px 12px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(10px);
   color: #fff;
@@ -780,7 +780,7 @@ onMounted(async () => {
 }
 
 .register-panel__login {
-  border-radius: 999px !important;
+  border-radius: var(--pm-radius-pill) !important;
 }
 
 .register-panel__body {
@@ -863,7 +863,7 @@ onMounted(async () => {
   gap: 6px;
   margin: 4px 0 12px;
   padding: 5px 12px 5px 8px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: rgba(var(--v-theme-on-surface), 0.65);
   font-size: var(--pm-text-sm);
@@ -873,7 +873,7 @@ onMounted(async () => {
 .username-chip--ok {
   background: rgba(var(--v-theme-success), 0.12);
   color: rgb(var(--v-theme-success));
-  box-shadow: inset 0 0 0 1px rgba(var(--v-theme-success), 0.25);
+  box-shadow: var(--pm-ring);
 }
 
 .username-chip--ok strong {
@@ -926,7 +926,7 @@ onMounted(async () => {
   margin: 24px 0 22px;
   padding: 12px 16px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
 }
 
@@ -963,7 +963,7 @@ onMounted(async () => {
     position: relative;
     height: 240px;
     margin: 0;
-    border-radius: 0 0 28px 28px;
+    border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
   }
 
   .register-visual__content {

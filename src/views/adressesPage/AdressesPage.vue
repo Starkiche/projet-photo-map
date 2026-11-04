@@ -461,8 +461,8 @@ watch(selectedAdresse, () => {
   transform: translate(-50%, -50%);
   z-index: 500;
   background: rgb(var(--v-theme-surface));
-  border-radius: 12px;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+  border-radius: var(--pm-radius-md);
+  box-shadow: var(--pm-shadow-md);
   width: min(420px, 90vw);
 }
 
@@ -496,7 +496,7 @@ watch(selectedAdresse, () => {
   z-index: 1000;
   background: rgb(var(--v-theme-surface));
   overflow-y: auto;
-  box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
   scrollbar-width: none;
 
   &::-webkit-scrollbar {

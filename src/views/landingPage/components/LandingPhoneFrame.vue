@@ -31,11 +31,10 @@ defineProps<{ src: string; alt: string }>()
   max-width: 290px;
   margin: 0 auto;
   padding: 9px;
-  border-radius: 46px;
+  border-radius: var(--pm-radius-xl);
   background: linear-gradient(145deg, #2b2b2f 0%, #0d0d0f 60%, #1f1f23 100%);
   box-shadow:
-    inset 0 0 0 1.5px #4a4a50,
-    0 12px 28px rgba(0, 0, 0, 0.3);
+    var(--pm-ring), var(--pm-shadow-lg);
 }
 
 /* Boutons : volume à gauche (deux), alimentation à droite. */
@@ -63,7 +62,7 @@ defineProps<{ src: string; alt: string }>()
 
 .phone-frame__screen {
   overflow: hidden;
-  border-radius: 37px;
+  border-radius: var(--pm-radius-xl);
   background: white;
 }
 
@@ -85,7 +84,7 @@ defineProps<{ src: string; alt: string }>()
   left: 50%;
   width: 34%;
   height: 20px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: #0d0d0f;
   transform: translateX(-50%);
 }

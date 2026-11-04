@@ -142,10 +142,10 @@ const goTo = (index: number) => {
 <style scoped>
 .feature-shot {
   width: 100%;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   overflow: hidden;
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-lg);
   border: 1px solid rgba(0, 0, 0, 0.06);
 }
 
@@ -199,7 +199,7 @@ const goTo = (index: number) => {
   border: none;
   cursor: pointer;
   background: rgba(255, 255, 255, 0.9);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--pm-shadow-md);
   color: rgb(var(--v-theme-black900));
   transition:
     background 0.15s ease,
@@ -279,7 +279,7 @@ const goTo = (index: number) => {
   height: 6px;
   padding: 0;
   border: none;
-  border-radius: 3px;
+  border-radius: var(--pm-radius-xs);
   background: rgba(0, 0, 0, 0.15);
   cursor: pointer;
   transition: all 0.2s ease;

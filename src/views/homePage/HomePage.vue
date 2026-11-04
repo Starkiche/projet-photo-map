@@ -100,7 +100,8 @@
       </template>
     </div>
     <ScrollToTopButton />
-    <ProfileSettingsFab v-if="isAuthenticated && isOwnProfile" />
+    <!-- Mobile seulement : sur PC, les Réglages sont déjà dans la sidebar Profil à gauche. -->
+    <ProfileSettingsFab v-if="isAuthenticated && isOwnProfile && mobile" />
   </template>
 </template>
 
@@ -115,6 +116,7 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useDisplay } from 'vuetify'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeProfileHeader from './components/HomeProfileHeader.vue'
@@ -144,6 +146,7 @@ const profileHeaderRef = ref<InstanceType<typeof HomeProfileHeader>>()
 
 const loaderStore = useLoaderStore()
 const authStore = useAuthStore()
+const { mobile } = useDisplay()
 const modalStore = useModalStore()
 const { isLoading: followLoading, toggleFollow } = useFollow()
 
@@ -393,9 +396,9 @@ onUnmounted(() => {
   min-width: 92px;
   padding: 7px 16px 8px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
   text-align: left;
   transition:
     background 0.2s ease,

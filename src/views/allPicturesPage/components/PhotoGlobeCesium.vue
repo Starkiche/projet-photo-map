@@ -582,7 +582,7 @@ onBeforeUnmount(() => {
   background-color: rgba(20, 20, 30, 0.85);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   width: min(420px, 90vw);
 }
 
@@ -603,10 +603,10 @@ onBeforeUnmount(() => {
   background-color: rgba(20, 20, 30, 0.85);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   padding: 16px;
   max-width: 300px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 @media (max-width: 1023px) {

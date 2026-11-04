@@ -352,12 +352,12 @@ const sections = computed(() => {
   max-width: 820px;
   margin: 0 auto 16px;
   padding: 10px 12px;
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 var(--pm-radius-lg) var(--pm-radius-lg);
   background: rgba(var(--v-theme-surface), 0.92);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   border-top: none;
-  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 @media (max-width: 600px) {
@@ -373,7 +373,7 @@ const sections = computed(() => {
   gap: 4px;
   margin: 0 auto 16px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
@@ -383,7 +383,7 @@ const sections = computed(() => {
   gap: 6px;
   padding: 7px 18px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-md);
@@ -394,7 +394,7 @@ const sections = computed(() => {
 .trip-preview-mode__btn--active {
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .trip-preview-calendar {
@@ -406,10 +406,10 @@ const sections = computed(() => {
   max-width: 820px;
   margin: 0 auto;
   padding: 40px 48px;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   background: #fff;
   color: #1f2328;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-md);
   font-size: var(--pm-text-md);
   line-height: 1.45;
 }
@@ -515,7 +515,7 @@ const sections = computed(() => {
 .tp-day-note {
   margin: 0;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   background: #fff8e1;
   white-space: pre-line;
 }
@@ -525,7 +525,7 @@ const sections = computed(() => {
   gap: 8px;
   margin-top: 6px;
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: #eef0fb;
   break-inside: avoid;
 }
@@ -533,7 +533,7 @@ const sections = computed(() => {
 .tp-transfer {
   margin: 0 0 24px;
   padding: 10px 14px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   border: 1px dashed #b0b7c0;
   break-inside: avoid;
 }

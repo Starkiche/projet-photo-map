@@ -214,7 +214,7 @@ const pick = async (photo: IPhoto) => {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 

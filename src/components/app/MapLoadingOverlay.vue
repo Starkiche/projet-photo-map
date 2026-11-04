@@ -30,9 +30,9 @@ withDefaults(defineProps<{ show: boolean; label?: string }>(), { label: 'Chargem
   align-items: center;
   gap: 10px;
   padding: 10px 16px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-surface), 0.92);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-md);
   color: rgb(var(--v-theme-on-surface));
   font-size: var(--pm-text-md);
   font-weight: 600;

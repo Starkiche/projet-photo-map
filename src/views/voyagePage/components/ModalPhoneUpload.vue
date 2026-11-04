@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-height: 280px;
   padding: 10px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: #fff;
   border: 1px solid rgba(var(--v-border-color), 0.15);
 }
@@ -214,7 +214,7 @@ onBeforeUnmount(() => {
   gap: 4px;
   padding: 4px 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);
@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   margin-top: 16px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));

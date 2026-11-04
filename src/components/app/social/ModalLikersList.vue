@@ -79,6 +79,6 @@ const goToProfile = (username: string) => {
 <style scoped>
 .liker-row:hover {
   background: rgba(var(--v-theme-primary), 0.05);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
 }
 </style>

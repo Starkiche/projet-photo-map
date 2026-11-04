@@ -244,11 +244,11 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   gap: 6px;
   padding: 10px 16px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(20, 20, 20, 0.62);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-strong);
   color: #fff;
   font-family: 'Montserrat Variable', sans-serif;
   font-size: var(--pm-text-md);
@@ -273,7 +273,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   align-items: center;
   gap: 3px;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: 0.65rem;
   font-weight: 700;
   background: rgba(0, 0, 0, 0.06);
@@ -297,8 +297,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   padding: 12px 12px 0;
   background: #fdfdfb;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.12),
-    0 10px 24px -8px rgba(0, 0, 0, 0.35);
+    var(--pm-shadow-strong);
   transform: rotate(var(--tilt));
   transition:
     transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -309,8 +308,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .styled-card:focus-visible .pola {
   transform: rotate(0deg) translateY(-8px) scale(1.02);
   box-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.12),
-    0 22px 40px -12px rgba(0, 0, 0, 0.45);
+    var(--pm-shadow-lg);
 }
 
 /* Morceau de scotch (washi) à la couleur de l'album, bords déchirés. */
@@ -326,7 +324,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   opacity: 0.85;
   transform: rotate(-3deg);
   clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 80%, 96% 100%, 4% 96%, 0 72%, 3% 48%, 0 22%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .pola__photo {
@@ -334,7 +332,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   aspect-ratio: 1;
   overflow: hidden;
   background: #222;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-ring);
 }
 
 .pola__photo img {
@@ -400,11 +398,11 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .pc__face {
   position: absolute;
   inset: 0;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   overflow: hidden;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .pc__front {
@@ -515,7 +513,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.45);
   color: #fff;
   font-size: 0.62rem;
@@ -611,7 +609,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   width: 100%;
   padding: 7px 8px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: var(--album-color);
   color: #fff;
   font-size: var(--pm-text-xs);
@@ -630,11 +628,11 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .tb__page {
   position: absolute;
   inset: 4px 0 4px 6px;
-  border-radius: 4px 12px 12px 4px;
+  border-radius: var(--pm-radius-xs) var(--pm-radius-md) var(--pm-radius-md) var(--pm-radius-xs);
   background:
     repeating-linear-gradient(to bottom, transparent 0 21px, rgba(60, 90, 140, 0.18) 21px 22px),
     #f8f3e6;
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-strong);
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -666,15 +664,14 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   flex-direction: column;
   align-items: center;
   padding: 22px 18px 16px 30px;
-  border-radius: 4px 12px 12px 4px;
+  border-radius: var(--pm-radius-xs) var(--pm-radius-md) var(--pm-radius-md) var(--pm-radius-xs);
   background:
     var(--grain),
     linear-gradient(150deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.3)),
     var(--album-color);
   background-size: 140px 140px, auto, auto;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 14px 30px -12px rgba(0, 0, 0, 0.55);
+    var(--pm-ring), var(--pm-shadow-lg);
   transform-origin: left center;
   transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
   backface-visibility: hidden;
@@ -694,7 +691,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   margin: 10px auto 0;
   padding: 7px 10px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: var(--album-color);
   color: #fff;
   font-family: 'Montserrat Variable', sans-serif;
@@ -719,7 +716,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   bottom: 0;
   left: 0;
   width: 16px;
-  border-radius: 4px 0 0 4px;
+  border-radius: var(--pm-radius-xs) 0 0 var(--pm-radius-xs);
   background: linear-gradient(to right, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.15));
   border-right: 1.5px dashed rgba(233, 207, 134, 0.55);
 }
@@ -758,9 +755,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   overflow: hidden;
   border: 3px solid #e9cf86;
   box-shadow:
-    0 0 0 4px rgba(0, 0, 0, 0.25),
-    0 0 0 5px rgba(233, 207, 134, 0.6),
-    0 6px 14px rgba(0, 0, 0, 0.4);
+    var(--pm-ring-focus), var(--pm-shadow-strong);
 }
 
 .tb__stamps {
@@ -778,7 +773,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   align-items: center;
   padding: 3px 8px;
   border: 2px solid currentColor;
-  border-radius: 6px;
+  border-radius: var(--pm-radius-sm);
   outline: 1px dashed currentColor;
   outline-offset: -5px;
   font-weight: 800;
@@ -829,9 +824,9 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   position: relative;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
   background: #111;
-  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .mag__img {
@@ -933,8 +928,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   .styled-card:hover .pola {
     transform: rotate(0deg) translateY(-8px) scale(1.02);
     box-shadow:
-      0 2px 4px rgba(0, 0, 0, 0.12),
-      0 22px 40px -12px rgba(0, 0, 0, 0.45);
+      var(--pm-shadow-lg);
   }
 
   .styled-card:hover .tb__cover {

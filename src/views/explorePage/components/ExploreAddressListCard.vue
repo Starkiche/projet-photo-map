@@ -97,10 +97,10 @@ const goToProfile = () => {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.1);
-  box-shadow: 0 4px 18px -8px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
     transform 0.2s ease,
@@ -109,7 +109,7 @@ const goToProfile = () => {
 
 .list-card:hover {
   transform: translateY(-3px);
-  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .list-card:hover .list-card__cover :deep(img) {
@@ -141,7 +141,7 @@ const goToProfile = () => {
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
   background: rgba(0, 0, 0, 0.5);
@@ -199,7 +199,7 @@ const goToProfile = () => {
   height: 13px;
   object-fit: cover;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--pm-ring);
 }
 
 .list-card__description {

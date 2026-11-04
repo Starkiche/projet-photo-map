@@ -206,7 +206,7 @@ watch(mobile, restart)
   overflow: hidden;
   border-radius: 2cqw;
   background: #111;
-  box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.22);
+  box-shadow: var(--pm-shadow-cqw-float);
   transition: opacity 0.5s ease;
 }
 
@@ -286,7 +286,7 @@ watch(mobile, restart)
   align-items: center;
   gap: 0.8cqw;
   padding: 0.8cqw 1.8cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(20, 20, 20, 0.75);
   backdrop-filter: blur(6px);
   color: #fff;
@@ -335,7 +335,7 @@ watch(mobile, restart)
   border-radius: 2cqw;
   background: #1f2022;
   color: rgba(255, 255, 255, 0.85);
-  box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.22);
+  box-shadow: var(--pm-shadow-cqw-float);
   transition: opacity 0.5s ease;
 }
 
@@ -398,7 +398,7 @@ watch(mobile, restart)
 .ret-anim__chip {
   justify-self: start;
   padding: 0.2cqw 1cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.12);
   font-size: 1.3cqw;
 }
@@ -412,7 +412,7 @@ watch(mobile, restart)
   position: relative;
   height: 0.5cqw;
   margin: 0.8cqw 0.6cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.2);
 }
 
@@ -427,7 +427,7 @@ watch(mobile, restart)
   height: 1.8cqw;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.4);
+  box-shadow: var(--pm-shadow-cqw);
   translate: -50% -50%;
   transition: left 0.9s cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -448,7 +448,7 @@ watch(mobile, restart)
 
 .ret-anim__filters span {
   padding: 0.3cqw 0.8cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.1);
   font-size: 1.2cqw;
   transition:
@@ -486,15 +486,14 @@ watch(mobile, restart)
   align-items: center;
   gap: 1cqw;
   padding: 0.9cqw 1.8cqw 0.9cqw 0.9cqw;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #fff;
   color: #1d1d20;
   font-size: 1.7cqw;
   font-weight: 700;
   white-space: nowrap;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.05),
-    0 1cqw 2.4cqw rgba(0, 0, 0, 0.12);
+    var(--pm-ring), var(--pm-shadow-cqw);
   opacity: 0;
   scale: 0.6;
   transition:

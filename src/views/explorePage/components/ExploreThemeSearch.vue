@@ -258,7 +258,7 @@ onBeforeUnmount(() => {
   gap: 14px;
   margin-bottom: 22px;
   padding: 14px 18px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.07);
 }
 
@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
   margin-left: auto;
   padding: 5px 12px;
   border: 1px solid rgba(var(--v-theme-primary), 0.35);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);
@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
 .theme-marquee-tag {
   flex-shrink: 0;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   padding: 6px 16px;
   font-size: var(--pm-text-sm);
   font-weight: 600;
@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
      spécifiques pour ne pas fuiter sur le reste de l'app. -->
 <style>
 .theme-search-suggestion {
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   margin: 2px 6px;
 }
 

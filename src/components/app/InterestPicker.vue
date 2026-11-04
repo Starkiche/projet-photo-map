@@ -159,7 +159,7 @@ const toggle = (value: string) => {
   gap: 6px;
   padding: 6px 12px;
   border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
   color: inherit;
   font-size: var(--pm-text-sm);
@@ -180,7 +180,7 @@ const toggle = (value: string) => {
 .interest-picker__category-count {
   min-width: 18px;
   padding: 0 5px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   line-height: 18px;
   text-align: center;
@@ -194,7 +194,7 @@ const toggle = (value: string) => {
   align-items: center;
   gap: 6px;
   padding: 10px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
 }
 

@@ -134,9 +134,9 @@ const createAlbum = () => {
   aspect-ratio: 4 / 3;
   overflow: hidden;
   margin-bottom: 6px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.06);
-  box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .favorite-album__cover img {
@@ -158,7 +158,7 @@ const createAlbum = () => {
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(4px);
   color: #fff;
@@ -223,7 +223,7 @@ const createAlbum = () => {
 
   .favorite-albums__grid > .skeleton-block {
     aspect-ratio: 1 !important;
-    border-radius: 14px !important;
+    border-radius: var(--pm-radius-lg) !important;
   }
 
   .favorite-album {
@@ -232,8 +232,8 @@ const createAlbum = () => {
 
   .favorite-album__cover {
     aspect-ratio: 1;
-    border-radius: 14px;
-    box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.35);
+    border-radius: var(--pm-radius-lg);
+    box-shadow: var(--pm-shadow-strong);
   }
 
   .favorite-album__count {

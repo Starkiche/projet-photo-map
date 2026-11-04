@@ -279,7 +279,7 @@ const remove = async () => {
   min-height: 320px;
   padding: 12px 14px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.2);
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
   color: inherit;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -302,7 +302,7 @@ const remove = async () => {
   min-height: 320px;
   padding: 12px 16px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
 }
 
 .topic-editor__switch {

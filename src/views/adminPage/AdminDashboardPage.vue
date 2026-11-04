@@ -193,11 +193,10 @@ onMounted(async () => {
   flex-direction: column;
   gap: 4px;
   padding: 16px 18px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.05);
+    var(--pm-ring), var(--pm-shadow-md);
 }
 
 .admin-kpi__icon {
@@ -207,7 +206,7 @@ onMounted(async () => {
   width: 40px;
   height: 40px;
   margin-bottom: 6px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: color-mix(in srgb, var(--kpi-color) 16%, transparent);
   color: var(--kpi-color);
 }
@@ -241,11 +240,10 @@ onMounted(async () => {
   align-items: center;
   gap: 14px;
   padding: 18px;
-  border-radius: 22px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.05);
+    var(--pm-ring), var(--pm-shadow-md);
   color: inherit;
   text-decoration: none;
   transition:
@@ -255,8 +253,7 @@ onMounted(async () => {
 
 .admin-shortcut:hover {
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-primary), 0.4),
-    0 12px 28px rgba(0, 0, 0, 0.1);
+    var(--pm-ring-focus), var(--pm-shadow-lg);
   transform: translateY(-2px);
 }
 
@@ -267,7 +264,7 @@ onMounted(async () => {
   justify-content: center;
   width: 56px;
   height: 56px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -304,7 +301,7 @@ onMounted(async () => {
 .admin-pill {
   margin-top: 4px;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
 }
@@ -327,11 +324,10 @@ onMounted(async () => {
 
 .admin-card {
   padding: 20px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.05);
+    var(--pm-ring), var(--pm-shadow-md);
 }
 
 .admin-card__head {
@@ -348,7 +344,7 @@ onMounted(async () => {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -414,14 +410,14 @@ onMounted(async () => {
   margin-bottom: 6px;
   padding: 7px 10px;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   font-size: var(--pm-text-sm);
 }
 
 .admin-visits__bar {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.12);
 }
 

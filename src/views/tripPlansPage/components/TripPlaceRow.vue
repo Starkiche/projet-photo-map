@@ -290,10 +290,10 @@ const savePrice = () => {
 <style scoped>
 .trip-place {
   padding: 8px 10px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
   border: 1px solid rgba(var(--v-border-color), 0.12);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .trip-place__head {
@@ -325,7 +325,7 @@ const savePrice = () => {
 }
 
 .trip-place__type--btn:hover {
-  box-shadow: 0 0 0 3px rgba(var(--v-theme-primary), 0.25);
+  box-shadow: var(--pm-ring-focus);
 }
 
 .trip-place__title {
@@ -351,7 +351,7 @@ const savePrice = () => {
   margin-left: auto;
   padding: 2px 8px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), 0.1);
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
@@ -403,7 +403,7 @@ const savePrice = () => {
   gap: 4px;
   margin: 6px 0 0;
   padding: 6px 4px 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-on-surface), 0.04);
   font-size: var(--pm-text-xs);
   line-height: 1.4;
@@ -446,7 +446,7 @@ const savePrice = () => {
   width: 30px;
   height: 26px;
   border: 1px dashed rgba(var(--v-border-color), 0.4);
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.65);
   cursor: pointer;
@@ -480,14 +480,14 @@ const savePrice = () => {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .price-mode__btn {
   padding: 4px 12px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-xs);
@@ -498,7 +498,7 @@ const savePrice = () => {
 .price-mode__btn--active {
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .price-mode__hint {

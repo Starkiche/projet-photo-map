@@ -106,7 +106,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .community__eyebrow {
   display: inline-block;
   padding: 4px 14px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.16);
   font-size: var(--pm-text-sm);
   font-weight: 700;
@@ -156,20 +156,19 @@ onBeforeUnmount(() => observer?.disconnect())
   flex-direction: column;
   gap: 10px;
   padding: 16px 16px 20px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   text-align: left;
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.04),
-    0 14px 36px rgba(0, 0, 0, 0.12);
+    var(--pm-ring), var(--pm-shadow-lg);
 }
 
 .community-card__visual {
   display: grid;
   place-items: center;
   padding: 14px 18px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.07);
 }
 
@@ -243,8 +242,8 @@ onBeforeUnmount(() => observer?.disconnect())
   height: 72px;
   object-fit: cover;
   border: 3px solid #fff;
-  border-radius: 14px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-md);
   transition: translate 0.2s ease;
 }
 

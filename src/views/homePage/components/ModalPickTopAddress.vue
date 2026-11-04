@@ -126,7 +126,7 @@ const pick = async (adresse: IAdresse) => {
   gap: 12px;
   width: 100%;
   padding: 8px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   text-align: left;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -145,7 +145,7 @@ const pick = async (adresse: IAdresse) => {
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background-size: cover;
   background-position: center;
 }

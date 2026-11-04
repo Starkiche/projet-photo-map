@@ -57,7 +57,7 @@ const respond = async (accept: boolean) => {
   gap: 12px 14px;
   margin-bottom: 16px;
   padding: 14px 16px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.08);
   border: 1px solid rgba(var(--v-theme-primary), 0.3);
 }

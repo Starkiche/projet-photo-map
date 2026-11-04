@@ -9,7 +9,7 @@
           <p class="footer__tagline">Vos voyages, photo par photo, sur la carte.</p>
         </div>
 
-        <nav v-for="column in COLUMNS" :key="column.title" class="footer__col" :aria-label="column.title">
+        <nav v-for="column in columns" :key="column.title" class="footer__col" :aria-label="column.title">
           <span class="footer__col-title">{{ column.title }}</span>
           <router-link v-for="link in column.links" :key="link.label" :to="link.to" class="footer__link">
             {{ link.label }}
@@ -31,22 +31,42 @@ import '@fontsource-variable/fraunces'
 import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
 import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
 import RouteName from '@/router/RouteName'
+import { useAuthStore } from '@/stores/authStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 
 const themeStore = useThemeStore()
 const logoNameImage = computed(() => (themeStore.isDarkMode ? logoNameDarkImage : logoNameLightImage))
 const year = new Date().getFullYear()
 
-const COLUMNS = [
-  {
-    title: 'Découvrir',
-    links: [
-      { label: "Fil d'actualité", to: { name: RouteName.EXPLORE, query: { tab: 'feed' } } },
-      { label: 'Adresses de la communauté', to: { name: RouteName.EXPLORE, query: { tab: 'addressLists' } } },
-      { label: 'Défi du jour', to: { name: RouteName.CHALLENGES } }
-    ]
-  },
+const authStore = useAuthStore()
+const route = useRoute()
+
+// « Découvrir » : pages de l'appli pour un utilisateur connecté ; sur /bienvenue et ses pages de
+// présentation (et pour un visiteur sans compte), les pages de présentation des fonctionnalités.
+const APP_LINKS = [
+  { label: "Fil d'actualité", to: { name: RouteName.EXPLORE, query: { tab: 'feed' } } },
+  { label: 'Adresses de la communauté', to: { name: RouteName.EXPLORE, query: { tab: 'addressLists' } } },
+  { label: 'Défi du jour', to: { name: RouteName.CHALLENGES } }
+]
+const PRESENTATION_LINKS = [
+  { label: 'Créez vos albums', to: { name: RouteName.LANDING_FEATURE, params: { slug: 'albums' } } },
+  { label: 'Qui voit quoi', to: { name: RouteName.LANDING_FEATURE, params: { slug: 'visibilite' } } },
+  { label: 'Vos bonnes adresses', to: { name: RouteName.LANDING_FEATURE, params: { slug: 'adresses' } } },
+  { label: 'Préparez un voyage', to: { name: RouteName.LANDING_FEATURE, params: { slug: 'planifier' } } },
+  { label: 'La communauté', to: { name: RouteName.LANDING, hash: '#communaute' } }
+]
+const isPresentation = computed(
+  () => !authStore.isAuthenticated || route.name === RouteName.LANDING || route.name === RouteName.LANDING_FEATURE
+)
+
+const columns = computed(() => [
+  { title: 'Découvrir', links: isPresentation.value ? PRESENTATION_LINKS : APP_LINKS },
+  ...OTHER_COLUMNS
+])
+
+const OTHER_COLUMNS = [
   {
     title: 'Aide',
     links: [
@@ -72,10 +92,15 @@ const COLUMNS = [
   flex-shrink: 0;
   flex-grow: 0;
   display: block;
+  /* Au-dessus des fonds décoratifs fixes (ciel étoilé des pages de présentation), sur un fond
+     opaque : la teinte verte est posée sur la couleur de surface, rien ne transparaît. */
+  position: relative;
+  z-index: 1;
   padding: 0;
   background:
     radial-gradient(circle at 12% 0%, rgba(var(--v-theme-primary), 0.08), transparent 45%),
-    rgba(var(--v-theme-primary), 0.035);
+    linear-gradient(rgba(var(--v-theme-primary), 0.035), rgba(var(--v-theme-primary), 0.035)),
+    rgb(var(--v-theme-surface));
   border-top: 1px solid rgba(var(--v-theme-primary), 0.12);
 }
 

@@ -419,7 +419,7 @@ const retryFailed = () => send(failedItems.value)
   gap: 6px;
   padding: 32px 16px;
   border: 2px dashed rgba(var(--v-theme-primary), 0.35);
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.04);
   text-align: center;
   cursor: pointer;
@@ -455,7 +455,7 @@ const retryFailed = () => send(failedItems.value)
   align-items: center;
   gap: 10px;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-error), 0.08);
   color: rgb(var(--v-theme-error));
   font-size: var(--pm-text-md);
@@ -520,7 +520,7 @@ const retryFailed = () => send(failedItems.value)
   position: relative;
   overflow: hidden;
   aspect-ratio: 1;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
@@ -594,7 +594,7 @@ const retryFailed = () => send(failedItems.value)
 
 .add-photos__progress {
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
 }
 
@@ -620,7 +620,7 @@ const retryFailed = () => send(failedItems.value)
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-md);
   font-weight: 600;
 }
@@ -655,7 +655,7 @@ const retryFailed = () => send(failedItems.value)
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   object-fit: cover;
 }
 

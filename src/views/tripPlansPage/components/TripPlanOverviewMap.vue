@@ -262,7 +262,7 @@ onUnmounted(() => {
 .trip-overview__chip {
   flex-shrink: 0;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(var(--v-border-color), 0.2);
   background: rgb(var(--v-theme-surface));
   color: inherit;
@@ -280,8 +280,8 @@ onUnmounted(() => {
 .trip-overview__map-wrap {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
-  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35);
+  border-radius: var(--pm-radius-xl);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .trip-overview__legend {
@@ -292,9 +292,9 @@ onUnmounted(() => {
   display: flex;
   gap: 12px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-surface), 0.92);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
   font-size: var(--pm-text-xs);
   font-weight: 600;
 }

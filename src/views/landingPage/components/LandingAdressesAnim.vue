@@ -175,7 +175,7 @@ onBeforeUnmount(() => observer?.disconnect())
   border: 1.4cqw solid #1d1d20;
   border-radius: 2cqw;
   background: #fff;
-  box-shadow: 0 2cqw 5cqw rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-cqw-float);
 }
 
 .adr-anim__laptop-base {
@@ -184,7 +184,7 @@ onBeforeUnmount(() => observer?.disconnect())
   margin-left: -8%;
   border-radius: 0 0 2cqw 2cqw;
   background: linear-gradient(#d4d5d9, #a9abb1);
-  box-shadow: 0 1.5cqw 3cqw rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-cqw);
 }
 
 .adr-anim__appbar {
@@ -250,7 +250,7 @@ onBeforeUnmount(() => observer?.disconnect())
   padding: 0.9cqw;
   border-radius: 3.4cqw;
   background: #1d1d20;
-  box-shadow: 0 2.4cqw 5cqw rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-cqw-float);
 }
 
 .adr-anim__phone-screen {
@@ -343,8 +343,7 @@ onBeforeUnmount(() => observer?.disconnect())
   background: #fff;
   color: var(--color);
   box-shadow:
-    0 0 0 0.35cqw color-mix(in srgb, var(--color) 30%, transparent),
-    0 1.2cqw 2.6cqw rgba(0, 0, 0, 0.18);
+    var(--pm-ring-focus), var(--pm-shadow-cqw);
   animation: adr-bob 2.6s ease-in-out infinite alternate;
 }
 
@@ -405,7 +404,7 @@ onBeforeUnmount(() => observer?.disconnect())
   color: #fff;
   rotate: -45deg;
   translate: -50% -100%;
-  box-shadow: 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-cqw);
   animation-name: adr-pin;
 }
 

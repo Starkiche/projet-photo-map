@@ -81,7 +81,7 @@ const collapsed = useProfileSidebarCollapsed()
   right: -14px;
   z-index: 10;
   border-radius: 50%;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--pm-shadow-strong);
   opacity: 0;
   transition: opacity 0.15s ease;
 }

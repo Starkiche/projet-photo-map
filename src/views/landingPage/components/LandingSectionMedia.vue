@@ -22,9 +22,9 @@ defineProps<{ icon: string; label: string; image?: string; phone?: boolean }>()
   width: 100%;
   height: 100%;
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   background: rgba(var(--v-theme-on-surface), 0.04);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 /* Image : pas de cadre, l'image seule, centrée, dans sa proportion d'origine. Jamais agrandie
@@ -46,8 +46,8 @@ defineProps<{ icon: string; label: string; image?: string; phone?: boolean }>()
   max-height: 100%;
   width: auto;
   height: auto;
-  border-radius: 14px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .section-media__placeholder {

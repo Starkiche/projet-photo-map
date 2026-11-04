@@ -616,7 +616,7 @@ const checkedAtLabel = computed(() =>
   gap: 14px;
   margin-bottom: 16px;
   padding: 16px 20px;
-  border-radius: 22px;
+  border-radius: var(--pm-radius-xl);
 }
 
 .resources-summary--ok {
@@ -650,7 +650,7 @@ const checkedAtLabel = computed(() =>
   gap: 6px;
   padding: 8px 14px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   font-size: var(--pm-text-sm);
@@ -739,14 +739,14 @@ const checkedAtLabel = computed(() =>
   margin-bottom: 4px;
   padding: 5px 8px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   font-size: var(--pm-text-sm);
 }
 
 .tables__bar {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(18, 184, 134, 0.14);
 }
 
@@ -781,7 +781,7 @@ const checkedAtLabel = computed(() =>
   flex-direction: column;
   gap: 2px;
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
@@ -821,11 +821,10 @@ const checkedAtLabel = computed(() =>
 
 .admin-card {
   padding: 20px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: rgb(var(--v-theme-surface));
   box-shadow:
-    0 0 0 1px rgba(var(--v-theme-on-surface), 0.06),
-    0 6px 18px rgba(0, 0, 0, 0.05);
+    var(--pm-ring), var(--pm-shadow-md);
 }
 
 .admin-card__head {
@@ -842,7 +841,7 @@ const checkedAtLabel = computed(() =>
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), 0.12);
   color: rgb(var(--v-theme-primary));
 }
@@ -915,7 +914,7 @@ const checkedAtLabel = computed(() =>
   display: flex;
   flex-direction: column;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
@@ -939,7 +938,7 @@ const checkedAtLabel = computed(() =>
 
 .storage-compare__ratio {
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-success), 0.14);
   color: rgb(var(--v-theme-success));
   font-size: var(--pm-text-sm);
@@ -949,7 +948,7 @@ const checkedAtLabel = computed(() =>
 .users-usage__explain {
   margin: 0 0 14px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.06);
   font-size: var(--pm-text-sm);
   line-height: 1.5;
@@ -972,7 +971,7 @@ const checkedAtLabel = computed(() =>
 
 .privacy-risk__block {
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-on-surface), 0.03);
 }
 

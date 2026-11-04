@@ -54,6 +54,6 @@ defineEmits<{ 'toggle-follow': [] }>()
 }
 
 .follow-actions :deep(.v-btn) {
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
 }
 </style>

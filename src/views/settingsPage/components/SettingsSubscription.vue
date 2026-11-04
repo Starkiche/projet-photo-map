@@ -194,7 +194,7 @@ onMounted(() => {
 .subscription__header-icon {
   background: linear-gradient(135deg, #c9a24a, #e7c873);
   color: #3b2c07;
-  box-shadow: 0 4px 14px rgba(150, 110, 20, 0.35);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .subscription__gold-icon {
@@ -210,7 +210,7 @@ onMounted(() => {
 .subscription__status {
   flex-shrink: 0;
   padding: 3px 10px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
   background: rgba(var(--v-theme-success), 0.14);
@@ -233,12 +233,12 @@ onMounted(() => {
   justify-content: center;
   gap: 8px;
   padding: 12px 18px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: linear-gradient(135deg, #c9a24a, #e7c873);
   color: #3b2c07;
   font-weight: 800;
   text-decoration: none;
-  box-shadow: 0 4px 14px -4px rgba(150, 110, 20, 0.6);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 .subscription__note {

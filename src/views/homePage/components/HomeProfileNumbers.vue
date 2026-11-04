@@ -76,9 +76,9 @@ const tiles = computed(() => [
   gap: 2px;
   padding: 18px 20px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
-  box-shadow: 0 6px 20px -12px rgba(0, 0, 0, 0.25);
+  box-shadow: var(--pm-shadow-strong);
 }
 
 /* Icône dans une pastille ronde, une couleur par chiffre (cf. --tile-color). */

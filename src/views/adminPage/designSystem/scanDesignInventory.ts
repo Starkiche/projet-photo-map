@@ -253,7 +253,10 @@ export const scanDesignInventory = (files: ISourceFile[], themeNames: string[], 
     const addRadius = (raw: string) => {
       const value = clean(raw)
       if (!value || value.includes('${') || value === 'inherit') return
-      const px = toPx(value)
+      // Variable de l'échelle (var(--pm-radius-md)) : comptée à sa valeur réelle.
+      const variable = value.match(/^var\(--([\w-]+)\)$/)
+      const resolved = variable ? variables.get(variable[1]!) : undefined
+      const px = toPx(resolved ? clean(resolved) : value)
       if (px !== undefined && px >= 99) return radii.add('pilule (≥ 99px)', path, { detail: value, px: 999 })
       radii.add(px !== undefined ? `${px}px` : value, path, { detail: value, px })
     }

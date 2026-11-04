@@ -108,9 +108,9 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 32px;
   padding: 48px 56px;
-  border-radius: 24px;
+  border-radius: var(--pm-radius-xl);
   background: linear-gradient(135deg, #22331f 0%, #101a0e 100%);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .stat-card__text {
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   background: rgba(255, 255, 255, 0.12);
   flex-shrink: 0;
 }
@@ -148,7 +148,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.08);
   color: rgba(255, 255, 255, 0.75);
   font-size: var(--pm-text-md);
@@ -218,7 +218,7 @@ onBeforeUnmount(() => {
 .stat-card--compact .stat-card__icon {
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
 }
 
 .stat-card--compact .stat-card__text {

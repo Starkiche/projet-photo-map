@@ -206,7 +206,7 @@ onMounted(async () => {
 <style scoped>
 .challenges-rules {
   margin-bottom: 20px;
-  border-radius: 16px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), 0.08);
   overflow: hidden;
 }
@@ -260,7 +260,7 @@ onMounted(async () => {
   align-items: baseline;
   gap: 4px 10px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
   counter-increment: step;
 }
@@ -315,11 +315,11 @@ onMounted(async () => {
   margin-bottom: 20px;
   padding: 16px 18px;
   border: none;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   color: #fff;
   text-align: left;
   background: linear-gradient(135deg, rgb(var(--v-theme-primary)), #2f3f28);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--pm-shadow-md);
   cursor: pointer;
 }
 
@@ -379,7 +379,7 @@ onMounted(async () => {
   justify-content: center;
   gap: 1px;
   padding: 2px;
-  border-radius: 12px;
+  border-radius: var(--pm-radius-md);
   border: 1.5px solid rgba(var(--v-border-color), 0.2);
   /* Case "blanche" : fond clair du thème (blanc en clair, gris foncé en sombre). */
   background: rgb(var(--v-theme-surface));
@@ -483,7 +483,7 @@ onMounted(async () => {
   display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: 4px;
+  border-radius: var(--pm-radius-xs);
   border: 1.5px solid rgba(var(--v-border-color), 0.3);
 }
 
@@ -528,7 +528,7 @@ onMounted(async () => {
   }
 
   .challenges-day {
-    border-radius: 9px;
+    border-radius: var(--pm-radius-sm);
   }
 }
 </style>

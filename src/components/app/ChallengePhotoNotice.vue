@@ -52,7 +52,7 @@ const message = computed(() => {
   width: 100%;
   margin-top: 10px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-primary), 0.1);
   font-size: var(--pm-text-xs);
   font-weight: 600;

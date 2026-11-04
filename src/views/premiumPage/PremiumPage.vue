@@ -150,13 +150,13 @@ onMounted(async () => {
   position: relative;
   overflow: hidden;
   padding: 36px 28px 30px;
-  border-radius: 28px;
+  border-radius: var(--pm-radius-xl);
   text-align: center;
   color: #fff;
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(255, 255, 255, 0.14) 0%, transparent 55%),
     linear-gradient(135deg, #2f3f28 0%, rgb(var(--v-theme-primary)) 55%, #6c8a5c 100%);
-  box-shadow: 0 18px 40px -18px rgba(47, 63, 40, 0.65);
+  box-shadow: var(--pm-shadow-lg);
 }
 
 .premium-hero__glow {
@@ -177,7 +177,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.16);
   font-size: var(--pm-text-xs);
   font-weight: 800;
@@ -224,7 +224,7 @@ onMounted(async () => {
   gap: 8px;
   padding: 12px 26px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: #fff;
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-lg);
@@ -249,7 +249,7 @@ onMounted(async () => {
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(255, 255, 255, 0.18);
   font-weight: 700;
 }
@@ -259,7 +259,7 @@ onMounted(async () => {
   gap: 14px;
   margin-top: 18px;
   padding: 16px 18px;
-  border-radius: 18px;
+  border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-error), 0.08);
   border: 1px solid rgba(var(--v-theme-error), 0.3);
   color: rgb(var(--v-theme-on-surface));
@@ -282,7 +282,7 @@ onMounted(async () => {
 
 .premium-compare {
   margin-top: 24px;
-  border-radius: 20px;
+  border-radius: var(--pm-radius-xl);
   border: 1px solid rgba(var(--v-border-color), 0.15);
   overflow: hidden;
   background: rgb(var(--v-theme-surface));

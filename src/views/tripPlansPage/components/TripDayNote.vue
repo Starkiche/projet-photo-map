@@ -159,7 +159,7 @@ const save = async () => {
   align-items: flex-start;
   gap: 6px;
   padding: 7px 8px 7px 8px;
-  border-radius: 10px;
+  border-radius: var(--pm-radius-md);
   border-left: 3px solid #e2b23c;
   background: rgba(226, 178, 60, 0.12);
 }
@@ -206,7 +206,7 @@ const save = async () => {
   align-items: center;
   gap: 3px;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(185, 138, 23, 0.16);
   color: #8a6510;
   font-size: var(--pm-text-2xs);
@@ -233,14 +233,14 @@ const save = async () => {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .day-note__mode-btn {
   padding: 4px 10px;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--pm-radius-pill);
   background: none;
   color: rgba(var(--v-theme-on-surface), 0.7);
   font-size: var(--pm-text-xs);
@@ -251,7 +251,7 @@ const save = async () => {
 .day-note__mode-btn--active {
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-primary));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--pm-shadow-sm);
 }
 
 .day-note__error {
