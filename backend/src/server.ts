@@ -32,6 +32,7 @@ import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
 import { photoReportsRoutes } from './routes/photoReports.js'
+import { photoStatsRoutes } from './routes/photoStats.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
 import { newPlanSlug, tripPlansRoutes } from './routes/tripPlans.js'
@@ -274,6 +275,10 @@ app.get('/api/photos/:id/download', verifyToken, voyagesRoutes.downloadPhoto)
 app.get('/api/photos/:id/download-link', verifyToken, voyagesRoutes.photoDownloadLink)
 // Signalement d'une photo par un utilisateur, traité depuis le board admin, cf. routes/photoReports.ts.
 app.post('/api/photos/:id/report', verifyToken, photoReportsRoutes.create)
+// Vue d'une photo (une par personne et par jour, hors propriétaire) ; renvoie vues + téléchargements.
+app.post('/api/photos/:id/views', verifyToken, photoStatsRoutes.recordView)
+// Photos publiques partageant le plus de tags avec celle-ci (visualiseur « découverte »).
+app.get('/api/photos/:id/similar', verifyToken, feedRoutes.getSimilar)
 // Retouche d'une photo (éditeur du site), cf. routes/photoEdit.ts.
 app.get('/api/photos/:id/edit', verifyToken, photoEditRoutes.getEdit)
 app.get('/api/photos/:id/edit/source', verifyToken, photoEditRoutes.getSource)
@@ -1180,6 +1185,16 @@ async function initDb() {
     comment TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     UNIQUE (photo_id, reporter_id)
+  )`)
+  // Vues et téléchargements des photos (routes/photoStats.ts) : compteurs sur la photo, et une ligne
+  // par personne et par jour pour ne compter qu'une vue.
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS view_count INTEGER NOT NULL DEFAULT 0`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS download_count INTEGER NOT NULL DEFAULT 0`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS photo_views (
+    photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    viewed_on DATE NOT NULL DEFAULT CURRENT_DATE,
+    PRIMARY KEY (photo_id, user_id, viewed_on)
   )`)
   // Centre d'aide (routes/help.ts) : catégories et sujets gérés par les admins.
   await pool.query(`CREATE TABLE IF NOT EXISTS help_categories (

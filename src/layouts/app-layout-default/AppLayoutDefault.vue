@@ -4,30 +4,13 @@
          session, il n'a accès qu'à /bienvenue (et aux pages publiques atteintes par lien direct,
          ex: un profil partagé) — un menu qui l'emmènerait vers Explorer ou d'autres sections
          n'a pas lieu d'être affiché. -->
-    <AppNavDesktop v-if="!mobile && isAuthenticated" />
+    <!-- PC : une seule colonne de navigation à gauche (AppMainSidebar.vue), plus de barre en haut. -->
+    <AppMainSidebar v-if="!mobile && isAuthenticated" />
     <AppNavMobile v-if="mobile && isAuthenticated" />
     <!-- Mobile : profil de QUELQU'UN D'AUTRE seulement, barre horizontale fixe juste au-dessus du
          bottom nav (AppProfileMobileTabs.vue) ; sur son propre profil, la navigation passe par le
          bottom nav (AppNavMobile.vue), cf. useShowProfileMobileTabsBar. -->
-    <!-- PC : rubriques du menu du haut (mêmes que le bottom nav mobile) avec sous-menus en sidebar —
-         Photos, Profil (son profil, statistiques, réglages, aide), Explorer ; pas de sidebar pour
-         Adresses, Défi et Planifier un voyage (pas de sous-menu). Profil de quelqu'un d'autre : sa
-         sidebar (AppProfileSidebar.vue). -->
-    <AppProfileSidebar v-if="!mobile && isAuthenticated && navSection === 'other' && showProfileSidebar" />
-    <AppProfileSidebar v-if="!mobile && isAuthenticated && navSection === 'profil'" own-menu />
-    <AppSectionSidebar
-      v-if="!mobile && isAuthenticated && navSection === 'photos'"
-      title="Mes photos"
-      :icon="mdiImageMultipleOutline"
-      :items="photosSidebarItems"
-      show-storage
-    />
     <AppProfileMobileTabs v-if="isAuthenticated && showProfileMobileTabsBar" />
-    <!-- Explorer (desktop uniquement) : même sidebar persistante que AppProfileSidebar.vue ci-dessus
-         (avatar + nom remplacés par une icône boussole + "Explorer", pas de badges ni de stockage),
-         pour naviguer entre les sous-menus. Sur mobile, pas d'équivalent : le bouton "Explorer" du
-         bottom nav ouvre un dropdown (AppNavMobile.vue) plutôt qu'une barre ou une bottom-sheet. -->
-    <AppExploreSidebar v-if="!mobile && isAuthenticated && navSection === 'explorer' && route.name !== RouteName.CHALLENGE_GAME" />
 
     <v-main
       id="main"
@@ -80,16 +63,11 @@ import { computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AppFooter from './components/app-footer/AppFooter.vue'
-import AppNavDesktop from './components/AppNavDesktop.vue'
+import AppMainSidebar from './components/AppMainSidebar.vue'
 import AppNavMobile from './components/AppNavMobile.vue'
-import AppExploreSidebar from './components/AppExploreSidebar.vue'
 import AppProfileMobileTabs from './components/AppProfileMobileTabs.vue'
-import AppProfileSidebar from './components/AppProfileSidebar.vue'
 import AppSidebar from './components/AppSidebar.vue'
-import AppSectionSidebar, { type ISectionSidebarItem } from './components/AppSectionSidebar.vue'
-import { useNavSection } from '@/composables/utils/useNavSection'
 import { isPageFullHeight } from '@/composables/utils/usePageFullHeight'
-import { mdiBookshelf, mdiEarth, mdiImageMultipleOutline } from '@mdi/js'
 import { PROFILE_MOBILE_TABS_HEIGHT, useShowProfileMobileTabsBar } from '@/composables/utils/useProfileNavItems'
 import RouteName from '@/router/RouteName'
 
@@ -107,20 +85,6 @@ watch(
   (authenticated) => (authenticated ? void planStore.refresh() : planStore.reset()),
   { immediate: true }
 )
-const showProfileSidebar = computed(() => !!route.meta.showProfileSidebar)
-const navSection = useNavSection()
-
-// Rubrique « Photos » (PC) : ses albums, toutes ses photos, son globe.
-const photosSidebarItems = computed<ISectionSidebarItem[]>(() => {
-  const username = authStore.currentUsername
-  if (!username) return []
-  const name = route.name as string
-  return [
-    { value: 'albums', label: 'BIBLIOTHÈQUE', icon: mdiBookshelf, to: { name: RouteName.VOYAGES, params: { username } }, active: name === RouteName.VOYAGES || name === RouteName.VOYAGE_CONSULT },
-    { value: 'photos', label: 'TOUTES MES PHOTOS', icon: mdiImageMultipleOutline, to: { name: RouteName.MY_PHOTOS, params: { username } }, active: name === RouteName.MY_PHOTOS },
-    { value: 'globe', label: 'MON GLOBE', icon: mdiEarth, to: { name: RouteName.ALL_PICTURES, params: { username } }, active: name === RouteName.ALL_PICTURES }
-  ]
-})
 const showProfileMobileTabsBar = useShowProfileMobileTabsBar()
 const isExplorePage = computed(() => route.name === RouteName.EXPLORE)
 // Le globe (page profil) laisse la navigation tactile (pan/zoom Cesium) faire aussi scroller la
@@ -165,15 +129,12 @@ const fabLayoutVars = computed(() => {
   }
 })
 
-const mainMarginTop = computed(() => {
-  if (!isAuthenticated.value) return '0px'
-  if (mobile.value) return '0px'
-  return '4rem'
-})
+// Plus de barre en haut sur PC : le contenu commence tout en haut.
+const mainMarginTop = computed(() => '0px')
 
 const mainMaxHeight = computed(() => {
   if (!isAuthenticated.value) return '100vh'
   if (mobile.value) return `calc(100vh - 56px - ${mobileProfileTabsOffset.value}px)`
-  return 'calc(100vh - 4rem)'
+  return '100vh'
 })
 </script>

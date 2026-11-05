@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 
 export const PROFILE_SIDEBAR_WIDTH = 240
-export const PROFILE_SIDEBAR_RAIL_WIDTH = 72
+export const PROFILE_SIDEBAR_RAIL_WIDTH = 84
 
 // Singleton (pas une factory) : partagé entre AppProfileSidebar.vue et AppExploreSidebar.vue (qui
 // l'écrivent, seules à afficher le bouton de réduction — jamais affichées en même temps, une seule

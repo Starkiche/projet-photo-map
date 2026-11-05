@@ -13,7 +13,7 @@
           <SettingsStorageBar hide-quota-hint />
         </div>
 
-        <!-- Thème : bloc à part, sous le stockage (sur PC, il est dans la barre de navigation). -->
+        <!-- Thème : bloc à part, sous le stockage (sur PC : Paramètres du compte › Affichage). -->
         <div class="settings-group settings-theme mb-5">
           <span class="settings-row__icon"><v-icon :icon="mdiThemeLightDark" size="20" color="white" /></span>
           <span class="settings-row__title">Thème</span>

@@ -11,6 +11,7 @@ import path from 'path'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 import pool from '../db.js'
+import { recordPhotoDownload } from './photoStats.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
@@ -781,6 +782,8 @@ export const voyagesRoutes = {
         res.status(404).json({ error: 'Photo not found' })
         return
       }
+      // Clic sur « Télécharger » (downloadPhotoFile passe toujours par ici) : compté, hors propriétaire.
+      await recordPhotoDownload(id, currentUserId(req))
       const source = row.type === 'image' ? downloadableSource(row) : null
       if (!source) {
         res.json({ url: null })

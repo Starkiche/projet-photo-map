@@ -323,6 +323,11 @@ const openCoverPicker = () => {
   gap: 16px;
 }
 
+/* PC : de l'air entre le haut de la page et la couverture (sinon collée au bord). */
+.album-header:not(.album-header--mobile) {
+  padding-top: 24px;
+}
+
 /* --- PC : couverture | infos | résumé ----------------------------------------------------- */
 .album-desk {
   display: grid;

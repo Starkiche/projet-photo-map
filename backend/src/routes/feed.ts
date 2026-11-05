@@ -4,6 +4,9 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId, feedVisibilityScope } from '../lib/ownership.js'
 import { applyPhotoVisibilityToAlbums, photoLevelSql, publicPhotoSql } from '../lib/photoVisibility.js'
 import { rowToVoyage, type VoyageRow } from './voyages.js'
+import { canViewAlbumContent } from '../lib/sharedAlbums.js'
+
+const SIMILAR_MAX_LIMIT = 48
 
 const DEFAULT_LIMIT = 20
 const MAX_LIMIT = 50
@@ -297,6 +300,49 @@ export const feedRoutes = {
       res.json({ photos: rows.map(rowToFeedPhoto), total: rows[0] ? Number(rows[0].total_count) : 0 })
     } catch (error) {
       res.status(500).json({ error: 'Failed to search photos by tag', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Photos similaires (visualiseur « découverte ») : photos publiques ayant au moins un tag en commun
+  // avec la photo, celles qui en partagent le plus d'abord (puis les plus récemment mises à la une).
+  // La photo de départ doit être visible de la personne (ses tags ne fuitent pas sinon).
+  getSimilar: async (req: AuthRequest, res: Response): Promise<void> => {
+    const photoId = Number(req.params.id)
+    if (!Number.isInteger(photoId)) {
+      res.status(400).json({ error: 'Invalid photo id' })
+      return
+    }
+    const requested = Number(req.query.limit)
+    const limit = Number.isInteger(requested) && requested > 0 ? Math.min(requested, SIMILAR_MAX_LIMIT) : 24
+    try {
+      const { rows: source } = await pool.query<{ tags: unknown }>('SELECT tags FROM photos WHERE id = $1', [photoId])
+      if (!source[0] || !(await canViewAlbumContent('photo', photoId, req))) {
+        res.status(404).json({ error: 'Photo not found' })
+        return
+      }
+      const tags = Array.isArray(source[0].tags) ? source[0].tags.filter((t): t is string => typeof t === 'string') : []
+      if (tags.length === 0) {
+        res.json({ photos: [] })
+        return
+      }
+      const { rows } = await pool.query<FeedPhotoRow & { shared_tags: string }>(
+        `SELECT p.id, p.photo_id, p.voyage_folder, p.title, p.url, p.thumb, p."full", p.tags, p."displayedOnHomePageAt",
+                u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url,
+                (SELECT COUNT(*) FROM jsonb_array_elements_text(p.tags) t WHERE t = ANY($2::text[])) AS shared_tags
+         FROM photos p
+         JOIN voyages pv ON pv.folder = p.voyage_folder
+         JOIN users u ON u.id = p.user_id
+         WHERE ${publicPhotoSql('p', 'pv')}
+           AND p.id <> $1
+           AND jsonb_typeof(p.tags) = 'array'
+           AND p.tags ?| $2::text[]
+         ORDER BY shared_tags DESC, p."displayedOnHomePageAt" DESC NULLS LAST, p.id DESC
+         LIMIT $3`,
+        [photoId, tags, limit]
+      )
+      res.json({ photos: rows.map((row) => ({ ...rowToFeedPhoto(row), sharedTagCount: Number(row.shared_tags) })) })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load similar photos', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 

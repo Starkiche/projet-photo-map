@@ -435,7 +435,7 @@ onMounted(load)
 .challenge-game {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 64px);
+  height: 100vh;
   background: rgb(var(--v-theme-surface));
 }
 
