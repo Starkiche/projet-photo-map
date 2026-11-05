@@ -399,7 +399,7 @@ onMounted(async () => {
   font-weight: 700;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .explore-banner--cover {
     min-height: 420px;
   }
@@ -441,7 +441,7 @@ onMounted(async () => {
   min-width: 0;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .feed-layout {
     grid-template-columns: minmax(0, 640px);
   }

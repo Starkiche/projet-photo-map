@@ -203,7 +203,7 @@ withDefaults(
 }
 
 /* Mobile : photo pleine largeur au-dessus (hauteur limitée, légèrement recadrée), texte dessous. */
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .page-hero--split,
   .page-hero--split.page-hero--compact {
     grid-template-columns: minmax(0, 1fr);
@@ -224,7 +224,7 @@ withDefaults(
   }
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .page-hero {
     min-height: 260px;
     border-radius: var(--pm-radius-xl);

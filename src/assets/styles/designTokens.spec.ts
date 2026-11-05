@@ -115,3 +115,32 @@ describe('opacités', () => {
     )
   })
 })
+
+describe('points de rupture', () => {
+  it('ramenés aux 3 seuils', async () => {
+    const { mapBreakpoint } = await import('./designTokens')
+    expect(mapBreakpoint('max', 600)).toBe(559)
+    expect(mapBreakpoint('max', 700)).toBe(559)
+    expect(mapBreakpoint('min', 601)).toBe(560)
+    expect(mapBreakpoint('max', 960)).toBe(1023)
+    expect(mapBreakpoint('min', 1100)).toBe(1024)
+    expect(mapBreakpoint('max', 1400)).toBe(1279)
+    expect(mapBreakpoint('max', 1023)).toBeNull()
+    expect(mapBreakpoint('max', 420)).toBeNull()
+  })
+
+  it('aucun @media hors échelle dans le code', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs')
+    const root = `${process.cwd()}/src`
+    const bad: string[] = []
+    for (const entry of readdirSync(root, { recursive: true }) as string[]) {
+      const rel = entry.replace(/\\/g, '/')
+      if (!/\.(vue|scss|css)$/.test(rel) || rel.includes('designSystem')) continue
+      for (const m of readFileSync(`${root}/${rel}`, 'utf8').matchAll(/\((max|min)-width:\s*(\d+)px\)/g)) {
+        const px = Number(m[2])
+        if (px > 520 && ![559, 560, 1023, 1024, 1279, 1280].includes(px)) bad.push(`${rel} ${m[0]}`)
+      }
+    }
+    expect(bad).toEqual([])
+  })
+})

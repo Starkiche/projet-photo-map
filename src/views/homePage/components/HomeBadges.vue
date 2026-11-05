@@ -28,7 +28,7 @@ const hasAny = computed(() => props.catalog.some((e) => e.unlocked) || props.ach
 }
 
 /* Alignés à gauche sous la bio (centrés sur mobile, comme le reste de l'en-tête). */
-@media (min-width: 601px) {
+@media (min-width: 560px) {
   .home-badges :deep(.profile-badges) {
     align-items: flex-start;
   }

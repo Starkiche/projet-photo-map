@@ -474,8 +474,7 @@
       <header class="ds-section__head">
         <h2 class="ds-section__title">Points de rupture</h2>
         <p class="ds-section__subtitle">
-          Largeurs d'écran des @media et de useDisplay(). Proposition : {{ BREAKPOINT_SCALE.join(' / ') }} px (mobile = useDisplay().mobile, tablette,
-          grand écran).
+          Une seule source (BREAKPOINTS, assets/styles/designTokens.ts) pour useDisplay() et les @media : {{ BREAKPOINT_SCALE.join(' / ') }} px — mobile en dessous de 560, PC à partir de 1024, grand écran à partir de 1280 (en CSS : max-width 559 / min-width 560, 1023 / 1024, 1279 / 1280). Les petits téléphones (520 px et moins) gardent leurs ajustements. Un test refuse tout autre @media.
         </p>
       </header>
       <div class="ds-rows">
@@ -484,8 +483,8 @@
           :key="usage.value"
           :usage="usage"
           :max="maxOf(filtered.breakpoints)"
-          :tag="usage.px ? scaleTag(usage.px, BREAKPOINT_SCALE, 'px').text : undefined"
-          :tag-tone="usage.px ? scaleTag(usage.px, BREAKPOINT_SCALE, 'px').tone : 'info'"
+          :tag="breakpointTag(usage).text"
+          :tag-tone="breakpointTag(usage).tone"
         />
       </div>
     </section>
@@ -756,6 +755,32 @@ const iconTag = (value: string): { text: string; tone: 'ok' | 'warn' | 'info' } 
   return scaleTag(px, ICON_SCALE, 'px')
 }
 
+// Point de rupture : seuil de la charte (max-width N-1 ou min-width N), petit téléphone, ou hors échelle.
+const breakpointStep = (usage: IDesignUsage): number | undefined => {
+  const px = usage.px
+  if (px === undefined) return undefined
+  if (usage.value.startsWith('useDisplay')) return BREAKPOINT_SCALE.includes(px) ? px : undefined
+  const step = usage.value.startsWith('max') ? px + 1 : px
+  return BREAKPOINT_SCALE.includes(step) ? step : undefined
+}
+const breakpointTag = (usage: IDesignUsage): { text: string; tone: 'ok' | 'warn' | 'info' } => {
+  if (breakpointStep(usage)) return { text: 'dans l’échelle', tone: 'ok' }
+  if ((usage.px ?? 0) <= 520) return { text: 'petit téléphone, voulu', tone: 'info' }
+  return { text: 'hors échelle', tone: 'warn' }
+}
+const breakpointsInUse = computed(() => {
+  const steps = new Set<number>()
+  let toFix = 0
+  let smallPhones = 0
+  for (const usage of filtered.value.breakpoints) {
+    const step = breakpointStep(usage)
+    if (step) steps.add(step)
+    else if ((usage.px ?? 0) <= 520) smallPhones++
+    else toFix++
+  }
+  return { steps: steps.size, toFix, smallPhones }
+})
+
 // ─── Synthèse ───
 // Nombre de valeurs utilisées dans l'app : celles de l'échelle effectivement employées, plus celles
 // encore à convertir ; les exceptions voulues (effets, extrêmes) sont indiquées à part.
@@ -832,7 +857,13 @@ const stats = computed(() => {
       target: ICON_SCALE.length,
       extra: iconSizesInScale.value.illustrations ? `+ ${iconSizesInScale.value.illustrations} grandes illustrations voulues (plus de 48 px)` : ''
     },
-    { label: 'points de rupture', icon: mdiMonitorCellphone, current: value.breakpoints.length, target: BREAKPOINT_SCALE.length }
+    {
+      label: 'points de rupture',
+      icon: mdiMonitorCellphone,
+      current: breakpointsInUse.value.steps + breakpointsInUse.value.toFix,
+      target: BREAKPOINT_SCALE.length,
+      extra: breakpointsInUse.value.smallPhones ? `+ ${breakpointsInUse.value.smallPhones} ajustements petits téléphones (≤ 520 px)` : ''
+    }
   ]
 })
 

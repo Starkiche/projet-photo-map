@@ -182,7 +182,7 @@ const mosaic = Array.from({ length: 18 }, (_, i) => landingThumb(i * 2 + 3))
   stroke-linejoin: round;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .final-cta {
     margin-inline: 12px;
     border-radius: var(--pm-radius-xl);

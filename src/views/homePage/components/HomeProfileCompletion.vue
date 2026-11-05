@@ -320,7 +320,7 @@ button.completion-step:hover {
   font-weight: 600;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .completion {
     padding: 18px 16px;
   }

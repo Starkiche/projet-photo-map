@@ -592,7 +592,9 @@ import useToast from '@/composables/utils/useToast'
 import { useBackToClose } from '@/composables/utils/modalHistory'
 
 const route = useRoute()
-const { smAndDown, mdAndDown, mobile } = useDisplay()
+const { mdAndDown, mobile } = useDisplay()
+// Une seule largeur « mobile » (BREAKPOINTS, assets/styles/designTokens.ts).
+const smAndDown = mobile
 const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 // Hauteur des onglets Photos / Notes (mobile) : plus compacts que la barre du profil (48px).
 const ALBUM_MOBILE_TABS_HEIGHT = 36
@@ -2265,7 +2267,7 @@ watch(folder, async (newFolder) => {
   font-weight: 600;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .tabs-bar {
     flex-direction: column !important;
     height: auto !important;

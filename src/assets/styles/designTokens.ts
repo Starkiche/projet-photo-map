@@ -250,3 +250,19 @@ export const mapOpacityValue = (value: string): string | null => {
   const step = opacityStep(Number(body))
   return step === null ? null : `var(--pm-alpha-${step})${important}`
 }
+
+// ─── Points de rupture ───
+// Seule source des largeurs d'écran, pour le JS (seuils de Vuetify, plugins/vuetify.ts : useDisplay())
+// et le CSS (@media). mobile : en dessous de 560 px ; desktop : à partir de 1024 px ; wide : à
+// partir de 1280 px. En CSS : @media (max-width: 559px) / (min-width: 560px), 1023 / 1024, 1279 / 1280.
+export const BREAKPOINTS = { mobile: 560, desktop: 1024, wide: 1280 } as const
+// Petits téléphones (en dessous de 560 px) : ajustements fins laissés tels quels.
+export const SMALL_PHONE_MAX = 520
+
+// Largeur d'un @media (max-width / min-width) → seuil de l'échelle, ou null si elle reste.
+export const mapBreakpoint = (kind: 'max' | 'min', px: number): number | null => {
+  if (px <= SMALL_PHONE_MAX) return null
+  const step = px < 800 ? BREAKPOINTS.mobile : px <= 1150 ? BREAKPOINTS.desktop : BREAKPOINTS.wide
+  const value = kind === 'max' ? step - 1 : step
+  return value === px ? null : value
+}

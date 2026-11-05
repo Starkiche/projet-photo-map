@@ -313,7 +313,7 @@ onMounted(async () => {
   box-shadow: var(--pm-shadow-strong);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .featured-grid {
     gap: 2px;
   }

@@ -291,7 +291,7 @@ onMounted(() => {
   border-right: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .book-scene {
     width: 90vw;
     height: 400px;
@@ -658,7 +658,7 @@ onMounted(() => {
   background: repeating-linear-gradient(to bottom, transparent 0 31px, rgba(var(--v-theme-pmBlue), var(--pm-alpha-18)) 31px 32px), rgb(var(--v-theme-pmParchment));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .book-scene--leather .book-cover__front,
   .book-scene--antique .book-cover__front,
   .book-scene--cloth .book-cover__front,

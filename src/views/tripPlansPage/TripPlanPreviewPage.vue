@@ -356,7 +356,7 @@ const sections = computed(() => {
   box-shadow: var(--pm-shadow-strong);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .trip-preview-toolbar__back {
     display: none;
   }
@@ -578,7 +578,7 @@ const sections = computed(() => {
   color: rgb(var(--v-theme-pmSlate));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .trip-preview {
     padding: 20px 16px;
   }

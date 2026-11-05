@@ -841,7 +841,7 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- Mobile ---------- */
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .pshow--auto {
     height: 480px;
   }

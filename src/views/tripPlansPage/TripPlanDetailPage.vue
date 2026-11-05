@@ -948,7 +948,7 @@ onMounted(async () => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .trip-plan-split {
     flex-direction: column;
     align-items: stretch;

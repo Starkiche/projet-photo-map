@@ -180,7 +180,7 @@ const NAV = [
   color: rgb(var(--v-theme-pmWhite));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .admin-hero {
     padding: 20px 18px;
     border-radius: var(--pm-radius-xl);

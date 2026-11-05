@@ -226,14 +226,14 @@ onBeforeUnmount(() => {
   margin-bottom: 20px;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1279px) {
   .theme-masonry {
     column-count: 2;
   }
 }
 
 /* Mobile : 2 colonnes serrées, plus « liste » qu'une photo par ligne. */
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .theme-masonry {
     column-count: 2;
     column-gap: 10px;
@@ -287,7 +287,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .theme-info {
     flex-wrap: wrap;
     align-items: flex-start;

@@ -7,6 +7,7 @@ import * as directives from 'vuetify/directives'
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 import { en } from 'vuetify/locale'
 import { PALETTE } from '@/assets/styles/palette'
+import { BREAKPOINTS } from '@/assets/styles/designTokens'
 import 'vuetify/styles'
 
 // Opacités utilisées par Vuetify (texte secondaire, désactivé, survol, bordures…) : sur l'échelle
@@ -244,12 +245,13 @@ export const vuetify = createVuetify({
   },
   display: {
     mobileBreakpoint: 'sm',
+    // Seuils de la charte (BREAKPOINTS, assets/styles/designTokens.ts) ; md (768 px) n'est plus utilisé.
     thresholds: {
       xs: 0,
-      sm: 560,
+      sm: BREAKPOINTS.mobile,
       md: 768,
-      lg: 1024,
-      xl: 1280
+      lg: BREAKPOINTS.desktop,
+      xl: BREAKPOINTS.wide
     }
   },
   theme: {

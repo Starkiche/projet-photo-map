@@ -289,7 +289,7 @@ const goToCreatorProfile = () => {
   cursor: pointer;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .list-hero__cover {
     height: 190px;
   }

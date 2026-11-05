@@ -155,7 +155,7 @@ defineExpose({ triggerCoverInput })
   background-color: rgb(var(--v-theme-pmGray));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .hero-parallax {
     aspect-ratio: 16 / 10;
   }

@@ -346,13 +346,13 @@ onUnmounted(() => {
   margin-bottom: 20px;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1279px) {
   .masonry-container {
     column-count: 2;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .masonry-container {
     column-count: 1;
   }
@@ -433,7 +433,7 @@ onUnmounted(() => {
   margin-top: 18px;
 }
 
-@media (min-width: 601px) {
+@media (min-width: 560px) {
   .profile-badges-mobile {
     display: none;
   }
@@ -459,7 +459,7 @@ onUnmounted(() => {
   padding-bottom: 8px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .profile-page {
     padding: 0 16px 40px;
   }

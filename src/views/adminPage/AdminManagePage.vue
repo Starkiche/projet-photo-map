@@ -484,7 +484,7 @@ onMounted(async () => {
 
 /* minmax(0, 1fr) et non 1fr : une colonne 1fr ne descend pas sous la largeur de son contenu le plus
    large (email, ligne d'utilisateur…), ce qui élargissait toute la page sur mobile. */
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .manage-grid {
     grid-template-columns: minmax(0, 1fr);
   }

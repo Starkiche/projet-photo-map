@@ -698,7 +698,7 @@ const goToRegister = () => {
   transform: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .feature-hero {
     margin-top: -76px;
   }
@@ -772,7 +772,7 @@ const goToRegister = () => {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .feature-compare,
   .feature-others {
     grid-template-columns: 1fr;

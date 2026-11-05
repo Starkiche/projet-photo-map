@@ -230,7 +230,7 @@ onMounted(async () => {
   box-shadow: var(--pm-shadow-lg);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .address-list-split {
     flex-direction: column;
   }

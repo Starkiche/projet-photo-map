@@ -1,4 +1,5 @@
 import type { IDesignInventory, IDesignUsage } from './designInventory.types'
+import { BREAKPOINTS } from '@/assets/styles/designTokens'
 
 // Charte graphique : échelles cibles proposées pour uniformiser l'app, rôle de chaque police, et
 // outils de comparaison (pas le plus proche, couleur du thème la plus proche, filtre par fichier).
@@ -34,7 +35,8 @@ export const WEIGHT_SCALE = ['400', '600', '700', '800']
 export const RADIUS_SCALE = [4, 8, 12, 16, 24]
 export const ICON_SCALE = [12, 14, 16, 18, 20, 24, 32, 48]
 // Points de rupture : mobile (= useDisplay().mobile, Vuetify « sm »), tablette, grand écran.
-export const BREAKPOINT_SCALE = [560, 960, 1280]
+// Seuils de la charte (BREAKPOINTS, assets/styles/designTokens.ts) : mobile, PC, grand écran.
+export const BREAKPOINT_SCALE: number[] = [BREAKPOINTS.mobile, BREAKPOINTS.desktop, BREAKPOINTS.wide]
 
 // Les 10 ombres de l'échelle (tokens.scss) ; correspondance des valeurs : assets/styles/designTokens.ts.
 export const SHADOW_SCALE = [

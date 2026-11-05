@@ -264,7 +264,7 @@ defineExpose({ triggerAvatarInput })
   padding-bottom: 10px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .profile-header {
     flex-direction: column;
     align-items: center;

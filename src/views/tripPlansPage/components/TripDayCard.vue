@@ -409,13 +409,13 @@ const visibleSlots = computed(() =>
   content: '—';
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .trip-day__columns {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .trip-day__stay {
     grid-template-columns: 1fr;
   }

@@ -259,7 +259,7 @@ const choose = async (visibility: PhotoVisibility) => {
 }
 
 /* Mobile : version simple, les 3 choix en lignes (icône, puis libellé et description) */
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .photo-visibility {
     padding: 16px 16px 14px;
   }

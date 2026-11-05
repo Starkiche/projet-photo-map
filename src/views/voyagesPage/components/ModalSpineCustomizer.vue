@@ -496,7 +496,7 @@ const save = async () => {
 }
 
 /* Mobile : aperçu réduit en haut, réglages dessous. */
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .customizer__body {
     grid-template-columns: 1fr;
   }

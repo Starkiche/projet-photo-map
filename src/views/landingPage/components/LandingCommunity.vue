@@ -173,7 +173,7 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 /* Même hauteur d'illustration partout (celle de l'animation des listes) : titres alignés sur une ligne. */
-@media (min-width: 601px) {
+@media (min-width: 560px) {
   .community-card__visual {
     aspect-ratio: 16 / 11;
   }
@@ -254,13 +254,13 @@ onBeforeUnmount(() => observer?.disconnect())
   color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .community__cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .community__band {
     padding: 56px 16px 80px;
   }

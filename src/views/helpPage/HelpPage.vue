@@ -276,7 +276,7 @@ const moveCategory = async (index: number, delta: number) => {
   gap: 12px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .help-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
@@ -341,7 +341,7 @@ const moveCategory = async (index: number, delta: number) => {
   -webkit-line-clamp: 3;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .help-card {
     padding: 12px;
   }

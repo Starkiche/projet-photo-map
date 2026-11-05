@@ -674,7 +674,7 @@ const checkedAtLabel = computed(() =>
   gap: 16px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .resources-grid {
     grid-template-columns: 1fr;
   }
@@ -687,7 +687,7 @@ const checkedAtLabel = computed(() =>
   gap: 28px;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .r2-layout {
     grid-template-columns: 1fr;
     justify-items: center;
@@ -870,7 +870,7 @@ const checkedAtLabel = computed(() =>
   gap: 16px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .users-usage__row {
     grid-template-columns: 1fr;
     gap: 6px;

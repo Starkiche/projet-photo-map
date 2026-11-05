@@ -764,7 +764,7 @@ onMounted(load)
   color: rgb(var(--v-theme-primary));
 }
 
-@media (min-width: 960px) {
+@media (min-width: 1024px) {
   .challenge-thumb {
     width: 170px;
     height: 226px;
