@@ -229,7 +229,7 @@ const choose = async (visibility: PhotoVisibility) => {
 
 /* Choix sélectionné : couleur de sa visibilité (comme les chips : public vert, abonnés orange, privé rouge) */
 .photo-visibility__option:disabled:not(.photo-visibility__option--active) {
-  opacity: 0.4;
+  opacity: var(--pm-alpha-35);
   cursor: not-allowed;
 }
 
@@ -239,7 +239,7 @@ const choose = async (visibility: PhotoVisibility) => {
 }
 
 .photo-visibility__icon {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .photo-visibility__option--active .photo-visibility__icon,

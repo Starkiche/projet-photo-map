@@ -133,7 +133,7 @@ const onValidate = () => {
   gap: 10px;
   padding: 14px 16px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   border-left: 3px solid rgb(var(--v-theme-primary));
 }
 

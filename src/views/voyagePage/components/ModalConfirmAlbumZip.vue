@@ -196,7 +196,7 @@ const onCancel = () => {
   margin: 14px 0 0;
   padding: 10px 12px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-warning), 0.12);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-12));
   font-size: var(--pm-text-md);
   line-height: 1.45;
 }

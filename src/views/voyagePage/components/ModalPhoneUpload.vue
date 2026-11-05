@@ -215,7 +215,7 @@ onBeforeUnmount(() => {
   padding: 4px 10px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);
   font-weight: 700;
@@ -232,11 +232,11 @@ onBeforeUnmount(() => {
   font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-  background: rgba(var(--v-theme-on-surface), 0.05);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .phone-upload__received--active {
   color: rgb(var(--v-theme-pmGreen));
-  background: rgba(var(--v-theme-pmGreen), 0.14);
+  background: rgba(var(--v-theme-pmGreen), var(--pm-alpha-12));
 }
 </style>

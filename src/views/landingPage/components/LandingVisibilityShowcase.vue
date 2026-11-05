@@ -364,7 +364,7 @@ onBeforeUnmount(() => {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.15);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
   transition:
     width 0.3s ease,
     background 0.3s ease;
@@ -390,7 +390,7 @@ onBeforeUnmount(() => {
   width: 42px;
   height: 42px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: 22px;
 }
@@ -408,7 +408,7 @@ onBeforeUnmount(() => {
 
 .vshow__album-text small {
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .vshow__album-pill {
@@ -482,7 +482,7 @@ onBeforeUnmount(() => {
 
 .vshow__viewer-text small {
   font-size: var(--pm-text-2xs);
-  color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .vshow__grid {
@@ -537,9 +537,9 @@ onBeforeUnmount(() => {
   inset: 0;
   display: grid;
   place-items: center;
-  border: 2px dashed rgba(var(--v-theme-pmBlack), 0.16);
+  border: 2px dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
   border-radius: inherit;
-  color: rgba(var(--v-theme-pmBlack), 0.32);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
   font-size: var(--pm-text-xl);
   opacity: 0;
   transition: opacity 0.45s ease;
@@ -568,9 +568,9 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 8px;
   padding: 12px;
-  border: 2px dashed rgba(var(--v-theme-pmBlack), 0.14);
+  border: 2px dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
   border-radius: var(--pm-radius-lg);
-  color: rgba(var(--v-theme-pmBlack), 0.45);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   text-align: center;
@@ -596,7 +596,7 @@ onBeforeUnmount(() => {
   border-radius: var(--pm-radius-md);
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgba(var(--v-theme-pmBlack), 0.6);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   transition:
     background 0.25s ease,
     color 0.25s ease;
@@ -689,18 +689,18 @@ onBeforeUnmount(() => {
 }
 
 .vshow__cell--all {
-  background: rgba(var(--v-theme-primary), 0.14);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
 .vshow__cell--some {
-  background: rgba(var(--v-theme-pmRust), 0.14);
+  background: rgba(var(--v-theme-pmRust), var(--pm-alpha-12));
   color: rgb(var(--v-theme-pmRust));
 }
 
 .vshow__cell--none {
-  background: rgba(var(--v-theme-pmBlack), 0.05);
-  color: rgba(var(--v-theme-pmBlack), 0.4);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-4));
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
 }
 
 @keyframes vshow-in {

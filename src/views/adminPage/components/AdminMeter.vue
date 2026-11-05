@@ -73,17 +73,17 @@ const format = (n: number | null) => (props.kind === 'bytes' ? formatBytes(n) : 
 }
 
 .admin-meter__percent--ok {
-  background: rgba(var(--v-theme-success), 0.14);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
   color: rgb(var(--v-theme-success));
 }
 
 .admin-meter__percent--watch {
-  background: rgba(var(--v-theme-warning), 0.16);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-18));
   color: rgb(var(--v-theme-warning));
 }
 
 .admin-meter__percent--critical {
-  background: rgba(var(--v-theme-error), 0.14);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
   color: rgb(var(--v-theme-error));
 }
 

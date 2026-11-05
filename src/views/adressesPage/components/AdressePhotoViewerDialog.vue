@@ -164,7 +164,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   justify-content: center;
   width: 100vw;
   height: 100dvh;
-  background: rgba(var(--v-theme-pmBlack), 0.94);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-90));
 }
 
 .adresse-pic-img {
@@ -195,21 +195,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .viewer-counter {
-  color: rgba(var(--v-theme-pmWhite), 0.85);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   font-size: var(--pm-text-md);
   font-weight: 600;
   letter-spacing: 0.05em;
 }
 
 .viewer-btn {
-  background: rgba(var(--v-theme-pmWhite), 0.12) !important;
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12)) !important;
   color: rgb(var(--v-theme-pmWhite)) !important;
   backdrop-filter: blur(6px);
   transition: background 0.15s ease;
 }
 
 .viewer-btn:hover {
-  background: rgba(var(--v-theme-pmWhite), 0.25) !important;
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25)) !important;
 }
 
 .nav-btn {
@@ -247,7 +247,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   object-fit: cover;
   border-radius: var(--pm-radius-sm);
   cursor: pointer;
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
   outline: 2px solid transparent;
   transition:
     opacity 0.15s ease,
@@ -255,7 +255,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .viewer-thumb:hover {
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .viewer-thumb--active {

@@ -195,7 +195,7 @@ onBeforeUnmount(() => observer?.disconnect())
   gap: 0.8cqw;
   height: 4.2cqw;
   padding: 0 1.4cqw;
-  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .adr-anim__appbar-dot {
@@ -224,7 +224,7 @@ onBeforeUnmount(() => observer?.disconnect())
   flex-direction: column;
   gap: 1.3cqw;
   padding: 1.6cqw 1.4cqw;
-  border-right: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border-right: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .adr-anim__sidebar span {

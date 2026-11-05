@@ -157,10 +157,10 @@ const encouragement = computed(() => {
 .completion {
   margin-top: 28px;
   padding: 22px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.14);
+  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-12));
   border-radius: var(--pm-radius-xl);
   background:
-    radial-gradient(circle at 0% 0%, rgba(var(--v-theme-primary), 0.1), transparent 55%),
+    radial-gradient(circle at 0% 0%, rgba(var(--v-theme-primary), var(--pm-alpha-12)), transparent 55%),
     rgb(var(--v-theme-surface));
 }
 
@@ -192,7 +192,7 @@ const encouragement = computed(() => {
 }
 
 .completion__ring-track {
-  stroke: rgba(var(--v-theme-primary), 0.14);
+  stroke: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .completion__ring-value {
@@ -212,7 +212,7 @@ const encouragement = computed(() => {
   justify-content: center;
   white-space: nowrap;
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .completion__ring-label strong {
@@ -232,7 +232,7 @@ const encouragement = computed(() => {
 .completion__subtitle {
   margin: 4px 0 0;
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .completion__steps {
@@ -247,7 +247,7 @@ const encouragement = computed(() => {
   gap: 12px;
   min-width: 0;
   padding: 12px 14px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   text-align: left;
@@ -298,7 +298,7 @@ button.completion-step:hover {
 /* Étape faite : verte, cochée, discrète (couleurs posées ici : la couleur de l'étape est en style
    en ligne, une variable redéfinie dans cette classe ne l'emporterait pas). */
 .completion-step--done .completion-step__icon {
-  background: rgba(var(--v-theme-pmEmerald), 0.13);
+  background: rgba(var(--v-theme-pmEmerald), var(--pm-alpha-12));
   color: rgb(var(--v-theme-pmEmerald));
 }
 
@@ -309,11 +309,11 @@ button.completion-step:hover {
 .completion-step--done {
   border-style: dashed;
   background: transparent;
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
 }
 
 .completion-step--done .completion-step__label {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .completion-step--done .completion-step__hint {

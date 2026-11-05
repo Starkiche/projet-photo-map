@@ -98,7 +98,7 @@ onBeforeUnmount(() => observer?.disconnect())
   padding: 72px 24px clamp(90px, 11vw, 170px);
   border-radius: 0 0 50% 50% / 0 0 clamp(70px, 12vw, 180px) clamp(70px, 12vw, 180px);
   background:
-    radial-gradient(circle at 20% 0%, rgba(var(--v-theme-pmWhite), 0.12), transparent 45%), rgb(var(--v-theme-primary));
+    radial-gradient(circle at 20% 0%, rgba(var(--v-theme-pmWhite), var(--pm-alpha-12)), transparent 45%), rgb(var(--v-theme-primary));
   color: rgb(var(--v-theme-pmWhite));
   text-align: center;
 }
@@ -107,7 +107,7 @@ onBeforeUnmount(() => observer?.disconnect())
   display: inline-block;
   padding: 4px 14px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.16);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -139,7 +139,7 @@ onBeforeUnmount(() => observer?.disconnect())
   margin: 14px auto 0;
   font-size: var(--pm-text-xl);
   line-height: 1.6;
-  opacity: 0.88;
+  opacity: var(--pm-alpha-90);
 }
 
 /* ---------- Cartes ---------- */
@@ -169,7 +169,7 @@ onBeforeUnmount(() => observer?.disconnect())
   place-items: center;
   padding: 14px 18px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.07);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .community-card__visual :deep(svg) {
@@ -203,7 +203,7 @@ onBeforeUnmount(() => observer?.disconnect())
 .community-card__text {
   font-size: var(--pm-text-md);
   line-height: 1.5;
-  color: rgba(var(--v-theme-on-surface), 0.68);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 /* ---------- Pourquoi la communauté ---------- */
@@ -223,7 +223,7 @@ onBeforeUnmount(() => observer?.disconnect())
   max-width: 700px;
   font-size: var(--pm-text-lg);
   line-height: 1.7;
-  color: rgba(var(--v-theme-on-surface), 0.72);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .community__wall {
@@ -255,7 +255,7 @@ onBeforeUnmount(() => observer?.disconnect())
   margin: 14px 0 24px;
   font-size: var(--pm-text-md);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 @media (max-width: 960px) {

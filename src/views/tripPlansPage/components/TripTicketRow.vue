@@ -271,7 +271,7 @@ const onValidate = () => {
   gap: 2px;
   padding: 3px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .price-mode__btn {
@@ -279,7 +279,7 @@ const onValidate = () => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
@@ -294,7 +294,7 @@ const onValidate = () => {
 .price-mode__hint {
   margin: 6px 0 0;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-ticket-row__price {
@@ -304,14 +304,14 @@ const onValidate = () => {
   margin: 6px 0 0;
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .trip-ticket-row__price-pill {
   flex-shrink: 0;
   padding: 1px 8px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
   font-weight: 800;
@@ -324,13 +324,13 @@ const onValidate = () => {
   gap: 2px 12px;
   margin: 2px 0 0 18px;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-ticket-row {
   padding: 8px;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
 .trip-ticket-row__head {
@@ -361,7 +361,7 @@ const onValidate = () => {
   margin: 6px 0 0;
   padding: 6px 8px;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   font-size: var(--pm-text-xs);
   line-height: 1.4;
   white-space: pre-line;

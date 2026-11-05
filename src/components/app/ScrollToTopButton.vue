@@ -79,7 +79,7 @@ onBeforeUnmount(() => {
   width: 52px;
   height: 52px;
   overflow: hidden;
-  border: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
   border-radius: 50%;
   background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-strong);
@@ -134,7 +134,7 @@ onBeforeUnmount(() => {
 }
 
 .scroll-top__wave--back {
-  opacity: 0.45;
+  opacity: var(--pm-alpha-50);
   animation: scroll-top-wave 3.2s linear infinite reverse;
 }
 

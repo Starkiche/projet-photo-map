@@ -1706,7 +1706,7 @@ watch(folder, async (newFolder) => {
 }
 
 .mobile-photo-item--selected {
-  background: rgba(var(--v-theme-primary), 0.18);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
 }
 
 .mobile-photo-item__check {
@@ -1720,7 +1720,7 @@ watch(folder, async (newFolder) => {
   height: 22px;
   border-radius: 50%;
   border: 2px solid rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmBlack), 0.25);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-25));
   box-shadow: var(--pm-shadow-strong);
 }
 
@@ -1811,16 +1811,16 @@ watch(folder, async (newFolder) => {
   width: 100%;
   margin: 12px 0;
   padding: 8px 12px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.3);
+  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-35));
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   color: inherit;
   cursor: pointer;
   text-align: left;
 }
 
 .shared-strip:hover {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .shared-strip__badge {
@@ -1936,7 +1936,7 @@ watch(folder, async (newFolder) => {
   align-items: center;
   gap: 6px;
   padding: 4px 12px 4px 4px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.15);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
   border-radius: var(--pm-radius-pill);
   background: none;
   color: inherit;
@@ -1974,7 +1974,7 @@ watch(folder, async (newFolder) => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
   pointer-events: none;
 }
@@ -2060,11 +2060,11 @@ watch(folder, async (newFolder) => {
 }
 
 .selection-bar__btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), 0.24);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
 }
 
 .selection-bar__btn:disabled {
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
   cursor: default;
 }
 
@@ -2095,7 +2095,7 @@ watch(folder, async (newFolder) => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.45);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2103,11 +2103,11 @@ watch(folder, async (newFolder) => {
 }
 
 .reorder-ghost {
-  opacity: 0.3;
+  opacity: var(--pm-alpha-35);
 }
 
 .reorder-dragging {
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
   box-shadow: var(--pm-shadow-strong);
 }
 
@@ -2179,7 +2179,7 @@ watch(folder, async (newFolder) => {
   padding: 0;
   border: 2px solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.3);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
   box-shadow: var(--pm-shadow-strong);
   opacity: 0;
   cursor: pointer;
@@ -2212,7 +2212,7 @@ watch(folder, async (newFolder) => {
 
 /* Photo cochée : légèrement rétrécie sur fond teinté, comme sur mobile. */
 .masonry-photo-frame--selected {
-  background: rgba(var(--v-theme-primary), 0.18);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
 }
 
 .masonry-photo-frame--selected .masonry-photo-img {
@@ -2271,7 +2271,7 @@ watch(folder, async (newFolder) => {
   overflow-y: auto;
   padding: 8px 6px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-surface), 0.72);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-75));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(var(--v-border-color), 0.15);
@@ -2296,7 +2296,7 @@ watch(folder, async (newFolder) => {
 }
 
 .album-actions-bar__btn:hover {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .album-actions-bar__btn--danger {
@@ -2338,7 +2338,7 @@ watch(folder, async (newFolder) => {
   height: 44px !important;
   border: none !important;
   border-radius: var(--pm-radius-md) !important;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   overflow: hidden;
 }
 
@@ -2346,7 +2346,7 @@ watch(folder, async (newFolder) => {
   border-radius: 0 !important;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: rgba(var(--v-theme-on-surface), 0.85);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-90));
 }
 
 /* Onglet actif : fond primary plein, texte et icône blancs (rgb(var(--v-theme-pmWhite)), le "white" du thème sombre

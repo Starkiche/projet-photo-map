@@ -97,7 +97,7 @@ const goToProfile = () => {
 .list-item:hover,
 .list-item--hovered {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
 .list-item__media {
@@ -116,7 +116,7 @@ const goToProfile = () => {
 }
 
 .list-item__photo--empty {
-  opacity: 0.25;
+  opacity: var(--pm-alpha-25);
 }
 
 .list-item__number {

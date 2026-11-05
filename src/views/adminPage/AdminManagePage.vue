@@ -531,7 +531,7 @@ onMounted(async () => {
   width: 40px;
   height: 40px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -586,7 +586,7 @@ onMounted(async () => {
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
 .manage-request__who {
@@ -627,7 +627,7 @@ onMounted(async () => {
 }
 
 .manage-user:hover {
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
 .manage-user__link {
@@ -688,7 +688,7 @@ onMounted(async () => {
 }
 
 .admin-pill--ok {
-  background: rgba(var(--v-theme-primary), 0.14);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -704,7 +704,7 @@ onMounted(async () => {
   align-items: center;
   padding: 12px 6px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .manage-help-stats strong {

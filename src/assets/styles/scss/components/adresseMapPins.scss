@@ -30,7 +30,7 @@
     line-height: 36px !important;
     background: rgb(var(--v-theme-surface)) !important;
     color: rgb(var(--v-theme-on-surface)) !important;
-    border-bottom-color: rgba(var(--v-theme-pmGray), 0.2) !important;
+    border-bottom-color: rgba(var(--v-theme-pmGray), var(--pm-alpha-18)) !important;
   }
 }
 
@@ -190,7 +190,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmGray), 0.85);
+  background: rgba(var(--v-theme-pmGray), var(--pm-alpha-90));
   border: 1.5px solid rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
@@ -206,6 +206,6 @@
 
   &:hover {
     transform: scale(1.15);
-    background: rgba(var(--v-theme-pmSlate), 0.95);
+    background: rgba(var(--v-theme-pmSlate), var(--pm-alpha-90));
   }
 }

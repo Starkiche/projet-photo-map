@@ -155,8 +155,8 @@ onBeforeUnmount(() => {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -178,7 +178,7 @@ onBeforeUnmount(() => {
   margin-top: 2px;
   font-size: var(--pm-text-sm);
   line-height: 1.35;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .install-banner__step {

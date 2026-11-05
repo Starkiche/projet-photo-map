@@ -110,13 +110,13 @@ const copyLink = async () => {
 
 .share-album__row:hover,
 .share-album__row:focus-visible {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   outline: none;
 }
 
 .share-album__row:disabled {
   cursor: default;
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 .share-album__icon {
@@ -128,7 +128,7 @@ const copyLink = async () => {
   height: 40px;
   border-radius: 50%;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .share-album__text {

@@ -57,10 +57,10 @@ const mapHeight = computed(() => height.value)
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmInk), 0.55);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -69,7 +69,7 @@ const mapHeight = computed(() => height.value)
 }
 
 .modal-close-btn:hover {
-  background: rgba(var(--v-theme-pmInk), 0.75);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   transform: scale(1.05);
 }
 </style>

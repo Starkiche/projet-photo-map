@@ -438,9 +438,9 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.3);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.14);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   backdrop-filter: blur(6px);
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
@@ -460,8 +460,8 @@ onMounted(async () => {
   margin-bottom: 22px;
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
-  border: 1px solid rgba(var(--v-theme-primary), 0.25);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
+  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-25));
 }
 
 .trip-invites__row {
@@ -485,7 +485,7 @@ onMounted(async () => {
 
 .trip-invites__sub {
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-invites__actions {
@@ -501,7 +501,7 @@ onMounted(async () => {
   padding: 22px 24px;
   border-radius: var(--pm-radius-xl);
   color: rgb(var(--v-theme-pmWhite));
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgba(var(--v-theme-primary), 0.72));
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)), rgba(var(--v-theme-primary), var(--pm-alpha-75)));
   box-shadow: var(--pm-shadow-lg);
   cursor: pointer;
   transition: transform 0.15s ease;
@@ -517,7 +517,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 4px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.2);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   font-size: var(--pm-text-sm);
   font-weight: 800;
 }
@@ -535,7 +535,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   margin: 2px 0 0;
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 
 .trip-next__open {
@@ -552,8 +552,8 @@ onMounted(async () => {
   justify-content: center;
   gap: 6px;
   min-height: 180px;
-  border: 2px dashed rgba(var(--v-theme-primary), 0.35);
-  background: rgba(var(--v-theme-primary), 0.03);
+  border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-35));
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   box-shadow: none;
   color: rgb(var(--v-theme-primary));
   font: inherit;
@@ -565,7 +565,7 @@ onMounted(async () => {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .trip-card--new__title {
@@ -574,7 +574,7 @@ onMounted(async () => {
 
 .trip-card--new__sub {
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-help {
@@ -582,7 +582,7 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   margin-top: 28px;
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-md);
   text-decoration: none;
 }
@@ -598,7 +598,7 @@ onMounted(async () => {
   padding: 4px;
   margin-bottom: 18px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .trip-tabs__btn {
@@ -609,7 +609,7 @@ onMounted(async () => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
@@ -625,14 +625,14 @@ onMounted(async () => {
   min-width: 20px;
   padding: 0 6px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   font-size: var(--pm-text-xs);
   text-align: center;
 }
 
 .trip-tabs__empty {
   margin: 8px 0 0;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-card__menu {
@@ -701,7 +701,7 @@ onMounted(async () => {
   font-size: var(--pm-text-2xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 /* Étapes : pastilles reliées par des flèches, sur plusieurs lignes si besoin. */
@@ -712,7 +712,7 @@ onMounted(async () => {
   gap: 6px 4px;
   padding: 12px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .trip-card__stop {
@@ -732,7 +732,7 @@ onMounted(async () => {
 }
 
 .trip-card__arrow {
-  color: rgba(var(--v-theme-on-surface), 0.4);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
 .trip-card__no-stop {

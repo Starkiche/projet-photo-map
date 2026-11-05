@@ -153,7 +153,7 @@ onMounted(loadResults)
   font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   cursor: pointer;
 }
 
@@ -211,7 +211,7 @@ onMounted(loadResults)
   gap: 12px;
   padding: 8px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .challenge-results__thumb {
@@ -263,17 +263,17 @@ onMounted(loadResults)
 
 .challenge-results__step--perfect {
   color: rgb(var(--v-theme-pmGreen));
-  background: rgba(var(--v-theme-pmGreen), 0.16);
+  background: rgba(var(--v-theme-pmGreen), var(--pm-alpha-18));
 }
 
 .challenge-results__step--partial {
   color: rgb(var(--v-theme-pmRust));
-  background: rgba(var(--v-theme-pmAmber), 0.16);
+  background: rgba(var(--v-theme-pmAmber), var(--pm-alpha-18));
 }
 
 .challenge-results__step--zero {
   color: rgb(var(--v-theme-pmRed));
-  background: rgba(var(--v-theme-pmRed), 0.14);
+  background: rgba(var(--v-theme-pmRed), var(--pm-alpha-12));
 }
 
 .challenge-results__map-title {

@@ -307,7 +307,7 @@ const savePrice = () => {
 .trip-place-drag-handle {
   flex-shrink: 0;
   cursor: grab;
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .trip-place__type {
@@ -353,7 +353,7 @@ const savePrice = () => {
   padding: 2px 8px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
   font-weight: 700;
@@ -363,7 +363,7 @@ const savePrice = () => {
 }
 
 .trip-place__clock:hover:not(:disabled) {
-  background: rgba(var(--v-theme-primary), 0.18);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
 }
 
 .trip-place__clock--static {
@@ -388,7 +388,7 @@ const savePrice = () => {
   gap: 3px;
   margin: 2px 0 0 28px;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -405,7 +405,7 @@ const savePrice = () => {
   margin: 6px 0 0;
   padding: 6px 4px 6px 8px;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   font-size: var(--pm-text-xs);
   line-height: 1.4;
 }
@@ -430,13 +430,13 @@ const savePrice = () => {
   border: none;
   border-radius: 50%;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
 }
 
 .trip-place__edit:hover {
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 /* Ajouter une note / un prix : icône + petit « + ». */
@@ -449,7 +449,7 @@ const savePrice = () => {
   border: 1px dashed rgba(var(--v-border-color), 0.4);
   border-radius: var(--pm-radius-sm);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
 }
 
@@ -474,7 +474,7 @@ const savePrice = () => {
   margin: 6px 0 0;
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .price-mode {
@@ -482,7 +482,7 @@ const savePrice = () => {
   gap: 2px;
   padding: 3px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .price-mode__btn {
@@ -490,7 +490,7 @@ const savePrice = () => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
@@ -505,7 +505,7 @@ const savePrice = () => {
 .price-mode__hint {
   margin: 6px 0 0;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-place__form {
@@ -534,7 +534,7 @@ const savePrice = () => {
   padding: 2px 0;
   border: none;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-xs);
   font-weight: 600;
   cursor: pointer;

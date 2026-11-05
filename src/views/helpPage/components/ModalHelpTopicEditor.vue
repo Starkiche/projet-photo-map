@@ -236,7 +236,7 @@ const remove = async () => {
   height: 34px;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   color: inherit;
   cursor: pointer;
 }
@@ -278,7 +278,7 @@ const remove = async () => {
   width: 100%;
   min-height: 320px;
   padding: 12px 14px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.2);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
   border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
   color: inherit;
@@ -301,7 +301,7 @@ const remove = async () => {
 .topic-editor__preview {
   min-height: 320px;
   padding: 12px 16px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   border-radius: var(--pm-radius-md);
 }
 
@@ -320,6 +320,6 @@ const remove = async () => {
   align-items: center;
   gap: 10px;
   padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 </style>

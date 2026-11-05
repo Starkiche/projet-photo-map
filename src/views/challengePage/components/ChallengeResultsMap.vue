@@ -84,7 +84,7 @@ const render = () => {
     const guess = L.latLng(mine.latitude, lng)
     points.push(guess)
     answerMarker.on('click', () => zoomOn(answer, guess))
-    L.polyline([guess, answer], { color: primary(), weight: 2, opacity: 0.85, dashArray: '6 6' }).addTo(layer)
+    L.polyline([guess, answer], { color: primary(), weight: 2, opacity: 0.9, dashArray: '6 6' }).addTo(layer)
     // Distance affichée au milieu du trait (calculé ici : getCenter() exige une carte déjà affichée).
     L.tooltip({ permanent: true, direction: 'center', className: 'results-map__distance' })
       .setLatLng(L.latLng((guess.lat + answer.lat) / 2, (guess.lng + answer.lng) / 2))
@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
   font-size: var(--pm-text-sm);
   font-weight: 700;
   color: rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmInk), 0.7);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   cursor: pointer;
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
   font-size: var(--pm-text-xs);
   font-weight: 800;
   color: rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmInk), 0.75);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   box-shadow: none;
 }
 

@@ -620,17 +620,17 @@ const checkedAtLabel = computed(() =>
 }
 
 .resources-summary--ok {
-  background: rgba(var(--v-theme-success), 0.12);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
   color: rgb(var(--v-theme-success));
 }
 
 .resources-summary--watch {
-  background: rgba(var(--v-theme-warning), 0.14);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-12));
   color: rgb(var(--v-theme-warning));
 }
 
 .resources-summary--critical {
-  background: rgba(var(--v-theme-error), 0.12);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
   color: rgb(var(--v-theme-error));
 }
 
@@ -641,7 +641,7 @@ const checkedAtLabel = computed(() =>
 
 .resources-summary__text {
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .resources-refresh {
@@ -728,7 +728,7 @@ const checkedAtLabel = computed(() =>
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .tables__row {
@@ -782,7 +782,7 @@ const checkedAtLabel = computed(() =>
   gap: 2px;
   padding: 12px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .fact--row {
@@ -842,7 +842,7 @@ const checkedAtLabel = computed(() =>
   width: 40px;
   height: 40px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -915,7 +915,7 @@ const checkedAtLabel = computed(() =>
   flex-direction: column;
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .storage-compare__item--real {
@@ -933,13 +933,13 @@ const checkedAtLabel = computed(() =>
 }
 
 .storage-compare__arrow {
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
 }
 
 .storage-compare__ratio {
   padding: 4px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-success), 0.14);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
   color: rgb(var(--v-theme-success));
   font-size: var(--pm-text-sm);
   font-weight: 800;
@@ -949,15 +949,15 @@ const checkedAtLabel = computed(() =>
   margin: 0 0 14px;
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   font-size: var(--pm-text-sm);
   line-height: 1.5;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .admin-card__icon--warning {
   color: rgb(var(--v-theme-warning));
-  background: rgba(var(--v-theme-warning), 0.14);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-12));
 }
 
 .privacy-risk {
@@ -966,17 +966,17 @@ const checkedAtLabel = computed(() =>
   gap: 10px;
   font-size: var(--pm-text-sm);
   line-height: 1.55;
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .privacy-risk__block {
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .privacy-risk__block--risk {
-  background: rgba(var(--v-theme-warning), 0.1);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-12));
 }
 
 .privacy-risk__title {
@@ -1018,6 +1018,6 @@ const checkedAtLabel = computed(() =>
   color: #22a05a;
 }
 .ping-status--unknown .fact__icon {
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 </style>

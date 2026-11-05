@@ -173,7 +173,7 @@ const toggle = (value: string) => {
 
 .interest-picker__category--active {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -195,7 +195,7 @@ const toggle = (value: string) => {
   gap: 6px;
   padding: 10px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .interest-picker__limit {

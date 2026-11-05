@@ -239,7 +239,7 @@ defineExpose({
   position: absolute;
   top: 12px;
   right: 12px;
-  background: rgba(var(--v-theme-black900), 0.06);
+  background: rgba(var(--v-theme-black900), var(--pm-alpha-8));
 }
 
 .auth-modal-title .v-btn .v-icon {
@@ -255,7 +255,7 @@ defineExpose({
   gap: 12px;
   margin: 16px 0;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .auth-modal-or::before,
@@ -263,6 +263,6 @@ defineExpose({
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 </style>

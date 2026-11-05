@@ -98,10 +98,10 @@ const OTHER_COLUMNS = [
   z-index: 1;
   padding: 0;
   background:
-    radial-gradient(circle at 12% 0%, rgba(var(--v-theme-primary), 0.08), transparent 45%),
-    linear-gradient(rgba(var(--v-theme-primary), 0.035), rgba(var(--v-theme-primary), 0.035)),
+    radial-gradient(circle at 12% 0%, rgba(var(--v-theme-primary), var(--pm-alpha-8)), transparent 45%),
+    linear-gradient(rgba(var(--v-theme-primary), var(--pm-alpha-4)), rgba(var(--v-theme-primary), var(--pm-alpha-4))),
     rgb(var(--v-theme-surface));
-  border-top: 1px solid rgba(var(--v-theme-primary), 0.12);
+  border-top: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .footer {
@@ -151,7 +151,7 @@ const OTHER_COLUMNS = [
 /* Lien : soulignement qui glisse depuis la gauche au survol. */
 .footer__link {
   position: relative;
-  color: rgba(var(--v-theme-on-surface), 0.72);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   text-decoration: none;
   transition: color 0.2s ease;
@@ -185,9 +185,9 @@ const OTHER_COLUMNS = [
   gap: 10px;
   margin-top: 32px;
   padding-top: 16px;
-  border-top: 1px solid rgba(var(--v-theme-primary), 0.1);
+  border-top: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-12));
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .footer__dot {

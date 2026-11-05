@@ -125,7 +125,7 @@ const onDeleteAll = async () => {
   padding: 16px 16px 14px;
   text-align: center;
   color: rgb(var(--v-theme-pmWhite));
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.82) 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), var(--pm-alpha-75)) 100%);
 }
 
 .notif-panel__close,
@@ -149,11 +149,11 @@ const onDeleteAll = async () => {
   height: 32px;
   border-radius: 50%;
   color: rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmWhite), 0.15);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .notif-panel__close:hover {
-  background: rgba(var(--v-theme-pmWhite), 0.28);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
 }
 
 .notif-panel__title {
@@ -164,7 +164,7 @@ const onDeleteAll = async () => {
 
 .notif-panel__subtitle {
   font-size: var(--pm-text-sm);
-  opacity: 0.8;
+  opacity: var(--pm-alpha-75);
 }
 
 .notif-panel__actions {
@@ -184,15 +184,15 @@ const onDeleteAll = async () => {
   font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(var(--v-theme-pmWhite), 0.18);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .notif-panel__action:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), 0.3);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
 }
 
 .notif-panel__action:disabled {
-  opacity: 0.45;
+  opacity: var(--pm-alpha-50);
   cursor: default;
 }
 
@@ -224,6 +224,6 @@ const onDeleteAll = async () => {
   height: 64px;
   margin-bottom: 8px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 </style>

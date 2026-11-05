@@ -91,7 +91,7 @@ const onFilesSelected = async (event: Event) => {
   border: 1px dashed rgba(var(--v-border-color), 0.4);
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   white-space: nowrap;
@@ -105,7 +105,7 @@ const onFilesSelected = async (event: Event) => {
   height: 26px;
   padding: 0;
   border-radius: var(--pm-radius-sm);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-file-attach__btn:hover {

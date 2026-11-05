@@ -394,7 +394,7 @@ watch(
 .filters-count {
   white-space: nowrap;
   font-size: var(--pm-text-sm);
-  opacity: 0.65;
+  opacity: var(--pm-alpha-60);
 }
 
 .section-title {
@@ -407,7 +407,7 @@ watch(
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 .note-label {

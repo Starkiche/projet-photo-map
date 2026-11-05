@@ -157,8 +157,8 @@ const PINS = CITIES.map((city, i) => ({
   inset: 0;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 32% 28%, rgba(var(--v-theme-pmWhite), 0.45), transparent 42%),
-    radial-gradient(circle at 50% 50%, transparent 55%, rgba(var(--v-theme-pmBlack), 0.32) 100%);
+    radial-gradient(circle at 32% 28%, rgba(var(--v-theme-pmWhite), var(--pm-alpha-50)), transparent 42%),
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)) 100%);
   box-shadow: var(--pm-ring);
   pointer-events: none;
 }
@@ -170,7 +170,7 @@ const PINS = CITIES.map((city, i) => ({
   top: 33%;
   width: 96%;
   height: 30%;
-  border: 0.4cqw dashed rgba(var(--v-theme-primary), 0.35);
+  border: 0.4cqw dashed rgba(var(--v-theme-primary), var(--pm-alpha-35));
   border-radius: 50%;
   rotate: -12deg;
 }
@@ -182,7 +182,7 @@ const PINS = CITIES.map((city, i) => ({
   width: 50%;
   height: 5%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(var(--v-theme-pmBlack), 0.18), transparent);
+  background: radial-gradient(closest-side, rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)), transparent);
 }
 
 @keyframes gm-spin {

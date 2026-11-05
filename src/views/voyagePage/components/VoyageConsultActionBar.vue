@@ -492,10 +492,10 @@ const openCoverPicker = () => {
   pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgba(var(--v-theme-pmBlack), 0.35) 0%,
+    rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)) 0%,
     rgba(var(--v-theme-pmBlack), 0) 30%,
     rgba(var(--v-theme-pmBlack), 0) 45%,
-    rgba(var(--v-theme-pmBlack), 0.75) 100%
+    rgba(var(--v-theme-pmBlack), var(--pm-alpha-75)) 100%
   );
 }
 
@@ -525,8 +525,8 @@ const openCoverPicker = () => {
   height: 40px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
-  background: rgba(var(--v-theme-pmInk), 0.45);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-50));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   appearance: none;
@@ -538,7 +538,7 @@ const openCoverPicker = () => {
 }
 
 .album-hero__btn:hover {
-  background: rgba(var(--v-theme-pmInk), 0.7);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
 }
 
 .album-hero__btn:active {
@@ -584,7 +584,7 @@ const openCoverPicker = () => {
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.01em;
-  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), 0.35);
+  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -599,7 +599,7 @@ const openCoverPicker = () => {
   margin-top: 8px;
   font-size: var(--pm-text-lg);
   font-weight: 500;
-  opacity: 0.95;
+  opacity: var(--pm-alpha-90);
 }
 
 /* Dates toujours sur une seule ligne (le badge de visibilité passe à la ligne si besoin). */
@@ -623,7 +623,7 @@ const openCoverPicker = () => {
 /* Statut de l'album : même colorimétrie que dans la liste des albums (VoyageCard.vue) — texte
    vert / orange / rouge sur fond gris translucide, lisible sur une photo comme sur la page. */
 .visibility-badge {
-  background: rgba(var(--v-theme-pmGraphite), 0.8);
+  background: rgba(var(--v-theme-pmGraphite), var(--pm-alpha-75));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -675,7 +675,7 @@ const openCoverPicker = () => {
   font-size: var(--pm-text-md);
   font-weight: 600;
   color: rgb(var(--v-theme-on-surface));
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -724,7 +724,7 @@ const openCoverPicker = () => {
   margin: 8px 0 0;
   line-height: 1.6;
   white-space: pre-line;
-  color: rgba(var(--v-theme-on-surface), 0.85);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-90));
 }
 
 .album-map {
@@ -752,10 +752,10 @@ const openCoverPicker = () => {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmInk), 0.55);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -764,7 +764,7 @@ const openCoverPicker = () => {
 }
 
 .album-map__expand:hover {
-  background: rgba(var(--v-theme-pmInk), 0.75);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   transform: scale(1.05);
 }
 

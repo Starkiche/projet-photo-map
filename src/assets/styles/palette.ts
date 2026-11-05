@@ -3,7 +3,7 @@
 // Ajoutée telle quelle aux deux thèmes Vuetify : mêmes valeurs en clair et en sombre, pour les
 // éléments qui ne changent pas avec le thème (photos, illustrations, cartes blanches des animations,
 // fonds sombres fixes). Utilisation :
-//  - CSS : rgb(var(--v-theme-pmInk)), rgba(var(--v-theme-pmBlack), 0.5) ;
+//  - CSS : rgb(var(--v-theme-pmInk)), rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)) ;
 //  - props Vuetify : color="pmWhite" ;
 //  - code : PALETTE.pmInk (valeur hex, aussi pour les cartes, le canvas, Cesium…).
 // Les palettes de données (catégories des finances, types d'adresses, motifs des tranches

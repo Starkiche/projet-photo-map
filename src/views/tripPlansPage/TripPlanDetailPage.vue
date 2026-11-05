@@ -772,7 +772,7 @@ onMounted(async () => {
   margin: 0 0 12px 22px;
   padding: 9px;
   border-radius: var(--pm-radius-md);
-  border: 1px dashed rgba(var(--v-theme-primary), 0.45);
+  border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: none;
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);
@@ -781,7 +781,7 @@ onMounted(async () => {
 }
 
 .trip-transfer-first:hover {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .trip-itinerary-head {
@@ -797,7 +797,7 @@ onMounted(async () => {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-itinerary-head__count {
@@ -819,7 +819,7 @@ onMounted(async () => {
   bottom: 18px;
   width: 2px;
   border-radius: 2px;
-  background: linear-gradient(to bottom, rgba(var(--v-theme-primary), 0.5), rgba(var(--v-theme-primary), 0.15));
+  background: linear-gradient(to bottom, rgba(var(--v-theme-primary), var(--pm-alpha-50)), rgba(var(--v-theme-primary), var(--pm-alpha-18)));
 }
 
 .trip-itinerary > :deep(*) {
@@ -859,7 +859,7 @@ onMounted(async () => {
   margin-bottom: 4px;
   border-radius: 50%;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .trip-empty__title {
@@ -890,8 +890,8 @@ onMounted(async () => {
   margin-bottom: 16px;
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.05);
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
 }
 
@@ -966,7 +966,7 @@ onMounted(async () => {
 
 .trip-side__stage--active {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 

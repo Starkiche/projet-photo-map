@@ -97,7 +97,7 @@ const { retryNow } = coldStartStore
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.18);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
   animation: cold-start-pulse 2.4s ease-out infinite;
 }
 

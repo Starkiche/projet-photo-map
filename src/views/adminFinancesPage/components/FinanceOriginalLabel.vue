@@ -28,11 +28,11 @@ const isTouchScreen = typeof window !== 'undefined' && window.matchMedia('(hover
 <style scoped>
 .original-label-icon {
   cursor: help;
-  opacity: 0.55;
+  opacity: var(--pm-alpha-60);
   vertical-align: -2px;
 }
 
 .original-label-icon:hover {
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 </style>

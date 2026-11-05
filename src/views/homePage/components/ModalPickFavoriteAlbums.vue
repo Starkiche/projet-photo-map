@@ -133,7 +133,7 @@ const save = async () => {
 .pick-albums__hint {
   margin: 0 0 14px;
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .pick-albums__grid {
@@ -154,7 +154,7 @@ const save = async () => {
 }
 
 .pick-albums__item:disabled {
-  opacity: 0.45;
+  opacity: var(--pm-alpha-50);
   cursor: not-allowed;
 }
 
@@ -205,7 +205,7 @@ const save = async () => {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
 }
 
@@ -221,7 +221,7 @@ const save = async () => {
   margin: 12px 0 0;
   font-size: var(--pm-text-sm);
   font-style: italic;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 @media (max-width: 600px) {

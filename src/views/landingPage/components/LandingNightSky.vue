@@ -21,7 +21,7 @@ const stars = (count: number, colors: string[]) =>
     return `${(Math.random() * 100).toFixed(2)}vw ${(Math.random() * 100).toFixed(2)}vh ${color}`
   }).join(', ')
 
-const small = stars(220, [paletteRgba('pmWhite', 0.7), paletteRgba('pmWater', 0.6)])
+const small = stars(220, [paletteRgba('pmWhite', 0.75), paletteRgba('pmWater', 0.6)])
 const medium = stars(70, [PALETTE.pmWhite, PALETTE.pmSilver, PALETTE.pmCream])
 const large = stars(18, [PALETTE.pmWhite, PALETTE.pmWater])
 </script>
@@ -34,8 +34,8 @@ const large = stars(18, [PALETTE.pmWhite, PALETTE.pmWater])
   overflow: hidden;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(var(--v-theme-pmMapBlue), 0.35) 0%, transparent 55%),
-    radial-gradient(ellipse at 85% 100%, rgba(var(--v-theme-pmPlum), 0.3) 0%, transparent 50%),
+    radial-gradient(ellipse at 20% 0%, rgba(var(--v-theme-pmMapBlue), var(--pm-alpha-35)) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, rgba(var(--v-theme-pmPlum), var(--pm-alpha-35)) 0%, transparent 50%),
     linear-gradient(180deg, rgb(var(--v-theme-pmNight)) 0%, rgb(var(--v-theme-pmNight)) 55%, rgb(var(--v-theme-pmNight)) 100%);
 }
 
@@ -62,7 +62,7 @@ const large = stars(18, [PALETTE.pmWhite, PALETTE.pmWater])
 .night-sky__stars--large {
   width: 3px;
   height: 3px;
-  filter: drop-shadow(0 0 3px rgba(var(--v-theme-pmWhite), 0.8));
+  filter: drop-shadow(0 0 3px rgba(var(--v-theme-pmWhite), var(--pm-alpha-75)));
   animation: night-twinkle 9s ease-in-out 3s infinite;
 }
 
@@ -72,7 +72,7 @@ const large = stars(18, [PALETTE.pmWhite, PALETTE.pmWater])
     opacity: 1;
   }
   50% {
-    opacity: 0.35;
+    opacity: var(--pm-alpha-35);
   }
 }
 
@@ -85,7 +85,7 @@ const large = stars(18, [PALETTE.pmWhite, PALETTE.pmWater])
   width: 140px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgba(var(--v-theme-pmWhite), 0.9), transparent);
+  background: linear-gradient(90deg, rgba(var(--v-theme-pmWhite), var(--pm-alpha-90)), transparent);
   opacity: 0;
   transform: rotate(-30deg);
   animation: night-shooting 11s ease-out 2s infinite;

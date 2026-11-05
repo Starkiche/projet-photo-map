@@ -114,7 +114,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   position: fixed;
   inset: 0;
   z-index: 1001;
-  background: rgba(var(--v-theme-pmBlack), 0.35);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
   backdrop-filter: blur(2px);
 }
 
@@ -166,7 +166,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .arc-menu-action--disabled {
   cursor: default;
-  color: rgba(var(--v-theme-on-surface), 0.35);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
 /* Libellé à gauche du rond, centré verticalement sur lui. */
@@ -201,7 +201,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
 .arc-menu-action--disabled .arc-menu-action__label {
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .arc-menu-scrim-enter-active,

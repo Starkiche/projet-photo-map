@@ -236,17 +236,17 @@ const extractFolderFromPublicId = (publicId: string): string => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmInk), 0.55);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: background 0.15s ease, transform 0.15s ease;
 }
 
 .modal-close-btn:hover {
-  background: rgba(var(--v-theme-pmInk), 0.75);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   transform: scale(1.05);
 }
 
@@ -301,21 +301,21 @@ const extractFolderFromPublicId = (publicId: string): string => {
   height: 48px;
   margin: 0 16px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmInk), 0.55);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 
 .nav-btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmInk), 0.75);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
 }
 
 .nav-btn:disabled {
-  opacity: 0.3;
+  opacity: var(--pm-alpha-35);
   cursor: default;
 }
 
@@ -329,7 +329,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
   max-width: 60vw;
   padding: 4px 14px 4px 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmPaper), 0.92);
+  background: rgba(var(--v-theme-pmPaper), var(--pm-alpha-90));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -364,7 +364,7 @@ const extractFolderFromPublicId = (publicId: string): string => {
 .photo-counter {
   padding: 2px 10px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-pmInk), 0.55);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;

@@ -10,14 +10,15 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 import { scanDesignInventory, themeColorNames } from './src/views/adminPage/designSystem/scanDesignInventory'
 import type { Plugin as PostcssPlugin } from 'postcss'
-import { isVuetifySizingSelector, mapRadiusValue, mapShadowValue, mapTextSizeValue } from './src/assets/styles/designTokens'
+import { isVuetifySizingSelector, mapOpacityValue, mapRadiusValue, mapShadowValue, mapTextSizeValue } from './src/assets/styles/designTokens'
 
-// Charte graphique, une seule source : dans le CSS de Vuetify, les arrondis, les ombres et les
-// tailles de texte écrits en dur (4px, 24px, élévations, 0.875rem…) sont remplacés au build par les
+// Charte graphique, une seule source : dans le CSS de Vuetify, les arrondis, les ombres, les
+// tailles de texte et les opacités écrits en dur (4px, 24px, élévations, 0.875rem, 0.38…) sont remplacés au build par les
 // variables de l'échelle (--pm-radius-…, --pm-shadow-…, --pm-text-…, tokens.scss), avec la même
 // correspondance que pour le code de l'appli (src/assets/styles/designTokens.ts). Pour le texte,
 // les sélecteurs où font-size dimensionne une icône ou un avatar sont laissés tels quels.
 const TEXT_SIZE_PROPS = ['font-size', '--v-btn-size', '--v-chip-size']
+const OPACITY_PROPS = ['opacity', '--v-border-opacity', '--v-overlay-opacity', '--v-activated-opacity']
 const vuetifyTokensPostcss = (): PostcssPlugin => ({
   postcssPlugin: 'pm-vuetify-tokens',
   Declaration(decl) {
@@ -26,6 +27,7 @@ const vuetifyTokensPostcss = (): PostcssPlugin => ({
     let mapped: string | null = null
     if (decl.prop === 'border-radius') mapped = mapRadiusValue(decl.value)
     else if (decl.prop === 'box-shadow') mapped = mapShadowValue(decl.value, { rings: false })
+    else if (OPACITY_PROPS.includes(decl.prop)) mapped = mapOpacityValue(decl.value)
     else if (TEXT_SIZE_PROPS.includes(decl.prop)) {
       const selector = decl.parent && 'selector' in decl.parent ? String(decl.parent.selector) : ''
       // Bouton rond à icône : --v-btn-size dimensionne l'icône.

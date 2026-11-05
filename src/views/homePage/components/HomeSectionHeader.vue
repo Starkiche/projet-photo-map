@@ -35,7 +35,7 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
   width: 40px;
   height: 40px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -55,7 +55,7 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
 .section-head__subtitle {
   margin: 2px 0 0;
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .section-head__actions {

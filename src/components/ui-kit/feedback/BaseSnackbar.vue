@@ -151,7 +151,7 @@ watch(showToast, (visible) => {
 .app-toast__premium {
   display: block;
   margin-top: 6px;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .app-toast__premium-chip {
@@ -172,12 +172,12 @@ watch(showToast, (visible) => {
   border-radius: 50%;
   background: none;
   appearance: none;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
 .app-toast__close:hover {
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 </style>

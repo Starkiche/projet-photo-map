@@ -108,7 +108,7 @@ watch(
   height: 36px;
   border-radius: 50%;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .album-upload__icon--done {
@@ -133,7 +133,7 @@ watch(
 
 .album-upload__text {
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.68);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .album-upload__link {
@@ -150,7 +150,7 @@ watch(
 }
 
 .album-upload__link:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .album-upload__close {
@@ -162,7 +162,7 @@ watch(
   border: none;
   border-radius: 50%;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
 }
 

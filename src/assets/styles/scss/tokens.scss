@@ -24,14 +24,27 @@
 
   // Ombres : 10 en tout (correspondance des valeurs : src/assets/styles/designTokens.ts). Un
   // contour et une ombre portée se combinent : box-shadow: var(--pm-ring), var(--pm-shadow-md).
-  --pm-shadow-sm: 0 1px 4px rgba(var(--v-theme-pmBlack), 0.12); // pastilles, vignettes, boutons
-  --pm-shadow-md: 0 6px 20px rgba(var(--v-theme-pmBlack), 0.1); // cartes posées sur la page
-  --pm-shadow-lg: 0 14px 40px rgba(var(--v-theme-pmBlack), 0.18); // menus, fenêtres, éléments flottants
-  --pm-shadow-strong: 0 2px 10px rgba(var(--v-theme-pmBlack), 0.3); // sur une photo ou un fond sombre
-  --pm-shadow-up: 0 -4px 20px rgba(var(--v-theme-pmBlack), 0.14); // barres fixées en bas de l'écran
-  --pm-shadow-primary: 0 6px 18px rgba(var(--v-theme-primary), 0.3); // halo d'un élément mis en avant
-  --pm-ring: 0 0 0 1px rgba(var(--v-theme-on-surface), 0.08); // contour fin (cartes, champs)
-  --pm-ring-focus: 0 0 0 3px rgba(var(--v-theme-primary), 0.35); // contour de sélection / focus
-  --pm-shadow-cqw: 0 1.2cqw 2.6cqw rgba(var(--v-theme-pmBlack), 0.2); // proportionnelle : couvertures, livre photo
-  --pm-shadow-cqw-float: 0 2cqw 5cqw rgba(var(--v-theme-pmBlack), 0.18); // proportionnelle : éléments flottants des animations
+  --pm-shadow-sm: 0 1px 4px rgba(var(--v-theme-pmBlack), var(--pm-alpha-12)); // pastilles, vignettes, boutons
+  --pm-shadow-md: 0 6px 20px rgba(var(--v-theme-pmBlack), var(--pm-alpha-12)); // cartes posées sur la page
+  --pm-shadow-lg: 0 14px 40px rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)); // menus, fenêtres, éléments flottants
+  --pm-shadow-strong: 0 2px 10px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)); // sur une photo ou un fond sombre
+  --pm-shadow-up: 0 -4px 20px rgba(var(--v-theme-pmBlack), var(--pm-alpha-12)); // barres fixées en bas de l'écran
+  --pm-shadow-primary: 0 6px 18px rgba(var(--v-theme-primary), var(--pm-alpha-35)); // halo d'un élément mis en avant
+  --pm-ring: 0 0 0 1px rgba(var(--v-theme-on-surface), var(--pm-alpha-8)); // contour fin (cartes, champs)
+  --pm-ring-focus: 0 0 0 3px rgba(var(--v-theme-primary), var(--pm-alpha-35)); // contour de sélection / focus
+  --pm-shadow-cqw: 0 1.2cqw 2.6cqw rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)); // proportionnelle : couvertures, livre photo
+  --pm-shadow-cqw-float: 0 2cqw 5cqw rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)); // proportionnelle : éléments flottants des animations
+
+  // Opacités : 10 pas (correspondance des valeurs : src/assets/styles/designTokens.ts). Avec une
+  // couleur : rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)) ; seules : opacity: var(--pm-alpha-60).
+  --pm-alpha-4: 0.04;
+  --pm-alpha-8: 0.08;
+  --pm-alpha-12: 0.12;
+  --pm-alpha-18: 0.18;
+  --pm-alpha-25: 0.25;
+  --pm-alpha-35: 0.35;
+  --pm-alpha-50: 0.5;
+  --pm-alpha-60: 0.6;
+  --pm-alpha-75: 0.75;
+  --pm-alpha-90: 0.9;
 }

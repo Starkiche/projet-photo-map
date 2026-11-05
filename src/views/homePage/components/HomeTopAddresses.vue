@@ -195,7 +195,7 @@ watch(
 .top-address-card__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0) 35%, rgba(var(--v-theme-pmBlack), 0.7) 100%);
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0) 35%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-75)) 100%);
 }
 
 /* Croix de retrait (son propre profil) en haut à gauche ; pastille du type en haut à droite.
@@ -217,7 +217,7 @@ watch(
   outline: none;
   border-radius: 50%;
   appearance: none;
-  background: rgba(var(--v-theme-pmBlack), 0.8);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -259,26 +259,26 @@ watch(
 .top-address-card__title {
   font-size: var(--pm-text-md);
   font-weight: 700;
-  text-shadow: 0 1px 3px rgba(var(--v-theme-pmBlack), 0.5);
+  text-shadow: 0 1px 3px rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .top-address-card__place {
   font-size: var(--pm-text-xs);
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 
 /* Emplacement libre : carte vide en pointillés, gros "+" au centre. */
 .top-address-card--empty {
   align-items: center;
   justify-content: center;
-  border: 2px dashed rgba(var(--v-theme-primary), 0.45);
-  background: rgba(var(--v-theme-primary), 0.04);
+  border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   box-shadow: none;
   color: rgb(var(--v-theme-primary));
 }
 
 .top-address-card--empty:hover {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   box-shadow: none;
 }
 </style>

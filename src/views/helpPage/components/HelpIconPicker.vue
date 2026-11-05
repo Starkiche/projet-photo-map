@@ -31,7 +31,7 @@ const model = defineModel<string>({ required: true })
   overflow-y: auto;
   padding: 6px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .help-icon-picker__item {
@@ -47,12 +47,12 @@ const model = defineModel<string>({ required: true })
 }
 
 .help-icon-picker__item:hover {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .help-icon-picker__item--active {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.14);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 </style>

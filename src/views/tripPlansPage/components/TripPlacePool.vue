@@ -261,8 +261,8 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 .place-pool {
   padding: 12px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.05);
-  border: 1px dashed rgba(var(--v-theme-primary), 0.3);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
+  border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-35));
 }
 
 .place-pool__head {
@@ -317,7 +317,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   padding: 12px;
   text-align: center;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .place-pool__add {
@@ -394,7 +394,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
 }
 
 .place-pool__result:hover {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .place-pool__result .v-icon {
@@ -427,7 +427,7 @@ const addRecommended = (rec: ITripRecommendedPlace) => {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .place-pool__recos {

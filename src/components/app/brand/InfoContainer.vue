@@ -58,7 +58,7 @@ const valueText = computed(() => {
   align-items: center;
   gap: 6px;
   margin-right: 8px;
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
   letter-spacing: 0.03em;
 }
 

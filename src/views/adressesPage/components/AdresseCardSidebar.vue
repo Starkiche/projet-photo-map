@@ -324,7 +324,7 @@ const initMap = async (adresse: IAdresse) => {
   const icon = L.divIcon({
     html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-        style="width:32px;height:32px;fill:rgb(var(--v-theme-pmMapBlue));filter:drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), 0.35));">
+        style="width:32px;height:32px;fill:rgb(var(--v-theme-pmMapBlue));filter:drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)));">
         <path d="${mdiMapMarker}"></path>
       </svg>
     </div>`,
@@ -403,7 +403,7 @@ const getNoteColor = (note: number): string => {
 .sidebar-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(var(--v-theme-pmBlack), 0.25);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-25));
   z-index: 1899;
 }
 
@@ -444,7 +444,7 @@ const getNoteColor = (note: number): string => {
 .sidebar-hero-overlay {
   inset: 0;
   position: absolute;
-  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0.15) 0%, rgba(var(--v-theme-pmBlack), 0.6) 100%);
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)) 0%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-60)) 100%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -492,7 +492,7 @@ const getNoteColor = (note: number): string => {
   font-weight: 700;
   line-height: 1.2 !important;
   font-size: var(--pm-text-2xl) !important;
-  text-shadow: 0 1px 4px rgba(var(--v-theme-pmBlack), 0.5);
+  text-shadow: 0 1px 4px rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   /* Deux lignes au maximum, "…" au-delà : le titre reste toujours dans la photo. */
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -533,23 +533,23 @@ const getNoteColor = (note: number): string => {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
-  background: rgba(var(--v-theme-pmBlack), 0.45);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.25);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
 }
 
 .sidebar-body {
   flex: 1;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(var(--v-theme-on-surface), 0.2) transparent;
+  scrollbar-color: rgba(var(--v-theme-on-surface), var(--pm-alpha-18)) transparent;
 
   &::-webkit-scrollbar {
     width: 4px;
   }
   &::-webkit-scrollbar-thumb {
-    background: rgba(var(--v-theme-on-surface), 0.2);
+    background: rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
     border-radius: 2px;
   }
 }
@@ -588,7 +588,7 @@ const getNoteColor = (note: number): string => {
 }
 
 .note-bar {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.5) !important;
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-50)) !important;
   border-radius: var(--pm-radius-xs);
 }
 

@@ -293,7 +293,7 @@ onUnmounted(() => {
   gap: 12px;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-surface), 0.92);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   box-shadow: var(--pm-shadow-md);
   font-size: var(--pm-text-xs);
   font-weight: 600;

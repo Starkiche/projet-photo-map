@@ -324,7 +324,7 @@ const goToOwnerProfile = () => {
    ne pas les rendre illisibles. Remplace l'ancien bandeau de titre "plein primary" + bordure
    primary, jugés trop basiques. */
 .photo-info-panel {
-  background: rgba(var(--v-theme-surface), 0.72);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-75));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-radius: var(--pm-radius-lg) !important;

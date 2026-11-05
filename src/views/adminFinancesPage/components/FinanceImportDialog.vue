@@ -241,7 +241,7 @@ watch(
 }
 
 .preview-table {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   border-radius: var(--pm-radius-sm);
 }
 

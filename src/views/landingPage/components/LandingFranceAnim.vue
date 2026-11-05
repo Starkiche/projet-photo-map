@@ -105,7 +105,7 @@ watch(
 /* Liseré blanc sous les pointillés, pour qu'ils restent lisibles sur la bande bleue. */
 .france-anim__route-halo {
   fill: none;
-  stroke: rgba(var(--v-theme-pmWhite), 0.85);
+  stroke: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   stroke-width: 2.6;
   stroke-linecap: round;
 }
@@ -163,7 +163,7 @@ watch(
 
 @keyframes france-pulse {
   0% {
-    opacity: 0.9;
+    opacity: var(--pm-alpha-90);
     transform: scale(1);
   }
   100% {

@@ -381,6 +381,36 @@
       <ShowMore :list="filtered.shadows" section="shadows" :limit="12" />
     </section>
 
+    <!-- ─── Opacités ─── -->
+    <section id="ds-opacites" class="ds-section">
+      <header class="ds-section__head">
+        <h2 class="ds-section__title">Opacités</h2>
+        <p class="ds-section__subtitle">
+          Échelle de {{ OPACITY_STEPS.length }} pas (--pm-alpha-4 à --pm-alpha-90, tokens.scss) pour les couleurs translucides
+          (<code>rgba(var(--v-theme-pmBlack), var(--pm-alpha-50))</code>), les <code>opacity</code> et les opacités de Vuetify (texte
+          secondaire, désactivé, survol…). 0 et 1 (invisible / plein des animations) ne sont pas comptés.
+        </p>
+      </header>
+      <div class="ds-rows">
+        <DesignUsageRow
+          v-for="usage in opacitiesSorted"
+          :key="usage.value"
+          :usage="usage"
+          :max="maxOf(filtered.opacities)"
+          :label="OPACITY_STEPS.includes(usage.px!) ? `${usage.value} · var(--pm-alpha-${usage.px})` : usage.value"
+          :tag="OPACITY_STEPS.includes(usage.px!) ? 'échelle' : `→ ${opacityStep(usage.px! / 100)} %`"
+          :tag-tone="OPACITY_STEPS.includes(usage.px!) ? 'ok' : 'warn'"
+        >
+          <template #preview>
+            <span class="ds-opacity-sample">
+              <span :style="{ background: `rgba(var(--v-theme-pmBlack), ${usage.px! / 100})` }" />
+              <span :style="{ background: `rgba(var(--v-theme-primary), ${usage.px! / 100})` }" />
+            </span>
+          </template>
+        </DesignUsageRow>
+      </div>
+    </section>
+
     <!-- ─── Icônes ─── -->
     <section id="ds-icones" class="ds-section">
       <header class="ds-section__head">
@@ -424,6 +454,7 @@
         />
       </div>
     </section>
+    <ScrollToTopButton />
   </AdminLayout>
 </template>
 
@@ -432,6 +463,7 @@ import '@fontsource/caveat/500.css'
 import '@fontsource-variable/fraunces'
 import {
   mdiCheck,
+  mdiCircleOpacity,
   mdiCompassOutline,
   mdiCursorDefaultClickOutline,
   mdiDotsVertical,
@@ -450,8 +482,9 @@ import {
 import inventory from 'virtual:design-inventory'
 import { computed, defineComponent, h, reactive, ref } from 'vue'
 import { useTheme } from 'vuetify'
+import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import AdminLayout from '../components/AdminLayout.vue'
-import { mapRadiusValue, mapShadowValue } from '@/assets/styles/designTokens'
+import { OPACITY_STEPS, mapRadiusValue, mapShadowValue, opacityStep } from '@/assets/styles/designTokens'
 import { DATA_PALETTE_FILES, PALETTE, PALETTE_FAMILIES, nearestPaletteColor, type IPaletteColor } from '@/assets/styles/palette'
 import type { IDesignUsage } from './designInventory.types'
 import DesignUsageRow from './DesignUsageRow.vue'
@@ -480,6 +513,7 @@ const SECTIONS = [
   { id: 'boutons', label: 'Boutons', icon: mdiCursorDefaultClickOutline },
   { id: 'arrondis', label: 'Arrondis', icon: mdiRoundedCorner },
   { id: 'ombres', label: 'Ombres', icon: mdiImageFilterHdr },
+  { id: 'opacites', label: 'Opacités', icon: mdiCircleOpacity },
   { id: 'icones', label: 'Icônes', icon: mdiShape },
   { id: 'ecrans', label: 'Écrans', icon: mdiMonitorCellphone }
 ]
@@ -604,6 +638,9 @@ const radiiToFix = computed(() =>
   )
 )
 
+// Opacités de la plus faible à la plus forte.
+const opacitiesSorted = computed(() => [...filtered.value.opacities].sort((a, b) => a.px! - b.px!))
+
 // Usages d'une ombre de l'échelle (seule ou derrière un contour simulé).
 const shadowCount = (token: string) =>
   totalCount(filtered.value.shadows.filter((usage) => usage.value.includes(`var(${token})`)))
@@ -696,6 +733,12 @@ const stats = computed(() => {
       current: shadowTokensInUse.value + shadowsToFix.value.length,
       target: SHADOW_SCALE.length,
       extra: shadowEffects.value ? `+ ${shadowEffects.value} effets voulus (spot, tranches du livre)` : ''
+    },
+    {
+      label: 'opacités',
+      icon: mdiCircleOpacity,
+      current: value.opacities.length,
+      target: OPACITY_STEPS.length
     },
     { label: "tailles d'icônes", icon: mdiShape, current: value.iconSizes.length, target: ICON_SCALE.length },
     { label: 'points de rupture', icon: mdiMonitorCellphone, current: value.breakpoints.length, target: BREAKPOINT_SCALE.length }
@@ -1139,6 +1182,21 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
   height: 36px;
   border: 2px solid rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), 0.12);
+}
+
+/* Aperçu d'une opacité : noir et vert du thème, sur un damier. */
+.ds-opacity-sample {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--pm-radius-sm);
+  background: repeating-conic-gradient(rgb(var(--v-theme-pmMist)) 0 25%, rgb(var(--v-theme-pmWhite)) 0 50%) 0 0 / 12px 12px;
+}
+
+.ds-opacity-sample span {
+  width: 56px;
+  height: 28px;
+  border-radius: var(--pm-radius-xs);
 }
 
 .ds-shadow-scale {

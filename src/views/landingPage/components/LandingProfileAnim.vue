@@ -281,7 +281,7 @@ watch(mobile, restart)
 
 .pr-anim__who small {
   font-size: 1.5cqw;
-  color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   font-variant-numeric: tabular-nums;
 }
 
@@ -340,7 +340,7 @@ watch(mobile, restart)
 .pr-anim__shot {
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
   border-radius: 1.2cqw;
 }
 
@@ -368,7 +368,7 @@ watch(mobile, restart)
   min-height: 4.6cqw;
   padding: 0 1cqw;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
   border-radius: 1.2cqw;
   font-size: 1.4cqw;
   font-weight: 700;
@@ -383,7 +383,7 @@ watch(mobile, restart)
 
 .pr-anim__place:has(.pr-anim__place-icon) {
   border-style: solid;
-  border-color: rgba(var(--v-theme-pmBlack), 0.06);
+  border-color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .pr-anim__place-icon {
@@ -425,7 +425,7 @@ watch(mobile, restart)
   gap: 1cqw;
   font-size: 1.4cqw;
   font-weight: 600;
-  color: rgba(var(--v-theme-pmBlack), 0.7);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
 }
 
 .pr-anim--phone .pr-anim__bar {
@@ -437,7 +437,7 @@ watch(mobile, restart)
   height: 1.2cqw;
   overflow: hidden;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.06);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .pr-anim--phone .pr-anim__bar-track {
@@ -468,7 +468,7 @@ watch(mobile, restart)
   margin-top: 0.4cqw;
   padding: 0.4cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: 1.4cqw;
   font-weight: 700;

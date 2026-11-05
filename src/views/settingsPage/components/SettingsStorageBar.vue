@@ -91,7 +91,7 @@ onMounted(async () => {
   width: 38px;
   height: 38px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -109,14 +109,14 @@ onMounted(async () => {
 
 .storage__sub {
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .storage__pct {
   flex-shrink: 0;
   font-size: var(--pm-text-md);
   font-weight: 800;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .storage__used {
@@ -124,7 +124,7 @@ onMounted(async () => {
   margin-top: 6px;
   font-size: var(--pm-text-xs);
   font-style: italic;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .storage__pct--high {
@@ -147,7 +147,7 @@ onMounted(async () => {
 .storage__hint {
   flex: 1 1 260px;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .storage-plan {
@@ -156,7 +156,7 @@ onMounted(async () => {
   gap: 6px;
   padding: 6px 14px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);
   font-weight: 800;
@@ -174,8 +174,8 @@ onMounted(async () => {
   height: 12px;
   border-radius: var(--pm-radius-sm);
   overflow: hidden;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.25);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-25));
 }
 
 /* Le dégradé occupe toujours toute la largeur de la piste, quel que soit le remplissage — c'est

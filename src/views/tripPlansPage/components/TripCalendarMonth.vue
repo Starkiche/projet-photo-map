@@ -404,7 +404,7 @@ const timeLabel = (event: ICalendarEvent) => {
 }
 
 .cal-month__nav:disabled {
-  opacity: 0.25;
+  opacity: var(--pm-alpha-25);
 }
 
 .cal-month__grid-wrap {
@@ -422,7 +422,7 @@ const timeLabel = (event: ICalendarEvent) => {
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   text-align: center;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .cal-month__grid {
@@ -499,7 +499,7 @@ const timeLabel = (event: ICalendarEvent) => {
 }
 
 .cal-month__day--other {
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
 }
 
 .cal-month__num {
@@ -571,7 +571,7 @@ const timeLabel = (event: ICalendarEvent) => {
 .cal-month__more {
   font-size: 0.6rem;
   font-weight: 700;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .cal-month__handle {
@@ -587,7 +587,7 @@ const timeLabel = (event: ICalendarEvent) => {
   width: 40px;
   height: 4px;
   border-radius: 2px;
-  background: rgba(var(--v-theme-on-surface), 0.2);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
 }
 
 /* ---------- Éléments du jour choisi ---------- */
@@ -623,14 +623,14 @@ const timeLabel = (event: ICalendarEvent) => {
 }
 
 .cal-month__tag--night {
-  background: rgba(var(--v-theme-pmPlum), 0.12);
+  background: rgba(var(--v-theme-pmPlum), var(--pm-alpha-12));
   color: rgb(var(--v-theme-pmPlum));
 }
 
 .cal-month__agenda-empty {
   margin: 4px 0;
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .cal-month__event {
@@ -684,7 +684,7 @@ const timeLabel = (event: ICalendarEvent) => {
   line-height: 1.35;
   white-space: pre-line;
   overflow-wrap: anywhere;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .cal-month__event-sub {
@@ -692,11 +692,11 @@ const timeLabel = (event: ICalendarEvent) => {
   font-size: var(--pm-text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .cal-month__event-go {
   flex-shrink: 0;
-  color: rgba(var(--v-theme-on-surface), 0.35);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 </style>

@@ -245,7 +245,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   padding: 10px 16px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmInk), 0.62);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   box-shadow: var(--pm-shadow-strong);
@@ -276,7 +276,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   border-radius: var(--pm-radius-pill);
   font-size: 0.65rem;
   font-weight: 700;
-  background: rgba(var(--v-theme-pmBlack), 0.06);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .styled-card__badge--success {
@@ -321,7 +321,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   margin-left: -52px;
   z-index: 2;
   background: color-mix(in srgb, var(--album-color) 55%, rgb(var(--v-theme-pmWhite)));
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
   transform: rotate(-3deg);
   clip-path: polygon(3% 0, 97% 4%, 100% 30%, 97% 55%, 100% 80%, 96% 100%, 4% 96%, 0 72%, 3% 48%, 0 22%);
   box-shadow: var(--pm-shadow-sm);
@@ -413,7 +413,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .pc__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(var(--v-theme-pmBlack), 0.6), rgba(var(--v-theme-pmBlack), 0) 55%);
+  background: linear-gradient(to top, rgba(var(--v-theme-pmBlack), var(--pm-alpha-60)), rgba(var(--v-theme-pmBlack), 0) 55%);
 }
 
 .pc__greeting {
@@ -424,7 +424,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   display: flex;
   flex-direction: column;
   color: rgb(var(--v-theme-pmWhite));
-  text-shadow: 0 2px 6px rgba(var(--v-theme-pmBlack), 0.45);
+  text-shadow: 0 2px 6px rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .pc__greeting-small {
@@ -461,7 +461,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   mask:
     linear-gradient(rgb(var(--v-theme-pmBlack)) 0 0) content-box,
     radial-gradient(circle at 50% 50%, transparent 2px, rgb(var(--v-theme-pmBlack)) 2.5px) -3.5px -3.5px / 7px 7px;
-  filter: drop-shadow(0 1px 2px rgba(var(--v-theme-pmBlack), 0.3));
+  filter: drop-shadow(0 1px 2px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)));
 }
 
 .pc__stamp-flag {
@@ -490,14 +490,14 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   width: 112px;
   height: 56px;
   fill: none;
-  stroke: rgba(var(--v-theme-pmInk), 0.55);
+  stroke: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   stroke-width: 1.6;
   transform: rotate(-8deg);
   pointer-events: none;
 }
 
 .pc__postmark text {
-  fill: rgba(var(--v-theme-pmInk), 0.6);
+  fill: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
   stroke: none;
   font-size: 8px;
   font-weight: 800;
@@ -514,7 +514,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   gap: 4px;
   padding: 3px 9px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.45);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   color: rgb(var(--v-theme-pmWhite));
   font-size: 0.62rem;
   font-weight: 600;
@@ -540,7 +540,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   grid-template-columns: 1.1fr auto 1fr;
   gap: 12px;
   padding: 14px;
-  background: linear-gradient(rgba(var(--v-theme-pmParchment), 0.88), rgba(var(--v-theme-pmParchment), 0.88)), var(--grain), rgb(var(--v-theme-pmCream));
+  background: linear-gradient(rgba(var(--v-theme-pmParchment), var(--pm-alpha-90)), rgba(var(--v-theme-pmParchment), var(--pm-alpha-90))), var(--grain), rgb(var(--v-theme-pmCream));
   background-size: auto, 140px 140px, auto;
   color: rgb(var(--v-theme-pmGraphite));
 }
@@ -559,7 +559,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 
 .pc__divider {
   width: 1px;
-  background: rgba(var(--v-theme-pmBlack), 0.25);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-25));
 }
 
 .pc__address {
@@ -577,12 +577,12 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   right: 0;
   width: 38px;
   height: 46px;
-  border: 1.5px dashed rgba(var(--v-theme-pmBlack), 0.3);
+  border: 1.5px dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
 }
 
 .pc__line {
   padding-bottom: 2px;
-  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.2);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
   font-size: var(--pm-text-xs);
   font-weight: 600;
   overflow: hidden;
@@ -630,7 +630,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   inset: 4px 0 4px 6px;
   border-radius: var(--pm-radius-xs) var(--pm-radius-md) var(--pm-radius-md) var(--pm-radius-xs);
   background:
-    repeating-linear-gradient(to bottom, transparent 0 21px, rgba(var(--v-theme-pmBlue), 0.18) 21px 22px),
+    repeating-linear-gradient(to bottom, transparent 0 21px, rgba(var(--v-theme-pmBlue), var(--pm-alpha-18)) 21px 22px),
     rgb(var(--v-theme-pmParchment));
   box-shadow: var(--pm-shadow-strong);
   display: flex;
@@ -667,7 +667,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   border-radius: var(--pm-radius-xs) var(--pm-radius-md) var(--pm-radius-md) var(--pm-radius-xs);
   background:
     var(--grain),
-    linear-gradient(150deg, rgba(var(--v-theme-pmWhite), 0.14), rgba(var(--v-theme-pmBlack), 0.3)),
+    linear-gradient(150deg, rgba(var(--v-theme-pmWhite), var(--pm-alpha-12)), rgba(var(--v-theme-pmBlack), var(--pm-alpha-35))),
     var(--album-color);
   background-size: 140px 140px, auto, auto;
   box-shadow:
@@ -717,8 +717,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   left: 0;
   width: 16px;
   border-radius: var(--pm-radius-xs) 0 0 var(--pm-radius-xs);
-  background: linear-gradient(to right, rgba(var(--v-theme-pmBlack), 0.45), rgba(var(--v-theme-pmBlack), 0.15));
-  border-right: 1.5px dashed rgba(var(--v-theme-pmHoney), 0.55);
+  background: linear-gradient(to right, rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)), rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)));
+  border-right: 1.5px dashed rgba(var(--v-theme-pmHoney), var(--pm-alpha-60));
 }
 
 .tb__eyebrow,
@@ -726,8 +726,8 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .tb__dates {
   color: rgb(var(--v-theme-pmHoney));
   text-shadow:
-    0 1px 0 rgba(var(--v-theme-pmBlack), 0.5),
-    0 -1px 0 rgba(var(--v-theme-pmWhite), 0.12);
+    0 1px 0 rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)),
+    0 -1px 0 rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   text-align: center;
 }
 
@@ -779,7 +779,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   font-weight: 800;
   line-height: 1.05;
   text-transform: uppercase;
-  opacity: 0.8;
+  opacity: var(--pm-alpha-75);
   mix-blend-mode: screen;
 }
 
@@ -843,7 +843,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .mag__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0.5), rgba(var(--v-theme-pmBlack), 0) 38%, rgba(var(--v-theme-pmBlack), 0) 60%, rgba(var(--v-theme-pmBlack), 0.65));
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)), rgba(var(--v-theme-pmBlack), 0) 38%, rgba(var(--v-theme-pmBlack), 0) 60%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-60)));
 }
 
 .mag__top {
@@ -859,7 +859,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 
 .mag__masthead {
@@ -870,7 +870,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   letter-spacing: 0.01em;
   text-transform: uppercase;
   overflow-wrap: anywhere;
-  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), 0.35);
+  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
 }
 
 .mag__kicker {

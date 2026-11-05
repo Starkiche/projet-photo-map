@@ -210,7 +210,7 @@
           <div
             v-if="isSelectionLimitReached"
             class="d-flex flex-column align-center text-center pa-4 rounded"
-            style="border: 2px dashed rgba(var(--v-theme-pmBlack), 0.1)"
+            style="border: 2px dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12))"
           >
             <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
             <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
@@ -225,7 +225,7 @@
             v-else
             class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
             @click="triggerFileInput()"
-            style="cursor: pointer; border-color: rgba(var(--v-theme-pmBlack), 0.1)"
+            style="cursor: pointer; border-color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-12))"
           >
             <input
               ref="fileInputRef"
@@ -598,9 +598,9 @@ const createThenPhoneUpload = async () => {
   width: 100%;
   margin-top: 12px;
   padding: 12px 14px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.25);
+  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-25));
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -608,11 +608,11 @@ const createThenPhoneUpload = async () => {
 }
 
 .add-album-phone:hover {
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .add-album-phone:disabled {
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
   cursor: default;
 }
 
@@ -662,9 +662,9 @@ const createThenPhoneUpload = async () => {
   align-items: center;
   gap: 4px;
   padding: 6px 14px 6px 16px;
-  border: 1px dashed rgba(var(--v-theme-primary), 0.5);
+  border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   font-size: var(--pm-text-md);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));
@@ -680,7 +680,7 @@ const createThenPhoneUpload = async () => {
 
 .add-album-skip:hover {
   border-style: solid;
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .add-album-skip:hover .v-icon {

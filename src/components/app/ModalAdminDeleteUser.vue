@@ -84,7 +84,7 @@ const onConfirm = async () => {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-error), 0.1);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
   display: flex;
   align-items: center;
   justify-content: center;

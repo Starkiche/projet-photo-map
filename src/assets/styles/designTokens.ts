@@ -228,3 +228,25 @@ export const mapTextSizeValue = (value: string): string | null => {
 // non du texte : laissés tels quels.
 export const isVuetifySizingSelector = (selector: string) =>
   /v-icon|__icon|v-avatar|v-progress|v-rating|v-switch__(track|thumb)|v-time-picker|v-date-picker-header|v-empty-state__headline|v-otp-input|^html$|:root/.test(selector)
+
+// ─── Opacités ───
+// Échelle (tokens.scss : --pm-alpha-4 … --pm-alpha-90, en %) ; 0 et 1 (états invisible / plein des
+// animations) restent tels quels. À égalité entre deux pas, le plus grand.
+export const OPACITY_STEPS = [4, 8, 12, 18, 25, 35, 50, 60, 75, 90]
+
+// Pas de l'échelle le plus proche (en %), ou null pour 0, 1 et les valeurs hors de ]0 ; 1[.
+export const opacityStep = (alpha: number): number | null => {
+  if (!(alpha > 0 && alpha < 1)) return null
+  const percent = alpha * 100
+  return OPACITY_STEPS.reduce((best, step) => (Math.abs(step - percent) <= Math.abs(best - percent) ? step : best), OPACITY_STEPS[0]!)
+}
+
+// Valeur d'opacité (CSS) → variable, ou null si elle reste telle quelle.
+export const mapOpacityValue = (value: string): string | null => {
+  const trimmed = value.trim()
+  const important = /!important$/.test(trimmed) ? ' !important' : ''
+  const body = trimmed.replace(/\s*!important$/, '')
+  if (!/^(\d*\.?\d+)$/.test(body)) return null
+  const step = opacityStep(Number(body))
+  return step === null ? null : `var(--pm-alpha-${step})${important}`
+}

@@ -240,7 +240,7 @@ watch(mobile, restart)
   margin-top: 0.6cqw;
   font-size: 1.5cqw;
   font-weight: 700;
-  color: rgba(var(--v-theme-pmBlack), 0.6);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .alb-anim__tag .v-icon {
@@ -301,7 +301,7 @@ watch(mobile, restart)
   width: 5cqw;
   height: 5cqw;
   border-radius: 1.4cqw;
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -319,7 +319,7 @@ watch(mobile, restart)
 
 .alb-anim__sub {
   font-size: 1.5cqw;
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .alb-anim--phone .alb-anim__head-icon {
@@ -403,7 +403,7 @@ watch(mobile, restart)
 .alb-anim__slot {
   position: relative;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
   border-radius: 1cqw;
 }
 
@@ -424,7 +424,7 @@ watch(mobile, restart)
   bottom: 0.6cqw;
   padding: 0.2cqw 0.8cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
   font-size: 1.3cqw;
   font-weight: 700;
@@ -436,7 +436,7 @@ watch(mobile, restart)
 
 @keyframes alb-in {
   from {
-    opacity: 0.4;
+    opacity: var(--pm-alpha-35);
     scale: 0.92;
   }
 }
@@ -455,7 +455,7 @@ watch(mobile, restart)
   background: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-cqw);
   font-size: 1.5cqw;
-  color: rgba(var(--v-theme-pmBlack), 0.7);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
   opacity: 0;
   translate: 0 2cqw;
   transition:

@@ -9,7 +9,7 @@
       color: rgb(var(--v-theme-black200));
     }
     .v-expansion-panel-title__overlay {
-      opacity: 0.05;
+      opacity: var(--pm-alpha-4);
     }
     .v-expansion-panel-title__icon {
       color: rgb(var(--v-theme-black200));

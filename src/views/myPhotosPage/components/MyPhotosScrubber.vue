@@ -155,7 +155,7 @@ const onPointerUp = () => {
   background: rgb(var(--v-theme-surface));
   color: rgb(var(--v-theme-on-surface));
   box-shadow: var(--pm-shadow-strong);
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
   cursor: grab;
   touch-action: none;
   pointer-events: auto;

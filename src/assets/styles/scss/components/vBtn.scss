@@ -16,7 +16,7 @@
     transition: all 0.25s ease-in-out;
     border-color: rgb(var(--v-theme-black500)) !important;
     > .v-btn__overlay {
-      --v-hover-opacity: 0.1;
+      --v-hover-opacity: var(--pm-alpha-12);
       background-color: rgb(var(--v-theme-white));
     }
   }

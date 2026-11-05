@@ -267,7 +267,7 @@ const visibleSlots = computed(() =>
   gap: 6px;
   padding: 8px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .trip-day__stay {
@@ -296,7 +296,7 @@ const visibleSlots = computed(() =>
   gap: 5px;
   padding: 8px;
   border-radius: var(--pm-radius-md);
-  border: 1px dashed rgba(var(--v-theme-pmIndigo), 0.45);
+  border: 1px dashed rgba(var(--v-theme-pmIndigo), var(--pm-alpha-50));
   background: none;
   color: rgb(var(--v-theme-pmIndigo));
   font-size: var(--pm-text-xs);
@@ -305,11 +305,11 @@ const visibleSlots = computed(() =>
 }
 
 .trip-day__stay-add:hover {
-  background: rgba(var(--v-theme-pmIndigo), 0.06);
+  background: rgba(var(--v-theme-pmIndigo), var(--pm-alpha-8));
 }
 
 .trip-day__stay-none {
-  color: rgba(var(--v-theme-on-surface), 0.4);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
 .trip-day__slot-name {
@@ -328,7 +328,7 @@ const visibleSlots = computed(() =>
   border: 1px dashed rgba(var(--v-border-color), 0.4);
   border-radius: var(--pm-radius-sm);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
   cursor: pointer;
 }
 
@@ -374,7 +374,7 @@ const visibleSlots = computed(() =>
   padding-top: 8px;
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-day__slot-content {
@@ -402,7 +402,7 @@ const visibleSlots = computed(() =>
   display: block;
   padding: 8px 10px;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.4);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
 .trip-day__zone--readonly.trip-day__zone--empty:empty::before {

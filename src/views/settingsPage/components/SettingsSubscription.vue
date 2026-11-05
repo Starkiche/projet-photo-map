@@ -204,7 +204,7 @@ onMounted(() => {
 
 .subscription__warning-icon {
   color: rgb(var(--v-theme-error)) !important;
-  background: rgba(var(--v-theme-error), 0.12) !important;
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12)) !important;
 }
 
 .subscription__status {
@@ -213,12 +213,12 @@ onMounted(() => {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
-  background: rgba(var(--v-theme-success), 0.14);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
   color: rgb(var(--v-theme-success));
 }
 
 .subscription__status--ending {
-  background: rgba(var(--v-theme-warning), 0.16);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-18));
   color: rgb(var(--v-theme-warning));
 }
 
@@ -244,6 +244,6 @@ onMounted(() => {
 .subscription__note {
   margin: 0 4px;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 </style>

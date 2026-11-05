@@ -135,7 +135,7 @@ const createAlbum = () => {
   overflow: hidden;
   margin-bottom: 6px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -159,7 +159,7 @@ const createAlbum = () => {
   gap: 4px;
   padding: 3px 9px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   backdrop-filter: blur(4px);
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
@@ -179,7 +179,7 @@ const createAlbum = () => {
   font-size: var(--pm-text-md);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* Case libre du propriétaire : un seul cadre en pointillés, léger (bouton sans habillage). */
@@ -196,10 +196,10 @@ const createAlbum = () => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 2px dashed rgba(var(--v-theme-on-surface), 0.16);
+  border: 2px dashed rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
   background: transparent;
   box-shadow: none;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
   font-size: var(--pm-text-md);
   font-weight: 700;
   transition:
@@ -210,7 +210,7 @@ const createAlbum = () => {
 
 .favorite-album--empty:hover .favorite-album__cover--empty {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.04);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   color: rgb(var(--v-theme-primary));
 }
 

@@ -243,7 +243,7 @@ const createMap = async () => {
     const icon = L.divIcon({
       html: `<div style="display:flex;align-items:center;justify-content:center;width:24px;height:24px;">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
-          style="width:24px;height:24px;fill:rgb(var(--v-theme-pmMapBlue));filter:drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), 0.35));">
+          style="width:24px;height:24px;fill:rgb(var(--v-theme-pmMapBlue));filter:drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)));">
           <path d="${mdiMapMarker}"></path>
         </svg>
       </div>`,

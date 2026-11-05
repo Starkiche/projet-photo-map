@@ -170,7 +170,7 @@ const submitRename = () => {
 .row-comment {
   font-size: var(--pm-text-sm);
   font-style: italic;
-  opacity: 0.75;
+  opacity: var(--pm-alpha-75);
 }
 
 .color-avatar {
@@ -178,7 +178,7 @@ const submitRename = () => {
 }
 
 .stat-box {
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .label-cell {

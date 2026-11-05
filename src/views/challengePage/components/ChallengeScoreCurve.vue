@@ -90,24 +90,24 @@ const sentence = computed(() => {
 }
 
 .score-curve__area {
-  fill: rgba(var(--v-theme-on-surface), 0.1);
+  fill: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 .score-curve__line {
   fill: none;
-  stroke: rgba(var(--v-theme-on-surface), 0.55);
+  stroke: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   stroke-width: 2;
 }
 
 .score-curve__axis {
-  stroke: rgba(var(--v-theme-on-surface), 0.45);
+  stroke: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
   stroke-width: 1.5;
 }
 
 .score-curve__tick {
   font-size: var(--pm-text-xs);
   text-anchor: middle;
-  fill: rgba(var(--v-theme-on-surface), 0.6);
+  fill: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .score-curve__me-line {

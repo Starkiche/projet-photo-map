@@ -9,8 +9,27 @@ import { en } from 'vuetify/locale'
 import { PALETTE } from '@/assets/styles/palette'
 import 'vuetify/styles'
 
+// Opacités utilisées par Vuetify (texte secondaire, désactivé, survol, bordures…) : sur l'échelle
+// unique (--pm-alpha-…, tokens.scss), au pas le plus proche de ses valeurs par défaut.
+const OPACITY_VARIABLES = {
+  'border-opacity': 'var(--pm-alpha-12)',
+  'medium-emphasis-opacity': 'var(--pm-alpha-60)',
+  'idle-opacity': 'var(--pm-alpha-4)',
+  'hover-opacity': 'var(--pm-alpha-4)',
+  'focus-opacity': 'var(--pm-alpha-12)',
+  'selected-opacity': 'var(--pm-alpha-8)',
+  'activated-opacity': 'var(--pm-alpha-12)',
+  'pressed-opacity': 'var(--pm-alpha-12)',
+  'dragged-opacity': 'var(--pm-alpha-8)'
+}
+
 const lightTheme: ThemeDefinition = {
   dark: false,
+  variables: {
+    ...OPACITY_VARIABLES,
+    'high-emphasis-opacity': 'var(--pm-alpha-90)',
+    'disabled-opacity': 'var(--pm-alpha-35)'
+  },
   colors: {
     primary: '#44593a',
 
@@ -103,6 +122,14 @@ const lightTheme: ThemeDefinition = {
 
 const darkTheme: ThemeDefinition = {
   dark: true,
+  variables: {
+    ...OPACITY_VARIABLES,
+    'high-emphasis-opacity': 1,
+    'medium-emphasis-opacity': 'var(--pm-alpha-75)',
+    'disabled-opacity': 'var(--pm-alpha-50)',
+    'idle-opacity': 'var(--pm-alpha-12)',
+    'pressed-opacity': 'var(--pm-alpha-18)'
+  },
   colors: {
     primary: '#44593a',
 

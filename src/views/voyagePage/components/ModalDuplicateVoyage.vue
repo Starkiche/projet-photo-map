@@ -117,7 +117,7 @@ const confirm = async () => {
   height: 64px;
   margin-bottom: 16px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .duplicate-info {

@@ -194,7 +194,7 @@ const openEditor = async () => {
   margin-bottom: 16px;
   padding: 8px 14px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-warning), 0.16);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-18));
   font-size: var(--pm-text-sm);
   font-weight: 700;
 }
@@ -230,7 +230,7 @@ const openEditor = async () => {
   max-width: 48%;
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   color: inherit;
   font-weight: 700;
   font-size: var(--pm-text-md);
@@ -270,7 +270,7 @@ const openEditor = async () => {
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   border-radius: var(--pm-radius-md);
   color: inherit;
   font-size: var(--pm-text-md);
@@ -279,7 +279,7 @@ const openEditor = async () => {
 }
 
 .topic-related__item:hover {
-  border-color: rgba(var(--v-theme-primary), 0.5);
+  border-color: rgba(var(--v-theme-primary), var(--pm-alpha-50));
 }
 
 .topic-related__icon {

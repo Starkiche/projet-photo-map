@@ -77,7 +77,7 @@ const showUsages = ref(false)
   gap: 12px;
   padding: 16px 18px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--provider-color) 16%, transparent), transparent 75%);
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .provider-card__logo {
@@ -123,7 +123,7 @@ const showUsages = ref(false)
   padding: 14px 18px 0;
   font-size: var(--pm-text-sm);
   line-height: 1.5;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .provider-card__usages {
@@ -179,7 +179,7 @@ const showUsages = ref(false)
   display: flex;
   gap: 16px;
   padding: 12px 18px;
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .provider-card__links a {

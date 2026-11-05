@@ -265,7 +265,7 @@ const confirm = async () => {
 }
 
 .stay-form__suggestion:hover {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .stay-form__suggestion-text {
@@ -292,7 +292,7 @@ const confirm = async () => {
   gap: 2px;
   padding: 3px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .price-mode__btn {
@@ -300,7 +300,7 @@ const confirm = async () => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;

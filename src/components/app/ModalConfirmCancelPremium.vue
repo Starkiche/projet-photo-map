@@ -57,6 +57,6 @@ const confirm = () => {
   height: 64px;
   margin-bottom: 16px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-error), 0.1);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
 }
 </style>

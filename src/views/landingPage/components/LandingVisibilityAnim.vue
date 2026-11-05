@@ -287,7 +287,7 @@ watch(mobile, restart)
   width: 5cqw;
   height: 5cqw;
   border-radius: 1.4cqw;
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -306,7 +306,7 @@ watch(mobile, restart)
 
 .vis-anim__sub {
   font-size: 1.5cqw;
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .vis-anim__album-pill {
@@ -315,7 +315,7 @@ watch(mobile, restart)
   gap: 0.5cqw;
   padding: 0.5cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlue), 0.12);
+  background: rgba(var(--v-theme-pmBlue), var(--pm-alpha-12));
   color: rgb(var(--v-theme-pmBlue));
   font-size: 1.4cqw;
   font-weight: 800;
@@ -364,16 +364,16 @@ watch(mobile, restart)
   height: 3.4cqw;
   padding: 0 1.2cqw;
   border-radius: 1cqw;
-  background: rgba(var(--v-theme-pmBlack), 0.04);
-  color: rgba(var(--v-theme-pmBlack), 0.45);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-4));
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   font-size: 1.5cqw;
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
   transition: opacity 0.3s ease;
 }
 
 .vis-anim__viewer--on {
   opacity: 1;
-  color: rgba(var(--v-theme-pmBlack), 0.7);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
 }
 
 .vis-anim__viewer strong {
@@ -455,7 +455,7 @@ watch(mobile, restart)
   height: 2.6cqw;
   border: 0.3cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.25);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-25));
   color: transparent;
   opacity: 0;
   transition:
@@ -519,9 +519,9 @@ watch(mobile, restart)
   inset: 0;
   display: grid;
   place-items: center;
-  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.18);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
   border-radius: inherit;
-  color: rgba(var(--v-theme-pmBlack), 0.35);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
   opacity: 0;
   transition: opacity 0.45s ease;
 }
@@ -603,10 +603,10 @@ watch(mobile, restart)
   gap: 0.7cqw;
   padding: 0.8cqw 1cqw;
   border-radius: 1cqw;
-  background: rgba(var(--v-theme-pmBlack), 0.04);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-4));
   font-size: 1.45cqw;
   font-weight: 700;
-  color: rgba(var(--v-theme-pmBlack), 0.7);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
   transition:
     background 0.2s ease,
     color 0.2s ease;
@@ -703,7 +703,7 @@ watch(mobile, restart)
 }
 
 .vis-anim__who--active {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   box-shadow: var(--pm-ring-focus);
 }
 
@@ -743,7 +743,7 @@ watch(mobile, restart)
 
 .vis-anim__who-text small {
   font-size: 1.35cqw;
-  color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .vis-anim--phone .vis-anim__who-text strong {
@@ -759,7 +759,7 @@ watch(mobile, restart)
   position: absolute;
   z-index: 3;
   color: rgb(var(--v-theme-pmInk));
-  filter: drop-shadow(0 0.3cqw 0.6cqw rgba(var(--v-theme-pmBlack), 0.35));
+  filter: drop-shadow(0 0.3cqw 0.6cqw rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)));
   opacity: 0;
   pointer-events: none;
   transition:

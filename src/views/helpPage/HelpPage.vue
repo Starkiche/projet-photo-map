@@ -269,7 +269,7 @@ const moveCategory = async (index: number, delta: number) => {
   width: 32px;
   height: 32px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -303,7 +303,7 @@ const moveCategory = async (index: number, delta: number) => {
   aspect-ratio: 1;
   padding: 16px;
   overflow: hidden;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-md);
@@ -318,7 +318,7 @@ const moveCategory = async (index: number, delta: number) => {
 }
 
 .help-card:hover {
-  border-color: rgba(var(--v-theme-primary), 0.5);
+  border-color: rgba(var(--v-theme-primary), var(--pm-alpha-50));
   box-shadow: var(--pm-shadow-md);
   transform: translateY(-2px);
 }
@@ -331,7 +331,7 @@ const moveCategory = async (index: number, delta: number) => {
   height: 48px;
   margin-bottom: 4px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -372,7 +372,7 @@ const moveCategory = async (index: number, delta: number) => {
 
 .help-card--draft {
   border-style: dashed;
-  opacity: 0.75;
+  opacity: var(--pm-alpha-75);
 }
 
 .help-card--editing {
@@ -380,7 +380,7 @@ const moveCategory = async (index: number, delta: number) => {
 }
 
 .help-card--ghost {
-  opacity: 0.4;
+  opacity: var(--pm-alpha-35);
 }
 
 .help-card__badge {
@@ -389,7 +389,7 @@ const moveCategory = async (index: number, delta: number) => {
   right: 10px;
   padding: 2px 8px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-warning), 0.2);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-18));
   font-size: var(--pm-text-2xs);
   font-weight: 700;
 }
@@ -411,8 +411,8 @@ const moveCategory = async (index: number, delta: number) => {
 .help-card--add {
   align-items: center;
   justify-content: center;
-  border: 2px dashed rgba(var(--v-theme-primary), 0.5);
-  background: rgba(var(--v-theme-primary), 0.04);
+  border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   box-shadow: none;
   color: rgb(var(--v-theme-primary));
   text-align: center;

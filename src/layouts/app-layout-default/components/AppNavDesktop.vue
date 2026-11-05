@@ -261,7 +261,7 @@ const navSection = useNavSection()
 .nav-help-btn--active {
   color: rgb(var(--v-theme-primary));
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .nav-sep {
@@ -286,7 +286,7 @@ const navSection = useNavSection()
 }
 
 .nav-link--active {
-  background: rgba(var(--v-theme-primary), 0.12) !important;
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12)) !important;
   border-radius: var(--pm-radius-pill) !important;
 }
 

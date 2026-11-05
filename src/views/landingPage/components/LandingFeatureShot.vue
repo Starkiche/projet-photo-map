@@ -146,7 +146,7 @@ const goTo = (index: number) => {
   overflow: hidden;
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-lg);
-  border: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .feature-shot--phone {
@@ -170,15 +170,15 @@ const goTo = (index: number) => {
   align-items: center;
   gap: 6px;
   padding: 10px 14px;
-  background: rgba(var(--v-theme-pmBlack), 0.03);
-  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-4));
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .feature-shot__dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.15);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
 }
 
 .feature-shot__body {
@@ -198,7 +198,7 @@ const goTo = (index: number) => {
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  background: rgba(var(--v-theme-pmWhite), 0.9);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   box-shadow: var(--pm-shadow-md);
   color: rgb(var(--v-theme-black900));
   transition:
@@ -257,12 +257,12 @@ const goTo = (index: number) => {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: linear-gradient(160deg, rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-primary), 0.03));
+  background: linear-gradient(160deg, rgba(var(--v-theme-primary), var(--pm-alpha-12)), rgba(var(--v-theme-primary), var(--pm-alpha-4)));
 }
 
 .feature-shot__soon {
   font-size: var(--pm-text-2xs);
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
 }
 
 .feature-shot__dots {
@@ -271,7 +271,7 @@ const goTo = (index: number) => {
   align-items: center;
   gap: 6px;
   padding: 10px 0;
-  border-top: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border-top: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .feature-shot__dot-indicator {
@@ -280,7 +280,7 @@ const goTo = (index: number) => {
   padding: 0;
   border: none;
   border-radius: var(--pm-radius-xs);
-  background: rgba(var(--v-theme-pmBlack), 0.15);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
   cursor: pointer;
   transition: all 0.2s ease;
 }

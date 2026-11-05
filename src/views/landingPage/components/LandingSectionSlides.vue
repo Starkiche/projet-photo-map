@@ -93,7 +93,7 @@ const goTo = (i: number) => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: currentColor;
-  opacity: 0.3;
+  opacity: var(--pm-alpha-35);
   cursor: pointer;
   transition:
     width 0.25s ease,
@@ -102,6 +102,6 @@ const goTo = (i: number) => {
 
 .section-slides__dot--active {
   width: 22px;
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 </style>

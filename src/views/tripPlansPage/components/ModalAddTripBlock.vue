@@ -176,7 +176,7 @@ const confirm = async () => {
 }
 
 .stage-form__suggestion:hover {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .stage-form__suggestion .v-icon {

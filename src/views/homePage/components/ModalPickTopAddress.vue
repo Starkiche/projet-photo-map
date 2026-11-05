@@ -134,7 +134,7 @@ const pick = async (adresse: IAdresse) => {
 
 .pick-top-address__row:hover,
 .pick-top-address__row:focus-visible {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   outline: none;
 }
 
@@ -171,6 +171,6 @@ const pick = async (adresse: IAdresse) => {
 
 .pick-top-address__place {
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 </style>

@@ -50,7 +50,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .settings-card {
@@ -89,7 +89,7 @@ button.settings-item {
   transition: background 0.15s ease;
 
   &:hover {
-    background: rgba(var(--v-theme-on-surface), 0.03);
+    background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   }
 }
 
@@ -102,7 +102,7 @@ button.settings-item {
   height: 36px;
   border-radius: var(--pm-radius-md);
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .settings-item__text {
@@ -144,7 +144,7 @@ button.settings-item {
 
 .settings-item__chevron {
   flex-shrink: 0;
-  color: rgba(var(--v-theme-on-surface), 0.35);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
 .settings-item__badge {
@@ -152,17 +152,17 @@ button.settings-item {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgba(var(--v-theme-on-surface), 0.75);
-  background: rgba(var(--v-theme-on-surface), 0.07);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 // Zone de danger (suppression du compte).
 .settings-card--danger {
-  border-color: rgba(var(--v-theme-error), 0.35);
-  background: rgba(var(--v-theme-error), 0.04);
+  border-color: rgba(var(--v-theme-error), var(--pm-alpha-35));
+  background: rgba(var(--v-theme-error), var(--pm-alpha-4));
 
   .settings-item__icon {
     color: rgb(var(--v-theme-error));
-    background: rgba(var(--v-theme-error), 0.12);
+    background: rgba(var(--v-theme-error), var(--pm-alpha-12));
   }
 }

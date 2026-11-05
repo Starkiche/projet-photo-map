@@ -113,7 +113,7 @@ const onAdd = async (addressId: number) => {
 
 <style scoped>
 .address-row--duplicate {
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 .address-row__duplicate {
@@ -125,7 +125,7 @@ const onAdd = async (addressId: number) => {
 }
 
 .address-row:hover {
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   border-radius: var(--pm-radius-sm);
 }
 </style>

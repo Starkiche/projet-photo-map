@@ -478,7 +478,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
 
 .trip-cal__hint {
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* ---------- Aucun jour ---------- */
@@ -500,7 +500,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   height: 56px;
   margin-bottom: 4px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -510,7 +510,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
 
 .trip-cal__empty-text {
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* ---------- Grille ---------- */
@@ -556,7 +556,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   font-weight: 700;
   text-align: right;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .trip-cal__day-head {
@@ -589,7 +589,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   padding: 8px 0;
   border-left: 1px solid rgba(var(--v-border-color), 0.1);
   border-bottom: 1px solid rgba(var(--v-border-color), 0.16);
-  background: rgba(var(--v-theme-on-surface), 0.02);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 /* Étape : bandeau continu d'un jour à l'autre, arrondi à ses extrémités. */
@@ -703,7 +703,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
 
 .trip-cal__untimed-moment {
   flex-shrink: 0;
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 .trip-cal__untimed-text {
@@ -728,7 +728,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   font-size: var(--pm-text-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .trip-cal__hour:first-child {
@@ -809,7 +809,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
 .trip-cal__event-sub {
   font-size: var(--pm-text-2xs);
   line-height: 1.3;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   overflow-wrap: break-word;
   hyphens: auto;
 }
@@ -821,7 +821,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   white-space: pre-line;
   overflow-wrap: break-word;
   hyphens: auto;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 /* Colonne étroite (3 éléments ou plus côte à côte) : une ligne, comme un bloc court. */

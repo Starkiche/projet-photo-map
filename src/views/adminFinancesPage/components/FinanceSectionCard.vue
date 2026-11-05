@@ -92,7 +92,7 @@ const onDrop = (event: DragEvent) => {
 
 <style scoped>
 .section-card {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   border-left: 4px solid var(--section-color);
   background: rgb(var(--v-theme-surface));
   cursor: pointer;
@@ -103,7 +103,7 @@ const onDrop = (event: DragEvent) => {
 }
 
 .section-card:hover {
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .color-avatar {
@@ -117,13 +117,13 @@ const onDrop = (event: DragEvent) => {
 
 .section-handle {
   cursor: grab;
-  opacity: 0.4;
+  opacity: var(--pm-alpha-35);
   margin-left: -6px;
   margin-right: -6px;
 }
 
 .section-handle:hover {
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 
 /* Pendant un glisser de lignes : toutes les cartes signalent qu'elles acceptent un dépôt */
@@ -133,7 +133,7 @@ const onDrop = (event: DragEvent) => {
 }
 
 .section-card--over {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   border-color: rgb(var(--v-theme-primary));
   transform: scale(1.02);
 }

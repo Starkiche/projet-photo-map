@@ -361,11 +361,11 @@ watch([search, onlyUnclassified], () => {
 }
 
 .finance-row--selected {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .drag-handle {
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
 }
 
 /* Libellé complet sur plusieurs lignes : les libellés BNP détaillés dépassent souvent 100
@@ -418,7 +418,7 @@ watch([search, onlyUnclassified], () => {
   font-size: var(--pm-text-sm);
   font-weight: 400;
   font-style: italic;
-  opacity: 0.75;
+  opacity: var(--pm-alpha-75);
 }
 
 .sort-header {

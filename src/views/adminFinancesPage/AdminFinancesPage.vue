@@ -728,7 +728,7 @@ onMounted(async () => {
 }
 
 .copy-empty {
-  border: 1px dashed rgba(var(--v-theme-on-surface), 0.2);
+  border: 1px dashed rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
 }
 
 .period-btn {

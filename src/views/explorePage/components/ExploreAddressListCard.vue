@@ -129,7 +129,7 @@ const goToProfile = () => {
 .list-card__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(var(--v-theme-pmBlack), 0.72) 0%, rgba(var(--v-theme-pmBlack), 0.15) 50%, rgba(var(--v-theme-pmBlack), 0) 70%);
+  background: linear-gradient(to top, rgba(var(--v-theme-pmBlack), var(--pm-alpha-75)) 0%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)) 50%, rgba(var(--v-theme-pmBlack), 0) 70%);
   pointer-events: none;
 }
 
@@ -144,7 +144,7 @@ const goToProfile = () => {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
-  background: rgba(var(--v-theme-pmBlack), 0.5);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   backdrop-filter: blur(6px);
 }
 
@@ -165,7 +165,7 @@ const goToProfile = () => {
   font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.2;
-  text-shadow: 0 1px 6px rgba(var(--v-theme-pmBlack), 0.4);
+  text-shadow: 0 1px 6px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

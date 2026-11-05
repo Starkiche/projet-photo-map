@@ -105,7 +105,7 @@ const pick = async (photo: IPhoto) => {
   border: none;
   border-radius: var(--pm-radius-md);
   overflow: hidden;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   appearance: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -151,6 +151,6 @@ const pick = async (photo: IPhoto) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--v-theme-pmBlack), 0.45);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 </style>

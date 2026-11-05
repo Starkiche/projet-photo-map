@@ -95,7 +95,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   grid-template-columns: repeat(3, 1fr);
   padding: 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.08);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
 }
 
 .privacy-anim__indicator {
@@ -117,7 +117,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   justify-content: center;
   gap: 6px;
   padding: 8px 6px;
-  color: rgba(var(--v-theme-pmWhite), 0.6);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
   font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
@@ -142,7 +142,7 @@ onBeforeUnmount(() => timer && clearInterval(timer))
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmWhite), 0.16);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   color: white;
   transition:
     opacity 0.45s,
@@ -164,14 +164,14 @@ onBeforeUnmount(() => timer && clearInterval(timer))
 }
 
 .privacy-anim__avatar--off {
-  opacity: 0.18;
+  opacity: var(--pm-alpha-18);
   transform: scale(0.72);
 }
 
 .privacy-anim__caption {
   min-height: 1.4em;
   text-align: center;
-  color: rgba(var(--v-theme-pmWhite), 0.8);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   font-weight: 600;
 }

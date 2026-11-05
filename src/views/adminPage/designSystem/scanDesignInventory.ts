@@ -151,6 +151,7 @@ export const scanDesignInventory = (files: ISourceFile[], themeNames: string[], 
   const shadows = new Tally()
   const iconSizes = new Tally()
   const breakpoints = new Tally()
+  const opacities = new Tally()
 
   const sources = files.map((file) => ({ path: file.path, content: stripComments(file.content) }))
 
@@ -281,6 +282,17 @@ export const scanDesignInventory = (files: ISourceFile[], themeNames: string[], 
       iconSizes.add(size ? (/^\d+$/.test(size) ? `${size}px` : size) : isBound(attrs, 'size') ? 'taille dynamique' : 'par défaut (24px)', path)
     }
 
+    // ─── Opacités ───
+    const addOpacity = (raw: string, detail: string) => {
+      const variable = raw.match(/^var\(--pm-alpha-(\d+)\)$/)
+      const percent = variable ? Number(variable[1]) : Math.round(Number(raw) * 1000) / 10
+      if (!variable && !(Number(raw) > 0 && Number(raw) < 1)) return
+      opacities.add(`${percent} %`, path, { detail: variable ? 'var(--pm-alpha-…)' : detail, px: percent })
+    }
+    for (const match of content.matchAll(/rgba\(var\(--v-theme-[\w-]+\),\s*(var\(--pm-alpha-\d+\)|[\d.]+)\)/g)) addOpacity(match[1]!, 'couleur en px/rem')
+    for (const match of content.matchAll(/(?<![\w-])opacity\s*:\s*(var\(--pm-alpha-\d+\)|\d*\.?\d+)/g)) addOpacity(match[1]!, 'opacity écrite à la main')
+    for (const match of content.matchAll(/paletteRgba\('\w+',\s*([\d.]+)\)/g)) addOpacity(match[1]!, 'code paletteRgba')
+
     // ─── Points de rupture ───
     for (const match of content.matchAll(/@media[^{]*?\((max|min)-width:\s*(\d+)px\)/g)) {
       breakpoints.add(`${match[1]}-width ${match[2]}px`, path, { px: Number(match[2]) })
@@ -302,6 +314,7 @@ export const scanDesignInventory = (files: ISourceFile[], themeNames: string[], 
     radii: radii.list(),
     shadows: shadows.list(),
     iconSizes: iconSizes.list(),
-    breakpoints: breakpoints.list()
+    breakpoints: breakpoints.list(),
+    opacities: opacities.list()
   }
 }
