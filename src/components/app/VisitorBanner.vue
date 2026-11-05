@@ -94,7 +94,7 @@ const goToRegister = () => {
   flex-shrink: 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .visitor-banner__tagline {
     display: none;
   }

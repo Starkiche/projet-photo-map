@@ -507,7 +507,7 @@ onBeforeUnmount(() => {
   box-shadow: var(--pm-shadow-strong);
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .globe-anim__thumb {
     width: 40px;
     height: 40px;

@@ -153,7 +153,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   padding: 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
 
 }
 
@@ -249,7 +249,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   color: rgb(var(--v-theme-pmWhite));
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .trip-bar {
     margin: 0 -12px 16px;
     padding: 10px 12px;

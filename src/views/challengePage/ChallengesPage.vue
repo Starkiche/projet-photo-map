@@ -521,7 +521,7 @@ onMounted(async () => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .challenges-calendar__weekdays,
   .challenges-calendar__grid {
     gap: 4px;

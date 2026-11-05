@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
   max-width: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .stat-card {
     flex-direction: column;
     align-items: flex-start;

@@ -769,7 +769,7 @@ onMounted(async () => {
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 760px) {
+@media (min-width: 560px) {
   .stats-grid--two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1228,7 +1228,7 @@ onMounted(async () => {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .stats-page {
     padding: 12px 12px 48px;
   }

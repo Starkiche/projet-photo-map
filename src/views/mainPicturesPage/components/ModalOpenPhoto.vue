@@ -1409,7 +1409,7 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-@media (max-width: 1400px) {
+@media (max-width: 1279px) {
   .photo-img {
     max-width: max(280px, calc(100vw - 280px - 48px - var(--actions-bar-space, 0px)));
   }

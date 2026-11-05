@@ -200,7 +200,7 @@ const openEditor = async () => {
   box-shadow: var(--pm-shadow-md);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .topic-header__title {
     font-size: var(--pm-text-2xl);
   }

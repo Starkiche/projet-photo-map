@@ -198,7 +198,7 @@ const OTHER_COLUMNS = [
 }
 
 /* PC étroit : marque au-dessus, colonnes de liens dessous. */
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .footer__main {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

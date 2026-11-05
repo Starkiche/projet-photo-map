@@ -463,8 +463,8 @@ const toolsOf = (group: IAdjustmentTool['group']) => ADJUSTMENT_TOOLS.filter((t)
 
 const { close } = useModalStore()
 const toast = useToast()
-const { mdAndUp } = useDisplay()
-const isDesktop = computed(() => mdAndUp.value)
+const { mobile } = useDisplay()
+const isDesktop = computed(() => !mobile.value)
 
 const stageRef = ref<HTMLElement>()
 const canvasRef = ref<HTMLCanvasElement>()

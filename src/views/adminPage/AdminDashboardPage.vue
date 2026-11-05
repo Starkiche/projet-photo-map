@@ -183,7 +183,7 @@ onMounted(async () => {
   margin-bottom: 20px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .admin-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -230,7 +230,7 @@ onMounted(async () => {
   margin-bottom: 20px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .admin-shortcuts {
     grid-template-columns: 1fr;
   }
@@ -382,7 +382,7 @@ onMounted(async () => {
   gap: 20px;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .admin-visits {
     grid-template-columns: 1fr;
   }

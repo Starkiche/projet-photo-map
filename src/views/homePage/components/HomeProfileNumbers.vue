@@ -123,7 +123,7 @@ const tiles = computed(() => [
   translate: 3px 0;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .profile-numbers__tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;

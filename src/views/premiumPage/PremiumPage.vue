@@ -355,7 +355,7 @@ onMounted(async () => {
   color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .premium-compare__head,
   .premium-compare__row {
     grid-template-columns: 1.4fr 0.8fr 1fr;

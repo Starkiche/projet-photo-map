@@ -675,7 +675,7 @@ const openCoverPicker = () => {
   z-index: 500;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1023px) {
   .album-body--with-map {
     grid-template-columns: minmax(0, 1fr) 320px;
   }

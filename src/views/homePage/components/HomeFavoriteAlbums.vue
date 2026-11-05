@@ -218,7 +218,7 @@ const createAlbum = () => {
 
 /* Mobile : les 3 albums restent côte à côte en vignettes carrées ; titre seul (la ligne date/pays
    serait tronquée à rien), badge et case libre allégés. */
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .favorite-albums__grid {
     gap: 10px;
   }

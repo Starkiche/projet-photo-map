@@ -317,7 +317,7 @@
   padding: 0 16px 14px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .feed-card {
     border-radius: var(--pm-radius-lg);
   }

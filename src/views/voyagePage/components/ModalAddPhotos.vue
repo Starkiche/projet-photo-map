@@ -693,7 +693,7 @@ const retryFailed = () => send(failedItems.value)
   margin-top: 20px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .add-photos {
     padding: 16px;
   }

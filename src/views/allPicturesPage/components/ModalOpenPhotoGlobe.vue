@@ -270,13 +270,13 @@ const extractFolderFromPublicId = (publicId: string): string => {
   cursor: grab;
 }
 
-@media (max-width: 1400px) {
+@media (max-width: 1279px) {
   .photo-img {
     max-width: 55vw;
   }
 }
 
-@media (max-width: 959px) {
+@media (max-width: 1023px) {
   .photo-img {
     max-width: 95vw;
     max-height: 75vh;

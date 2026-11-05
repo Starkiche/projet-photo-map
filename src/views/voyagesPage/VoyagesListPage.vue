@@ -530,7 +530,7 @@ onUnmounted(() => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .voyages-title__heading {
     font-size: var(--pm-text-2xl);
   }

@@ -292,7 +292,7 @@ const emit = defineEmits<{
 }>()
 
 const selectedAdresse = ref<IAdresse | null>(null)
-const { smAndDown } = useDisplay()
+const { mobile: smAndDown } = useDisplay()
 
 function parseDMYDash(s: string): Date {
   const [dd, mm, yyyy] = s.split('-')
@@ -684,7 +684,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
-@media (max-width: 768px) {
+@media (max-width: 559px) {
   .day-content {
     flex-direction: column-reverse;
   }
@@ -698,7 +698,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .day-section {
     padding: 16px;
     border-radius: var(--pm-radius-lg);

@@ -924,7 +924,7 @@ onMounted(async () => {
 }
 
 /* ---------- Mobile : le visuel devient un bandeau au-dessus du formulaire ---------- */
-@media (max-width: 960px) {
+@media (max-width: 1023px) {
   .register {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;

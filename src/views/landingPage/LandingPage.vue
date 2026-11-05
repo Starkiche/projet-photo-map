@@ -458,7 +458,7 @@ onBeforeUnmount(() => {
   margin-top: 32px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .landing-intro {
     padding-top: 40px;
   }
@@ -482,7 +482,7 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .landing-mini-row {
     flex-direction: column;
   }
@@ -701,7 +701,7 @@ onBeforeUnmount(() => {
 }
 
 /* Chapitres sur fond teinté (un ton par chapitre), en panneaux arrondis séparés. */
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   .landing-features {
     margin: 24px 16px 0;
     padding: 24px 48px 8px;
@@ -795,14 +795,14 @@ onBeforeUnmount(() => {
   border-radius: 2px;
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 1024px) {
   .feature-row__polaroid {
     display: block;
   }
 }
 
 /* Bloc avec animation (plus étroite que les captures) : le texte prend plus de place. */
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   .feature-row--anim .feature-row__text {
     flex-basis: 40%;
   }
@@ -856,7 +856,7 @@ onBeforeUnmount(() => {
   transform: translateX(4px);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .landing-hero__frame {
     margin-top: -76px;
   }

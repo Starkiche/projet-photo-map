@@ -85,7 +85,7 @@ const STORY = [
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 // Mobile : pas d'épinglage (rendu étrange au doigt), un carrousel qu'on fait glisser à la place.
-const mobileQuery = window.matchMedia('(max-width: 700px)')
+const mobileQuery = window.matchMedia('(max-width: 559px)')
 const isMobile = ref(mobileQuery.matches)
 const pinned = computed(() => !reducedMotion && !isMobile.value)
 
@@ -321,7 +321,7 @@ onBeforeUnmount(() => {
   transform-origin: left;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px) {
   .story__sticky {
     padding-top: 84px;
   }

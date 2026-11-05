@@ -74,7 +74,7 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
   border-radius: 50% !important;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .section-head {
     gap: 10px;
     margin-top: 36px;

@@ -226,7 +226,7 @@ const save = async () => {
   color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
-@media (max-width: 600px) {
+@media (max-width: 559px) {
   .pick-albums__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
