@@ -131,6 +131,26 @@ export function saveFile(file: File): void {
   setTimeout(() => URL.revokeObjectURL(objectUrl), 10000)
 }
 
+// Vues et téléchargements d'une photo. Ouvrir la photo enregistre une vue (une par personne et par
+// jour, jamais celles du propriétaire) et renvoie les deux compteurs.
+export interface IPhotoStats {
+  views: number
+  downloads: number
+}
+export async function recordPhotoView(dbId: number): Promise<IPhotoStats | null> {
+  const token = localStorage.getItem('authToken')
+  if (!token) return null
+  try {
+    const response = await fetch(`${API_BASE_URL}/photos/${dbId}/views`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    return response.ok ? ((await response.json()) as IPhotoStats) : null
+  } catch {
+    return null
+  }
+}
+
 // Lien de téléchargement direct (R2, quelques minutes) du fichier d'origine d'une photo, ou de sa
 // version retouchée pleine résolution ; `url: null` pour une photo sans original (envoyée avant
 // leur conservation, ou vidéo).

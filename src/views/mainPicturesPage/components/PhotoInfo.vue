@@ -47,6 +47,11 @@
               class="font-weight-semiBold"
             />
           </div>
+          <!-- Vues et téléchargements (visualiseur photo seulement) -->
+          <div v-if="stats" class="photo-info-stats mb-3">
+            <span><v-icon :icon="mdiEyeOutline" size="16" />{{ formatCount(stats.views, 'vue') }}</span>
+            <span><v-icon :icon="mdiDownload" size="16" />{{ formatCount(stats.downloads, 'téléchargement') }}</span>
+          </div>
           <!-- Sa propre photo : sa visibilité (public / abonnés / privé), au-dessus de la date -->
           <div v-if="ownVisibility" class="d-flex justify-center mb-3">
             <!-- Un clic ouvre la modale de visibilité (même action que dans le menu de la photo) -->
@@ -139,6 +144,8 @@ import {
   mdiCameraOutline,
   mdiChevronDown,
   mdiClose,
+  mdiDownload,
+  mdiEyeOutline,
   mdiImageMultiple,
   mdiMapMarkerOutline,
   mdiPencil
@@ -149,6 +156,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
+import { formatCount } from '@/helpers/count.helper'
+import type { IPhotoStats } from '@/services/photosService'
 interface IProps {
   isLoading?: boolean
   photo?: IPhoto
@@ -177,6 +186,8 @@ interface IProps {
   hideActions?: boolean
   // Visualiseur (ModalOpenPhoto.vue) : « Voir l'album » est dans sa barre d'actions.
   hideAlbumLink?: boolean
+  // Vues et téléchargements de la photo (visualiseur, cf. recordPhotoView).
+  stats?: IPhotoStats | null
 }
 
 const route = useRoute()
@@ -282,6 +293,20 @@ const goToOwnerProfile = () => {
 
 .photo-info-menu-btn__trigger[aria-expanded='true'] :deep(.v-icon) {
   transform: rotate(90deg);
+}
+
+.photo-info-stats {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  font-size: var(--pm-text-xs);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
+}
+
+.photo-info-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .photo-info-owner {

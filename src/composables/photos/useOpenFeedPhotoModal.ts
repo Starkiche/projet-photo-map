@@ -86,7 +86,9 @@ export const useOpenFeedPhotoModal = () => {
         photos,
         startIndex,
         readOnly: true,
-        isOwnContent: isOwn
+        isOwnContent: isOwn,
+        discover: true,
+        owner: { username: photo.ownerUsername, displayName: photo.ownerDisplayName, avatarUrl: photo.ownerAvatarUrl }
       }
     })
   }
@@ -118,7 +120,8 @@ export const useOpenFeedPhotoModal = () => {
         isOwnContent: false,
         // Ses propres photos parmi les résultats : pas de « Signaler » (le serveur le refuse).
         isOwnPhoto: (photo: IPhoto) => !!authStore.currentUsername && ownerOf(photo)?.username === authStore.currentUsername,
-        ownerOf
+        ownerOf,
+        discover: true
       }
     })
     const modalId = modalStore.state.id

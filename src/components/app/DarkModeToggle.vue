@@ -43,7 +43,7 @@ const { toggleTheme } = useThemeStore()
   border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
   background: transparent;
-  color: rgb(var(--v-theme-black700));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   cursor: pointer;
   transition:
     color 0.18s ease,

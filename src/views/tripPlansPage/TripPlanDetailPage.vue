@@ -905,7 +905,7 @@ onMounted(async () => {
 }
 
 .trip-side {
-  max-height: calc(100vh - 4rem - 120px);
+  max-height: calc(100vh - 120px);
   overflow-y: auto;
   padding: 16px;
   border-radius: var(--pm-radius-xl);

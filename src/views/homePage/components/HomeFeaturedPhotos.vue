@@ -158,7 +158,10 @@ const openPhoto = (index: number) => {
       photos: photos.value,
       startIndex: index,
       title: photo.title,
-      isOwnContent: isOwnProfile
+      isOwnContent: isOwnProfile,
+      // Vitrine de quelqu'un d'autre : visualiseur « découverte » sur PC.
+      discover: !isOwnProfile,
+      owner: isOwnProfile ? undefined : { username }
     }
   })
 }

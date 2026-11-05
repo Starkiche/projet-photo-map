@@ -1,5 +1,19 @@
 <template>
   <div>
+    <!-- Quelles photos apparaissent ici, et invitation à taguer les siennes pour y figurer. -->
+    <aside class="theme-info">
+      <span class="theme-info__icon"><v-icon :icon="mdiTagHeartOutline" size="20" /></span>
+      <div class="theme-info__text">
+        <strong>Vos photos aussi peuvent apparaître ici</strong>
+        <span>
+          On y trouve toutes les photos publiques des albums publics qui ont au moins un tag (les photos de vitrine passent en premier dans
+          les recherches). Ajoutez des tags à vos photos publiques pour que la communauté les découvre en cherchant « plage », « montagne »
+          ou « coucher de soleil ».
+        </span>
+      </div>
+      <PmBtn variant="outline" v-if="authStore.currentUsername" text="Taguer mes photos" :icon="mdiTagPlusOutline" class="theme-info__cta" @click="router.push({ name: RouteName.MY_PHOTOS, params: { username: authStore.currentUsername } })" />
+    </aside>
+
     <div class="d-flex justify-center mb-4">
       <div style="width: min(500px, 100%)">
         <v-combobox
@@ -70,20 +84,6 @@
       </div>
     </div>
 
-    <!-- Quelles photos apparaissent ici, et invitation à taguer les siennes pour y figurer. -->
-    <aside class="theme-info">
-      <span class="theme-info__icon"><v-icon :icon="mdiTagHeartOutline" size="20" /></span>
-      <div class="theme-info__text">
-        <strong>Vos photos aussi peuvent apparaître ici</strong>
-        <span>
-          On y trouve toutes les photos publiques des albums publics qui ont au moins un tag (les photos de vitrine passent en premier dans
-          les recherches). Ajoutez des tags à vos photos publiques pour que la communauté les découvre en cherchant « plage », « montagne »
-          ou « coucher de soleil ».
-        </span>
-      </div>
-      <PmBtn variant="outline" v-if="authStore.currentUsername" text="Taguer mes photos" :icon="mdiTagPlusOutline" class="theme-info__cta" @click="router.push({ name: RouteName.MY_PHOTOS, params: { username: authStore.currentUsername } })" />
-    </aside>
-
     <!-- Sans tag choisi : photos taguées au hasard, tous thèmes confondus (nouveau tirage à chaque
          visite). -->
     <div v-if="activeTags.length === 0 && photos.length" class="theme-random-head">
@@ -130,6 +130,7 @@ import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
 import { mdiCheck, mdiPound, mdiRefresh, mdiShuffleVariant, mdiTagHeartOutline, mdiTagOutline, mdiTagPlusOutline } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import ExploreThemePhotoCard from './ExploreThemePhotoCard.vue'
 import { PALETTE } from '@/assets/styles/palette'
 
@@ -199,10 +200,26 @@ const observeSentinel = () => {
 
 watch(sentinel, () => observeSentinel())
 
+// Tags dans l'adresse (?tags=plage,montagne — ex. tag cliqué dans le détail d'une photo).
+const route = useRoute()
+const tagsFromRoute = () =>
+  typeof route.query.tags === 'string'
+    ? route.query.tags.split(',').map((t) => t.trim()).filter(Boolean)
+    : []
+watch(
+  () => route.query.tags,
+  () => {
+    const tags = tagsFromRoute()
+    if (tags.length) selectedTags.value = tags
+  }
+)
+
 onMounted(() => {
   loadPopularTags()
+  const tags = tagsFromRoute()
   // Par défaut : un tirage au hasard parmi toutes les photos taguées.
-  search([])
+  if (tags.length) selectedTags.value = tags
+  else search([])
 })
 
 onBeforeUnmount(() => {
@@ -216,19 +233,26 @@ onBeforeUnmount(() => {
 /* Cascade façon Unsplash (colonnes CSS, même motif que MainPicturesPage.vue) plutôt qu'une grille
    régulière de petites vignettes carrées — chaque photo garde ses proportions naturelles, les
    colonnes se comblent en cascade. */
+/* 5 colonnes sur grand écran, 4 puis 3 en réduisant la fenêtre, 2 sur mobile (seuils de la charte). */
 .theme-masonry {
-  column-count: 3;
-  column-gap: 20px;
+  column-count: 5;
+  column-gap: 14px;
 }
 
 .theme-masonry__item {
   break-inside: avoid;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 @media (max-width: 1279px) {
   .theme-masonry {
-    column-count: 2;
+    column-count: 4;
+  }
+}
+
+@media (max-width: 1023px) {
+  .theme-masonry {
+    column-count: 3;
   }
 }
 
@@ -246,6 +270,9 @@ onBeforeUnmount(() => {
 
 /* Encart : quelles photos apparaissent, et invitation à taguer les siennes. */
 .theme-info {
+  max-width: 1160px;
+  margin-left: auto;
+  margin-right: auto;
   display: flex;
   align-items: center;
   gap: 14px;

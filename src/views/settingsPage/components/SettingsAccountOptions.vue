@@ -1,8 +1,7 @@
 <template>
   <!-- Paramètres › Paramètres du compte : confidentialité, affichage, réseau (abonnés /
-       abonnements), zone de danger. Le thème (mobile) a son propre bloc dans la liste des
-       paramètres (SettingsPage.vue) ; sur PC il est dans la barre de navigation. Styles :
-       settingsSections.scss. -->
+       abonnements), zone de danger. Le thème : carte « Affichage » sur PC ; sur mobile, son propre bloc
+       dans la liste des paramètres (SettingsPage.vue). Styles : settingsSections.scss. -->
   <section class="settings-section">
     <header class="settings-section__header">
       <span class="settings-section__icon"><v-icon :icon="mdiShieldAccountOutline" size="24" /></span>
@@ -11,6 +10,20 @@
         <p class="settings-section__subtitle">Confidentialité, affichage et réseau.</p>
       </div>
     </header>
+
+    <template v-if="!mobile">
+      <div class="settings-card-label">Affichage</div>
+      <div class="settings-card">
+        <div class="settings-item settings-item--switch">
+          <span class="settings-item__icon"><v-icon :icon="mdiThemeLightDark" size="20" /></span>
+          <span class="settings-item__text">
+            <span class="settings-item__label">Thème</span>
+            <span class="settings-item__hint">Clair ou sombre.</span>
+          </span>
+          <DarkModeToggle />
+        </div>
+      </div>
+    </template>
 
     <div class="settings-card-label">Confidentialité</div>
     <div class="settings-card">
@@ -93,6 +106,9 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
+import { mdiThemeLightDark } from '@mdi/js'
+import { useDisplay } from 'vuetify'
 import ModalDeleteAccount from '@/components/app/ModalDeleteAccount.vue'
 import ModalFollowList from '@/views/homePage/components/ModalFollowList.vue'
 import { useUpdateProfile } from '@/composables/users/useUpdateProfile'
@@ -111,6 +127,8 @@ import {
   mdiShieldAccountOutline
 } from '@mdi/js'
 import { onMounted, ref } from 'vue'
+
+const { mobile } = useDisplay()
 
 const authStore = useAuthStore()
 const modalStore = useModalStore()

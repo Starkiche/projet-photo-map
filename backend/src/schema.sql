@@ -214,6 +214,16 @@ CREATE TABLE IF NOT EXISTS photo_reports (
   UNIQUE (photo_id, reporter_id)
 );
 
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS view_count INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS download_count INTEGER NOT NULL DEFAULT 0;
+-- Vues d'une photo : une par personne et par jour (compteurs photos.view_count / download_count).
+CREATE TABLE IF NOT EXISTS photo_views (
+  photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  viewed_on DATE NOT NULL DEFAULT CURRENT_DATE,
+  PRIMARY KEY (photo_id, user_id, viewed_on)
+);
+
 CREATE TABLE IF NOT EXISTS likes (
   id SERIAL PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id),

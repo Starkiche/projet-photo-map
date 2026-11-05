@@ -34,7 +34,7 @@
     <div
       v-if="!mobile"
       class="adresses-filters-overlay"
-      :style="{ left: `${isOwnProfile ? 0 : profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
+      :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
     >
       <AdressesSideFilter :all-adresses="allAdresses" :result-count="displayedAdresses.length" />
     </div>
@@ -430,7 +430,7 @@ watch(selectedAdresse, () => {
 
 .adresses-map {
   width: 100%;
-  height: calc(100dvh - 64px);
+  height: 100dvh;
   border: none;
   border-radius: 0;
 }
@@ -471,7 +471,7 @@ watch(selectedAdresse, () => {
      sidebar persistante affichée à gauche sur toutes les pages profil (desktop), pas au vrai bord
      de l'écran (qu'elle occupe déjà) sans quoi ce panneau se retrouve caché derrière — et rester
      synchro avec elle quand elle est réduite en mode rail. */
-  top: 64px;
+  top: 0;
   bottom: 0;
   width: 300px;
   z-index: 1000;

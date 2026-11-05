@@ -110,7 +110,7 @@ const onDeleteAll = async () => {
 
 <style scoped>
 .notification-bell-btn {
-  color: rgb(var(--v-theme-black500));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .notif-panel {

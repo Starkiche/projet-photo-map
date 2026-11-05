@@ -2,7 +2,7 @@
   <div
     class="px-5 d-flex flex-column"
     :class="{ 'voyage-page--with-actions': hasDesktopActions }"
-    style="min-height: calc(100vh - 64px)"
+    style="min-height: 100vh"
     ref="mainContainer"
   >
     <!-- Visiteur sans compte (lien partagé vers un album public) : remplace la barre de navigation. -->
@@ -113,16 +113,13 @@
               <PmBtn text="Valider l'ordre" :icon="mdiCheck" :loading="isSavingOrder" @click="saveReorder()" />
             </div>
           </div>
+        </div>
 
-          <!-- Barre de tabs (visible uniquement si le voyage a des notes). Desktop seulement : sur
-               mobile, sélecteur flottant au-dessus du bottom nav (.album-tabs-dock, plus bas). -->
-          <v-btn-toggle
-            v-if="showNotesTab && !isReordering && !mobile"
-            v-model="activeTab"
-            mandatory
-            color="primary"
-            class="w-100 tabs-bar"
-          >
+        <!-- Barre de tabs (visible uniquement si le voyage a des notes ou est partagé). PC seulement,
+             collée en haut au défilement : sur mobile, sélecteur flottant au-dessus du bottom nav
+             (.album-tabs-dock, plus bas). -->
+        <div v-if="voyageInfo && showNotesTab && !isReordering && !mobile" class="tabs-sticky">
+          <v-btn-toggle v-model="activeTab" mandatory color="primary" class="w-100 tabs-bar">
             <v-btn value="photos" class="flex-grow-1" height="44">
               <v-icon :icon="mdiImageMultipleOutline" class="mr-2" />
               <span class="tabs-bar__label">Toutes les photos</span>
@@ -221,13 +218,12 @@
           <div v-if="!isReordering && (photoAuthors.length > 1 || (showSortControls && mobile))" class="photos-head">
             <!-- Album partagé : filtre par auteur des photos. -->
             <div v-if="photoAuthors.length > 1" class="author-filter">
-              <PmChip :active="!authorFilter" class="author-filter__chip" @click="authorFilter = null">Tous</PmChip>
-              <button
+              <PmChip :active="!authorFilter" @click="authorFilter = null">Tous</PmChip>
+              <PmChip
                 v-for="author in photoAuthors"
                 :key="author.username"
-                type="button"
+                :active="authorFilter === author.username"
                 class="author-filter__chip"
-                :class="{ 'author-filter__chip--active': authorFilter === author.username }"
                 @click="authorFilter = authorFilter === author.username ? null : author.username"
               >
                 <span class="author-filter__avatar">
@@ -235,7 +231,7 @@
                   <span v-else>{{ (author.displayName || author.username).charAt(0).toUpperCase() }}</span>
                 </span>
                 {{ author.displayName || author.username }}
-              </button>
+              </PmChip>
             </div>
             <!-- Tri (mobile ; sur PC il est dans la barre d'actions) : choisi par le créateur,
                  appliqué à tous les visiteurs (qui ne le voient pas). -->
@@ -630,7 +626,7 @@ const { settings: interactions } = useInteractionSettings(
 const hasInteractions = computed(
   () => authStore.isAuthenticated && (!interactions.value.likesDisabled || !interactions.value.commentsDisabled)
 )
-const showToolbar = computed(() => hasInteractions.value || isReordering.value || (showNotesTab.value && !mobile.value))
+const showToolbar = computed(() => hasInteractions.value || isReordering.value)
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 // Album partagé : l'onglet Notes est toujours là (chaque membre peut écrire les siennes).
@@ -1391,10 +1387,15 @@ watch(canSelectPhotos, (can) => {
 
 // Droits du visualiseur : photo par photo dans un album partagé (chacun gère les siennes, le
 // créateur peut retirer celles des autres).
+// Album d'un autre (non partagé avec moi) : visualiseur « découverte » sur PC, avec son propriétaire.
 const viewerRights = () =>
   voyageInfo.value?.isShared
     ? { isOwnContent: isOwnAlbum.value, isOwnPhoto: isPhotoMine, canDeleteAny: isOwnAlbum.value }
-    : { isOwnContent: isOwnAlbum.value }
+    : {
+        isOwnContent: isOwnAlbum.value,
+        discover: !isOwnAlbum.value && !!voyageInfo.value?.ownerUsername,
+        owner: voyageInfo.value?.ownerUsername ? { username: voyageInfo.value.ownerUsername } : undefined
+      }
 
 const openPhotoAtIndex = (index: number) => {
   modalStore.open({
@@ -1865,26 +1866,31 @@ watch(folder, async (newFolder) => {
   color: rgb(var(--v-theme-primary));
 }
 
+/* Album partagé : filtre par auteur — pastilles de la charte, avatar rond collé au bord gauche. */
 .author-filter {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
+  padding: 3px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.author-filter__chip {
-  flex-shrink: 0;
-}
-
-.author-filter__chip:first-child {
-  padding-left: 12px;
+.author-filter .author-filter__chip.pm-chip {
+  gap: 8px;
+  padding-left: 4px;
 }
 
 .author-filter__avatar {
-  width: 22px;
-  height: 22px;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
   font-size: var(--pm-text-2xs);
+}
+
+/* Pastille active : avatar cerclé de blanc pour rester lisible sur le vert. */
+.author-filter__chip.pm-chip--active .author-filter__avatar {
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-pmWhite));
 }
 
 /* Auteur d'une photo (album partagé), en bas à gauche de la vignette. */
@@ -2162,14 +2168,14 @@ watch(folder, async (newFolder) => {
 
 .album-actions-bar {
   position: fixed;
-  top: calc(4rem + 16px);
+  top: 16px;
   right: 16px;
   z-index: 5;
   display: flex;
   flex-direction: column;
   gap: 4px;
   width: 96px;
-  max-height: calc(100vh - 4rem - 120px);
+  max-height: calc(100vh - 120px);
   overflow-y: auto;
   padding: 8px 6px;
   border-radius: var(--pm-radius-lg);
@@ -2231,6 +2237,20 @@ watch(folder, async (newFolder) => {
   align-items: center;
   gap: 8px;
   padding: 4px 0;
+}
+
+/* PC : carte des onglets Photos / Notes, collée en haut au défilement (à la hauteur de la barre
+   d'actions de droite), au-dessus des photos. */
+.tabs-sticky {
+  position: sticky;
+  top: 16px;
+  z-index: 4;
+  margin-top: 16px;
+  padding: 8px;
+  border: 1px solid rgba(var(--v-border-color), 0.08);
+  border-radius: var(--pm-radius-xl);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-shadow-lg);
 }
 
 /* Sélecteur segmenté : fond légèrement teinté, sans contour, à la hauteur exacte des boutons (le

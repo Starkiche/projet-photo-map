@@ -2,7 +2,29 @@
   <!-- Stockage du compte : utilisé / quota, jauge, et l'offre (lien vers Premium). Bas des réglages
        (PC) : carte avec ce qui compte dans le stockage ; ailleurs (`hide-quota-hint` : barre latérale,
        liste mobile) : version compacte. -->
-  <div v-if="usage" class="storage" :class="{ 'storage--card': !hideQuotaHint }">
+  <!-- `compact` (sidebar PC) : une ligne « Stockage · 27 Mo / 10 Go · < 1 % » avec le lien Premium, puis
+       une jauge fine. -->
+  <div v-if="usage && compact" class="storage storage--compact">
+    <div class="storage__compact-row">
+      <span class="storage__compact-label">
+        <strong>Stockage</strong>
+        {{ usedLabel }} / {{ quotaGb }} Go
+      </span>
+      <span class="storage__pct" :class="{ 'storage__pct--high': pct >= 90 }">{{ pctLabel }}</span>
+    </div>
+    <div class="storage-track storage-track--thin">
+      <div class="storage-gradient" />
+      <div class="storage-mask" :style="{ left: `${pct}%` }" />
+    </div>
+    <!-- Pastille de l'offre, centrée sous la jauge. -->
+    <div class="storage__compact-plan">
+      <RouterLink :to="{ name: RouteName.PREMIUM }" class="storage-plan storage-plan--sm" :class="{ 'storage-plan--active': planStore.isPremium }">
+        <v-icon :icon="planStore.isPremium ? mdiCrown : mdiCrownOutline" size="14" />
+        {{ planStore.isPremium ? 'Premium actif' : 'Passer premium' }}
+      </RouterLink>
+    </div>
+  </div>
+  <div v-else-if="usage" class="storage" :class="{ 'storage--card': !hideQuotaHint }">
     <div class="storage__head">
       <span v-if="!hideQuotaHint" class="storage__icon"><v-icon :icon="mdiDatabaseOutline" size="20" /></span>
       <div class="storage__titles">
@@ -38,7 +60,7 @@ import { mdiCrown, mdiCrownOutline, mdiDatabaseOutline } from '@mdi/js'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
-defineProps<{ hideQuotaHint?: boolean }>()
+defineProps<{ hideQuotaHint?: boolean; compact?: boolean }>()
 
 const usage = ref<StorageUsage>()
 const planStore = usePlanStore()
@@ -75,6 +97,42 @@ onMounted(async () => {
 /* Masque de la jauge : couleur du fond de la carte. */
 .storage--card .storage-mask {
   background: rgb(var(--v-theme-surface));
+}
+
+/* Compacte (sidebar PC) */
+.storage__compact-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--pm-text-xs);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+}
+
+.storage__compact-label strong {
+  margin-right: 4px;
+  color: rgb(var(--v-theme-on-surface));
+  font-weight: 800;
+}
+
+.storage--compact .storage__pct {
+  font-size: var(--pm-text-xs);
+}
+
+.storage-track--thin {
+  height: 10px !important;
+}
+
+.storage__compact-plan {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.storage-plan--sm {
+  padding: 4px 12px;
+  font-size: var(--pm-text-xs);
 }
 
 .storage__head {

@@ -71,6 +71,14 @@ export const feedService = {
     return data
   },
 
+  // Photos publiques partageant le plus de tags avec la photo (les plus proches d'abord).
+  async getSimilarPhotos(dbId: number, limit = 24): Promise<(IFeedPhoto & { sharedTagCount: number })[]> {
+    const { data } = await axios.get<{ photos: (IFeedPhoto & { sharedTagCount: number })[] }>(`${API_URL}/photos/${dbId}/similar`, {
+      params: { limit }
+    })
+    return data.photos
+  },
+
   async getCommunityPhotoPoints(): Promise<ICommunityPhotoPoint[]> {
     const { data } = await axios.get<ICommunityPhotoPoint[]>(`${API_URL}/photos/community-points`)
     return data

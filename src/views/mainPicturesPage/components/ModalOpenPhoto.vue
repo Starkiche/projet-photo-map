@@ -184,6 +184,7 @@
                 :can-delete-any="props.canDeleteAny"
                 :read-only="props.readOnly"
                 :owner="currentOwner"
+                :stats="currentStats"
                 in-viewer
                 hide-album-link
               />
@@ -192,7 +193,21 @@
         </Transition>
       </div>
 
-      <!-- Layout desktop -->
+      <!-- PC, photo de quelqu'un d'autre (fil, recherche par thème, vitrine ou album d'un autre) :
+           visualiseur « découverte » façon banque d'images (PhotoDiscoverView.vue). -->
+      <PhotoDiscoverView
+        v-else-if="props.discover"
+        :photo="currentPhoto"
+        :owner="currentOwner ?? props.owner"
+        :actions="props.hideActions ? [] : viewerActions"
+        :has-previous="hasPrevious"
+        :has-next="hasNext"
+        :stats="currentStats"
+        @close="close()"
+        @previous="previous"
+        @next="next"
+      />
+      <!-- Layout desktop (ses propres photos : barre de gestion à gauche, détails à droite) -->
       <div v-else class="photo-viewer" @click.self="closeOnMobile">
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
@@ -319,6 +334,7 @@
                 :can-delete-any="props.canDeleteAny"
                 :read-only="props.readOnly"
                 :owner="currentOwner"
+                :stats="currentStats"
                 hide-actions
                 hide-album-link
                 class="photo-info"
@@ -344,6 +360,8 @@ import { useDisplay } from 'vuetify'
 import { useRoute } from 'vue-router'
 import RouteName from '@/router/RouteName'
 import PhotoInfo from './PhotoInfo.vue'
+import PhotoDiscoverView from './PhotoDiscoverView.vue'
+import { recordPhotoView, type IPhotoStats } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { storeToRefs } from 'pinia'
@@ -379,6 +397,10 @@ interface IProps {
   // Propriétaire de chaque photo (photos de la communauté, ex. recherche par thème) : affiché dans
   // le détail (PhotoInfo), les vignettes des résultats ne le montrant pas.
   ownerOf?: (photo: IPhoto) => { username: string; displayName?: string; avatarUrl?: string } | undefined
+  // PC : visualiseur « découverte » (photos des autres) au lieu du visualiseur de gestion.
+  discover?: boolean
+  // Propriétaire de toutes les photos (album ou vitrine d'un autre utilisateur), à défaut d'ownerOf.
+  owner?: { username: string; displayName?: string; avatarUrl?: string }
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
 // Mobile, ouvert depuis « Toutes mes photos » : « Voir l'album » comme les autres boutons de la barre,
@@ -404,6 +426,22 @@ const currentOwner = computed(() => (currentPhoto.value && props.ownerOf ? props
 // Gestion de la photo affichée : à moi (album partagé : chaque membre gère les siennes) ?
 const isCurrentOwn = computed(() =>
   props.isOwnPhoto ? !!currentPhoto.value && props.isOwnPhoto(currentPhoto.value) : !!props.isOwnContent
+)
+
+// Vues et téléchargements de la photo affichée : sa vue est enregistrée à l'ouverture (une fois par
+// photo et par ouverture du visualiseur ; le serveur n'en compte qu'une par personne et par jour).
+const currentStats = ref<IPhotoStats | null>(null)
+const statsByPhoto = new Map<number, IPhotoStats>()
+watch(
+  () => currentPhoto.value?.dbId,
+  async (dbId) => {
+    currentStats.value = dbId ? (statsByPhoto.get(dbId) ?? null) : null
+    if (!dbId || statsByPhoto.has(dbId) || props.singlePicture) return
+    const stats = await recordPhotoView(dbId)
+    if (!stats) return
+    statsByPhoto.set(dbId, stats)
+    if (currentPhoto.value?.dbId === dbId) currentStats.value = stats
+  }
 )
 
 const hasPrevious = computed(() => !props.singlePicture && currentIndex.value > 0)
