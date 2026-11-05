@@ -2,7 +2,7 @@
   <!-- Centres d'intérêt photo : petites pastilles sous la bio (plus de titre de section). -->
   <ul v-if="resolvedInterests.length" class="profile-interests" aria-label="Centres d'intérêt photo">
     <li v-for="interest in resolvedInterests" :key="interest.value" class="profile-interests__chip">
-      <v-icon :icon="interest.icon" size="15" />
+      <v-icon :icon="interest.icon" size="14" />
       {{ interest.label }}
     </li>
   </ul>

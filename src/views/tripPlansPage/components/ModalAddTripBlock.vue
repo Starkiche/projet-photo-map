@@ -31,7 +31,7 @@
           </button>
         </div>
         <p v-if="picked" class="stage-form__picked">
-          <v-icon :icon="mdiCheckCircle" size="15" />
+          <v-icon :icon="mdiCheckCircle" size="14" />
           Placée sur la carte : {{ picked.locationName }}
         </p>
 

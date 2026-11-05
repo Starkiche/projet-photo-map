@@ -4,7 +4,7 @@
       <v-icon
         v-bind="tooltipProps"
         :icon="mdiInformationOutline"
-        size="15"
+        size="14"
         class="original-label-icon ml-1"
         :aria-label="`Libellé du relevé : ${label}`"
         @click.stop

@@ -4,7 +4,7 @@
       <aside class="d-flex flex-column">
         <div class="d-flex flex-row align-center gap-2">
           <BaseTypography v-if="!!label" :text="label" :variant="ITypographyVariant.body2" />
-          <v-icon v-if="icon" :icon="icon" size="small" class="mx-1" />
+          <v-icon v-if="icon" :icon="icon" size="16" class="mx-1" />
         </div>
         <div class="d-flex flex-row">
           <BaseTypography v-if="!!subLabel" :text="subLabel" :variant="ITypographyVariant.body2" />

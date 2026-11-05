@@ -3,7 +3,7 @@
     <LandingPhoneFrame v-if="image && phone" :src="image" :alt="label" />
     <img v-else-if="image" :src="image" :alt="label" class="section-media__img" />
     <div v-else class="section-media__placeholder">
-      <v-icon :icon="icon" size="44" color="primary" />
+      <v-icon :icon="icon" size="48" color="primary" />
       <span class="section-media__label">{{ label }}</span>
       <span class="section-media__soon">Image à venir</span>
     </div>

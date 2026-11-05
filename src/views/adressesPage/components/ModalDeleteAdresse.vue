@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="delete-adresse-content">
         <div class="delete-adresse-icon">
-          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+          <v-icon :icon="mdiTrashCanOutline" size="24" color="error" />
         </div>
         <BaseTypography
           :variant="ITypographyVariant.h3"

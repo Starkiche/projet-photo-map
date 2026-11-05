@@ -13,11 +13,11 @@
       <div v-for="slot in visibleSlots" :key="slot.value" class="trip-day__slot">
         <span class="trip-day__slot-label">
           <span class="trip-day__slot-name">
-            <v-icon :icon="slot.icon" size="15" />
+            <v-icon :icon="slot.icon" size="14" />
             {{ slot.label }}
           </span>
           <button v-if="canEdit" type="button" class="trip-day__note-add" :title="`Ajouter une note (${slot.label.toLowerCase()})`" @click="addingNote = slot.value">
-            <v-icon :icon="mdiNotePlusOutline" size="15" />
+            <v-icon :icon="mdiNotePlusOutline" size="16" />
           </button>
         </span>
         <div class="trip-day__slot-content">
@@ -64,11 +64,11 @@
     <div class="trip-day__unset">
       <span class="trip-day__slot-label trip-day__unset-label">
         <span class="trip-day__slot-name">
-          <v-icon :icon="mdiClockOutline" size="15" />
+          <v-icon :icon="mdiClockOutline" size="14" />
           À caler
         </span>
         <button v-if="canEdit" type="button" class="trip-day__note-add" title="Ajouter une note (à caler)" @click="addingNote = 'unset'">
-          <v-icon :icon="mdiNotePlusOutline" size="15" />
+          <v-icon :icon="mdiNotePlusOutline" size="16" />
         </button>
       </span>
       <!-- Adresses, billets et notes, dans l'ordre, puis l'ajout d'une note. -->
@@ -111,12 +111,12 @@
     <!-- Hébergement de la nuit (arrivée ce soir-là ou nuit suivante d'un séjour). -->
     <div class="trip-day__stay" data-tour="trip-plan-stay">
       <span class="trip-day__stay-label">
-        <v-icon :icon="mdiBedOutline" size="15" />
+        <v-icon :icon="mdiBedOutline" size="14" />
         Hébergement
       </span>
       <TripStayCard v-if="nightStay" :stay="nightStay" :night-date="dayDate" :participants="participants" :can-edit="canEdit" />
       <button v-else-if="canEdit" type="button" class="trip-day__stay-add" @click="staysActions?.edit(itemId, dayDate)">
-        <v-icon :icon="mdiPlus" size="15" />
+        <v-icon :icon="mdiPlus" size="16" />
         Ajouter un hébergement pour cette nuit
       </button>
       <span v-else class="trip-day__stay-none">—</span>

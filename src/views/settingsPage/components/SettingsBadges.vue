@@ -20,7 +20,7 @@
             />
           </svg>
           <div class="badges-hero__ring-content">
-            <v-icon :icon="mdiTrophyVariant" size="22" color="white" />
+            <v-icon :icon="mdiTrophyVariant" size="20" color="white" />
             <span class="badges-hero__ring-count">{{ unlockedCount }}<small>/{{ totalCount }}</small></span>
           </div>
         </div>
@@ -61,7 +61,7 @@
               :style="{ background: group.currentTier ? TIER_GRADIENTS[group.currentTier] : undefined }"
               :class="{ 'badge-card__icon--none': !group.currentTier }"
             >
-              <v-icon :icon="BADGE_CATEGORY_ICONS[group.category]" size="22" color="white" />
+              <v-icon :icon="BADGE_CATEGORY_ICONS[group.category]" size="20" color="white" />
             </span>
             <div class="badge-card__heading">
               <div class="badge-card__name">{{ BADGE_CATEGORY_NAMES[group.category] }}</div>
@@ -96,8 +96,8 @@
                   class="badge-medal__disc"
                   :style="entry.unlocked ? { background: TIER_GRADIENTS[entry.tier], boxShadow: `0 4px 14px ${BADGE_TIER_COLORS[entry.tier]}66` } : undefined"
                 >
-                  <v-icon :icon="entry.unlocked ? BADGE_CATEGORY_ICONS[group.category] : mdiLockOutline" size="22" :color="entry.unlocked ? 'white' : undefined" />
-                  <span v-if="entry.unlocked" class="badge-medal__check"><v-icon :icon="mdiCheck" size="11" color="white" /></span>
+                  <v-icon :icon="entry.unlocked ? BADGE_CATEGORY_ICONS[group.category] : mdiLockOutline" size="20" :color="entry.unlocked ? 'white' : undefined" />
+                  <span v-if="entry.unlocked" class="badge-medal__check"><v-icon :icon="mdiCheck" size="12" color="white" /></span>
                 </span>
                 <span class="badge-medal__tier">{{ BADGE_TIER_LABELS[entry.tier] }}</span>
                 <span class="badge-medal__label">{{ entry.label }}</span>
@@ -129,7 +129,7 @@
       <!-- Succès du Défi quotidien : badges ponctuels (débloqués une fois pour toutes), pas des paliers. -->
       <section v-if="achievements.length" class="challenge-achievements">
         <header class="challenge-achievements__header">
-          <span class="challenge-achievements__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="22" color="pmWhite" /></span>
+          <span class="challenge-achievements__icon"><v-icon :icon="mdiMapMarkerQuestionOutline" size="20" color="pmWhite" /></span>
           <div>
             <div class="badge-card__name">Défi quotidien</div>
             <div class="badge-card__count">{{ achievements.filter((a) => a.unlocked).length }} / {{ achievements.length }} succès</div>
@@ -148,7 +148,7 @@
             >
               <v-icon
                 :icon="achievement.unlocked ? CHALLENGE_ACHIEVEMENT_ICONS[achievement.key] : mdiLockOutline"
-                size="22"
+                size="20"
                 :color="achievement.unlocked ? 'pmWhite' : undefined"
               />
             </span>

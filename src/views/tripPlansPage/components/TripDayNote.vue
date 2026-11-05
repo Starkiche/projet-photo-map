@@ -34,8 +34,8 @@
       </div>
     </template>
     <template v-else-if="note">
-      <v-icon v-if="canEdit" :icon="mdiDrag" size="17" class="trip-note-drag-handle" />
-      <v-icon v-else :icon="mdiNoteTextOutline" size="15" class="day-note__icon" />
+      <v-icon v-if="canEdit" :icon="mdiDrag" size="18" class="trip-note-drag-handle" />
+      <v-icon v-else :icon="mdiNoteTextOutline" size="16" class="day-note__icon" />
       <div class="day-note__body">
         <p class="day-note__text">{{ note.text }}</p>
         <div v-if="clockLabel || note.amount" class="day-note__meta">

@@ -61,7 +61,7 @@
           aria-label="Ajouter une top adresse"
           @click="openPicker()"
         >
-          <v-icon :icon="mdiPlus" size="40" />
+          <v-icon :icon="mdiPlus" size="48" />
         </button>
       </template>
     </div>

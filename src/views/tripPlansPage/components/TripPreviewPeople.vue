@@ -2,7 +2,7 @@
   <!-- Qui vient (aperçu) : « Tout le monde », ou l'avatar et le nom de chacun. Personne : rien. -->
   <div v-if="joined.length" class="tp-people">
     <span v-if="isEveryone" class="tp-people__all">
-      <v-icon :icon="mdiAccountGroupOutline" size="13" />
+      <v-icon :icon="mdiAccountGroupOutline" size="12" />
       Tout le monde
     </span>
     <template v-else>

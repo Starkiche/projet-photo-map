@@ -13,7 +13,7 @@
         </router-link>
 
         <div class="feature-hero__icon">
-          <v-icon :icon="feature.icon" size="28" color="white" />
+          <v-icon :icon="feature.icon" size="24" color="white" />
         </div>
         <div v-if="phase" class="feature-hero__phase">{{ phase.label }}</div>
         <h1 class="feature-hero__title">{{ feature.title }}</h1>
@@ -55,7 +55,7 @@
           </div>
           <div class="feature-section__body">
             <div class="feature-section__icon">
-              <v-icon :icon="section.icon" size="22" color="primary" />
+              <v-icon :icon="section.icon" size="20" color="primary" />
             </div>
             <div class="feature-section__text">
               <h2 class="feature-section__title">{{ section.title }}</h2>
@@ -117,7 +117,7 @@
 
         <section v-for="section in feature.sections" :id="section.anchor" :key="section.title" class="feature-section">
           <div class="feature-section__icon">
-            <v-icon :icon="section.icon" size="22" color="primary" />
+            <v-icon :icon="section.icon" size="20" color="primary" />
           </div>
           <div class="feature-section__text">
             <h2 class="feature-section__title">{{ section.title }}</h2>

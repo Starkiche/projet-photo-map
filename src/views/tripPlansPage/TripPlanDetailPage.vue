@@ -71,14 +71,14 @@
 
           <!-- Aucune étape (voyage tout juste créé) : invitation à ajouter la première. -->
           <div v-if="!plan.items.length" class="trip-empty">
-            <span class="trip-empty__icon"><v-icon :icon="mdiMapMarkerPath" size="28" /></span>
+            <span class="trip-empty__icon"><v-icon :icon="mdiMapMarkerPath" size="24" /></span>
             <span class="trip-empty__title">Votre itinéraire est vide</span>
             <span class="trip-empty__text">Ajoutez une première étape : une ville ou un lieu, avec ses adresses et ses dates.</span>
           </div>
 
           <!-- Trajet pour rejoindre la 1re étape (avion, train… depuis chez soi). -->
           <button v-if="plan.canEdit && plan.items[0]?.type === 'block'" type="button" class="trip-transfer-first" @click="onAddTransferBeforeFirst()">
-            <v-icon :icon="mdiTransitConnectionVariant" size="17" />
+            <v-icon :icon="mdiTransitConnectionVariant" size="18" />
             Ajouter un trajet avant {{ plan.items[0].title || 'la 1re étape' }}
           </button>
 

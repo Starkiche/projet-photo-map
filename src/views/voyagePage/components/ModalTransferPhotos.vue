@@ -75,7 +75,7 @@
                 </span>
               </div>
             </div>
-            <v-icon v-if="targetId === album.id" :icon="mdiCheckCircle" size="22" color="primary" />
+            <v-icon v-if="targetId === album.id" :icon="mdiCheckCircle" size="20" color="primary" />
           </button>
         </div>
 

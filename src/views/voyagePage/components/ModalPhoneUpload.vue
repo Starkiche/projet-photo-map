@@ -35,7 +35,7 @@
 
         <!-- Photos arrivées depuis le téléphone pendant que la fenêtre est ouverte. -->
         <div class="phone-upload__received" :class="{ 'phone-upload__received--active': receivedCount > 0 }">
-          <v-icon :icon="receivedCount > 0 ? mdiCheckCircleOutline : mdiCellphoneArrowDown" size="22" />
+          <v-icon :icon="receivedCount > 0 ? mdiCheckCircleOutline : mdiCellphoneArrowDown" size="20" />
           <span v-if="receivedCount > 0"
             >{{ receivedCount }} {{ receivedCount > 1 ? 'fichiers reçus' : 'fichier reçu' }}</span
           >

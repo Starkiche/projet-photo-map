@@ -5,7 +5,7 @@
     <template #dialog-text>
       <div class="d-flex flex-column align-center pa-7" style="width: 420px; max-width: 100%">
         <v-avatar size="64" color="error" variant="tonal" class="mb-4">
-          <v-icon :icon="mdiFlagOutline" size="28" />
+          <v-icon :icon="mdiFlagOutline" size="24" />
         </v-avatar>
         <BaseTypography
           :text="isVideo ? 'Signaler cette vidéo' : 'Signaler cette photo'"

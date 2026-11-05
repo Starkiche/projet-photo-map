@@ -63,7 +63,7 @@
 
       <div v-if="visibleInterests.length" class="user-card__interests">
         <span v-for="interest in visibleInterests" :key="interest.value" class="user-card__interest">
-          <v-icon :icon="interest.icon" size="13" />
+          <v-icon :icon="interest.icon" size="12" />
           {{ interest.label }}
         </span>
         <span v-if="hiddenInterestsCount" class="user-card__interest user-card__interest--more">+{{ hiddenInterestsCount }}</span>

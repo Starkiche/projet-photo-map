@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="delete-photo-content">
         <div class="delete-photo-icon">
-          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+          <v-icon :icon="mdiTrashCanOutline" size="24" color="error" />
         </div>
         <BaseTypography
           :text="isVideo ? 'Supprimer cette vidéo ?' : 'Supprimer cette photo ?'"

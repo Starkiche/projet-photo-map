@@ -15,7 +15,7 @@
         </span>
       </button>
       <span v-if="visibilityLabel" class="feed-card__visibility">
-        <v-icon :icon="mdiLockOutline" size="13" />
+        <v-icon :icon="mdiLockOutline" size="12" />
         {{ visibilityLabel }}
       </span>
       <PmIconBtn :icon="mdiClose" label="Retirer du fil" v-if="isOwn" @click="openDeleteModal()" />
@@ -43,7 +43,7 @@
           {{ country }}
         </span>
         <span v-for="place in album.locations.slice(0, 2)" :key="place" class="feed-card__place feed-card__place--city">
-          <v-icon :icon="mdiMapMarkerOutline" size="13" />
+          <v-icon :icon="mdiMapMarkerOutline" size="12" />
           {{ place }}
         </span>
       </div>

@@ -2,7 +2,7 @@
   <div class="tp-entry">
     <!-- Adresse ou billet de l'aperçu (lecture seule, cf. TripPlanPreviewPage.vue). -->
     <span class="tp-entry__icon" :style="{ background: color }">
-      <v-icon :icon="icon" size="13" color="pmWhite" />
+      <v-icon :icon="icon" size="12" color="pmWhite" />
     </span>
     <div class="tp-entry__body">
       <template v-if="entry.kind === 'place'">

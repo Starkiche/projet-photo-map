@@ -76,7 +76,7 @@
 
       <!-- Pas trouvée par la recherche : nom + catégorie + adresse (facultative). -->
       <button v-if="!manualOpen" type="button" class="place-pool__manual-link" @click="openManual">
-        <v-icon :icon="mdiPencilPlusOutline" size="15" />
+        <v-icon :icon="mdiPencilPlusOutline" size="16" />
         Pas dans la liste ? Ajouter à la main
       </button>
       <div v-else class="place-pool__manual">

@@ -458,8 +458,8 @@
           :key="usage.value"
           :usage="usage"
           :max="maxOf(filtered.iconSizes)"
-          :tag="iconPx(usage.value) ? scaleTag(iconPx(usage.value)!, ICON_SCALE, 'px').text : undefined"
-          :tag-tone="iconPx(usage.value) ? scaleTag(iconPx(usage.value)!, ICON_SCALE, 'px').tone : 'info'"
+          :tag="iconTag(usage.value)?.text"
+          :tag-tone="iconTag(usage.value)?.tone"
         >
           <template #preview>
             <v-icon :icon="mdiCompassOutline" :size="iconPx(usage.value) ?? 24" color="primary" />
@@ -733,6 +733,29 @@ const buttonStylesInUse = computed(() => {
   }
 })
 
+// Tailles d'icônes : de l'échelle (taille par défaut 24 px comprise), à corriger, et illustrations (> 48 px).
+const iconSizesInScale = computed(() => {
+  const sizes = new Set<number>()
+  let toFix = 0
+  let illustrations = 0
+  for (const usage of filtered.value.iconSizes) {
+    const px = iconPx(usage.value)
+    if (px === undefined) continue
+    if (px > 48) illustrations++
+    else if (ICON_SCALE.includes(px)) sizes.add(px)
+    else toFix++
+  }
+  return { inUse: sizes.size, toFix, illustrations }
+})
+
+// Pastille d'une taille d'icône : dans l'échelle, illustration voulue (> 48 px), ou taille à viser.
+const iconTag = (value: string): { text: string; tone: 'ok' | 'warn' | 'info' } | undefined => {
+  const px = iconPx(value)
+  if (px === undefined) return undefined
+  if (px > 48) return { text: 'illustration, voulu', tone: 'info' }
+  return scaleTag(px, ICON_SCALE, 'px')
+}
+
 // ─── Synthèse ───
 // Nombre de valeurs utilisées dans l'app : celles de l'échelle effectivement employées, plus celles
 // encore à convertir ; les exceptions voulues (effets, extrêmes) sont indiquées à part.
@@ -802,7 +825,13 @@ const stats = computed(() => {
       current: value.opacities.length,
       target: OPACITY_STEPS.length
     },
-    { label: "tailles d'icônes", icon: mdiShape, current: value.iconSizes.length, target: ICON_SCALE.length },
+    {
+      label: "tailles d'icônes",
+      icon: mdiShape,
+      current: iconSizesInScale.value.inUse + iconSizesInScale.value.toFix,
+      target: ICON_SCALE.length,
+      extra: iconSizesInScale.value.illustrations ? `+ ${iconSizesInScale.value.illustrations} grandes illustrations voulues (plus de 48 px)` : ''
+    },
     { label: 'points de rupture', icon: mdiMonitorCellphone, current: value.breakpoints.length, target: BREAKPOINT_SCALE.length }
   ]
 })

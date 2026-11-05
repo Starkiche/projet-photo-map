@@ -16,7 +16,7 @@
             aria-label="Changer la catégorie"
             title="Changer la catégorie"
           >
-            <v-icon :icon="typeConfig.icon" size="13" color="pmWhite" />
+            <v-icon :icon="typeConfig.icon" size="14" color="pmWhite" />
           </button>
         </template>
         <v-list density="compact" max-height="320">
@@ -33,7 +33,7 @@
         </v-list>
       </v-menu>
       <span v-else class="trip-place__type" :style="{ background: typeColor(typeConfig.hexColor) }">
-        <v-icon :icon="typeConfig.icon" size="13" color="pmWhite" />
+        <v-icon :icon="typeConfig.icon" size="12" color="pmWhite" />
       </span>
       <button type="button" class="trip-place__title" @click="emit('info')">{{ place.title }}</button>
       <!-- Horaire (début – fin) : cliquable pour le modifier. -->
@@ -46,12 +46,12 @@
         title="Modifier l'horaire"
         @click="startClock"
       >
-        <v-icon :icon="mdiClockOutline" size="13" />
+        <v-icon :icon="mdiClockOutline" size="14" />
         {{ clockLabel }}
       </button>
     </div>
     <p v-if="place.addressText" class="trip-place__address">
-      <v-icon :icon="mdiMapMarkerOutline" size="13" />
+      <v-icon :icon="mdiMapMarkerOutline" size="12" />
       <span>{{ place.addressText }}</span>
     </p>
 
@@ -142,15 +142,15 @@
     <div v-else class="trip-place__actions">
       <template v-if="canEdit">
         <button v-if="!place.noteText" type="button" class="trip-place__add" aria-label="Ajouter une note" title="Ajouter une note" @click="startNote">
-          <v-icon :icon="mdiNoteTextOutline" size="17" />
+          <v-icon :icon="mdiNoteTextOutline" size="18" />
           <v-icon :icon="mdiPlus" size="12" class="trip-place__add-plus" />
         </button>
         <button v-if="!clockLabel && place.dayDate" type="button" class="trip-place__add" aria-label="Ajouter un horaire" title="Ajouter un horaire" @click="startClock">
-          <v-icon :icon="mdiClockOutline" size="17" />
+          <v-icon :icon="mdiClockOutline" size="18" />
           <v-icon :icon="mdiPlus" size="12" class="trip-place__add-plus" />
         </button>
         <button v-if="!place.amount" type="button" class="trip-place__add" aria-label="Ajouter un prix" title="Ajouter un prix" @click="startPrice">
-          <v-icon :icon="mdiCurrencyEur" size="17" />
+          <v-icon :icon="mdiCurrencyEur" size="18" />
           <v-icon :icon="mdiPlus" size="12" class="trip-place__add-plus" />
         </button>
         <TripFileAttach kind="place" :owner-id="place.id" :files-count="place.files.length" :participants="participants" icon-only />
@@ -168,7 +168,7 @@
           <v-icon :icon="mdiTrashCanOutline" size="16" />
         </button>
         <button type="button" class="trip-place__action" aria-label="Détail de l'adresse" title="Détail" @click="emit('info')">
-          <v-icon :icon="mdiInformationOutline" size="17" />
+          <v-icon :icon="mdiInformationOutline" size="18" />
         </button>
       </span>
     </div>

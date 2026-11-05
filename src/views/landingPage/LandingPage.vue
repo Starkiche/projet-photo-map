@@ -121,7 +121,7 @@
           <div v-reveal class="feature-row__text">
             <div class="feature-row__heading">
               <div class="feature-row__icon">
-                <v-icon :icon="feature.icon" size="22" color="primary" />
+                <v-icon :icon="feature.icon" size="20" color="primary" />
               </div>
               <BaseTypography :variant="ITypographyVariant.h3" :text="feature.title" class="feature-row__title" />
             </div>

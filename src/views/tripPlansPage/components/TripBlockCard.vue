@@ -125,7 +125,7 @@
 
     <!-- Billet pour la suite du voyage (train, avion, voiture…) : trajet ajouté juste après l'étape. -->
     <button v-if="canEdit" type="button" class="trip-block-card__transfer" @click.stop="emit('add-transfer')">
-      <v-icon :icon="mdiTransitConnectionVariant" size="17" />
+      <v-icon :icon="mdiTransitConnectionVariant" size="18" />
       Ajouter un trajet vers l'étape suivante
     </button>
   </div>

@@ -96,7 +96,7 @@
       </div>
       <h2 class="trip-next__title">{{ nextTrip.plan.title }}</h2>
       <p class="trip-next__dates">
-        <v-icon :icon="mdiCalendarRange" size="15" />
+        <v-icon :icon="mdiCalendarRange" size="14" />
         {{ formatTripDates(nextTrip.plan.startDate, nextTrip.plan.endDate) }}
       </p>
       <p v-if="nextTrip.plan.stops?.length" class="trip-next__stops">{{ nextTrip.plan.stops.map((stop) => stop.title).join(' → ') }}</p>
@@ -120,7 +120,7 @@
         @keydown.enter="openPlan(plan.slug ?? plan.id)"
       >
         <header class="trip-card__head">
-          <span class="trip-card__icon"><v-icon :icon="mdiBagSuitcaseOutline" size="22" /></span>
+          <span class="trip-card__icon"><v-icon :icon="mdiBagSuitcaseOutline" size="20" /></span>
           <div class="trip-card__heading">
             <h3 class="trip-card__title">{{ plan.title }}</h3>
             <span class="trip-card__dates">
@@ -132,11 +132,11 @@
             </span>
           </div>
           <span v-if="plan.isExample" class="trip-card__shared trip-card__shared--example" title="Plan d'exemple : modifie-le à ta guise ou supprime-le">
-            <v-icon :icon="mdiLightbulbOnOutline" size="13" />
+            <v-icon :icon="mdiLightbulbOnOutline" size="12" />
             Exemple
           </span>
           <span v-if="plan.isTemplate" class="trip-card__shared trip-card__shared--example" title="Copié comme plan d'exemple pour chaque compte (suppression réservée aux admins)">
-            <v-icon :icon="mdiLightbulbOnOutline" size="13" />
+            <v-icon :icon="mdiLightbulbOnOutline" size="12" />
             Modèle
           </span>
           <span v-if="plan.invitePending" class="trip-card__shared trip-card__shared--invite">Invitation</span>
@@ -171,7 +171,7 @@
           <template v-if="plan.stops?.length">
             <template v-for="(stop, index) in plan.stops" :key="`${index}-${stop.title}`">
               <span class="trip-card__stop">
-                <v-icon :icon="mdiMapMarker" size="13" />
+                <v-icon :icon="mdiMapMarker" size="12" />
                 {{ stop.title }}
               </span>
               <v-icon v-if="index < plan.stops.length - 1" :icon="mdiArrowRight" size="14" class="trip-card__arrow" />
@@ -199,14 +199,14 @@
 
       <!-- Nouveau voyage, à la suite des cartes (onglet Actifs). -->
       <button v-if="tab === 'active'" type="button" class="trip-card trip-card--new" @click="openCreateModal()">
-        <span class="trip-card--new__icon"><v-icon :icon="mdiPlus" size="26" /></span>
+        <span class="trip-card--new__icon"><v-icon :icon="mdiPlus" size="24" /></span>
         <span class="trip-card--new__title">Planifier un voyage</span>
         <span class="trip-card--new__sub">Un nom, des dates, et c'est parti</span>
       </button>
     </div>
 
     <RouterLink :to="{ name: RouteName.HELP_TOPIC, params: { slug: 'creer-plan-voyage' } }" class="trip-help">
-      <v-icon :icon="mdiHelpCircleOutline" size="17" />
+      <v-icon :icon="mdiHelpCircleOutline" size="16" />
       Comment ça marche ? Voir l'aide « Planifier un voyage »
     </RouterLink>
   </div>

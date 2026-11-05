@@ -13,7 +13,7 @@
         <span class="feed-aside__challenge-title">5 photos à retrouver sur la carte</span>
         <span class="feed-aside__challenge-cta">
           {{ showNewBadge ? 'Jouer' : 'Voir le classement' }}
-          <v-icon :icon="mdiArrowRight" size="15" />
+          <v-icon :icon="mdiArrowRight" size="14" />
         </span>
       </span>
     </router-link>

@@ -53,7 +53,7 @@
                 <div class="d-flex flex-column align-end flex-shrink-0">
                   <span class="fin-text font-weight-bold text-no-wrap">{{ formatEuro(item.amount) }}</span>
                   <span v-if="statusOf(item)" class="fin-small text-no-wrap" :class="statusOf(item)!.class">
-                    <v-icon :icon="statusOf(item)!.icon" size="13" class="mr-1" />{{ statusOf(item)!.label }}
+                    <v-icon :icon="statusOf(item)!.icon" size="12" class="mr-1" />{{ statusOf(item)!.label }}
                   </span>
                 </div>
               </div>

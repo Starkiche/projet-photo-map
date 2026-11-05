@@ -12,7 +12,7 @@
     aria-label="Revenir en haut de la page"
     @click="scrollToTop"
   >
-    <v-icon :icon="mdiChevronUp" size="26" class="scroll-top__icon" />
+    <v-icon :icon="mdiChevronUp" size="24" class="scroll-top__icon" />
     <span class="scroll-top__water" aria-hidden="true">
       <svg class="scroll-top__wave scroll-top__wave--back" viewBox="0 0 120 12" preserveAspectRatio="none">
         <path d="M0 6 Q15 0 30 6 T60 6 T90 6 T120 6 V12 H0 Z" />
@@ -22,7 +22,7 @@
       </svg>
     </span>
     <!-- Même flèche, en blanc, visible seulement sous la ligne d'eau. -->
-    <v-icon :icon="mdiChevronUp" size="26" class="scroll-top__icon scroll-top__icon--light" aria-hidden="true" />
+    <v-icon :icon="mdiChevronUp" size="24" class="scroll-top__icon scroll-top__icon--light" aria-hidden="true" />
   </button>
 </template>
 

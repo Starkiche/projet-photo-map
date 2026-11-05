@@ -20,7 +20,7 @@
         </svg>
         <!-- Cadenas au milieu du chemin -->
         <div class="not-allowed__lock">
-          <v-icon :icon="mdiLockOutline" size="30" />
+          <v-icon :icon="mdiLockOutline" size="32" />
         </div>
       </div>
 

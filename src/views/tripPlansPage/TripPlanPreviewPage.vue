@@ -34,11 +34,11 @@
         <h1 class="tp-title">{{ plan.title }}</h1>
         <p v-if="plan.destination" class="tp-subtitle">{{ plan.destination }}</p>
         <p class="tp-meta">
-          <v-icon :icon="mdiCalendarRange" size="15" />
+          <v-icon :icon="mdiCalendarRange" size="14" />
           {{ formatTripDates(plan.startDate, plan.endDate) }}<template v-if="duration"> · {{ duration }} jours</template>
         </p>
         <p v-if="plan.participants.length" class="tp-meta">
-          <v-icon :icon="mdiAccountGroupOutline" size="15" />
+          <v-icon :icon="mdiAccountGroupOutline" size="14" />
           {{ plan.participants.map((p) => p.displayName).join(', ') }}
         </p>
       </header>

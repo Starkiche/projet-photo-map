@@ -10,7 +10,7 @@
     <v-container fluid class="pa-0 mb-5">
       <div v-if="errorMessage" class="d-flex flex-column align-center justify-center my-12">
         <div class="d-flex flex-row align-center justify-center mb-3">
-          <v-icon :icon="mdiAlertCircleOutline" color="red500" size="large" />
+          <v-icon :icon="mdiAlertCircleOutline" color="red500" size="32" />
           <BaseTypography
             class="mx-3 text-red500 font-weight-bold"
             :text="errorMessage"
@@ -310,7 +310,7 @@
               <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
               <!-- Photo restreinte (abonnés / privé) : pastille pour son auteur et le créateur de l'album -->
               <span v-if="restrictedBadge(photo)" class="photo-visibility-badge" :title="restrictedBadge(photo)!.label">
-                <v-icon :icon="restrictedBadge(photo)!.icon" size="13" />
+                <v-icon :icon="restrictedBadge(photo)!.icon" size="12" />
               </span>
               <!-- Album partagé : auteur de la photo. -->
               <span

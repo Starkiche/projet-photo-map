@@ -19,7 +19,7 @@
       <!-- Utilisateurs : ce qu'on gagne à suivre des voyageurs. -->
       <div v-if="activeTab === 'users'" class="explore-banner__chips">
         <span v-for="chip in USERS_CHIPS" :key="chip.label" class="explore-banner__chip">
-          <v-icon :icon="chip.icon" size="15" />
+          <v-icon :icon="chip.icon" size="14" />
           {{ chip.label }}
         </span>
       </div>

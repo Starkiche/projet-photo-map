@@ -46,7 +46,7 @@
       @drop.prevent="onMainDrop"
       @paste.prevent="onMainPaste"
     >
-      <span class="photos-field__drop-icon"><v-icon :icon="mdiImagePlusOutline" size="26" /></span>
+      <span class="photos-field__drop-icon"><v-icon :icon="mdiImagePlusOutline" size="24" /></span>
       <span class="photos-field__drop-title">Ajouter la photo principale</span>
       <span class="photos-field__drop-hint">Cliquez, glissez ou collez une image</span>
     </button>

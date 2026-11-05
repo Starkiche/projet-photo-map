@@ -7,7 +7,7 @@
       <div class="trip-bar__heading">
         <h1 class="trip-bar__title">{{ plan.title }}</h1>
         <span class="trip-bar__dates">
-          <v-icon :icon="mdiCalendarRange" size="15" />
+          <v-icon :icon="mdiCalendarRange" size="14" />
           {{ formatTripDates(plan.startDate, plan.endDate) }}
           <span v-if="duration" class="trip-bar__duration">{{ duration }} jours</span>
         </span>
@@ -73,7 +73,7 @@
         aria-label="Aperçu"
         @click="$emit('preview')"
       >
-        <v-icon :icon="mdiFileEyeOutline" size="17" />
+        <v-icon :icon="mdiFileEyeOutline" size="18" />
         <template v-if="!mobile">Aperçu</template>
       </button>
     </div>

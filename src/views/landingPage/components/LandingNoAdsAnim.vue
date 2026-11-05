@@ -5,7 +5,7 @@
       <div class="noads-anim__bar"><span /><span /><span /></div>
       <div class="noads-anim__content">
         <div class="noads-anim__photo">
-          <v-icon :icon="mdiImageOutline" size="26" color="white" />
+          <v-icon :icon="mdiImageOutline" size="24" color="white" />
         </div>
         <div class="noads-anim__lines">
           <span style="width: 80%" />

@@ -15,7 +15,7 @@
       :style="{ '--option-color': `var(--v-theme-${option.color})` }"
       @click="model = option.value"
     >
-      <v-icon :icon="option.icon" size="22" class="album-visibility__icon" />
+      <v-icon :icon="option.icon" size="24" class="album-visibility__icon" />
       <span class="album-visibility__label">{{ option.label }}</span>
       <span class="album-visibility__desc">{{ option.description }}</span>
     </button>

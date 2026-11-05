@@ -12,7 +12,7 @@
 
       <!-- Serveur injoignable (réseau, serveur qui démarre) : on réessaie, le lien reste bon. -->
       <template v-else-if="!info && !linkExpired">
-        <v-icon :icon="mdiWifiOff" size="40" class="mb-2 text-medium-emphasis" />
+        <v-icon :icon="mdiWifiOff" size="32" class="mb-2 text-medium-emphasis" />
         <h1 class="phone-upload-page__title">Connexion impossible</h1>
         <p class="phone-upload-page__text">Le serveur ne répond pas pour l'instant. Vérifiez votre connexion puis réessayez.</p>
         <PmBtn text="Réessayer" :icon="mdiRefresh" class="mt-3" @click="retryLoad" />
@@ -20,7 +20,7 @@
 
       <!-- Lien expiré ou invalide -->
       <template v-else-if="!info">
-        <v-icon :icon="mdiTimerOffOutline" size="40" class="mb-2 text-medium-emphasis" />
+        <v-icon :icon="mdiTimerOffOutline" size="48" class="mb-2 text-medium-emphasis" />
         <h1 class="phone-upload-page__title">Lien expiré</h1>
         <p class="phone-upload-page__text">
           Ce lien d'envoi n'est plus valable. Générez un nouveau QR code depuis votre album sur ordinateur.
@@ -33,17 +33,17 @@
         <p class="phone-upload-page__text">{{ info.photoCount }} / {{ info.maxPhotos }} photos et vidéos dans l'album</p>
         <!-- Limites des vidéos (selon l'offre de l'auteur du lien). -->
         <p v-if="videosSupported" class="phone-upload-page__limits">
-          <v-icon :icon="mdiVideoOutline" size="15" />
+          <v-icon :icon="mdiVideoOutline" size="14" />
           Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées sur votre téléphone avant l'envoi (720p).
         </p>
         <p v-else class="phone-upload-page__limits">
-          <v-icon :icon="mdiVideoOffOutline" size="15" />
+          <v-icon :icon="mdiVideoOffOutline" size="14" />
           Ce navigateur ne permet pas de préparer les vidéos : seules les photos peuvent être envoyées.
         </p>
 
         <!-- Envoi terminé -->
         <div v-if="sentCount > 0 && !files.length && !isSending" class="phone-upload-page__done">
-          <v-icon :icon="mdiCheckCircle" size="44" color="pmGreen" />
+          <v-icon :icon="mdiCheckCircle" size="48" color="pmGreen" />
           <div class="font-weight-bold">{{ sentCount }} {{ sentCount > 1 ? 'fichiers ajoutés' : 'fichier ajouté' }} !</div>
           <div class="pm-text-xs text-medium-emphasis">Elles apparaissent déjà dans l'album sur votre ordinateur.</div>
         </div>

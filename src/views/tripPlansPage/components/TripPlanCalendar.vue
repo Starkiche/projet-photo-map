@@ -13,7 +13,7 @@
     </header>
 
     <div v-if="!calendar.days.length" class="trip-cal__empty">
-      <span class="trip-cal__empty-icon"><v-icon :icon="mdiCalendarBlankOutline" size="28" /></span>
+      <span class="trip-cal__empty-icon"><v-icon :icon="mdiCalendarBlankOutline" size="32" /></span>
       <span class="trip-cal__empty-title">Pas encore de dates</span>
       <span class="trip-cal__empty-text">Ajoutez des dates au voyage ou à ses étapes pour le voir jour par jour.</span>
     </div>
@@ -75,7 +75,7 @@
                   @click="band.event && openEvent(band.event)"
                 >
                   <span v-if="band.first === day || day === shownDays[0]" class="trip-cal__band-label" :style="{ '--days': daysShown(band, day) }">
-                    <v-icon :icon="mdiBedOutline" size="13" />
+                    <v-icon :icon="mdiBedOutline" size="14" />
                     {{ band.title }}
                   </span>
                   <template v-else>&nbsp;</template>
@@ -95,7 +95,7 @@
               :title="momentLabel(event)"
               @click="openEvent(event)"
             >
-              <v-icon :icon="momentIcon(event)" size="13" class="trip-cal__untimed-moment" />
+              <v-icon :icon="momentIcon(event)" size="14" class="trip-cal__untimed-moment" />
               <span class="trip-cal__untimed-text">{{ event.title }}</span>
             </button>
           </div>
@@ -124,7 +124,7 @@
               @click="openEvent(placed.event)"
             >
               <span class="trip-cal__event-title">
-                <v-icon :icon="placed.event.icon" size="13" />
+                <v-icon :icon="placed.event.icon" size="14" />
                 {{ placed.event.title }}
               </span>
               <span v-if="placed.event.subtitle" class="trip-cal__event-sub">{{ placed.event.subtitle }}</span>

@@ -37,7 +37,7 @@
 
     <!-- Fin de premium : photos qui seront supprimées -->
     <div v-if="planStore.deletionPending && planStore.plan?.deletionAt" class="premium-warning">
-      <v-icon :icon="mdiAlertOutline" size="22" />
+      <v-icon :icon="mdiAlertOutline" size="20" />
       <div>
         <div class="premium-warning__title">Votre offre Premium est terminée</div>
         <div class="premium-warning__text">

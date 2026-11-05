@@ -10,7 +10,7 @@
     </div>
 
     <div v-else-if="blockingMessage" class="challenge-game__center text-center pa-6">
-      <v-icon :icon="mdiInformationOutline" size="44" color="primary" class="mb-3" />
+      <v-icon :icon="mdiInformationOutline" size="48" color="primary" class="mb-3" />
       <div class="pm-text-xl font-weight-medium font-weight-bold mb-2">{{ blockingMessage.title }}</div>
       <div class="pm-text-xs text-medium-emphasis mb-5">{{ blockingMessage.text }}</div>
       <PmBtn text="Retour aux défis" :icon="mdiArrowLeft" @click="goToChallenges()" />
@@ -78,7 +78,7 @@
         <!-- Question de l'étape en cours, sur fond semi-opaque. -->
         <header class="challenge-title">
           <button type="button" class="challenge-title__back" aria-label="Retour aux défis" @click="goToChallenges()">
-            <v-icon :icon="mdiArrowLeft" size="22" />
+            <v-icon :icon="mdiArrowLeft" size="24" />
           </button>
           <div class="challenge-title__text">
             <div class="challenge-title__heading">{{ STEP_QUESTIONS[step] }}</div>
@@ -99,7 +99,7 @@
             @click="togglePhoto()"
           >
             <span v-if="photoExpanded" class="challenge-thumb__fake-map">
-              <v-icon :icon="mdiMapOutline" size="26" color="pmWhite" />
+              <v-icon :icon="mdiMapOutline" size="24" color="pmWhite" />
             </span>
             <img v-else :src="photoSrc" alt="Photo du round" draggable="false" />
           </button>

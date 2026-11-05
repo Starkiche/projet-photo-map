@@ -212,7 +212,7 @@
                 :title="action.label"
                 @click="action.onClick()"
               >
-                <v-icon :icon="action.icon" size="22" />
+                <v-icon :icon="action.icon" size="24" />
                 <span class="desktop-actions-bar__label">{{ action.shortLabel ?? action.label }}</span>
               </button>
               <v-menu
@@ -231,7 +231,7 @@
                     :class="{ 'desktop-actions-bar__btn--open': moreActionsOpen }"
                     title="Plus d'actions"
                   >
-                    <v-icon :icon="mdiDotsVertical" size="22" />
+                    <v-icon :icon="mdiDotsVertical" size="24" />
                     <span class="desktop-actions-bar__label">Plus</span>
                   </button>
                 </template>
@@ -296,7 +296,7 @@
                 />
               </div>
               <div class="modal-close-btn modal-close-btn--desktop" @click="close()">
-                <v-icon :icon="mdiClose" color="white" size="22" />
+                <v-icon :icon="mdiClose" color="white" size="20" />
               </div>
               <!-- Photo précédente / suivante : sous la photo, centrées sur elle, avec la position
                    dans la série entre les deux. -->

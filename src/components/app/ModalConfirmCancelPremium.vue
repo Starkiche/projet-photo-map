@@ -4,7 +4,7 @@
     <template #dialog-text>
       <div class="confirm-cancel-premium">
         <div class="confirm-cancel-premium__icon">
-          <v-icon :icon="mdiCrownOutline" size="28" color="error" />
+          <v-icon :icon="mdiCrownOutline" size="24" color="error" />
         </div>
         <BaseTypography text="Résilier votre abonnement ?" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
         <BaseTypography

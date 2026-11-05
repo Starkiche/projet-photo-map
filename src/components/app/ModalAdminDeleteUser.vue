@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="admin-delete-user-content">
         <div class="admin-delete-user-icon">
-          <v-icon :icon="mdiAlertOutline" size="28" color="error" />
+          <v-icon :icon="mdiAlertOutline" size="24" color="error" />
         </div>
         <BaseTypography :text="`Supprimer le compte de ${username} ?`" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
         <BaseTypography

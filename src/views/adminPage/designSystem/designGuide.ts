@@ -32,7 +32,7 @@ export const TEXT_SCALE_ROLES: Record<number, string> = {
 }
 export const WEIGHT_SCALE = ['400', '600', '700', '800']
 export const RADIUS_SCALE = [4, 8, 12, 16, 24]
-export const ICON_SCALE = [14, 16, 18, 20, 24, 32, 48]
+export const ICON_SCALE = [12, 14, 16, 18, 20, 24, 32, 48]
 // Points de rupture : mobile (= useDisplay().mobile, Vuetify « sm »), tablette, grand écran.
 export const BREAKPOINT_SCALE = [560, 960, 1280]
 

@@ -96,7 +96,7 @@
             class="my-photos-cell__visibility"
             :title="restrictedBadge(photoAt(cell.index)!)!.label"
           >
-            <v-icon :icon="restrictedBadge(photoAt(cell.index)!)!.icon" size="13" />
+            <v-icon :icon="restrictedBadge(photoAt(cell.index)!)!.icon" size="12" />
           </span>
         </template>
         <button

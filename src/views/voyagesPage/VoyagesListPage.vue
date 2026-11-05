@@ -13,7 +13,7 @@
         <!-- Titre de la page : "Ma bibliothèque" sur son profil, "Bibliothèque de <nom>" sinon (nom d'affichage
              du profil, pseudo en attendant / à défaut), avec le nombre d'albums et de pays. -->
         <header class="voyages-title">
-          <span class="voyages-title__icon"><v-icon :icon="mdiBookshelf" size="22" /></span>
+          <span class="voyages-title__icon"><v-icon :icon="mdiBookshelf" size="20" /></span>
           <div class="voyages-title__text">
             <h1 class="voyages-title__heading">{{ pageTitle }}</h1>
             <p v-if="allVoyages.length" class="voyages-title__sub">

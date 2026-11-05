@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="delete-notes-content">
         <div class="delete-notes-icon">
-          <v-icon :icon="mdiNoteRemoveOutline" size="28" color="error" />
+          <v-icon :icon="mdiNoteRemoveOutline" size="24" color="error" />
         </div>
         <BaseTypography
           text="Supprimer les notes de cet album ?"

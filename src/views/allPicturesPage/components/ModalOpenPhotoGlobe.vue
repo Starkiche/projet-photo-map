@@ -14,7 +14,7 @@
             :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
           />
           <div class="modal-close-btn" @click="close()">
-            <v-icon :icon="mdiClose" color="white" size="22"></v-icon>
+            <v-icon :icon="mdiClose" color="white" size="20"></v-icon>
           </div>
         </div>
         <!-- Carte de la communauté (Explorer) : propriétaire + "Voir l'album" en deux pastilles blanc
@@ -44,7 +44,7 @@
       <!-- Desktop : photo + PhotoInfo (bouton voyage uniquement) -->
       <div v-else class="photo-viewer-desktop">
         <button v-if="hasNavigation" type="button" class="nav-btn" :disabled="currentIndex === 0" @click="goTo(currentIndex - 1)">
-          <v-icon :icon="mdiChevronLeft" color="white" size="30" />
+          <v-icon :icon="mdiChevronLeft" color="white" size="32" />
         </button>
         <div class="photo-content">
           <div class="photo-frame">
@@ -54,7 +54,7 @@
               :class="['photo-img', { 'photo-img-vertical': isPictureVertical(currentPhoto) }]"
             />
             <div class="modal-close-btn" @click="close()">
-              <v-icon :icon="mdiClose" color="white" size="22" />
+              <v-icon :icon="mdiClose" color="white" size="20" />
             </div>
             <div v-if="hasNavigation" class="photo-counter photo-counter--overlay">{{ currentIndex + 1 }} / {{ photos!.length }}</div>
           </div>
@@ -72,7 +72,7 @@
           :disabled="currentIndex === photos!.length - 1"
           @click="goTo(currentIndex + 1)"
         >
-          <v-icon :icon="mdiChevronRight" color="white" size="30" />
+          <v-icon :icon="mdiChevronRight" color="white" size="32" />
         </button>
       </div>
     </template>
