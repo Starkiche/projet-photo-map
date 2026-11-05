@@ -52,13 +52,7 @@
 
       <div class="add-search__manual">
         <span>Lieu introuvable ?</span>
-        <BaseBtnPrimary
-          text="Remplir à la main"
-          variant="text"
-          size="small"
-          :append-icon="mdiArrowRight"
-          @click="mode = 'form'"
-        />
+        <PmBtn variant="text" size="sm" text="Remplir à la main" :append-icon="mdiArrowRight" @click="mode = 'form'" />
       </div>
     </div>
 
@@ -80,19 +74,14 @@
     </template>
 
     <template #footer>
-      <BaseBtnPrimary variant="text" text="Annuler" :disabled="isLoading" @click="close()" />
-      <BaseBtnPrimary
-        v-if="mode === 'form'"
-        text="Ajouter l'adresse"
-        :prepend-icon="mdiCheck"
-        :loading="isLoading"
-        @click="add()"
-      />
+      <PmBtn variant="text" text="Annuler" :disabled="isLoading" @click="close()" />
+      <PmBtn v-if="mode === 'form'" text="Ajouter l'adresse" :icon="mdiCheck" :loading="isLoading" @click="add()" />
     </template>
   </AdresseFormDialog>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import AdresseFormDialog from './adresseForm/AdresseFormDialog.vue'
 import AdresseFormFields from './adresseForm/AdresseFormFields.vue'
 import AdressePhotosField from './adresseForm/AdressePhotosField.vue'

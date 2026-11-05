@@ -8,13 +8,14 @@
       <span class="visitor-banner__tagline">Racontez vos voyages en photos, sur la carte.</span>
     </div>
     <div class="visitor-banner__actions">
-      <BaseBtnPrimary text="Se connecter" variant="text" size="small" @click="openLogin()" />
-      <BaseBtnPrimary :text="mobile ? 'S\'inscrire' : 'Créer un compte'" variant="flat" size="small" @click="goToRegister()" />
+      <PmBtn variant="text" size="sm" text="Se connecter" @click="openLogin()" />
+      <PmBtn size="sm" :text="mobile ? 'S\'inscrire' : 'Créer un compte'" @click="goToRegister()" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import logoImage from '@/assets/images/app_logo/logo.png'
 import AuthModal from '@/components/app/AuthModal.vue'
 import { setReturnTo } from '@/composables/utils/useReturnTo'

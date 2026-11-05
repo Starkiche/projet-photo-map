@@ -2,11 +2,12 @@
   <!-- Bouton flottant « ? » : affiche les conseils de la page. Même gabarit que ScrollToTopButton.vue
        (bouton primary 52px, sans anneau), empilé juste au-dessus de lui. -->
   <div class="help-tips-fab-wrapper">
-    <v-btn :icon="mdiHelp" class="help-tips-fab" size="52" variant="elevated" color="primary" aria-label="Conseils" title="Conseils" @click="emit('click')" />
+    <PmIconBtn :icon="mdiHelp" label="Conseils" size="xl" variant="solid" class="help-tips-fab" @click="emit('click')" />
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiHelp } from '@mdi/js'
 
 const emit = defineEmits<{ click: [] }>()

@@ -9,7 +9,7 @@
         <template v-if="status === 'saving'">Enregistrement…</template>
         <template v-else-if="status === 'error'">
           <span class="text-error">Non enregistré</span>
-          <v-btn size="x-small" variant="text" color="error" @click="save">Réessayer</v-btn>
+          <PmBtn variant="text" tone="danger" size="sm" @click="save">Réessayer</PmBtn>
         </template>
         <template v-else-if="status === 'saved'">
           <v-icon :icon="mdiCheck" size="13" />
@@ -50,6 +50,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 // Note libre de la page Finances, une par mois : enregistrée toute seule peu après la frappe (et en
 // changeant de mois, en quittant le champ ou la page), sans bouton.
 import useToast from '@/composables/utils/useToast'

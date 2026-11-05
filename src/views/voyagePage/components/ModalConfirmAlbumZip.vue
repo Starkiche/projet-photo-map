@@ -4,7 +4,7 @@
       <div class="confirm-zip">
         <div class="d-flex align-center justify-space-between mb-1">
           <div class="pm-text-xl font-weight-medium font-weight-bold">Télécharger l'album</div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="onCancel()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="onCancel()" />
         </div>
         <div class="pm-text-xs text-medium-emphasis mb-4">{{ voyage.title }}</div>
 
@@ -64,14 +64,8 @@
         </template>
 
         <div class="d-flex justify-end ga-3 mt-5">
-          <BaseBtnPrimary variant="outlined" :text="running ? 'Interrompre' : 'Annuler'" @click="onCancel()" />
-          <BaseBtnPrimary
-            v-if="!running"
-            text="Télécharger"
-            :prepend-icon="mdiTrayArrowDown"
-            :disabled="!album || !album.files.length"
-            @click="confirm()"
-          />
+          <PmBtn variant="outline" :text="running ? 'Interrompre' : 'Annuler'" @click="onCancel()" />
+          <PmBtn v-if="!running" text="Télécharger" :icon="mdiTrayArrowDown" :disabled="!album || !album.files.length" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -79,6 +73,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import { canStreamZipToDisk, splitIntoParts, useAlbumZipDownload } from '@/composables/voyages/useAlbumZipDownload'

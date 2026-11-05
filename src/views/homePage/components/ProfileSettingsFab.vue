@@ -3,20 +3,18 @@
        (bouton primary 52px, sans anneau), empilé juste au-dessus de lui — même position que le
        bouton de réglages d'un album (AlbumSettingsFab.vue). -->
   <div class="profile-settings-fab-wrapper">
-    <v-btn
-      :icon="mdiCog"
-      class="profile-settings-fab"
-      size="52"
-      variant="elevated"
-      color="primary"
-      aria-label="Paramètres"
-      title="Paramètres"
-      :to="{ name: RouteName.SETTINGS }"
-    />
+    <PmIconBtn :icon="mdiCog" label="Paramètres" size="xl" variant="solid" class="profile-settings-fab"
+     
+     
+     
+     
+     
+      :to="{ name: RouteName.SETTINGS }" />
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import RouteName from '@/router/RouteName'
 import { mdiCog } from '@mdi/js'
 </script>

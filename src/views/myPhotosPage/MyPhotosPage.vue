@@ -129,70 +129,30 @@
          des photos qui peuvent venir de plusieurs albums. -->
     <Transition name="selection-bar">
       <div v-if="selectionMode" class="selection-bar">
-        <button type="button" class="selection-bar__btn" aria-label="Quitter la sélection" @click="exitSelection()">
-          <v-icon :icon="mdiClose" size="22" />
-        </button>
+        <PmIconBtn :icon="mdiClose" label="Quitter la sélection" size="lg" tone="light" class="selection-bar__btn" @click="exitSelection()" />
         <span
           class="selection-bar__count"
           :aria-label="`${selected.size} photo${selected.size > 1 ? 's' : ''} sélectionnée${selected.size > 1 ? 's' : ''}`"
         >
           {{ selected.size.toLocaleString('fr-FR') }}
         </span>
-        <button
-          type="button"
-          class="selection-bar__btn ml-1"
-          :aria-label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
-          :title="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
-          @click="toggleSelectAll()"
-        >
-          <v-icon :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" size="22" />
-        </button>
+        <PmIconBtn :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" :label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'" size="lg" tone="light" class="selection-bar__btn ml-1" @click="toggleSelectAll()" />
         <span class="flex-grow-1" />
-        <button
-          type="button"
-          class="selection-bar__btn"
-          aria-label="Déplacer ou copier les photos sélectionnées"
-          title="Déplacer / copier vers un autre album"
-          :disabled="!selected.size || isPreparing"
-          @click="openTransferSelected()"
-        >
-          <v-icon :icon="mdiFolderMoveOutline" size="22" />
-        </button>
-        <button
-          type="button"
-          class="selection-bar__btn"
-          aria-label="Changer la visibilité des photos sélectionnées"
-          title="Visibilité : public, abonnés ou privé"
-          :disabled="!selected.size || isPreparing"
-          @click="openVisibilitySelected()"
-        >
-          <v-icon :icon="mdiEyeOutline" size="22" />
-        </button>
-        <button
-          type="button"
-          class="selection-bar__btn"
-          aria-label="Changer la date des photos sélectionnées"
-          title="Changer la date"
-          :disabled="!selected.size || isPreparing"
-          @click="openDateSelected()"
-        >
-          <v-icon :icon="mdiCalendarEditOutline" size="22" />
-        </button>
-        <button
-          type="button"
-          class="selection-bar__btn selection-bar__btn--danger"
-          aria-label="Supprimer les photos sélectionnées"
-          :disabled="!selected.size || isPreparing"
-          @click="openDeleteSelected()"
-        >
-          <v-icon :icon="mdiTrashCanOutline" size="22" />
-        </button>
+        <PmIconBtn :icon="mdiFolderMoveOutline" label="Déplacer ou copier les photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" :disabled="!selected.size || isPreparing"
+          @click="openTransferSelected()" />
+        <PmIconBtn :icon="mdiEyeOutline" label="Changer la visibilité des photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" :disabled="!selected.size || isPreparing"
+          @click="openVisibilitySelected()" />
+        <PmIconBtn :icon="mdiCalendarEditOutline" label="Changer la date des photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" :disabled="!selected.size || isPreparing"
+          @click="openDateSelected()" />
+        <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer les photos sélectionnées" size="lg" tone="light" class="selection-bar__btn selection-bar__btn--danger" :disabled="!selected.size || isPreparing"
+          @click="openDeleteSelected()" />
       </div>
     </Transition>
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -793,27 +753,6 @@ onBeforeUnmount(() => {
 
 .selection-bar__btn {
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  appearance: none;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.selection-bar__btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
-}
-
-.selection-bar__btn:disabled {
-  opacity: var(--pm-alpha-35);
-  cursor: default;
 }
 
 .selection-bar-enter-active,

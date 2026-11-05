@@ -25,22 +25,8 @@
         @close="selectedAdresse = null"
       />
       <div v-if="mapInstance" class="map-controls d-flex flex-column ga-2">
-        <v-btn
-          :icon="mdiCrosshairsGps"
-          size="small"
-          variant="elevated"
-          color="surface"
-          title="Recentrer sur mes adresses"
-          @click="resetView"
-        />
-        <v-btn
-          :icon="mdiMapMarker"
-          size="small"
-          variant="elevated"
-          color="surface"
-          title="Centrer sur ma position"
-          @click="locateUser"
-        />
+        <PmIconBtn :icon="mdiCrosshairsGps" label="Recentrer sur mes adresses" variant="frost" @click="resetView" />
+        <PmIconBtn :icon="mdiMapMarker" label="Centrer sur ma position" variant="frost" @click="locateUser" />
       </div>
     </div>
 
@@ -56,16 +42,13 @@
     <!-- Filtres (mobile uniquement) : bouton rond au même gabarit que le bouton "+" / ScrollToTopButton
          (anneau gris + bouton primary élevé), en bas à gauche, à la même hauteur que celui de droite. -->
     <div v-if="mobile && mapInstance" class="filter-fab-wrapper">
-      <v-btn
-        :icon="mdiTune"
-        class="add-adresse-fab"
-        size="52"
-        variant="elevated"
-        color="primary"
-        title="Filtres"
-        aria-label="Filtres"
-        @click="toggle_sidebar = true"
-      />
+      <PmIconBtn :icon="mdiTune" label="Filtres" size="xl" variant="solid" class="add-adresse-fab"
+       
+       
+       
+       
+       
+        @click="toggle_sidebar = true" />
     </div>
 
     <!-- Bouton "Ajouter une adresse" : même gabarit que ScrollToTopButton.vue (anneau + bouton
@@ -74,20 +57,18 @@
       v-if="isOwnProfile"
       class="add-adresse-fab-wrapper"
     >
-      <v-btn
-        :icon="mdiPlus"
-        class="add-adresse-fab"
-        size="52"
-        variant="elevated"
-        color="primary"
-        title="Ajouter une adresse"
-        @click="openAddAdresseModal"
-      />
+      <PmIconBtn :icon="mdiPlus" label="Ajouter une adresse" size="xl" variant="solid" class="add-adresse-fab"
+       
+       
+       
+       
+        @click="openAddAdresseModal" />
     </div>
   </template>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import {
   PROFILE_SIDEBAR_RAIL_WIDTH,

@@ -24,16 +24,14 @@
           </button>
           <button type="button" class="trip-recos__title" @click="emit('info', rec)">{{ rec.title }}</button>
           <span class="trip-recos__place">{{ rec.city || rec.locationName }}</span>
-          <v-btn
-            v-if="canEdit"
-            :icon="mdiPlus"
-            size="x-small"
-            color="primary"
-            variant="flat"
+          <PmIconBtn :icon="mdiPlus" :label="`Ajouter ${rec.title}`" size="sm" variant="solid" v-if="canEdit"
+           
+           
+           
+           
             class="trip-recos__add"
-            :aria-label="`Ajouter ${rec.title}`"
-            @click="emit('add', rec)"
-          />
+           
+            @click="emit('add', rec)" />
         </article>
       </div>
     </section>
@@ -41,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
 import type { ITripPlace, ITripRecommendedPlace } from '@/views/tripPlansPage/interfaces/ITripPlan'

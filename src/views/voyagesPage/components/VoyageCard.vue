@@ -56,16 +56,8 @@
             @update:open="settingsOpen = $event"
           >
             <template #activator="{ open: isOpen, toggle }">
-              <button
-                type="button"
-                class="voyage-card__settings-btn"
-                :class="{ 'voyage-card__settings-btn--open': isOpen }"
-                :aria-label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'"
-                :aria-expanded="isOpen"
-                @click.stop="toggle"
-              >
-                <v-icon :icon="isOpen ? mdiClose : mdiCog" size="18" />
-              </button>
+              <PmIconBtn :icon="isOpen ? mdiClose : mdiCog" :label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'" variant="frost" tone="primary" class="voyage-card__settings-btn" :aria-expanded="isOpen"
+                @click.stop="toggle" />
             </template>
           </ArcActionMenu>
         </div>
@@ -268,16 +260,8 @@
           @update:open="settingsOpen = $event"
         >
           <template #activator="{ open: isOpen, toggle }">
-            <button
-              type="button"
-              class="voyage-card__settings-btn"
-              :class="{ 'voyage-card__settings-btn--open': isOpen }"
-              :aria-label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'"
-              :aria-expanded="isOpen"
-              @click.stop="toggle"
-            >
-              <v-icon :icon="isOpen ? mdiClose : mdiCog" size="18" />
-            </button>
+            <PmIconBtn :icon="isOpen ? mdiClose : mdiCog" :label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'" variant="frost" tone="primary" class="voyage-card__settings-btn" :aria-expanded="isOpen"
+              @click.stop="toggle" />
           </template>
         </ArcActionMenu>
       </div>
@@ -308,6 +292,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
 import ModalDeleteVoyage from './ModalDeleteVoyage.vue'
@@ -785,24 +770,6 @@ const handleImageError = () => {
 .styled-wrapper--menu-open .voyage-card__settings {
   opacity: 1;
   pointer-events: auto;
-}
-
-.voyage-card__settings-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-pmWhite));
-  color: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-md);
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease;
 }
 
 .voyage-card__settings-btn--open {

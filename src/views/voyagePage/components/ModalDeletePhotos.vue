@@ -32,22 +32,9 @@
           </p>
         </div>
         <div class="d-flex ga-3 w-100 mt-6">
-          <BaseBtnPrimary
-            v-if="isDeleting"
-            class="flex-grow-1"
-            variant="outlined"
-            text="Arrêter"
-            :disabled="stopRequested"
-            @click="stopRequested = true"
-          />
-          <BaseBtnPrimary v-else class="flex-grow-1" variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary
-            class="flex-grow-1"
-            :text="isDeleting ? `Suppression ${done}/${count}…` : 'Supprimer'"
-            color="error"
-            :disabled="isDeleting"
-            @click="confirm()"
-          />
+          <PmBtn variant="outline" v-if="isDeleting" class="flex-grow-1" text="Arrêter" :disabled="stopRequested" @click="stopRequested = true" />
+          <PmBtn variant="outline" v-else class="flex-grow-1" text="Annuler" @click="close()" />
+          <PmBtn tone="danger" class="flex-grow-1" :text="isDeleting ? `Suppression ${done}/${count}…` : 'Supprimer'" :disabled="isDeleting" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -55,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ChallengePhotoNotice from '@/components/app/ChallengePhotoNotice.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

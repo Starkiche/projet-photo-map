@@ -52,7 +52,7 @@
             </div>
             <v-menu>
               <template #activator="{ props: menuProps }">
-                <v-btn v-bind="menuProps" :icon="mdiDotsVertical" size="x-small" variant="text" />
+                <PmIconBtn :icon="mdiDotsVertical" label="Plus d’actions" size="sm" v-bind="menuProps" />
               </template>
               <v-list density="compact">
                 <v-list-item :prepend-icon="mdiPencil" title="Renommer" @click="startRename(group)" />

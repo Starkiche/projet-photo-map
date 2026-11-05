@@ -13,8 +13,8 @@
           class="text-medium-emphasis text-center"
         />
         <div class="d-flex ga-3 w-100 mt-6">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Garder Premium" @click="close()" />
-          <BaseBtnPrimary class="flex-grow-1" text="Résilier" color="error" @click="confirm()" />
+          <PmBtn variant="outline" class="flex-grow-1" text="Garder Premium" @click="close()" />
+          <PmBtn tone="danger" class="flex-grow-1" text="Résilier" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -22,6 +22,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'

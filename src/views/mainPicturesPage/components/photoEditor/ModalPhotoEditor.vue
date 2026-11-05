@@ -9,23 +9,15 @@
     <template #dialog-text>
       <div class="photo-editor" :class="{ 'photo-editor--desktop': isDesktop }">
         <header class="pe-topbar">
-          <button type="button" class="pe-icon-btn" aria-label="Fermer" @click="requestClose">
-            <v-icon :icon="mdiClose" size="22" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" size="lg" tone="light" class="pe-icon-btn" @click="requestClose" />
           <!-- Titre seulement sur PC : sur mobile, la place va aux actions. -->
           <div class="pe-topbar__title">{{ isDesktop ? (isVideo ? 'Retoucher la vidéo' : 'Retoucher') : '' }}</div>
           <div class="pe-topbar__actions">
-            <button type="button" class="pe-icon-btn" aria-label="Annuler" :disabled="!canUndo" @click="undo">
-              <v-icon :icon="mdiUndo" size="20" />
-            </button>
-            <button type="button" class="pe-icon-btn" aria-label="Rétablir" :disabled="!canRedo" @click="redo">
-              <v-icon :icon="mdiRedo" size="20" />
-            </button>
+            <PmIconBtn :icon="mdiUndo" label="Annuler" size="lg" tone="light" class="pe-icon-btn" :disabled="!canUndo" @click="undo" />
+            <PmIconBtn :icon="mdiRedo" label="Rétablir" size="lg" tone="light" class="pe-icon-btn" :disabled="!canRedo" @click="redo" />
             <v-menu location="bottom end" :offset="6">
               <template #activator="{ props: menuProps }">
-                <button v-bind="menuProps" type="button" class="pe-icon-btn" aria-label="Plus d'options" :disabled="isBusy || !isReady">
-                  <v-icon :icon="mdiDotsVertical" size="20" />
-                </button>
+                <PmIconBtn :icon="mdiDotsVertical" label="Plus d'options" size="lg" tone="light" class="pe-icon-btn" v-bind="menuProps" :disabled="isBusy || !isReady" />
               </template>
               <!-- Couleurs fixes (comme tout l'éditeur, toujours sombre) : la liste Vuetify prenait
                    celles du thème du site, quasi invisibles sur ce fond en mode sombre. -->
@@ -66,9 +58,7 @@
             <!-- Vidéo : source lue en arrière-plan (chaque image est rendue dans le canvas), et lecteur. -->
             <video v-if="isVideo" ref="videoRef" class="pe-video-source" playsinline preload="auto" :muted="!!settings.muted" />
             <div v-if="isVideo && isReady" class="pe-player">
-              <button type="button" class="pe-player__btn" :aria-label="playing ? 'Pause' : 'Lecture'" @click="togglePlay">
-                <v-icon :icon="playing ? mdiPause : mdiPlay" size="20" />
-              </button>
+              <PmIconBtn :icon="playing ? mdiPause : mdiPlay" :label="playing ? 'Pause' : 'Lecture'" size="sm" variant="frost" class="pe-player__btn" @click="togglePlay" />
               <span class="pe-player__time">{{ formatTime(currentTime - trimRange.start) }} / {{ formatTime(trimRange.end - trimRange.start) }}</span>
             </div>
             <div v-if="!isReady && !loadError" class="pe-stage__overlay">
@@ -361,6 +351,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -997,24 +988,6 @@ onBeforeUnmount(() => {
   gap: 2px;
 }
 
-.pe-icon-btn {
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: rgb(var(--v-theme-pmWhite));
-  -webkit-tap-highlight-color: transparent;
-}
-
-.pe-icon-btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
-}
-
-.pe-icon-btn:disabled {
-  opacity: var(--pm-alpha-35);
-}
-
 .pe-save-btn {
   display: inline-flex;
   align-items: center;
@@ -1098,16 +1071,6 @@ onBeforeUnmount(() => {
   font-size: var(--pm-text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-}
-
-.pe-player__btn {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-pmWhite));
-  color: rgb(var(--v-theme-pmBlack));
 }
 
 .pe-trim-labels {

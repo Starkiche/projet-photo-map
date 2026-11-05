@@ -10,26 +10,18 @@
       <div class="album-desk">
         <div class="album-desk__photo">
           <v-img :src="coverSrc" cover height="100%" eager @error="coverFailed = true" />
-          <button
-            v-if="isAuthenticated && albumsOwner"
-            type="button"
-            class="album-hero__btn album-desk__back"
-            :aria-label="backLabel"
-            :title="backLabel"
-            @click="goToAlbumsList()"
-          >
-            <v-icon :icon="mdiArrowLeft" size="20" color="pmWhite" />
-          </button>
-          <button
-            v-if="canEditCover"
-            type="button"
-            class="album-hero__btn album-desk__cover-btn"
-            aria-label="Changer la couverture"
-            title="Changer la couverture"
-            @click="openCoverPicker()"
-          >
-            <v-icon :icon="mdiCameraOutline" size="20" color="pmWhite" />
-          </button>
+          <PmIconBtn :icon="mdiArrowLeft" :label="backLabel" size="lg" variant="frost" class="album-hero__btn album-desk__back" v-if="isAuthenticated && albumsOwner"
+           
+           
+           
+           
+            @click="goToAlbumsList()" />
+          <PmIconBtn :icon="mdiCameraOutline" label="Changer la couverture" size="lg" variant="frost" class="album-hero__btn album-desk__cover-btn" v-if="canEditCover"
+           
+           
+           
+           
+            @click="openCoverPicker()" />
         </div>
 
         <div class="album-desk__info">
@@ -57,20 +49,8 @@
             </span>
           </div>
           <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-desk__actions">
-            <BaseBtnPrimary
-              v-if="isAuthenticated"
-              text="Partager"
-              :prepend-icon="mdiShareVariantOutline"
-              variant="tonal"
-              @click="openShare()"
-            />
-            <BaseBtnPrimary
-              v-if="isOwner && photos.length"
-              text="Télécharger"
-              :prepend-icon="mdiTrayArrowDown"
-              variant="tonal"
-              @click="openZipConfirm()"
-            />
+            <PmBtn variant="outline" v-if="isAuthenticated" text="Partager" :icon="mdiShareVariantOutline" @click="openShare()" />
+            <PmBtn variant="outline" v-if="isOwner && photos.length" text="Télécharger" :icon="mdiTrayArrowDown" @click="openZipConfirm()" />
           </div>
         </div>
       </div>
@@ -86,9 +66,7 @@
         </div>
         <div v-if="photosWithLoc.length" class="album-map">
           <PhotoMap key="map-consult" :photos="photosWithLoc" :height="340" thumbnails :on-photo-click="onPhotoClick" />
-          <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
-            <v-icon :icon="mdiFullscreen" size="20" color="pmWhite" />
-          </button>
+          <PmIconBtn :icon="mdiFullscreen" label="Agrandir la carte" variant="frost" class="album-map__expand" @click="openMapModal" />
         </div>
       </div>
     </template>
@@ -104,27 +82,15 @@
 
         <!-- Retour à la liste des albums du propriétaire de l'album (le sien, ou celle de l'autre
            utilisateur dont on consulte l'album). Masqué pour un visiteur sans compte (liste privée). -->
-        <button
-          v-if="isAuthenticated && albumsOwner"
-          type="button"
-          class="album-hero__btn album-hero__back"
-          :aria-label="backLabel"
-          :title="backLabel"
-          @click="goToAlbumsList()"
-        >
-          <v-icon :icon="mdiArrowLeft" size="20" color="pmWhite" />
-        </button>
+        <PmIconBtn :icon="mdiArrowLeft" :label="backLabel" size="lg" variant="frost" class="album-hero__btn album-hero__back" v-if="isAuthenticated && albumsOwner"
+         
+         
+         
+         
+          @click="goToAlbumsList()" />
 
         <div v-if="canEditCover && !mobile" class="album-hero__actions">
-          <button
-            type="button"
-            class="album-hero__btn"
-            aria-label="Changer la couverture"
-            title="Changer la couverture"
-            @click="openCoverPicker()"
-          >
-            <v-icon :icon="mdiCameraOutline" size="20" color="pmWhite" />
-          </button>
+          <PmIconBtn :icon="mdiCameraOutline" label="Changer la couverture" size="lg" variant="frost" class="album-hero__btn" @click="openCoverPicker()" />
         </div>
 
         <div class="album-hero__content">
@@ -140,27 +106,19 @@
           </div>
           <!-- Partager / télécharger : en bas à droite, alignés sur le titre. -->
           <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-hero__bottom-actions">
-            <button
-              v-if="isAuthenticated"
-              type="button"
-              class="album-hero__btn"
-              aria-label="Partager l'album"
-              title="Partager l'album"
-              @click="openShare()"
-            >
-              <v-icon :icon="mdiShareVariantOutline" size="20" color="pmWhite" />
-            </button>
+            <PmIconBtn :icon="mdiShareVariantOutline" label="Partager l'album" size="lg" variant="frost" class="album-hero__btn" v-if="isAuthenticated"
+             
+             
+             
+             
+              @click="openShare()" />
             <!-- Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG. -->
-            <button
-              v-if="isOwner && photos.length"
-              type="button"
-              class="album-hero__btn"
-              :aria-label="`Télécharger les ${photos.length} photos (ZIP)`"
-              :title="`Télécharger les ${photos.length} photos (ZIP)`"
-              @click="openZipConfirm()"
-            >
-              <v-icon :icon="mdiTrayArrowDown" size="20" color="pmWhite" />
-            </button>
+            <PmIconBtn :icon="mdiTrayArrowDown" :label="`Télécharger les ${photos.length} photos (ZIP)`" size="lg" variant="frost" class="album-hero__btn" v-if="isOwner && photos.length"
+             
+             
+             
+             
+              @click="openZipConfirm()" />
           </div>
         </div>
       </div>
@@ -205,9 +163,7 @@
             thumbnails
             :on-photo-click="onPhotoClick"
           />
-          <button type="button" class="album-map__expand" aria-label="Agrandir la carte" @click="openMapModal">
-            <v-icon :icon="mdiFullscreen" size="20" color="pmWhite" />
-          </button>
+          <PmIconBtn :icon="mdiFullscreen" label="Agrandir la carte" variant="frost" class="album-map__expand" @click="openMapModal" />
         </div>
       </div>
     </template>
@@ -215,6 +171,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import noPhotoImg from '@/assets/images/no-photo.png'
 import PhotoMap from '@/components/app/PhotoMap.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -517,37 +475,6 @@ const openCoverPicker = () => {
 
 /* Même bouton "verre" que l'agrandissement de la carte. Icônes en blanc fixe (rgb(var(--v-theme-pmWhite))) : la couleur
    de thème "white" vaut rgb(var(--v-theme-pmInk)) en mode sombre (vuetify.ts), elles y devenaient quasi invisibles. */
-.album-hero__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-50));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  appearance: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.album-hero__btn:hover {
-  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
-}
-
-.album-hero__btn:active {
-  transform: scale(0.92);
-}
-
-.album-hero__btn:disabled {
-  cursor: default;
-}
 
 .album-hero__content {
   position: absolute;
@@ -742,30 +669,10 @@ const openCoverPicker = () => {
 
 /* Ouvre la carte en grand (ModalVoyageMap.vue). */
 .album-map__expand {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   position: absolute;
   top: 10px;
   right: 10px;
   z-index: 500;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-60));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-  box-shadow: var(--pm-shadow-strong);
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.album-map__expand:hover {
-  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
-  transform: scale(1.05);
 }
 
 @media (max-width: 1100px) {

@@ -4,7 +4,7 @@
       <div class="phone-upload">
         <div class="d-flex align-center justify-space-between mb-1">
           <div class="pm-text-xl font-weight-medium font-weight-bold">Depuis mon téléphone</div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="onClose()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="onClose()" />
         </div>
         <p class="phone-upload__intro">
           Scannez ce QR code avec l'appareil photo de votre téléphone : vous pourrez y choisir vos photos et vidéos et
@@ -21,7 +21,7 @@
           <div v-else class="phone-upload__expired">
             <v-icon :icon="mdiTimerOffOutline" size="32" class="mb-2" />
             <div class="font-weight-bold mb-3">{{ errorMessage || 'Ce QR code a expiré' }}</div>
-            <BaseBtnPrimary text="Nouveau QR code" :prepend-icon="mdiRefresh" size="small" @click="createLink()" />
+            <PmBtn size="sm" text="Nouveau QR code" :icon="mdiRefresh" @click="createLink()" />
           </div>
         </div>
 
@@ -43,7 +43,7 @@
         </div>
 
         <div class="d-flex justify-end mt-4">
-          <BaseBtnPrimary :text="receivedCount > 0 ? 'Terminer' : 'Fermer'" @click="onClose()" />
+          <PmBtn :text="receivedCount > 0 ? 'Terminer' : 'Fermer'" @click="onClose()" />
         </div>
       </div>
     </template>
@@ -51,6 +51,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { loadPhotosFromFolder } from '@/services/photosService'
 import { uploadLinkService } from '@/services/uploadLinkService'

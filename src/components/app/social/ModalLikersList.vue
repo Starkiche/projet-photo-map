@@ -4,7 +4,7 @@
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">
           <BaseTypography :variant="ITypographyVariant.h3" text="Likes" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <div style="max-height: 60vh; overflow-y: auto">
@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'

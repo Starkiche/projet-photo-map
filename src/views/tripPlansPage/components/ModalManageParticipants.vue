@@ -4,7 +4,7 @@
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">
           <BaseTypography :variant="ITypographyVariant.h3" text="Participants" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <div class="d-flex flex-column ga-2 mb-4">
@@ -17,31 +17,27 @@
               <!-- Sans compte : nom modifiable (crayon). -->
               <div v-if="renamingId === participant.id" class="flex-grow-1 d-flex align-center ga-2">
                 <BaseInputTextFields v-model="renameValue" density="compact" hide-details autofocus maxlength="50" @keydown.enter="onRename(participant.id)" @keydown.esc="renamingId = null" />
-                <v-btn :icon="mdiCheck" size="x-small" variant="tonal" color="primary" aria-label="Valider le nom" :loading="isRenaming" @click="onRename(participant.id)" />
-                <v-btn :icon="mdiClose" size="x-small" variant="text" aria-label="Annuler" @click="renamingId = null" />
+                <PmIconBtn :icon="mdiCheck" label="Valider le nom" size="sm" tone="primary" :loading="isRenaming" @click="onRename(participant.id)" />
+                <PmIconBtn :icon="mdiClose" label="Annuler" size="sm" @click="renamingId = null" />
               </div>
               <div v-else class="flex-grow-1">
                 <BaseTypography :text="participant.displayName" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
                 <BaseTypography :text="roleLabel(participant)" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
               </div>
-              <v-btn
-                v-if="canManage && !participant.hasAccount && renamingId !== participant.id"
-                :icon="mdiPencilOutline"
-                size="x-small"
-                variant="text"
-                title="Modifier le nom"
-                aria-label="Modifier le nom"
-                @click="startRename(participant)"
-              />
-              <v-btn
-                v-if="canManage && !participant.hasAccount"
-                :icon="mdiAccountArrowRight"
-                size="x-small"
-                variant="text"
-                title="Associer un compte"
-                @click="toggleLinking(participant.id)"
-              />
-              <v-btn v-if="canManage && participant.role !== 'owner'" :icon="mdiClose" size="x-small" variant="text" @click="onRemove(participant.id)" />
+              <PmIconBtn :icon="mdiPencilOutline" label="Modifier le nom" size="sm" v-if="canManage && !participant.hasAccount && renamingId !== participant.id"
+               
+               
+               
+               
+               
+                @click="startRename(participant)" />
+              <PmIconBtn :icon="mdiAccountArrowRight" label="Associer un compte" size="sm" v-if="canManage && !participant.hasAccount"
+               
+               
+               
+               
+                @click="toggleLinking(participant.id)" />
+              <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" v-if="canManage && participant.role !== 'owner'" @click="onRemove(participant.id)" />
             </div>
             <!-- "Participant sans compte" auquel on peut associer un compte a posteriori, s'il s'en
                  est finalement créé un entre-temps (demande explicite). Même liste de followers
@@ -57,7 +53,7 @@
                 hide-details
                 clearable
               />
-              <BaseBtnPrimary text="Associer" size="small" :loading="isAdding" @click="onLinkAccount(participant.id)" />
+              <PmBtn size="sm" text="Associer" :loading="isAdding" @click="onLinkAccount(participant.id)" />
             </div>
           </div>
         </div>
@@ -65,7 +61,7 @@
         <!-- Pas créateur : quitter le voyage (désinscrit partout, billets joints supprimés). -->
         <div v-if="!canManage" class="leave-trip">
           <template v-if="!confirmingLeave">
-            <BaseBtnPrimary text="Quitter le voyage" variant="outlined" color="error" size="small" :prepend-icon="mdiExitRun" @click="confirmingLeave = true" />
+            <PmBtn variant="outline" tone="danger" size="sm" text="Quitter le voyage" :icon="mdiExitRun" @click="confirmingLeave = true" />
           </template>
           <template v-else>
             <BaseTypography
@@ -74,8 +70,8 @@
               class="text-medium-emphasis mb-2"
             />
             <div class="d-flex ga-2">
-              <BaseBtnPrimary text="Annuler" variant="text" size="small" :disabled="isLeaving" @click="confirmingLeave = false" />
-              <BaseBtnPrimary text="Quitter" color="error" size="small" :loading="isLeaving" @click="onLeaveTrip" />
+              <PmBtn variant="text" size="sm" text="Annuler" :disabled="isLeaving" @click="confirmingLeave = false" />
+              <PmBtn tone="danger" size="sm" text="Quitter" :loading="isLeaving" @click="onLeaveTrip" />
             </div>
           </template>
         </div>
@@ -100,7 +96,7 @@
             hide-details
             clearable
           />
-          <BaseBtnPrimary text="Inviter" size="small" :loading="isAdding" @click="onAddByUsername" />
+          <PmBtn size="sm" text="Inviter" :loading="isAdding" @click="onAddByUsername" />
         </div>
 
         <BaseTypography
@@ -110,7 +106,7 @@
         />
         <div class="d-flex ga-2">
           <BaseInputTextFields v-model="displayName" placeholder="Prénom" persistent-placeholder density="compact" hide-details />
-          <BaseBtnPrimary text="Ajouter" size="small" :loading="isAdding" @click="onAddByName" />
+          <PmBtn size="sm" text="Ajouter" :loading="isAdding" @click="onAddByName" />
         </div>
         </template>
 
@@ -121,6 +117,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

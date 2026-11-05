@@ -9,11 +9,12 @@
       class="text-medium-emphasis"
       style="max-width: 420px"
     />
-    <BaseBtnPrimary v-if="ctaText" :text="ctaText" :prepend-icon="ctaIcon" class="mt-2" @click="$emit('cta-click')" />
+    <PmBtn v-if="ctaText" :text="ctaText" :icon="ctaIcon" class="mt-2" @click="$emit('cta-click')" />
   </div>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 

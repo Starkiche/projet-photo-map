@@ -35,26 +35,8 @@
               <BaseTypography :text="user.displayName || user.username" :variant="ITypographyVariant.body1" class="font-weight-bold" />
               <BaseTypography v-if="user.displayName" :text="`@${user.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
             </div>
-            <BaseBtnPrimary
-              v-if="mode === 'following' && isOwnProfile"
-              text="Ne plus suivre"
-              size="small"
-              variant="flat"
-              color="grey-lighten-3"
-              class="follow-list-action text-black rounded-pill"
-              :loading="actioningUsername === user.username"
-              @click="confirmUnfollow(user)"
-            />
-            <BaseBtnPrimary
-              v-else-if="mode === 'followers' && isOwnProfile"
-              text="Retirer"
-              size="small"
-              variant="flat"
-              color="grey-lighten-3"
-              class="follow-list-action text-error rounded-pill"
-              :loading="actioningUsername === user.username"
-              @click="confirmRemoveFollower(user)"
-            />
+            <PmBtn variant="outline" size="sm" v-if="mode === 'following' && isOwnProfile" text="Ne plus suivre" class="follow-list-action text-black rounded-pill" :loading="actioningUsername === user.username" @click="confirmUnfollow(user)" />
+            <PmBtn variant="outline" size="sm" v-else-if="mode === 'followers' && isOwnProfile" text="Retirer" class="follow-list-action text-error rounded-pill" :loading="actioningUsername === user.username" @click="confirmRemoveFollower(user)" />
           </div>
         </div>
       </div>
@@ -63,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ModalConfirmRemoveFollower from '@/components/app/ModalConfirmRemoveFollower.vue'
 import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'

@@ -39,20 +39,13 @@
         <span class="fin-text text-medium-emphasis">{{ selectedIds.length }} sélectionnée(s)</span>
         <v-menu>
           <template #activator="{ props: menuProps }">
-            <v-btn
-              v-bind="menuProps"
-              :prepend-icon="mdiFolderArrowRightOutline"
-              size="small"
-              color="primary"
-              variant="tonal"
-              rounded="pill"
-            >
+            <PmBtn variant="outline" size="sm" v-bind="menuProps" :icon="mdiFolderArrowRightOutline">
               Classer dans…
-            </v-btn>
+            </PmBtn>
           </template>
           <SectionMenuList :sections="selectionSections" @select="assignSelection" />
         </v-menu>
-        <v-btn :icon="mdiClose" size="small" variant="text" title="Désélectionner" @click="selectedIds = []" />
+        <PmIconBtn :icon="mdiClose" label="Désélectionner" @click="selectedIds = []" />
       </template>
     </div>
 
@@ -154,27 +147,9 @@
               :comment="transaction.comment"
               @save="(comment) => emit('comment', transaction.id, comment)"
             />
-            <v-btn
-              :icon="mdiStorefrontOutline"
-              size="x-small"
-              variant="text"
-              :title="aliasFor(transaction.label) ? 'Modifier le nom du commerce' : 'Nommer le commerce'"
-              @click="emit('alias', transaction)"
-            />
-            <v-btn
-              :icon="mdiPencil"
-              size="x-small"
-              variant="text"
-              title="Modifier"
-              @click="emit('edit', transaction)"
-            />
-            <v-btn
-              :icon="mdiDeleteOutline"
-              size="x-small"
-              variant="text"
-              title="Supprimer"
-              @click="emit('delete', transaction)"
-            />
+            <PmIconBtn :icon="mdiStorefrontOutline" :label="aliasFor(transaction.label) ? 'Modifier le nom du commerce' : 'Nommer le commerce'" size="sm" @click="emit('alias', transaction)" />
+            <PmIconBtn :icon="mdiPencil" label="Modifier" size="sm" @click="emit('edit', transaction)" />
+            <PmIconBtn :icon="mdiDeleteOutline" label="Supprimer" size="sm" @click="emit('delete', transaction)" />
           </td>
         </tr>
         <tr v-if="!filteredItems.length">
@@ -196,6 +171,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import {
   mdiArrowDown,
   mdiArrowUp,

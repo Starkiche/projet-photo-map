@@ -81,17 +81,10 @@
             </span>
           </div>
           <div class="px-4 pb-4">
-            <BaseBtnPrimary text="Résilier mon abonnement" color="error" variant="outlined" block :loading="isSaving" @click="openCancel" />
+            <PmBtn variant="outline" tone="danger" text="Résilier mon abonnement" block :loading="isSaving" @click="openCancel" />
           </div>
         </div>
-        <BaseBtnPrimary
-          v-else
-          text="Reprendre mon abonnement"
-          :prepend-icon="mdiRestore"
-          block
-          :loading="isSaving"
-          @click="resume"
-        />
+        <PmBtn v-else text="Reprendre mon abonnement" :icon="mdiRestore" block :loading="isSaving" @click="resume" />
       </template>
     </template>
 
@@ -128,6 +121,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ModalConfirmCancelPremium from '@/components/app/ModalConfirmCancelPremium.vue'
 import useToast from '@/composables/utils/useToast'
 import { formatStorage, PLAN_LIMITS } from '@/constants/plans'

@@ -3,7 +3,7 @@
     <!-- Barre du voyage, collée en haut de la page au défilement : retour, nom, dates et durée, puis
          les actions (budget, participants, modifier, envoyer, supprimer). Mobile : actions en icônes. -->
     <div class="trip-bar__main">
-      <v-btn :icon="mdiArrowLeft" variant="text" size="small" aria-label="Mes plans de voyage" class="trip-bar__back" @click="$emit('back')" />
+      <PmIconBtn :icon="mdiArrowLeft" label="Mes plans de voyage" class="trip-bar__back" @click="$emit('back')" />
       <div class="trip-bar__heading">
         <h1 class="trip-bar__title">{{ plan.title }}</h1>
         <span class="trip-bar__dates">
@@ -37,47 +37,31 @@
         <v-icon v-if="plan.isOwner" :icon="mdiAccountPlusOutline" size="16" class="trip-bar__hide-mobile" />
       </button>
 
-      <v-btn
-        v-if="plan.canEdit"
-        variant="tonal"
-        rounded="lg"
-        :icon="mobile"
-        :prepend-icon="mobile ? undefined : mdiPencilOutline"
-        aria-label="Modifier le voyage"
-        @click="$emit('edit')"
-      >
-        <v-icon v-if="mobile" :icon="mdiPencilOutline" />
-        <template v-else>Modifier</template>
-      </v-btn>
-      <v-btn
-        variant="tonal"
-        rounded="lg"
-        :icon="mobile"
-        :prepend-icon="mobile ? undefined : mdiSendOutline"
-        aria-label="Envoyer le voyage"
-        @click="$emit('share')"
-      >
-        <v-icon v-if="mobile" :icon="mdiSendOutline" />
-        <template v-else>Envoyer</template>
-      </v-btn>
-      <v-btn v-if="plan.canDelete ?? plan.isOwner" :icon="mdiTrashCanOutline" variant="text" color="error" aria-label="Supprimer le voyage" @click="$emit('delete')" />
+      <template v-if="mobile">
+        <PmIconBtn v-if="plan.canEdit" :icon="mdiPencilOutline" label="Modifier le voyage" tone="primary" @click="$emit('edit')" />
+        <PmIconBtn :icon="mdiSendOutline" label="Envoyer le voyage" tone="primary" @click="$emit('share')" />
+      </template>
+      <template v-else>
+        <PmBtn v-if="plan.canEdit" variant="outline" :icon="mdiPencilOutline" text="Modifier" @click="$emit('edit')" />
+        <PmBtn variant="outline" :icon="mdiSendOutline" text="Envoyer" @click="$emit('share')" />
+      </template>
+      <PmBtn
+        v-if="plan.canDelete ?? plan.isOwner"
+        variant="text"
+        tone="danger"
+        :icon="mdiTrashCanOutline"
+        :text="mobile ? '' : 'Supprimer'"
+        aria-label="Supprimer le voyage"
+        @click="$emit('delete')"
+      />
     </div>
 
     <!-- Dessous : itinéraire (étapes et agenda), carte ou calendrier du voyage, et l'aperçu (lecture seule, PDF). -->
     <div class="trip-bar__sub">
       <div class="trip-view-switch" data-tour="trip-plan-view">
-        <button type="button" class="trip-view-switch__btn" :class="{ 'trip-view-switch__btn--active': view === 'itinerary' }" @click="$emit('update:view', 'itinerary')">
-          <v-icon v-if="!mobile" :icon="mdiFormatListBulleted" size="17" />
-          Itinéraire
-        </button>
-        <button type="button" class="trip-view-switch__btn" :class="{ 'trip-view-switch__btn--active': view === 'map' }" @click="$emit('update:view', 'map')">
-          <v-icon v-if="!mobile" :icon="mdiMapOutline" size="17" />
-          Carte
-        </button>
-        <button type="button" class="trip-view-switch__btn" :class="{ 'trip-view-switch__btn--active': view === 'calendar' }" @click="$emit('update:view', 'calendar')">
-          <v-icon v-if="!mobile" :icon="mdiCalendarMonthOutline" size="17" />
-          Calendrier
-        </button>
+        <PmChip :active="view === 'itinerary'" :icon="mdiFormatListBulleted" class="trip-view-switch__btn" @click="$emit('update:view', 'itinerary')">Itinéraire</PmChip>
+        <PmChip :active="view === 'map'" :icon="mdiMapOutline" class="trip-view-switch__btn" @click="$emit('update:view', 'map')">Carte</PmChip>
+        <PmChip :active="view === 'calendar'" :icon="mdiCalendarMonthOutline" class="trip-view-switch__btn" @click="$emit('update:view', 'calendar')">Calendrier</PmChip>
       </div>
       <!-- Mobile : icône seule (trois onglets à côté). -->
       <button
@@ -97,6 +81,9 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { ITripPlanDetail, ITripPlanView } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { formatTripDates, tripDurationDays } from '@/views/tripPlansPage/tripDays'
 import { mdiAccountPlusOutline, mdiArrowLeft, mdiCalendarMonthOutline, mdiCalendarRange, mdiFileEyeOutline, mdiFormatListBulleted, mdiMapOutline, mdiPencilOutline, mdiSendOutline, mdiTrashCanOutline } from '@mdi/js'
@@ -167,9 +154,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 }
 
 @media (max-width: 600px) {
-  .trip-view-switch__btn {
-    padding: 7px 13px;
-  }
+
 }
 
 .trip-view-switch {
@@ -178,26 +163,6 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   padding: 4px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.trip-view-switch__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 16px;
-  border: none;
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-md);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.trip-view-switch__btn--active {
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-sm);
 }
 
 .trip-bar__main {

@@ -7,13 +7,9 @@
        Glisser vers le haut : replié ; à gauche / à droite : mois suivant / précédent. -->
   <div ref="rootEl" class="cal-month" :class="{ 'cal-month--expanded': expanded }">
     <header class="cal-month__head">
-      <button type="button" class="cal-month__nav" :disabled="monthIndex === 0" aria-label="Mois précédent" @click="monthIndex--">
-        <v-icon :icon="mdiChevronLeft" size="22" />
-      </button>
+      <PmIconBtn :icon="mdiChevronLeft" label="Mois précédent" tone="primary" class="cal-month__nav" :disabled="monthIndex === 0" @click="monthIndex--" />
       <span class="cal-month__title">{{ monthTitle }}</span>
-      <button type="button" class="cal-month__nav" :disabled="monthIndex === months.length - 1" aria-label="Mois suivant" @click="monthIndex++">
-        <v-icon :icon="mdiChevronRight" size="22" />
-      </button>
+      <PmIconBtn :icon="mdiChevronRight" label="Mois suivant" tone="primary" class="cal-month__nav" :disabled="monthIndex === months.length - 1" @click="monthIndex++" />
     </header>
 
     <div ref="gridEl" class="cal-month__grid-wrap" :style="expanded ? { height: `${expandedHeight}px` } : undefined" @touchstart.passive="onTouchStart" @touchend="onTouchEnd">
@@ -122,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { ICalendarEvent, ICalendarStage, ITripCalendar } from '@/views/tripPlansPage/tripCalendar'
 import { clockToMinutes } from '@/views/tripPlansPage/tripCalendar'
 import { dateToISO } from '@/views/tripPlansPage/tripDays'
@@ -389,22 +386,6 @@ const timeLabel = (event: ICalendarEvent) => {
 .cal-month__title {
   font-size: var(--pm-text-lg);
   font-weight: 800;
-}
-
-.cal-month__nav {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: rgb(var(--v-theme-primary));
-  cursor: pointer;
-}
-
-.cal-month__nav:disabled {
-  opacity: var(--pm-alpha-25);
 }
 
 .cal-month__grid-wrap {

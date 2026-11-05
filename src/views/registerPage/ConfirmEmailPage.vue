@@ -17,23 +17,16 @@
         <BaseTypography :variant="ITypographyVariant.h2" text="Lien invalide" class="font-weight-bold mb-2" />
         <BaseTypography :variant="ITypographyVariant.body2" :text="errorMessage" class="text-medium-emphasis mb-6" />
 
-        <BaseBtnPrimary
-          v-if="knownEmail"
-          :text="resendCooldown > 0 ? `Renvoyer l'email (${resendCooldown}s)` : 'Renvoyer un email de confirmation'"
-          variant="outlined"
-          :disabled="resendCooldown > 0"
-          :loading="isResending"
-          class="mb-3"
-          @click="handleResend"
-        />
+        <PmBtn variant="outline" v-if="knownEmail" :text="resendCooldown > 0 ? `Renvoyer l'email (${resendCooldown}s)` : 'Renvoyer un email de confirmation'" :disabled="resendCooldown > 0" :loading="isResending" class="mb-3" @click="handleResend" />
         <BaseTypography v-if="resendSuccessMessage" :text="resendSuccessMessage" :variant="ITypographyVariant.caption" class="text-success mb-3" />
-        <BaseBtnPrimary text="Retour à l'accueil" variant="text" size="small" @click="router.push(homeRoute())" />
+        <PmBtn variant="text" size="sm" text="Retour à l'accueil" @click="router.push(homeRoute())" />
       </template>
     </div>
   </v-container>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { consumeReturnTo } from '@/composables/utils/useReturnTo'

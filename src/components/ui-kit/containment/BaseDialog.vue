@@ -4,7 +4,7 @@
       <v-card class="overflow-hidden" :class="[props.transparent ? 'bg-transparent' : '', props.cardClass ?? '']" :style="props.cardStyle">
         <v-card-title v-if="slots['dialog-title']" :class="[props.transparent ? '' : 'border-b', props.titleClass ?? '']">
           <slot name="dialog-title"></slot>
-          <BaseBtnPrimary :icon="mdiClose" color="black" variant="text" @click="isActive.value = false" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="isActive.value = false" />
         </v-card-title>
 
         <v-card-subtitle v-if="slots['dialog-subtitle']" class="opacity-100">
@@ -29,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiClose } from '@mdi/js'
 
 interface IProps {

@@ -46,14 +46,7 @@
           </router-link>
         </div>
 
-        <BaseBtnPrimary
-          text="Se déconnecter"
-          variant="outlined"
-          color="error"
-          block
-          :prepend-icon="mdiLogout"
-          @click="onLogout"
-        />
+        <PmBtn variant="outline" tone="danger" text="Se déconnecter" block :icon="mdiLogout" @click="onLogout" />
       </div>
 
       <!-- Écran d'une section -->
@@ -82,14 +75,7 @@
   <div v-else class="settings-page px-5 py-6">
     <div class="d-flex align-center justify-space-between mb-6">
       <BaseTypography text="Paramètres" :variant="ITypographyVariant.h1" class="font-weight-bold" />
-      <BaseBtnPrimary
-        text="Retour au profil"
-        variant="outlined"
-        color="primary"
-        size="small"
-        :prepend-icon="mdiArrowLeft"
-        @click="router.push(homeRoute())"
-      />
+      <PmBtn variant="outline" size="sm" text="Retour au profil" :icon="mdiArrowLeft" @click="router.push(homeRoute())" />
     </div>
 
     <div class="settings-layout">
@@ -127,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
 import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

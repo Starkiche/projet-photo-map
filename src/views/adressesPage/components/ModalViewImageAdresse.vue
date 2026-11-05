@@ -9,13 +9,8 @@
           <div class="d-flex align-center justify-center overflow-hidden rounded-md" style="flex: 1">
             <img :src="src" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
           </div>
-          <v-btn
-            :icon="mdiClose"
-            color="red"
-            size="small"
-            style="position: absolute; top: 8px; right: 8px; z-index: 10"
-            @click="close()"
-          />
+          <PmIconBtn :icon="mdiClose" label="Fermer" tone="danger" style="position: absolute; top: 8px; right: 8px; z-index: 10"
+            @click="close()" />
         </div>
       </div>
     </template>
@@ -23,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useModalStore from '@/stores/modalStore'
 import { mdiClose } from '@mdi/js'

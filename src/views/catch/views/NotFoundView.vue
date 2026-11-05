@@ -27,14 +27,15 @@
       </p>
 
       <div class="not-found__actions">
-        <BaseBtnPrimary text="Retour à l'accueil" :prepend-icon="mdiHomeOutline" @click="goHome" />
-        <BaseBtnPrimary text="Page précédente" variant="outlined" :prepend-icon="mdiArrowLeft" @click="goBack" />
+        <PmBtn text="Retour à l'accueil" :icon="mdiHomeOutline" @click="goHome" />
+        <PmBtn variant="outline" text="Page précédente" :icon="mdiArrowLeft" @click="goBack" />
       </div>
     </div>
   </div>
 </template>
 
 <script lang="ts" setup>
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { mdiArrowLeft, mdiHomeOutline, mdiMapMarkerQuestion } from '@mdi/js'

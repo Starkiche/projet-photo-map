@@ -61,16 +61,17 @@
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="emit('update:modelValue', false)">Annuler</v-btn>
-        <v-btn color="primary" variant="flat" rounded="pill" :disabled="!isValid" @click="submit">
+        <PmBtn variant="text" @click="emit('update:modelValue', false)">Annuler</PmBtn>
+        <PmBtn :disabled="!isValid" @click="submit">
           {{ transaction ? 'Enregistrer' : 'Ajouter' }}
-        </v-btn>
+        </PmBtn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { mdiArrowDown, mdiArrowUp } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { parseFrenchAmount } from '../helpers/parseBankCsv'

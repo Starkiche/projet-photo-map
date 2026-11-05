@@ -15,19 +15,7 @@
 
     <!-- Tri (plus récentes par défaut). -->
     <div class="lists-sort" role="radiogroup" aria-label="Trier les listes">
-      <button
-        v-for="option in SORT_OPTIONS"
-        :key="option.value"
-        type="button"
-        role="radio"
-        class="lists-sort__btn"
-        :class="{ 'lists-sort__btn--active': sort === option.value }"
-        :aria-checked="sort === option.value"
-        @click="onSort(option.value)"
-      >
-        <v-icon :icon="option.icon" size="16" />
-        {{ option.label }}
-      </button>
+      <PmChip :active="sort === option.value" :icon="option.icon" class="lists-sort__btn" v-for="option in SORT_OPTIONS" :key="option.value" @click="onSort(option.value)">{{ option.label }}</PmChip>
     </div>
 
     <!-- Chargement : cartes squelettes (même gabarit que ExploreAddressListCard). -->
@@ -59,20 +47,19 @@
     <!-- Bouton flottant "Créer une liste" : même gabarit que ScrollToTopButton.vue (anneau + bouton
          circulaire élevé), en position basse — remplace l'ancien bouton centré en haut de page. -->
     <div class="add-list-fab-wrapper">
-      <v-btn
-        :icon="mdiPlus"
-        class="add-list-fab"
-        size="52"
-        variant="elevated"
-        color="primary"
-        title="Créer une liste"
-        @click="openCreateModal()"
-      />
+      <PmIconBtn :icon="mdiPlus" label="Créer une liste" size="xl" variant="solid" class="add-list-fab"
+       
+       
+       
+       
+        @click="openCreateModal()" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
@@ -129,36 +116,6 @@ onMounted(() => {
   justify-content: center;
   gap: 6px;
   margin: 0 0 20px;
-}
-
-.lists-sort__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: var(--pm-radius-pill);
-  background: rgb(var(--v-theme-surface));
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-sm);
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.lists-sort__btn:hover {
-  border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
-}
-
-.lists-sort__btn--active,
-.lists-sort__btn--active:hover {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Page suivante en cours de chargement : la page affichée s'estompe. */

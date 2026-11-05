@@ -6,9 +6,7 @@
       <div class="edit-album" :class="{ 'edit-album--mobile': mobile }">
         <header class="edit-album__hero" :style="coverStyle">
           <div class="edit-album__hero-shade" />
-          <button type="button" class="edit-album__close" aria-label="Fermer" @click="close()">
-            <v-icon :icon="mdiClose" size="20" color="pmWhite" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" variant="frost" class="edit-album__close" @click="close()" />
           <div class="edit-album__hero-text">
             <span class="edit-album__eyebrow">Modifier l'album</span>
             <span class="edit-album__title">{{ form.title || voyage.title }}</span>
@@ -113,8 +111,8 @@
         </div>
 
         <footer class="edit-album__footer">
-          <BaseBtnPrimary variant="text" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="isLoading" @click="submit" />
+          <PmBtn variant="text" text="Annuler" @click="close()" />
+          <PmBtn text="Enregistrer" :icon="mdiCheck" :loading="isLoading" @click="submit" />
         </footer>
       </div>
     </template>
@@ -122,6 +120,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import VoyageFormFields from '@/views/voyagesPage/components/VoyageFormFields.vue'
@@ -342,19 +342,6 @@ const submit = async () => {
   top: 12px;
   right: 12px;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-50));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  appearance: none;
-  cursor: pointer;
 }
 
 .edit-album__hero-text {

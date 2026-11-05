@@ -4,7 +4,7 @@
       <div class="pick-cover">
         <div class="d-flex align-center justify-space-between mb-1">
           <div class="pm-text-xl font-weight-medium font-weight-bold">Photo de couverture</div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
         <div class="pm-text-xs text-medium-emphasis mb-3">Choisissez une photo de l'album.</div>
 
@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'

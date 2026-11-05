@@ -80,13 +80,13 @@
           </div>
           <NotificationBell v-if="isAuthenticated" class="mx-1" />
           <template v-if="!isAuthenticated">
-            <BaseBtnPrimary text="S'inscrire" variant="outlined" class="mx-1" @click="goToRegister()" />
-            <BaseBtnPrimary text="Se connecter" class="mx-3" @click="openAuthModal()" />
+            <PmBtn variant="outline" text="S'inscrire" class="mx-1" @click="goToRegister()" />
+            <PmBtn text="Se connecter" class="mx-3" @click="openAuthModal()" />
           </template>
         </template>
         <template v-else>
           <NotificationBell v-if="isAuthenticated" class="mx-1" />
-          <v-btn :prepend-icon="mdiCog" variant="text" @click="infoSheet = true"> Réglages </v-btn>
+          <PmBtn variant="text" :icon="mdiCog" @click="infoSheet = true"> Réglages </PmBtn>
         </template>
       </template>
     </v-app-bar>
@@ -127,13 +127,14 @@
       </v-list>
 
       <div class="pa-4">
-        <v-btn block variant="outlined" @click="infoSheet = false">Fermer</v-btn>
+        <PmBtn variant="outline" block @click="infoSheet = false">Fermer</PmBtn>
       </div>
     </v-card>
   </v-bottom-sheet>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
 import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
 import AuthModal from '@/components/app/AuthModal.vue'

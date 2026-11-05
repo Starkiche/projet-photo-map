@@ -5,9 +5,7 @@
     <div class="list-hero__cover">
       <AddressListMosaic :photos="coverPhotos" />
       <div class="list-hero__shade" />
-      <button v-if="list.isOwner" type="button" class="list-hero__delete" title="Supprimer la liste" @click="$emit('delete-list')">
-        <v-icon :icon="mdiTrashCanOutline" size="18" />
-      </button>
+      <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer la liste" variant="frost" class="list-hero__delete" v-if="list.isOwner" @click="$emit('delete-list')" />
       <div class="list-hero__heading">
         <span class="list-hero__eyebrow">
           <v-icon :icon="list.contributionScope === 'everyone' ? mdiEarth : mdiAccountCheckOutline" size="13" />
@@ -57,28 +55,22 @@
         <button v-else-if="list.isOwner" type="button" class="list-hero__description-add" @click="$emit('edit-description')">
           Ajouter une description
         </button>
-        <v-btn
-          v-if="list.isOwner && list.description"
-          :icon="mdiPencilOutline"
-          variant="text"
-          size="x-small"
-          title="Modifier la description"
-          @click="$emit('edit-description')"
-        />
+        <PmIconBtn :icon="mdiPencilOutline" label="Modifier la description" size="sm" v-if="list.isOwner && list.description"
+         
+         
+         
+         
+          @click="$emit('edit-description')" />
       </div>
 
-      <BaseBtnPrimary
-        v-if="list.canContribute"
-        :prepend-icon="mdiPlus"
-        text="Ajouter des adresses"
-        class="align-self-start"
-        @click="$emit('add-addresses')"
-      />
+      <PmBtn v-if="list.canContribute" :icon="mdiPlus" text="Ajouter des adresses" class="align-self-start" @click="$emit('add-addresses')" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import { useCountryCodes } from '@/composables/utils/useCountryCodes'
 import router from '@/router'
@@ -153,20 +145,6 @@ const goToCreatorProfile = () => {
   position: absolute;
   top: 12px;
   right: 12px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
-  backdrop-filter: blur(6px);
-  color: rgb(var(--v-theme-pmWhite));
-  cursor: pointer;
-}
-
-.list-hero__delete:hover {
-  background: rgb(var(--v-theme-error));
 }
 
 .list-hero__heading {

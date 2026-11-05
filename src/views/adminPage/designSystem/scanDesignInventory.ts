@@ -55,7 +55,7 @@ export const themeColorNames = (vuetifySource: string): string[] => {
 
 // Attributs d'une balise, guillemets compris (un « > » dans un attribut ne ferme pas la balise).
 const ATTRS = `((?:[^>"']|"[^"]*"|'[^']*')*)`
-const BUTTON_TAGS = ['BaseBtnPrimary', 'BaseBtnSecondary', 'BaseBtnTertiary', 'BaseBtnLink', 'BaseBtnIcon', 'v-btn', 'VBtn']
+const BUTTON_TAGS = ['PmBtn', 'PmChip', 'PmIconBtn', 'BaseBtnPrimary', 'BaseBtnSecondary', 'BaseBtnTertiary', 'BaseBtnLink', 'BaseBtnIcon', 'v-btn', 'VBtn']
 const BUTTON_RE = new RegExp(`<(${BUTTON_TAGS.join('|')})\\b${ATTRS}>`, 'g')
 const NATIVE_BUTTON_RE = new RegExp(`<button\\b${ATTRS}>`, 'g')
 const ICON_RE = new RegExp(`<v-icon\\b${ATTRS}>`, 'g')
@@ -244,9 +244,21 @@ export const scanDesignInventory = (files: ISourceFile[], themeNames: string[], 
     for (const match of content.matchAll(BUTTON_RE)) {
       const tag = match[1] === 'VBtn' ? 'v-btn' : match[1]!
       const attrs = match[2] ?? ''
-      const variant = attribute(attrs, 'variant') ?? (isBound(attrs, 'variant') ? 'variante dynamique' : 'variante par défaut')
+      const variant =
+        attribute(attrs, 'variant') ??
+        (isBound(attrs, 'variant')
+          ? 'variante dynamique'
+          : tag === 'PmIconBtn'
+            ? 'plain'
+            : tag === 'PmBtn'
+              ? 'fill'
+              : tag === 'PmChip'
+                ? 'pastille'
+                : 'variante par défaut')
+      // Bouton danger (rouge) : un style à part.
+      const danger = tag === 'PmBtn' && attribute(attrs, 'tone') === 'danger' ? ' · danger' : ''
       const shape = tag === 'v-btn' && /(?:^|\s):?icon(?=[\s=]|$)/.test(attrs) ? ' · rond (icon)' : ''
-      buttons.add(tag, path, { detail: `${variant}${shape}` })
+      buttons.add(tag, path, { detail: `${variant}${shape}${typeof danger === 'string' ? danger : ''}` })
     }
     for (const match of content.matchAll(NATIVE_BUTTON_RE)) {
       const attrs = match[1] ?? ''

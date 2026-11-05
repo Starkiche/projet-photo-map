@@ -8,7 +8,7 @@
             :text="hasNoPassword ? 'Créer un mot de passe' : 'Changer le mot de passe'"
             class="font-weight-bold"
           />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
         <!-- Compte créé avec Google : pas de mot de passe actuel à saisir. -->
         <p v-if="hasNoPassword" class="pm-text-xs text-medium-emphasis mb-2">
@@ -42,8 +42,8 @@
           @update:model-value="errors.confirmPassword = ''"
         />
         <div class="d-flex justify-end ga-3 mt-2">
-          <BaseBtnPrimary variant="outlined" text="Annuler" :loading="isLoading" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :loading="isLoading" @click="save()" />
+          <PmBtn variant="outline" text="Annuler" :loading="isLoading" @click="close()" />
+          <PmBtn text="Enregistrer" :loading="isLoading" @click="save()" />
         </div>
       </div>
     </template>
@@ -51,6 +51,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'

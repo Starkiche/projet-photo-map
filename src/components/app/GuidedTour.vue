@@ -10,9 +10,9 @@
         <BaseTypography :text="`${currentIndex + 1} sur ${steps.length}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
         <div class="d-flex align-center ga-3">
           <!-- Conseil suivant : bouton plein, bien visible ; « Passer » discret à côté. -->
-          <v-btn color="primary" variant="flat" rounded="lg" class="text-none font-weight-bold" @click.stop="next">
+          <PmBtn class="text-none font-weight-bold" @click.stop="next">
             {{ isLast ? 'Terminé' : 'Conseil suivant' }}
-          </v-btn>
+          </PmBtn>
           <BaseTypography v-if="!isLast" text="Passer" :variant="ITypographyVariant.body2" class="font-weight-semiBold cursor-pointer text-medium-emphasis" @click.stop="finish" />
         </div>
       </div>
@@ -21,6 +21,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'

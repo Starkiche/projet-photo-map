@@ -14,9 +14,7 @@
             </div>
             <div class="edit-photo__heading">{{ form.title || 'Sans titre' }}</div>
           </div>
-          <button type="button" class="edit-photo__close" aria-label="Fermer" @click="close()">
-            <v-icon :icon="mdiClose" size="20" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" class="edit-photo__close" @click="close()" />
         </header>
 
         <div class="edit-photo__body">
@@ -154,8 +152,8 @@
         </div>
 
         <footer class="edit-photo__footer">
-          <BaseBtnPrimary variant="text" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="saving" @click="confirm()" />
+          <PmBtn variant="text" text="Annuler" @click="close()" />
+          <PmBtn text="Enregistrer" :icon="mdiCheck" :loading="saving" @click="confirm()" />
         </footer>
       </div>
     </template>
@@ -163,6 +161,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useModifyPhoto } from '@/composables/photos/useModifyPhoto'
 import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import { dateFormat, formatPhotoDate, parsePhotoDateFlexible } from '@/helpers/Date.helper'
@@ -463,19 +463,6 @@ const confirm = async () => {
 
 .edit-photo__close {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-  color: inherit;
-  cursor: pointer;
-}
-
-.edit-photo__close:hover {
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 /* ---------- Corps ---------- */

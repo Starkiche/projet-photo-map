@@ -13,7 +13,7 @@
       <v-icon :icon="mdiInformationOutline" size="44" color="primary" class="mb-3" />
       <div class="pm-text-xl font-weight-medium font-weight-bold mb-2">{{ blockingMessage.title }}</div>
       <div class="pm-text-xs text-medium-emphasis mb-5">{{ blockingMessage.text }}</div>
-      <BaseBtnPrimary text="Retour aux défis" :prepend-icon="mdiArrowLeft" @click="goToChallenges()" />
+      <PmBtn text="Retour aux défis" :icon="mdiArrowLeft" @click="goToChallenges()" />
     </div>
 
     <!-- Fin de partie : score, rang, classements, répartition, réponses de chacun. -->
@@ -45,9 +45,7 @@
         <!-- Mode inversé : la photo en grand par-dessus la carte. -->
         <div v-show="photoExpanded" class="challenge-stage__photo">
           <img :src="photoSrc" alt="Photo du round" draggable="false" />
-          <button type="button" class="challenge-glass-btn challenge-stage__zoom" aria-label="Zoomer sur la photo" @click="openPhoto()">
-            <v-icon :icon="mdiMagnifyPlusOutline" size="20" color="pmWhite" />
-          </button>
+          <PmIconBtn :icon="mdiMagnifyPlusOutline" label="Zoomer sur la photo" size="lg" variant="frost" class="challenge-glass-btn challenge-stage__zoom" @click="openPhoto()" />
         </div>
 
         <!-- Début de round : la photo en grand par-dessus tout pendant 5 s (compte à rebours), puis
@@ -111,7 +109,7 @@
               <span class="challenge-dock__selection" :class="{ 'challenge-dock__selection--empty': !selectionLabel }">
                 {{ selectionLabel || 'Aucune sélection' }}
               </span>
-              <BaseBtnPrimary text="Valider" :prepend-icon="mdiCheck" :disabled="!selection" :loading="isSubmitting" @click="validate()" />
+              <PmBtn text="Valider" :icon="mdiCheck" :disabled="!selection" :loading="isSubmitting" @click="validate()" />
             </div>
             <div v-else class="challenge-dock__action">
               <!-- Points obtenus sur le maximum de l'étape (100 / 300 / 600). -->
@@ -122,7 +120,7 @@
                 <div class="font-weight-bold">{{ resultTitle }}</div>
                 <div v-if="resultDetail" class="pm-text-xs text-medium-emphasis">{{ resultDetail }}</div>
               </div>
-              <BaseBtnPrimary :text="continueLabel" :append-icon="mdiArrowRight" @click="goOn()" />
+              <PmBtn :text="continueLabel" :append-icon="mdiArrowRight" @click="goOn()" />
             </div>
 
             <div class="challenge-dock__progress">
@@ -140,6 +138,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -492,21 +492,6 @@ onMounted(load)
   position: absolute;
   top: 100px;
   right: 12px;
-}
-
-.challenge-glass-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-50));
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  cursor: pointer;
 }
 
 /* --- Question en haut, fond semi-opaque --- */

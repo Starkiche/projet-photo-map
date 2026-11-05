@@ -4,7 +4,7 @@
       <div class="pick-top-address">
         <div class="d-flex align-center justify-space-between mb-3">
           <div class="pm-text-xl font-weight-medium font-weight-bold">Ajouter une top adresse</div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <v-text-field
@@ -61,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
 import useModalStore from '@/stores/modalStore'

@@ -27,14 +27,13 @@
           </v-chip>
         </span>
       </span>
-      <button v-if="!toast.hideCloseButton" type="button" class="app-toast__close" aria-label="Fermer" @click="hideToast()">
-        <v-icon :icon="mdiClose" size="18" />
-      </button>
+      <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" class="app-toast__close" v-if="!toast.hideCloseButton" @click="hideToast()" />
     </div>
   </v-snackbar>
 </template>
 
 <script lang="ts" setup>
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { defaultToast } from '@/composables/utils/useToast'
 import { TOAST_TYPE } from '@/interfaces/IToast'
 import { toastStore } from '@/stores/toastStore'
@@ -162,22 +161,6 @@ watch(showToast, (visible) => {
 
 .app-toast__close {
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  appearance: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
-  cursor: pointer;
-  transition: background 0.15s ease;
 }
 
-.app-toast__close:hover {
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
 </style>

@@ -49,10 +49,10 @@
               <template v-else>Au moins 2 caractères</template>
             </span>
             <v-spacer />
-            <v-btn v-if="editedId !== null" variant="text" size="small" @click="resetForm">Annuler</v-btn>
-            <v-btn color="primary" variant="flat" rounded="pill" size="small" :disabled="!isValid" @click="submit">
+            <PmBtn variant="text" size="sm" v-if="editedId !== null" @click="resetForm">Annuler</PmBtn>
+            <PmBtn size="sm" :disabled="!isValid" @click="submit">
               {{ editedId !== null ? 'Enregistrer' : 'Ajouter' }}
-            </v-btn>
+            </PmBtn>
           </div>
         </div>
 
@@ -91,13 +91,7 @@
                 {{ countFor(item.pattern) }} opération{{ countFor(item.pattern) > 1 ? 's' : '' }}
               </v-list-item-subtitle>
               <template #append>
-                <v-btn
-                  :icon="mdiDeleteOutline"
-                  size="x-small"
-                  variant="text"
-                  title="Supprimer"
-                  @click.stop="emit('delete', item.id)"
-                />
+                <PmIconBtn :icon="mdiDeleteOutline" label="Supprimer" size="sm" @click.stop="emit('delete', item.id)" />
               </template>
             </v-list-item>
           </v-list>
@@ -106,13 +100,15 @@
 
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="emit('update:modelValue', false)">Fermer</v-btn>
+        <PmBtn variant="text" @click="emit('update:modelValue', false)">Fermer</PmBtn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiArrowRight, mdiDeleteOutline, mdiMagnify } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { findAlias, labelMatches } from '../helpers/financeAliases'

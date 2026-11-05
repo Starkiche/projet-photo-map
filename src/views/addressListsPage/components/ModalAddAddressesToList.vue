@@ -4,7 +4,7 @@
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">
           <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter depuis mon répertoire" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <BaseInputTextFields v-model="search" label="Rechercher une de mes adresses" :prepend-inner-icon="mdiMagnify" clearable class="mb-3" />
@@ -35,14 +35,7 @@
               Déjà dans la liste<br />
               <span class="text-medium-emphasis">ajoutée par {{ duplicateOf(adresse) }}</span>
             </span>
-            <BaseBtnPrimary
-              v-else
-              size="small"
-              variant="outlined"
-              text="Ajouter"
-              :loading="addingId === adresse.id"
-              @click="onAdd(adresse.id)"
-            />
+            <PmBtn variant="outline" size="sm" v-else text="Ajouter" :loading="addingId === adresse.id" @click="onAdd(adresse.id)" />
           </div>
         </div>
       </div>
@@ -51,6 +44,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

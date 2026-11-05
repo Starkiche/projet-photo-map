@@ -16,18 +16,16 @@
       <div class="viewer-topbar">
         <span v-if="pics.length > 1" class="viewer-counter">{{ currentIndex + 1 }} / {{ pics.length }}</span>
         <v-spacer />
-        <v-btn :icon="mdiClose" variant="flat" class="viewer-btn" title="Fermer" @click="close" />
+        <PmIconBtn :icon="mdiClose" label="Fermer" size="lg" variant="frost" class="viewer-btn" @click="close" />
       </div>
 
-      <v-btn
-        v-show="hasPrevious"
-        :icon="mdiChevronLeft"
-        variant="flat"
-        size="large"
+      <PmIconBtn :icon="mdiChevronLeft" label="Photo précédente" size="lg" variant="frost" v-show="hasPrevious"
+       
+       
+       
         class="viewer-btn nav-btn left"
-        title="Photo précédente"
-        @click="previous"
-      />
+       
+        @click="previous" />
       <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
         <img
           :key="currentIndex"
@@ -36,15 +34,13 @@
           :class="{ 'adresse-pic-img--with-thumbs': pics.length > 1 }"
         />
       </Transition>
-      <v-btn
-        v-show="hasNext"
-        :icon="mdiChevronRight"
-        variant="flat"
-        size="large"
+      <PmIconBtn :icon="mdiChevronRight" label="Photo suivante" size="lg" variant="frost" v-show="hasNext"
+       
+       
+       
         class="viewer-btn nav-btn right"
-        title="Photo suivante"
-        @click="next"
-      />
+       
+        @click="next" />
 
       <div v-if="pics.length > 1" class="viewer-thumbs">
         <img

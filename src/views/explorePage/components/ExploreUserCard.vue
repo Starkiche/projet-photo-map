@@ -23,24 +23,16 @@
           </div>
         </div>
         <template v-if="photoPages.length > 1">
-          <button
-            v-if="!mobile && pageIndex > 0"
-            type="button"
-            class="user-card__arrow user-card__arrow--prev"
-            aria-label="Photos précédentes"
-            @click.stop.prevent="goToPage(pageIndex - 1)"
-          >
-            <v-icon :icon="mdiChevronLeft" size="20" color="pmWhite" />
-          </button>
-          <button
-            v-if="!mobile && pageIndex < photoPages.length - 1"
-            type="button"
-            class="user-card__arrow user-card__arrow--next"
-            aria-label="Photos suivantes"
-            @click.stop.prevent="goToPage(pageIndex + 1)"
-          >
-            <v-icon :icon="mdiChevronRight" size="20" color="pmWhite" />
-          </button>
+          <PmIconBtn :icon="mdiChevronLeft" label="Photos précédentes" size="sm" variant="frost" class="user-card__arrow user-card__arrow--prev" v-if="!mobile && pageIndex > 0"
+           
+           
+           
+            @click.stop.prevent="goToPage(pageIndex - 1)" />
+          <PmIconBtn :icon="mdiChevronRight" label="Photos suivantes" size="sm" variant="frost" class="user-card__arrow user-card__arrow--next" v-if="!mobile && pageIndex < photoPages.length - 1"
+           
+           
+           
+            @click.stop.prevent="goToPage(pageIndex + 1)" />
           <div class="user-card__dots">
             <span
               v-for="(page, index) in photoPages"
@@ -81,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import ProfileBadges from '@/components/app/ProfileBadges.vue'
 import { getInterestByValue, type IPhotographyInterest } from '@/constants/photographyInterests'
 import RouteName from '@/router/RouteName'
@@ -208,19 +201,8 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   position: absolute;
   top: 50%;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   transform: translateY(-50%);
   opacity: 0;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
 }
 
 .user-card__cover:hover .user-card__arrow {

@@ -44,19 +44,7 @@
       <template v-if="activeTab === 'feed'">
         <!-- Filtres (Tout, Albums, Photos à la une, Mes abonnements). -->
         <div class="feed-filters" role="radiogroup" aria-label="Filtrer le fil">
-          <button
-            v-for="option in FEED_FILTERS"
-            :key="option.value"
-            type="button"
-            role="radio"
-            class="feed-filters__btn"
-            :class="{ 'feed-filters__btn--active': feedFilter === option.value }"
-            :aria-checked="feedFilter === option.value"
-            @click="setFeedFilter(option.value)"
-          >
-            <v-icon :icon="option.icon" size="16" />
-            {{ option.label }}
-          </button>
+          <PmChip :active="feedFilter === option.value" :icon="option.icon" class="feed-filters__btn" v-for="option in FEED_FILTERS" :key="option.value" @click="setFeedFilter(option.value)">{{ option.label }}</PmChip>
         </div>
 
         <!-- PC : le fil au centre, et à droite le défi du jour, des voyageurs à suivre et les listes
@@ -84,12 +72,7 @@
             <span class="feed-empty__text">
               {{ feedFilter === 'following' ? 'Suivez d’autres voyageurs pour voir ici leurs albums et leurs photos à la une.' : 'Les prochains albums et photos à la une de la communauté apparaîtront ici.' }}
             </span>
-            <BaseBtnPrimary
-              v-if="feedFilter === 'following'"
-              text="Trouver des voyageurs"
-              :prepend-icon="mdiAccountSearchOutline"
-              @click="activeTab = 'users'"
-            />
+            <PmBtn v-if="feedFilter === 'following'" text="Trouver des voyageurs" :icon="mdiAccountSearchOutline" @click="activeTab = 'users'" />
           </div>
           <div v-else class="feed-list">
             <template
@@ -184,6 +167,8 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
 import addressListsBanner from '@/assets/images/banners/adresses-lummi.webp'
@@ -469,36 +454,6 @@ onMounted(async () => {
   justify-content: center;
   gap: 6px;
   margin: 0 auto 22px;
-}
-
-.feed-filters__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: var(--pm-radius-pill);
-  background: rgb(var(--v-theme-surface));
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-sm);
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.feed-filters__btn:hover {
-  border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
-}
-
-.feed-filters__btn--active,
-.feed-filters__btn--active:hover {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-pmWhite));
 }
 
 /* Repère dans le temps : petit intertitre entre deux traits. */

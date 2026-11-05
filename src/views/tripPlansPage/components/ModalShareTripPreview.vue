@@ -4,7 +4,7 @@
       <div class="share-trip">
         <div class="d-flex align-center justify-space-between mb-1">
           <div class="pm-text-xl font-weight-medium font-weight-bold">Partager l'aperçu</div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
         <p class="share-trip__intro">Toute personne qui a le lien voit l'itinéraire, sans compte et sans pouvoir le modifier.</p>
 
@@ -15,9 +15,9 @@
         <template v-else>
           <div class="share-trip__link">
             <span class="share-trip__url">{{ url }}</span>
-            <v-btn size="small" color="primary" rounded="lg" :prepend-icon="linkCopied ? mdiCheck : mdiContentCopy" @click="copyLink">
+            <PmBtn size="sm" :icon="linkCopied ? mdiCheck : mdiContentCopy" @click="copyLink">
               {{ linkCopied ? 'Copié !' : 'Copier' }}
-            </v-btn>
+            </PmBtn>
           </div>
 
           <!-- Réseaux et messageries -->
@@ -43,6 +43,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import RouteName from '@/router/RouteName'

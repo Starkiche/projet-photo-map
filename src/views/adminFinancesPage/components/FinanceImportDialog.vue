@@ -114,23 +114,17 @@
 
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="emit('update:modelValue', false)">Annuler</v-btn>
-        <v-btn
-          color="primary"
-          variant="flat"
-          rounded="pill"
-          :loading="isImporting"
-          :disabled="!result?.transactions.length"
-          @click="submit"
-        >
+        <PmBtn variant="text" @click="emit('update:modelValue', false)">Annuler</PmBtn>
+        <PmBtn :loading="isImporting" :disabled="!result?.transactions.length" @click="submit">
           Importer {{ result?.transactions.length ?? '' }} opérations
-        </v-btn>
+        </PmBtn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { mdiFileDelimitedOutline } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { formatEuro } from '../helpers/financePalette'

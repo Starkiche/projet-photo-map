@@ -5,14 +5,12 @@
         <!-- « Choisir dans mes albums » (photo de profil / couverture) : ses albums (leurs couvertures
              seulement), puis les photos de l'album choisi — jamais toute la photothèque d'un coup. -->
         <div class="pick-photo__head">
-          <button v-if="album" type="button" class="pick-photo__back" aria-label="Retour aux albums" @click="backToAlbums">
-            <v-icon :icon="mdiChevronLeft" size="22" />
-          </button>
+          <PmIconBtn :icon="mdiChevronLeft" label="Retour aux albums" class="pick-photo__back" v-if="album" @click="backToAlbums" />
           <div class="pick-photo__titles">
             <div class="pick-photo__title">{{ album ? album.title : 'Choisir dans mes albums' }}</div>
             <div class="pick-photo__sub">{{ kind === 'avatar' ? 'Nouvelle photo de profil' : 'Nouvelle couverture du profil' }}</div>
           </div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <div class="pick-photo__body">
@@ -57,6 +55,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -143,22 +142,6 @@ const pick = async (photo: IPhoto) => {
   gap: 8px;
   padding: 14px 12px 10px 16px;
   border-bottom: 1px solid rgba(var(--v-border-color), 0.12);
-}
-
-.pick-photo__back {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  cursor: pointer;
-}
-
-.pick-photo__back:hover {
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .pick-photo__titles {

@@ -7,15 +7,9 @@
     location="left"
     class="app-explore-sidebar"
   >
-    <v-btn
-      :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
-      size="x-small"
-      variant="flat"
-      color="surface"
-      class="sidebar-collapse-btn"
-      :aria-label="collapsed ? 'Agrandir le menu' : 'Réduire le menu'"
-      @click="collapsed = !collapsed"
-    />
+    <PmIconBtn :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft" :label="collapsed ? 'Agrandir le menu' : 'Réduire le menu'" size="sm" variant="frost" class="sidebar-collapse-btn"
+     
+      @click="collapsed = !collapsed" />
 
     <div class="d-flex flex-column" style="height: 100%">
       <!-- Même en-tête que AppProfileSidebar.vue (avatar + nom), mais sans profil réel à afficher :
@@ -51,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { PROFILE_SIDEBAR_RAIL_WIDTH, PROFILE_SIDEBAR_WIDTH, useProfileSidebarCollapsed } from '@/composables/utils/useProfileSidebarCollapsed'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'

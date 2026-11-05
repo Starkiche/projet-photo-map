@@ -7,15 +7,9 @@
     location="left"
     class="app-profile-sidebar"
   >
-    <v-btn
-      :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
-      size="x-small"
-      variant="flat"
-      color="surface"
-      class="sidebar-collapse-btn"
-      :aria-label="collapsed ? 'Agrandir le menu' : 'Réduire le menu'"
-      @click="collapsed = !collapsed"
-    />
+    <PmIconBtn :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft" :label="collapsed ? 'Agrandir le menu' : 'Réduire le menu'" size="sm" variant="frost" class="sidebar-collapse-btn"
+     
+      @click="collapsed = !collapsed" />
 
     <div class="d-flex flex-column" style="height: 100%">
       <div v-if="profile" class="d-flex flex-column align-center text-center py-4 border-b-thin border-b" :class="collapsed ? 'px-1' : 'px-4'">
@@ -65,6 +59,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ProfileBadges from '@/components/app/ProfileBadges.vue'
 import SettingsStorageBar from '@/views/settingsPage/components/SettingsStorageBar.vue'

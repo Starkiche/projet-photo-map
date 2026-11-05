@@ -37,11 +37,7 @@
         </div>
         <!-- Globe de profil : pas de propriétaire à afficher, bouton classique. -->
         <div v-else class="d-flex justify-center w-100 mt-2">
-          <BaseBtnPrimary
-            text="Accéder à l'album correspondant"
-            :append-icon="mdiImageMultiple"
-            @click="goToVoyagePage()"
-          />
+          <PmBtn text="Accéder à l'album correspondant" :append-icon="mdiImageMultiple" @click="goToVoyagePage()" />
         </div>
       </div>
 
@@ -84,6 +80,7 @@
 </template>
 
 <script lang="ts" setup>
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'

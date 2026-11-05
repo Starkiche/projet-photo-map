@@ -30,7 +30,7 @@
         <!-- Au-delà d'une minute : on rassure et on propose de recharger. -->
         <template v-if="elapsedSeconds >= LONG_WAIT_SECONDS">
           <p class="cold-start__late">C'est plus long que d'habitude, merci de votre patience.</p>
-          <BaseBtnPrimary text="Recharger la page" variant="outlined" :prepend-icon="mdiRefresh" @click="retryNow()" />
+          <PmBtn variant="outline" text="Recharger la page" :icon="mdiRefresh" @click="retryNow()" />
         </template>
       </div>
     </div>
@@ -38,6 +38,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import logoImage from '@/assets/images/app_logo/logo.png'
 import AppLoaderMapBackground from '@/components/app/AppLoaderMapBackground.vue'
 import { useColdStartStore } from '@/stores/coldStartStore'

@@ -10,9 +10,7 @@
             <div class="customizer__eyebrow">Personnaliser l'album</div>
             <div class="customizer__title">{{ voyage.title }}</div>
           </div>
-          <button type="button" class="customizer__close" aria-label="Fermer" @click="close()">
-            <v-icon :icon="mdiClose" size="20" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" class="customizer__close" @click="close()" />
         </header>
 
         <div class="customizer__body">
@@ -125,8 +123,8 @@
         </div>
 
         <footer class="customizer__footer">
-          <BaseBtnPrimary variant="text" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="isLoading" :disabled="isLocked(selectedStyle)" @click="save()" />
+          <PmBtn variant="text" text="Annuler" @click="close()" />
+          <PmBtn text="Enregistrer" :icon="mdiCheck" :loading="isLoading" :disabled="isLocked(selectedStyle)" @click="save()" />
         </footer>
       </div>
     </template>
@@ -134,6 +132,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { useModifyVoyage } from '@/composables/voyages/useModifyVoyage'
 import { PREMIUM_CARD_STYLES } from '@/constants/plans'
@@ -240,16 +240,7 @@ const save = async () => {
 }
 
 .customizer__close {
-  width: 36px;
-  height: 36px;
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-  color: inherit;
-  cursor: pointer;
 }
 
 .customizer__body {

@@ -64,7 +64,7 @@
             text="Une question, une idée à proposer ?"
             class="text-medium-emphasis d-block mb-2"
           />
-          <BaseBtnPrimary text="Nous contacter" :prepend-icon="mdiEmail" :to="{ name: RouteName.CONTACT }" size="small" />
+          <PmBtn size="sm" text="Nous contacter" :icon="mdiEmail" :to="{ name: RouteName.CONTACT }" />
         </div>
       </v-col>
     </v-row>
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'

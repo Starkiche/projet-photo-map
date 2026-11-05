@@ -4,14 +4,14 @@
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-4">
           <BaseTypography :variant="ITypographyVariant.h3" text="Modifier la description" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <BaseInputTextarea v-model="description" placeholder="Description (optionnelle)" :max-length="500" />
 
         <div class="d-flex justify-end ga-3 mt-4">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :loading="isLoading" @click="confirm()" />
+          <PmBtn variant="outline" text="Annuler" @click="close()" />
+          <PmBtn text="Enregistrer" :loading="isLoading" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -19,6 +19,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

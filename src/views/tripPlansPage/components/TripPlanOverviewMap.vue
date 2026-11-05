@@ -5,19 +5,8 @@
          adresses du voyage en pastilles « à la Airbnb », avec jour, moment et prix au-dessus. Filtre
          jour par jour. -->
     <div class="trip-overview__filters">
-      <button type="button" class="trip-overview__chip" :class="{ 'trip-overview__chip--active': dayFilter === null }" @click="dayFilter = null">
-        Tout le voyage
-      </button>
-      <button
-        v-for="day in days"
-        :key="day"
-        type="button"
-        class="trip-overview__chip"
-        :class="{ 'trip-overview__chip--active': dayFilter === day }"
-        @click="dayFilter = day"
-      >
-        {{ shortDay(day) }}
-      </button>
+      <PmChip :active="dayFilter === null" class="trip-overview__chip" @click="dayFilter = null">Tout le voyage</PmChip>
+      <PmChip :active="dayFilter === day" class="trip-overview__chip" v-for="day in days" :key="day" @click="dayFilter = day">{{ shortDay(day) }}</PmChip>
     </div>
 
     <div class="trip-overview__map-wrap">
@@ -31,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
 import { useThemeStore } from '@/stores/themeStore'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
@@ -261,20 +251,6 @@ onUnmounted(() => {
 
 .trip-overview__chip {
   flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: var(--pm-radius-pill);
-  border: 1px solid rgba(var(--v-border-color), 0.2);
-  background: rgb(var(--v-theme-surface));
-  color: inherit;
-  font-size: var(--pm-text-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.trip-overview__chip--active {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-pmWhite));
 }
 
 .trip-overview__map-wrap {

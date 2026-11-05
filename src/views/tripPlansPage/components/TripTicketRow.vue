@@ -9,8 +9,8 @@
       <!-- Prix en un coup d'œil (détail en dessous s'il y a un partage). -->
       <span v-if="ticket.amount && !isEditing" class="trip-ticket-row__price-pill">{{ shortTripPrice(ticket.amount, ticket.currency, ticket.priceMode) }}</span>
       <template v-if="canEdit && !isEditing">
-        <v-btn :icon="mdiPencil" size="x-small" variant="text" aria-label="Modifier le billet" @click="onStartEdit" />
-        <v-btn :icon="mdiClose" size="x-small" variant="text" aria-label="Supprimer le billet" @click="emit('remove')" />
+        <PmIconBtn :icon="mdiPencil" label="Modifier le billet" size="sm" @click="onStartEdit" />
+        <PmIconBtn :icon="mdiClose" label="Supprimer le billet" size="sm" @click="emit('remove')" />
       </template>
     </div>
     <div class="trip-ticket-row__body">
@@ -72,12 +72,8 @@
           class="mb-2"
         />
         <div class="price-mode">
-          <button type="button" class="price-mode__btn" :class="{ 'price-mode__btn--active': draftPriceMode === 'per_person' }" @click="draftPriceMode = 'per_person'">
-            Par personne
-          </button>
-          <button type="button" class="price-mode__btn" :class="{ 'price-mode__btn--active': draftPriceMode === 'total' }" @click="draftPriceMode = 'total'">
-            Total
-          </button>
+          <PmChip :active="draftPriceMode === 'per_person'" class="price-mode__btn" @click="draftPriceMode = 'per_person'">Par personne</PmChip>
+          <PmChip :active="draftPriceMode === 'total'" class="price-mode__btn" @click="draftPriceMode = 'total'">Total</PmChip>
         </div>
         <!-- Voiture : location + carburant estimé + péages (le prix est leur somme). -->
         <div v-if="isCar" class="d-flex align-center ga-2 flex-wrap mt-2">
@@ -96,8 +92,8 @@
         </p>
         <div class="mb-2" />
         <div class="d-flex ga-2">
-          <BaseBtnPrimary text="Annuler" variant="outlined" size="small" @click="onCancel" />
-          <BaseBtnPrimary text="Valider" size="small" @click="onValidate" />
+          <PmBtn variant="outline" size="sm" text="Annuler" @click="onCancel" />
+          <PmBtn size="sm" text="Valider" @click="onValidate" />
         </div>
       </template>
     </div>
@@ -105,6 +101,9 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { TRANSPORT_OPTIONS, getTransportIcon } from '@/views/tripPlansPage/tripTransportConfig'
@@ -272,23 +271,6 @@ const onValidate = () => {
   padding: 3px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.price-mode__btn {
-  padding: 4px 12px;
-  border: none;
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-xs);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.price-mode__btn--active {
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-sm);
 }
 
 .price-mode__hint {

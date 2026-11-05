@@ -18,19 +18,18 @@
       </div>
     </transition>
   </div>
-  <v-btn
-    v-else
-    :icon="mdiCameraOutline"
-    size="small"
-    variant="flat"
+  <PmIconBtn :icon="mdiCameraOutline" label="Changer la couverture" variant="frost" v-else
+   
+   
+   
     class="album-cover-overlay__desktop-btn"
-    aria-label="Changer la couverture"
-    title="Changer la couverture"
-    @click.stop="openPicker"
-  />
+   
+   
+    @click.stop="openPicker" />
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import useModalStore from '@/stores/modalStore'
 import { mdiCameraOutline } from '@mdi/js'

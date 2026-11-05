@@ -24,14 +24,7 @@
           <h1 class="topic-header__title">{{ topic.title }}</h1>
           <p v-if="topic.summary" class="topic-header__summary">{{ topic.summary }}</p>
         </div>
-        <BaseBtnPrimary
-          v-if="authStore.isAdmin"
-          text="Modifier"
-          variant="tonal"
-          size="small"
-          :prepend-icon="mdiPencilOutline"
-          @click="openEditor()"
-        />
+        <PmBtn variant="outline" size="sm" v-if="authStore.isAdmin" text="Modifier" :icon="mdiPencilOutline" @click="openEditor()" />
       </header>
       <div v-if="!topic.published" class="topic-draft">Brouillon : visible par les admins seulement.</div>
 
@@ -65,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import RouteName from '@/router/RouteName'
 import { helpService, type HelpTopic, type HelpTopicSummary } from '@/services/helpService'
 import { useAuthStore } from '@/stores/authStore'

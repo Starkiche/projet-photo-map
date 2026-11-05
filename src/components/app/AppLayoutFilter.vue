@@ -12,23 +12,13 @@
       <template v-else>
         <v-row class="d-flex">
           <v-col cols="4" class="d-flex">
-            <BaseBtnTertiary
-              id="btn_filter_refresh"
-              :prepend-icon="mdiRefresh"
-              text="Réinitialiser"
-              @click="resetFilters"
-            />
+            <PmBtn variant="outline" id="btn_filter_refresh" :icon="mdiRefresh" text="Réinitialiser" @click="resetFilters" />
           </v-col>
 
           <v-col cols="8" class="d-flex justify-end gc-2">
-            <BaseBtnSecondary
-              id="btn_filter_close"
-              :prepend-icon="mdiClose"
-              text="Fermer"
-              @click="globalStore.resetSidebar"
-            />
+            <PmBtn id="btn_filter_close" :icon="mdiClose" text="Fermer" @click="globalStore.resetSidebar" />
 
-            <BaseBtnPrimary id="btn_filter_apply" :prepend-icon="mdiCheck" text="Appliquer" type="submit" />
+            <PmBtn id="btn_filter_apply" :icon="mdiCheck" text="Appliquer" type="submit" />
           </v-col>
         </v-row>
       </template>
@@ -37,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { useGlobalStore } from '@/stores/globalStore'
 import { mdiCheck, mdiClose, mdiRefresh } from '@mdi/js'
 import { onMounted, onUnmounted } from 'vue'

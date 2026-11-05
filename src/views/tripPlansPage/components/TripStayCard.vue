@@ -40,24 +40,19 @@
       </template>
     </div>
     <div v-if="canEdit" class="trip-stay__actions">
-      <button type="button" class="trip-stay__btn" aria-label="Modifier l'hébergement" title="Modifier" @click="actions?.edit(stay.tripItemId, stay.checkInDate, stay)">
-        <v-icon :icon="mdiPencilOutline" size="15" />
-      </button>
-      <button
-        v-if="isFirstNight"
-        type="button"
-        class="trip-stay__btn trip-stay__btn--danger"
-        aria-label="Supprimer l'hébergement"
-        title="Supprimer"
-        @click="actions?.remove(stay.id)"
-      >
-        <v-icon :icon="mdiTrashCanOutline" size="15" />
-      </button>
+      <PmIconBtn :icon="mdiPencilOutline" label="Modifier l'hébergement" size="sm" class="trip-stay__btn" @click="actions?.edit(stay.tripItemId, stay.checkInDate, stay)" />
+      <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer l'hébergement" size="sm" class="trip-stay__btn trip-stay__btn--danger" v-if="isFirstNight"
+       
+       
+       
+       
+        @click="actions?.remove(stay.id)" />
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { ITripParticipant, ITripStay } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { parseDashDate } from '@/views/tripPlansPage/tripDays'
 import { TRIP_STAYS_KEY } from '@/views/tripPlansPage/tripPlaceDrag'
@@ -172,23 +167,6 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
 .trip-stay__actions {
   display: flex;
   gap: 2px;
-}
-
-.trip-stay__btn {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
-  cursor: pointer;
-}
-
-.trip-stay__btn:hover {
-  color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .trip-stay__btn--danger:hover {
