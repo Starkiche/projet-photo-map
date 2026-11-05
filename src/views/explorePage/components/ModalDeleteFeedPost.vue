@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="delete-post-content">
         <div class="delete-post-icon">
-          <v-icon :icon="mdiClose" size="28" color="error" />
+          <v-icon :icon="mdiClose" size="24" color="error" />
         </div>
         <BaseTypography
           text="Supprimer ce post du fil ?"

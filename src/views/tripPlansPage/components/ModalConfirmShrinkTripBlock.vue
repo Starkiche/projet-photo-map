@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="shrink-trip-block-content">
         <div class="shrink-trip-block-icon">
-          <v-icon :icon="mdiAlertOutline" size="28" color="error" />
+          <v-icon :icon="mdiAlertOutline" size="24" color="error" />
         </div>
         <BaseTypography text="Réduire les dates de ce bloc ?" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
         <BaseTypography :text="warningText" :variant="ITypographyVariant.body2" class="text-medium-emphasis text-center mb-5" />

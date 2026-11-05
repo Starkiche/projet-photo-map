@@ -51,7 +51,7 @@
               width="2"
               class="photo-visibility__icon"
             />
-            <v-icon v-else :icon="option.icon" size="22" class="photo-visibility__icon" />
+            <v-icon v-else :icon="option.icon" size="20" class="photo-visibility__icon" />
             <span class="photo-visibility__label">{{ option.label }}</span>
             <span class="photo-visibility__desc">{{ option.description }}</span>
           </button>

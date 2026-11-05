@@ -3,7 +3,7 @@
        « Mode édition » pour ajouter / modifier / réordonner catégories et sujets. -->
   <div class="help-page">
     <header class="help-header">
-      <span class="help-header__icon"><v-icon :icon="mdiLifebuoy" size="26" /></span>
+      <span class="help-header__icon"><v-icon :icon="mdiLifebuoy" size="24" /></span>
       <div class="flex-grow-1">
         <h1 class="help-header__title">Aide</h1>
         <p class="help-header__sub">Tout savoir sur Photo Map, sujet par sujet.</p>
@@ -37,7 +37,7 @@
       </h2>
       <div class="help-grid">
         <router-link v-for="topic in searchResults" :key="topic.id" :to="topicRoute(topic)" class="help-card">
-          <span class="help-card__icon"><v-icon :icon="helpIcon(topic.icon)" size="28" /></span>
+          <span class="help-card__icon"><v-icon :icon="helpIcon(topic.icon)" size="24" /></span>
           <span class="help-card__title">{{ topic.title }}</span>
           <span class="help-card__summary">{{ topic.summary }}</span>
         </router-link>
@@ -75,7 +75,7 @@
               @click="editMode && onEditClick($event, topic)"
             >
               <span v-if="!topic.published" class="help-card__badge">Brouillon</span>
-              <span class="help-card__icon"><v-icon :icon="helpIcon(topic.icon)" size="28" /></span>
+              <span class="help-card__icon"><v-icon :icon="helpIcon(topic.icon)" size="24" /></span>
               <span class="help-card__title">{{ topic.title }}</span>
               <span class="help-card__summary">{{ topic.summary }}</span>
               <span v-if="editMode" class="help-card__edit"><v-icon :icon="mdiPencilOutline" size="16" /></span>
@@ -83,7 +83,7 @@
           </template>
           <template v-if="editMode" #footer>
             <button type="button" class="help-card help-card--add" @click="openTopicEditor(undefined, category.id)">
-              <v-icon :icon="mdiPlus" size="28" />
+              <v-icon :icon="mdiPlus" size="32" />
               <span class="help-card__title">Ajouter un sujet</span>
             </button>
           </template>

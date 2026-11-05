@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="confirm-logout-content">
         <div class="confirm-logout-icon">
-          <v-icon :icon="mdiLogout" size="28" color="error" />
+          <v-icon :icon="mdiLogout" size="24" color="error" />
         </div>
         <BaseTypography text="Se déconnecter ?" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
         <BaseTypography

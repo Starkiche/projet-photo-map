@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="confirm-remove-follower-content">
         <div class="confirm-remove-follower-icon">
-          <v-icon :icon="mdiAccountMinusOutline" size="28" color="error" />
+          <v-icon :icon="mdiAccountMinusOutline" size="24" color="error" />
         </div>
         <BaseTypography
           :text="`Retirer ${displayName} de vos abonnés ?`"

@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="delete-voyage-content">
         <div class="delete-voyage-icon">
-          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+          <v-icon :icon="mdiTrashCanOutline" size="24" color="error" />
         </div>
         <BaseTypography
           :text="`Supprimer « ${voyageTitle} » ?`"

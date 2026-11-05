@@ -212,7 +212,7 @@
             class="d-flex flex-column align-center text-center pa-4 rounded"
             style="border: 2px dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12))"
           >
-            <v-icon :icon="mdiAlertCircleOutline" size="large" color="error" class="mb-2" />
+            <v-icon :icon="mdiAlertCircleOutline" size="32" color="error" class="mb-2" />
             <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
             <BaseTypography
               :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
@@ -236,7 +236,7 @@
               @change="handleFileSelect"
             />
             <div class="text-center">
-              <v-icon :icon="mdiCloudUploadOutline" size="large" class="mb-2" />
+              <v-icon :icon="mdiCloudUploadOutline" size="32" class="mb-2" />
               <BaseTypography text="Cliquez ou glissez les photos et vidéos ici" :variant="ITypographyVariant.body2" />
               <BaseTypography
                 :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
@@ -250,7 +250,7 @@
                tout de suite, puis un QR code permet de les envoyer depuis le téléphone, sans s'y
                connecter (ModalPhoneUpload.vue, ouvert sur la page de l'album). -->
           <button v-if="!mobile && !form.photos.length" type="button" class="add-album-phone" :disabled="isLoading" @click="createThenPhoneUpload()">
-            <span class="add-album-phone__icon"><v-icon :icon="mdiCellphoneArrowDown" size="22" /></span>
+            <span class="add-album-phone__icon"><v-icon :icon="mdiCellphoneArrowDown" size="24" /></span>
             <span class="add-album-phone__text">
               <span class="add-album-phone__title">Vos photos sont sur votre téléphone ?</span>
               <span class="add-album-phone__hint">Créez l'album maintenant et envoyez-les en scannant un QR code.</span>
@@ -273,7 +273,7 @@
                 <v-icon :icon="isVideoFile(file) ? mdiVideoOutline : mdiImageOutline" size="16" />
                 <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" class="text-truncate" />
               </span>
-              <v-icon :icon="mdiClose" size="small" class="cursor-pointer" @click="removeFile(index)" />
+              <v-icon :icon="mdiClose" size="16" class="cursor-pointer" @click="removeFile(index)" />
             </div>
             <div
               v-if="form.photos.length > PHOTOS_PREVIEW_COUNT && !showAllPhotos"

@@ -12,13 +12,13 @@
     </div>
 
     <div v-else-if="!topic" class="topic-missing">
-      <v-icon :icon="mdiHelpCircleOutline" size="40" class="mb-2" />
+      <v-icon :icon="mdiHelpCircleOutline" size="32" class="mb-2" />
       <div class="font-weight-bold">Ce sujet n'existe pas ou plus.</div>
     </div>
 
     <template v-else>
       <header class="topic-header">
-        <span class="topic-header__icon"><v-icon :icon="helpIcon(topic.icon)" size="30" /></span>
+        <span class="topic-header__icon"><v-icon :icon="helpIcon(topic.icon)" size="32" /></span>
         <div class="flex-grow-1">
           <div class="topic-header__category">{{ topic.category.title }}</div>
           <h1 class="topic-header__title">{{ topic.title }}</h1>

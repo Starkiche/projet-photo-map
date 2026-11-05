@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="delete-photos-content">
         <div class="delete-photos-icon">
-          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+          <v-icon :icon="mdiTrashCanOutline" size="24" color="error" />
         </div>
         <BaseTypography
           :text="count > 1 ? `Supprimer ces ${count} photos ?` : 'Supprimer cette photo ?'"

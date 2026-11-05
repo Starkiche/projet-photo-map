@@ -72,7 +72,7 @@
 
     <!-- Quelles photos apparaissent ici, et invitation à taguer les siennes pour y figurer. -->
     <aside class="theme-info">
-      <span class="theme-info__icon"><v-icon :icon="mdiTagHeartOutline" size="22" /></span>
+      <span class="theme-info__icon"><v-icon :icon="mdiTagHeartOutline" size="20" /></span>
       <div class="theme-info__text">
         <strong>Vos photos aussi peuvent apparaître ici</strong>
         <span>

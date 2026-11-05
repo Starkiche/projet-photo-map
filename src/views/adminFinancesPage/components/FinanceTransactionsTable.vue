@@ -107,7 +107,7 @@
               title="Ajoutée à la main"
             />
             <div v-if="transaction.comment" class="row-comment mt-1">
-              <v-icon :icon="mdiCommentTextOutline" size="13" class="mr-1" />{{ transaction.comment }}
+              <v-icon :icon="mdiCommentTextOutline" size="12" class="mr-1" />{{ transaction.comment }}
             </div>
           </td>
           <td class="col-section">

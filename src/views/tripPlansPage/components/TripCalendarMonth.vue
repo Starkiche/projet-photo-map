@@ -89,7 +89,7 @@
       <div v-if="stagesOf(selectedDay).length || nightStay(selectedDay)" class="cal-month__agenda-tags">
         <span v-for="stage in stagesOf(selectedDay)" :key="stage.itemId" class="cal-month__tag" :style="{ background: stageColor(stage) }">{{ stage.title }}</span>
         <span v-if="nightStay(selectedDay)" class="cal-month__tag cal-month__tag--night">
-          <v-icon :icon="mdiWeatherNight" size="13" />
+          <v-icon :icon="mdiWeatherNight" size="12" />
           {{ nightStay(selectedDay)!.title }}
         </span>
       </div>

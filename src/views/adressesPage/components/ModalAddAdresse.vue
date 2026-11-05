@@ -36,7 +36,7 @@
       </div>
       <div v-else class="add-search__empty">
         <span class="add-search__empty-icon"
-          ><v-icon :icon="hasSearched ? mdiMapMarkerQuestionOutline : mdiMapSearchOutline" size="30"
+          ><v-icon :icon="hasSearched ? mdiMapMarkerQuestionOutline : mdiMapSearchOutline" size="32"
         /></span>
         <div class="add-search__empty-title">
           {{ hasSearched ? 'Aucun lieu trouvé' : 'Quel lieu voulez-vous ajouter ?' }}

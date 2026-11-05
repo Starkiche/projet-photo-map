@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="delete-list-content">
         <div class="delete-list-icon">
-          <v-icon :icon="mdiTrashCanOutline" size="28" color="error" />
+          <v-icon :icon="mdiTrashCanOutline" size="24" color="error" />
         </div>
         <BaseTypography text="Supprimer cette liste ?" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
         <BaseTypography

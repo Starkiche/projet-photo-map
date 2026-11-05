@@ -33,7 +33,7 @@
           </div>
 
           <button v-if="canEdit" type="button" class="share-trip__disable" @click="disableLink">
-            <v-icon :icon="mdiLinkOff" size="15" />
+            <v-icon :icon="mdiLinkOff" size="16" />
             Désactiver le lien
           </button>
         </template>

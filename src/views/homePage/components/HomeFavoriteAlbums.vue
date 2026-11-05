@@ -49,7 +49,7 @@
           @click="ownAlbums.length ? openPicker() : createAlbum()"
         >
           <span class="favorite-album__cover favorite-album__cover--empty">
-            <v-icon :icon="mdiPlus" size="36" />
+            <v-icon :icon="mdiPlus" size="32" />
             <span>{{ ownAlbums.length ? 'Choisir un album' : 'Créer un album' }}</span>
           </span>
         </button>

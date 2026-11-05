@@ -12,7 +12,7 @@
           <PmBtn variant="text" tone="danger" size="sm" @click="save">Réessayer</PmBtn>
         </template>
         <template v-else-if="status === 'saved'">
-          <v-icon :icon="mdiCheck" size="13" />
+          <v-icon :icon="mdiCheck" size="12" />
           Enregistré
         </template>
       </span>

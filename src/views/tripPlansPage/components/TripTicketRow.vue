@@ -23,9 +23,9 @@
         </p>
         <!-- Voiture : détail du prix. -->
         <p v-if="ticket.transportType === 'car' && (ticket.fuelAmount || ticket.tollAmount || ticket.rentalAmount)" class="trip-ticket-row__car-costs">
-          <span v-if="ticket.rentalAmount"><v-icon :icon="mdiCarKey" size="13" /> Location {{ ticket.rentalAmount }} {{ currencySymbol(ticket.currency) }}</span>
-          <span v-if="ticket.fuelAmount"><v-icon :icon="mdiGasStation" size="13" /> Carburant ≈ {{ ticket.fuelAmount }} {{ currencySymbol(ticket.currency) }}</span>
-          <span v-if="ticket.tollAmount"><v-icon :icon="mdiBoomGate" size="13" /> Péages {{ ticket.tollAmount }} {{ currencySymbol(ticket.currency) }}</span>
+          <span v-if="ticket.rentalAmount"><v-icon :icon="mdiCarKey" size="12" /> Location {{ ticket.rentalAmount }} {{ currencySymbol(ticket.currency) }}</span>
+          <span v-if="ticket.fuelAmount"><v-icon :icon="mdiGasStation" size="12" /> Carburant ≈ {{ ticket.fuelAmount }} {{ currencySymbol(ticket.currency) }}</span>
+          <span v-if="ticket.tollAmount"><v-icon :icon="mdiBoomGate" size="12" /> Péages {{ ticket.tollAmount }} {{ currencySymbol(ticket.currency) }}</span>
         </p>
         <!-- Qui vient (« J'y vais »). -->
         <TripParticipants

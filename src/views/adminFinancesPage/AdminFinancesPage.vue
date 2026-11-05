@@ -4,7 +4,7 @@
     <div class="d-flex flex-wrap align-center justify-space-between ga-4 mb-6">
       <div class="d-flex align-center ga-4">
         <v-avatar color="primary" size="52">
-          <v-icon :icon="mdiWalletOutline" size="28" color="white" />
+          <v-icon :icon="mdiWalletOutline" size="24" color="white" />
         </v-avatar>
         <div>
           <div class="fin-h1 font-weight-bold">Finances</div>

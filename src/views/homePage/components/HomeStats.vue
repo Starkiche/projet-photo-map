@@ -54,7 +54,7 @@
         >
           <div class="stats-highlight__visual">
             <img v-if="h.flag" :src="h.flag" alt="" class="stats-highlight__flag" />
-            <v-icon v-else :icon="h.icon" size="28" />
+            <v-icon v-else :icon="h.icon" size="24" />
           </div>
           <div class="stats-highlight__text">
             <div class="stats-highlight__label">{{ h.label }}</div>
@@ -165,7 +165,7 @@
                 <v-menu location="top" max-width="1000" content-class="exif-info-tooltip" :close-on-content-click="false">
                   <template #activator="{ props: menuProps }">
                     <button v-bind="menuProps" type="button" class="stats-exif__info" :aria-label="`À propos : ${e.name}`">
-                      <v-icon :icon="mdiInformationOutline" size="15" />
+                      <v-icon :icon="mdiInformationOutline" size="16" />
                     </button>
                   </template>
                   <div class="exif-tooltip-content">

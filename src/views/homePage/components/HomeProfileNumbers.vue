@@ -14,7 +14,7 @@
 
     <div class="profile-numbers__tiles">
       <div v-for="tile in tiles" :key="tile.label" class="profile-numbers__tile" :style="{ '--tile-color': tile.color }">
-        <v-icon :icon="tile.icon" size="22" class="profile-numbers__icon" />
+        <v-icon :icon="tile.icon" size="20" class="profile-numbers__icon" />
         <strong class="profile-numbers__value"><CountUp :to="tile.value" /></strong>
         <span class="profile-numbers__label">{{ tile.label }}</span>
       </div>

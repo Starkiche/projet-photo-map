@@ -55,7 +55,7 @@
                     </span>
                   </span>
                   <span v-if="isLocked(style.key)" class="style-tile__lock" aria-label="Réservé à l'offre Premium">
-                    <v-icon :icon="mdiLockOutline" size="13" />
+                    <v-icon :icon="mdiLockOutline" size="14" />
                   </span>
                   <span class="style-tile__name">{{ style.label }}</span>
                 </button>
@@ -91,7 +91,7 @@
                   aria-label="Couleur personnalisée"
                   @click="colorInputRef?.click()"
                 >
-                  <v-icon :icon="mdiPencil" size="13" color="white" />
+                  <v-icon :icon="mdiPencil" size="14" color="white" />
                   <input ref="colorInputRef" v-model="customColor" type="color" class="hidden-input" @input="selectedColor = customColor" />
                 </button>
               </div>

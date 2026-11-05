@@ -16,7 +16,7 @@
       <div v-else class="list-item__photo list-item__photo--empty" :style="{ background: typeConfig.hexColor }" />
       <span class="list-item__number">{{ number }}</span>
       <span class="list-item__type" :style="{ background: typeConfig.hexColor }" :title="item.address.typeOfAdress?.[0]">
-        <v-icon :icon="typeConfig.icon" size="13" color="white" />
+        <v-icon :icon="typeConfig.icon" size="12" color="white" />
       </span>
     </div>
 
@@ -32,7 +32,7 @@
           @click.stop="$emit('remove')" />
       </div>
       <span class="list-item__place">
-        <v-icon :icon="mdiMapMarkerOutline" size="13" />
+        <v-icon :icon="mdiMapMarkerOutline" size="12" />
         {{ placeLabel }}
       </span>
       <div class="list-item__foot">

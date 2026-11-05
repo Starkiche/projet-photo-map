@@ -29,7 +29,7 @@
               @click="goToProfile(user.username)"
             >
               <v-img v-if="user.avatarUrl" :src="user.avatarUrl" cover />
-              <v-icon v-else :icon="mdiAccountCircle" size="34" color="white" />
+              <v-icon v-else :icon="mdiAccountCircle" size="32" color="white" />
             </v-avatar>
             <div class="flex-grow-1 cursor-pointer" style="min-width: 0" @click="goToProfile(user.username)">
               <BaseTypography :text="user.displayName || user.username" :variant="ITypographyVariant.body1" class="font-weight-bold" />

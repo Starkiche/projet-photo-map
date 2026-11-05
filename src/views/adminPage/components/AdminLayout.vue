@@ -5,7 +5,7 @@
     <header class="admin-hero">
       <div class="admin-hero__glow" />
       <div class="admin-hero__content">
-        <span class="admin-hero__icon"><v-icon :icon="icon" size="30" color="pmWhite" /></span>
+        <span class="admin-hero__icon"><v-icon :icon="icon" size="32" color="pmWhite" /></span>
         <div class="flex-grow-1">
           <div class="admin-hero__eyebrow">Administration</div>
           <h1 class="admin-hero__title">{{ title }}</h1>

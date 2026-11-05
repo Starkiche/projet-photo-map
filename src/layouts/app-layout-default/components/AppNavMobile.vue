@@ -9,7 +9,7 @@
     <!-- Panneau vers ses pages de photos (bibliothèque, toutes ses photos, globe), même patron que
          "Explorer" et "Profil" (NavMenuSheet). -->
     <v-btn value="photos" size="x-small" @click="photosSheet = true">
-      <v-icon :icon="mdiImageMultipleOutline" size="22" />
+      <v-icon :icon="mdiImageMultipleOutline" size="24" />
       <span class="text-uppercase">Photos</span>
     </v-btn>
 
@@ -18,7 +18,7 @@
       size="x-small"
       :to="currentUsername ? { name: RouteName.ADRESSES, params: { username: currentUsername } } : undefined"
     >
-      <v-icon :icon="mdiSilverwareForkKnife" size="22" />
+      <v-icon :icon="mdiSilverwareForkKnife" size="24" />
       <span class="text-uppercase">Adresses</span>
     </v-btn>
 
@@ -26,14 +26,14 @@
          (AppExploreMobileTabs.vue, retiré) — mêmes destinations que la sidebar desktop
          équivalente (AppExploreSidebar.vue), dupliquées ici pour la même raison qu'elle. -->
     <v-btn value="explorer" size="x-small" @click="exploreSheet = true">
-      <v-icon :icon="mdiCompassOutline" size="22" />
+      <v-icon :icon="mdiCompassOutline" size="24" />
       <span class="text-uppercase">Explorer</span>
     </v-btn>
 
     <!-- Défi quotidien : pastille "NEW" violette tant que le défi du jour n'a pas été commencé. -->
     <v-btn value="challenges" size="x-small" :to="{ name: RouteName.CHALLENGES }">
       <span class="nav-challenge-icon">
-        <v-icon :icon="mdiMapMarkerQuestionOutline" size="22" />
+        <v-icon :icon="mdiMapMarkerQuestionOutline" size="24" />
         <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
       </span>
       <span class="text-uppercase">Défi</span>
@@ -43,7 +43,7 @@
          réglages et l'aide (la barre de sous-onglets au-dessus du bottom nav reste réservée au
          profil de quelqu'un d'autre, cf. AppProfileMobileTabs.vue / useShowProfileMobileTabsBar). -->
     <v-btn value="home" size="x-small" @click="profileSheet = true">
-      <v-icon :icon="mdiAccountCircleOutline" size="22" />
+      <v-icon :icon="mdiAccountCircleOutline" size="24" />
       <span class="text-uppercase">Profil</span>
     </v-btn>
   </v-bottom-navigation>
@@ -63,7 +63,7 @@
       @click="openNotifications()"
     >
       <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" floating>
-        <v-icon :icon="mdiBellOutline" size="22" />
+        <v-icon :icon="mdiBellOutline" size="24" />
       </v-badge>
     </button>
   </Transition>

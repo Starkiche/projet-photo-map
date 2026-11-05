@@ -3,7 +3,7 @@
        son tableau de bord et ses tarifs. -->
   <section class="provider-card" :style="{ '--provider-color': color }">
     <header class="provider-card__head">
-      <span class="provider-card__logo"><v-icon :icon="icon" size="22" color="pmWhite" /></span>
+      <span class="provider-card__logo"><v-icon :icon="icon" size="20" color="pmWhite" /></span>
       <div class="flex-grow-1">
         <div class="provider-card__name">{{ name }}</div>
         <div class="provider-card__role">{{ role }}</div>
@@ -32,10 +32,10 @@
     </div>
     <footer class="provider-card__links">
       <a v-if="dashboardUrl" :href="dashboardUrl" target="_blank" rel="noopener">
-        Tableau de bord <v-icon :icon="mdiOpenInNew" size="13" />
+        Tableau de bord <v-icon :icon="mdiOpenInNew" size="12" />
       </a>
       <a v-if="pricingUrl" :href="pricingUrl" target="_blank" rel="noopener">
-        Limites du plan <v-icon :icon="mdiOpenInNew" size="13" />
+        Limites du plan <v-icon :icon="mdiOpenInNew" size="12" />
       </a>
     </footer>
   </section>

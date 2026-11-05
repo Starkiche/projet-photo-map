@@ -8,7 +8,7 @@
     :height="PROFILE_MOBILE_TABS_HEIGHT"
   >
     <v-tab v-for="item in items" :key="item.value" :value="item.value" :to="item.to" :aria-label="item.label">
-      <v-icon :icon="item.icon" size="22" />
+      <v-icon :icon="item.icon" size="20" />
     </v-tab>
   </v-tabs>
 </template>

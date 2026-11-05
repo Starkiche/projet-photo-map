@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="confirm-unfollow-content">
         <div class="confirm-unfollow-icon">
-          <v-icon :icon="mdiAccountMinusOutline" size="28" color="error" />
+          <v-icon :icon="mdiAccountMinusOutline" size="24" color="error" />
         </div>
         <BaseTypography
           :text="`Ne plus suivre ${displayName} ?`"

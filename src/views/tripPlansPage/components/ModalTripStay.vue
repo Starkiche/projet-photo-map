@@ -23,7 +23,7 @@
           </button>
         </div>
         <p v-if="coords" class="stay-form__picked">
-          <v-icon :icon="mdiCheckCircle" size="15" />
+          <v-icon :icon="mdiCheckCircle" size="14" />
           Placé sur la carte
         </p>
 

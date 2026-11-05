@@ -1,7 +1,7 @@
 <template>
   <div class="legal-page">
     <div class="legal-hero pa-6 pa-md-10 text-center">
-      <v-icon :icon="mdiCompassOutline" size="40" color="primary" class="mb-3" />
+      <v-icon :icon="mdiCompassOutline" size="32" color="primary" class="mb-3" />
       <BaseTypography :variant="ITypographyVariant.h1" text="À propos" class="font-weight-bold d-block mb-3" />
       <BaseTypography
         :variant="ITypographyVariant.h2"

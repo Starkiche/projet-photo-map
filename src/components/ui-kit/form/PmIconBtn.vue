@@ -41,7 +41,7 @@ withDefaults(
   { size: 'md', variant: 'plain', tone: 'neutral', disabled: false, loading: false, to: undefined }
 )
 
-const ICON_SIZES = { sm: 18, md: 20, lg: 22, xl: 26 } as const
+const ICON_SIZES = { sm: 16, md: 20, lg: 24, xl: 24 } as const
 </script>
 
 <style scoped>

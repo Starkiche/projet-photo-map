@@ -21,7 +21,7 @@
       @click.stop
     />
     <v-avatar v-if="item.sectionId === null" size="34" variant="tonal">
-      <v-icon :icon="mdiTagOffOutline" size="17" class="text-medium-emphasis" />
+      <v-icon :icon="mdiTagOffOutline" size="16" class="text-medium-emphasis" />
     </v-avatar>
     <FinanceColorPicker v-else :color-index="item.colorIndex ?? -1" @select="emit('color', item.sectionId, $event)">
       <template #activator="{ props: pickerProps }">
@@ -33,7 +33,7 @@
           title="Changer la couleur"
           @click.stop
         >
-          <v-icon :icon="mdiFolderOutline" size="17" color="white" />
+          <v-icon :icon="mdiFolderOutline" size="16" color="white" />
         </v-avatar>
       </template>
     </FinanceColorPicker>

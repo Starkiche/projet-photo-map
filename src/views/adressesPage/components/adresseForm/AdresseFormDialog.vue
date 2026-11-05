@@ -10,7 +10,7 @@
     <template #dialog-text>
       <div class="adresse-form" :class="{ 'adresse-form--mobile': mobile }">
         <header class="adresse-form__header">
-          <span class="adresse-form__header-icon"><v-icon :icon="icon" size="22" /></span>
+          <span class="adresse-form__header-icon"><v-icon :icon="icon" size="20" /></span>
           <div class="adresse-form__header-text">
             <div class="adresse-form__eyebrow">{{ eyebrow }}</div>
             <div class="adresse-form__heading">{{ heading }}</div>

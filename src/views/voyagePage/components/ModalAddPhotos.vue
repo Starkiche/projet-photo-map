@@ -121,7 +121,7 @@
               <div v-for="item in items" :key="item.id" class="add-photos__tile" :class="`add-photos__tile--${item.status}`">
                 <img v-if="item.preview" :src="item.preview" :alt="item.file.name" loading="lazy" decoding="async" />
                 <span v-else class="add-photos__tile-video">
-                  <v-icon :icon="mdiVideoOutline" size="22" />
+                  <v-icon :icon="mdiVideoOutline" size="20" />
                   <small>{{ item.file.name }}</small>
                 </span>
                 <button

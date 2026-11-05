@@ -12,7 +12,7 @@
       :class="`list-mosaic__photo--${index}`"
     />
     <div v-if="!photos.length" class="list-mosaic__empty">
-      <v-icon :icon="mdiMapMarkerMultipleOutline" size="44" />
+      <v-icon :icon="mdiMapMarkerMultipleOutline" size="48" />
     </div>
   </div>
 </template>

@@ -49,7 +49,7 @@
           <BaseTypography :text="displayName" :variant="ITypographyVariant.h1" class="profile-header-name" />
           <!-- Badge de l'offre Premium (lib/plans.ts côté serveur). -->
           <RouterLink v-if="isPremium" :to="{ name: RouteName.PREMIUM }" class="profile-header-premium" title="Membre Premium — découvrir l'offre">
-            <v-icon :icon="mdiCrown" size="13" />
+            <v-icon :icon="mdiCrown" size="12" />
             Premium
           </RouterLink>
         </div>

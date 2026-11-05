@@ -8,7 +8,7 @@
       <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer la liste" variant="frost" class="list-hero__delete" v-if="list.isOwner" @click="$emit('delete-list')" />
       <div class="list-hero__heading">
         <span class="list-hero__eyebrow">
-          <v-icon :icon="list.contributionScope === 'everyone' ? mdiEarth : mdiAccountCheckOutline" size="13" />
+          <v-icon :icon="list.contributionScope === 'everyone' ? mdiEarth : mdiAccountCheckOutline" size="12" />
           {{ list.contributionScope === 'everyone' ? 'Liste ouverte à tous' : 'Liste ouverte aux abonnés' }}
         </span>
         <h1 class="list-hero__title">{{ list.title }}</h1>
@@ -41,7 +41,7 @@
       <div v-if="places.length" class="list-hero__places">
         <span v-for="place in places.slice(0, MAX_PLACES)" :key="place.name" class="list-hero__place">
           <img v-if="flagOf(place.country)" :src="flagOf(place.country)" alt="" class="list-hero__flag" />
-          <v-icon v-else :icon="mdiMapMarkerOutline" size="15" />
+          <v-icon v-else :icon="mdiMapMarkerOutline" size="14" />
           {{ place.name }}
           <span v-if="places.length > 1" class="list-hero__place-count">{{ place.count }}</span>
         </span>

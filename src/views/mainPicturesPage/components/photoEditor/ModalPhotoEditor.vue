@@ -65,7 +65,7 @@
               <v-progress-circular indeterminate color="pmWhite" />
             </div>
             <div v-if="loadError" class="pe-stage__overlay pe-stage__overlay--error">
-              <v-icon :icon="mdiImageEditOutline" size="40" />
+              <v-icon :icon="mdiImageEditOutline" size="32" />
               <div>{{ loadError }}</div>
             </div>
             <!-- Avant / après : maintenir appuyé pour voir l'original. -->
@@ -144,23 +144,23 @@
                 </div>
                 <div class="pe-tools-row">
                   <button type="button" class="pe-tool" @click="rotateBy(-1)">
-                    <v-icon :icon="mdiRotateLeft" size="22" />
+                    <v-icon :icon="mdiRotateLeft" size="24" />
                     <span>Pivoter</span>
                   </button>
                   <button type="button" class="pe-tool" @click="rotateBy(1)">
-                    <v-icon :icon="mdiRotateRight" size="22" />
+                    <v-icon :icon="mdiRotateRight" size="24" />
                     <span>Pivoter</span>
                   </button>
                   <button type="button" class="pe-tool" :class="{ 'pe-tool--active': settings.flipH }" @click="flip('h')">
-                    <v-icon :icon="mdiFlipHorizontal" size="22" />
+                    <v-icon :icon="mdiFlipHorizontal" size="24" />
                     <span>Miroir</span>
                   </button>
                   <button type="button" class="pe-tool" :class="{ 'pe-tool--active': settings.flipV }" @click="flip('v')">
-                    <v-icon :icon="mdiFlipVertical" size="22" />
+                    <v-icon :icon="mdiFlipVertical" size="24" />
                     <span>Vertical</span>
                   </button>
                   <button type="button" class="pe-tool" @click="resetGeometry">
-                    <v-icon :icon="mdiBackupRestore" size="22" />
+                    <v-icon :icon="mdiBackupRestore" size="24" />
                     <span>Réinit.</span>
                   </button>
                 </div>
@@ -268,7 +268,7 @@
                       @click="activeToolKey = tool.key"
                     >
                       <span class="pe-tool__icon">
-                        <v-icon :icon="TOOL_ICONS[tool.key]" size="22" />
+                        <v-icon :icon="TOOL_ICONS[tool.key]" size="24" />
                         <span v-if="toolValue(tool.key) !== 0" class="pe-tool__dot" />
                       </span>
                       <span>{{ tool.label }}</span>

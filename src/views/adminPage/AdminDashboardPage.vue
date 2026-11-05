@@ -10,7 +10,7 @@
       <!-- Chiffres clés -->
       <section class="admin-kpis">
         <div v-for="kpi in kpis" :key="kpi.label" class="admin-kpi">
-          <span class="admin-kpi__icon" :style="{ '--kpi-color': kpi.color }"><v-icon :icon="kpi.icon" size="22" /></span>
+          <span class="admin-kpi__icon" :style="{ '--kpi-color': kpi.color }"><v-icon :icon="kpi.icon" size="20" /></span>
           <span class="admin-kpi__value">{{ formatNumber(kpi.value) }}</span>
           <span class="admin-kpi__label">{{ kpi.label }}</span>
         </div>
@@ -19,7 +19,7 @@
       <!-- Accès rapides -->
       <section class="admin-shortcuts">
         <router-link :to="{ name: RouteName.ADMIN_MANAGE }" class="admin-shortcut">
-          <span class="admin-shortcut__icon"><v-icon :icon="mdiCogOutline" size="26" /></span>
+          <span class="admin-shortcut__icon"><v-icon :icon="mdiCogOutline" size="24" /></span>
           <span class="admin-shortcut__body">
             <span class="admin-shortcut__title">Gestion</span>
             <span class="admin-shortcut__desc">Comptes, inscriptions, défi du jour et centre d'aide.</span>
@@ -27,7 +27,7 @@
               Inscriptions {{ registrationsEnabled ? 'ouvertes' : 'fermées' }}
             </span>
           </span>
-          <v-icon :icon="mdiChevronRight" size="22" class="admin-shortcut__chevron" />
+          <v-icon :icon="mdiChevronRight" size="20" class="admin-shortcut__chevron" />
         </router-link>
 
         <router-link :to="{ name: RouteName.ADMIN_RESOURCES }" class="admin-shortcut">
@@ -48,16 +48,16 @@
               {{ USAGE_LABELS[usageLevel(worstPercent)] }} · ressource la plus utilisée
             </span>
           </span>
-          <v-icon :icon="mdiChevronRight" size="22" class="admin-shortcut__chevron" />
+          <v-icon :icon="mdiChevronRight" size="20" class="admin-shortcut__chevron" />
         </router-link>
 
         <router-link :to="{ name: RouteName.ADMIN_FINANCES }" class="admin-shortcut">
-          <span class="admin-shortcut__icon"><v-icon :icon="mdiWalletOutline" size="26" /></span>
+          <span class="admin-shortcut__icon"><v-icon :icon="mdiWalletOutline" size="24" /></span>
           <span class="admin-shortcut__body">
             <span class="admin-shortcut__title">Finances</span>
             <span class="admin-shortcut__desc">Dépenses et suivi du budget du projet.</span>
           </span>
-          <v-icon :icon="mdiChevronRight" size="22" class="admin-shortcut__chevron" />
+          <v-icon :icon="mdiChevronRight" size="20" class="admin-shortcut__chevron" />
         </router-link>
       </section>
 

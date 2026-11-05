@@ -8,9 +8,9 @@
         <span class="phone-frame__time">9:41</span>
         <span class="phone-frame__island" />
         <span class="phone-frame__icons">
-          <v-icon :icon="mdiSignalCellular3" size="13" />
-          <v-icon :icon="mdiWifi" size="13" />
-          <v-icon :icon="mdiBattery" size="15" class="phone-frame__battery" />
+          <v-icon :icon="mdiSignalCellular3" size="12" />
+          <v-icon :icon="mdiWifi" size="12" />
+          <v-icon :icon="mdiBattery" size="14" class="phone-frame__battery" />
         </span>
       </div>
       <img :src="src" :alt="alt" class="phone-frame__img" />

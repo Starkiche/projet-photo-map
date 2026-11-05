@@ -11,7 +11,7 @@
     <template v-else>
       <!-- Bilan -->
       <section class="resources-summary" :class="`resources-summary--${overall}`">
-        <v-icon :icon="overall === 'ok' ? mdiCheckCircleOutline : mdiAlertOutline" size="30" />
+        <v-icon :icon="overall === 'ok' ? mdiCheckCircleOutline : mdiAlertOutline" size="32" />
         <div class="flex-grow-1">
           <div class="resources-summary__title">{{ summaryTitle }}</div>
           <div class="resources-summary__text">
@@ -158,7 +158,7 @@
         >
           <!-- Preuve que le ping marche : le serveur est réveillé depuis plus longtemps que le délai de veille. -->
           <div class="fact fact--row" :class="pingWorking ? 'ping-status--ok' : 'ping-status--unknown'">
-            <v-icon :icon="pingWorking ? mdiCheckCircleOutline : mdiClockOutline" size="22" class="fact__icon" />
+            <v-icon :icon="pingWorking ? mdiCheckCircleOutline : mdiClockOutline" size="20" class="fact__icon" />
             <span v-if="pingWorking">
               <strong>Le ping fonctionne</strong> : serveur éveillé sans interruption depuis {{ formatDuration(data.render.uptimeSeconds) }}.
             </span>
@@ -240,7 +240,7 @@
             </div>
           </template>
           <div v-else class="fact fact--row">
-            <v-icon :icon="mdiHammerWrench" size="22" class="fact__icon" />
+            <v-icon :icon="mdiHammerWrench" size="20" class="fact__icon" />
             <span>
               <strong>{{ data.limits.pages.buildsPerMonth }} builds par mois</strong> : chaque push sur GitHub en consomme un.
               <template v-if="!data.pages.configured">
@@ -251,7 +251,7 @@
             </span>
           </div>
           <div class="fact fact--row">
-            <v-icon :icon="mdiInfinity" size="22" class="fact__icon" />
+            <v-icon :icon="mdiInfinity" size="20" class="fact__icon" />
             <span><strong>Visites et bande passante illimitées</strong> sur le plan gratuit.</span>
           </div>
         </AdminProviderCard>
@@ -275,7 +275,7 @@
             <span class="storage-compare__label">Envoyé</span>
             <span class="storage-compare__value">{{ formatBytes(data.app.photosMb * 1024 * 1024) }}</span>
           </div>
-          <v-icon :icon="mdiArrowRightThin" size="28" class="storage-compare__arrow" />
+          <v-icon :icon="mdiArrowRightThin" size="24" class="storage-compare__arrow" />
           <div class="storage-compare__item storage-compare__item--real">
             <span class="storage-compare__label">Réellement stocké sur R2</span>
             <span class="storage-compare__value">{{ data.r2?.payloadSizeBytes ? formatBytes(data.r2.payloadSizeBytes) : '—' }}</span>

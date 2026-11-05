@@ -12,7 +12,7 @@
       <v-menu v-if="canEdit" location="bottom end">
         <template #activator="{ props: menuProps }">
           <button v-bind="menuProps" type="button" class="trip-files__icon" aria-label="Pour qui ?" title="Pour qui ?">
-            <v-icon :icon="mdiAccountArrowRightOutline" size="15" />
+            <v-icon :icon="mdiAccountArrowRightOutline" size="16" />
           </button>
         </template>
         <v-list density="compact">
@@ -28,7 +28,7 @@
         </v-list>
       </v-menu>
       <button v-if="canEdit" type="button" class="trip-files__icon" aria-label="Retirer le fichier" title="Retirer" @click="filesActions?.remove(kind, ownerId, file.id)">
-        <v-icon :icon="mdiClose" size="15" />
+        <v-icon :icon="mdiClose" size="16" />
       </button>
     </span>
     <slot />
