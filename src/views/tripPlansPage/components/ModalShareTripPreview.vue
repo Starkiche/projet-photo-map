@@ -128,7 +128,7 @@ const disableLink = async () => {
 .share-trip__intro {
   margin: 0 0 14px;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .share-trip__link {
@@ -137,7 +137,7 @@ const disableLink = async () => {
   gap: 8px;
   padding: 6px 6px 6px 12px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.05);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .share-trip__url {
@@ -193,7 +193,7 @@ const disableLink = async () => {
   padding: 0;
   border: none;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-xs);
   cursor: pointer;
 }

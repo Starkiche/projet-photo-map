@@ -84,7 +84,7 @@ const onClick = (e: MouseEvent) => {
   padding: 10px 14px;
   border-left: 3px solid rgb(var(--v-theme-primary));
   border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .help-markdown :deep(blockquote p) {
@@ -110,19 +110,19 @@ const onClick = (e: MouseEvent) => {
 .help-markdown :deep(th),
 .help-markdown :deep(td) {
   padding: 8px 10px;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   text-align: left;
 }
 
 .help-markdown :deep(th) {
   font-weight: 700;
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .help-markdown :deep(code) {
   padding: 1px 6px;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   font-size: 0.875em;
 }
 </style>

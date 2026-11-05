@@ -53,7 +53,7 @@ defineProps<{ active: boolean }>()
 .noads-anim__page {
   height: 100%;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-pmWhite), 0.95);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   overflow: hidden;
   box-shadow: var(--pm-shadow-lg);
 }
@@ -62,14 +62,14 @@ defineProps<{ active: boolean }>()
   display: flex;
   gap: 5px;
   padding: 8px 10px;
-  background: rgba(var(--v-theme-pmBlack), 0.06);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .noads-anim__bar span {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.18);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
 }
 
 .noads-anim__content {
@@ -99,7 +99,7 @@ defineProps<{ active: boolean }>()
 .noads-anim__lines span {
   height: 9px;
   border-radius: var(--pm-radius-xs);
-  background: rgba(var(--v-theme-pmBlack), 0.1);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
 }
 
 .noads-anim__ad {

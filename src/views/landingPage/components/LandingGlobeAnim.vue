@@ -218,7 +218,7 @@ const drawStatic = () => {
   shade.clearRect(0, 0, width, height)
   const light = shade.createRadialGradient(cx, cy, radius * 0.55, cx, cy, radius)
   light.addColorStop(0, paletteRgba('pmWhite', 0))
-  light.addColorStop(1, paletteRgba('pmWhite', 0.45))
+  light.addColorStop(1, paletteRgba('pmWhite', 0.5))
   shade.fillStyle = light
   shade.beginPath()
   shade.arc(cx, cy, radius, 0, Math.PI * 2)
@@ -490,7 +490,7 @@ onBeforeUnmount(() => {
 }
 
 .globe-anim__thumb-icon {
-  color: rgba(var(--v-theme-pmWhite), 0.95);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   font-size: var(--pm-text-2xl);
   width: 1em;
   height: 1em;

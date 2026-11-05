@@ -351,7 +351,7 @@ const goToRegister = () => {
   align-items: center;
   gap: 6px;
   margin-bottom: 32px;
-  color: rgba(var(--v-theme-pmWhite), 0.75);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   font-weight: 600;
   text-decoration: none;
@@ -375,7 +375,7 @@ const goToRegister = () => {
 
 .feature-hero__phase {
   margin-bottom: 8px;
-  color: rgba(var(--v-theme-pmWhite), 0.6);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -393,7 +393,7 @@ const goToRegister = () => {
 
 .feature-hero__lead {
   margin: 0;
-  color: rgba(var(--v-theme-pmWhite), 0.82);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75));
   font-size: var(--pm-text-xl);
   line-height: 1.6;
 }
@@ -428,7 +428,7 @@ const goToRegister = () => {
   width: 44px;
   height: 44px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .feature-section__text {
@@ -443,7 +443,7 @@ const goToRegister = () => {
 
 .feature-section__paragraph {
   margin: 0;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-lg);
   line-height: 1.7;
 }
@@ -485,8 +485,8 @@ const goToRegister = () => {
 }
 
 .feature-compare__col--before {
-  background: rgba(var(--v-theme-on-surface), 0.05);
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .feature-compare__col--after {
@@ -510,7 +510,7 @@ const goToRegister = () => {
   padding: 40px 24px;
   border-radius: var(--pm-radius-xl);
   text-align: center;
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .feature-cta__title {
@@ -521,7 +521,7 @@ const goToRegister = () => {
 
 .feature-cta__text {
   margin: 0 0 24px;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .feature-others {
@@ -559,7 +559,7 @@ const goToRegister = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }
@@ -602,7 +602,7 @@ const goToRegister = () => {
   align-items: flex-start;
   gap: 4px;
   border-bottom: none !important;
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
   transition: opacity 0.4s;
 }
 
@@ -653,7 +653,7 @@ const goToRegister = () => {
   height: 8px;
   border-radius: var(--pm-radius-pill);
   background: currentColor;
-  opacity: 0.25;
+  opacity: var(--pm-alpha-25);
   transition:
     width 0.3s ease,
     opacity 0.3s ease;
@@ -661,7 +661,7 @@ const goToRegister = () => {
 
 .feature-section__progress-dot--active {
   width: 22px;
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 
 .feature-section__inline-media,
@@ -735,7 +735,7 @@ const goToRegister = () => {
   }
 
   .feature-page--night .feature-section--split + .feature-section--split {
-    border-top-color: rgba(var(--v-theme-pmWhite), 0.18);
+    border-top-color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   }
 
   .feature-section__inline-media {
@@ -807,40 +807,40 @@ const goToRegister = () => {
 }
 
 .feature-page--night .feature-section__icon {
-  background: rgba(var(--v-theme-pmWhite), 0.08);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
 }
 
 .feature-page--night .feature-section__paragraph {
-  color: rgba(var(--v-theme-pmWhite), 0.75);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75));
 }
 
 .feature-page--night :deep(.section-media:not(.section-media--image)) {
-  background: rgba(var(--v-theme-pmWhite), 0.05);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.1);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-4));
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   box-shadow: var(--pm-shadow-lg);
   backdrop-filter: blur(2px);
 }
 
 .feature-page--night :deep(.section-media__soon) {
-  color: rgba(var(--v-theme-pmWhite), 0.6);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
 }
 
 .feature-page--night .feature-compare__col--before {
-  background: rgba(var(--v-theme-pmWhite), 0.06);
-  color: rgba(var(--v-theme-pmWhite), 0.75);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75));
 }
 
 .feature-page--night .feature-compare__col--after {
-  border: 1px solid rgba(var(--v-theme-pmLeaf), 0.25);
+  border: 1px solid rgba(var(--v-theme-pmLeaf), var(--pm-alpha-25));
 }
 
 .feature-page--night .feature-cta {
-  background: rgba(var(--v-theme-pmWhite), 0.06);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
 }
 
 .feature-page--night .feature-cta__text,
 .feature-page--night .feature-others__hint {
-  color: rgba(var(--v-theme-pmWhite), 0.65);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
 }
 
 .feature-page--night .feature-cta :deep(.v-btn--variant-outlined) {
@@ -848,10 +848,10 @@ const goToRegister = () => {
 }
 
 .feature-page--night .feature-others__link {
-  border-color: rgba(var(--v-theme-pmWhite), 0.15);
+  border-color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .feature-page--night .feature-others__link:hover {
-  border-color: rgba(var(--v-theme-pmLeaf), 0.8);
+  border-color: rgba(var(--v-theme-pmLeaf), var(--pm-alpha-75));
 }
 </style>

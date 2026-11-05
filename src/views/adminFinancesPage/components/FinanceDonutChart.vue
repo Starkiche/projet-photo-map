@@ -11,7 +11,7 @@
           :cy="SIZE / 2"
           :r="RADIUS"
           fill="none"
-          stroke="rgba(var(--v-theme-on-surface), 0.06)"
+          stroke="rgba(var(--v-theme-on-surface), var(--pm-alpha-8))"
           :stroke-width="STROKE"
         />
         <circle
@@ -143,7 +143,7 @@ const ariaLabel = computed(
 
 .donut-center__label {
   font-size: var(--pm-text-xs);
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -161,7 +161,7 @@ const ariaLabel = computed(
 }
 
 .legend-row--active {
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .legend-dot {

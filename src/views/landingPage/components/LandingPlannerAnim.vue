@@ -375,7 +375,7 @@ onBeforeUnmount(() => {
 
 .plan-anim__dates {
   font-size: 1.6cqw;
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .plan-anim__avatars {
@@ -411,13 +411,13 @@ onBeforeUnmount(() => {
 }
 
 .plan-anim__day + .plan-anim__day {
-  border-left: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border-left: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .plan-anim__day-name {
   font-size: 1.5cqw;
   font-weight: 700;
-  color: rgba(var(--v-theme-pmBlack), 0.45);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
 }
 
 .plan-anim__slot {
-  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
 }
 
 .plan-anim__block {
@@ -583,14 +583,14 @@ onBeforeUnmount(() => {
 .plan-anim__ticket-time {
   font-size: 1.5cqw;
   font-weight: 600;
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .plan-anim__ticket-stub {
   display: grid;
   place-items: center;
   width: 6.4cqw;
-  border-left: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.18);
+  border-left: 0.25cqw dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
   background: var(--color);
   color: rgb(var(--v-theme-pmWhite));
 }
@@ -641,7 +641,7 @@ onBeforeUnmount(() => {
   display: block;
   font-size: 1.5cqw;
   font-weight: 600;
-  opacity: 0.75;
+  opacity: var(--pm-alpha-75);
 }
 
 .plan-anim__stamp-icon {
@@ -654,7 +654,7 @@ onBeforeUnmount(() => {
   width: 1em;
   height: 1em;
   font-size: 2.6cqw;
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
 }
 
 /* ---------- Téléphone : tout est plus grand (bloc plus étroit) ---------- */

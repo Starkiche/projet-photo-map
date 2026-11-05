@@ -110,13 +110,13 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   margin-left: 4px;
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-who__none {
   font-size: var(--pm-text-xs);
   font-style: italic;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .trip-who__me {
@@ -126,7 +126,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   margin-left: auto;
   padding: 2px 9px;
   border-radius: var(--pm-radius-pill);
-  border: 1px solid rgba(var(--v-theme-primary), 0.5);
+  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: none;
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
@@ -147,8 +147,8 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   height: 24px;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.06);
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   cursor: pointer;
 }
 
@@ -172,7 +172,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 
 .trip-who__menu-all {
   padding: 2px 10px;
-  border: 1px solid rgba(var(--v-theme-primary), 0.5);
+  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-50));
   border-radius: var(--pm-radius-pill);
   background: none;
   color: rgb(var(--v-theme-primary));
@@ -182,7 +182,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 }
 
 .trip-who__menu-all:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .trip-who__menu-row {
@@ -201,6 +201,6 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 .trip-who__menu-hint {
   margin-left: auto;
   font-size: var(--pm-text-2xs);
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 </style>

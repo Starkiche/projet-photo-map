@@ -51,14 +51,14 @@ const ticket = computed(() => props.item.tickets[0])
   gap: 6px;
   padding: 10px 12px;
   border-radius: var(--pm-radius-lg);
-  border: 1px dashed rgba(var(--v-theme-primary), 0.45);
-  background: rgba(var(--v-theme-primary), 0.04);
+  border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
 .trip-transfer__handle {
   margin-top: 4px;
   cursor: grab;
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .trip-transfer__body {

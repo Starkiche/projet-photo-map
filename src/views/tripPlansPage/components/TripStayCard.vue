@@ -91,14 +91,14 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-pmIndigo), 0.07);
-  border: 1px solid rgba(var(--v-theme-pmIndigo), 0.2);
+  background: rgba(var(--v-theme-pmIndigo), var(--pm-alpha-8));
+  border: 1px solid rgba(var(--v-theme-pmIndigo), var(--pm-alpha-18));
 }
 
 .trip-stay--continued {
   padding: 6px 12px;
   align-items: center;
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .trip-stay__icon {
@@ -145,7 +145,7 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
 .trip-stay__note {
   margin: 4px 0 0;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .trip-stay__price {
@@ -182,17 +182,17 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
   border: none;
   border-radius: 50%;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
 }
 
 .trip-stay__btn:hover {
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .trip-stay__btn--danger:hover {
   color: rgb(var(--v-theme-error));
-  background: rgba(var(--v-theme-error), 0.08);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-8));
 }
 </style>

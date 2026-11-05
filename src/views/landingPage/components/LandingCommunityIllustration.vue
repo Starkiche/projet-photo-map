@@ -231,7 +231,7 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-outline {
-  stroke: rgba(var(--v-theme-pmBlack), 0.08);
+  stroke: rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
   stroke-width: 1;
 }
 
@@ -254,7 +254,7 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-faint {
-  fill: rgba(var(--v-theme-pmBlack), 0.14);
+  fill: rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
 }
 
 .ci-stroke {
@@ -275,7 +275,7 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-heart {
-  fill: rgba(var(--v-theme-pmRed), 0.25);
+  fill: rgba(var(--v-theme-pmRed), var(--pm-alpha-25));
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -287,7 +287,7 @@ const GLOBE_SPOTS: [number, number][] = [
 @keyframes ci-heart {
   0%,
   20% {
-    fill: rgba(var(--v-theme-pmRed), 0.25);
+    fill: rgba(var(--v-theme-pmRed), var(--pm-alpha-25));
     scale: 1;
   }
   28% {
@@ -451,7 +451,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 .ci-meta {
   font-size: 5.5px;
-  fill: rgba(var(--v-theme-pmBlack), 0.5);
+  fill: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .ci-user-photo,
@@ -480,7 +480,7 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-theme-bg {
-  fill: rgba(var(--v-theme-primary), 0.12);
+  fill: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .ci-theme-text {
@@ -491,7 +491,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 /* Globe : continents qui défilent, méridiens qui tournent, photos qui s'allument. */
 .ci-halo {
-  fill: rgba(var(--v-theme-primary), 0.12);
+  fill: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .ci-sea {
@@ -500,7 +500,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 .ci-land {
   fill: rgb(var(--v-theme-primary));
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .ci-globe-land {
@@ -518,7 +518,7 @@ const GLOBE_SPOTS: [number, number][] = [
 
 .ci-meridian {
   fill: none;
-  stroke: rgba(var(--v-theme-pmWhite), 0.7);
+  stroke: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75));
   stroke-width: 0.8;
   animation: ci-meridian 6s linear infinite;
 }
@@ -536,7 +536,7 @@ const GLOBE_SPOTS: [number, number][] = [
 }
 
 .ci-parallel {
-  stroke: rgba(var(--v-theme-pmWhite), 0.5);
+  stroke: rgba(var(--v-theme-pmWhite), var(--pm-alpha-50));
   stroke-width: 0.8;
   fill: none;
 }

@@ -31,7 +31,7 @@ withDefaults(defineProps<{ show: boolean; label?: string }>(), { label: 'Chargem
   gap: 10px;
   padding: 10px 16px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-surface), 0.92);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   box-shadow: var(--pm-shadow-md);
   color: rgb(var(--v-theme-on-surface));
   font-size: var(--pm-text-md);

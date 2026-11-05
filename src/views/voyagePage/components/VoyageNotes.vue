@@ -617,7 +617,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 }
 
 .note-author__action:hover {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .note-author__action--danger {
@@ -726,7 +726,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   white-space: pre-wrap;
   line-height: 1.6;
   padding: 14px 18px;
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   border-left: 3px solid rgb(var(--v-theme-primary));
   border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
 }
@@ -742,7 +742,7 @@ const undatedPhotos = computed<IPhoto[]>(() => {
 }
 
 .note-editable:hover {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 @media (max-width: 768px) {

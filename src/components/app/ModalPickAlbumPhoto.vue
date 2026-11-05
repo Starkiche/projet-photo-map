@@ -158,7 +158,7 @@ const pick = async (photo: IPhoto) => {
 }
 
 .pick-photo__back:hover {
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .pick-photo__titles {
@@ -176,7 +176,7 @@ const pick = async (photo: IPhoto) => {
 
 .pick-photo__sub {
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .pick-photo__body {
@@ -189,7 +189,7 @@ const pick = async (photo: IPhoto) => {
 .pick-photo__empty {
   margin: 40px 0;
   text-align: center;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .pick-photo__albums {
@@ -215,7 +215,7 @@ const pick = async (photo: IPhoto) => {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .pick-photo__album:hover img {
@@ -240,7 +240,7 @@ const pick = async (photo: IPhoto) => {
   position: relative;
   padding: 0;
   border: none;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   aspect-ratio: 1;
   cursor: pointer;
   overflow: hidden;
@@ -262,6 +262,6 @@ const pick = async (photo: IPhoto) => {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(var(--v-theme-pmBlack), 0.35);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
 }
 </style>

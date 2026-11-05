@@ -115,7 +115,7 @@
                     strict
                     hide-details
                     color="pmWhite"
-                    track-color="rgba(var(--v-theme-pmWhite), 0.25)"
+                    track-color="rgba(var(--v-theme-pmWhite), var(--pm-alpha-25))"
                     thumb-size="18"
                     @update:model-value="onTrimInput"
                     @end="commit"
@@ -186,7 +186,7 @@
                     :step="0.5"
                     hide-details
                     color="pmWhite"
-                    track-color="rgba(var(--v-theme-pmWhite), 0.25)"
+                    track-color="rgba(var(--v-theme-pmWhite), var(--pm-alpha-25))"
                     thumb-size="18"
                     @update:model-value="(v: number) => setStraighten(v)"
                     @start="straightening = true"
@@ -229,7 +229,7 @@
                         :step="1"
                         hide-details
                         color="pmWhite"
-                        track-color="rgba(var(--v-theme-pmWhite), 0.25)"
+                        track-color="rgba(var(--v-theme-pmWhite), var(--pm-alpha-25))"
                         thumb-size="16"
                         @update:model-value="(v: number) => setTool(tool.key, v)"
                         @end="commit"
@@ -262,7 +262,7 @@
                       :step="1"
                       hide-details
                       color="pmWhite"
-                      track-color="rgba(var(--v-theme-pmWhite), 0.25)"
+                      track-color="rgba(var(--v-theme-pmWhite), var(--pm-alpha-25))"
                       thumb-size="18"
                       @update:model-value="(v: number) => setTool(activeTool.key, v)"
                       @end="commit"
@@ -302,7 +302,7 @@
                     :disabled="!settings.filter.id"
                     hide-details
                     color="pmWhite"
-                    track-color="rgba(var(--v-theme-pmWhite), 0.25)"
+                    track-color="rgba(var(--v-theme-pmWhite), var(--pm-alpha-25))"
                     thumb-size="18"
                     @update:model-value="(v: number) => (settings.filter.intensity = v / 100)"
                     @end="commit"
@@ -945,8 +945,8 @@ onBeforeUnmount(() => {
 .photo-editor {
   --pe-bg: rgb(var(--v-theme-pmBlack));
   --pe-panel: rgb(var(--v-theme-pmInk));
-  --pe-border: rgba(var(--v-theme-pmWhite), 0.08);
-  --pe-muted: rgba(var(--v-theme-pmWhite), 0.6);
+  --pe-border: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
+  --pe-muted: rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
   --pe-accent: rgb(var(--v-theme-pmLeaf));
   position: fixed;
   inset: 0;
@@ -1008,11 +1008,11 @@ onBeforeUnmount(() => {
 }
 
 .pe-icon-btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), 0.08);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
 }
 
 .pe-icon-btn:disabled {
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
 }
 
 .pe-save-btn {
@@ -1029,7 +1029,7 @@ onBeforeUnmount(() => {
 }
 
 .pe-save-btn:disabled {
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
 }
 
 /* ---------- Zone de la photo ---------- */
@@ -1093,7 +1093,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 4px 12px 4px 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   backdrop-filter: blur(6px);
   font-size: var(--pm-text-xs);
   font-weight: 600;
@@ -1125,7 +1125,7 @@ onBeforeUnmount(() => {
   width: 100%;
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.15);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   text-align: left;
 }
 
@@ -1156,7 +1156,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   backdrop-filter: blur(6px);
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
@@ -1219,7 +1219,7 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 600;
@@ -1268,7 +1268,7 @@ onBeforeUnmount(() => {
 }
 
 .pe-tool:active {
-  background: rgba(var(--v-theme-pmWhite), 0.08);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
 }
 
 .pe-tool--active {
@@ -1300,7 +1300,7 @@ onBeforeUnmount(() => {
 }
 
 .pe-slider-block--hidden {
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
 }
 
 .pe-slider-head {
@@ -1325,7 +1325,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmWhite), 0.15);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   color: rgb(var(--v-theme-pmWhite));
 }
 
@@ -1369,7 +1369,7 @@ onBeforeUnmount(() => {
   height: 64px;
   border-radius: var(--pm-radius-md);
   overflow: hidden;
-  background: rgba(var(--v-theme-pmWhite), 0.06);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
   border: 2px solid transparent;
 }
 
@@ -1467,7 +1467,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(var(--v-theme-pmBlack), 0.6);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .pe-confirm__card {
@@ -1518,7 +1518,7 @@ onBeforeUnmount(() => {
   padding: 6px;
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-pmInk));
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.1);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -1540,11 +1540,11 @@ onBeforeUnmount(() => {
 }
 
 .pe-menu__item:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), 0.1);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
 }
 
 .pe-menu__item:disabled {
-  color: rgba(var(--v-theme-pmWhite), 0.38);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
   cursor: default;
 }
 </style>

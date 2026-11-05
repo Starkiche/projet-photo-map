@@ -244,7 +244,7 @@ const submit = async () => {
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.05);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   font-size: var(--pm-text-sm);
 }
 
@@ -254,8 +254,8 @@ const submit = async () => {
   gap: 10px;
   padding: 12px;
   border-radius: var(--pm-radius-md);
-  border: 1.5px solid rgba(var(--v-theme-primary), 0.35);
-  background: rgba(var(--v-theme-primary), 0.06);
+  border: 1.5px solid rgba(var(--v-theme-primary), var(--pm-alpha-35));
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   font-size: var(--pm-text-md);
 }
 
@@ -282,7 +282,7 @@ const submit = async () => {
 
 .edit-album__open-photos-btn--active {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -298,7 +298,7 @@ const submit = async () => {
   margin: -4px 0 20px;
   padding: 12px 14px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-warning), 0.14);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-12));
   font-size: var(--pm-text-sm);
   font-weight: 600;
   line-height: 1.45;
@@ -334,7 +334,7 @@ const submit = async () => {
 .edit-album__hero-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), 0.25), rgba(var(--v-theme-pmBlack), 0.7));
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmBlack), var(--pm-alpha-25)), rgba(var(--v-theme-pmBlack), var(--pm-alpha-75)));
 }
 
 .edit-album__close {
@@ -349,8 +349,8 @@ const submit = async () => {
   height: 36px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
-  background: rgba(var(--v-theme-pmInk), 0.45);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-50));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   appearance: none;
@@ -372,7 +372,7 @@ const submit = async () => {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .edit-album__title {

@@ -74,8 +74,8 @@
 // Pile : une carte décalée derrière la vignette de couverture.
 .photo-marker--group .photo-marker__frame {
   box-shadow:
-    4px -4px 0 -1px rgba(var(--v-theme-pmWhite), 0.85),
-    0 3px 10px rgba(var(--v-theme-pmBlack), 0.55);
+    4px -4px 0 -1px rgba(var(--v-theme-pmWhite), var(--pm-alpha-90)),
+    0 3px 10px rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .photo-marker__count {
@@ -133,9 +133,9 @@
   max-width: 720px;
   margin: 0 auto;
   padding: 8px 0 10px;
-  background-color: rgba(var(--v-theme-pmInk), 0.85);
+  background-color: rgba(var(--v-theme-pmInk), var(--pm-alpha-90));
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   border-radius: var(--pm-radius-md);
   box-shadow: var(--pm-shadow-strong);
 }
@@ -164,7 +164,7 @@
   transition: background 0.15s ease;
 
   &:hover {
-    background: rgba(var(--v-theme-pmWhite), 0.12);
+    background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   }
 }
 
@@ -220,7 +220,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--v-theme-pmBlack), 0.45);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .photo-strip-enter-active,

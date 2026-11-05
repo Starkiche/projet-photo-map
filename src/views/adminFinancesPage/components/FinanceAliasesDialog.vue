@@ -187,7 +187,7 @@ watch(
 
 <style scoped>
 .alias-form {
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .alias-field {

@@ -216,7 +216,7 @@ onMounted(async () => {
   margin-bottom: 16px;
   padding: 12px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .profile-preview__text {

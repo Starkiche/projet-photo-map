@@ -418,9 +418,9 @@ const retryFailed = () => send(failedItems.value)
   justify-content: center;
   gap: 6px;
   padding: 32px 16px;
-  border: 2px dashed rgba(var(--v-theme-primary), 0.35);
+  border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-35));
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.04);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   text-align: center;
   cursor: pointer;
   transition:
@@ -432,7 +432,7 @@ const retryFailed = () => send(failedItems.value)
 .add-photos__drop:focus-visible,
 .add-photos__drop--over {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   outline: none;
 }
 
@@ -456,7 +456,7 @@ const retryFailed = () => send(failedItems.value)
   gap: 10px;
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-error), 0.08);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-8));
   color: rgb(var(--v-theme-error));
   font-size: var(--pm-text-md);
 }
@@ -521,7 +521,7 @@ const retryFailed = () => send(failedItems.value)
   overflow: hidden;
   aspect-ratio: 1;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .add-photos__tile img {
@@ -562,7 +562,7 @@ const retryFailed = () => send(failedItems.value)
   height: 24px;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
 }
 
@@ -572,7 +572,7 @@ const retryFailed = () => send(failedItems.value)
 
 .add-photos__tile--pending img,
 .add-photos__tile--uploading img {
-  opacity: 0.55;
+  opacity: var(--pm-alpha-60);
 }
 
 .add-photos__tile--pending .add-photos__tile-status {
@@ -595,7 +595,7 @@ const retryFailed = () => send(failedItems.value)
 .add-photos__progress {
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .add-photos__progress-label {
@@ -626,12 +626,12 @@ const retryFailed = () => send(failedItems.value)
 }
 
 .add-photos__pill--ok {
-  background: rgba(var(--v-theme-success), 0.12);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
   color: rgb(var(--v-theme-success));
 }
 
 .add-photos__pill--ko {
-  background: rgba(var(--v-theme-error), 0.1);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
   color: rgb(var(--v-theme-error));
 }
 
@@ -663,7 +663,7 @@ const retryFailed = () => send(failedItems.value)
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .add-photos__failure-text {

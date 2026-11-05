@@ -247,7 +247,7 @@ onBeforeUnmount(() => {
 .story-panel__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 45%, rgba(var(--v-theme-pmBlack), 0.82) 100%);
+  background: linear-gradient(180deg, transparent 45%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-75)) 100%);
 }
 
 /* Texte de la photo : apparaît quand elle arrive au centre. */
@@ -286,12 +286,12 @@ onBeforeUnmount(() => {
   margin: 12px 0 0;
   font-size: var(--pm-text-lg);
   line-height: 1.55;
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 
 /* Dernier panneau : invitation à s'inscrire, centrée. */
 .story-panel--cta .story-panel__shade {
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .story-panel--cta .story-panel__text {
@@ -315,7 +315,7 @@ onBeforeUnmount(() => {
   height: 3px;
   margin: 20px auto 0;
   border-radius: var(--pm-radius-xs);
-  background: rgba(var(--v-theme-on-surface), 0.1);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   overflow: hidden;
 }
 

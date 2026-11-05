@@ -173,14 +173,14 @@ const statusOf = (item: IFixedCharge) => {
 <style scoped>
 .stat-tile {
   min-width: 150px;
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .charge-row {
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .day-badge {
@@ -192,12 +192,12 @@ const statusOf = (item: IFixedCharge) => {
   width: 56px;
   height: 48px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
 .day-badge--income {
-  background: rgba(var(--v-theme-success), 0.12);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
   color: rgb(var(--v-theme-success));
 }
 
@@ -209,7 +209,7 @@ const statusOf = (item: IFixedCharge) => {
 
 .day-badge__month {
   font-size: 0.62rem;
-  opacity: 0.8;
+  opacity: var(--pm-alpha-75);
 }
 
 .min-w-0 {

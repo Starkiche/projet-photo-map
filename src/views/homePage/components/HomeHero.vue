@@ -147,7 +147,7 @@ defineExpose({ triggerCoverInput })
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 55%, rgba(var(--v-theme-pmBlack), 0.45) 100%);
+  background: linear-gradient(to bottom, transparent 55%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)) 100%);
   pointer-events: none;
 }
 
@@ -179,7 +179,7 @@ defineExpose({ triggerCoverInput })
   /* La photo de profil chevauche le bas de la couverture (48px sur mobile, cf.
      .profile-header-avatar-wrapper) : actions centrées dans la partie réellement visible. */
   padding-bottom: 40px;
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 /* Ce <style> n'est pas scopé et le navigateur donne par défaut un fond gris et une bordure aux
@@ -201,8 +201,8 @@ defineExpose({ triggerCoverInput })
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  border: 1.5px solid rgba(var(--v-theme-pmWhite), 0.6);
-  background: rgba(var(--v-theme-pmWhite), 0.15);
+  border: 1.5px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   transition: transform 0.15s ease;
@@ -213,8 +213,8 @@ defineExpose({ triggerCoverInput })
 }
 
 .hero-cover-overlay__circle--danger {
-  border-color: rgba(var(--v-theme-error), 0.8);
-  background: rgba(var(--v-theme-error), 0.35);
+  border-color: rgba(var(--v-theme-error), var(--pm-alpha-75));
+  background: rgba(var(--v-theme-error), var(--pm-alpha-35));
 }
 
 .hero-actions-fade-enter-active,

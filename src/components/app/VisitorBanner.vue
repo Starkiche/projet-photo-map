@@ -51,7 +51,7 @@ const goToRegister = () => {
   gap: 12px;
   margin: 0 -20px 16px;
   padding: 10px 20px;
-  background: rgba(var(--v-theme-surface), 0.92);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(var(--v-border-color), 0.12);

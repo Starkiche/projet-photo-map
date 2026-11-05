@@ -284,8 +284,8 @@ const nextGoal = computed(() => {
   border-radius: var(--pm-radius-xl);
   color: rgb(var(--v-theme-pmWhite));
   background:
-    radial-gradient(circle at 85% 15%, rgba(var(--v-theme-pmWhite), 0.18) 0%, transparent 45%),
-    linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.75) 100%);
+    radial-gradient(circle at 85% 15%, rgba(var(--v-theme-pmWhite), var(--pm-alpha-18)) 0%, transparent 45%),
+    linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), var(--pm-alpha-75)) 100%);
   box-shadow: var(--pm-shadow-primary);
 }
 
@@ -309,7 +309,7 @@ const nextGoal = computed(() => {
 }
 
 .badges-hero__ring-track {
-  stroke: rgba(var(--v-theme-pmWhite), 0.22);
+  stroke: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
 }
 
 .badges-hero__ring-bar {
@@ -336,7 +336,7 @@ const nextGoal = computed(() => {
 .badges-hero__ring-count small {
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  opacity: 0.8;
+  opacity: var(--pm-alpha-75);
 }
 
 .badges-hero__text {
@@ -354,7 +354,7 @@ const nextGoal = computed(() => {
 
 .badges-hero__subtitle {
   font-size: var(--pm-text-md);
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .badges-hero__medals {
@@ -384,7 +384,7 @@ const nextGoal = computed(() => {
   padding: 5px 10px;
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
-  background: rgba(var(--v-theme-pmWhite), 0.16);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 /* ---------- Cartes par catégorie ---------- */
@@ -429,7 +429,7 @@ const nextGoal = computed(() => {
 }
 
 .badge-card__icon--none {
-  background: rgba(var(--v-theme-on-surface), 0.25);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-25));
   box-shadow: none;
 }
 
@@ -446,17 +446,17 @@ const nextGoal = computed(() => {
 
 .badge-card__count {
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .badge-card__tier {
   flex-shrink: 0;
   padding: 3px 10px;
-  border: 1.5px solid rgba(var(--v-theme-on-surface), 0.2);
+  border: 1.5px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* Piste des paliers : médaille — segment — médaille — segment — médaille. */
@@ -471,7 +471,7 @@ const nextGoal = computed(() => {
   height: 4px;
   margin-top: 26px; /* centre vertical des disques (52px) */
   border-radius: 2px;
-  background: rgba(var(--v-theme-on-surface), 0.1);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   overflow: hidden;
 }
 
@@ -509,14 +509,14 @@ const nextGoal = computed(() => {
   inset: 4px 10px auto 10px;
   height: 40%;
   border-radius: 50% 50% 40% 40%;
-  background: linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.55), rgba(var(--v-theme-pmWhite), 0));
+  background: linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)), rgba(var(--v-theme-pmWhite), 0));
   pointer-events: none;
 }
 
 .badge-medal--locked .badge-medal__disc {
-  border: 2px dashed rgba(var(--v-theme-on-surface), 0.25);
-  color: rgba(var(--v-theme-on-surface), 0.4);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  border: 2px dashed rgba(var(--v-theme-on-surface), var(--pm-alpha-25));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .badge-medal__check {
@@ -539,7 +539,7 @@ const nextGoal = computed(() => {
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .badge-medal__label {
@@ -551,13 +551,13 @@ const nextGoal = computed(() => {
 }
 
 .badge-medal--locked .badge-medal__label {
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .badge-medal__threshold {
   margin-top: 2px;
   font-size: var(--pm-text-2xs);
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 /* Progression vers le prochain palier. */
@@ -580,7 +580,7 @@ const nextGoal = computed(() => {
   height: 8px;
   overflow: hidden;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .badge-card__bar-fill {
@@ -674,7 +674,7 @@ const nextGoal = computed(() => {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   box-shadow: var(--pm-shadow-strong);
 }
 
@@ -694,6 +694,6 @@ const nextGoal = computed(() => {
 }
 
 .challenge-achievement--locked .challenge-achievement__label {
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 </style>

@@ -106,7 +106,7 @@ onMounted(load)
   align-items: center;
   gap: 16px;
   padding: 18px;
-  background: linear-gradient(135deg, rgba(var(--v-theme-primary), 0.1), rgba(var(--v-theme-primary), 0.02));
+  background: linear-gradient(135deg, rgba(var(--v-theme-primary), var(--pm-alpha-12)), rgba(var(--v-theme-primary), var(--pm-alpha-4)));
 }
 
 .account-identity__text {

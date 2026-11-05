@@ -83,7 +83,7 @@ const loaderStore = useLoaderStore()
   0%,
   80%,
   100% {
-    opacity: 0.15;
+    opacity: var(--pm-alpha-18);
     transform: scale(0.8);
   }
   40% {

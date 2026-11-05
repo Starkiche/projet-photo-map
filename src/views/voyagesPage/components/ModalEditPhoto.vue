@@ -288,7 +288,7 @@ let marker: L.Marker | null = null
 let resizeObserver: ResizeObserver | undefined
 
 const markerIcon = L.divIcon({
-  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:36px;height:36px;fill:rgb(var(--v-theme-pmForest));filter:drop-shadow(0 2px 4px rgba(var(--v-theme-pmBlack), 0.35));"><path d="${mdiMapMarker}"></path></svg>`,
+  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:36px;height:36px;fill:rgb(var(--v-theme-pmForest));filter:drop-shadow(0 2px 4px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)));"><path d="${mdiMapMarker}"></path></svg>`,
   iconSize: [36, 36],
   iconAnchor: [18, 36],
   className: ''
@@ -469,13 +469,13 @@ const confirm = async () => {
   place-items: center;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   color: inherit;
   cursor: pointer;
 }
 
 .edit-photo__close:hover {
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 /* ---------- Corps ---------- */
@@ -494,7 +494,7 @@ const confirm = async () => {
 .edit-photo__aside {
   padding: 20px;
   border-right: 1px solid rgba(var(--v-border-color), 0.12);
-  background: rgba(var(--v-theme-on-surface), 0.025);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   overflow-y: auto;
 }
 
@@ -553,7 +553,7 @@ const confirm = async () => {
 }
 
 .edit-photo__fact-label {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .edit-photo__fact-value {
@@ -581,8 +581,8 @@ const confirm = async () => {
   gap: 10px;
   padding: 12px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.08);
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-sm);
   line-height: 1.4;
 }
@@ -617,7 +617,7 @@ const confirm = async () => {
   display: grid;
   place-items: center;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -651,7 +651,7 @@ const confirm = async () => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmInk), 0.72);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 600;
@@ -692,13 +692,13 @@ const confirm = async () => {
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.035);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   cursor: pointer;
   transition: background 0.2s ease;
 }
 
 .edit-photo__toggle--on {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .edit-photo__toggle-icon {
@@ -728,14 +728,14 @@ const confirm = async () => {
 .edit-photo__toggle-hint {
   font-size: var(--pm-text-xs);
   line-height: 1.35;
-  color: rgba(var(--v-theme-on-surface), 0.62);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .edit-photo__help {
   margin: -4px 0 0;
   font-size: var(--pm-text-xs);
   line-height: 1.4;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* ---------- Pied ---------- */

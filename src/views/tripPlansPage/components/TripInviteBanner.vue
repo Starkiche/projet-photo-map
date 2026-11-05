@@ -58,8 +58,8 @@ const respond = async (accept: boolean) => {
   margin-bottom: 16px;
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.08);
-  border: 1px solid rgba(var(--v-theme-primary), 0.3);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
+  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-35));
 }
 
 .trip-invite__text {
@@ -71,7 +71,7 @@ const respond = async (accept: boolean) => {
 }
 
 .trip-invite__text span {
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .trip-invite__actions {

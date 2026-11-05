@@ -267,7 +267,7 @@ watch(mobile, restart)
   flex: 0 0 auto;
   height: 9cqw;
   padding: 3.4cqw 1.6cqw 0;
-  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .ph-anim--phone .ph-anim__bar {
@@ -402,7 +402,7 @@ watch(mobile, restart)
 }
 
 .ph-anim__tile--moved img {
-  opacity: 0.25;
+  opacity: var(--pm-alpha-25);
 }
 
 .ph-anim__check {
@@ -415,7 +415,7 @@ watch(mobile, restart)
   height: 2.6cqw;
   border: 0.3cqw solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.2);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
   color: transparent;
   transition:
     background 0.2s ease,
@@ -451,7 +451,7 @@ watch(mobile, restart)
   bottom: 3%;
   width: 0.4cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.08);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .ph-anim__handle {
@@ -562,7 +562,7 @@ watch(mobile, restart)
 
 .ph-anim__album-text small {
   font-size: 1.5cqw;
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .ph-anim--phone .ph-anim__album-text strong {

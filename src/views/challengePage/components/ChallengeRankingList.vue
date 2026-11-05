@@ -48,7 +48,7 @@ const podiumClass = (rank: number) => (rank <= 3 ? `challenge-ranking__rank--${r
 }
 
 .challenge-ranking__row--me {
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .challenge-ranking__rank {
@@ -61,7 +61,7 @@ const podiumClass = (rank: number) => (rank <= 3 ? `challenge-ranking__rank--${r
   border-radius: 50%;
   font-weight: 800;
   font-size: var(--pm-text-md);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .challenge-ranking__rank--1 {

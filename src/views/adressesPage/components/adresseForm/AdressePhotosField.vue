@@ -193,7 +193,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   min-width: 20px;
   padding: 0 6px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.14);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
   font-weight: 800;
@@ -241,7 +241,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   padding: 0 12px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmInk), 0.7);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   backdrop-filter: blur(6px);
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
@@ -250,7 +250,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
 }
 
 .photos-field__chip-btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmInk), 0.85);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-90));
 }
 
 /* ---------- Zones d'ajout ---------- */
@@ -263,8 +263,8 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   width: 100%;
   border: 2px dashed rgba(var(--v-border-color), 0.25);
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.02);
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   cursor: pointer;
   transition:
     border-color 0.15s ease,
@@ -275,7 +275,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
 .photos-field__drop:focus-visible,
 .photos-field__drop--dragging {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -290,7 +290,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   place-items: center;
   margin-bottom: 4px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -316,7 +316,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   aspect-ratio: 1;
   border-radius: var(--pm-radius-md);
   overflow: hidden;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .photos-field__thumb img {
@@ -336,7 +336,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
   place-items: center;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmInk), 0.7);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   color: rgb(var(--v-theme-pmWhite));
   cursor: pointer;
 }
@@ -348,7 +348,7 @@ const onExtraPaste = (event: ClipboardEvent) => addExtras(images(event.clipboard
 }
 
 .photos-field--disabled {
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 .photos-field button:disabled {

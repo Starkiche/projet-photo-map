@@ -378,7 +378,7 @@ onMounted(async () => {
 /* Bandeau photo (Thèmes, Adresses de la communauté) : même largeur que la grille des listes. */
 /* Page suivante en cours de chargement : la page affichée s'estompe. */
 .explore-grid--loading {
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
   transition: opacity 0.2s ease;
 }
 
@@ -405,9 +405,9 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.35);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.14);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   backdrop-filter: blur(8px);
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
@@ -479,7 +479,7 @@ onMounted(async () => {
   border: 1px solid rgba(var(--v-border-color), 0.2);
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
@@ -519,7 +519,7 @@ onMounted(async () => {
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(var(--v-theme-primary), 0.2);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
 }
 
 /* Publication : apparaît en douceur en arrivant à l'écran (cf. revealOnScroll.ts). */
@@ -573,7 +573,7 @@ onMounted(async () => {
   max-width: 380px;
   margin-bottom: 8px;
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .explore-grid {

@@ -334,7 +334,7 @@ const ticketsByDay = computed(() => {
 }
 
 .trip-block-card--active {
-  border-color: rgba(var(--v-theme-primary), 0.55);
+  border-color: rgba(var(--v-theme-primary), var(--pm-alpha-60));
   box-shadow: var(--pm-ring-focus), var(--pm-shadow-strong);
 }
 
@@ -385,7 +385,7 @@ const ticketsByDay = computed(() => {
   font-size: var(--pm-text-2xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .trip-block-card__title-input {
@@ -407,7 +407,7 @@ const ticketsByDay = computed(() => {
   margin-top: 12px;
   padding: 9px;
   border-radius: var(--pm-radius-md);
-  border: 1px dashed rgba(var(--v-theme-primary), 0.45);
+  border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: none;
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-sm);
@@ -416,7 +416,7 @@ const ticketsByDay = computed(() => {
 }
 
 .trip-block-card__transfer:hover {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .trip-block-card__days {
@@ -434,7 +434,7 @@ const ticketsByDay = computed(() => {
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   font-size: var(--pm-text-md);
   line-height: 1.45;
   white-space: pre-line;

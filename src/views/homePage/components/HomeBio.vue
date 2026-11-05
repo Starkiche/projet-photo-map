@@ -15,6 +15,6 @@ defineProps<{ bio?: string }>()
   font-size: var(--pm-text-lg);
   line-height: 1.6;
   white-space: pre-line;
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 </style>

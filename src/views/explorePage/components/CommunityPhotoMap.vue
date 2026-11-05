@@ -328,7 +328,7 @@ onBeforeUnmount(() => {
   text-align: center;
   padding: 10px 14px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-surface), 0.88);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: var(--pm-shadow-md);
@@ -365,7 +365,7 @@ onBeforeUnmount(() => {
   z-index: 1000;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  filter: drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), 0.6));
+  filter: drop-shadow(0 1px 3px rgba(var(--v-theme-pmBlack), var(--pm-alpha-60)));
 }
 
 .community-map-empty-state {

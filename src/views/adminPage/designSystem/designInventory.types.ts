@@ -37,4 +37,6 @@ export interface IDesignInventory {
   shadows: IDesignUsage[]
   iconSizes: IDesignUsage[]
   breakpoints: IDesignUsage[]
+  // Opacités (couleur translucide ou propriété opacity) ; px = valeur en %.
+  opacities: IDesignUsage[]
 }

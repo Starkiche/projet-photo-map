@@ -207,7 +207,7 @@ onMounted(async () => {
 .challenges-rules {
   margin-bottom: 20px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   overflow: hidden;
 }
 
@@ -334,7 +334,7 @@ onMounted(async () => {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.8;
+  opacity: var(--pm-alpha-75);
 }
 
 .challenges-today__state {
@@ -407,13 +407,13 @@ onMounted(async () => {
 }
 
 .challenges-day--future {
-  opacity: 0.4;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  opacity: var(--pm-alpha-35);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   cursor: default;
 }
 
 .challenges-day--disabled {
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .challenges-day--today:not(.challenges-day--played) {
@@ -425,7 +425,7 @@ onMounted(async () => {
   font-size: 0.62rem;
   font-weight: 600;
   text-transform: lowercase;
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
 }
 
 .challenges-day__num {
@@ -437,7 +437,7 @@ onMounted(async () => {
 .challenges-day--played .challenges-day__num {
   font-size: 0.65rem;
   font-weight: 600;
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
 }
 
 .challenges-day__score {
@@ -460,7 +460,7 @@ onMounted(async () => {
   position: absolute;
   top: 5px;
   right: 5px;
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 .challenges-legend {

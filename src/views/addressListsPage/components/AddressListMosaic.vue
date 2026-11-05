@@ -31,7 +31,7 @@ defineProps<{ photos: string[] }>()
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .list-mosaic--1 {
@@ -68,9 +68,9 @@ defineProps<{ photos: string[] }>()
   place-items: center;
   width: 100%;
   height: 100%;
-  color: rgba(var(--v-theme-pmWhite), 0.85);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(var(--v-theme-pmWhite), 0.16) 0%, transparent 55%),
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--v-theme-pmWhite), var(--pm-alpha-18)) 0%, transparent 55%),
     linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-primary)) 60%, rgb(var(--v-theme-pmSage)) 100%);
 }
 </style>

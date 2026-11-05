@@ -430,7 +430,7 @@ onBeforeUnmount(() => {
   margin: 18px auto 0;
   font-size: var(--pm-text-xl);
   line-height: 1.65;
-  color: rgba(var(--v-theme-on-surface), 0.72);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .landing-intro__pillars {
@@ -448,7 +448,7 @@ onBeforeUnmount(() => {
   padding: 10px 16px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   color: rgb(var(--v-theme-on-surface));
   font-size: var(--pm-text-md);
   cursor: pointer;
@@ -456,7 +456,7 @@ onBeforeUnmount(() => {
 }
 
 .landing-intro__pillar:hover {
-  background: rgba(var(--v-theme-primary), 0.16);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
 }
 
 .landing-intro__pillar .v-icon {
@@ -541,7 +541,7 @@ onBeforeUnmount(() => {
 .landing-hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(var(--v-theme-pmBlack), 0.45) 0%, rgba(var(--v-theme-pmBlack), 0.15) 40%, rgba(var(--v-theme-pmBlack), 0.55) 100%);
+  background: linear-gradient(180deg, rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)) 0%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-18)) 40%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-60)) 100%);
 }
 
 .landing-hero__content {
@@ -555,14 +555,14 @@ onBeforeUnmount(() => {
 .landing-hero__subtitle,
 .landing-hero__assurances {
   color: rgb(var(--v-theme-pmWhite));
-  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), 0.25);
+  text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), var(--pm-alpha-25));
 }
 
 .landing-hero__brand {
   display: inline-block;
   margin-bottom: 18px;
   padding: 5px 14px;
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.45);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-50));
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-sm);
   font-weight: 700;
@@ -654,7 +654,7 @@ onBeforeUnmount(() => {
   margin: 0 auto 32px;
   font-size: var(--pm-text-lg);
   line-height: 1.6;
-  opacity: 0.95;
+  opacity: var(--pm-alpha-90);
 }
 
 .landing-hero__assurances {
@@ -703,7 +703,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 6px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.9);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   backdrop-filter: blur(8px);
   box-shadow: var(--pm-shadow-md);
   pointer-events: auto;
@@ -746,19 +746,19 @@ onBeforeUnmount(() => {
 }
 
 .landing-features--tone-0 {
-  background: linear-gradient(180deg, rgba(var(--v-theme-primary), 0.06), rgba(var(--v-theme-primary), 0.02));
+  background: linear-gradient(180deg, rgba(var(--v-theme-primary), var(--pm-alpha-8)), rgba(var(--v-theme-primary), var(--pm-alpha-4)));
 }
 
 .landing-features--tone-1 {
-  background: linear-gradient(180deg, rgba(var(--v-theme-pmSky), 0.07), rgba(var(--v-theme-pmSky), 0.02));
+  background: linear-gradient(180deg, rgba(var(--v-theme-pmSky), var(--pm-alpha-8)), rgba(var(--v-theme-pmSky), var(--pm-alpha-4)));
 }
 
 .landing-features--tone-2 {
-  background: linear-gradient(180deg, rgba(var(--v-theme-pmOrange), 0.08), rgba(var(--v-theme-pmOrange), 0.02));
+  background: linear-gradient(180deg, rgba(var(--v-theme-pmOrange), var(--pm-alpha-8)), rgba(var(--v-theme-pmOrange), var(--pm-alpha-4)));
 }
 
 .landing-features--tone-3 {
-  background: linear-gradient(180deg, rgba(var(--v-theme-pmIndigo), 0.07), rgba(var(--v-theme-pmIndigo), 0.02));
+  background: linear-gradient(180deg, rgba(var(--v-theme-pmIndigo), var(--pm-alpha-8)), rgba(var(--v-theme-pmIndigo), var(--pm-alpha-4)));
 }
 
 .feature-row {
@@ -770,7 +770,7 @@ onBeforeUnmount(() => {
 
 /* Trait entre deux sections, y compris d'un chapitre à l'autre (pas après la toute dernière). */
 .feature-row {
-  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.06);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .landing-features:last-child .feature-row:last-child {
@@ -865,7 +865,7 @@ onBeforeUnmount(() => {
   width: 44px;
   height: 44px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 /* « En savoir plus » : lien noir sans fond, flèche verte épaissie (trait ajouté au tracé mdi). */

@@ -116,7 +116,7 @@ const rows = computed(() => {
   gap: 8px;
   padding: 14px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   font-size: var(--pm-text-sm);
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
@@ -141,7 +141,7 @@ const rows = computed(() => {
 .trip-recos__row-count {
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .trip-recos__cards {
@@ -168,7 +168,7 @@ const rows = computed(() => {
   overflow: hidden;
   border: none;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   cursor: pointer;
 }
 
@@ -188,7 +188,7 @@ const rows = computed(() => {
   place-items: center;
   width: 100%;
   height: 100%;
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .trip-recos__mine {
@@ -200,7 +200,7 @@ const rows = computed(() => {
   font-size: 0.62rem;
   font-weight: 800;
   color: rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .trip-recos__title {

@@ -76,7 +76,7 @@ const tiles = computed(() => [
   align-items: flex-start;
   gap: 2px;
   padding: 18px 20px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-strong);
@@ -102,7 +102,7 @@ const tiles = computed(() => [
 .profile-numbers__label {
   font-size: var(--pm-text-md);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .profile-numbers__more {

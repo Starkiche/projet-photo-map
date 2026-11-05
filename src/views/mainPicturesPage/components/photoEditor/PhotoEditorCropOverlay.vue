@@ -131,8 +131,8 @@ const endDrag = () => {
 
 .crop-overlay__box {
   position: absolute;
-  box-shadow: 0 0 0 9999px rgba(var(--v-theme-pmBlack), 0.55);
-  outline: 1.5px solid rgba(var(--v-theme-pmWhite), 0.95);
+  box-shadow: 0 0 0 9999px rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
+  outline: 1.5px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   cursor: move;
   touch-action: none;
 }
@@ -143,8 +143,8 @@ const endDrag = () => {
   inset: 0;
   pointer-events: none;
   background-image:
-    linear-gradient(to right, rgba(var(--v-theme-pmWhite), 0.45) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), 0.45) 1px, transparent 1px);
+    linear-gradient(to right, rgba(var(--v-theme-pmWhite), var(--pm-alpha-50)) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(var(--v-theme-pmWhite), var(--pm-alpha-50)) 1px, transparent 1px);
   background-size: 33.333% 33.333%;
   background-position: -1px -1px;
   /* Le reset global du site met background-repeat: no-repeat partout. */

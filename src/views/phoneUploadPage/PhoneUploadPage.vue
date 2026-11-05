@@ -299,13 +299,13 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   align-items: flex-start;
   justify-content: center;
   padding: calc(24px + env(safe-area-inset-top)) 16px 32px;
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .phone-upload-page__retry {
   margin: 8px 0 0;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .phone-upload-page__limits {
@@ -315,7 +315,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   gap: 5px;
   margin: -4px 0 12px;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .phone-upload-page__video-badge {
@@ -327,7 +327,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .phone-upload-page__card {
@@ -380,7 +380,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   margin-bottom: 16px;
   padding: 16px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-pmGreen), 0.1);
+  background: rgba(var(--v-theme-pmGreen), var(--pm-alpha-12));
 }
 
 .phone-upload-page__tip {
@@ -400,7 +400,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .phone-upload-page__thumb img,
@@ -422,7 +422,7 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.7);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
 }
 
 .phone-upload-page__progress {

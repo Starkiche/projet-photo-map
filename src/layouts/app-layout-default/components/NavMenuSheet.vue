@@ -127,7 +127,7 @@ const onTouchEnd = (e: TouchEvent) => {
   border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0 !important;
   padding: 10px 16px calc(20px + env(safe-area-inset-bottom));
   background:
-    radial-gradient(120% 70% at 50% -20%, rgba(var(--v-theme-primary), 0.12), transparent 60%),
+    radial-gradient(120% 70% at 50% -20%, rgba(var(--v-theme-primary), var(--pm-alpha-12)), transparent 60%),
     rgb(var(--v-theme-surface)) !important;
 }
 
@@ -136,7 +136,7 @@ const onTouchEnd = (e: TouchEvent) => {
   height: 4px;
   margin: 0 auto 12px;
   border-radius: 2px;
-  background: rgba(var(--v-theme-on-surface), 0.2);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
 }
 
 .nav-sheet__title {
@@ -156,7 +156,7 @@ const onTouchEnd = (e: TouchEvent) => {
   margin-bottom: 16px;
   text-align: center;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .nav-sheet__grid {
@@ -177,7 +177,7 @@ const onTouchEnd = (e: TouchEvent) => {
   padding: 14px 8px;
   border: 1.5px solid transparent;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   color: rgb(var(--v-theme-on-surface));
   outline: none;
   -webkit-tap-highlight-color: transparent;
@@ -192,13 +192,13 @@ const onTouchEnd = (e: TouchEvent) => {
 /* Appui : la tuile s'enfonce. */
 .nav-sheet__tile:active {
   transform: scale(0.95);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 /* Page actuellement affichée : contour net (anneau), aussi sur les tuiles photo. */
 .nav-sheet__tile--active {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   box-shadow: var(--pm-ring-focus);
 }
 
@@ -243,11 +243,11 @@ const onTouchEnd = (e: TouchEvent) => {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, rgba(var(--v-theme-pmBlack), 0.88) 0%, rgba(var(--v-theme-pmBlack), 0.5) 55%, rgba(var(--v-theme-pmBlack), 0.35) 100%);
+  background: linear-gradient(0deg, rgba(var(--v-theme-pmBlack), var(--pm-alpha-90)) 0%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)) 55%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)) 100%);
 }
 
 .nav-sheet__tile--wide .nav-sheet__bg::after {
-  background: linear-gradient(90deg, rgba(var(--v-theme-pmBlack), 0.88) 0%, rgba(var(--v-theme-pmBlack), 0.62) 55%, rgba(var(--v-theme-pmBlack), 0.4) 100%);
+  background: linear-gradient(90deg, rgba(var(--v-theme-pmBlack), var(--pm-alpha-90)) 0%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-60)) 55%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)) 100%);
 }
 
 /* La photo avance doucement à l'ouverture. */
@@ -286,7 +286,7 @@ const onTouchEnd = (e: TouchEvent) => {
 
 /* Tuile photo : icône en primary sur pastille blanche ; titre en blanc. */
 .nav-sheet__tile--photo .nav-sheet__icon {
-  background: rgba(var(--v-theme-pmWhite), 0.94);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   color: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-strong);
 }
@@ -299,13 +299,13 @@ const onTouchEnd = (e: TouchEvent) => {
 
 .nav-sheet__tile--photo .nav-sheet__label {
   font-weight: 800;
-  text-shadow: 0 1px 8px rgba(var(--v-theme-pmBlack), 0.6);
+  text-shadow: 0 1px 8px rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 
 
 .nav-sheet__tile--photo .nav-sheet__description {
-  color: rgba(var(--v-theme-pmWhite), 0.85);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
 }
 
 .nav-sheet__tile--photo.nav-sheet__tile--active {
@@ -427,24 +427,24 @@ const onTouchEnd = (e: TouchEvent) => {
   font-size: var(--pm-text-xs);
   line-height: 1.3;
   text-align: left;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* Mode sombre : le vert primaire (rgb(var(--v-theme-pmForest))) à 6 % disparaissait presque sur le fond sombre du
    panneau. Tuiles éclaircies (blanc translucide) avec un léger contour, et page active soulignée
    par le vert clair du thème sombre (green500), bien plus lisible que le primaire foncé. */
 .v-theme--darkTheme .nav-sheet__tile {
-  background: rgba(var(--v-theme-pmWhite), 0.09);
-  border-color: rgba(var(--v-theme-pmWhite), 0.07);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
+  border-color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
 }
 
 .v-theme--darkTheme .nav-sheet__tile:active {
-  background: rgba(var(--v-theme-pmWhite), 0.15);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .v-theme--darkTheme .nav-sheet__tile--active {
   border-color: rgb(var(--v-theme-green500));
-  background: rgba(var(--v-theme-green500), 0.14);
+  background: rgba(var(--v-theme-green500), var(--pm-alpha-12));
 }
 
 .v-theme--darkTheme .nav-sheet__icon {

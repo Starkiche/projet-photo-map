@@ -139,7 +139,7 @@ watch(isOpen, async (open) => {
 }
 
 .time-select__cell:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .time-select__cell--active {

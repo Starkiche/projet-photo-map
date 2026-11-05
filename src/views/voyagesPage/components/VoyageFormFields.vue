@@ -245,7 +245,7 @@ defineExpose({ validate })
 .album-form-section {
   padding: 16px 16px 12px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.03);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   border: 1px solid rgba(var(--v-border-color), 0.1);
 }
 
@@ -264,7 +264,7 @@ defineExpose({ validate })
   height: 30px;
   border-radius: 50%;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .album-form-section__title {

@@ -95,3 +95,23 @@ describe('tailles de texte de Vuetify', () => {
     expect(isVuetifySizingSelector('.v-list-item-title')).toBe(false)
   })
 })
+
+describe('opacités', () => {
+  it('ramenées à l’échelle de 10 pas', async () => {
+    const { OPACITY_STEPS, mapOpacityValue, opacityStep } = await import('./designTokens')
+    expect(opacityStep(0.06)).toBe(8)
+    expect(opacityStep(0.1)).toBe(12)
+    expect(opacityStep(0.55)).toBe(60)
+    expect(opacityStep(0.85)).toBe(90)
+    expect(opacityStep(0)).toBeNull()
+    expect(opacityStep(1)).toBeNull()
+    expect(mapOpacityValue('0.45 !important')).toBe('var(--pm-alpha-50) !important')
+    expect(mapOpacityValue('var(--x)')).toBeNull()
+    // Même échelle que tokens.scss.
+    const { readFileSync } = await import('node:fs')
+    const tokens = readFileSync(`${process.cwd()}/src/assets/styles/scss/tokens.scss`, 'utf8')
+    expect([...tokens.matchAll(/--pm-alpha-(\d+):\s*([\d.]+);/g)].map((m) => [Number(m[1]), Number(m[2])])).toEqual(
+      OPACITY_STEPS.map((step) => [step, step / 100])
+    )
+  })
+})

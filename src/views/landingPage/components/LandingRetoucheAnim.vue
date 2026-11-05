@@ -231,7 +231,7 @@ watch(mobile, restart)
   position: absolute;
   inset: 0;
   border: 0.4cqw solid rgb(var(--v-theme-pmWhite));
-  box-shadow: 0 0 0 100cqw rgba(var(--v-theme-pmBlack), 0.5);
+  box-shadow: 0 0 0 100cqw rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   opacity: 0;
   transition:
     inset 0.8s cubic-bezier(0.65, 0, 0.35, 1),
@@ -253,27 +253,27 @@ watch(mobile, restart)
     linear-gradient(
       90deg,
       transparent calc(33.3% - 1px),
-      rgba(var(--v-theme-pmWhite), 0.6) 0,
-      rgba(var(--v-theme-pmWhite), 0.6) 33.3%,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 0,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 33.3%,
       transparent 0
     ),
     linear-gradient(
       90deg,
       transparent calc(66.6% - 1px),
-      rgba(var(--v-theme-pmWhite), 0.6) 0,
-      rgba(var(--v-theme-pmWhite), 0.6) 66.6%,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 0,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 66.6%,
       transparent 0
     ),
     linear-gradient(
       transparent calc(33.3% - 1px),
-      rgba(var(--v-theme-pmWhite), 0.6) 0,
-      rgba(var(--v-theme-pmWhite), 0.6) 33.3%,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 0,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 33.3%,
       transparent 0
     ),
     linear-gradient(
       transparent calc(66.6% - 1px),
-      rgba(var(--v-theme-pmWhite), 0.6) 0,
-      rgba(var(--v-theme-pmWhite), 0.6) 66.6%,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 0,
+      rgba(var(--v-theme-pmWhite), var(--pm-alpha-60)) 66.6%,
       transparent 0
     );
 }
@@ -287,7 +287,7 @@ watch(mobile, restart)
   gap: 0.8cqw;
   padding: 0.8cqw 1.8cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmInk), 0.75);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   backdrop-filter: blur(6px);
   color: rgb(var(--v-theme-pmWhite));
   font-size: 1.6cqw;
@@ -334,7 +334,7 @@ watch(mobile, restart)
   padding: 2cqw;
   border-radius: 2cqw;
   background: rgb(var(--v-theme-pmInk));
-  color: rgba(var(--v-theme-pmWhite), 0.85);
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   box-shadow: var(--pm-shadow-cqw-float);
   transition: opacity 0.5s ease;
 }
@@ -367,7 +367,7 @@ watch(mobile, restart)
 }
 
 .ret-anim__tool--active {
-  background: rgba(var(--v-theme-pmWhite), 0.1);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   color: rgb(var(--v-theme-pmWhite));
 }
 
@@ -399,7 +399,7 @@ watch(mobile, restart)
   justify-self: start;
   padding: 0.2cqw 1cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.12);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   font-size: 1.3cqw;
 }
 
@@ -413,7 +413,7 @@ watch(mobile, restart)
   height: 0.5cqw;
   margin: 0.8cqw 0.6cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.2);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .ret-anim--phone .ret-anim__slider {
@@ -449,7 +449,7 @@ watch(mobile, restart)
 .ret-anim__filters span {
   padding: 0.3cqw 0.8cqw;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.1);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   font-size: 1.2cqw;
   transition:
     background 0.3s ease,

@@ -23,7 +23,7 @@ defineProps<{ icon: string; label: string; image?: string; phone?: boolean }>()
   height: 100%;
   overflow: hidden;
   border-radius: var(--pm-radius-xl);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -68,7 +68,7 @@ defineProps<{ icon: string; label: string; image?: string; phone?: boolean }>()
 }
 
 .section-media__soon {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-sm);
   font-style: italic;
 }

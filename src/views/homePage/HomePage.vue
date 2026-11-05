@@ -374,7 +374,7 @@ onUnmounted(() => {
   gap: 4px;
   font-size: var(--pm-text-lg);
   font-weight: 500;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .profile-header-right {
@@ -395,7 +395,7 @@ onUnmounted(() => {
   align-items: flex-start;
   min-width: 92px;
   padding: 7px 16px 8px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-md);
@@ -407,7 +407,7 @@ onUnmounted(() => {
 }
 
 .profile-follow-stat:hover {
-  border-color: rgba(var(--v-theme-primary), 0.5);
+  border-color: rgba(var(--v-theme-primary), var(--pm-alpha-50));
   translate: 0 -2px;
 }
 
@@ -423,7 +423,7 @@ onUnmounted(() => {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .profile-about {

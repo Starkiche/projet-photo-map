@@ -83,7 +83,7 @@ const VISIBILITY_CHOICES: {
 }
 
 .album-visibility__option:disabled {
-  opacity: 0.4;
+  opacity: var(--pm-alpha-35);
   cursor: not-allowed;
 }
 
@@ -93,7 +93,7 @@ const VISIBILITY_CHOICES: {
 }
 
 .album-visibility__icon {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .album-visibility__option--active .album-visibility__icon,

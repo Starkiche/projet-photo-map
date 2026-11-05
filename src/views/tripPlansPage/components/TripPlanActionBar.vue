@@ -125,7 +125,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   padding: 12px 16px;
   margin: 0 -4px 20px;
   border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
-  background: rgba(var(--v-theme-surface), 0.92);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(12px);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   border-top: none;
@@ -148,7 +148,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   border: 1px solid rgba(var(--v-border-color), 0.2);
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
@@ -177,7 +177,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   gap: 4px;
   padding: 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .trip-view-switch__btn {
@@ -188,7 +188,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;
@@ -237,7 +237,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   font-size: var(--pm-text-xs);
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .trip-bar__actions {
@@ -255,7 +255,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   padding: 0 12px 0 6px;
   border: none;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   color: inherit;
   font-size: var(--pm-text-md);
   font-weight: 600;
@@ -263,7 +263,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 }
 
 .trip-bar__people:hover {
-  background: rgba(var(--v-theme-on-surface), 0.1);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 .trip-bar__avatars {

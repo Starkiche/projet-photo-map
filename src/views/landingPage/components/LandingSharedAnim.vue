@@ -207,7 +207,7 @@ watch(mobile, restart)
 
 .sh-anim__head-text small {
   font-size: 1.5cqw;
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
 }
 
 .sh-anim--phone .sh-anim__head-text strong {
@@ -248,7 +248,7 @@ watch(mobile, restart)
 .sh-anim__slot {
   position: relative;
   overflow: hidden;
-  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), 0.12);
+  border: 0.25cqw dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
   border-radius: 1.2cqw;
 }
 
@@ -265,7 +265,7 @@ watch(mobile, restart)
 
 @keyframes sh-in {
   from {
-    opacity: 0.4;
+    opacity: var(--pm-alpha-35);
     scale: 0.9;
   }
 }
@@ -303,7 +303,7 @@ watch(mobile, restart)
   align-items: center;
   gap: 0.5cqw;
   padding: 0.4cqw 1.2cqw;
-  border: 0.2cqw solid rgba(var(--v-theme-pmBlack), 0.1);
+  border: 0.2cqw solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-12));
   border-radius: var(--pm-radius-pill);
   color: rgb(var(--v-theme-pmInk));
   font-size: 1.4cqw;
@@ -331,7 +331,7 @@ watch(mobile, restart)
 
 .sh-anim__slot--off img,
 .sh-anim__slot--off .sh-anim__author {
-  opacity: 0.18;
+  opacity: var(--pm-alpha-18);
 }
 
 .sh-anim__dot {

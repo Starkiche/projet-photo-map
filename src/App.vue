@@ -19,6 +19,6 @@ const route = useRoute()
 
 <style>
 .v-overlay__scrim {
-  background-color: rgba(var(--v-theme-pmBlack), 0.95) !important;
+  background-color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-90)) !important;
 }
 </style>

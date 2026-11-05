@@ -509,7 +509,7 @@ onUnmounted(() => {
   height: 44px;
   border-radius: var(--pm-radius-lg);
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .voyages-title__text {

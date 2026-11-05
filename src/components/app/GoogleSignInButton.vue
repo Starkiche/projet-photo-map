@@ -74,6 +74,6 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
   margin: 6px 0 0;
   font-size: var(--pm-text-sm);
   text-align: center;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 </style>

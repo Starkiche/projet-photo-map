@@ -337,7 +337,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 14px;
   padding: 10px 14px;
-  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), 0.07);
+  border-bottom: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
   background: rgb(var(--v-theme-pmPaper));
 }
 
@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
   padding: 4px 12px;
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-pmWhite));
-  color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   font-size: var(--pm-text-xs);
   text-align: center;
 }
@@ -392,7 +392,7 @@ onBeforeUnmount(() => {
   margin: 0 14px 14px;
   padding: 16px;
   border-radius: var(--pm-radius-lg);
-  opacity: 0.45;
+  opacity: var(--pm-alpha-50);
   transition:
     opacity 0.5s ease,
     box-shadow 0.5s ease;
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
 
 .pshow__who small {
   overflow: hidden;
-  color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   font-size: var(--pm-text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
 
 .pshow__bio {
   margin: 12px 0 10px;
-  color: rgba(var(--v-theme-pmBlack), 0.72);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   line-height: 1.5;
 }
@@ -503,7 +503,7 @@ onBeforeUnmount(() => {
 .pshow__chip {
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
   font-weight: 700;
@@ -537,7 +537,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__album small {
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   font-size: var(--pm-text-xs);
 }
 
@@ -579,7 +579,7 @@ onBeforeUnmount(() => {
   gap: 10px;
   min-width: 0;
   padding: 10px;
-  border: 1px solid rgba(var(--v-theme-pmBlack), 0.07);
+  border: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
   border-radius: var(--pm-radius-md);
 }
 
@@ -615,7 +615,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__place-text small {
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   font-size: var(--pm-text-xs);
 }
 
@@ -640,7 +640,7 @@ onBeforeUnmount(() => {
   align-items: center;
   padding: 10px 4px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .pshow__tile strong {
@@ -651,7 +651,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__tile small {
-  color: rgba(var(--v-theme-pmBlack), 0.55);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   font-size: var(--pm-text-xs);
 }
 
@@ -667,7 +667,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid rgba(var(--v-theme-pmBlack), 0.07);
+  border: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
   border-radius: var(--pm-radius-md);
 }
 
@@ -687,12 +687,12 @@ onBeforeUnmount(() => {
 
 .pshow__hbar-name {
   overflow: hidden;
-  color: rgba(var(--v-theme-pmBlack), 0.7);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
   text-overflow: ellipsis;
 }
 
 .pshow__hbar-value {
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -701,7 +701,7 @@ onBeforeUnmount(() => {
 .pshow__vbar-track {
   overflow: hidden;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.06);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-8));
 }
 
 .pshow__hbar-track {
@@ -737,7 +737,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__vbar small {
-  color: rgba(var(--v-theme-pmBlack), 0.5);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   font-size: var(--pm-text-2xs);
 }
 
@@ -789,7 +789,7 @@ onBeforeUnmount(() => {
   gap: 3px;
   min-width: 0;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-pmBlack), 0.7);
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
 }
 
 .pshow__legend span {
@@ -812,7 +812,7 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 6px 8px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   font-size: var(--pm-text-xs);
   opacity: 0;
   translate: 0 6px;

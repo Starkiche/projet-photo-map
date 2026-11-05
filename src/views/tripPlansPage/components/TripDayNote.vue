@@ -161,7 +161,7 @@ const save = async () => {
   padding: 7px 8px 7px 8px;
   border-radius: var(--pm-radius-md);
   border-left: 3px solid rgb(var(--v-theme-pmGold));
-  background: rgba(var(--v-theme-pmGold), 0.12);
+  background: rgba(var(--v-theme-pmGold), var(--pm-alpha-12));
 }
 
 .day-note--editing {
@@ -207,7 +207,7 @@ const save = async () => {
   gap: 3px;
   padding: 1px 7px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmOchre), 0.16);
+  background: rgba(var(--v-theme-pmOchre), var(--pm-alpha-18));
   color: rgb(var(--v-theme-pmOchre));
   font-size: var(--pm-text-2xs);
   font-weight: 700;
@@ -234,7 +234,7 @@ const save = async () => {
   gap: 2px;
   padding: 3px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .day-note__mode-btn {
@@ -242,7 +242,7 @@ const save = async () => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
@@ -269,18 +269,18 @@ const save = async () => {
   border: none;
   border-radius: 50%;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
 }
 
 .day-note__btn:hover {
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .day-note__btn--danger:hover {
   color: rgb(var(--v-theme-error));
-  background: rgba(var(--v-theme-error), 0.08);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-8));
 }
 
 .day-note__actions {

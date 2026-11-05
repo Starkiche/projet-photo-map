@@ -263,7 +263,7 @@ const add = async () => {
 
 .add-search__result:hover,
 .add-search__result:focus-visible {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .add-search__result-icon {
@@ -273,7 +273,7 @@ const add = async () => {
   display: grid;
   place-items: center;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -299,7 +299,7 @@ const add = async () => {
 
 .add-search__result-arrow {
   flex-shrink: 0;
-  color: rgba(var(--v-theme-on-surface), 0.35);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
 .add-search__empty {
@@ -317,7 +317,7 @@ const add = async () => {
   place-items: center;
   margin-bottom: 12px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -331,7 +331,7 @@ const add = async () => {
   margin: 6px 0 0;
   font-size: var(--pm-text-md);
   line-height: 1.45;
-  color: rgba(var(--v-theme-on-surface), 0.62);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .add-search__manual {
@@ -342,7 +342,7 @@ const add = async () => {
   gap: 2px 4px;
   margin-top: 18px;
   font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* ---------- Formulaire ---------- */
@@ -362,6 +362,6 @@ const add = async () => {
 
 .add-back:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
 }
 </style>

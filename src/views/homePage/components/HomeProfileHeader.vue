@@ -191,7 +191,7 @@ defineExpose({ triggerAvatarInput })
   justify-content: center;
   gap: 8px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .profile-header-avatar-action {
@@ -201,9 +201,9 @@ defineExpose({ triggerAvatarInput })
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1.5px solid rgba(var(--v-theme-pmWhite), 0.6);
+  border: 1.5px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmWhite), 0.15);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   appearance: none;
   outline: none;
   cursor: pointer;
@@ -216,8 +216,8 @@ defineExpose({ triggerAvatarInput })
 }
 
 .profile-header-avatar-action--danger {
-  border-color: rgba(var(--v-theme-error), 0.8);
-  background: rgba(var(--v-theme-error), 0.4);
+  border-color: rgba(var(--v-theme-error), var(--pm-alpha-75));
+  background: rgba(var(--v-theme-error), var(--pm-alpha-35));
 }
 
 .avatar-actions-fade-enter-active,

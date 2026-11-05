@@ -653,7 +653,7 @@ onBeforeUnmount(() => {
   left: 0;
   overflow: hidden;
   cursor: pointer;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
@@ -682,7 +682,7 @@ onBeforeUnmount(() => {
 
 /* Photo cochée : légèrement rétrécie sur fond teinté (comme dans un album). */
 .my-photos-cell.is-selected {
-  background: rgba(var(--v-theme-primary), 0.18);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
 }
 
 .my-photos-cell.is-selected img {
@@ -700,7 +700,7 @@ onBeforeUnmount(() => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.55);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
   pointer-events: none;
 }
@@ -713,7 +713,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 2px solid rgb(var(--v-theme-pmWhite));
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.3);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-35));
   box-shadow: var(--pm-shadow-strong);
   cursor: pointer;
   transition:
@@ -743,7 +743,7 @@ onBeforeUnmount(() => {
   width: 22px;
   height: 22px;
   margin-bottom: 2px;
-  border-color: rgba(var(--v-theme-on-surface), 0.5);
+  border-color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
   background: transparent;
   box-shadow: none;
 }
@@ -808,11 +808,11 @@ onBeforeUnmount(() => {
 }
 
 .selection-bar__btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), 0.24);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
 }
 
 .selection-bar__btn:disabled {
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
   cursor: default;
 }
 

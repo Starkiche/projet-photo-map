@@ -33,8 +33,8 @@ withDefaults(defineProps<IProps>(), {
 <style>
 .tooltip-white {
   background: white !important;
-  color: rgba(var(--v-theme-pmBlack), 0.87) !important;
+  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-90)) !important;
   box-shadow: var(--pm-shadow-md) !important;
-  border: 1px solid rgba(var(--v-theme-pmBlack), 0.1) !important;
+  border: 1px solid rgba(var(--v-theme-pmBlack), var(--pm-alpha-12)) !important;
 }
 </style>

@@ -288,7 +288,7 @@ const confirm = async () => {
   flex-shrink: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   color: inherit;
   cursor: pointer;
 }
@@ -298,7 +298,7 @@ const confirm = async () => {
   display: flex;
   border-radius: var(--pm-radius-md);
   overflow: hidden;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .transfer-mode__btn {
@@ -310,7 +310,7 @@ const confirm = async () => {
   height: 42px;
   border: none;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.85);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-90));
   font-weight: 600;
   font-size: var(--pm-text-md);
   cursor: pointer;
@@ -363,16 +363,16 @@ const confirm = async () => {
 }
 
 .transfer-album:hover:not(:disabled) {
-  background: rgba(var(--v-theme-on-surface), 0.05);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .transfer-album--selected {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08) !important;
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8)) !important;
 }
 
 .transfer-album:disabled {
-  opacity: 0.45;
+  opacity: var(--pm-alpha-50);
   cursor: default;
 }
 
@@ -385,7 +385,7 @@ const confirm = async () => {
   flex-shrink: 0;
   overflow: hidden;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .transfer-album__cover img {
@@ -428,18 +428,18 @@ const confirm = async () => {
 }
 
 .transfer-album__visibility--public {
-  background: rgba(var(--v-theme-primary), 0.14);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
 .transfer-album__visibility--followers {
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .transfer-album__visibility--private {
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .transfer-warning {
@@ -449,7 +449,7 @@ const confirm = async () => {
   margin-top: 12px;
   padding: 10px 14px;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-warning), 0.12);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-12));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }

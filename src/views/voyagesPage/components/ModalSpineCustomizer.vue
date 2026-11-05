@@ -247,7 +247,7 @@ const save = async () => {
   place-items: center;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   color: inherit;
   cursor: pointer;
 }
@@ -266,7 +266,7 @@ const save = async () => {
   justify-content: center;
   align-items: flex-start;
   padding: 28px 18px;
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   border-right: 1px solid rgba(var(--v-border-color), 0.12);
 }
 
@@ -296,7 +296,7 @@ const save = async () => {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .customizer__premium-tag {
@@ -306,7 +306,7 @@ const save = async () => {
   margin-left: 6px;
   padding: 1px 7px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
   letter-spacing: 0.04em;
   text-decoration: none;
@@ -314,7 +314,7 @@ const save = async () => {
 }
 
 .customizer__premium-tag:hover {
-  background: rgba(var(--v-theme-primary), 0.22);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-25));
 }
 
 .customizer__premium-notice {
@@ -325,7 +325,7 @@ const save = async () => {
   margin-top: 10px;
   padding: 10px 12px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }
@@ -347,7 +347,7 @@ const save = async () => {
 .customizer__hint {
   margin-top: 8px;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .customizer__styles {
@@ -365,7 +365,7 @@ const save = async () => {
   padding: 8px 6px 8px;
   border: 2px solid transparent;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-on-surface), 0.04);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   color: inherit;
   cursor: pointer;
   transition:
@@ -380,7 +380,7 @@ const save = async () => {
 
 .style-tile--selected {
   border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .style-tile {
@@ -397,7 +397,7 @@ const save = async () => {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-surface), 0.92);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   color: rgb(var(--v-theme-primary));
   box-shadow: var(--pm-shadow-sm);
 }

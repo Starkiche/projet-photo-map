@@ -78,7 +78,7 @@ const { mobile } = useDisplay()
   display: grid;
   place-items: center;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -113,13 +113,13 @@ const { mobile } = useDisplay()
   place-items: center;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   color: inherit;
   cursor: pointer;
 }
 
 .adresse-form__close:hover {
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 /* ---------- Corps ---------- */

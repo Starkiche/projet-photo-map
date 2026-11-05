@@ -54,7 +54,7 @@ const dotClass = (value: number) => {
 }
 
 .note-picker__icon {
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .note-picker__label {
@@ -66,7 +66,7 @@ const dotClass = (value: number) => {
 .note-picker__value {
   font-size: var(--pm-text-md);
   font-weight: 800;
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .note-picker__scale {
@@ -80,8 +80,8 @@ const dotClass = (value: number) => {
   height: 32px;
   border: none;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-on-surface), 0.06);
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
@@ -92,26 +92,26 @@ const dotClass = (value: number) => {
 }
 
 .note-picker__dot:not(.note-picker__dot--filled):hover:not(:disabled) {
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 .note-picker__dot:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
 }
 
 .note-picker__dot--success {
-  background: rgba(var(--v-theme-success), 0.18);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-18));
   color: rgb(var(--v-theme-success));
 }
 
 .note-picker__dot--warning {
-  background: rgba(var(--v-theme-warning), 0.2);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-18));
   color: rgb(var(--v-theme-warning));
 }
 
 .note-picker__dot--error {
-  background: rgba(var(--v-theme-error), 0.16);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-18));
   color: rgb(var(--v-theme-error));
 }
 

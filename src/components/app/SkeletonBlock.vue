@@ -31,7 +31,7 @@ const style = computed(() => ({
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .skeleton-block::after {
@@ -39,7 +39,7 @@ const style = computed(() => ({
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(var(--v-theme-surface), 0.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--v-theme-surface), var(--pm-alpha-60)), transparent);
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
 

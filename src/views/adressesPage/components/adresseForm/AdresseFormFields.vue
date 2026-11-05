@@ -291,7 +291,7 @@ let resizeObserver: ResizeObserver | undefined
 let movedFromMap = false
 
 const markerIcon = L.divIcon({
-  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:38px;height:38px;fill:rgb(var(--v-theme-pmForest));filter:drop-shadow(0 2px 4px rgba(var(--v-theme-pmBlack), 0.35));"><path d="${mdiMapMarker}"></path></svg>`,
+  html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:38px;height:38px;fill:rgb(var(--v-theme-pmForest));filter:drop-shadow(0 2px 4px rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)));"><path d="${mdiMapMarker}"></path></svg>`,
   iconSize: [38, 38],
   iconAnchor: [19, 38],
   className: ''
@@ -408,7 +408,7 @@ onBeforeUnmount(() => {
   display: grid;
   place-items: center;
   border-radius: var(--pm-radius-sm);
-  background: rgba(var(--v-theme-primary), 0.12);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
   margin-left: auto;
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .adresse-fields__grid {
@@ -463,7 +463,7 @@ onBeforeUnmount(() => {
   gap: 6px;
   padding: 6px 12px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmInk), 0.72);
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-75));
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-xs);
   font-weight: 600;
@@ -488,7 +488,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(var(--v-border-color), 0.2);
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
-  color: rgba(var(--v-theme-on-surface), 0.85);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-90));
   font-size: var(--pm-text-sm);
   font-weight: 600;
   cursor: pointer;
@@ -515,7 +515,7 @@ onBeforeUnmount(() => {
 
 .adresse-fields__chip:disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 /* ---------- Avis ---------- */

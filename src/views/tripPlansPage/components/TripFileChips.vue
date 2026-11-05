@@ -105,7 +105,7 @@ const openFile = async (file: ITripTicketFile) => {
   border: none;
   border-radius: var(--pm-radius-pill);
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   cursor: pointer;
@@ -134,12 +134,12 @@ const openFile = async (file: ITripTicketFile) => {
   border: none;
   border-radius: 50%;
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
 }
 
 .trip-files__icon:hover {
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 </style>

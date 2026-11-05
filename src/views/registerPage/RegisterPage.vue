@@ -692,7 +692,7 @@ onMounted(async () => {
 .register-visual__shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(var(--v-theme-pmBlack), 0.1) 30%, rgba(var(--v-theme-pmForestDeep), 0.82) 100%);
+  background: linear-gradient(180deg, rgba(var(--v-theme-pmBlack), var(--pm-alpha-12)) 30%, rgba(var(--v-theme-pmForestDeep), var(--pm-alpha-75)) 100%);
 }
 
 .register-visual__content {
@@ -765,9 +765,9 @@ onMounted(async () => {
   align-items: center;
   gap: 6px;
   padding: 8px 16px 8px 12px;
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.35);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.18);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   backdrop-filter: blur(10px);
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-md);
@@ -776,7 +776,7 @@ onMounted(async () => {
 }
 
 .register-visual__back:hover {
-  background: rgba(var(--v-theme-pmWhite), 0.3);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
 }
 
 .register-panel__login {
@@ -803,7 +803,7 @@ onMounted(async () => {
 
 .register-lead {
   margin: 8px 0 0;
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .register-steps {
@@ -821,7 +821,7 @@ onMounted(async () => {
   gap: 8px;
   font-size: var(--pm-text-md);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), 0.45);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 /* Trait entre les deux étapes. */
@@ -831,7 +831,7 @@ onMounted(async () => {
   height: 2px;
   margin-right: 4px;
   border-radius: 2px;
-  background: rgba(var(--v-theme-on-surface), 0.15);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
 }
 
 .register-steps__dot {
@@ -840,7 +840,7 @@ onMounted(async () => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   font-size: var(--pm-text-sm);
   font-weight: 800;
 }
@@ -864,14 +864,14 @@ onMounted(async () => {
   margin: 4px 0 12px;
   padding: 5px 12px 5px 8px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-sm);
   font-weight: 500;
 }
 
 .username-chip--ok {
-  background: rgba(var(--v-theme-success), 0.12);
+  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
   color: rgb(var(--v-theme-success));
   box-shadow: var(--pm-ring);
 }
@@ -907,7 +907,7 @@ onMounted(async () => {
   gap: 12px;
   margin: 18px 0 22px;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .register-or::before,
@@ -915,7 +915,7 @@ onMounted(async () => {
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(var(--v-theme-on-surface), 0.12);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 /* Compte Google utilisé pour l'inscription (rappel en haut de l'étape « pseudo + CGU »). */
@@ -925,7 +925,7 @@ onMounted(async () => {
   gap: 12px;
   margin: 24px 0 22px;
   padding: 12px 16px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   border-radius: var(--pm-radius-lg);
   background: rgb(var(--v-theme-surface));
 }
@@ -949,7 +949,7 @@ onMounted(async () => {
 .google-account__text small {
   overflow: hidden;
   text-overflow: ellipsis;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* ---------- Mobile : le visuel devient un bandeau au-dessus du formulaire ---------- */

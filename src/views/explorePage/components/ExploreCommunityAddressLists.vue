@@ -139,7 +139,7 @@ onMounted(() => {
   border: 1px solid rgba(var(--v-border-color), 0.2);
   border-radius: var(--pm-radius-pill);
   background: rgb(var(--v-theme-surface));
-  color: rgba(var(--v-theme-on-surface), 0.75);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
@@ -163,7 +163,7 @@ onMounted(() => {
 
 /* Page suivante en cours de chargement : la page affichée s'estompe. */
 .address-lists-grid--loading {
-  opacity: 0.5;
+  opacity: var(--pm-alpha-50);
   transition: opacity 0.2s ease;
 }
 

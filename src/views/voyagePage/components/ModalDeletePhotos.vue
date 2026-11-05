@@ -133,7 +133,7 @@ const confirm = async () => {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-error), 0.1);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -144,14 +144,14 @@ const confirm = async () => {
   margin: 6px 0 0;
   text-align: center;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), 0.65);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .delete-photos-warning {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: rgba(var(--v-theme-error), 0.08);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-8));
   border-radius: var(--pm-radius-sm);
   padding: 10px 14px;
   width: 100%;

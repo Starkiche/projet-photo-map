@@ -296,7 +296,7 @@ onMounted(async () => {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.45);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -304,11 +304,11 @@ onMounted(async () => {
 }
 
 .reorder-ghost {
-  opacity: 0.3;
+  opacity: var(--pm-alpha-35);
 }
 
 .reorder-dragging {
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
   box-shadow: var(--pm-shadow-strong);
 }
 

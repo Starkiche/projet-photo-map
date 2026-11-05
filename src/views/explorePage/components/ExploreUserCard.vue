@@ -157,7 +157,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
 }
 
 .user-card--me {
-  border-color: rgba(var(--v-theme-primary), 0.5);
+  border-color: rgba(var(--v-theme-primary), var(--pm-alpha-50));
 }
 
 /* --- Couverture --- */
@@ -165,13 +165,13 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   position: relative;
   flex-shrink: 0;
   height: 130px;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 /* Sans vitrine : bandeau dégradé aux couleurs de l'app, motif de points discret. */
 .user-card__cover--empty {
   background:
-    radial-gradient(rgba(var(--v-theme-pmWhite), 0.18) 1.2px, transparent 1.2px) 0 0 / 14px 14px,
+    radial-gradient(rgba(var(--v-theme-pmWhite), var(--pm-alpha-18)) 1.2px, transparent 1.2px) 0 0 / 14px 14px,
     linear-gradient(135deg, rgb(var(--v-theme-primary)), rgb(var(--v-theme-pmForest)));
 }
 
@@ -216,7 +216,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), 0.5);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
   transform: translateY(-50%);
   opacity: 0;
   cursor: pointer;
@@ -250,7 +250,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-pmWhite), 0.55);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
   box-shadow: var(--pm-shadow-strong);
 }
 
@@ -325,7 +325,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   margin: 6px 0 0;
   font-size: var(--pm-text-md);
   line-height: 1.4;
-  color: rgba(var(--v-theme-on-surface), 0.8);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -349,11 +349,11 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   font-size: var(--pm-text-xs);
   font-weight: 600;
   color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .user-card__interest--more {
-  color: rgba(var(--v-theme-on-surface), 0.7);
-  background: rgba(var(--v-theme-on-surface), 0.07);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 </style>

@@ -31,7 +31,7 @@ const label = computed(() => {
   gap: 2px;
   padding: 2px 7px 2px 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmBlack), 0.6);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-2xs);
   font-weight: 700;

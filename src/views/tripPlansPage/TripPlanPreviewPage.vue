@@ -353,7 +353,7 @@ const sections = computed(() => {
   margin: 0 auto 16px;
   padding: 10px 12px;
   border-radius: 0 0 var(--pm-radius-lg) var(--pm-radius-lg);
-  background: rgba(var(--v-theme-surface), 0.92);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(12px);
   border: 1px solid rgba(var(--v-border-color), 0.1);
   border-top: none;
@@ -374,7 +374,7 @@ const sections = computed(() => {
   margin: 0 auto 16px;
   padding: 4px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .trip-preview-mode__btn {
@@ -385,7 +385,7 @@ const sections = computed(() => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgba(var(--v-theme-on-surface), 0.7);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;

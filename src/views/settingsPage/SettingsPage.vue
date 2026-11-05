@@ -281,7 +281,7 @@ const onLogout = () => {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* Groupe arrondi de lignes, séparées par un trait fin. */
@@ -308,11 +308,11 @@ const onLogout = () => {
 }
 
 .settings-row + .settings-row {
-  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .settings-row:active {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .settings-row__icon {
@@ -352,7 +352,7 @@ const onLogout = () => {
 }
 
 .settings-row__icon--muted {
-  background: rgba(var(--v-theme-on-surface), 0.45);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .settings-row__title {
@@ -362,7 +362,7 @@ const onLogout = () => {
 }
 
 .settings-row__chevron {
-  color: rgba(var(--v-theme-on-surface), 0.35);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
 /* En-tête de l'écran d'une section : "‹ Paramètres", collé en haut pendant le défilement. */
@@ -395,7 +395,7 @@ const onLogout = () => {
 }
 
 .settings-detail__back:active {
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
 }
 
 /* Glissement liste → section (vers la gauche) et section → liste (vers la droite). */

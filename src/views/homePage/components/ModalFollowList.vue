@@ -171,7 +171,7 @@ onMounted(load)
 }
 
 .follow-row:hover {
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
 .follow-list-action {

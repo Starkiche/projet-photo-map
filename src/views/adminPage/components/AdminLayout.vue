@@ -69,7 +69,7 @@ const NAV = [
   overflow: hidden;
   padding: 26px 26px 24px;
   border-radius: var(--pm-radius-xl);
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.78) 55%, rgb(var(--v-theme-pmForest)) 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), var(--pm-alpha-75)) 55%, rgb(var(--v-theme-pmForest)) 100%);
   color: rgb(var(--v-theme-pmWhite));
   box-shadow: var(--pm-shadow-primary);
 }
@@ -81,7 +81,7 @@ const NAV = [
   width: 340px;
   height: 340px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(var(--v-theme-pmWhite), 0.22) 0%, rgba(var(--v-theme-pmWhite), 0) 70%);
+  background: radial-gradient(circle, rgba(var(--v-theme-pmWhite), var(--pm-alpha-25)) 0%, rgba(var(--v-theme-pmWhite), 0) 70%);
   pointer-events: none;
 }
 
@@ -100,7 +100,7 @@ const NAV = [
   width: 58px;
   height: 58px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-pmWhite), 0.18);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   backdrop-filter: blur(6px);
 }
 
@@ -109,7 +109,7 @@ const NAV = [
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  opacity: 0.8;
+  opacity: var(--pm-alpha-75);
 }
 
 .admin-hero__title {
@@ -122,7 +122,7 @@ const NAV = [
 .admin-hero__subtitle {
   margin: 4px 0 0;
   font-size: var(--pm-text-md);
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .admin-hero__back {
@@ -132,7 +132,7 @@ const NAV = [
   padding: 8px 14px;
   border: none;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.16);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-sm);
   font-weight: 700;
@@ -141,7 +141,7 @@ const NAV = [
 }
 
 .admin-hero__back:hover {
-  background: rgba(var(--v-theme-pmWhite), 0.28);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
 }
 
 .admin-nav {
@@ -171,7 +171,7 @@ const NAV = [
 }
 
 .admin-nav__item:hover {
-  background: rgba(var(--v-theme-primary), 0.08);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .admin-nav__item--active {

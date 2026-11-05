@@ -237,18 +237,18 @@ const submitRename = () => {
 
 <style scoped>
 .group-block {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.1);
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   border-top: 3px solid var(--group-color);
-  background: rgba(var(--v-theme-on-surface), 0.025);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
 .group-handle {
   cursor: grab;
-  opacity: 0.4;
+  opacity: var(--pm-alpha-35);
 }
 
 .group-handle:hover {
-  opacity: 0.9;
+  opacity: var(--pm-alpha-90);
 }
 
 .group-dot {
@@ -263,7 +263,7 @@ const submitRename = () => {
 .section-list--empty {
   position: relative;
   min-height: 48px;
-  border: 1px dashed rgba(var(--v-theme-on-surface), 0.2);
+  border: 1px dashed rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
   border-radius: var(--pm-radius-sm);
 }
 
@@ -277,12 +277,12 @@ const submitRename = () => {
   align-items: center;
   justify-content: center;
   font-size: var(--pm-text-xs);
-  opacity: 0.6;
+  opacity: var(--pm-alpha-60);
   pointer-events: none;
 }
 
 /* Fantôme vuedraggable pendant le déplacement d'une section/d'un groupe */
 :deep(.sortable-ghost) {
-  opacity: 0.35;
+  opacity: var(--pm-alpha-35);
 }
 </style>

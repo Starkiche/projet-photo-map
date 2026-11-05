@@ -343,7 +343,7 @@ const confirmRemove = async () => {
   flex-shrink: 0;
   border: none;
   border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), 0.06);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   color: inherit;
   cursor: pointer;
 }
@@ -362,11 +362,11 @@ const confirmRemove = async () => {
 .members-warning {
   flex-direction: row;
   align-items: flex-start;
-  background: rgba(var(--v-theme-warning), 0.14);
+  background: rgba(var(--v-theme-warning), var(--pm-alpha-12));
 }
 
 .members-confirm {
-  background: rgba(var(--v-theme-error), 0.08);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-8));
 }
 
 .members-hint {
@@ -385,7 +385,7 @@ const confirmRemove = async () => {
 .members-results {
   padding: 4px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .members-count {
@@ -393,7 +393,7 @@ const confirmRemove = async () => {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .members-row {
@@ -414,7 +414,7 @@ const confirmRemove = async () => {
 }
 
 .members-row--button:hover {
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .members-row__name {
@@ -458,13 +458,13 @@ const confirmRemove = async () => {
   flex-shrink: 0;
   padding: 2px 8px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-on-surface), 0.08);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
   font-size: var(--pm-text-2xs);
   font-weight: 700;
 }
 
 .members-badge--owner {
-  background: rgba(var(--v-theme-primary), 0.14);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
 }
 
@@ -483,6 +483,6 @@ const confirmRemove = async () => {
 }
 
 .members-remove:hover {
-  background: rgba(var(--v-theme-error), 0.1);
+  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
 }
 </style>

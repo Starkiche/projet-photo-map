@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
   width: 40px;
   height: 40px;
   border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-pmWhite), 0.12);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
   flex-shrink: 0;
 }
 
@@ -133,7 +133,7 @@ onBeforeUnmount(() => {
 }
 
 .stat-card__subtitle {
-  color: rgba(var(--v-theme-pmWhite), 0.75) !important;
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75)) !important;
 }
 
 .stat-card__pills {
@@ -149,8 +149,8 @@ onBeforeUnmount(() => {
   gap: 8px;
   padding: 8px 16px;
   border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-pmWhite), 0.08);
-  color: rgba(var(--v-theme-pmWhite), 0.75);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-75));
   font-size: var(--pm-text-md);
   font-weight: 600;
   white-space: nowrap;

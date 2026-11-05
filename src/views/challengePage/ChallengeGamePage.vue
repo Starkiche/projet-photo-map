@@ -502,8 +502,8 @@ onMounted(load)
   height: 40px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid rgba(var(--v-theme-pmWhite), 0.2);
-  background: rgba(var(--v-theme-pmInk), 0.5);
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
+  background: rgba(var(--v-theme-pmInk), var(--pm-alpha-50));
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
@@ -520,7 +520,7 @@ onMounted(load)
   align-items: center;
   gap: 8px;
   padding: calc(10px + env(safe-area-inset-top)) 14px 10px 6px;
-  background: rgba(var(--v-theme-surface), 0.86);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: var(--pm-shadow-md);
@@ -581,7 +581,7 @@ onMounted(load)
   justify-content: center;
   gap: 14px;
   padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-  background: rgba(var(--v-theme-pmBlack), 0.92);
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-90));
   cursor: pointer;
   transition: background 0.45s ease;
 }
@@ -602,13 +602,13 @@ onMounted(load)
   font-size: var(--pm-text-md);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .challenge-intro__hint {
   font-size: var(--pm-text-sm);
   font-weight: 500;
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
 }
 
 .challenge-intro__img {
@@ -626,7 +626,7 @@ onMounted(load)
   height: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: rgba(var(--v-theme-pmWhite), 0.2);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .challenge-intro__timer-bar {
@@ -697,7 +697,7 @@ onMounted(load)
   margin: 0 auto;
   padding: 12px 14px 12px;
   border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-surface), 0.94);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: var(--pm-shadow-md);
@@ -720,7 +720,7 @@ onMounted(load)
 
 .challenge-dock__selection--empty {
   font-weight: 500;
-  color: rgba(var(--v-theme-on-surface), 0.5);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
 }
 
 .challenge-dock__result-text {
@@ -745,7 +745,7 @@ onMounted(load)
   margin-left: 2px;
   font-size: var(--pm-text-2xs);
   font-weight: 700;
-  opacity: 0.85;
+  opacity: var(--pm-alpha-90);
 }
 
 .challenge-dock__points--perfect {

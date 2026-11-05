@@ -321,15 +321,15 @@ const respond = async (status: 'accepted' | 'declined') => {
 <style scoped>
 .notification-row {
   transition: background-color 0.15s ease;
-  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
 .notification-row:hover {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
 .notification-row--unread {
-  background: rgba(var(--v-theme-primary), 0.04);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
 .notification-dot {
@@ -340,7 +340,7 @@ const respond = async (status: 'accepted' | 'declined') => {
 }
 
 .notification-delete {
-  color: rgba(var(--v-theme-on-surface), 0.35);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
   transition: color 0.15s ease;
 }
 

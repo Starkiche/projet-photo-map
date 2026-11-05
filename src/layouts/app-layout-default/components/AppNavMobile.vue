@@ -508,7 +508,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   border: 1px solid rgba(var(--v-border-color), 0.12);
   border-radius: 50%;
   color: rgb(var(--v-theme-on-surface));
-  background: rgba(var(--v-theme-surface), 0.78);
+  background: rgba(var(--v-theme-surface), var(--pm-alpha-75));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--pm-shadow-md);
@@ -596,7 +596,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   padding: 10px 16px 14px;
   text-align: center;
   color: rgb(var(--v-theme-pmWhite));
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), 0.82) 100%);
+  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), var(--pm-alpha-75)) 100%);
 }
 
 .notif-sheet__handle {
@@ -604,7 +604,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   height: 4px;
   margin: 0 auto 10px;
   border-radius: 2px;
-  background: rgba(var(--v-theme-pmWhite), 0.5);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-50));
 }
 
 .notif-sheet__close {
@@ -618,7 +618,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   height: 32px;
   border-radius: 50%;
   color: rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmWhite), 0.15);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .notif-sheet__title {
@@ -629,7 +629,7 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
 
 .notif-sheet__subtitle {
   font-size: var(--pm-text-sm);
-  opacity: 0.8;
+  opacity: var(--pm-alpha-75);
 }
 
 .notif-sheet__actions {
@@ -649,18 +649,18 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   font-size: var(--pm-text-sm);
   font-weight: 600;
   white-space: nowrap;
-  background: rgba(var(--v-theme-pmWhite), 0.18);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
   transition:
     background 0.15s ease,
     opacity 0.15s ease;
 }
 
 .notif-sheet__action:active:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), 0.3);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
 }
 
 .notif-sheet__action:disabled {
-  opacity: 0.45;
+  opacity: var(--pm-alpha-50);
 }
 
 /* 1er tap sur "Tout supprimer" : le bouton passe en rouge plein en attendant la confirmation. */
@@ -691,6 +691,6 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   height: 64px;
   margin-bottom: 8px;
   border-radius: 50%;
-  background: rgba(var(--v-theme-primary), 0.1);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 </style>

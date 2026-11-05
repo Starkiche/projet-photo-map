@@ -191,7 +191,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.55;
+  opacity: var(--pm-alpha-60);
 }
 
 .map-bg__route-svg {
@@ -207,7 +207,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
   stroke-width: 3;
   stroke-linecap: round;
   stroke-dasharray: 3 14;
-  opacity: 0.7;
+  opacity: var(--pm-alpha-75);
   animation: map-route-flow 1.4s linear infinite;
 }
 
@@ -228,7 +228,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 
 .map-bg__pulse {
   fill: rgb(var(--v-theme-primary));
-  opacity: 0.45;
+  opacity: var(--pm-alpha-50);
   transform-box: fill-box;
   transform-origin: center;
   animation: map-point-pulse 1.8s ease-out infinite;
@@ -237,7 +237,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 @keyframes map-point-pulse {
   0% {
     transform: scale(0.6);
-    opacity: 0.45;
+    opacity: var(--pm-alpha-50);
   }
   100% {
     transform: scale(2.2);
@@ -301,7 +301,7 @@ const traveler = TRAVELERS[Math.floor(Math.random() * TRAVELERS.length)]!
 .map-bg__traveler-name {
   padding: 2px 10px;
   border-radius: var(--pm-radius-pill);
-  background-color: rgba(var(--v-theme-pmBlack), 0.55);
+  background-color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
   color: rgb(var(--v-theme-pmWhite));
   font-size: var(--pm-text-2xs);
   font-weight: 600;
