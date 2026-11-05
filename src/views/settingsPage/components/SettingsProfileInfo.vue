@@ -68,14 +68,8 @@
           <span class="profile-savebar__state">
             {{ bio.length > MAX_BIO_LENGTH ? 'Bio trop longue' : 'Modifications non enregistrées' }}
           </span>
-          <BaseBtnPrimary text="Annuler" variant="text" :disabled="isLoading" @click="reset()" />
-          <BaseBtnPrimary
-            text="Enregistrer"
-            :prepend-icon="mdiCheck"
-            :loading="isLoading"
-            :disabled="bio.length > MAX_BIO_LENGTH"
-            @click="save()"
-          />
+          <PmBtn variant="text" text="Annuler" :disabled="isLoading" @click="reset()" />
+          <PmBtn text="Enregistrer" :icon="mdiCheck" :loading="isLoading" :disabled="bio.length > MAX_BIO_LENGTH" @click="save()" />
         </div>
       </Transition>
     </template>
@@ -83,6 +77,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'

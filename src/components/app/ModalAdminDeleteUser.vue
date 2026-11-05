@@ -20,15 +20,8 @@
         <BaseInputTextFields v-model="confirmText" class="w-100" :disabled="isLoading" @keydown.enter="onConfirm" />
 
         <div class="d-flex ga-3 w-100 mt-6">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isLoading" @click="close()" />
-          <BaseBtnPrimary
-            class="flex-grow-1"
-            text="Supprimer ce compte"
-            color="error"
-            :loading="isLoading"
-            :disabled="confirmText !== username"
-            @click="onConfirm"
-          />
+          <PmBtn variant="outline" class="flex-grow-1" text="Annuler" :disabled="isLoading" @click="close()" />
+          <PmBtn tone="danger" class="flex-grow-1" text="Supprimer ce compte" :loading="isLoading" :disabled="confirmText !== username" @click="onConfirm" />
         </div>
       </div>
     </template>
@@ -36,6 +29,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'

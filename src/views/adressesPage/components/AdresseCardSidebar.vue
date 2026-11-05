@@ -31,18 +31,11 @@
                  d'un album et le bouton modifier d'une photo (ArcActionMenu.vue). -->
             <ArcActionMenu v-if="isOwnProfile" :actions="adresseActions" direction="down" :anchor-size="36" class="mr-1">
               <template #activator="{ open, toggle }">
-                <button
-                  type="button"
-                  class="sidebar-actions-trigger"
-                  :aria-label="open ? 'Fermer les actions' : 'Actions sur l\'adresse'"
-                  :aria-expanded="open"
-                  @click="toggle"
-                >
-                  <v-icon :icon="open ? mdiClose : mdiCog" size="20" color="pmWhite" />
-                </button>
+                <PmIconBtn :icon="open ? mdiClose : mdiCog" :label="open ? 'Fermer les actions' : 'Actions sur l\'adresse'" variant="solid" class="sidebar-actions-trigger" :aria-expanded="open"
+                  @click="toggle" />
               </template>
             </ArcActionMenu>
-            <v-btn :icon="mdiClose" size="small" variant="text" color="pmWhite" aria-label="Fermer" @click="emit('close')" />
+            <PmIconBtn :icon="mdiClose" label="Fermer" tone="light" @click="emit('close')" />
           </div>
           </div>
           <div class="sidebar-hero-content">
@@ -173,23 +166,8 @@
           />
         </div>
         <div class="d-flex gap-2">
-          <BaseBtnPrimary
-            v-if="adresse.webSiteLink"
-            class="mr-1"
-            text="Site web"
-            :href="adresse.webSiteLink"
-            target="_blank"
-            :prepend-icon="mdiWeb"
-            size="small"
-          />
-          <BaseBtnPrimary
-            v-if="adresse.googleMapsLink"
-            text="Google Maps"
-            :href="adresse.googleMapsLink"
-            target="_blank"
-            :prepend-icon="mdiGoogleMaps"
-            size="small"
-          />
+          <PmBtn size="sm" v-if="adresse.webSiteLink" class="mr-1" text="Site web" :href="adresse.webSiteLink" target="_blank" :icon="mdiWeb" />
+          <PmBtn size="sm" v-if="adresse.googleMapsLink" text="Google Maps" :href="adresse.googleMapsLink" target="_blank" :icon="mdiGoogleMaps" />
         </div>
 
         <!-- Action propre à la page appelante (ex. « Ajouter à mon voyage », plans de voyage). -->
@@ -198,14 +176,7 @@
         </div>
 
         <div v-if="!isOwnProfile && isAuthenticated" class="mt-2">
-          <BaseBtnPrimary
-            text="Ajouter à mes adresses"
-            :prepend-icon="mdiPlus"
-            variant="outlined"
-            size="small"
-            block
-            @click="addToMyAddresses(adresse)"
-          />
+          <PmBtn variant="outline" size="sm" text="Ajouter à mes adresses" :icon="mdiPlus" block @click="addToMyAddresses(adresse)" />
         </div>
       </div>
     </div>
@@ -220,6 +191,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiClose, mdiCog, mdiDelete, mdiGoogleMaps, mdiMapMarker, mdiMapMarkerOutline, mdiPencil, mdiPlus, mdiStar, mdiStarOff, mdiWeb } from '@mdi/js'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import L from 'leaflet'
@@ -460,18 +433,6 @@ const getNoteColor = (note: number): string => {
 }
 
 /* Bouton des actions de l'adresse : rond plein primary, comme le bouton modifier d'une photo. */
-.sidebar-actions-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-strong);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
 
 .sidebar-actions-trigger :deep(.v-icon) {
   transition: transform 0.3s ease;

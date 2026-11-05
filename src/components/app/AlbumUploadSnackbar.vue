@@ -21,14 +21,13 @@
         />
       </div>
       <button v-if="upload.folder" type="button" class="album-upload__link" @click="openAlbum(upload)">Voir l'album</button>
-      <button v-if="upload.status === 'done'" type="button" class="album-upload__close" aria-label="Fermer" @click="store.dismiss(upload.key)">
-        <v-icon :icon="mdiClose" size="18" />
-      </button>
+      <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" class="album-upload__close" v-if="upload.status === 'done'" @click="store.dismiss(upload.key)" />
     </div>
   </transition-group>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import RouteName from '@/router/RouteName'
 import { useAlbumUploadStore, type IAlbumUpload } from '@/stores/albumUploadStore'
 import { mdiAlertCircleOutline, mdiCheck, mdiClose } from '@mdi/js'
@@ -155,15 +154,6 @@ watch(
 
 .album-upload__close {
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
-  cursor: pointer;
 }
 
 .album-upload-enter-active,

@@ -15,7 +15,7 @@
         <v-icon :icon="mdiWifiOff" size="40" class="mb-2 text-medium-emphasis" />
         <h1 class="phone-upload-page__title">Connexion impossible</h1>
         <p class="phone-upload-page__text">Le serveur ne répond pas pour l'instant. Vérifiez votre connexion puis réessayez.</p>
-        <BaseBtnPrimary text="Réessayer" :prepend-icon="mdiRefresh" class="mt-3" @click="retryLoad" />
+        <PmBtn text="Réessayer" :icon="mdiRefresh" class="mt-3" @click="retryLoad" />
       </template>
 
       <!-- Lien expiré ou invalide -->
@@ -81,20 +81,12 @@
         <input ref="fileInputRef" type="file" multiple :accept="videosSupported ? MEDIA_UPLOAD_ACCEPT : IMAGE_UPLOAD_ACCEPT" class="d-none" @change="onFilesSelected" />
 
         <div class="phone-upload-page__actions">
-          <BaseBtnPrimary
-            v-if="files.length"
-            :text="`Envoyer ${files.length} ${files.length > 1 ? 'fichiers' : 'fichier'}`"
-            :prepend-icon="mdiCloudUploadOutline"
-            size="large"
-            block
-            :loading="isSending"
-            @click="send()"
-          />
-          <BaseBtnPrimary
+          <PmBtn size="lg" v-if="files.length" :text="`Envoyer ${files.length} ${files.length > 1 ? 'fichiers' : 'fichier'}`" :icon="mdiCloudUploadOutline" block :loading="isSending" @click="send()" />
+          <PmBtn
             :text="files.length ? 'Ajouter d\'autres photos ou vidéos' : sentCount > 0 ? 'Envoyer d\'autres photos ou vidéos' : 'Choisir mes photos et vidéos'"
-            :prepend-icon="mdiImageMultipleOutline"
-            :variant="files.length ? 'outlined' : 'flat'"
-            size="large"
+            :icon="mdiImageMultipleOutline"
+            :variant="files.length ? 'outline' : 'fill'"
+            size="lg"
             block
             :disabled="isSending"
             @click="fileInputRef?.click()"
@@ -107,6 +99,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import logoImage from '@/assets/images/app_logo/logo.png'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import { chunkFiles, skippedReasons } from '@/composables/voyages/useCreateVoyage'

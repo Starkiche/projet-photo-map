@@ -35,7 +35,7 @@
       <div v-if="plan.archived" class="trip-archived">
         <v-icon :icon="mdiArchiveOutline" size="18" />
         <span>Voyage archivé : il est rangé dans l'onglet « Archivés » de votre liste.</span>
-        <BaseBtnPrimary text="Désarchiver" size="small" variant="outlined" @click="unarchive" />
+        <PmBtn variant="outline" size="sm" text="Désarchiver" @click="unarchive" />
       </div>
 
       <TripPlanOverviewMap
@@ -140,9 +140,9 @@
           </draggable>
 
           <div v-if="plan.canEdit" class="trip-add-actions">
-            <BaseBtnPrimary data-tour="trip-plan-add-block" :prepend-icon="mdiCityVariantOutline" text="Ajouter une ville / un lieu" @click="onAddBlock()" />
-            <BaseBtnPrimary data-tour="trip-plan-add-transfer" variant="outlined" :prepend-icon="mdiTransitConnectionVariant" text="Ajouter un trajet" @click="onAddTransfer()" />
-            <BaseBtnPrimary data-tour="trip-plan-add-note" variant="outlined" :prepend-icon="mdiNoteTextOutline" text="Ajouter une note" @click="onAddNote()" />
+            <PmBtn data-tour="trip-plan-add-block" :icon="mdiCityVariantOutline" text="Ajouter une ville / un lieu" @click="onAddBlock()" />
+            <PmBtn variant="outline" data-tour="trip-plan-add-transfer" :icon="mdiTransitConnectionVariant" text="Ajouter un trajet" @click="onAddTransfer()" />
+            <PmBtn variant="outline" data-tour="trip-plan-add-note" :icon="mdiNoteTextOutline" text="Ajouter une note" @click="onAddNote()" />
           </div>
         </div>
 
@@ -156,16 +156,7 @@
                 Ajouter des adresses
               </span>
               <div v-if="blocks.length > 1" class="trip-side__stages">
-                <button
-                  v-for="block in blocks"
-                  :key="block.id"
-                  type="button"
-                  class="trip-side__stage"
-                  :class="{ 'trip-side__stage--active': activeItem?.id === block.id }"
-                  @click="activeItemId = block.id"
-                >
-                  {{ block.title || 'Sans titre' }}
-                </button>
+                <PmChip :active="activeItem?.id === block.id" class="trip-side__stage" v-for="block in blocks" :key="block.id" @click="activeItemId = block.id">{{ block.title || 'Sans titre' }}</PmChip>
               </div>
             </header>
             <p v-if="!activeItem" class="trip-side__empty">Ajoutez une étape à votre voyage pour y ajouter des adresses.</p>
@@ -198,14 +189,7 @@
     <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isSelectedAdresseOwnProfile" @close="closeAddressDetail">
       <!-- Adresse conseillée (carte, lignes par catégorie) : ajout dans « À visiter » de son étape. -->
       <template v-if="pendingRecommendation && plan?.canEdit" #actions>
-        <BaseBtnPrimary
-          :text="`Ajouter à mon voyage (${pendingRecommendation.stageTitle})`"
-          :prepend-icon="mdiPlus"
-          block
-          size="small"
-          :loading="isAddingRecommendation"
-          @click="addPendingRecommendation"
-        />
+        <PmBtn size="sm" :text="`Ajouter à mon voyage (${pendingRecommendation.stageTitle})`" :icon="mdiPlus" block :loading="isAddingRecommendation" @click="addPendingRecommendation" />
       </template>
     </AdresseCardSidebar>
 
@@ -219,6 +203,8 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import useToast from '@/composables/utils/useToast'
@@ -954,20 +940,6 @@ onMounted(async () => {
 
 .trip-side__stage {
   flex-shrink: 0;
-  padding: 5px 12px;
-  border-radius: var(--pm-radius-pill);
-  border: 1px solid rgba(var(--v-border-color), 0.2);
-  background: none;
-  color: inherit;
-  font-size: var(--pm-text-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.trip-side__stage--active {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
 }
 
 .trip-side__empty {

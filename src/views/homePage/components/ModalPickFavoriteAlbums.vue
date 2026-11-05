@@ -4,7 +4,7 @@
       <div class="pick-albums">
         <div class="d-flex align-center justify-space-between mb-1">
           <div class="pm-text-xl font-weight-medium font-weight-bold">Albums préférés</div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
         <p class="pick-albums__hint">
           Choisissez jusqu'à {{ MAX_FAVORITE_ALBUMS }} albums, dans l'ordre où ils s'afficheront sur votre profil.
@@ -55,8 +55,8 @@
         </p>
 
         <div class="d-flex justify-end ga-2 mt-4">
-          <BaseBtnPrimary text="Annuler" variant="text" :disabled="isSaving" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :loading="isSaving" @click="save()" />
+          <PmBtn variant="text" text="Annuler" :disabled="isSaving" @click="close()" />
+          <PmBtn text="Enregistrer" :loading="isSaving" @click="save()" />
         </div>
       </div>
     </template>
@@ -64,6 +64,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import { usersService } from '@/services/usersService'

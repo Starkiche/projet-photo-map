@@ -64,23 +64,8 @@
             @click="goToForgotPassword()"
           />
 
-          <BaseBtnPrimary
-            :disabled="authStore.isLoading || !form.username || !form.password"
-            :loading="authStore.isLoading"
-            class="mt-2"
-            size="large"
-            block
-            rounded="lg"
-            text="Connexion"
-            @click="handleSubmit()"
-          />
-          <BaseBtnPrimary
-            :disabled="authStore.isLoading"
-            variant="text"
-            size="small"
-            text="Annuler"
-            @click="closeModal()"
-          />
+          <PmBtn size="lg" :disabled="authStore.isLoading || !form.username || !form.password" :loading="authStore.isLoading" class="mt-2" block text="Connexion" @click="handleSubmit()" />
+          <PmBtn variant="text" size="sm" :disabled="authStore.isLoading" text="Annuler" @click="closeModal()" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Pas encore de compte ? <span class='text-primary font-weight-semiBold'>S'inscrire</span>"
@@ -95,6 +80,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import GoogleSignInButton from '@/components/app/GoogleSignInButton.vue'
 import { googleClientId } from '@/composables/utils/googleIdentity'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'

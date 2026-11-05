@@ -8,14 +8,12 @@
             <h3 class="add-photos__title">{{ headTitle }}</h3>
             <span v-if="albumTitle" class="add-photos__album">{{ albumTitle }}</span>
           </div>
-          <v-btn
-            v-if="phase !== 'sending'"
-            :icon="mdiClose"
-            variant="text"
-            size="small"
-            aria-label="Fermer"
-            @click="closeModal"
-          />
+          <PmIconBtn :icon="mdiClose" label="Fermer" v-if="phase !== 'sending'"
+           
+           
+           
+           
+            @click="closeModal" />
         </div>
 
         <div class="add-photos__body">
@@ -152,13 +150,13 @@
 
         <div class="add-photos__actions">
           <template v-if="phase === 'select'">
-            <BaseBtnPrimary variant="outlined" text="Annuler" @click="closeModal" />
-            <BaseBtnPrimary :text="addLabel" :disabled="!items.length" @click="send()" />
+            <PmBtn variant="outline" text="Annuler" @click="closeModal" />
+            <PmBtn :text="addLabel" :disabled="!items.length" @click="send()" />
           </template>
-          <BaseBtnPrimary v-else-if="phase === 'sending'" variant="outlined" text="Continuer en arrière-plan" @click="continueInBackground" />
+          <PmBtn variant="outline" v-else-if="phase === 'sending'" text="Continuer en arrière-plan" @click="continueInBackground" />
           <template v-else>
-            <BaseBtnPrimary variant="outlined" text="Fermer" @click="closeModal" />
-            <BaseBtnPrimary :text="`Réessayer (${failedItems.length})`" @click="retryFailed" />
+            <PmBtn variant="outline" text="Fermer" @click="closeModal" />
+            <PmBtn :text="`Réessayer (${failedItems.length})`" @click="retryFailed" />
           </template>
         </div>
       </div>
@@ -167,6 +165,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { useAddPhotosToVoyage, type UploadFileStatus } from '@/composables/voyages/useAddPhotosToVoyage'

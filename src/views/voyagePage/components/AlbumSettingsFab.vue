@@ -5,23 +5,21 @@
   <div class="album-fab-wrapper">
     <ArcActionMenu :actions="actions" direction="up" :anchor-size="56">
       <template #activator="{ open, toggle }">
-        <v-btn
-          :icon="open ? mdiClose : mdiCog"
-          class="album-fab-btn"
+        <PmIconBtn :icon="open ? mdiClose : mdiCog" :label="open ? 'Fermer les réglages' : 'Réglages de l\'album'" size="xl" variant="solid" class="album-fab-btn"
           :class="{ 'album-fab-btn--open': open }"
-          size="52"
-          variant="elevated"
-          color="primary"
-          :aria-label="open ? 'Fermer les réglages' : 'Réglages de l\'album'"
+         
+         
+         
+         
           :aria-expanded="open"
-          @click="toggle"
-        />
+          @click="toggle" />
       </template>
     </ArcActionMenu>
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
 import { mdiClose, mdiCog } from '@mdi/js'
 

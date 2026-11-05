@@ -1,15 +1,12 @@
 <template>
   <div class="photo-map-container">
     <div :id="mapContainerId" :style="`height: ${props.height}px; width: 100%`"></div>
-    <v-btn
-      v-if="map"
-      :icon="mdiCrosshairsGps"
-      size="small"
-      variant="text"
+    <PmIconBtn :icon="mdiCrosshairsGps" label="Recentrer la carte" v-if="map"
+     
+     
+     
       @click="resetView"
-      class="reset-btn"
-      title="Recentrer la carte"
-    />
+      class="reset-btn" />
     <!-- Mode vignettes : bandeau des photos d'une pile (même principe que la carte de la
          communauté). -->
     <transition name="photo-strip">
@@ -26,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
 import { buildPhotoMarkerIcon } from '@/helpers/PhotoMapMarker.helper'
 import type { IPhoto } from '@/interfaces/IPhoto'

@@ -1,7 +1,7 @@
 <template>
   <v-menu>
     <template v-slot:activator="{ props }">
-      <BaseBtnTertiary v-bind="props" :icon="mdiDotsVertical" :variant="variant" border />
+      <PmIconBtn v-bind="props" :icon="mdiDotsVertical" label="Plus d’actions" />
     </template>
     <v-list>
       <v-list-item
@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { IActionBtn } from '@/interfaces/IAction'
 import type { PHASE_DOSSIER } from '@/interfaces/PhaseDossier'
 import type { RIGHTS } from '@/interfaces/Rights'

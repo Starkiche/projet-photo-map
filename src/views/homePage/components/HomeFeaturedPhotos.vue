@@ -8,22 +8,21 @@
     <!-- Propriétaire : « Ajouter » mène à Toutes mes photos, d'où chaque photo s'épingle (« Afficher sur
          mon profil ») ; grisé quand la vitrine est pleine. -->
     <template v-if="isOwnProfile && !isReordering && !isLoading" #actions>
-      <BaseBtnPrimary
-        v-if="photos.length > 1"
-        text="Réorganiser"
-        variant="outlined"
-        size="small"
-        :prepend-icon="mdiDrag"
-        @click="startReorder()"
-      />
+      <PmBtn variant="outline" size="sm" v-if="photos.length > 1" text="Réorganiser" :icon="mdiDrag" @click="startReorder()" />
       <!-- Mobile : icône seule, sur la ligne du titre. -->
-      <BaseBtnPrimary
-        :text="mobile ? undefined : 'Ajouter'"
-        :icon="mobile ? mdiPlus : undefined"
-        size="small"
-        :prepend-icon="mobile ? undefined : mdiPlus"
-        :class="{ 'section-icon-btn': mobile }"
-        aria-label="Ajouter"
+      <PmIconBtn
+        v-if="mobile"
+        :icon="mdiPlus"
+        :label="isFull ? 'Vitrine pleine : retirez une photo pour en ajouter une autre' : 'Ajouter des photos'"
+        variant="solid"
+        :disabled="isFull"
+        @click="router.push({ name: RouteName.MY_PHOTOS, params: { username } })"
+      />
+      <PmBtn
+        v-else
+        size="sm"
+        text="Ajouter"
+        :icon="mdiPlus"
         :disabled="isFull"
         :title="isFull ? 'Vitrine pleine : retirez une photo pour en ajouter une autre' : 'Choisir des photos dans Toutes mes photos'"
         @click="router.push({ name: RouteName.MY_PHOTOS, params: { username } })"
@@ -54,8 +53,8 @@
           class="text-medium-emphasis"
         />
         <div class="d-flex ga-2">
-          <BaseBtnPrimary text="Annuler" variant="outlined" :disabled="isSavingOrder" @click="cancelReorder()" />
-          <BaseBtnPrimary text="Valider l'ordre" :prepend-icon="mdiCheck" :loading="isSavingOrder" @click="saveReorder()" />
+          <PmBtn variant="outline" text="Annuler" :disabled="isSavingOrder" @click="cancelReorder()" />
+          <PmBtn text="Valider l'ordre" :icon="mdiCheck" :loading="isSavingOrder" @click="saveReorder()" />
         </div>
       </div>
     </div>
@@ -93,6 +92,8 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
 import HomeSectionHeader from './HomeSectionHeader.vue'

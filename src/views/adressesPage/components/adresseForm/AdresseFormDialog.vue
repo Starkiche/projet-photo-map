@@ -15,9 +15,7 @@
             <div class="adresse-form__eyebrow">{{ eyebrow }}</div>
             <div class="adresse-form__heading">{{ heading }}</div>
           </div>
-          <button type="button" class="adresse-form__close" aria-label="Fermer" @click="close()">
-            <v-icon :icon="mdiClose" size="20" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" class="adresse-form__close" @click="close()" />
         </header>
 
         <div class="adresse-form__body">
@@ -33,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import useModalStore from '@/stores/modalStore'
 import { mdiClose } from '@mdi/js'
 import { useDisplay } from 'vuetify'
@@ -107,19 +106,6 @@ const { mobile } = useDisplay()
 
 .adresse-form__close {
   flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-  color: inherit;
-  cursor: pointer;
-}
-
-.adresse-form__close:hover {
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 /* ---------- Corps ---------- */

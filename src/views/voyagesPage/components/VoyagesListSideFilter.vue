@@ -53,15 +53,7 @@
               v-if="tempVoyageListFilter.location?.length || tempVoyageListFilter.country?.length"
               class="d-flex justify-center w-100 mt-2"
             >
-              <BaseBtnSecondary
-                :prepend-icon="mdiClose"
-                text="Supprimer ce filtre"
-                density="compact"
-                color="transparent"
-                class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-                style="background: transparent; border: none; box-shadow: none; min-width: unset"
-                @click="clearLocationFilter"
-              />
+              <PmBtn variant="outline" :icon="mdiClose" text="Supprimer ce filtre" class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent" style="background: transparent; border: none; box-shadow: none; min-width: unset" @click="clearLocationFilter" />
             </div>
           </template>
         </BaseExpansionPanels>
@@ -119,15 +111,7 @@
               v-if="tempVoyageListFilter.startDate.length || tempVoyageListFilter.endDate.length"
               class="d-flex justify-center w-100 mt-2"
             >
-              <BaseBtnSecondary
-                :prepend-icon="mdiClose"
-                text="Supprimer ce filtre"
-                density="compact"
-                color="transparent"
-                class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-                style="background: transparent; border: none; box-shadow: none; min-width: unset"
-                @click="clearDatesFilter()"
-              />
+              <PmBtn variant="outline" :icon="mdiClose" text="Supprimer ce filtre" class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent" style="background: transparent; border: none; box-shadow: none; min-width: unset" @click="clearDatesFilter()" />
             </div>
           </template>
         </BaseExpansionPanels>
@@ -177,15 +161,7 @@
                    d'abord consommé par la fermeture/le blur du menu Vuetify et n'atteint jamais le
                    handler @click. .prevent sur mousedown coupe ce blur natif et déclenche l'action
                    immédiatement, avant que Vuetify n'ait la main sur cet événement. -->
-              <BaseBtnSecondary
-                :prepend-icon="mdiClose"
-                text="Supprimer ce filtre"
-                density="compact"
-                color="transparent"
-                class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent"
-                style="background: transparent; border: none; box-shadow: none; min-width: unset"
-                @mousedown.prevent="tempVoyageListFilter.tags = []"
-              />
+              <PmBtn variant="outline" :icon="mdiClose" text="Supprimer ce filtre" class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent" style="background: transparent; border: none; box-shadow: none; min-width: unset" @mousedown.prevent="tempVoyageListFilter.tags = []" />
             </div>
           </template>
         </BaseExpansionPanels>
@@ -195,6 +171,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import type { IDatePickerProps } from '@/components/ui-kit/customs/base-input-date/components/BaseDatePicker.vue'
 import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'
 import { dateFormat, parseStrDate } from '@/helpers/Date.helper'

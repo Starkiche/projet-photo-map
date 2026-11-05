@@ -33,13 +33,7 @@
         <router-link :to="{ name: RouteName.LANDING }" class="register-panel__logo" aria-label="Photo Map, présentation">
           <img :src="logoImage" alt="Photo Map" />
         </router-link>
-        <BaseBtnPrimary
-          v-if="step !== 'sent'"
-          text="Se connecter"
-          variant="outlined"
-          class="register-panel__login"
-          @click="openAuthModal"
-        />
+        <PmBtn variant="outline" v-if="step !== 'sent'" text="Se connecter" class="register-panel__login" @click="openAuthModal" />
       </header>
 
       <div class="register-panel__body">
@@ -56,7 +50,7 @@
           text="Les inscriptions sont temporairement fermées. Revenez plus tard ou contactez un administrateur."
           class="text-medium-emphasis mb-6"
         />
-        <BaseBtnPrimary text="Retour à l'accueil" @click="router.push(homeRoute())" />
+        <PmBtn text="Retour à l'accueil" @click="router.push(homeRoute())" />
       </div>
     </template>
 
@@ -99,21 +93,15 @@
         </BaseAlert>
 
         <!-- Utile seulement une fois la demande validée (sinon : message « pas encore validée »). -->
-        <BaseBtnPrimary
-          :text="resendCooldown > 0 ? `Renvoyer l'email (${resendCooldown}s)` : 'Pas reçu l\'email ? Le renvoyer'"
-          variant="outlined"
-          :disabled="resendCooldown > 0"
-          :loading="isResending"
-          @click="handleResend"
-        />
-        <BaseBtnPrimary text="Retour à l'accueil" variant="text" size="small" class="mt-3" @click="router.push(homeRoute())" />
+        <PmBtn variant="outline" :text="resendCooldown > 0 ? `Renvoyer l'email (${resendCooldown}s)` : 'Pas reçu l\'email ? Le renvoyer'" :disabled="resendCooldown > 0" :loading="isResending" @click="handleResend" />
+        <PmBtn variant="text" size="sm" text="Retour à l'accueil" class="mt-3" @click="router.push(homeRoute())" />
 
         <BaseTypography
           :variant="ITypographyVariant.body2"
           text="Vous avez confirmé votre compte ? Vous pouvez dès à présent vous connecter en cliquant ici :"
           class="text-medium-emphasis mt-6 mb-3"
         />
-        <BaseBtnPrimary text="Se connecter" variant="outlined" @click="openAuthModal" />
+        <PmBtn variant="outline" text="Se connecter" @click="openAuthModal" />
       </div>
     </template>
 
@@ -181,13 +169,8 @@
         </v-checkbox>
 
         <div class="d-flex justify-space-between align-center mt-8">
-          <BaseBtnPrimary variant="text" text="Annuler" :disabled="authStore.isLoading" @click="cancelGoogleSignup" />
-          <BaseBtnPrimary
-            text="Créer mon compte"
-            :loading="authStore.isLoading"
-            :disabled="!canFinishGoogleSignup"
-            type="submit"
-          />
+          <PmBtn variant="text" text="Annuler" :disabled="authStore.isLoading" @click="cancelGoogleSignup" />
+          <PmBtn text="Créer mon compte" :loading="authStore.isLoading" :disabled="!canFinishGoogleSignup" type="submit" />
         </div>
       </v-form>
     </template>
@@ -329,22 +312,9 @@
         </template>
 
         <div class="d-flex justify-space-between align-center mt-8">
-          <BaseBtnPrimary
-            v-if="stepIndex > 0"
-            variant="text"
-            text="Précédent"
-            :prepend-icon="mdiArrowLeft"
-            :disabled="authStore.isLoading"
-            @click="goPrevious"
-          />
+          <PmBtn variant="text" v-if="stepIndex > 0" text="Précédent" :icon="mdiArrowLeft" :disabled="authStore.isLoading" @click="goPrevious" />
           <span v-else />
-          <BaseBtnPrimary
-            :text="step === 'password' ? 'Créer mon compte' : 'Continuer'"
-            :append-icon="step === 'password' ? undefined : mdiArrowRight"
-            :loading="authStore.isLoading"
-            :disabled="step === 'identity' ? !canGoNextFromIdentity : !canSubmitPassword"
-            type="submit"
-          />
+          <PmBtn :text="step === 'password' ? 'Créer mon compte' : 'Continuer'" :append-icon="step === 'password' ? undefined : mdiArrowRight" :loading="authStore.isLoading" :disabled="step === 'identity' ? !canGoNextFromIdentity : !canSubmitPassword" type="submit" />
         </div>
       </v-form>
     </template>
@@ -354,6 +324,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import '@fontsource-variable/fraunces'
 import logoImage from '@/assets/images/app_logo/logo_name.png'
 import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'

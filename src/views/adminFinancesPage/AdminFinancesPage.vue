@@ -12,54 +12,41 @@
         </div>
       </div>
       <div class="d-flex flex-wrap ga-2">
-        <v-btn :prepend-icon="mdiArrowLeft" variant="text" @click="router.push({ name: RouteName.ADMIN })">Admin</v-btn>
+        <PmBtn variant="text" :icon="mdiArrowLeft" @click="router.push({ name: RouteName.ADMIN })">Admin</PmBtn>
         <!-- Annule la dernière modification (classement, suppression, renommage…) ; aussi Ctrl+Z -->
         <v-tooltip location="bottom" :disabled="!lastChangeLabel">
           <template #activator="{ props: tooltipProps }">
             <span v-bind="tooltipProps">
-              <v-btn
-                :prepend-icon="mdiUndo"
-                variant="text"
-                rounded="pill"
-                :disabled="!lastChangeLabel"
-                :loading="isUndoing"
-                @click="undoLast"
-              >
+              <PmBtn variant="text" :icon="mdiUndo" :disabled="!lastChangeLabel" :loading="isUndoing" @click="undoLast">
                 Annuler
-              </v-btn>
+              </PmBtn>
             </span>
           </template>
           Annuler : {{ lastChangeLabel }} (Ctrl+Z)
         </v-tooltip>
-        <v-btn :prepend-icon="mdiCalendarClock" variant="text" rounded="pill" @click="isFixedChargesOpen = true">
+        <PmBtn variant="text" :icon="mdiCalendarClock" @click="isFixedChargesOpen = true">
           Frais fixes
-        </v-btn>
-        <v-btn :prepend-icon="mdiStorefrontOutline" variant="text" rounded="pill" @click="openAliasesDialog(null)">
+        </PmBtn>
+        <PmBtn variant="text" :icon="mdiStorefrontOutline" @click="openAliasesDialog(null)">
           Commerces
-        </v-btn>
-        <v-btn :prepend-icon="mdiPlus" variant="outlined" rounded="pill" @click="openAddDialog">
+        </PmBtn>
+        <PmBtn variant="outline" :icon="mdiPlus" @click="openAddDialog">
           Ajouter une ligne
-        </v-btn>
-        <v-btn
-          :prepend-icon="mdiTrayArrowUp"
-          variant="flat"
-          color="primary"
-          rounded="pill"
-          @click="isImportOpen = true"
-        >
+        </PmBtn>
+        <PmBtn :icon="mdiTrayArrowUp" @click="isImportOpen = true">
           Importer un relevé
-        </v-btn>
+        </PmBtn>
       </div>
     </div>
 
     <!-- Sélecteur de période -->
     <div class="d-flex align-center flex-wrap ga-2 mb-5">
-      <v-btn :icon="mdiChevronLeft" variant="text" size="small" :disabled="!canGoPrevious" @click="shiftMonth(-1)" />
+      <PmIconBtn :icon="mdiChevronLeft" label="Précédent" :disabled="!canGoPrevious" @click="shiftMonth(-1)" />
       <v-menu>
         <template #activator="{ props: menuProps }">
-          <v-btn v-bind="menuProps" variant="tonal" rounded="pill" :append-icon="mdiChevronDown" class="period-btn">
+          <PmBtn variant="outline" v-bind="menuProps" :append-icon="mdiChevronDown" class="period-btn">
             {{ periodLabel }}
-          </v-btn>
+          </PmBtn>
         </template>
         <v-list density="compact" max-height="360">
           <v-list-item title="Toutes les périodes" :active="period === 'all'" @click="period = 'all'" />
@@ -75,7 +62,7 @@
           />
         </v-list>
       </v-menu>
-      <v-btn :icon="mdiChevronRight" variant="text" size="small" :disabled="!canGoNext" @click="shiftMonth(1)" />
+      <PmIconBtn :icon="mdiChevronRight" label="Suivant" :disabled="!canGoNext" @click="shiftMonth(1)" />
     </div>
 
     <v-row v-if="isLoading">
@@ -167,16 +154,9 @@
               <!-- Reprise des sections/groupes d'un autre mois (vides) dans le mois affiché -->
               <v-menu v-if="period !== 'all' && copySourceMonths.length && hasMonthSections">
                 <template #activator="{ props: menuProps }">
-                  <v-btn
-                    v-bind="menuProps"
-                    :prepend-icon="mdiContentCopy"
-                    size="small"
-                    variant="text"
-                    rounded="pill"
-                    :loading="isCopying"
-                  >
+                  <PmBtn variant="text" size="sm" v-bind="menuProps" :icon="mdiContentCopy" :loading="isCopying">
                     Reprendre
-                  </v-btn>
+                  </PmBtn>
                 </template>
                 <v-list density="compact">
                   <v-list-subheader>Reprendre les sections de…</v-list-subheader>
@@ -204,16 +184,9 @@
               <!-- Mois sans aucune section : proposer de reprendre celles du dernier mois qui en a -->
               <div v-if="!hasMonthSections && suggestedSourceMonth" class="copy-empty rounded-lg pa-4 mb-3 text-center">
                 <div class="fin-text mb-3">Aucune section pour {{ periodLabel.toLowerCase() }}.</div>
-                <v-btn
-                  :prepend-icon="mdiContentCopy"
-                  color="primary"
-                  variant="tonal"
-                  rounded="pill"
-                  :loading="isCopying"
-                  @click="onCopyMonth(suggestedSourceMonth)"
-                >
+                <PmBtn variant="outline" :icon="mdiContentCopy" :loading="isCopying" @click="onCopyMonth(suggestedSourceMonth)">
                   Reprendre celles de {{ formatMonth(suggestedSourceMonth).toLowerCase() }}
-                </v-btn>
+                </PmBtn>
                 <div class="fin-small text-medium-emphasis mt-2">
                   Mêmes sections et groupes, sans les dépenses. Ou crée-en de nouvelles ci-dessous.
                 </div>
@@ -279,6 +252,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useFinance } from '@/composables/finance/useFinance'
 import RouteName from '@/router/RouteName'
 import { useLoaderStore } from '@/stores/loaderStore'

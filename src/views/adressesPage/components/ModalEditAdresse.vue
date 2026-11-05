@@ -13,13 +13,14 @@
     </AdresseFormFields>
 
     <template #footer>
-      <BaseBtnPrimary variant="text" text="Annuler" :disabled="isLoading" @click="close()" />
-      <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="isLoading" @click="save()" />
+      <PmBtn variant="text" text="Annuler" :disabled="isLoading" @click="close()" />
+      <PmBtn text="Enregistrer" :icon="mdiCheck" :loading="isLoading" @click="save()" />
     </template>
   </AdresseFormDialog>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import AdresseFormDialog from './adresseForm/AdresseFormDialog.vue'
 import AdresseFormFields from './adresseForm/AdresseFormFields.vue'
 import AdressePhotosField from './adresseForm/AdressePhotosField.vue'

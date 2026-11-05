@@ -1,14 +1,9 @@
 <template>
-  <BaseBtnTertiary
-    id="btn_filter"
-    text="Filter la liste"
-    @click="toggleSidebar"
-    :prepend-icon="mdiTune"
-    :class="isActiveFilters ? 'bg-black500' : 'unset'"
-  />
+  <PmBtn variant="outline" id="btn_filter" text="Filter la liste" @click="toggleSidebar" :icon="mdiTune" :class="isActiveFilters ? 'bg-black500' : 'unset'" />
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { useGlobalStore } from '@/stores/globalStore'
 import { mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'

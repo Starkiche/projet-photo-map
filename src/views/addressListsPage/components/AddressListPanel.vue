@@ -7,7 +7,7 @@
     <div v-if="items.length === 0" class="address-list-panel__empty">
       <v-icon :icon="mdiMapMarkerPlusOutline" size="32" />
       <span>Aucune adresse dans cette liste pour l'instant.</span>
-      <BaseBtnPrimary v-if="list.canContribute" :prepend-icon="mdiPlus" text="Ajouter des adresses" size="small" @click="$emit('add-addresses')" />
+      <PmBtn size="sm" v-if="list.canContribute" :icon="mdiPlus" text="Ajouter des adresses" @click="$emit('add-addresses')" />
     </div>
 
     <div v-else class="d-flex flex-column ga-3">
@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { useAuthStore } from '@/stores/authStore'
 import type { IAddressListDetail } from '@/views/addressListsPage/interfaces/IAddressList'
 import type { IAddressListItem } from '@/views/addressListsPage/interfaces/IAddressListItem'

@@ -6,7 +6,7 @@
       <div class="stage-form">
         <div class="d-flex align-center justify-space-between mb-4">
           <BaseTypography :variant="ITypographyVariant.h3" text="Ajouter une étape" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <BaseInputTextFields
@@ -46,8 +46,8 @@
         <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
 
         <div class="d-flex justify-end ga-3 mt-5">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Ajouter l'étape" :loading="isSaving" @click="confirm()" />
+          <PmBtn variant="outline" text="Annuler" @click="close()" />
+          <PmBtn text="Ajouter l'étape" :loading="isSaving" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -55,6 +55,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'

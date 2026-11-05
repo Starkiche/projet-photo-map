@@ -157,8 +157,8 @@
         <h2 class="feature-cta__title">Envie d'essayer ?</h2>
         <p class="feature-cta__text">L'inscription est gratuite, sans publicité, avec 10 Go pour vos photos.</p>
         <div class="d-flex justify-center ga-3 flex-wrap">
-          <BaseBtnPrimary text="S'inscrire" size="large" @click="goToRegister" />
-          <BaseBtnPrimary text="Se connecter" variant="outlined" size="large" @click="openAuthModal" />
+          <PmBtn size="lg" text="S'inscrire" @click="goToRegister" />
+          <PmBtn variant="outline" size="lg" text="Se connecter" @click="openAuthModal" />
         </div>
       </div>
 
@@ -188,6 +188,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import '@fontsource-variable/fraunces'
 import router from '@/router'

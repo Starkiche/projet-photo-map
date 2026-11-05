@@ -6,7 +6,7 @@
              nuits (bornés par le voyage), horaires, prix (total par défaut), réservation, note. -->
         <div class="d-flex align-center justify-space-between mb-4">
           <BaseTypography :variant="ITypographyVariant.h3" :text="stay ? 'Modifier l\'hébergement' : 'Ajouter un hébergement'" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <BaseInputTextFields v-model="title" label="Hôtel, appartement, camping…" :prepend-inner-icon="mdiBedOutline" autofocus />
@@ -36,10 +36,8 @@
         <p v-if="checkOutLabel" class="stay-form__hint">{{ checkOutLabel }}</p>
 
         <div class="price-mode mt-4">
-          <button type="button" class="price-mode__btn" :class="{ 'price-mode__btn--active': priceMode === 'total' }" @click="priceMode = 'total'">Total</button>
-          <button type="button" class="price-mode__btn" :class="{ 'price-mode__btn--active': priceMode === 'per_person' }" @click="priceMode = 'per_person'">
-            Par personne
-          </button>
+          <PmChip :active="priceMode === 'total'" class="price-mode__btn" @click="priceMode = 'total'">Total</PmChip>
+          <PmChip :active="priceMode === 'per_person'" class="price-mode__btn" @click="priceMode = 'per_person'">Par personne</PmChip>
         </div>
         <div class="d-flex align-center ga-2 mt-2">
           <BaseInputTextFields
@@ -71,8 +69,8 @@
         <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
 
         <div class="d-flex justify-end ga-3 mt-4">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary :text="stay ? 'Enregistrer' : 'Ajouter'" :loading="isSaving" @click="confirm()" />
+          <PmBtn variant="outline" text="Annuler" @click="close()" />
+          <PmBtn :text="stay ? 'Enregistrer' : 'Ajouter'" :loading="isSaving" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -80,6 +78,9 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import TripTimeSelect from './TripTimeSelect.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
@@ -293,23 +294,6 @@ const confirm = async () => {
   padding: 3px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.price-mode__btn {
-  padding: 4px 12px;
-  border: none;
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-xs);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.price-mode__btn--active {
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-sm);
 }
 
 @media (max-width: 520px) {

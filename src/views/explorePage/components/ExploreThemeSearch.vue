@@ -81,14 +81,7 @@
           ou « coucher de soleil ».
         </span>
       </div>
-      <BaseBtnPrimary
-        v-if="authStore.currentUsername"
-        text="Taguer mes photos"
-        variant="outlined"
-        :prepend-icon="mdiTagPlusOutline"
-        class="theme-info__cta"
-        @click="router.push({ name: RouteName.MY_PHOTOS, params: { username: authStore.currentUsername } })"
-      />
+      <PmBtn variant="outline" v-if="authStore.currentUsername" text="Taguer mes photos" :icon="mdiTagPlusOutline" class="theme-info__cta" @click="router.push({ name: RouteName.MY_PHOTOS, params: { username: authStore.currentUsername } })" />
     </aside>
 
     <!-- Sans tag choisi : photos taguées au hasard, tous thèmes confondus (nouveau tirage à chaque
@@ -96,10 +89,7 @@
     <div v-if="activeTags.length === 0 && photos.length" class="theme-random-head">
       <v-icon :icon="mdiShuffleVariant" size="18" />
       <span>Au hasard, tous thèmes confondus</span>
-      <button type="button" class="theme-random-head__reshuffle" :disabled="isLoading" @click="search([])">
-        <v-icon :icon="mdiRefresh" size="16" />
-        Nouveau tirage
-      </button>
+      <PmChip :icon="mdiRefresh" class="theme-random-head__reshuffle" :disabled="isLoading" @click="search([])">Nouveau tirage</PmChip>
     </div>
 
     <div v-if="isLoading && photos.length === 0" class="d-flex justify-center py-8">
@@ -130,6 +120,8 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useTagSearch } from '@/composables/feed/useTagSearch'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -324,27 +316,7 @@ onBeforeUnmount(() => {
 }
 
 .theme-random-head__reshuffle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   margin-left: auto;
-  padding: 5px 12px;
-  border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-35));
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgb(var(--v-theme-primary));
-  font-size: var(--pm-text-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.theme-random-head__reshuffle:hover:not(:disabled) {
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
-}
-
-.theme-random-head__reshuffle:disabled {
-  opacity: var(--pm-alpha-50);
-  cursor: default;
 }
 
 /* Bandeau de tags défilant en continu, droite → gauche : 2 copies identiques du même contenu

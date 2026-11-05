@@ -12,14 +12,16 @@
       @keyup.esc="cancel"
     />
     <v-btn :icon="mdiCheck" size="small" color="primary" variant="flat" :disabled="!newName.trim()" @click="submit" />
-    <v-btn :icon="mdiClose" size="small" variant="text" @click="cancel" />
+    <PmIconBtn :icon="mdiClose" label="Fermer" @click="cancel" />
   </div>
-  <v-btn v-else :prepend-icon="icon" variant="outlined" rounded="lg" class="flex-grow-1" @click="startCreating">
+  <PmBtn variant="outline" v-else :icon="icon" class="flex-grow-1" @click="startCreating">
     {{ label }}
-  </v-btn>
+  </PmBtn>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiCheck, mdiClose } from '@mdi/js'
 import { nextTick, ref } from 'vue'
 

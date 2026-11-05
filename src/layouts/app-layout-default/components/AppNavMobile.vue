@@ -107,9 +107,7 @@
            inline noir par défaut, et son text-color="white" suit le thème, #1a1a1a en sombre). -->
       <div class="notif-sheet__header">
         <div class="notif-sheet__handle" />
-        <button type="button" class="notif-sheet__close" aria-label="Fermer" @click="notificationsSheet = false">
-          <v-icon :icon="mdiClose" size="20" />
-        </button>
+        <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" variant="frost" class="notif-sheet__close" @click="notificationsSheet = false" />
         <div class="notif-sheet__title">Notifications</div>
         <div class="notif-sheet__subtitle">{{ notificationsSubtitle }}</div>
 
@@ -164,6 +162,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
@@ -580,12 +579,6 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
 }
 
 .notif-sheet__close:focus,
-.notif-sheet__close:focus-visible,
-.notif-sheet__action:focus,
-.notif-sheet__action:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
 .notif-sheet {
   border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0 !important;
   overflow: hidden;
@@ -611,14 +604,6 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   position: absolute;
   top: 12px;
   right: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
 }
 
 .notif-sheet__title {

@@ -18,18 +18,19 @@
     </div>
     <div class="trip-invite__actions">
       <template v-if="!confirmingDecline">
-        <BaseBtnPrimary text="Refuser" variant="outlined" size="small" :disabled="isBusy" @click="confirmingDecline = true" />
-        <BaseBtnPrimary text="Accepter" size="small" :loading="isBusy" @click="respond(true)" />
+        <PmBtn variant="outline" size="sm" text="Refuser" :disabled="isBusy" @click="confirmingDecline = true" />
+        <PmBtn size="sm" text="Accepter" :loading="isBusy" @click="respond(true)" />
       </template>
       <template v-else>
-        <BaseBtnPrimary text="Annuler" variant="text" size="small" :disabled="isBusy" @click="confirmingDecline = false" />
-        <BaseBtnPrimary text="Refuser" color="error" size="small" :loading="isBusy" @click="respond(false)" />
+        <PmBtn variant="text" size="sm" text="Annuler" :disabled="isBusy" @click="confirmingDecline = false" />
+        <PmBtn tone="danger" size="sm" text="Refuser" :loading="isBusy" @click="respond(false)" />
       </template>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import type { ITripParticipant } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import { computed, ref } from 'vue'
 

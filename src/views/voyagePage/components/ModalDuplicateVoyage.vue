@@ -39,20 +39,8 @@
         </ul>
 
         <div class="d-flex ga-3 w-100 mt-5">
-          <BaseBtnPrimary
-            class="flex-grow-1"
-            variant="outlined"
-            text="Annuler"
-            :disabled="isSending"
-            @click="close()"
-          />
-          <BaseBtnPrimary
-            class="flex-grow-1"
-            :text="isSending ? 'Duplication…' : 'Dupliquer'"
-            :prepend-icon="mdiContentDuplicate"
-            :loading="isSending"
-            @click="confirm()"
-          />
+          <PmBtn variant="outline" class="flex-grow-1" text="Annuler" :disabled="isSending" @click="close()" />
+          <PmBtn class="flex-grow-1" :text="isSending ? 'Duplication…' : 'Dupliquer'" :icon="mdiContentDuplicate" :loading="isSending" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -60,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import useToast from '@/composables/utils/useToast'

@@ -1,19 +1,15 @@
 <template>
   <AppLayoutActionBar>
     <template #right-side>
-      <BaseBtnSecondary v-if="mobile" :icon="mdiTune" @click="toggle_sidebar = true" />
-      <BaseBtnPrimary
-        v-if="isAuthenticated"
-        :prepend-icon="mdiPlus"
-        text="Ajouter une adresse"
-        variant="outlined"
-        @click="openAddAdresseModal()"
-      />
+      <PmIconBtn v-if="mobile" :icon="mdiTune" label="Filtres" variant="frost" @click="toggle_sidebar = true" />
+      <PmBtn variant="outline" v-if="isAuthenticated" :icon="mdiPlus" text="Ajouter une adresse" @click="openAddAdresseModal()" />
     </template>
   </AppLayoutActionBar>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import AppLayoutActionBar from '@/components/app/AppLayoutActionBar.vue'
 import { mdiPlus, mdiTune } from '@mdi/js'
 

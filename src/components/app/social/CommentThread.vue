@@ -52,8 +52,8 @@
           <template v-if="editingId === comment.id">
             <BaseInputTextarea v-model="editDraft" :max-length="500" :max-lines="6" class="mt-1" />
             <div class="d-flex ga-2 mt-1">
-              <BaseBtnPrimary text="Enregistrer" size="small" :loading="isLoading" @click="onSaveEdit(comment)" />
-              <BaseBtnPrimary text="Annuler" size="small" variant="outlined" :disabled="isLoading" @click="cancelEdit" />
+              <PmBtn size="sm" text="Enregistrer" :loading="isLoading" @click="onSaveEdit(comment)" />
+              <PmBtn variant="outline" size="sm" text="Annuler" :disabled="isLoading" @click="cancelEdit" />
             </div>
           </template>
           <BaseTypography v-else :variant="ITypographyVariant.body2" :text="comment.body" class="text-break" />
@@ -70,11 +70,10 @@
         :max-lines="6"
         class="flex-grow-1 comment-input"
       />
-      <v-btn
+      <PmIconBtn
         :icon="mdiSend"
-        variant="text"
-        color="primary"
-        aria-label="Envoyer le commentaire"
+        tone="primary"
+        label="Envoyer le commentaire"
         :disabled="!draft.trim() || isSending"
         :loading="isSending"
         @click="onSubmit"
@@ -90,6 +89,8 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useComments } from '@/composables/social/useComments'

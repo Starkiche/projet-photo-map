@@ -85,13 +85,14 @@
         </span>
       </div>
       <div class="px-4 pb-4">
-        <BaseBtnPrimary text="Supprimer mon compte" color="error" variant="outlined" block :prepend-icon="mdiDeleteOutline" @click="openDeleteAccount" />
+        <PmBtn variant="outline" tone="danger" text="Supprimer mon compte" block :icon="mdiDeleteOutline" @click="openDeleteAccount" />
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ModalDeleteAccount from '@/components/app/ModalDeleteAccount.vue'
 import ModalFollowList from '@/views/homePage/components/ModalFollowList.vue'
 import { useUpdateProfile } from '@/composables/users/useUpdateProfile'

@@ -25,8 +25,8 @@
         </div>
         <ChallengePhotoNotice :photo-db-ids="[photo.dbId]" />
         <div class="d-flex ga-3 w-100 mt-6">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isLoading" @click="close()" />
-          <BaseBtnPrimary class="flex-grow-1" text="Supprimer" color="error" :loading="isLoading" @click="confirm()" />
+          <PmBtn variant="outline" class="flex-grow-1" text="Annuler" :disabled="isLoading" @click="close()" />
+          <PmBtn tone="danger" class="flex-grow-1" text="Supprimer" :loading="isLoading" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -34,6 +34,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ChallengePhotoNotice from '@/components/app/ChallengePhotoNotice.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

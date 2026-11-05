@@ -92,8 +92,8 @@
         :max-lines="NOTE_MAX_LINES"
       />
       <div class="trip-place__form-actions">
-        <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="editing = null" />
-        <BaseBtnPrimary text="Valider" size="small" @click="saveNote" />
+        <PmBtn variant="text" size="sm" text="Annuler" @click="editing = null" />
+        <PmBtn size="sm" text="Valider" @click="saveNote" />
       </div>
     </div>
 
@@ -106,20 +106,16 @@
       </div>
       <p v-if="timeError" class="trip-place__time-error">{{ timeError }}</p>
       <div class="trip-place__form-actions">
-        <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="editing = null" />
-        <BaseBtnPrimary text="Valider" size="small" :disabled="!!timeError" @click="saveTime" />
+        <PmBtn variant="text" size="sm" text="Annuler" @click="editing = null" />
+        <PmBtn size="sm" text="Valider" :disabled="!!timeError" @click="saveTime" />
       </div>
     </div>
 
     <!-- Prix -->
     <div v-else-if="editing === 'price'" class="trip-place__form">
       <div class="price-mode">
-        <button type="button" class="price-mode__btn" :class="{ 'price-mode__btn--active': draftPriceMode === 'per_person' }" @click="draftPriceMode = 'per_person'">
-          Par personne
-        </button>
-        <button type="button" class="price-mode__btn" :class="{ 'price-mode__btn--active': draftPriceMode === 'total' }" @click="draftPriceMode = 'total'">
-          Total
-        </button>
+        <PmChip :active="draftPriceMode === 'per_person'" class="price-mode__btn" @click="draftPriceMode = 'per_person'">Par personne</PmChip>
+        <PmChip :active="draftPriceMode === 'total'" class="price-mode__btn" @click="draftPriceMode = 'total'">Total</PmChip>
       </div>
       <div class="d-flex align-center ga-2 flex-wrap mt-2">
         <BaseInputTextFields
@@ -137,8 +133,8 @@
         {{ draftPriceMode === 'per_person' ? 'Chaque personne inscrite paie ce prix.' : 'Partagé entre les personnes inscrites (tout le monde si personne).' }}
       </p>
       <div class="trip-place__form-actions">
-        <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="editing = null" />
-        <BaseBtnPrimary text="Valider" size="small" @click="savePrice" />
+        <PmBtn variant="text" size="sm" text="Annuler" @click="editing = null" />
+        <PmBtn size="sm" text="Valider" @click="savePrice" />
       </div>
     </div>
 
@@ -180,6 +176,8 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { ADRESSE_TYPE_CONFIG, getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
@@ -483,23 +481,6 @@ const savePrice = () => {
   padding: 3px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.price-mode__btn {
-  padding: 4px 12px;
-  border: none;
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-xs);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.price-mode__btn--active {
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-sm);
 }
 
 .price-mode__hint {

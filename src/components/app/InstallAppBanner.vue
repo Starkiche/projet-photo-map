@@ -4,9 +4,7 @@
        geste à faire dans le navigateur. Cf. useInstallPrompt.ts. -->
   <transition name="install-banner">
     <div v-if="visible" class="install-banner" :style="{ bottom: bannerBottom }" role="dialog" aria-label="Installer l'application">
-      <button type="button" class="install-banner__close" aria-label="Fermer" @click="dismiss()">
-        <v-icon :icon="mdiClose" size="18" />
-      </button>
+      <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" class="install-banner__close" @click="dismiss()" />
 
       <template v-if="!showIosSteps">
         <div class="d-flex align-center ga-3">
@@ -16,9 +14,9 @@
             <div class="install-banner__subtitle">Accès direct depuis votre écran d'accueil, en plein écran.</div>
           </div>
         </div>
-        <v-btn color="primary" variant="flat" rounded="pill" block class="mt-3 text-none" :loading="isPrompting" @click="install()">
+        <PmBtn block class="mt-3 text-none" :loading="isPrompting" @click="install()">
           Installer l'application
-        </v-btn>
+        </PmBtn>
       </template>
 
       <!-- iOS : pas d'installation programmable, on montre le geste en deux étapes. -->
@@ -42,6 +40,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useInstallPrompt } from '@/composables/utils/useInstallPrompt'
 import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { useAuthStore } from '@/stores/authStore'
@@ -149,15 +149,6 @@ onBeforeUnmount(() => {
   position: absolute;
   top: 8px;
   right: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-  -webkit-tap-highlight-color: transparent;
 }
 
 .install-banner__icon {

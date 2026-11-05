@@ -9,14 +9,7 @@
         <span class="trip-cal__title">Calendrier</span>
         <span v-if="!readonly" class="trip-cal__hint">Ajoutez un horaire à une adresse (icône horloge) pour la placer à son heure.</span>
       </div>
-      <BaseBtnPrimary
-        v-if="calendar.days.length"
-        variant="outlined"
-        :prepend-icon="mdiCalendarExport"
-        :text="mobile ? 'Exporter' : 'Ajouter à mon calendrier'"
-        title="Fichier .ics pour Google Agenda, Apple Calendrier ou Outlook"
-        @click="downloadTripIcs(plan)"
-      />
+      <PmBtn variant="outline" v-if="calendar.days.length" :icon="mdiCalendarExport" :text="mobile ? 'Exporter' : 'Ajouter à mon calendrier'" title="Fichier .ics pour Google Agenda, Apple Calendrier ou Outlook" @click="downloadTripIcs(plan)" />
     </header>
 
     <div v-if="!calendar.days.length" class="trip-cal__empty">
@@ -157,7 +150,7 @@
             <span class="trip-cal-detail__kind">{{ detail.kindLabel }}</span>
             <span class="trip-cal-detail__when">{{ detail.when }}</span>
           </div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="detailOpen = false" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="detailOpen = false" />
         </header>
         <v-card-text class="trip-cal-detail__body">
           <TripPlaceRow
@@ -190,6 +183,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { ITripDayNote, ITripPlace, ITripPlanDetail, ITripStay, ITripTicket } from '@/views/tripPlansPage/interfaces/ITripPlan'
 import TripCalendarMonth from './TripCalendarMonth.vue'
 import TripDayNote from './TripDayNote.vue'

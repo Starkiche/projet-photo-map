@@ -23,15 +23,13 @@
     <div class="list-item__content">
       <div class="list-item__head">
         <span class="list-item__title">{{ item.address.title }}</span>
-        <v-btn
-          v-if="canRemove"
-          :icon="mdiClose"
-          variant="text"
-          size="x-small"
-          title="Retirer de la liste"
+        <PmIconBtn :icon="mdiClose" label="Retirer de la liste" size="sm" v-if="canRemove"
+         
+         
+         
+         
           class="list-item__remove"
-          @click.stop="$emit('remove')"
-        />
+          @click.stop="$emit('remove')" />
       </div>
       <span class="list-item__place">
         <v-icon :icon="mdiMapMarkerOutline" size="13" />
@@ -54,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'

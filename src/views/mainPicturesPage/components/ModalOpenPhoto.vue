@@ -301,25 +301,15 @@
               <!-- Photo précédente / suivante : sous la photo, centrées sur elle, avec la position
                    dans la série entre les deux. -->
               <div v-if="!props.singlePicture && viewerPhotos.length > 1" class="photo-nav">
-                <v-btn
-                  :icon="mdiChevronLeft"
-                  variant="text"
-                  color="pmWhite"
-                  class="photo-nav__btn"
+                <PmIconBtn :icon="mdiChevronLeft" label="Photo précédente" size="lg" tone="light" class="photo-nav__btn"
                   :disabled="!hasPrevious"
-                  aria-label="Photo précédente"
-                  @click="previous"
-                />
+                 
+                  @click="previous" />
                 <span class="photo-nav__count">{{ currentIndex + 1 }} / {{ viewerPhotos.length }}</span>
-                <v-btn
-                  :icon="mdiChevronRight"
-                  variant="text"
-                  color="pmWhite"
-                  class="photo-nav__btn"
+                <PmIconBtn :icon="mdiChevronRight" label="Photo suivante" size="lg" tone="light" class="photo-nav__btn"
                   :disabled="!hasNext"
-                  aria-label="Photo suivante"
-                  @click="next"
-                />
+                 
+                  @click="next" />
               </div>
             </div>
             <div v-if="!props.singlePicture && !props.hidePhotoInfo" class="d-flex flex-column">
@@ -342,6 +332,7 @@
 </template>
 
 <script lang="ts" setup>
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { isPictureVertical } from '@/helpers/Photo.helper'

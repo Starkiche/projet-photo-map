@@ -36,20 +36,15 @@
             <path d="M40 27 L 50 31 L 52 20" />
           </svg>
         </span>
-        <BaseBtnPrimary text="S'inscrire" size="x-large" @click="emit('register')" />
-        <BaseBtnPrimary
-          text="Se connecter"
-          variant="outlined"
-          size="x-large"
-          class="final-cta__login"
-          @click="emit('login')"
-        />
+        <PmBtn size="lg" text="S'inscrire" @click="emit('register')" />
+        <PmBtn variant="outline" size="lg" text="Se connecter" class="final-cta__login" @click="emit('login')" />
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import '@fontsource/caveat/500.css'
 import { landingThumb } from './landingAnim'
 import { vReveal } from './landingMotion'

@@ -9,16 +9,7 @@
           {{ resultCount }} adresse{{ resultCount > 1 ? 's' : '' }} sur {{ allAdresses.length }}
         </span>
       </div>
-      <v-btn
-        v-if="activeFiltersCount"
-        :prepend-icon="mdiFilterRemoveOutline"
-        :text="`Effacer (${activeFiltersCount})`"
-        size="small"
-        variant="tonal"
-        color="primary"
-        rounded="pill"
-        @click="clearAllFilters()"
-      />
+      <PmBtn variant="outline" size="sm" v-if="activeFiltersCount" :icon="mdiFilterRemoveOutline" :text="`Effacer (${activeFiltersCount})`" @click="clearAllFilters()" />
     </div>
 
     <!-- Recherche par titre -->
@@ -46,14 +37,7 @@
           <v-icon :icon="mdiTagOutline" size="20" color="primary" />
           <span class="section-title">Type d'adresse</span>
         </div>
-        <v-btn
-          v-if="tempAdressesFilter.typeOfAdress.length"
-          text="Effacer"
-          size="x-small"
-          variant="text"
-          class="text-decoration-underline"
-          @click="clearTypeFilter()"
-        />
+        <PmBtn variant="text" size="sm" v-if="tempAdressesFilter.typeOfAdress.length" text="Effacer" class="text-decoration-underline" @click="clearTypeFilter()" />
       </div>
       <div v-for="group in typeGroups" :key="group.label" class="d-flex flex-column ga-1">
         <div class="d-flex align-center ga-1 group-label">
@@ -92,14 +76,7 @@
           <v-icon :icon="mdiStarHalfFull" size="20" color="primary" />
           <span class="section-title">Notes minimales</span>
         </div>
-        <v-btn
-          v-if="tempAdressesFilter.minNoteLieu !== undefined || tempAdressesFilter.minNoteConsomables !== undefined"
-          text="Effacer"
-          size="x-small"
-          variant="text"
-          class="text-decoration-underline"
-          @click="clearNoteFilters()"
-        />
+        <PmBtn variant="text" size="sm" v-if="tempAdressesFilter.minNoteLieu !== undefined || tempAdressesFilter.minNoteConsomables !== undefined" text="Effacer" class="text-decoration-underline" @click="clearNoteFilters()" />
       </div>
       <div v-for="noteFilter in noteFilters" :key="noteFilter.key" class="d-flex flex-column ga-1">
         <div class="d-flex align-center ga-1">
@@ -132,14 +109,7 @@
           <v-icon :icon="mdiStarFourPointsOutline" size="20" color="primary" />
           <span class="section-title">Points forts</span>
         </div>
-        <v-btn
-          v-if="tempAdressesFilter.pointsForts.length"
-          text="Effacer"
-          size="x-small"
-          variant="text"
-          class="text-decoration-underline"
-          @click="clearPointsFortsFilter()"
-        />
+        <PmBtn variant="text" size="sm" v-if="tempAdressesFilter.pointsForts.length" text="Effacer" class="text-decoration-underline" @click="clearPointsFortsFilter()" />
       </div>
       <div class="d-flex flex-wrap ga-2">
         <v-chip
@@ -161,6 +131,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import {
   mdiBed,

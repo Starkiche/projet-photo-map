@@ -149,7 +149,7 @@
           <img src="@/assets/images/ileDeserte.png" alt="" class="voyages-no-result__img" />
           <div class="voyages-no-result__title">Aucun album ne correspond à votre recherche</div>
           <div class="voyages-no-result__text">Essayez d'autres filtres, ou effacez-les pour revoir tous les albums.</div>
-          <BaseBtnPrimary text="Effacer les filtres" variant="outlined" :prepend-icon="mdiFilterOffOutline" class="mt-2" @click="clearAllFilters()" />
+          <PmBtn variant="outline" text="Effacer les filtres" :icon="mdiFilterOffOutline" class="mt-2" @click="clearAllFilters()" />
         </div>
       </v-col>
     </v-row>
@@ -173,20 +173,19 @@
       v-if="isOwnProfile && allVoyages.length"
       class="add-voyage-fab-wrapper"
     >
-      <v-btn
-        :icon="mdiPlus"
-        class="add-voyage-fab"
-        size="52"
-        variant="elevated"
-        color="primary"
-        title="Ajouter un album"
-        @click="openAddVoyageModal"
-      />
+      <PmIconBtn :icon="mdiPlus" label="Ajouter un album" size="xl" variant="solid" class="add-voyage-fab"
+       
+       
+       
+       
+        @click="openAddVoyageModal" />
     </div>
   </v-container>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'

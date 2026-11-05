@@ -26,8 +26,8 @@
         <p v-if="error" class="photo-date__error">{{ error }}</p>
 
         <div class="d-flex justify-end ga-2">
-          <BaseBtnSecondary text="Annuler" :disabled="isSending" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :loading="isSending" :disabled="!isValid" @click="save" />
+          <PmBtn text="Annuler" :disabled="isSending" @click="close()" />
+          <PmBtn text="Enregistrer" :loading="isSending" :disabled="!isValid" @click="save" />
         </div>
       </div>
     </template>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

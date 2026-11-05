@@ -10,8 +10,8 @@
     >
       <template v-if="isOwnProfile && ownAlbums.length" #actions>
         <!-- Mobile : icône seule, sur la ligne du titre. -->
-        <BaseBtnPrimary v-if="mobile" :icon="mdiPencilOutline" variant="outlined" size="small" class="section-icon-btn" aria-label="Modifier" title="Modifier" @click="openPicker()" />
-        <BaseBtnPrimary v-else text="Modifier" variant="outlined" size="small" :prepend-icon="mdiPencilOutline" @click="openPicker()" />
+        <PmIconBtn v-if="mobile" :icon="mdiPencilOutline" label="Modifier" tone="primary" @click="openPicker()" />
+        <PmBtn variant="outline" size="sm" v-else text="Modifier" :icon="mdiPencilOutline" @click="openPicker()" />
       </template>
     </HomeSectionHeader>
 
@@ -59,6 +59,8 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import { parsePhotoDateFlexible } from '@/helpers/Date.helper'
 import router from '@/router'

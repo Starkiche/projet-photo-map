@@ -266,33 +266,49 @@
     <section id="ds-boutons" class="ds-section">
       <header class="ds-section__head">
         <h2 class="ds-section__title">Boutons</h2>
-        <p class="ds-section__subtitle">Composants Vuetify (avec leurs variantes, rendues en vrai) puis les &lt;button&gt; stylés à la main.</p>
+        <p class="ds-section__subtitle">
+          Les 3 composants de la charte, l'usage de chaque bouton dans l'appli (variantes rendues en vrai, boutons Vuetify restants compris),
+          puis les zones cliquables faites main (lignes, tuiles, cartes).
+        </p>
       </header>
 
-      <h3 class="ds-subtitle">Proposition : 4 boutons + 1 pastille</h3>
+      <h3 class="ds-subtitle">Les boutons de la charte (components/ui-kit/form)</h3>
       <div class="ds-proposal">
         <div class="ds-proposal__item">
-          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" />
-          <span><strong>Principal</strong> · BaseBtnPrimary (plein). Une seule action principale par écran.</span>
-        </div>
-        <div class="ds-proposal__item">
-          <BaseBtnPrimary text="Modifier" variant="outlined" :prepend-icon="mdiPencilOutline" />
-          <span><strong>Secondaire</strong> · BaseBtnPrimary variant « outlined ».</span>
-        </div>
-        <div class="ds-proposal__item">
-          <BaseBtnPrimary text="Annuler" variant="text" />
-          <span><strong>Discret</strong> · BaseBtnPrimary variant « text ».</span>
-        </div>
-        <div class="ds-proposal__item">
-          <v-btn :icon="mdiDotsVertical" variant="text" size="small" />
-          <span><strong>Icône</strong> · v-btn icon variant « text », taille small.</span>
-        </div>
-        <div class="ds-proposal__item">
-          <span class="ds-pill">
-            <v-icon :icon="mdiMapMarkerOutline" size="14" />
-            Lyon
+          <span class="ds-proposal__icons">
+            <PmBtn text="Enregistrer" :icon="mdiCheck" />
+            <PmBtn text="Modifier" variant="outline" :icon="mdiPencilOutline" />
+            <PmBtn text="Annuler" variant="text" />
+            <PmBtn text="Supprimer" tone="danger" />
           </span>
-          <span><strong>Pastille</strong> · filtres, lieux, tags (aujourd'hui une dizaine de styles maison).</span>
+          <span
+            ><strong>PmBtn</strong> · actions, rectangle arrondi 8 px : plein (action principale), contour, texte, danger (tone) ; size sm 32 /
+            md 40 / lg 48 px, icon, loading, block, to / href.</span
+          >
+        </div>
+        <div class="ds-proposal__item">
+          <span class="ds-proposal__icons">
+            <PmChip text="Tout" active />
+            <PmChip text="Albums" />
+            <PmChip text="Lyon" :icon="mdiMapMarkerOutline" />
+            <PmChip text="#plage" size="sm" />
+          </span>
+          <span><strong>PmChip</strong> · choix en pilule : filtres, tris, onglets, bascules de vue, tags ; active, icon, size sm / md.</span>
+        </div>
+        <div class="ds-proposal__item">
+          <span class="ds-proposal__icons">
+            <PmIconBtn :icon="mdiDotsVertical" label="Icône seule" />
+            <PmIconBtn :icon="mdiPencilOutline" label="Icône seule verte" tone="primary" />
+            <PmIconBtn :icon="mdiCrosshairsGps" label="Blanc" variant="frost" />
+            <PmIconBtn :icon="mdiPlus" label="Plein" variant="solid" />
+            <span class="ds-proposal__dark">
+              <PmIconBtn :icon="mdiClose" label="Clair sur fond sombre" tone="light" />
+            </span>
+          </span>
+          <span
+            ><strong>PmIconBtn</strong> · boutons ronds : icône seule (tone primary, light, danger), blanc (frost, sur photo ou flottant), plein
+            vert ; size sm 30 / md 36 / lg 44 / xl 52 px, loading.</span
+          >
         </div>
       </div>
 
@@ -301,7 +317,7 @@
         <div class="ds-button-group__gallery">
           <div v-for="(count, variant) in usage.details" :key="variant" class="ds-button-group__demo">
             <component
-              :is="usage.value"
+              :is="({ PmIconBtn, PmBtn, PmChip } as Record<string, unknown>)[usage.value] ?? usage.value"
               v-bind="buttonDemoProps(usage.value, String(variant))"
             />
             <span>{{ variant }} × {{ count }}</span>
@@ -310,8 +326,27 @@
         <DesignUsageRow :usage="usage" :max="maxOf(filtered.buttons)" details="Cliquer pour voir les fichiers" />
       </div>
 
-      <h3 class="ds-subtitle">Boutons faits main ({{ filtered.customButtons.length }} classes · {{ totalCount(filtered.customButtons) }} boutons)</h3>
-      <p class="ds-note">Chaque classe est un style de bouton écrit à la main dans un composant (aperçu impossible hors de son composant).</p>
+      <h3 class="ds-subtitle">
+        Zones cliquables ({{ filtered.customButtons.length }} classes · {{ totalCount(filtered.customButtons) }} éléments)
+      </h3>
+      <div class="ds-note ds-zones-note">
+        <p>
+          <strong>Ce ne sont pas des boutons.</strong> Ce sont des éléments entiers sur lesquels on clique : une ligne de réglage ou de liste,
+          une tuile photo, une carte d'album ou d'adresse, une case du calendrier, une option dans une fenêtre, un résultat de recherche,
+          un auteur dans le fil… Ils sont écrits avec la balise <code>&lt;button&gt;</code> pour être utilisables au clavier et par les
+          lecteurs d'écran, ce qui les fait apparaître ici.
+        </p>
+        <p>
+          <strong>Pourquoi autant ?</strong> Chacun a sa propre mise en page (photo, titre, sous-titre, pastilles, flèche…) qui dépend de
+          l'écran où il se trouve : il y a donc presque autant de classes que d'endroits de l'appli où l'on clique sur autre chose qu'un
+          bouton. Ce n'est pas un doublon à supprimer : on ne les ramène pas à PmBtn / PmChip / PmIconBtn, qui sont faits pour des
+          boutons.
+        </p>
+        <p>
+          À surveiller : un vrai bouton (texte court, icône seule, pastille) qui apparaîtrait dans cette liste est à passer sur un
+          composant de la charte. Piste possible ensuite : un même survol et un même contour de focus pour toutes ces zones.
+        </p>
+      </div>
       <div class="ds-rows">
         <DesignUsageRow v-for="usage in shown(filtered.customButtons, 'customButtons', 20)" :key="usage.value" :usage="usage" :max="maxOf(filtered.customButtons)" />
       </div>
@@ -464,7 +499,10 @@ import '@fontsource-variable/fraunces'
 import {
   mdiCheck,
   mdiCircleOpacity,
+  mdiClose,
   mdiCompassOutline,
+  mdiCrosshairsGps,
+  mdiPlus,
   mdiCursorDefaultClickOutline,
   mdiDotsVertical,
   mdiFileSearchOutline,
@@ -483,6 +521,9 @@ import inventory from 'virtual:design-inventory'
 import { computed, defineComponent, h, reactive, ref } from 'vue'
 import { useTheme } from 'vuetify'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import AdminLayout from '../components/AdminLayout.vue'
 import { OPACITY_STEPS, mapRadiusValue, mapShadowValue, opacityStep } from '@/assets/styles/designTokens'
 import { DATA_PALETTE_FILES, PALETTE, PALETTE_FAMILIES, nearestPaletteColor, type IPaletteColor } from '@/assets/styles/palette'
@@ -662,6 +703,10 @@ const baseInUse = computed(() => BASE_COLORS.filter((name) => themeUsage(name) >
 // ─── Boutons : rendu d'une variante ───
 const buttonDemoProps = (tag: string, detail: string) => {
   const variant = detail.split(' · ')[0]!
+  if (tag === 'PmIconBtn') return { icon: mdiPencilOutline, label: variant, variant: variant.startsWith('variante') ? 'plain' : variant }
+  if (tag === 'PmBtn')
+    return { text: 'Bouton', variant: variant.startsWith('variante') ? 'fill' : variant, tone: detail.includes('danger') ? 'danger' : 'default' }
+  if (tag === 'PmChip') return { text: 'Pastille', active: true }
   const isIcon = detail.includes('rond (icon)')
   const props: Record<string, unknown> = {}
   if (!variant.startsWith('variante')) props.variant = variant
@@ -676,6 +721,17 @@ const buttonDemoProps = (tag: string, detail: string) => {
   if (tag === 'v-btn' && !isIcon) props.color = 'primary'
   return props
 }
+
+// Styles de boutons : variantes des composants de la charte, et boutons Vuetify qui restent.
+const buttonStylesInUse = computed(() => {
+  const pm = filtered.value.buttons.filter((usage) => usage.value.startsWith('Pm'))
+  const others = filtered.value.buttons.filter((usage) => !usage.value.startsWith('Pm'))
+  return {
+    pm: pm.reduce((sum, usage) => sum + Object.keys(usage.details ?? {}).filter((d) => !d.startsWith('variante dynamique')).length, 0),
+    other: others.reduce((sum, usage) => sum + Object.keys(usage.details ?? {}).length, 0),
+    otherCount: totalCount(others)
+  }
+})
 
 // ─── Synthèse ───
 // Nombre de valeurs utilisées dans l'app : celles de l'échelle effectivement employées, plus celles
@@ -719,7 +775,13 @@ const stats = computed(() => {
       target: PALETTE_COLOR_COUNT + BASE_COLORS.length,
       extra: `palette fixe ${paletteInUse.value} + thème ${baseInUse.value}${colorsToFix.value.length ? ` + ${colorsToFix.value.length} en dur` : ''} · + ${value.colors.length - colorsToFix.value.length} dans les palettes de données`
     },
-    { label: 'styles de boutons', icon: mdiCursorDefaultClickOutline, current: value.buttons.length + value.customButtons.length, target: 5 },
+    {
+      label: 'styles de boutons',
+      icon: mdiCursorDefaultClickOutline,
+      current: buttonStylesInUse.value.pm + buttonStylesInUse.value.other,
+      target: 8,
+      extra: `charte ${buttonStylesInUse.value.pm} · Vuetify restants ${buttonStylesInUse.value.other} (${buttonStylesInUse.value.otherCount} boutons) · + ${value.customButtons.length} zones cliquables faites main`
+    },
     {
       label: 'arrondis',
       icon: mdiRoundedCorner,
@@ -1139,6 +1201,36 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
   background: rgba(var(--v-theme-primary), 0.05);
   font-size: var(--pm-text-sm);
   line-height: 1.45;
+}
+
+.ds-zones-note {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--pm-radius-md);
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
+}
+
+.ds-zones-note p {
+  margin: 0;
+}
+
+.ds-proposal__icons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Fond sombre pour montrer les variantes posées sur une photo. */
+.ds-proposal__dark {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--pm-radius-pill);
+  background: rgb(var(--v-theme-pmForest));
 }
 
 .ds-pill {

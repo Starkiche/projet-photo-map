@@ -14,7 +14,7 @@
           <span class="feed-card__what">a mis une photo à la une · {{ relativeTime }}</span>
         </span>
       </button>
-      <v-btn v-if="isOwn" :icon="mdiClose" variant="text" size="small" title="Retirer du fil" @click="openDeleteModal()" />
+      <PmIconBtn :icon="mdiClose" label="Retirer du fil" v-if="isOwn" @click="openDeleteModal()" />
     </header>
 
     <!-- Toucher : la photo en grand ; double-toucher : J'aime. -->
@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import ModalDeleteFeedPost from './ModalDeleteFeedPost.vue'

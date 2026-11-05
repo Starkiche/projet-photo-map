@@ -7,7 +7,7 @@
           :variant="ITypographyVariant.caption"
           class="text-medium-emphasis"
         />
-        <BaseBtnPrimary variant="text" size="small" text="Annuler" :disabled="isLoading" @click="goBack" />
+        <PmBtn variant="text" size="sm" text="Annuler" :disabled="isLoading" @click="goBack" />
       </div>
       <v-progress-linear
         :model-value="((currentStepIndex + 1) / steps.length) * 100"
@@ -298,27 +298,16 @@
       </div>
 
       <div class="d-flex justify-space-between align-center mt-8">
-        <BaseBtnPrimary
-          v-if="currentStepIndex > 0"
-          variant="text"
-          text="Précédent"
-          :prepend-icon="mdiArrowLeft"
-          :disabled="isLoading"
-          @click="goPrevious"
-        />
+        <PmBtn variant="text" v-if="currentStepIndex > 0" text="Précédent" :icon="mdiArrowLeft" :disabled="isLoading" @click="goPrevious" />
         <span v-else />
-        <BaseBtnPrimary
-          :text="isLastStep ? 'Créer l\'album' : 'Continuer'"
-          :append-icon="isLastStep ? undefined : mdiArrowRight"
-          :loading="isLoading"
-          @click="goNext"
-        />
+        <PmBtn :text="isLastStep ? 'Créer l\'album' : 'Continuer'" :append-icon="isLastStep ? undefined : mdiArrowRight" :loading="isLoading" @click="goNext" />
       </div>
     </v-form>
   </v-container>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'

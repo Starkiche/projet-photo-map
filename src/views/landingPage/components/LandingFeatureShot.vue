@@ -31,24 +31,16 @@
            tactile ne se découvre pas tout seul au clavier/souris) — masquées à chaque bout plutôt
            que désactivées, pour ne pas suggérer un cycle qui n'existe pas. -->
       <template v-if="slides.length > 1">
-        <button
-          v-if="activeSlide > 0"
-          type="button"
-          class="feature-shot__arrow feature-shot__arrow--prev"
-          aria-label="Capture précédente"
-          @click="goTo(activeSlide - 1)"
-        >
-          <v-icon :icon="mdiChevronLeft" size="20" />
-        </button>
-        <button
-          v-if="activeSlide < slides.length - 1"
-          type="button"
-          class="feature-shot__arrow feature-shot__arrow--next"
-          aria-label="Capture suivante"
-          @click="goTo(activeSlide + 1)"
-        >
-          <v-icon :icon="mdiChevronRight" size="20" />
-        </button>
+        <PmIconBtn :icon="mdiChevronLeft" label="Capture précédente" variant="frost" class="feature-shot__arrow feature-shot__arrow--prev" v-if="activeSlide > 0"
+         
+         
+         
+          @click="goTo(activeSlide - 1)" />
+        <PmIconBtn :icon="mdiChevronRight" label="Capture suivante" variant="frost" class="feature-shot__arrow feature-shot__arrow--next" v-if="activeSlide < slides.length - 1"
+         
+         
+         
+          @click="goTo(activeSlide + 1)" />
       </template>
     </div>
     <div v-if="slides.length > 1" class="feature-shot__dots">
@@ -66,6 +58,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { mdiChevronLeft, mdiChevronRight } from '@mdi/js'
@@ -190,24 +183,6 @@ const goTo = (index: number) => {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  cursor: pointer;
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
-  box-shadow: var(--pm-shadow-md);
-  color: rgb(var(--v-theme-black900));
-  transition:
-    background 0.15s ease,
-    transform 0.15s ease;
-}
-
-.feature-shot__arrow:hover {
-  background: white;
 }
 
 .feature-shot__arrow--prev {

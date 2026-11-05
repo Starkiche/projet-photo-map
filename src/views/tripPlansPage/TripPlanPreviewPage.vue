@@ -4,14 +4,14 @@
          navigateur → « Enregistrer au format PDF »). Seule la feuille est imprimée. Par son lien
          public (`token`) : la feuille seule (ni retour, ni partage, ni export : participants connectés). -->
     <div v-if="id" class="trip-preview-toolbar">
-      <v-btn variant="text" :prepend-icon="mdiArrowLeft" @click="router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: plan?.slug ?? id } })">
+      <PmBtn variant="text" :icon="mdiArrowLeft" @click="router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: plan?.slug ?? id } })">
         <span class="trip-preview-toolbar__back">Retour à l'itinéraire</span>
-      </v-btn>
+      </PmBtn>
       <div class="d-flex align-center ga-2">
-        <v-btn variant="tonal" color="primary" rounded="lg" :prepend-icon="mdiShareVariantOutline" :disabled="!plan" @click="openShare">Partager</v-btn>
-        <v-btn color="primary" rounded="lg" :prepend-icon="mdiFilePdfBox" :disabled="!plan" :loading="isPreparing" title="Puis « Enregistrer au format PDF »" @click="print">
+        <PmBtn variant="outline" :icon="mdiShareVariantOutline" :disabled="!plan" @click="openShare">Partager</PmBtn>
+        <PmBtn :icon="mdiFilePdfBox" :disabled="!plan" :loading="isPreparing" title="Puis « Enregistrer au format PDF »" @click="print">
           {{ mobile ? 'PDF' : 'Exporter en PDF' }}
-        </v-btn>
+        </PmBtn>
       </div>
     </div>
 
@@ -22,14 +22,8 @@
 
     <!-- Liste (la feuille, exportée en PDF) ou calendrier heure par heure (comme sur un téléphone). -->
     <div v-if="plan" class="trip-preview-mode">
-      <button type="button" class="trip-preview-mode__btn" :class="{ 'trip-preview-mode__btn--active': mode === 'list' }" @click="mode = 'list'">
-        <v-icon :icon="mdiFormatListBulleted" size="17" />
-        Liste
-      </button>
-      <button type="button" class="trip-preview-mode__btn" :class="{ 'trip-preview-mode__btn--active': mode === 'calendar' }" @click="mode = 'calendar'">
-        <v-icon :icon="mdiCalendarMonthOutline" size="17" />
-        Calendrier
-      </button>
+      <PmChip :active="mode === 'list'" :icon="mdiFormatListBulleted" class="trip-preview-mode__btn" @click="mode = 'list'">Liste</PmChip>
+      <PmChip :active="mode === 'calendar'" :icon="mdiCalendarMonthOutline" class="trip-preview-mode__btn" @click="mode = 'calendar'">Calendrier</PmChip>
     </div>
 
     <TripPlanCalendar v-if="plan && mode === 'calendar'" :plan="plan" readonly fill-height class="trip-preview-calendar" />
@@ -137,6 +131,8 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { useTripPlanDetail } from '@/composables/tripPlans/useTripPlanDetail'
 import RouteName from '@/router/RouteName'
 import type { ITripDayNote, ITripItem, ITripStay } from '@/views/tripPlansPage/interfaces/ITripPlan'
@@ -375,26 +371,6 @@ const sections = computed(() => {
   padding: 4px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.trip-preview-mode__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 18px;
-  border: none;
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-md);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.trip-preview-mode__btn--active {
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-sm);
 }
 
 .trip-preview-calendar {

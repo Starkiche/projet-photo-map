@@ -27,14 +27,15 @@
       <div class="d-flex align-center ga-2 mt-2">
         <span class="fin-small text-medium-emphasis">Entrée pour valider</span>
         <v-spacer />
-        <v-btn v-if="comment" size="small" variant="text" color="error" @click="clear">Effacer</v-btn>
-        <v-btn size="small" color="primary" variant="flat" rounded="pill" @click="save">Enregistrer</v-btn>
+        <PmBtn variant="text" tone="danger" size="sm" v-if="comment" @click="clear">Effacer</PmBtn>
+        <PmBtn size="sm" @click="save">Enregistrer</PmBtn>
       </div>
     </v-card>
   </v-menu>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { mdiCommentPlusOutline, mdiCommentTextOutline } from '@mdi/js'
 import { ref, watch } from 'vue'
 

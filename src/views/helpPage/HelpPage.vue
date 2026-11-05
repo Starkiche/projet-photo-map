@@ -50,16 +50,11 @@
           <span class="help-category__icon"><v-icon :icon="helpIcon(category.icon)" size="20" /></span>
           <h2 class="help-category__title">{{ category.title }}</h2>
           <template v-if="editMode">
-            <v-btn :icon="mdiArrowUp" size="small" variant="text" :disabled="index === 0" aria-label="Monter" @click="moveCategory(index, -1)" />
-            <v-btn
-              :icon="mdiArrowDown"
-              size="small"
-              variant="text"
-              :disabled="index === categories.length - 1"
-              aria-label="Descendre"
-              @click="moveCategory(index, 1)"
-            />
-            <v-btn :icon="mdiPencilOutline" size="small" variant="text" aria-label="Modifier la catégorie" @click="openCategoryEditor(category)" />
+            <PmIconBtn :icon="mdiArrowUp" label="Monter" :disabled="index === 0" @click="moveCategory(index, -1)" />
+            <PmIconBtn :icon="mdiArrowDown" label="Descendre" :disabled="index === categories.length - 1"
+             
+              @click="moveCategory(index, 1)" />
+            <PmIconBtn :icon="mdiPencilOutline" label="Modifier la catégorie" @click="openCategoryEditor(category)" />
           </template>
         </div>
 
@@ -95,14 +90,7 @@
         </draggable>
       </section>
 
-      <BaseBtnPrimary
-        v-if="editMode"
-        text="Nouvelle catégorie"
-        variant="outlined"
-        :prepend-icon="mdiPlus"
-        class="mt-2"
-        @click="openCategoryEditor()"
-      />
+      <PmBtn variant="outline" v-if="editMode" text="Nouvelle catégorie" :icon="mdiPlus" class="mt-2" @click="openCategoryEditor()" />
       <p v-if="editMode" class="help-edit-hint">
         Glissez les cartes pour les réordonner. Un clic sur une carte ouvre son éditeur ; les brouillons ne sont visibles que des admins.
       </p>
@@ -111,6 +99,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import useToast from '@/composables/utils/useToast'
 import RouteName from '@/router/RouteName'
 import { helpErrorOf, helpService, type HelpCategory, type HelpTopicSummary } from '@/services/helpService'

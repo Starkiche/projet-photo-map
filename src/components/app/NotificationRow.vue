@@ -25,25 +25,13 @@
       <!-- Même taille que le texte de la notif (la variante caption s'affichait plus grande). -->
       <BaseTypography :text="relativeTime" :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
       <div v-if="notif.type === 'follow_request'" class="d-flex ga-2 mt-2" @click.stop>
-        <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respond('accepted')" />
-        <BaseBtnPrimary
-          text="Refuser"
-          size="small"
-          variant="outlined"
-          :loading="isResponding"
-          @click="respond('declined')"
-        />
+        <PmBtn size="sm" text="Accepter" :loading="isResponding" @click="respond('accepted')" />
+        <PmBtn variant="outline" size="sm" text="Refuser" :loading="isResponding" @click="respond('declined')" />
       </div>
       <!-- Invitation à un album partagé : réponse sur place (la notification disparaît ensuite). -->
       <div v-if="notif.type === 'album_invite'" class="d-flex ga-2 mt-2" @click.stop>
-        <BaseBtnPrimary text="Accepter" size="small" :loading="isResponding" @click="respondAlbumInvite(true)" />
-        <BaseBtnPrimary
-          text="Refuser"
-          size="small"
-          variant="outlined"
-          :loading="isResponding"
-          @click="respondAlbumInvite(false)"
-        />
+        <PmBtn size="sm" text="Accepter" :loading="isResponding" @click="respondAlbumInvite(true)" />
+        <PmBtn variant="outline" size="sm" text="Refuser" :loading="isResponding" @click="respondAlbumInvite(false)" />
       </div>
     </div>
     <div class="d-flex flex-column align-center ga-2 flex-shrink-0">
@@ -54,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import bus from '@/bus/EventBus'

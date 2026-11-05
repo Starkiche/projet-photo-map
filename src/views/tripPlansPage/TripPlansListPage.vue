@@ -38,13 +38,13 @@
         </div>
         <div class="trip-invites__actions">
           <template v-if="decliningId === plan.id">
-            <BaseBtnPrimary text="Annuler" variant="text" size="small" :disabled="respondingId === plan.id" @click="decliningId = null" />
-            <BaseBtnPrimary text="Refuser" color="error" size="small" :loading="respondingId === plan.id" @click="respondInvite(plan, false)" />
+            <PmBtn variant="text" size="sm" text="Annuler" :disabled="respondingId === plan.id" @click="decliningId = null" />
+            <PmBtn tone="danger" size="sm" text="Refuser" :loading="respondingId === plan.id" @click="respondInvite(plan, false)" />
           </template>
           <template v-else>
-            <BaseBtnPrimary text="Voir" variant="text" size="small" @click="openPlan(plan.slug ?? plan.id)" />
-            <BaseBtnPrimary text="Refuser" variant="outlined" size="small" :disabled="respondingId === plan.id" @click="decliningId = plan.id" />
-            <BaseBtnPrimary text="Accepter" size="small" :loading="respondingId === plan.id" @click="respondInvite(plan, true)" />
+            <PmBtn variant="text" size="sm" text="Voir" @click="openPlan(plan.slug ?? plan.id)" />
+            <PmBtn variant="outline" size="sm" text="Refuser" :disabled="respondingId === plan.id" @click="decliningId = plan.id" />
+            <PmBtn size="sm" text="Accepter" :loading="respondingId === plan.id" @click="respondInvite(plan, true)" />
           </template>
         </div>
       </div>
@@ -144,13 +144,11 @@
           <!-- Actions du voyage (sans ouvrir la carte). -->
           <v-menu location="bottom end">
             <template #activator="{ props: menuProps }">
-              <v-btn
+              <PmIconBtn
                 v-bind="menuProps"
                 :icon="mdiDotsVertical"
-                size="small"
-                variant="text"
                 class="trip-card__menu"
-                aria-label="Actions du voyage"
+                label="Actions du voyage"
                 :loading="duplicatingId === plan.id"
                 @click.stop
                 @keydown.enter.stop
@@ -215,6 +213,8 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
 import plansBanner from '@/assets/images/story/01-depart.webp'
 import EmptyState from '@/components/app/EmptyState.vue'

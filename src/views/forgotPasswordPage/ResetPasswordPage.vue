@@ -14,8 +14,8 @@
         <BaseTypography :variant="ITypographyVariant.h2" text="Lien invalide" class="font-weight-bold mb-2" />
         <BaseTypography :variant="ITypographyVariant.body2" :text="errorMessage" class="text-medium-emphasis mb-6" />
 
-        <BaseBtnPrimary text="Demander un nouveau lien" variant="outlined" class="mb-3" @click="router.push({ name: RouteName.FORGOT_PASSWORD })" />
-        <BaseBtnPrimary text="Retour à l'accueil" variant="text" size="small" @click="router.push(homeRoute())" />
+        <PmBtn variant="outline" text="Demander un nouveau lien" class="mb-3" @click="router.push({ name: RouteName.FORGOT_PASSWORD })" />
+        <PmBtn variant="text" size="sm" text="Retour à l'accueil" @click="router.push(homeRoute())" />
       </div>
     </template>
 
@@ -70,16 +70,7 @@
             class="text-error d-block mb-2"
           />
 
-          <BaseBtnPrimary
-            :disabled="isLoading || !canSubmit"
-            :loading="isLoading"
-            class="mt-4"
-            size="large"
-            block
-            rounded="lg"
-            text="Réinitialiser mon mot de passe"
-            type="submit"
-          />
+          <PmBtn size="lg" :disabled="isLoading || !canSubmit" :loading="isLoading" class="mt-4" block text="Réinitialiser mon mot de passe" type="submit" />
         </v-form>
       </div>
     </template>
@@ -87,6 +78,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'

@@ -14,15 +14,8 @@
     <div v-if="hasAnyPhotoAction && !inViewer && !hideActions" class="photo-info-menu-btn">
       <ArcActionMenu :actions="photoActions" @update:open="actionsOpen = $event" direction="down" :anchor-size="32">
         <template #activator="{ open, toggle }">
-          <button
-            type="button"
-            class="photo-info-menu-btn__trigger"
-            :aria-label="open ? 'Fermer les actions' : 'Modifier la photo'"
-            :aria-expanded="open"
-            @click="toggle"
-          >
-            <v-icon :icon="open ? mdiClose : mdiPencil" size="18" color="white" />
-          </button>
+          <PmIconBtn :icon="open ? mdiClose : mdiPencil" :label="open ? 'Fermer les actions' : 'Modifier la photo'" size="sm" variant="solid" class="photo-info-menu-btn__trigger" :aria-expanded="open"
+            @click="toggle" />
         </template>
       </ArcActionMenu>
     </div>
@@ -112,12 +105,7 @@
             v-if="!hideAlbumLink && (inViewer ? !isOnThisAlbumPage : isGlobePage || isFeaturedPhotosPage || readOnly)"
             class="d-flex justify-center w-100 mt-2"
           >
-            <BaseBtnPrimary
-              class="text-decoration-underline"
-              :text="inViewer ? 'Voir l\'album' : 'Accéder à l\'album'"
-              :append-icon="mdiImageMultiple"
-              @click="goToVoyagePage()"
-            />
+            <PmBtn class="text-decoration-underline" :text="inViewer ? 'Voir l\'album' : 'Accéder à l\'album'" :append-icon="mdiImageMultiple" @click="goToVoyagePage()" />
           </div>
           <!-- Likes et commentaires réservés aux membres (pas au visiteur d'un album public partagé). -->
           <div v-if="photo?.dbId && authStore.isAuthenticated" class="mt-3">
@@ -131,6 +119,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import ArcActionMenu from '@/components/app/ArcActionMenu.vue'
 import InfoContainer from '@/components/app/brand/InfoContainer.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
@@ -285,23 +275,6 @@ const goToOwnerProfile = () => {
 }
 
 /* Bouton rond plein primary (demande explicite, à la place de l'ancien bouton "verre"). */
-.photo-info-menu-btn__trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-strong);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: filter 0.15s ease;
-}
-
-.photo-info-menu-btn__trigger:hover {
-  filter: brightness(1.1);
-}
 
 .photo-info-menu-btn__trigger :deep(.v-icon) {
   transition: transform 0.3s ease;

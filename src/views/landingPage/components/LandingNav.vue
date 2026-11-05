@@ -12,21 +12,13 @@
 
       <div class="d-flex align-center ga-2">
         <template v-if="!mobile">
-          <BaseBtnPrimary
-            text="Se connecter"
-            variant="text"
-            size="small"
-            class="landing-nav__link"
-            @click="$emit('open-login')"
-          />
-          <BaseBtnPrimary text="S'inscrire" variant="flat" size="small" @click="$emit('open-register')" />
+          <PmBtn variant="text" size="sm" text="Se connecter" class="landing-nav__link" @click="$emit('open-login')" />
+          <PmBtn size="sm" text="S'inscrire" @click="$emit('open-register')" />
         </template>
 
         <v-menu location="bottom end" offset="8">
           <template #activator="{ props: menuProps }">
-            <button type="button" class="landing-nav__burger" aria-label="Menu" v-bind="menuProps">
-              <v-icon :icon="mdiMenu" size="22" />
-            </button>
+            <PmIconBtn :icon="mdiMenu" label="Menu" size="lg" variant="frost" class="landing-nav__burger" v-bind="menuProps" />
           </template>
 
           <v-card rounded="lg" class="landing-nav__menu" elevation="8">
@@ -55,6 +47,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
 import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
 import RouteName from '@/router/RouteName'
@@ -153,22 +147,6 @@ const scrollToTop = () => {
 
 .landing-nav--solid .landing-nav__link {
   color: rgb(var(--v-theme-black900)) !important;
-}
-
-.landing-nav__burger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: none;
-  cursor: pointer;
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-  color: white;
-  transition:
-    background 0.25s ease,
-    color 0.25s ease;
 }
 
 .landing-nav--solid .landing-nav__burger {

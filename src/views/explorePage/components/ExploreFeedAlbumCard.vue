@@ -18,7 +18,7 @@
         <v-icon :icon="mdiLockOutline" size="13" />
         {{ visibilityLabel }}
       </span>
-      <v-btn v-if="isOwn" :icon="mdiClose" variant="text" size="small" title="Retirer du fil" @click="openDeleteModal()" />
+      <PmIconBtn :icon="mdiClose" label="Retirer du fil" v-if="isOwn" @click="openDeleteModal()" />
     </header>
 
     <!-- Couverture (titre par-dessus) et jusqu'à 3 photos de l'album à côté. -->
@@ -56,7 +56,7 @@
         <v-icon :icon="mdiCommentOutline" size="18" />
         {{ commentsCount }}
       </button>
-      <BaseBtnPrimary class="feed-card__open" size="small" :append-icon="mdiArrowRight" :text="`Ouvrir l'album · ${photoCountLabel}`" @click="openAlbum()" />
+      <PmBtn size="sm" class="feed-card__open" :append-icon="mdiArrowRight" :text="`Ouvrir l'album · ${photoCountLabel}`" @click="openAlbum()" />
     </footer>
     <div v-if="showComments" class="feed-card__comments">
       <CommentThread target-type="voyage" :target-id="album.id" :is-target-owner="isOwn" @count-change="commentsCount = $event" />
@@ -65,6 +65,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import ModalDeleteFeedPost from './ModalDeleteFeedPost.vue'

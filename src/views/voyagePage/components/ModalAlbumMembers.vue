@@ -9,9 +9,7 @@
               Chacun ajoute ses photos (stockées dans son propre espace) et écrit ses notes du jour.
             </div>
           </div>
-          <button type="button" class="members-close" aria-label="Fermer" @click="close()">
-            <v-icon :icon="mdiClose" size="20" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" class="members-close" @click="close()" />
         </div>
 
         <div v-if="isLoading" class="d-flex justify-center py-6">
@@ -97,17 +95,13 @@
                 >{{ member.displayName || member.username }}<small>@{{ member.username }}</small></span
               >
               <span v-if="member.status === 'pending'" class="members-badge">Invitation envoyée</span>
-              <button
-                v-if="isAlbumOwner"
-                type="button"
-                class="members-remove"
-                :aria-label="member.status === 'pending' ? 'Annuler l\'invitation' : 'Retirer du partage'"
-                :title="member.status === 'pending' ? 'Annuler l\'invitation' : 'Retirer du partage'"
+              <PmIconBtn :icon="mdiClose" :label="member.status === 'pending' ? 'Annuler l\'invitation' : 'Retirer du partage'" size="sm" class="members-remove" v-if="isAlbumOwner"
+               
+               
+               
+               
                 :disabled="busy === member.username"
-                @click="askRemove(member)"
-              >
-                <v-icon :icon="mdiClose" size="18" />
-              </button>
+                @click="askRemove(member)" />
             </div>
           </div>
 
@@ -123,27 +117,12 @@
               }}
             </span>
             <div class="d-flex ga-2 justify-end">
-              <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="pendingRemoval = null" />
-              <BaseBtnPrimary
-                :text="pendingRemoval.self ? 'Quitter' : 'Confirmer'"
-                color="error"
-                size="small"
-                :loading="!!busy"
-                @click="confirmRemove()"
-              />
+              <PmBtn variant="text" size="sm" text="Annuler" @click="pendingRemoval = null" />
+              <PmBtn tone="danger" size="sm" :text="pendingRemoval.self ? 'Quitter' : 'Confirmer'" :loading="!!busy" @click="confirmRemove()" />
             </div>
           </div>
 
-          <BaseBtnPrimary
-            v-if="data.myStatus === 'accepted' && !pendingRemoval"
-            class="mt-4"
-            text="Quitter l'album"
-            variant="outlined"
-            color="error"
-            block
-            :prepend-icon="mdiLogoutVariant"
-            @click="askLeave()"
-          />
+          <PmBtn variant="outline" tone="danger" v-if="data.myStatus === 'accepted' && !pendingRemoval" class="mt-4" text="Quitter l'album" block :icon="mdiLogoutVariant" @click="askLeave()" />
         </template>
       </div>
     </template>
@@ -151,6 +130,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import {
@@ -335,17 +316,7 @@ const confirmRemove = async () => {
 }
 
 .members-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
   flex-shrink: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-  color: inherit;
-  cursor: pointer;
 }
 
 .members-warning,
@@ -469,20 +440,7 @@ const confirmRemove = async () => {
 }
 
 .members-remove {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
   flex-shrink: 0;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: rgb(var(--v-theme-error));
-  cursor: pointer;
 }
 
-.members-remove:hover {
-  background: rgba(var(--v-theme-error), var(--pm-alpha-12));
-}
 </style>

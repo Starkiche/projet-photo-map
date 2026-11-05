@@ -47,19 +47,21 @@
           />
         </div>
         <div class="d-flex ga-2 mt-2">
-          <BaseBtnPrimary text="Annuler" variant="outlined" size="small" @click="onCancel" />
-          <BaseBtnPrimary text="Valider" size="small" @click="onValidate" />
+          <PmBtn variant="outline" size="sm" text="Annuler" @click="onCancel" />
+          <PmBtn size="sm" text="Valider" @click="onValidate" />
         </div>
       </template>
     </div>
     <template v-if="canEdit && !isEditing">
-      <v-btn :icon="mdiPencil" size="x-small" variant="text" @click="onStartEdit" />
-      <v-btn :icon="mdiClose" size="x-small" variant="text" @click="emit('remove-item')" />
+      <PmIconBtn :icon="mdiPencil" label="Modifier" size="sm" @click="onStartEdit" />
+      <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" @click="emit('remove-item')" />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'

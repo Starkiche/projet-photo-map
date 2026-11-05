@@ -9,7 +9,7 @@
           text="Un email vient de vous être envoyé avec votre nom d'utilisateur et un lien pour choisir un nouveau mot de passe."
           class="text-medium-emphasis mb-6"
         />
-        <BaseBtnPrimary text="Retour à l'accueil" variant="text" size="small" @click="router.push(homeRoute())" />
+        <PmBtn variant="text" size="sm" text="Retour à l'accueil" @click="router.push(homeRoute())" />
       </div>
     </template>
 
@@ -40,16 +40,8 @@
             autocomplete="username"
           />
 
-          <BaseBtnPrimary
-            :disabled="isLoading || !identifier"
-            :loading="isLoading"
-            size="large"
-            block
-            rounded="lg"
-            text="Envoyer le lien"
-            type="submit"
-          />
-          <BaseBtnPrimary text="Retour à l'accueil" variant="text" size="small" class="mt-3" @click="router.push(homeRoute())" />
+          <PmBtn size="lg" :disabled="isLoading || !identifier" :loading="isLoading" block text="Envoyer le lien" type="submit" />
+          <PmBtn variant="text" size="sm" text="Retour à l'accueil" class="mt-3" @click="router.push(homeRoute())" />
         </v-form>
       </div>
     </template>
@@ -57,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'

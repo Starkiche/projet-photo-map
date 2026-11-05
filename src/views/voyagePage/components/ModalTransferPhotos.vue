@@ -8,27 +8,12 @@
             :variant="ITypographyVariant.h3"
             class="font-weight-bold"
           />
-          <button type="button" class="transfer-close" aria-label="Fermer" :disabled="isSending" @click="close()">
-            <v-icon :icon="mdiClose" size="20" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" class="transfer-close" :disabled="isSending" @click="close()" />
         </div>
 
         <!-- Déplacer (par défaut) / Copier -->
         <div class="transfer-mode" role="radiogroup">
-          <button
-            v-for="option in MODES"
-            :key="option.value"
-            type="button"
-            role="radio"
-            class="transfer-mode__btn"
-            :class="{ 'transfer-mode__btn--active': mode === option.value }"
-            :aria-checked="mode === option.value"
-            :disabled="isSending"
-            @click="mode = option.value"
-          >
-            <v-icon :icon="option.icon" size="18" />
-            {{ option.label }}
-          </button>
+          <PmChip :active="mode === option.value" :icon="option.icon" class="transfer-mode__btn" v-for="option in MODES" :key="option.value" :disabled="isSending" @click="mode = option.value">{{ option.label }}</PmChip>
         </div>
         <p class="transfer-hint">
           {{
@@ -104,20 +89,8 @@
         </div>
 
         <div class="d-flex ga-3 w-100 mt-5">
-          <BaseBtnPrimary
-            class="flex-grow-1"
-            variant="outlined"
-            text="Annuler"
-            :disabled="isSending"
-            @click="close()"
-          />
-          <BaseBtnPrimary
-            class="flex-grow-1"
-            :text="mode === 'move' ? 'Déplacer' : 'Copier'"
-            :loading="isSending"
-            :disabled="!target"
-            @click="confirm()"
-          />
+          <PmBtn variant="outline" class="flex-grow-1" text="Annuler" :disabled="isSending" @click="close()" />
+          <PmBtn class="flex-grow-1" :text="mode === 'move' ? 'Déplacer' : 'Copier'" :loading="isSending" :disabled="!target" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -125,6 +98,9 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { usePlanStore } from '@/stores/planStore'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
@@ -280,17 +256,7 @@ const confirm = async () => {
 }
 
 .transfer-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
   flex-shrink: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-  color: inherit;
-  cursor: pointer;
 }
 
 /* Sélecteur segmenté, même esprit que les onglets Photos / Notes de l'album. */
@@ -303,23 +269,6 @@ const confirm = async () => {
 
 .transfer-mode__btn {
   flex: 1 1 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 42px;
-  border: none;
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-90));
-  font-weight: 600;
-  font-size: var(--pm-text-md);
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.transfer-mode__btn--active {
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-pmWhite));
 }
 
 .transfer-hint {

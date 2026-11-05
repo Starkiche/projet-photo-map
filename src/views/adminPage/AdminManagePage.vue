@@ -66,15 +66,13 @@
               </v-list>
             </v-menu>
             <span v-if="u.isAdmin" class="admin-pill admin-pill--ok">Admin</span>
-            <v-btn
-              v-else
-              :icon="mdiDeleteOutline"
-              variant="text"
-              color="error"
-              size="small"
-              aria-label="Supprimer le compte"
-              @click="confirmDeleteUser(u.username)"
-            />
+            <PmIconBtn :icon="mdiDeleteOutline" label="Supprimer le compte" tone="danger" v-else
+             
+             
+             
+             
+             
+              @click="confirmDeleteUser(u.username)" />
           </div>
         </div>
       </section>
@@ -113,17 +111,10 @@
                 </span>
               </div>
               <div class="manage-request__actions">
-                <BaseBtnPrimary text="Classer" size="small" variant="outlined" :disabled="reportLoading !== null" @click="dismissReport(r)" />
+                <PmBtn variant="outline" size="sm" text="Classer" :disabled="reportLoading !== null" @click="dismissReport(r)" />
                 <v-menu location="bottom end">
                   <template #activator="{ props: menuProps }">
-                    <BaseBtnPrimary
-                      v-bind="menuProps"
-                      text="Supprimer"
-                      size="small"
-                      color="error"
-                      :loading="reportLoading === r.photoId"
-                      :disabled="reportLoading !== null"
-                    />
+                    <PmBtn tone="danger" size="sm" v-bind="menuProps" text="Supprimer" :loading="reportLoading === r.photoId" :disabled="reportLoading !== null" />
                   </template>
                   <v-list density="compact">
                     <v-list-item title="Supprimer définitivement la photo" base-color="error" :prepend-icon="mdiDeleteOutline" @click="deleteReportedPhoto(r)" />
@@ -154,8 +145,8 @@
                 <span class="manage-user__username">Demandé le {{ formatDateTime(r.createdAt) }}</span>
               </div>
               <div class="manage-request__actions">
-                <BaseBtnPrimary text="Valider" size="small" :loading="requestLoading === r.id" :disabled="requestLoading !== null" @click="answerRequest(r, true)" />
-                <BaseBtnPrimary text="Refuser" size="small" variant="outlined" :disabled="requestLoading !== null" @click="answerRequest(r, false)" />
+                <PmBtn size="sm" text="Valider" :loading="requestLoading === r.id" :disabled="requestLoading !== null" @click="answerRequest(r, true)" />
+                <PmBtn variant="outline" size="sm" text="Refuser" :disabled="requestLoading !== null" @click="answerRequest(r, false)" />
               </div>
             </div>
           </div>
@@ -222,7 +213,7 @@
             <div><strong>{{ helpStats.published }}</strong><span>sujets publiés</span></div>
             <div><strong>{{ helpStats.drafts }}</strong><span>brouillons</span></div>
           </div>
-          <BaseBtnPrimary text="Ouvrir l'aide" variant="tonal" block class="mt-3" :prepend-icon="mdiArrowRight" :to="{ name: RouteName.HELP }" />
+          <PmBtn variant="outline" text="Ouvrir l'aide" block class="mt-3" :icon="mdiArrowRight" :to="{ name: RouteName.HELP }" />
         </section>
 
         <!-- Défi du jour -->
@@ -242,6 +233,8 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import router from '@/router'

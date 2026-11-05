@@ -26,29 +26,17 @@
         />
         <!-- Propriétaire : modification du bloc sur place (note + adresses liées du jour). PC : bouton
              avec libellé (l'icône seule passait inaperçue) ; mobile : icône seule. -->
-        <v-btn
-          v-if="isOwnProfile && editingDay !== group.dayNum && !smAndDown"
-          :prepend-icon="mdiPencilOutline"
-          variant="tonal"
-          size="small"
-          color="primary"
-          rounded="pill"
-          class="text-none"
-          :disabled="editingDay !== null"
-          @click="startEdit(group)"
-        >
+        <PmBtn variant="outline" size="sm" v-if="isOwnProfile && editingDay !== group.dayNum && !smAndDown" :icon="mdiPencilOutline" class="text-none" :disabled="editingDay !== null" @click="startEdit(group)">
           {{ group.note ? 'Modifier' : 'Ajouter une note' }}
-        </v-btn>
-        <v-btn
-          v-else-if="isOwnProfile && editingDay !== group.dayNum"
-          :icon="mdiPencilOutline"
-          variant="text"
-          size="small"
-          color="primary"
-          :aria-label="`Modifier la note du jour ${group.dayNum}`"
+        </PmBtn>
+        <PmIconBtn :icon="mdiPencilOutline" :label="`Modifier la note du jour ${group.dayNum}`" tone="primary" v-else-if="isOwnProfile && editingDay !== group.dayNum"
+         
+         
+         
+         
+         
           :disabled="editingDay !== null"
-          @click="startEdit(group)"
-        />
+          @click="startEdit(group)" />
       </div>
 
       <!-- Contenu : photos à gauche, note à droite -->
@@ -110,14 +98,8 @@
             </v-chip>
           </div>
           <div class="d-flex justify-end ga-2 mt-3">
-            <BaseBtnPrimary text="Annuler" variant="outlined" size="small" :disabled="isSaving" @click="cancelEdit()" />
-            <BaseBtnPrimary
-              text="Enregistrer"
-              size="small"
-              :prepend-icon="mdiCheck"
-              :loading="isSaving"
-              @click="saveEdit()"
-            />
+            <PmBtn variant="outline" size="sm" text="Annuler" :disabled="isSaving" @click="cancelEdit()" />
+            <PmBtn size="sm" text="Enregistrer" :icon="mdiCheck" :loading="isSaving" @click="saveEdit()" />
           </div>
         </div>
         <div v-else class="note-column">
@@ -163,24 +145,16 @@
                   <span v-else>{{ initialOf(memberNote.author) }}</span>
                 </span>
                 <span class="flex-grow-1">{{ memberNote.author.displayName || memberNote.author.username }}</span>
-                <button
-                  v-if="memberNote.author.username === currentUsername && editingMemberDay !== group.dayNum"
-                  type="button"
-                  class="note-author__action"
-                  aria-label="Modifier ma note"
-                  @click="startMemberEdit(group.dayNum, memberNote.text)"
-                >
-                  <v-icon :icon="mdiPencilOutline" size="16" />
-                </button>
-                <button
-                  v-if="memberNote.author.username === currentUsername || isOwnProfile"
-                  type="button"
-                  class="note-author__action note-author__action--danger"
-                  aria-label="Supprimer la note"
-                  @click="removeMemberNote(group.dayNum, memberNote.author.username)"
-                >
-                  <v-icon :icon="mdiTrashCanOutline" size="16" />
-                </button>
+                <PmIconBtn :icon="mdiPencilOutline" label="Modifier ma note" size="sm" tone="primary" class="note-author__action" v-if="memberNote.author.username === currentUsername && editingMemberDay !== group.dayNum"
+                 
+                 
+                 
+                  @click="startMemberEdit(group.dayNum, memberNote.text)" />
+                <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer la note" size="sm" tone="primary" class="note-author__action note-author__action--danger" v-if="memberNote.author.username === currentUsername || isOwnProfile"
+                 
+                 
+                 
+                  @click="removeMemberNote(group.dayNum, memberNote.author.username)" />
               </div>
               <div
                 v-if="!(memberNote.author.username === currentUsername && editingMemberDay === group.dayNum)"
@@ -200,31 +174,11 @@
                 autofocus
               />
               <div class="d-flex justify-end ga-2 mt-2">
-                <BaseBtnPrimary
-                  text="Annuler"
-                  variant="outlined"
-                  size="small"
-                  :disabled="isSavingMember"
-                  @click="editingMemberDay = null"
-                />
-                <BaseBtnPrimary
-                  text="Enregistrer"
-                  size="small"
-                  :prepend-icon="mdiCheck"
-                  :loading="isSavingMember"
-                  @click="saveMemberNote(group.dayNum)"
-                />
+                <PmBtn variant="outline" size="sm" text="Annuler" :disabled="isSavingMember" @click="editingMemberDay = null" />
+                <PmBtn size="sm" text="Enregistrer" :icon="mdiCheck" :loading="isSavingMember" @click="saveMemberNote(group.dayNum)" />
               </div>
             </div>
-            <BaseBtnPrimary
-              v-else-if="isMember && !notesOfDay(group.dayNum).some((n) => n.author.username === currentUsername)"
-              text="Ajouter ma note"
-              variant="tonal"
-              size="small"
-              :prepend-icon="mdiPlus"
-              class="mb-3"
-              @click="startMemberEdit(group.dayNum, '')"
-            />
+            <PmBtn variant="outline" size="sm" v-else-if="isMember && !notesOfDay(group.dayNum).some((n) => n.author.username === currentUsername)" text="Ajouter ma note" :icon="mdiPlus" class="mb-3" @click="startMemberEdit(group.dayNum, '')" />
           </template>
 
           <!-- Adresses liées -->
@@ -288,6 +242,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import VideoBadge from '@/components/app/VideoBadge.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
@@ -601,23 +557,6 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.note-author__action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: rgb(var(--v-theme-primary));
-  cursor: pointer;
-}
-
-.note-author__action:hover {
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
 .note-author__action--danger {

@@ -25,14 +25,9 @@
             text="Cet album n'est pas public. Connectez-vous pour le voir si son auteur vous y a donné accès."
             :variant="ITypographyVariant.body1"
           />
-          <BaseBtnPrimary :prepend-icon="mdiLoginVariant" text="Se connecter" @click="openVisitorLogin()" />
+          <PmBtn :icon="mdiLoginVariant" text="Se connecter" @click="openVisitorLogin()" />
         </template>
-        <BaseBtnPrimary
-          v-else
-          :prepend-icon="mdiKeyboardReturn"
-          text="Retour à la bibliothèque"
-          @click="goToVoyagesList()"
-        />
+        <PmBtn v-else :icon="mdiKeyboardReturn" text="Retour à la bibliothèque" @click="goToVoyagesList()" />
       </div>
       <!-- Chargement : couverture, titre et grille de photos en formes grises. -->
       <div v-else-if="isAlbumLoading" class="album-skeleton" :class="{ 'album-skeleton--mobile': mobile }">
@@ -91,10 +86,10 @@
           <div v-if="hasInteractions" class="voyage-toolbar-main">
             <div class="d-flex align-center ga-1">
               <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
-              <v-btn v-if="!interactions.commentsDisabled" variant="text" @click="showComments = !showComments">
+              <PmBtn variant="text" v-if="!interactions.commentsDisabled" @click="showComments = !showComments">
                 <v-icon :icon="mdiCommentOutline" size="20" class="mr-1" />
                 <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
-              </v-btn>
+              </PmBtn>
             </div>
           </div>
 
@@ -114,13 +109,8 @@
               class="text-medium-emphasis"
             />
             <div class="d-flex ga-2">
-              <BaseBtnPrimary text="Annuler" variant="outlined" :disabled="isSavingOrder" @click="cancelReorder()" />
-              <BaseBtnPrimary
-                text="Valider l'ordre"
-                :prepend-icon="mdiCheck"
-                :loading="isSavingOrder"
-                @click="saveReorder()"
-              />
+              <PmBtn variant="outline" text="Annuler" :disabled="isSavingOrder" @click="cancelReorder()" />
+              <PmBtn text="Valider l'ordre" :icon="mdiCheck" :loading="isSavingOrder" @click="saveReorder()" />
             </div>
           </div>
 
@@ -231,14 +221,7 @@
           <div v-if="!isReordering && (photoAuthors.length > 1 || (showSortControls && mobile))" class="photos-head">
             <!-- Album partagé : filtre par auteur des photos. -->
             <div v-if="photoAuthors.length > 1" class="author-filter">
-              <button
-                type="button"
-                class="author-filter__chip"
-                :class="{ 'author-filter__chip--active': !authorFilter }"
-                @click="authorFilter = null"
-              >
-                Tous
-              </button>
+              <PmChip :active="!authorFilter" class="author-filter__chip" @click="authorFilter = null">Tous</PmChip>
               <button
                 v-for="author in photoAuthors"
                 :key="author.username"
@@ -445,9 +428,7 @@
          supprimer (dès qu'au moins une photo est sélectionnée). -->
     <Transition name="selection-bar">
       <div v-if="selectionMode" class="selection-bar">
-        <button type="button" class="selection-bar__btn" aria-label="Quitter la sélection" @click="exitSelection()">
-          <v-icon :icon="mdiClose" size="22" />
-        </button>
+        <PmIconBtn :icon="mdiClose" label="Quitter la sélection" size="lg" tone="light" class="selection-bar__btn" @click="exitSelection()" />
         <!-- Nombre seul dans une pastille : tient sur une ligne quel que soit le nombre. -->
         <span
           class="selection-bar__count"
@@ -456,71 +437,34 @@
           {{ selectedIds.length }}
         </span>
         <!-- Tout sélectionner, ou tout décocher quand tout est déjà coché : juste à droite du nombre. -->
-        <button
-          type="button"
-          class="selection-bar__btn ml-1"
-          :aria-label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
-          :title="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
-          @click="toggleSelectAll()"
-        >
-          <v-icon :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" size="22" />
-        </button>
+        <PmIconBtn :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" :label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'" size="lg" tone="light" class="selection-bar__btn ml-1" @click="toggleSelectAll()" />
         <span class="flex-grow-1" />
         <!-- Déplacer / copier vers un autre album : ses propres photos uniquement (pas l'admin). -->
-        <button
-          v-if="canContribute"
-          type="button"
-          class="selection-bar__btn"
-          aria-label="Déplacer ou copier les photos sélectionnées"
-          :title="
-            canTransferSelected
-              ? 'Déplacer / copier vers un autre album'
-              : 'Seules vos propres photos peuvent être déplacées'
-          "
+        <PmIconBtn :icon="mdiFolderMoveOutline" label="Déplacer ou copier les photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" v-if="canContribute"
+         
+         
+         
+         
           :disabled="!selectedIds.length || !canTransferSelected"
-          @click="openTransferSelected()"
-        >
-          <v-icon :icon="mdiFolderMoveOutline" size="22" />
-        </button>
+          @click="openTransferSelected()" />
         <!-- Visibilité (public / abonnés / privé) : ses propres photos, ou toutes pour le créateur -->
-        <button
-          v-if="canContribute && !voyageInfo?.isShared"
-          type="button"
-          class="selection-bar__btn"
-          aria-label="Changer la visibilité des photos sélectionnées"
-          :title="
-            canChangeSelectedVisibility
-              ? 'Visibilité : public, abonnés ou privé'
-              : 'Seules vos propres photos peuvent changer de visibilité'
-          "
+        <PmIconBtn :icon="mdiEyeOutline" label="Changer la visibilité des photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" v-if="canContribute && !voyageInfo?.isShared"
+         
+         
+         
+         
           :disabled="!selectedIds.length || !canChangeSelectedVisibility"
-          @click="openVisibilitySelected()"
-        >
-          <v-icon :icon="mdiEyeOutline" size="22" />
-        </button>
+          @click="openVisibilitySelected()" />
         <!-- Date (photos reçues sans date) : mêmes droits que la visibilité, album partagé compris. -->
-        <button
-          v-if="canContribute"
-          type="button"
-          class="selection-bar__btn"
-          aria-label="Changer la date des photos sélectionnées"
-          :title="
-            canChangeSelectedVisibility ? 'Changer la date' : 'Seules vos propres photos peuvent changer de date'
-          "
+        <PmIconBtn :icon="mdiCalendarEditOutline" label="Changer la date des photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" v-if="canContribute"
+         
+         
+         
+         
           :disabled="!selectedIds.length || !canChangeSelectedVisibility"
-          @click="openDateSelected()"
-        >
-          <v-icon :icon="mdiCalendarEditOutline" size="22" />
-        </button>
-        <button
-          type="button"
-          class="selection-bar__btn selection-bar__btn--danger"
-          aria-label="Supprimer les photos sélectionnées"
-          :disabled="!selectedIds.length"
-          @click="openDeleteSelected()"
-        >
-          <v-icon :icon="mdiTrashCanOutline" size="22" />
-        </button>
+          @click="openDateSelected()" />
+        <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer les photos sélectionnées" size="lg" tone="light" class="selection-bar__btn selection-bar__btn--danger" :disabled="!selectedIds.length"
+          @click="openDeleteSelected()" />
       </div>
     </Transition>
     <!-- Invitation en attente (ouvert depuis la notification ou non) : réponse depuis l'album, bandeau
@@ -542,14 +486,8 @@
           vous invite à ajouter vos photos à cet album.
         </span>
         <div class="shared-invite__actions">
-          <BaseBtnPrimary
-            text="Refuser"
-            variant="outlined"
-            size="small"
-            :disabled="isRespondingInvite"
-            @click="respondInvite(false)"
-          />
-          <BaseBtnPrimary text="Accepter" size="small" :loading="isRespondingInvite" @click="respondInvite(true)" />
+          <PmBtn variant="outline" size="sm" text="Refuser" :disabled="isRespondingInvite" @click="respondInvite(false)" />
+          <PmBtn size="sm" text="Accepter" :loading="isRespondingInvite" @click="respondInvite(true)" />
         </div>
       </div>
     </Transition>
@@ -563,6 +501,9 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { PLAN_LIMITS } from '@/constants/plans'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import VideoBadge from '@/components/app/VideoBadge.vue'
@@ -1931,28 +1872,11 @@ watch(folder, async (newFolder) => {
 }
 
 .author-filter__chip {
-  display: inline-flex;
   flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px 4px 4px;
-  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: inherit;
-  font-size: var(--pm-text-sm);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .author-filter__chip:first-child {
   padding-left: 12px;
-}
-
-.author-filter__chip--active {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-pmWhite));
 }
 
 .author-filter__avatar {
@@ -2041,31 +1965,7 @@ watch(folder, async (newFolder) => {
 }
 
 .selection-bar__btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: none;
-  appearance: none;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.selection-bar__btn {
   flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-}
-
-.selection-bar__btn:hover:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
-}
-
-.selection-bar__btn:disabled {
-  opacity: var(--pm-alpha-35);
-  cursor: default;
 }
 
 .selection-bar-enter-active,

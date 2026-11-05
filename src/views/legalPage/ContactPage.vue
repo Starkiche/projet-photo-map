@@ -20,12 +20,7 @@
             text="C'est le moyen le plus direct pour nous joindre — on répond généralement sous quelques jours."
             class="text-medium-emphasis mb-4"
           />
-          <BaseBtnPrimary
-            text="photomapdev@proton.me"
-            :prepend-icon="mdiEmail"
-            href="mailto:photomapdev@proton.me"
-            size="large"
-          />
+          <PmBtn size="lg" text="photomapdev@proton.me" :icon="mdiEmail" href="mailto:photomapdev@proton.me" />
         </v-card>
 
         <div class="d-flex justify-center ga-3 mt-6">
@@ -38,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { mdiEmail, mdiEmailFastOutline, mdiInstagram, mdiPoundBoxOutline } from '@mdi/js'

@@ -43,14 +43,8 @@
             partager avec vos proches.
           </p>
           <div class="d-flex justify-center ga-4 flex-wrap">
-            <BaseBtnPrimary text="S'inscrire gratuitement" size="x-large" @click="goToRegister" />
-            <BaseBtnPrimary
-              text="Se connecter"
-              variant="outlined"
-              size="x-large"
-              class="landing-hero__btn-outlined"
-              @click="openAuthModal"
-            />
+            <PmBtn size="lg" text="S'inscrire gratuitement" @click="goToRegister" />
+            <PmBtn variant="outline" size="lg" text="Se connecter" class="landing-hero__btn-outlined" @click="openAuthModal" />
           </div>
           <ul class="landing-hero__assurances">
             <li v-for="item in heroAssurances" :key="item">
@@ -102,16 +96,7 @@
     <div class="landing-phases landing-column">
       <div class="landing-phase-tabs-wrapper">
         <div class="landing-phase-tabs">
-          <button
-            v-for="(phase, pi) in phases"
-            :key="phase.label"
-            type="button"
-            class="landing-phase-tabs__btn"
-            :class="{ 'landing-phase-tabs__btn--active': activePhase === pi }"
-            @click="scrollToPhase(pi)"
-          >
-            {{ phase.label }}
-          </button>
+          <PmChip :active="activePhase === pi" class="landing-phase-tabs__btn" v-for="(phase, pi) in phases" :key="phase.label" @click="scrollToPhase(pi)">{{ phase.label }}</PmChip>
         </div>
       </div>
 
@@ -244,6 +229,8 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import '@fontsource-variable/fraunces'
@@ -709,25 +696,6 @@ onBeforeUnmount(() => {
   pointer-events: auto;
 }
 
-.landing-phase-tabs__btn {
-  border: none;
-  background: transparent;
-  padding: 8px 20px;
-  border-radius: var(--pm-radius-pill);
-  font-weight: 700;
-  font-size: var(--pm-text-md);
-  color: rgb(var(--v-theme-black700));
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    color 0.2s ease;
-}
-
-.landing-phase-tabs__btn--active {
-  background: rgb(var(--v-theme-primary));
-  color: white;
-}
-
 .landing-features {
   padding: 24px 24px 0;
 }
@@ -895,11 +863,6 @@ onBeforeUnmount(() => {
 
   .landing-phase-tabs-wrapper {
     top: 72px;
-  }
-
-  .landing-phase-tabs__btn {
-    padding: 6px 14px;
-    font-size: var(--pm-text-xs);
   }
 
   .feature-row,

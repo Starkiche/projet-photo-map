@@ -44,12 +44,13 @@
     />
 
     <div class="d-flex justify-end">
-      <BaseBtnPrimary text="Enregistrer" :loading="isSaving" :disabled="isLoading" @click="save()" />
+      <PmBtn text="Enregistrer" :loading="isSaving" :disabled="isLoading" @click="save()" />
     </div>
   </v-card>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { challengeTodayParis } from '@/composables/challenge/useChallengeNewBadge'
 import useToast from '@/composables/utils/useToast'
 import { challengeErrorOf, challengeService, type ChallengeAdminStatus } from '@/services/challengeService'

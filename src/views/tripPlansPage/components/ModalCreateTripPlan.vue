@@ -6,7 +6,7 @@
       <div class="trip-form">
         <div class="d-flex align-center justify-space-between mb-1">
           <BaseTypography :variant="ITypographyVariant.h3" :text="isEdit ? 'Modifier le voyage' : 'Planifier un voyage'" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
         <p v-if="!isEdit" class="trip-form__hint">
           <v-icon :icon="mdiInformationOutline" size="16" />
@@ -35,8 +35,8 @@
         <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-2" />
 
         <div class="d-flex justify-end ga-3 mt-6">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary :text="isEdit ? 'Enregistrer' : 'Créer le voyage'" :loading="isSaving" @click="confirm()" />
+          <PmBtn variant="outline" text="Annuler" @click="close()" />
+          <PmBtn :text="isEdit ? 'Enregistrer' : 'Créer le voyage'" :loading="isSaving" @click="confirm()" />
         </div>
       </div>
     </template>
@@ -44,6 +44,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'

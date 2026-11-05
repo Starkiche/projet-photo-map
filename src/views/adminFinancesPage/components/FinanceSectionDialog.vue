@@ -29,7 +29,7 @@
         </div>
         <v-menu>
           <template #activator="{ props: menuProps }">
-            <v-btn v-bind="menuProps" :icon="mdiDotsVertical" variant="text" size="small" />
+            <PmIconBtn :icon="mdiDotsVertical" label="Plus d’actions" v-bind="menuProps" />
           </template>
           <v-list density="compact">
             <v-list-item :prepend-icon="mdiPencil" title="Renommer" @click="startRename" />
@@ -41,7 +41,7 @@
             />
           </v-list>
         </v-menu>
-        <v-btn :icon="mdiClose" variant="text" size="small" @click="emit('close')" />
+        <PmIconBtn :icon="mdiClose" label="Fermer" @click="emit('close')" />
       </div>
 
       <!-- Totaux de la section, toutes périodes confondues -->
@@ -81,13 +81,7 @@
                 {{ t.amount > 0 ? '+' : '' }}{{ formatEuro(t.amount) }}
               </td>
               <td class="text-right">
-                <v-btn
-                  :icon="mdiTagRemoveOutline"
-                  size="x-small"
-                  variant="text"
-                  title="Retirer de la section"
-                  @click="emit('unassign', t.id)"
-                />
+                <PmIconBtn :icon="mdiTagRemoveOutline" label="Retirer de la section" size="sm" @click="emit('unassign', t.id)" />
               </td>
             </tr>
             <tr v-if="!transactions.length">
@@ -103,6 +97,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiClose, mdiDeleteOutline, mdiDotsVertical, mdiFolderOutline, mdiPencil, mdiTagRemoveOutline } from '@mdi/js'
 import { computed, ref } from 'vue'
 import { formatEuro } from '../helpers/financePalette'

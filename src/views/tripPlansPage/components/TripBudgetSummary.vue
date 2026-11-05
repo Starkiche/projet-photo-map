@@ -1,12 +1,12 @@
 <template>
   <v-menu>
     <template #activator="{ props: menuProps }">
-      <v-btn v-bind="menuProps" data-tour="trip-plan-budget" variant="tonal" color="primary" :prepend-icon="mdiWallet" rounded="lg">
+      <PmBtn v-bind="menuProps" data-tour="trip-plan-budget" variant="outline" :icon="mdiWallet">
         <template v-if="budget.byCurrency.length">
           {{ budget.byCurrency.map((b) => `${b.total} ${b.currency}`).join(' + ') }}
         </template>
         <template v-else>0 €</template>
-      </v-btn>
+      </PmBtn>
     </template>
     <v-card class="pa-4" min-width="240" rounded="lg">
       <template v-if="!budget.byCurrency.length">
@@ -27,6 +27,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { ITripBudget } from '@/views/tripPlansPage/interfaces/ITripPlan'

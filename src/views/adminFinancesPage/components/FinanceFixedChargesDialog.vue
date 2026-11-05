@@ -8,7 +8,7 @@
     <v-card rounded="xl" class="pa-2">
       <v-card-title class="d-flex align-center ga-2">
         <span class="fin-h2 font-weight-bold flex-grow-1">Frais fixes</span>
-        <v-btn :icon="mdiClose" size="small" variant="text" @click="emit('update:modelValue', false)" />
+        <PmIconBtn :icon="mdiClose" label="Fermer" @click="emit('update:modelValue', false)" />
       </v-card-title>
       <v-card-subtitle class="fin-small text-wrap">
         <template v-if="recap.months.length">
@@ -88,6 +88,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiCalendarClock, mdiCheck, mdiClose } from '@mdi/js'
 import { computed } from 'vue'
 import { buildFixedCharges, type IFixedCharge } from '../helpers/financeFixedCharges'

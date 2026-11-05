@@ -9,13 +9,12 @@
       plus récentes seront supprimées le <strong>{{ deletionLabel }}</strong>.
       <RouterLink :to="{ name: RouteName.PREMIUM }" class="grace-banner__link">En savoir plus</RouterLink>
     </div>
-    <button type="button" class="grace-banner__close" aria-label="Masquer" @click="dismiss">
-      <v-icon :icon="mdiClose" size="18" />
-    </button>
+    <PmIconBtn :icon="mdiClose" label="Masquer" size="sm" class="grace-banner__close" @click="dismiss" />
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { formatStorage, PLAN_LIMITS } from '@/constants/plans'
 import RouteName from '@/router/RouteName'
 import { usePlanStore } from '@/stores/planStore'
@@ -89,14 +88,5 @@ const dismiss = () => {
 
 .grace-banner__close {
   flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: none;
-  color: inherit;
-  cursor: pointer;
 }
 </style>

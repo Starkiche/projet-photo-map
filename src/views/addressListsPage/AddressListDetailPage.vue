@@ -1,12 +1,6 @@
 <template>
   <div class="address-list-detail-page px-5 py-6">
-    <BaseBtnPrimary
-      variant="text"
-      :prepend-icon="mdiArrowLeft"
-      text="Retour aux adresses"
-      class="mb-4"
-      @click="goBackToExplore()"
-    />
+    <PmBtn variant="text" :icon="mdiArrowLeft" text="Retour aux adresses" class="mb-4" @click="goBackToExplore()" />
 
     <!-- Chargement : bandeau et cartes squelettes. -->
     <div v-if="isLoading && !list" class="d-flex flex-column ga-4">
@@ -49,13 +43,7 @@
       </div>
       <div class="address-list-split__map">
         <div v-if="list.isOwner" class="d-flex justify-end mb-2">
-          <BaseBtnPrimary
-            variant="outlined"
-            size="small"
-            :prepend-icon="mdiMagnifyPlusOutline"
-            text="Enregistrer ce zoom par défaut"
-            @click="onSaveZoom()"
-          />
+          <PmBtn variant="outline" size="sm" :icon="mdiMagnifyPlusOutline" text="Enregistrer ce zoom par défaut" @click="onSaveZoom()" />
         </div>
         <AddressesMap
           ref="mapRef"
@@ -80,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import AddressesMap from '@/components/app/AddressesMap.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'

@@ -4,7 +4,7 @@
       <div class="share-photo">
         <div class="d-flex align-center justify-space-between mb-3">
           <div class="pm-text-xl font-weight-medium font-weight-bold">Partager la photo</div>
-          <v-btn :icon="mdiClose" variant="text" size="small" aria-label="Fermer" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
 
         <div class="share-photo__list">
@@ -48,6 +48,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'

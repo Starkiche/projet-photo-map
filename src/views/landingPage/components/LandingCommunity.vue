@@ -52,17 +52,13 @@
         </span>
       </div>
       <p class="community__wall-caption">Chaque photo publique nourrit l'inspiration de tous.</p>
-      <BaseBtnPrimary
-        text="Rejoindre la communauté"
-        size="large"
-        :append-icon="mdiArrowRight"
-        @click="emit('register')"
-      />
+      <PmBtn size="lg" text="Rejoindre la communauté" :append-icon="mdiArrowRight" @click="emit('register')" />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import { mdiArrowRight } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { landingCommunityCards } from '../landingFeatures'

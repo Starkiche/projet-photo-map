@@ -6,20 +6,19 @@
       :class="{ 'adr-map--dark': isDarkMode }"
       :style="`height: ${props.height}px; width: 100%`"
     ></div>
-    <v-btn
-      v-if="map"
-      :icon="mdiCrosshairsGps"
-      size="small"
-      variant="elevated"
-      color="surface"
+    <PmIconBtn :icon="mdiCrosshairsGps" label="Recentrer sur les adresses" variant="frost" v-if="map"
+     
+     
+     
+     
       class="addresses-map-recenter"
-      title="Recentrer sur les adresses"
-      @click="goToOverview()"
-    />
+     
+      @click="goToOverview()" />
   </div>
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 // Carte d'une liste d'adresses (AddressListDetailPage.vue), même style "à la Airbnb" que la page
 // /adresses (AdressesPage.vue) : fond noir et blanc, pastilles icône + nom. Pas de regroupement en
 // bulles (demande explicite) : toutes les adresses de la liste restent visibles à tout zoom.

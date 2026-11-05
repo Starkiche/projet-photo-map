@@ -24,22 +24,13 @@
         <BaseInputTextFields v-model.number="draftAmount" type="number" min="0" label="Prix" density="compact" hide-details style="max-width: 120px" />
         <v-select v-model="draftCurrency" :items="TRIP_CURRENCY_OPTIONS" density="compact" hide-details style="max-width: 90px" />
         <div class="day-note__mode">
-          <button type="button" class="day-note__mode-btn" :class="{ 'day-note__mode-btn--active': draftPriceMode === 'total' }" @click="draftPriceMode = 'total'">
-            Total
-          </button>
-          <button
-            type="button"
-            class="day-note__mode-btn"
-            :class="{ 'day-note__mode-btn--active': draftPriceMode === 'per_person' }"
-            @click="draftPriceMode = 'per_person'"
-          >
-            Par personne
-          </button>
+          <PmChip :active="draftPriceMode === 'total'" class="day-note__mode-btn" @click="draftPriceMode = 'total'">Total</PmChip>
+          <PmChip :active="draftPriceMode === 'per_person'" class="day-note__mode-btn" @click="draftPriceMode = 'per_person'">Par personne</PmChip>
         </div>
       </div>
       <div class="day-note__actions">
-        <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="cancel" />
-        <BaseBtnPrimary :text="note ? 'Valider' : 'Ajouter'" size="small" :loading="isSaving" :disabled="!draft.trim() || !!timeError" @click="save" />
+        <PmBtn variant="text" size="sm" text="Annuler" @click="cancel" />
+        <PmBtn size="sm" :text="note ? 'Valider' : 'Ajouter'" :loading="isSaving" :disabled="!draft.trim() || !!timeError" @click="save" />
       </div>
     </template>
     <template v-else-if="note">
@@ -71,6 +62,8 @@
 </template>
 
 <script setup lang="ts">
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { TRIP_CURRENCY_OPTIONS, type ITripDayNote, type ITripPriceMode, type ITripTimeOfDay } from '@/views/tripPlansPage/interfaces/ITripPlan'
@@ -235,23 +228,6 @@ const save = async () => {
   padding: 3px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.day-note__mode-btn {
-  padding: 4px 10px;
-  border: none;
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  font-size: var(--pm-text-xs);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.day-note__mode-btn--active {
-  background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
-  box-shadow: var(--pm-shadow-sm);
 }
 
 .day-note__error {

@@ -13,9 +13,7 @@
     <v-card width="420" max-width="90vw" class="notif-panel">
       <!-- Textes en blanc fixe (pas BaseTypography, dont la couleur "white" suit le thème). -->
       <div class="notif-panel__header">
-        <button type="button" class="notif-panel__close" aria-label="Fermer" @click="isOpen = false">
-          <v-icon :icon="mdiClose" size="20" />
-        </button>
+        <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" variant="frost" class="notif-panel__close" @click="isOpen = false" />
         <div class="notif-panel__title">Notifications</div>
         <div class="notif-panel__subtitle">{{ subtitle }}</div>
 
@@ -59,6 +57,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import useToast from '@/composables/utils/useToast'
 import { useNotificationsStore } from '@/stores/notificationsStore'
@@ -142,18 +141,6 @@ const onDeleteAll = async () => {
   position: absolute;
   top: 12px;
   right: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: rgb(var(--v-theme-pmWhite));
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-}
-
-.notif-panel__close:hover {
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-25));
 }
 
 .notif-panel__title {

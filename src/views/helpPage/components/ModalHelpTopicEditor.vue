@@ -4,9 +4,7 @@
       <div class="topic-editor" :class="{ 'topic-editor--mobile': mobile }">
         <div class="topic-editor__head">
           <div class="topic-editor__title">{{ topic ? 'Modifier le sujet' : 'Nouveau sujet' }}</div>
-          <button type="button" class="topic-editor__close" aria-label="Fermer" :disabled="isSaving" @click="close()">
-            <v-icon :icon="mdiClose" size="20" />
-          </button>
+          <PmIconBtn :icon="mdiClose" label="Fermer" class="topic-editor__close" :disabled="isSaving" @click="close()" />
         </div>
 
         <div class="topic-editor__body">
@@ -43,17 +41,9 @@
               <v-btn value="preview" size="small">Aperçu</v-btn>
             </v-btn-toggle>
             <v-spacer />
-            <v-btn
-              v-if="tab === 'edit'"
-              size="small"
-              variant="tonal"
-              color="primary"
-              :prepend-icon="mdiImagePlusOutline"
-              :loading="isUploading"
-              @click="fileInputRef?.click()"
-            >
+            <PmBtn variant="outline" size="sm" v-if="tab === 'edit'" :icon="mdiImagePlusOutline" :loading="isUploading" @click="fileInputRef?.click()">
               Capture
-            </v-btn>
+            </PmBtn>
             <input ref="fileInputRef" type="file" accept="image/*" class="d-none" @change="onImageSelected" />
           </div>
           <template v-if="tab === 'edit'">
@@ -79,18 +69,10 @@
         </div>
 
         <div class="topic-editor__footer">
-          <BaseBtnPrimary
-            v-if="topic"
-            text="Supprimer"
-            variant="text"
-            color="error"
-            :prepend-icon="mdiTrashCanOutline"
-            :disabled="isSaving"
-            @click="remove()"
-          />
+          <PmBtn variant="text" tone="danger" v-if="topic" text="Supprimer" :icon="mdiTrashCanOutline" :disabled="isSaving" @click="remove()" />
           <v-spacer />
-          <BaseBtnPrimary text="Annuler" variant="outlined" :disabled="isSaving" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :prepend-icon="mdiCheck" :loading="isSaving" :disabled="!canSave" @click="save()" />
+          <PmBtn variant="outline" text="Annuler" :disabled="isSaving" @click="close()" />
+          <PmBtn text="Enregistrer" :icon="mdiCheck" :loading="isSaving" :disabled="!canSave" @click="save()" />
         </div>
       </div>
     </template>
@@ -98,6 +80,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import { helpErrorOf, helpService, type HelpCategory, type HelpTopic, type HelpTopicInput, type HelpTopicSummary } from '@/services/helpService'
@@ -226,19 +210,6 @@ const remove = async () => {
 .topic-editor__title {
   font-size: var(--pm-text-xl);
   font-weight: 800;
-}
-
-.topic-editor__close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-  color: inherit;
-  cursor: pointer;
 }
 
 .topic-editor__body {

@@ -4,7 +4,7 @@
       <div class="pa-6">
         <div class="d-flex align-center justify-space-between mb-3">
           <BaseTypography :variant="ITypographyVariant.h3" text="Recadrer la photo" class="font-weight-bold" />
-          <v-btn :icon="mdiClose" variant="text" size="small" @click="close()" />
+          <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
         <BaseTypography
           text="Déplacez et zoomez pour choisir la partie visible : le cadre correspond exactement à la taille d'affichage finale."
@@ -13,8 +13,8 @@
         />
         <Cropper ref="cropperRef" class="crop-area" :src="imageUrl" :stencil-props="{ aspectRatio }" />
         <div class="d-flex justify-end ga-3 mt-4">
-          <BaseBtnPrimary variant="outlined" text="Annuler" @click="close()" />
-          <BaseBtnPrimary text="Valider" :loading="isProcessing" @click="confirm" />
+          <PmBtn variant="outline" text="Annuler" @click="close()" />
+          <PmBtn text="Valider" :loading="isProcessing" @click="confirm" />
         </div>
       </div>
     </template>
@@ -22,6 +22,8 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'

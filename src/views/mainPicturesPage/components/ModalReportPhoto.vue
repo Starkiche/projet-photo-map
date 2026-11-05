@@ -26,8 +26,8 @@
         <BaseInputTextarea v-model="comment" label="Précisions (facultatif)" :max-length="500" :max-lines="8" class="w-100" />
 
         <div class="d-flex ga-3 w-100 mt-4">
-          <BaseBtnPrimary class="flex-grow-1" variant="outlined" text="Annuler" :disabled="isLoading" @click="close()" />
-          <BaseBtnPrimary class="flex-grow-1" text="Signaler" color="error" :loading="isLoading" @click="submit" />
+          <PmBtn variant="outline" class="flex-grow-1" text="Annuler" :disabled="isLoading" @click="close()" />
+          <PmBtn tone="danger" class="flex-grow-1" text="Signaler" :loading="isLoading" @click="submit" />
         </div>
       </div>
     </template>
@@ -35,6 +35,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import useToast from '@/composables/utils/useToast'

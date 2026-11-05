@@ -7,18 +7,10 @@
         <div class="help-editor__label">Icône</div>
         <HelpIconPicker v-model="icon" />
         <div class="d-flex ga-3 mt-5">
-          <BaseBtnPrimary
-            v-if="category"
-            text="Supprimer"
-            variant="text"
-            color="error"
-            :prepend-icon="mdiTrashCanOutline"
-            :disabled="isSaving"
-            @click="remove()"
-          />
+          <PmBtn variant="text" tone="danger" v-if="category" text="Supprimer" :icon="mdiTrashCanOutline" :disabled="isSaving" @click="remove()" />
           <v-spacer />
-          <BaseBtnPrimary text="Annuler" variant="outlined" :disabled="isSaving" @click="close()" />
-          <BaseBtnPrimary text="Enregistrer" :loading="isSaving" :disabled="!title.trim()" @click="save()" />
+          <PmBtn variant="outline" text="Annuler" :disabled="isSaving" @click="close()" />
+          <PmBtn text="Enregistrer" :loading="isSaving" :disabled="!title.trim()" @click="save()" />
         </div>
       </div>
     </template>
@@ -26,6 +18,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import { helpErrorOf, helpService, type HelpCategory } from '@/services/helpService'

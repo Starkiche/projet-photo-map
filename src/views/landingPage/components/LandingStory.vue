@@ -30,13 +30,7 @@
           <div class="story-panel__text">
             <h3 class="story-panel__title">{{ panel.title }}</h3>
             <p class="story-panel__body">{{ panel.text }}</p>
-            <BaseBtnPrimary
-              v-if="panel.cta"
-              text="S'inscrire gratuitement"
-              size="x-large"
-              class="story-panel__btn"
-              @click="emit('register')"
-            />
+            <PmBtn size="lg" v-if="panel.cta" text="S'inscrire gratuitement" class="story-panel__btn" @click="emit('register')" />
           </div>
         </article>
       </div>
@@ -49,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import departImage from '@/assets/images/story/01-depart.webp'
 import photoImage from '@/assets/images/story/02-photo.webp'
 import adressesImage from '@/assets/images/story/03-adresses.webp'

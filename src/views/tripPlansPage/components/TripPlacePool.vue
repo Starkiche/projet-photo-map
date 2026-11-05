@@ -57,9 +57,9 @@
           hide-details
           class="flex-grow-1"
         />
-        <v-btn variant="tonal" color="primary" rounded="lg" :prepend-icon="mdiTicketOutline" class="place-pool__add-ticket" @click="emit('add-ticket')">
+        <PmBtn variant="outline" :icon="mdiTicketOutline" class="place-pool__add-ticket" @click="emit('add-ticket')">
           Billet
-        </v-btn>
+        </PmBtn>
       </div>
       <div v-if="isSearching" class="d-flex justify-center py-2">
         <v-progress-circular indeterminate color="primary" size="20" />
@@ -93,8 +93,8 @@
         </v-select>
         <BaseInputTextFields v-model="manualAddress" label="Adresse (facultative)" placeholder="Pour la placer sur la carte" persistent-placeholder density="compact" hide-details />
         <div class="place-pool__manual-actions">
-          <BaseBtnPrimary text="Annuler" variant="text" size="small" @click="manualOpen = false" />
-          <BaseBtnPrimary text="Ajouter" size="small" :disabled="!manualTitle.trim()" :loading="isAddingManual" @click="addManual" />
+          <PmBtn variant="text" size="sm" text="Annuler" @click="manualOpen = false" />
+          <PmBtn size="sm" text="Ajouter" :disabled="!manualTitle.trim()" :loading="isAddingManual" @click="addManual" />
         </div>
       </div>
 
@@ -115,6 +115,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import { useSearchPlaces } from '@/composables/adresses/useSearchPlaces'
 import type { GeocodeResult } from '@/services/geocodeService'

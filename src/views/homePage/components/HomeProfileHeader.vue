@@ -21,30 +21,22 @@
             <!-- Nouvelle photo : depuis l'appareil, ou une photo de ses albums. -->
             <v-menu location="bottom">
               <template #activator="{ props: menuProps }">
-                <button
-                  v-bind="menuProps"
-                  type="button"
-                  class="profile-header-avatar-action"
-                  :aria-label="avatarUrl ? 'Modifier la photo de profil' : 'Ajouter une photo de profil'"
-                  @click.stop
-                >
-                  <v-icon :icon="mdiCameraOutline" size="20" color="pmWhite" />
-                </button>
+                <PmIconBtn :icon="mdiCameraOutline" :label="avatarUrl ? 'Modifier la photo de profil' : 'Ajouter une photo de profil'" size="lg" variant="frost" class="profile-header-avatar-action" v-bind="menuProps"
+                 
+                 
+                 
+                  @click.stop />
               </template>
             <v-list density="compact">
               <v-list-item :prepend-icon="mobile ? mdiCellphoneArrowDown : mdiLaptop" :title="mobile ? 'Depuis mon appareil' : 'Depuis mon ordinateur'" @click="onEditAvatar" />
               <v-list-item :prepend-icon="mdiImageMultipleOutline" title="Choisir dans mes albums" @click="onPickAvatarFromAlbums" />
             </v-list>
             </v-menu>
-            <button
-              v-if="avatarUrl"
-              type="button"
-              class="profile-header-avatar-action profile-header-avatar-action--danger"
-              aria-label="Supprimer la photo de profil"
-              @click.stop="onDeleteAvatar"
-            >
-              <v-icon :icon="mdiDeleteOutline" size="20" color="pmWhite" />
-            </button>
+            <PmIconBtn :icon="mdiDeleteOutline" label="Supprimer la photo de profil" size="lg" variant="frost" class="profile-header-avatar-action profile-header-avatar-action--danger" v-if="avatarUrl"
+             
+             
+             
+              @click.stop="onDeleteAvatar" />
           </div>
         </transition>
       </v-avatar>
@@ -77,6 +69,7 @@
 </template>
 
 <script setup lang="ts">
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useDisplay } from 'vuetify'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
@@ -195,24 +188,7 @@ defineExpose({ triggerAvatarInput })
 }
 
 .profile-header-avatar-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1.5px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
-  border-radius: 50%;
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-  appearance: none;
   outline: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.15s ease;
-}
-
-.profile-header-avatar-action:active {
-  transform: scale(0.92);
 }
 
 .profile-header-avatar-action--danger {
