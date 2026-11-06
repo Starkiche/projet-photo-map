@@ -11,7 +11,7 @@
           ou « coucher de soleil ».
         </span>
       </div>
-      <PmBtn variant="outline" v-if="authStore.currentUsername" text="Taguer mes photos" :icon="mdiTagPlusOutline" class="theme-info__cta" @click="router.push({ name: RouteName.MY_PHOTOS, params: { username: authStore.currentUsername } })" />
+      <PmBtn variant="outline" v-if="authStore.currentUsername" text="Taguer mes photos" :icon="mdiTagPlusOutline" class="theme-info__cta" @click="router.push({ name: RouteName.MY_PHOTOS, params: { username: authStore.currentUsername }, query: { untagged: '1' } })" />
     </aside>
 
     <div class="d-flex justify-center mb-4">

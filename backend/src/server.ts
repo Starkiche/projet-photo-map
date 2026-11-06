@@ -33,6 +33,7 @@ import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
 import { photoReportsRoutes } from './routes/photoReports.js'
 import { photoStatsRoutes } from './routes/photoStats.js'
+import { photoTagsRoutes } from './routes/photoTags.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
 import { newPlanSlug, tripPlansRoutes } from './routes/tripPlans.js'
@@ -268,6 +269,13 @@ app.get('/api/photos/all', verifyToken, voyagesRoutes.loadPhotosFromAllFolders)
 app.get('/api/photos/me/index', verifyToken, voyagesRoutes.getMyPhotosIndex)
 app.get('/api/photos/me', verifyToken, voyagesRoutes.getMyPhotosByIds)
 app.get('/api/photos/popular-tags', verifyToken, voyagesRoutes.getPopularPhotoTags)
+// Tags de ses propres photos : liste avec nombre de photos, suggestions de saisie, ajout / retrait en
+// lot, renommage et suppression sur toute la photothèque (routes/photoTags.ts).
+app.get('/api/photos/me/tags', verifyToken, photoTagsRoutes.listMine)
+app.get('/api/photos/me/tag-suggestions', verifyToken, photoTagsRoutes.suggestions)
+app.post('/api/photos/me/tags/bulk', verifyToken, photoTagsRoutes.bulk)
+app.put('/api/photos/me/tags/rename', verifyToken, photoTagsRoutes.rename)
+app.delete('/api/photos/me/tags', verifyToken, photoTagsRoutes.remove)
 app.get('/api/photos/by-tag', verifyToken, feedRoutes.getByTag)
 app.get('/api/photos/community-points', verifyToken, feedRoutes.getCommunityPhotoPoints)
 app.get('/api/photos/:id/download', verifyToken, voyagesRoutes.downloadPhoto)

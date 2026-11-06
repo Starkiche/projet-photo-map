@@ -98,11 +98,14 @@
             <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
           </div>
 
-          <div v-if="localTags.length > 0" class="d-flex flex-wrap align-center ga-1 mt-2">
-            <v-chip v-for="tag in localTags" :key="tag" size="small" color="primary" variant="tonal">
-              {{ tag }}
-            </v-chip>
-          </div>
+          <!-- Tags : chacun ouvre la recherche par thème ; ses propres photos, saisie sur place. -->
+          <PhotoTagsField
+            v-if="localTags.length > 0 || canEditPhoto"
+            ref="tagsFieldRef"
+            :photo="photo"
+            :editable="canEditPhoto"
+            class="mt-3"
+          />
 
           <!-- Feuille de détails du visualiseur mobile (inViewer) : "Voir l'album", sauf si on est déjà
                sur la page de cet album. Ailleurs : "Accéder à l'album" dans les contextes habituels. -->
@@ -138,7 +141,8 @@ import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibil
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import PhotoMap from '@/components/app/PhotoMap.vue'
-import { computed, ref } from 'vue'
+import PhotoTagsField from '@/components/app/tags/PhotoTagsField.vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import {
   mdiCalendarBlankOutline,
   mdiCameraOutline,
@@ -188,6 +192,8 @@ interface IProps {
   hideAlbumLink?: boolean
   // Vues et téléchargements de la photo (visualiseur, cf. recordPhotoView).
   stats?: IPhotoStats | null
+  // Visualiseur mobile : action « Tags » touchée, la saisie des tags s'ouvre (feuille des détails).
+  editTags?: boolean
 }
 
 const route = useRoute()
@@ -216,15 +222,35 @@ const isOnThisAlbumPage = computed(
 
 // Actions de gestion (modifier, couverture, tags, vitrine, supprimer) : composable partagé avec la
 // barre d'actions du visualiseur mobile (ModalOpenPhoto.vue).
+const tagsFieldRef = ref<InstanceType<typeof PhotoTagsField>>()
+const openTagsEditor = () => {
+  tagsFieldRef.value?.openEditor()
+  void nextTick(() => tagsFieldRef.value?.$el?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
+  return !!tagsFieldRef.value
+}
+
 const {
   actions: photoActions,
   hasAnyPhotoAction,
+  canEditPhoto,
   localTags,
   changeVisibility
 } = usePhotoActions(photo, {
   isOwnContent: () => !!props.isOwnContent,
   readOnly: () => !!props.readOnly,
-  canDeleteAny: () => !!props.canDeleteAny
+  canDeleteAny: () => !!props.canDeleteAny,
+  // Action « Tags » du menu de la photo : la saisie s'ouvre ici, sur place.
+  onEditTags: openTagsEditor
+})
+
+watch(
+  () => props.editTags,
+  (open) => {
+    if (open) void nextTick(openTagsEditor)
+  }
+)
+onMounted(() => {
+  if (props.editTags) void nextTick(openTagsEditor)
 })
 
 // Arc ouvert : sur mobile, ce panneau est dans une zone qui défile (feuille du bas de

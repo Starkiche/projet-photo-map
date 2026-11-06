@@ -213,6 +213,16 @@
             </template>
           </draggable>
 
+          <!-- Ses photos sans tag (typiquement juste après un ajout) : proposer les thèmes de l'album. -->
+          <AlbumUntaggedBanner
+            v-if="!isReordering && !selectionMode && untaggedOwnPhotos.length"
+            :folder="folder"
+            :photos="untaggedOwnPhotos"
+            :album-themes="voyageInfo?.tags ?? []"
+            @updated="applyTagsToGrid"
+            @choose="openTagsModalFor(untaggedOwnPhotos, $event)"
+          />
+
           <!-- En-tête de la grille : filtre par auteur (album partagé), tri des photos, et
                « Réorganiser les photos » en tri personnalisé (créateur de l'album). -->
           <div v-if="!isReordering && (photoAuthors.length > 1 || (showSortControls && mobile))" class="photos-head">
@@ -424,7 +434,7 @@
          supprimer (dès qu'au moins une photo est sélectionnée). -->
     <Transition name="selection-bar">
       <div v-if="selectionMode" class="selection-bar">
-        <PmIconBtn :icon="mdiClose" label="Quitter la sélection" size="lg" tone="light" class="selection-bar__btn" @click="exitSelection()" />
+        <PmIconBtn :icon="mdiClose" label="Quitter la sélection" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" @click="exitSelection()" />
         <!-- Nombre seul dans une pastille : tient sur une ligne quel que soit le nombre. -->
         <span
           class="selection-bar__count"
@@ -433,10 +443,10 @@
           {{ selectedIds.length }}
         </span>
         <!-- Tout sélectionner, ou tout décocher quand tout est déjà coché : juste à droite du nombre. -->
-        <PmIconBtn :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" :label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'" size="lg" tone="light" class="selection-bar__btn ml-1" @click="toggleSelectAll()" />
+        <PmIconBtn :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" :label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn ml-1" @click="toggleSelectAll()" />
         <span class="flex-grow-1" />
         <!-- Déplacer / copier vers un autre album : ses propres photos uniquement (pas l'admin). -->
-        <PmIconBtn :icon="mdiFolderMoveOutline" label="Déplacer ou copier les photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" v-if="canContribute"
+        <PmIconBtn :icon="mdiFolderMoveOutline" label="Déplacer ou copier les photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" v-if="canContribute"
          
          
          
@@ -444,22 +454,26 @@
           :disabled="!selectedIds.length || !canTransferSelected"
           @click="openTransferSelected()" />
         <!-- Visibilité (public / abonnés / privé) : ses propres photos, ou toutes pour le créateur -->
-        <PmIconBtn :icon="mdiEyeOutline" label="Changer la visibilité des photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" v-if="canContribute && !voyageInfo?.isShared"
+        <PmIconBtn :icon="mdiEyeOutline" label="Changer la visibilité des photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" v-if="canContribute && !voyageInfo?.isShared"
          
          
          
          
           :disabled="!selectedIds.length || !canChangeSelectedVisibility"
           @click="openVisibilitySelected()" />
+        <!-- Tags : ses propres photos seulement (chacun tague les siennes, album partagé compris). -->
+        <PmIconBtn :icon="mdiTagMultipleOutline" label="Ajouter ou retirer des tags sur les photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" v-if="canContribute"
+          :disabled="!selectedIds.length || !hasOwnSelected"
+          @click="openTagsSelected()" />
         <!-- Date (photos reçues sans date) : mêmes droits que la visibilité, album partagé compris. -->
-        <PmIconBtn :icon="mdiCalendarEditOutline" label="Changer la date des photos sélectionnées" size="lg" tone="light" class="selection-bar__btn" v-if="canContribute"
+        <PmIconBtn :icon="mdiCalendarEditOutline" label="Changer la date des photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" v-if="canContribute"
          
          
          
          
           :disabled="!selectedIds.length || !canChangeSelectedVisibility"
           @click="openDateSelected()" />
-        <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer les photos sélectionnées" size="lg" tone="light" class="selection-bar__btn selection-bar__btn--danger" :disabled="!selectedIds.length"
+        <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer les photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn selection-bar__btn--danger" :disabled="!selectedIds.length"
           @click="openDeleteSelected()" />
       </div>
     </Transition>
@@ -546,6 +560,7 @@ import {
   mdiSortVariant,
   mdiCalendarEditOutline,
   mdiEyeOutline,
+  mdiTagMultipleOutline,
   mdiTrashCanOutline
 } from '@mdi/js'
 import { computed, onActivated, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -563,6 +578,9 @@ import VoyageNotes from './components/VoyageNotes.vue'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
 import ModalTransferPhotos from './components/ModalTransferPhotos.vue'
 import ModalPhotoDate from './components/ModalPhotoDate.vue'
+import ModalPhotoTagsBulk from './components/ModalPhotoTagsBulk.vue'
+import AlbumUntaggedBanner from './components/AlbumUntaggedBanner.vue'
+import type { IBulkTagsResult } from '@/services/photoTagsService'
 import ModalPhotoVisibility from './components/ModalPhotoVisibility.vue'
 import { photoVisibilityOption } from './constants/photoVisibility'
 import type { PhotoVisibility } from '@/services/voyageService'
@@ -1362,6 +1380,34 @@ const openDateSelected = () => {
     }
   })
 }
+
+// Tags de plusieurs photos : seulement les siennes (le serveur ignore celles des autres membres).
+const hasOwnSelected = computed(() => photos.value.some((p) => selectedIds.value.includes(p.id) && isPhotoMine(p)))
+const applyTagsToGrid = (updated: IBulkTagsResult['updated']) => {
+  const byDbId = new Map(updated.map((u) => [u.id, u.tags]))
+  photos.value = photos.value.map((p) => (p.dbId !== undefined && byDbId.has(p.dbId) ? { ...p, tags: byDbId.get(p.dbId) } : p))
+}
+const openTagsModalFor = (selected: IPhoto[], presetTags: string[] = []) => {
+  if (!selected.length) return
+  modalStore.open({
+    component: ModalPhotoTagsBulk,
+    componentProps: {
+      photos: selected,
+      presetTags,
+      onSaved: (updated: IBulkTagsResult['updated']) => {
+        applyTagsToGrid(updated)
+        exitSelection()
+      }
+    }
+  })
+}
+const openTagsSelected = () =>
+  openTagsModalFor(photos.value.filter((p) => selectedIds.value.includes(p.id) && isPhotoMine(p)))
+
+// Ses photos sans tag (après un ajout de photos) : bandeau qui propose les thèmes de l'album.
+const untaggedOwnPhotos = computed(() =>
+  canContribute.value ? photos.value.filter((p) => isPhotoMine(p) && p.dbId !== undefined && !p.tags?.length) : []
+)
 
 // Pastille sur la vignette d'une photo restreinte, pour qui peut la gérer (son auteur, le créateur)
 const restrictedBadge = (photo: IPhoto) =>

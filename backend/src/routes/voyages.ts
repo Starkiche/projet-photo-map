@@ -2018,12 +2018,22 @@ export const voyagesRoutes = {
       res.status(401).json({ error: 'Unauthorized' })
       return
     }
+    // Filtre par tag (`?tag=plage`) ou photos sans aucun tag (`?untagged=1`), cf. page « Mes tags ».
+    const params: unknown[] = [userId]
+    let tagFilter = ''
+    const tag = typeof req.query.tag === 'string' ? req.query.tag.trim().replace(/\s+/g, ' ').toLowerCase() : ''
+    if (tag) {
+      params.push(JSON.stringify([tag]))
+      tagFilter = ` AND jsonb_typeof(p.tags) = 'array' AND p.tags @> $2::jsonb`
+    } else if (req.query.untagged === '1') {
+      tagFilter = ` AND (p.tags IS NULL OR jsonb_typeof(p.tags) <> 'array' OR p.tags = '[]'::jsonb)`
+    }
     const { rows } = await pool.query<{ id: number; date: string; voyage_folder: string; url: string; grid_thumb_key: string | null; grid_thumb_src: string | null }>(
       `SELECT p.id, p.date, p.voyage_folder, p.url, p.grid_thumb_key, p.grid_thumb_src
          FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
-        WHERE p.user_id = $1
+        WHERE p.user_id = $1${tagFilter}
         ORDER BY (p.date ~ '^\\d{4}-\\d{2}') DESC, p.date DESC, p."takenTime" DESC NULLS LAST, p.id DESC`,
-      [userId]
+      params
     )
     queueGridThumbs(rows)
     res.json({

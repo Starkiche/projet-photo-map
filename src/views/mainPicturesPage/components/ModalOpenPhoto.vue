@@ -185,6 +185,7 @@
                 :read-only="props.readOnly"
                 :owner="currentOwner"
                 :stats="currentStats"
+                :edit-tags="editTagsRequested"
                 in-viewer
                 hide-album-link
               />
@@ -193,21 +194,26 @@
         </Transition>
       </div>
 
-      <!-- PC, photo de quelqu'un d'autre (fil, recherche par thème, vitrine ou album d'un autre) :
-           visualiseur « découverte » façon banque d'images (PhotoDiscoverView.vue). -->
+      <!-- PC : visualiseur façon banque d'images (PhotoDiscoverView.vue), pour les photos des autres
+           comme pour les siennes (gestion dans le bandeau du haut et « Plus »). Seule exception, la
+           simple visionneuse sans détails (hidePhotoInfo : aide, défi), plus bas. -->
       <PhotoDiscoverView
-        v-else-if="props.discover"
+        v-else-if="props.discover || !props.hidePhotoInfo"
         :photo="currentPhoto"
         :owner="currentOwner ?? props.owner"
         :actions="props.hideActions ? [] : viewerActions"
         :has-previous="hasPrevious"
         :has-next="hasNext"
         :stats="currentStats"
+        :place-photos="props.placeStrip ? viewerPhotos : undefined"
+        :current-index="currentIndex"
         @close="close()"
         @previous="previous"
         @next="next"
+        @go-to="goTo"
       />
-      <!-- Layout desktop (ses propres photos : barre de gestion à gauche, détails à droite) -->
+      <!-- PC, simple visionneuse (hidePhotoInfo : image d'aide, photo de défi) : la photo seule, avec
+           zoom à la molette (ancien visualiseur PC, gardé pour ce seul cas). -->
       <div v-else class="photo-viewer" @click.self="closeOnMobile">
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
@@ -401,6 +407,8 @@ interface IProps {
   discover?: boolean
   // Propriétaire de toutes les photos (album ou vitrine d'un autre utilisateur), à défaut d'ownerOf.
   owner?: { username: string; displayName?: string; avatarUrl?: string }
+  // Visualiseur découverte : bande « Photos de ce lieu » (pile de la carte de la communauté).
+  placeStrip?: boolean
 }
 const props = withDefaults(defineProps<IProps>(), { startIndex: 0 })
 // Mobile, ouvert depuis « Toutes mes photos » : « Voir l'album » comme les autres boutons de la barre,
@@ -472,6 +480,14 @@ const previous = () => {
   isNavigating.value = true
   slideDirection.value = 'slide-prev'
   currentIndex.value -= 1
+}
+
+// Saut direct à une photo (bande « Photos de ce lieu » du visualiseur découverte).
+const goTo = (index: number) => {
+  if (index === currentIndex.value || index < 0 || index >= viewerPhotos.value.length) return
+  isNavigating.value = true
+  slideDirection.value = index > currentIndex.value ? 'slide-next' : 'slide-prev'
+  currentIndex.value = index
 }
 
 // ---- Zoom (PC) ----
@@ -888,10 +904,22 @@ const handleTouchEnd = (e: TouchEvent) => {
 
 // Barre d'actions du visualiseur (mobile) : mêmes actions que le panneau de détails
 // (usePhotoActions), plus le téléchargement.
+// « Tags » (mobile) : la feuille des détails s'ouvre, saisie des tags prête (PhotoInfo.vue). Sur PC,
+// les tags se modifient dans les infos du visualiseur (PhotoDiscoverView.vue) ; ailleurs, la fenêtre.
+const editTagsRequested = ref(false)
 const { viewerActions } = usePhotoActions(currentPhoto, {
   isOwnContent: () => isCurrentOwn.value,
   readOnly: () => !!props.readOnly,
-  canDeleteAny: () => !!props.canDeleteAny
+  canDeleteAny: () => !!props.canDeleteAny,
+  onEditTags: () => {
+    if (!mobile.value || props.hidePhotoInfo) return false
+    editTagsRequested.value = true
+    photoInfoOpen.value = true
+    return true
+  }
+})
+watch(photoInfoOpen, (open) => {
+  if (!open) editTagsRequested.value = false
 })
 
 // Mobile et PC : 5 boutons au plus. Informations, Retoucher, Déplacer, Supprimer en direct ; le reste

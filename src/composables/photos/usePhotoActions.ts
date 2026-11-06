@@ -64,7 +64,14 @@ export { extractFolderFromPublicId }
 export const usePhotoActions = (
   photo: Ref<IPhoto | undefined>,
   // `canDeleteAny` : créateur d'un album partagé, qui peut retirer les photos des membres.
-  context: { isOwnContent: () => boolean; readOnly: () => boolean; canDeleteAny?: () => boolean }
+  // `onEditTags` : ouvre la saisie des tags sur place (détails de la photo, PhotoTagsField.vue) ;
+  // renvoie false si elle n'est pas affichée ici (la fenêtre des tags s'ouvre alors).
+  context: {
+    isOwnContent: () => boolean
+    readOnly: () => boolean
+    canDeleteAny?: () => boolean
+    onEditTags?: () => boolean
+  }
 ) => {
   const route = useRoute()
   const modalStore = useModalStore()
@@ -221,6 +228,7 @@ export const usePhotoActions = (
         component: ModalPhotoTags,
         componentProps: {
           photoId: p.id,
+          dbId: p.dbId,
           folder,
           initialTags: localTags.value,
           isFeaturing: true,
@@ -239,12 +247,14 @@ export const usePhotoActions = (
   // Tags indépendants de la vitrine : n'importe quelle photo peut être taguée pour ressortir dans la
   // recherche par thème.
   const openTagsModal = (p: IPhoto) => {
+    if (context.onEditTags?.()) return
     const folder = photoFolderOf(p)
     modalStore.open(
       {
         component: ModalPhotoTags,
         componentProps: {
           photoId: p.id,
+          dbId: p.dbId,
           folder,
           initialTags: localTags.value,
           isFeaturing: false,
@@ -574,5 +584,5 @@ export const usePhotoActions = (
     return list
   })
 
-  return { actions, viewerActions, hasAnyPhotoAction, localTags, changeVisibility }
+  return { actions, viewerActions, hasAnyPhotoAction, canEditPhoto, localTags, changeVisibility }
 }

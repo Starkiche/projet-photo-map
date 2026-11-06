@@ -189,9 +189,21 @@ export interface IMyPhotosIndex {
   dates: string[]
 }
 
-export async function loadMyPhotosIndex(): Promise<IMyPhotosIndex> {
+// Filtre par tag (`tag`), ou seulement les photos sans aucun tag (`untagged`).
+export interface IMyPhotosFilter {
+  tag?: string
+  untagged?: boolean
+}
+
+export async function loadMyPhotosIndex(filter: IMyPhotosFilter = {}): Promise<IMyPhotosIndex> {
   const token = localStorage.getItem('authToken')
-  const response = await fetch(`${API_BASE_URL}/photos/me/index`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  const params = new URLSearchParams()
+  if (filter.tag) params.set('tag', filter.tag)
+  else if (filter.untagged) params.set('untagged', '1')
+  const query = params.toString()
+  const response = await fetch(`${API_BASE_URL}/photos/me/index${query ? `?${query}` : ''}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
   if (!response.ok) throw new Error(`Erreur ${response.status}`)
   return response.json()
 }

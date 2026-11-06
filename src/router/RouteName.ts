@@ -12,6 +12,7 @@ const RouteName = {
   ADRESSES: 'adresses',
   ALL_PICTURES: 'all_pictures',
   MY_PHOTOS: 'my_photos',
+  MY_TAGS: 'my_tags',
   PROFILE_STATS: 'profile_stats',
   EXPLORE: 'explore',
   ADDRESS_LIST_DETAIL: 'address_list_detail',

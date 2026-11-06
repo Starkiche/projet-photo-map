@@ -7,7 +7,8 @@
         - infos (titre, date, appareil, album, tags cliquables → recherche par thème) et carte ;
         - commentaires, puis des photos similaires (mêmes tags) en mosaïque.
        Précédent / suivant sur les côtés de l'écran ; clic sur le fond ou Échap = fermer.
-       Ses propres photos gardent le visualiseur de gestion (ModalOpenPhoto.vue). -->
+       Ses propres photos aussi (PC) : Modifier / Retoucher dans le bandeau, tags et visibilité dans
+       les infos, le reste de la gestion dans « Plus » (Supprimer en dernier). -->
   <div ref="scrollRef" class="discover" @click.self="emit('close')">
     <PmIconBtn :icon="mdiClose" label="Fermer" size="lg" tone="light" class="discover__close" @click="emit('close')" />
     <PmIconBtn
@@ -69,6 +70,17 @@
             <v-icon :icon="liked ? mdiHeart : mdiHeartOutline" size="18" />
             <span>{{ likeCount }}</span>
           </button>
+          <!-- Ses propres photos : Modifier et Retoucher en direct, le reste de la gestion dans « Plus ». -->
+          <PmBtn
+            v-for="action in manageActions"
+            :key="action.key"
+            variant="outline"
+            :icon="action.icon"
+            :text="action.shortLabel === 'Info' ? 'Modifier' : (action.shortLabel ?? action.label)"
+            :title="action.label"
+            :disabled="action.disabled"
+            @click="action.onClick()"
+          />
           <PmIconBtn
             v-if="shareAction"
             :icon="shareAction.icon"
@@ -83,7 +95,7 @@
             :loading="downloadAction.disabled"
             @click="onDownload"
           />
-          <v-menu v-if="otherActions.length" location="bottom end" :offset="8">
+          <v-menu v-if="otherActions.length || deleteAction" location="bottom end" :offset="8">
             <template #activator="{ props: menuProps }">
               <PmIconBtn v-bind="menuProps" :icon="mdiDotsHorizontal" label="Plus d'actions" variant="plain" />
             </template>
@@ -97,6 +109,17 @@
                 :class="{ 'text-error': action.danger }"
                 @click="action.onClick()"
               />
+              <!-- Suppression : à part, en dernier. -->
+              <template v-if="deleteAction">
+                <v-divider v-if="otherActions.length" class="my-1" />
+                <v-list-item
+                  :prepend-icon="deleteAction.icon"
+                  :title="deleteAction.label"
+                  :disabled="deleteAction.disabled"
+                  class="text-error"
+                  @click="deleteAction.onClick()"
+                />
+              </template>
             </v-list>
           </v-menu>
         </div>
@@ -127,17 +150,43 @@
         </Transition>
       </div>
 
+      <!-- Pile de la carte de la communauté : toutes les photos de ce lieu, en bande défilante sous
+           la photo (la photo affichée encadrée) ; un clic l'affiche. -->
+      <div v-if="placePhotos && placePhotos.length > 1" ref="stripRef" class="discover__strip">
+        <span class="discover__strip-label">
+          <v-icon :icon="mdiMapMarkerOutline" size="16" />
+          {{ placePhotos.length }} photos ici
+        </span>
+        <button
+          v-for="(item, index) in placePhotos"
+          :key="item.dbId ?? `${item.publicId ?? ''}-${item.id}`"
+          type="button"
+          class="discover__strip-item"
+          :class="{ 'discover__strip-item--active': index === currentIndex }"
+          :aria-label="item.title || `Photo ${index + 1}`"
+          :aria-current="index === currentIndex"
+          @click="emit('goTo', index)"
+        >
+          <img :src="item.thumb || item.url || item.full" :alt="item.title" loading="lazy" />
+        </button>
+      </div>
+
       <section class="discover__info">
         <div class="discover__details">
           <h2 class="discover__title">{{ photo.title }}</h2>
-          <!-- Album d'où vient la photo : lien sous le titre. -->
-          <button v-if="albumAction" type="button" class="discover__album-link" @click="albumAction.onClick()">
-            <template v-if="photo.albumTitle">
-              dans l'album <strong>« {{ photo.albumTitle }} »</strong>
-            </template>
-            <template v-else>Voir l'album</template>
+          <!-- Album d'où vient la photo : pastille verte pleine sous le titre, bien visible. -->
+          <PmChip
+            v-if="albumAction"
+            active
+            :icon="mdiImageMultipleOutline"
+            class="discover__album-link"
+            @click="albumAction.onClick()"
+          >
+            <span class="discover__album-label">
+              {{ photo.albumTitle ? `Voir l'album « ${photo.albumTitle} »` : "Voir l'album" }}
+            </span>
             <v-icon :icon="mdiChevronRight" size="16" />
-          </button>
+          </PmChip>
           <ul class="discover__meta">
             <li v-if="displayedStats"><v-icon :icon="mdiEyeOutline" size="16" />{{ formatCount(displayedStats.views, 'vue') }}</li>
             <li v-if="displayedStats">
@@ -147,10 +196,16 @@
               <v-icon :icon="mdiCalendarBlankOutline" size="16" />{{ formatPhotoDate(photo.date) }}
             </li>
             <li v-if="photo.cameraModel"><v-icon :icon="mdiCameraOutline" size="16" />{{ photo.cameraModel }}</li>
+            <!-- Ses propres photos : visibilité actuelle, un clic la change. -->
+            <li v-if="visibilityAction">
+              <button type="button" class="discover__visibility" :title="visibilityAction.label" @click="visibilityAction.onClick()">
+                <v-icon :icon="visibilityAction.icon" size="16" />{{ visibilityAction.label.replace('Visibilité : ', '') }}
+              </button>
+            </li>
           </ul>
-          <div v-if="tags.length" class="discover__tags">
-            <PmChip v-for="tag in tags" :key="tag" :text="tag" :icon="mdiPound" size="sm" @click="searchTag(tag)" />
-          </div>
+          <!-- Tags cliquables (recherche par thème) ; ses propres photos : saisie sur place, enregistrée
+               au fur et à mesure (PhotoTagsField.vue). -->
+          <PhotoTagsField v-if="tags.length || tagsAction" :photo="photo" :editable="!!tagsAction" class="discover__tags" />
         </div>
         <div v-if="hasLocation" class="discover__map">
           <PhotoMap :key="`map-${photoKey}`" :photos="[photo]" :height="280" disable-popup />
@@ -188,6 +243,7 @@ import PmChip from '@/components/ui-kit/form/PmChip.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
 import PhotoMap from '@/components/app/PhotoMap.vue'
+import PhotoTagsField from '@/components/app/tags/PhotoTagsField.vue'
 import CommentThread from '@/components/app/social/CommentThread.vue'
 import type { IPhotoAction } from '@/composables/photos/usePhotoActions'
 import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
@@ -215,7 +271,8 @@ import {
   mdiEyeOutline,
   mdiHeart,
   mdiHeartOutline,
-  mdiPound
+  mdiImageMultipleOutline,
+  mdiMapMarkerOutline
 } from '@mdi/js'
 import { computed, nextTick, ref, watch } from 'vue'
 
@@ -234,14 +291,18 @@ const props = defineProps<{
   hasNext: boolean
   // Vues et téléchargements (enregistrés par ModalOpenPhoto.vue).
   stats?: IPhotoStats | null
+  // Photos du même lieu (pile de la carte de la communauté) : bande de vignettes sous la photo.
+  placePhotos?: IPhoto[]
+  currentIndex?: number
 }>()
 
-const emit = defineEmits<{ close: []; previous: []; next: [] }>()
+const emit = defineEmits<{ close: []; previous: []; next: []; goTo: [index: number] }>()
 
 const authStore = useAuthStore()
 const modalStore = useModalStore()
 
 const scrollRef = ref<HTMLElement>()
+const stripRef = ref<HTMLElement>()
 const fullSize = ref(false)
 const photoKey = computed(() => props.photo?.dbId ?? `${props.photo?.publicId ?? ''}-${props.photo?.id}`)
 const isVideo = computed(() => props.photo?.type === 'video' && !!props.photo.videoUrl)
@@ -270,7 +331,19 @@ watch(
     if (stats && props.photo?.dbId === dbId) freshStats.value = stats
   }
 )
-const otherActions = computed(() => props.actions.filter((a) => !['share', 'download', 'album'].includes(a.key)))
+// Gestion (ses propres photos) : Modifier et Retoucher dans le bandeau, Supprimer en bas de « Plus ».
+const MANAGE_KEYS = ['edit', 'retouch']
+const manageActions = computed(() => props.actions.filter((a) => MANAGE_KEYS.includes(a.key)))
+const deleteAction = computed(() => actionOf('delete'))
+// Visibilité de la photo (ses propres photos) : rappelée dans les infos, un clic la change.
+const visibilityAction = computed(() => actionOf('visibility'))
+// Tags (ses propres photos) : pastille « Ajouter / Modifier » à la suite des tags.
+const tagsAction = computed(() => actionOf('tags'))
+const otherActions = computed(() =>
+  props.actions.filter(
+    (a) => !['share', 'download', 'album', 'delete', 'visibility', 'tags', ...MANAGE_KEYS].includes(a.key)
+  )
+)
 
 // ── Propriétaire : ce que la page connaît, complété par son profil (nom, avatar, abonnement) ──
 const profiles = new Map<string, Awaited<ReturnType<typeof usersService.getByUsername>>>()
@@ -409,11 +482,6 @@ const openSimilar = async (index: number) => {
   useOpenFeedPhotoModal().openFeedPhotoList(similar.value, index)
 }
 
-// Tag cliqué : la recherche par thème sur ce tag.
-const searchTag = async (tag: string) => {
-  modalStore.close()
-  await router.push({ name: RouteName.EXPLORE, query: { tab: 'theme', tags: tag } })
-}
 
 // Changement de photo : retour en haut, taille ajustée, et données de la nouvelle photo.
 watch(
@@ -431,6 +499,17 @@ watch(
       loadSimilar(photo)
     }
   },
+  { immediate: true }
+)
+
+// Bande des photos du lieu : la vignette affichée reste visible (centrée) quand on navigue.
+watch(
+  () => props.currentIndex,
+  (index) =>
+    nextTick(() => {
+      const item = stripRef.value?.querySelectorAll<HTMLElement>('.discover__strip-item')[index ?? -1]
+      item?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+    }),
   { immediate: true }
 )
 
@@ -535,34 +614,16 @@ watch(
   min-width: 0;
 }
 
-/* Album de la photo : lien discret sous le titre (souligné au survol). */
+/* Album de la photo : pastille PmChip active (fond primary) sous le titre ; titre long tronqué. */
 .discover__album-link {
-  display: inline-flex;
-  margin-bottom: 12px;
-  align-items: center;
-  gap: 2px;
   max-width: 100%;
-  padding: 0;
-  overflow: hidden;
-  border: none;
-  background: none;
-  font-size: var(--pm-text-xs);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
-  cursor: pointer;
+  margin: 6px 0 14px;
 }
 
-.discover__album-link strong {
+.discover__album-label {
+  min-width: 0;
   overflow: hidden;
-  font-weight: 700;
   text-overflow: ellipsis;
-  color: rgb(var(--v-theme-on-surface));
-}
-
-.discover__album-link:hover strong,
-.discover__album-link:hover {
-  text-decoration: underline;
 }
 
 .discover__owner-name {
@@ -650,6 +711,63 @@ video.discover__media {
   cursor: auto;
 }
 
+/* Photos du même lieu : bande de vignettes carrées sous la photo, défilement horizontal. */
+.discover__strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  scrollbar-width: thin;
+}
+
+.discover__strip-label {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  margin-right: 4px;
+  font-size: var(--pm-text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
+}
+
+.discover__strip-item {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  border-radius: var(--pm-radius-sm);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  opacity: var(--pm-alpha-60);
+  cursor: pointer;
+  transition:
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.discover__strip-item:hover {
+  opacity: 1;
+}
+
+.discover__strip-item--active {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 3px rgb(var(--v-theme-primary)),
+    var(--pm-shadow-sm);
+}
+
+.discover__strip-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .discover-fade-enter-active,
 .discover-fade-leave-active {
   transition: opacity 0.18s ease;
@@ -695,10 +813,27 @@ video.discover__media {
   gap: 6px;
 }
 
-.discover__tags {
-  display: flex;
-  flex-wrap: wrap;
+/* Visibilité (ses propres photos) : comme les autres infos, soulignée au survol (cliquable). */
+.discover__visibility {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.discover__visibility:hover {
+  text-decoration: underline;
+  color: rgb(var(--v-theme-primary));
+}
+
+/* Champ des tags (PhotoTagsField.vue) : pleine largeur des infos. */
+.discover__tags {
+  width: 100%;
 }
 
 .discover__map {
