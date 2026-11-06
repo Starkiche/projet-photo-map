@@ -695,6 +695,57 @@ Chaque album peut avoir jusqu'à **5 thèmes** choisis dans une liste (plage, mo
 Dans **Explorer → Rechercher par thème**, tapez un mot pour retrouver les photos de la communauté qui portent ce tag.`
       },
       {
+        slug: 'reconnaissance-personnes',
+        title: 'Retrouver les personnes sur ses photos',
+        summary: 'Nommer les visages de vos photos et retrouver toutes les photos d’une personne.',
+        icon: 'mdiFaceRecognition',
+        content: `Comme la galerie de votre téléphone, Photo Map peut repérer les **visages** de vos photos. Vous leur donnez un nom une fois, l'appli reconnaît ensuite la personne sur vos autres photos, et vous retrouvez toutes ses photos d'une simple recherche.
+
+## Activer la fonction
+
+Elle est **désactivée par défaut**. Pour l'activer :
+
+- en haut de **Mes photos**, dans l'encart « Retrouve tes proches sur tes photos », touchez **Activer** ;
+- ou dans **Paramètres → Paramètres du compte → Confidentialité**, allumez **Reconnaissance des personnes** (pratique si vous aviez choisi « Plus tard »).
+
+Vos photos sont alors analysées **directement dans votre navigateur**, en arrière-plan, une seule fois chacune. Sur ordinateur, toute votre photothèque est analysée d'elle-même ; sur téléphone, touchez **Analyser** dans Mes photos (plus rapide depuis un ordinateur). Les photos que vous ajoutez ensuite sont analysées juste après leur envoi.
+
+## Nommer une personne
+
+Ouvrez une de vos photos : les visages trouvés apparaissent **sous la photo** (sur téléphone, en haut des détails, en faisant glisser la photo vers le haut).
+
+- **Qui est-ce ?** : touchez le visage, puis choisissez une personne déjà enregistrée ou écrivez un nouveau nom.
+- **Guillaume ?** : l'appli pense reconnaître quelqu'un. Touchez **✓** pour confirmer, **✗** si ce n'est pas lui (il ne sera plus proposé pour ce visage).
+- Un visage déjà nommé : touchez-le pour **changer de personne**, **retirer le nom** ou **ignorer** le visage.
+
+Plus vous confirmez de visages d'une personne, mieux l'appli la reconnaît : à chaque confirmation, vos autres photos sont comparées à nouveau, et les visages très ressemblants sont attribués directement.
+
+## Rechercher les photos d'une personne
+
+Dans **Mes photos**, tapez son nom dans **Rechercher une personne**, ou touchez son rond dans la rangée des personnes. Seules ses photos restent affichées ; vous pouvez combiner avec un tag. Touchez à nouveau son rond pour revoir toutes vos photos.
+
+## La page Personnes
+
+Depuis **Mes photos → Personnes** (ou **Paramètres du compte → Gérer mes personnes**) :
+
+- **les propositions à confirmer**, groupées par personne, avec **Tout confirmer** ;
+- **Qui est-ce ?** : sélectionnez plusieurs visages d'une même personne, puis **Nommer** (ou **Ignorer**) ;
+- **Mes personnes** : touchez une personne pour voir ses photos ; le menu **⋮** permet de la **renommer** (si le nom existe déjà, les deux sont fusionnées), de **revoir ses visages** (touchez un visage qui n'est pas elle pour le retirer) ou de la **supprimer** (ses visages redeviennent « Qui est-ce ? »).
+
+Une personne qui n'apparaît plus sur aucune photo (photo ou album supprimé) est supprimée automatiquement.
+
+## Confidentialité
+
+- Les visages, les noms et les recherches sont **visibles par vous seul** : jamais dans vos albums partagés, sur votre profil, dans le fil ou chez vos abonnés.
+- Seules **vos propres photos** sont analysées, jamais celles des autres membres d'un album partagé.
+- L'analyse se fait dans votre navigateur : vos photos ne sont envoyées à **aucun service extérieur**.
+- **Désactiver** la fonction (Paramètres du compte ou page Personnes) **efface tout** : visages, personnes et analyses. Vos photos ne sont pas touchées. Supprimer votre compte efface aussi ces données.
+
+## Bon à savoir
+
+Les visages de profil, flous, très petits ou cachés par des lunettes de soleil sont moins bien reconnus, tout comme les enfants qui grandissent : confirmez quelques visages de plus pour aider l'appli.`
+      },
+      {
         slug: 'globe',
         title: 'Le globe de mes photos',
         summary: 'Toutes vos photos géolocalisées sur un globe.',
@@ -1114,7 +1165,9 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   // Libellé « Utiliser comme photo de couverture ».
   { key: 'help_seed_profile_images_v2', slugs: ['personnaliser-profil'] },
   // Téléchargement en qualité d'origine (photo seule et ZIP d'album construit par le navigateur).
-  { key: 'help_seed_originals_v1', slugs: ['telecharger-album', 'partager-album'] }
+  { key: 'help_seed_originals_v1', slugs: ['telecharger-album', 'partager-album'] },
+  // Reconnaissance des personnes sur ses photos (nouveau sujet de la catégorie « Photos »).
+  { key: 'help_seed_faces_v1', slugs: ['reconnaissance-personnes'] }
 ]
 export async function refreshHelpTopics(): Promise<void> {
   for (const { key, slugs } of HELP_TOPIC_REFRESHES) {

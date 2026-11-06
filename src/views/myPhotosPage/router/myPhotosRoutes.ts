@@ -30,11 +30,38 @@ export const myPhotosRoutes: RouteRecordRaw[] = [
     }
   },
   {
+    // Recherche de « Toutes mes photos » (bouton loupe) : personnes et tags. Toujours vierge : une
+    // adresse avec des paramètres (?tag=…) est ramenée à /photos/recherche.
+    path: '/u/:username/photos/recherche',
+    name: RouteName.MY_PHOTOS_SEARCH,
+    component: () => import('@/views/myPhotosPage/MyPhotosSearchPage.vue'),
+    beforeEnter: [
+      onlyOwnProfile(RouteName.MY_PHOTOS_SEARCH),
+      (to) =>
+        Object.keys(to.query).length ? { name: RouteName.MY_PHOTOS_SEARCH, params: to.params, replace: true } : true
+    ],
+    meta: {
+      layout: AppLayoutDefault,
+      showProfileSidebar: true
+    }
+  },
+  {
     // Page « Mes tags » : tous ses tags, à renommer, fusionner ou supprimer sur toutes ses photos.
     path: '/u/:username/tags',
     name: RouteName.MY_TAGS,
     component: () => import('@/views/myPhotosPage/MyTagsPage.vue'),
     beforeEnter: onlyOwnProfile(RouteName.MY_TAGS),
+    meta: {
+      layout: AppLayoutDefault,
+      showProfileSidebar: true
+    }
+  },
+  {
+    // Page « Personnes » : personnes reconnues sur ses photos (privé), visages à confirmer / identifier.
+    path: '/u/:username/personnes',
+    name: RouteName.MY_PEOPLE,
+    component: () => import('@/views/myPhotosPage/MyPeoplePage.vue'),
+    beforeEnter: onlyOwnProfile(RouteName.MY_PEOPLE),
     meta: {
       layout: AppLayoutDefault,
       showProfileSidebar: true

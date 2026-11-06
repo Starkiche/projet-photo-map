@@ -2,17 +2,11 @@
   <!-- Mobile : la barre de défilement rapide est posée par-dessus les photos (pas de marge à droite) ;
        PC : marge pour qu'elle ne masque pas la dernière colonne. -->
   <div class="pa-2 pa-md-4 pr-md-10">
-    <MyPhotosHero :dates="dates" :recent="recentPhotos" :mobile="mobile" :empty="isEmpty && !hasFilter" />
+    <!-- Résultats d'une recherche : pas d'en-tête, le bandeau « Résultats de la recherche » à la place. -->
+    <MyPhotosHero v-if="!hasFilter" :dates="dates" :mobile="mobile" />
 
-    <MyPhotosTagFilter
-      v-if="myTags.tags.length || myTags.untagged || hasFilter"
-      :tags="myTags.tags"
-      :untagged-count="myTags.untagged"
-      :tag="filter.tag"
-      :untagged="filter.untagged"
-      :tags-page="{ name: RouteName.MY_TAGS, params: { username: authStore.currentUsername } }"
-      @change="setFilter"
-    />
+    <!-- Recherche (personnes, tags) derrière le bouton loupe : ici, seulement les filtres actifs. -->
+    <MyPhotosResultsBar v-if="hasFilter" :search-route="searchRoute" />
 
     <EmptyState
       v-if="hasError"
@@ -21,6 +15,14 @@
       subtitle="Vérifie ta connexion puis réessaie."
       cta-text="Réessayer"
       @cta-click="reload"
+    />
+    <!-- Personne sans photo (visages pas encore reconnus, ou combinée à un tag). -->
+    <EmptyState
+      v-else-if="isEmpty && filter.person"
+      :icon="mdiAccountSearchOutline"
+      :title="personEmptyTitle"
+      cta-text="Voir toutes mes photos"
+      @cta-click="setFilter({ person: undefined })"
     />
     <!-- Filtre sans résultat (plus aucune photo avec ce tag, ou toutes taguées). -->
     <EmptyState
@@ -130,6 +132,8 @@
     </div>
 
     <ScrollToTopButton v-if="ids.length" />
+    <!-- Résultats d'une recherche : on y revient par le bandeau du haut, plus par ce bouton. -->
+    <MyPhotosSearchFab v-if="!hasFilter" :to="searchRoute" />
 
     <MyPhotosScrubber
       v-if="ids.length"
@@ -147,25 +151,74 @@
          des photos qui peuvent venir de plusieurs albums. -->
     <Transition name="selection-bar">
       <div v-if="selectionMode" class="selection-bar">
-        <PmIconBtn :icon="mdiClose" label="Quitter la sélection" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" @click="exitSelection()" />
+        <PmIconBtn
+          :icon="mdiClose"
+          label="Quitter la sélection"
+          :size="mobile ? 'md' : 'lg'"
+          tone="light"
+          class="selection-bar__btn"
+          @click="exitSelection()"
+        />
         <span
           class="selection-bar__count"
           :aria-label="`${selected.size} photo${selected.size > 1 ? 's' : ''} sélectionnée${selected.size > 1 ? 's' : ''}`"
         >
           {{ selected.size.toLocaleString('fr-FR') }}
         </span>
-        <PmIconBtn :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline" :label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn ml-1" @click="toggleSelectAll()" />
+        <PmIconBtn
+          :icon="allSelected ? mdiCheckboxMultipleBlankOutline : mdiCheckboxMultipleMarkedOutline"
+          :label="allSelected ? 'Tout désélectionner' : 'Tout sélectionner'"
+          :size="mobile ? 'md' : 'lg'"
+          tone="light"
+          class="selection-bar__btn ml-1"
+          @click="toggleSelectAll()"
+        />
         <span class="flex-grow-1" />
-        <PmIconBtn :icon="mdiFolderMoveOutline" label="Déplacer ou copier les photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" :disabled="!selected.size || isPreparing"
-          @click="openTransferSelected()" />
-        <PmIconBtn :icon="mdiEyeOutline" label="Changer la visibilité des photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" :disabled="!selected.size || isPreparing"
-          @click="openVisibilitySelected()" />
-        <PmIconBtn :icon="mdiTagMultipleOutline" label="Ajouter ou retirer des tags sur les photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" :disabled="!selected.size || isPreparing"
-          @click="openTagsSelected()" />
-        <PmIconBtn :icon="mdiCalendarEditOutline" label="Changer la date des photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn" :disabled="!selected.size || isPreparing"
-          @click="openDateSelected()" />
-        <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer les photos sélectionnées" :size="mobile ? 'md' : 'lg'" tone="light" class="selection-bar__btn selection-bar__btn--danger" :disabled="!selected.size || isPreparing"
-          @click="openDeleteSelected()" />
+        <PmIconBtn
+          :icon="mdiFolderMoveOutline"
+          label="Déplacer ou copier les photos sélectionnées"
+          :size="mobile ? 'md' : 'lg'"
+          tone="light"
+          class="selection-bar__btn"
+          :disabled="!selected.size || isPreparing"
+          @click="openTransferSelected()"
+        />
+        <PmIconBtn
+          :icon="mdiEyeOutline"
+          label="Changer la visibilité des photos sélectionnées"
+          :size="mobile ? 'md' : 'lg'"
+          tone="light"
+          class="selection-bar__btn"
+          :disabled="!selected.size || isPreparing"
+          @click="openVisibilitySelected()"
+        />
+        <PmIconBtn
+          :icon="mdiTagMultipleOutline"
+          label="Ajouter ou retirer des tags sur les photos sélectionnées"
+          :size="mobile ? 'md' : 'lg'"
+          tone="light"
+          class="selection-bar__btn"
+          :disabled="!selected.size || isPreparing"
+          @click="openTagsSelected()"
+        />
+        <PmIconBtn
+          :icon="mdiCalendarEditOutline"
+          label="Changer la date des photos sélectionnées"
+          :size="mobile ? 'md' : 'lg'"
+          tone="light"
+          class="selection-bar__btn"
+          :disabled="!selected.size || isPreparing"
+          @click="openDateSelected()"
+        />
+        <PmIconBtn
+          :icon="mdiTrashCanOutline"
+          label="Supprimer les photos sélectionnées"
+          :size="mobile ? 'md' : 'lg'"
+          tone="light"
+          class="selection-bar__btn selection-bar__btn--danger"
+          :disabled="!selected.size || isPreparing"
+          @click="openDeleteSelected()"
+        />
       </div>
     </Transition>
   </div>
@@ -197,11 +250,14 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import MyPhotosHero from '@/views/myPhotosPage/components/MyPhotosHero.vue'
+import MyPhotosResultsBar from '@/views/myPhotosPage/components/MyPhotosResultsBar.vue'
+import MyPhotosSearchFab from '@/views/myPhotosPage/components/MyPhotosSearchFab.vue'
+import { useFaceScanStore } from '@/stores/faceScanStore'
+import { usePeopleList } from '@/composables/faces/usePeopleList'
 import MyPhotosScrubber from '@/views/myPhotosPage/components/MyPhotosScrubber.vue'
-import MyPhotosTagFilter from '@/views/myPhotosPage/components/MyPhotosTagFilter.vue'
 import ModalPhotoTagsBulk from '@/views/voyagePage/components/ModalPhotoTagsBulk.vue'
 import type { IMyPhotosFilter } from '@/services/photosService'
-import { listMyTags, type IBulkTagsResult, type IMyTags } from '@/services/photoTagsService'
+import type { IBulkTagsResult } from '@/services/photoTagsService'
 import { useRoute } from 'vue-router'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import ModalDeletePhotos from '@/views/voyagePage/components/ModalDeletePhotos.vue'
@@ -210,6 +266,7 @@ import ModalPhotoVisibility from '@/views/voyagePage/components/ModalPhotoVisibi
 import ModalTransferPhotos from '@/views/voyagePage/components/ModalTransferPhotos.vue'
 import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibility'
 import {
+  mdiAccountSearchOutline,
   mdiCheck,
   mdiCheckboxMultipleBlankOutline,
   mdiCheckboxMultipleMarkedOutline,
@@ -235,9 +292,10 @@ const SETTLE_DELAY_MS = 150
 // Visualiseur : photos voisines ouvertes avec la photo cliquée (≤ 300, plafond d'un appel).
 const VIEWER_WINDOW = 120
 const LONG_PRESS_MS = 450
-// Hauteur laissée libre en bas de la barre de défilement rapide pour ScrollToTopButton (56px, posé à
-// 12px du bas de la zone de défilement sur mobile, 24px sur PC) + une marge.
-const SCROLL_TO_TOP_SPACE = 92
+// Hauteur laissée libre en bas de la barre de défilement rapide pour ScrollToTopButton et, au-dessus,
+// le bouton Rechercher (56px chacun, 66px d'un étage à l'autre, posés à 12px du bas de la zone de
+// défilement sur mobile, 24px sur PC) + une marge.
+const SCROLL_TO_TOP_SPACE = 158
 
 const { mobile } = useDisplay()
 const loaderStore = useLoaderStore()
@@ -281,14 +339,6 @@ const range = computed(() => {
 })
 const shownSections = computed(() => visibleSections(layout.value, range.value.from, range.value.to))
 const shownCells = computed(() => visibleCells(layout.value, range.value.from, range.value.to))
-
-// Pile de l'en-tête : les photos les plus récentes, dès que leur détail est chargé.
-const recentPhotos = computed(() =>
-  ids.value
-    .slice(0, 4)
-    .map((id) => photos.get(id))
-    .filter((p): p is IPhoto => !!p)
-)
 
 // ── Compte sans photo ──
 const isEmpty = computed(() => !isLoading.value && !hasError.value && !ids.value.length)
@@ -335,7 +385,7 @@ const measure = () => {
   // Mobile : la barre démarre sous la pastille des notifications (en haut à droite, cf. AppNavMobile.vue).
   const trackStart = mobile.value ? 60 : 8
   trackTop.value = mainRect.top + trackStart
-  // Et s'arrête au-dessus du bouton « remonter en haut » (ScrollToTopButton, en bas à droite).
+  // Et s'arrête au-dessus des boutons Rechercher et « remonter en haut » (en bas à droite).
   trackHeight.value = mainEl.clientHeight - trackStart - SCROLL_TO_TOP_SPACE
 }
 
@@ -376,32 +426,48 @@ const openPhoto = async (index: number) => {
   })
 }
 
-// ── Filtre par tag (dans l'adresse : ?tag=plage ou ?untagged=1) ──
+// ── Filtres (dans l'adresse : ?tag=plage ou ?untagged=1, et ?person=12, combinable avec un tag) ──
 const route = useRoute()
 const filter = computed<IMyPhotosFilter>(() => {
   const tag = typeof route.query.tag === 'string' ? route.query.tag : ''
-  return tag ? { tag } : route.query.untagged === '1' ? { untagged: true } : {}
-})
-const hasFilter = computed(() => !!filter.value.tag || !!filter.value.untagged)
-const setFilter = (next: IMyPhotosFilter) => {
-  const query = next.tag ? { tag: next.tag } : next.untagged ? { untagged: '1' } : {}
-  void router.replace({ query })
-}
-
-// Ses tags et leur nombre de photos (pastilles du filtre), relus après chaque changement de tags.
-const myTags = ref<IMyTags>({ tags: [], untagged: 0 })
-const loadMyTags = async () => {
-  try {
-    myTags.value = await listMyTags()
-  } catch {
-    // Pas de filtre affiché : la grille reste utilisable.
+  const person = Number(route.query.person)
+  return {
+    ...(tag ? { tag } : route.query.untagged === '1' ? { untagged: true } : {}),
+    ...(Number.isInteger(person) && person > 0 ? { person } : {})
   }
+})
+const hasFilter = computed(() => !!filter.value.tag || !!filter.value.untagged || !!filter.value.person)
+const toQuery = (next: IMyPhotosFilter) => ({
+  ...(next.tag ? { tag: next.tag } : next.untagged ? { untagged: '1' } : {}),
+  ...(next.person ? { person: String(next.person) } : {})
+})
+// Choisir un tag garde la personne choisie (sauf `person` donné), et inversement.
+const setFilter = (next: IMyPhotosFilter) => {
+  void router.replace({ query: toQuery('person' in next ? next : { ...next, person: filter.value.person }) })
 }
-let tagsRefreshTimer: ReturnType<typeof setTimeout> | null = null
-const refreshMyTagsSoon = () => {
-  if (tagsRefreshTimer) clearTimeout(tagsRefreshTimer)
-  tagsRefreshTimer = setTimeout(loadMyTags, 800)
+// Recherche : toujours vierge (/photos/recherche).
+const searchRoute = computed(() => ({
+  name: RouteName.MY_PHOTOS_SEARCH,
+  params: { username: authStore.currentUsername }
+}))
+const { people, load: loadPeople } = usePeopleList()
+
+// Reconnaissance des personnes activée : analyse des photos pas encore analysées. Téléphone : pas
+// toute la photothèque d'un coup (batterie), seulement s'il en reste peu (sinon bouton « Analyser »
+// dans la recherche et la page Personnes).
+const MOBILE_AUTO_SCAN_MAX = 30
+const scanStore = useFaceScanStore()
+const startFaceScan = async () => {
+  await scanStore.refreshStatus()
+  if (!scanStore.enabled) return
+  void loadPeople(true)
+  if (scanStore.remaining && (!mobile.value || scanStore.remaining <= MOBILE_AUTO_SCAN_MAX)) scanStore.start()
 }
+const personEmptyTitle = computed(() => {
+  const name = people.value.find((p) => p.id === filter.value.person)?.name
+  if (!name) return 'Aucune photo de cette personne'
+  return filter.value.tag ? `Aucune photo de ${name} avec le tag « ${filter.value.tag} »` : `Aucune photo de ${name}`
+})
 
 const reload = async () => {
   await loadIndex(filter.value)
@@ -411,7 +477,7 @@ const reload = async () => {
 }
 
 watch(filter, async (next, previous) => {
-  if (next.tag === previous.tag && next.untagged === previous.untagged) return
+  if (next.tag === previous.tag && next.untagged === previous.untagged && next.person === previous.person) return
   exitSelection()
   if (mainEl) mainEl.scrollTop = 0
   await reload()
@@ -608,7 +674,6 @@ const openTagsSelected = async () => {
       onSaved: async (updated: IBulkTagsResult['updated']) => {
         for (const { id, tags } of updated) patchPhotos([id], { tags })
         exitSelection()
-        void loadMyTags()
         if (hasFilter.value && updated.length) await reload()
       }
     }
@@ -646,8 +711,6 @@ const onDeleted = (event: unknown) => {
 const onUpdated = (event: unknown) => {
   const { folder, photo } = event as { folder: string; photo: IPhoto }
   onPhotoUpdated(folder, photo)
-  // Tags modifiés depuis le visualiseur : compteurs du filtre à jour.
-  if (photo.tags) refreshMyTagsSoon()
 }
 
 let resizeObserver: ResizeObserver | null = null
@@ -666,7 +729,7 @@ onMounted(async () => {
   bus.on(EventBusName.PHOTO_DELETED, onDeleted)
   bus.on(EventBusName.PHOTO_UPDATED, onUpdated)
   measure()
-  void loadMyTags()
+  void startFaceScan()
   await reload()
   loaderStore.hide()
 })
@@ -677,7 +740,6 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   cancelLongPress()
   if (settleTimer) clearTimeout(settleTimer)
-  if (tagsRefreshTimer) clearTimeout(tagsRefreshTimer)
   if (frame) cancelAnimationFrame(frame)
   bus.off(EventBusName.PHOTO_MOVED, onMoved)
   bus.off(EventBusName.PHOTO_DELETED, onDeleted)

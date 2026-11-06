@@ -193,6 +193,8 @@ export interface IMyPhotosIndex {
 export interface IMyPhotosFilter {
   tag?: string
   untagged?: boolean
+  // Personne reconnue sur la photo (face_people.id, routes/faces.ts), combinable avec un tag.
+  person?: number
 }
 
 export async function loadMyPhotosIndex(filter: IMyPhotosFilter = {}): Promise<IMyPhotosIndex> {
@@ -200,6 +202,7 @@ export async function loadMyPhotosIndex(filter: IMyPhotosFilter = {}): Promise<I
   const params = new URLSearchParams()
   if (filter.tag) params.set('tag', filter.tag)
   else if (filter.untagged) params.set('untagged', '1')
+  if (filter.person) params.set('person', String(filter.person))
   const query = params.toString()
   const response = await fetch(`${API_BASE_URL}/photos/me/index${query ? `?${query}` : ''}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {}

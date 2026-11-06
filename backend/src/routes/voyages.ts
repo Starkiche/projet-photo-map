@@ -2028,6 +2028,13 @@ export const voyagesRoutes = {
     } else if (req.query.untagged === '1') {
       tagFilter = ` AND (p.tags IS NULL OR jsonb_typeof(p.tags) <> 'array' OR p.tags = '[]'::jsonb)`
     }
+    // Photos où une de ses personnes est reconnue (`?person=12`, routes/faces.ts), avec ou sans tag.
+    const personId = Number(req.query.person)
+    if (Number.isInteger(personId) && personId > 0) {
+      params.push(personId)
+      tagFilter += ` AND EXISTS (SELECT 1 FROM photo_faces f WHERE f.photo_id = p.id AND f.user_id = $1
+                       AND f.person_id = $${params.length} AND f.status IN ('auto', 'confirmed'))`
+    }
     const { rows } = await pool.query<{ id: number; date: string; voyage_folder: string; url: string; grid_thumb_key: string | null; grid_thumb_src: string | null }>(
       `SELECT p.id, p.date, p.voyage_folder, p.url, p.grid_thumb_key, p.grid_thumb_src
          FROM photos p JOIN voyages v ON v.folder = p.voyage_folder

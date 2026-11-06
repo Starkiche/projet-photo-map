@@ -123,6 +123,9 @@ projet-photo-map/
 ### Tables `addresses`, `pays`, `lieux`
 Entités géographiques avec coordonnées GPS. Les photos sont stockées sur GitHub/jsDelivr.
 
+### Tables `face_people`, `photo_faces` (reconnaissance des personnes)
+Données **privées** du propriétaire des photos (cf. V2_SPEC.md, « Reconnaissance des personnes »). `face_people` : `user_id`, `name` (unique par compte, sans casse). `photo_faces` : `photo_id` (ON DELETE CASCADE), `user_id`, cadre `box_x/y/w/h` (0..1), `score`, `descriptor` (empreinte compressée, BYTEA), `thumb` (vignette JPEG), `person_id`, `status` (`unknown` / `suggested` / `auto` / `confirmed` / `ignored`), `similarity`, `rejected_person_ids`. Colonnes liées : `users.faces_enabled`, `photos.faces_scan_src` (image analysée).
+
 ### Table `page_views`
 Chaque visite enregistrée par le router frontend : `path` + `created_at`.
 
@@ -192,6 +195,22 @@ PUT    /api/photos/:id/edit         Enregistre une retouche (image + réglages, 
 DELETE /api/photos/:id/edit         Rétablit l'original
 PUT    /api/voyages/:voyageId/videos   Ajoute une vidéo (MP4 déjà compressé + aperçu, multipart)
 ```
+
+### Personnes reconnues (privé, compte connecté seulement — routes/faces.ts)
+```
+GET    /api/faces/status            Activée ou non, photos analysées / total, visages, personnes, visages à traiter
+PUT    /api/faces/settings          { enabled } ; false efface tous les visages et personnes
+GET    /api/faces/pending?limit=&ids= Photos à analyser (jamais analysées ou retouchées depuis) → [{ id, url }]
+POST   /api/faces/scan              { results: [{ photoId, src, faces: [{ box, descriptor, score, thumb }] }] } (20 max) → visages rapprochés de ses personnes
+GET    /api/faces/image/:photoId    Image d'une de ses photos relayée par le serveur (repli si R2 refuse la lecture directe, CORS)
+GET    /api/faces/photos/:photoId   Visages d'une de ses photos → { enabled, scanned, faces }
+POST   /api/faces/update            { faceIds, action: assign (personId | name) / reject / ignore / clear } → { personId, recognized, faces }
+GET    /api/faces/review            ?status=unknown|suggested ou ?personId= : visages à passer en revue (paginé)
+GET    /api/faces/people            Ses personnes (nombre de photos, à confirmer, avatar)
+PUT    /api/faces/people/:id        { name } : renommer (fusion si le nom existe)
+DELETE /api/faces/people/:id        Supprimer (ses visages redeviennent inconnus)
+```
+« Toutes mes photos » : `GET /api/photos/me/index?person=12` (combinable avec `tag`).
 
 ### Adresses
 ```

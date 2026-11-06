@@ -34,6 +34,7 @@ import { notificationsRoutes } from './routes/notifications.js'
 import { photoReportsRoutes } from './routes/photoReports.js'
 import { photoStatsRoutes } from './routes/photoStats.js'
 import { photoTagsRoutes } from './routes/photoTags.js'
+import { facesRoutes } from './routes/faces.js'
 import { geocodeRoutes } from './routes/geocode.js'
 import { feedRoutes } from './routes/feed.js'
 import { newPlanSlug, tripPlansRoutes } from './routes/tripPlans.js'
@@ -276,6 +277,18 @@ app.get('/api/photos/me/tag-suggestions', verifyToken, photoTagsRoutes.suggestio
 app.post('/api/photos/me/tags/bulk', verifyToken, photoTagsRoutes.bulk)
 app.put('/api/photos/me/tags/rename', verifyToken, photoTagsRoutes.rename)
 app.delete('/api/photos/me/tags', verifyToken, photoTagsRoutes.remove)
+// Reconnaissance des personnes sur ses photos (routes/faces.ts) : tout est privé, limité au compte connecté.
+app.get('/api/faces/status', verifyToken, facesRoutes.status)
+app.put('/api/faces/settings', verifyToken, facesRoutes.settings)
+app.get('/api/faces/pending', verifyToken, facesRoutes.pending)
+app.post('/api/faces/scan', verifyToken, facesRoutes.scan)
+app.get('/api/faces/image/:photoId', verifyToken, facesRoutes.image)
+app.get('/api/faces/photos/:photoId', verifyToken, facesRoutes.photoFaces)
+app.post('/api/faces/update', verifyToken, facesRoutes.update)
+app.get('/api/faces/review', verifyToken, facesRoutes.review)
+app.get('/api/faces/people', verifyToken, facesRoutes.people)
+app.put('/api/faces/people/:id', verifyToken, facesRoutes.renamePerson)
+app.delete('/api/faces/people/:id', verifyToken, facesRoutes.deletePerson)
 app.get('/api/photos/by-tag', verifyToken, feedRoutes.getByTag)
 app.get('/api/photos/community-points', verifyToken, feedRoutes.getCommunityPhotoPoints)
 app.get('/api/photos/:id/download', verifyToken, voyagesRoutes.downloadPhoto)
@@ -1243,6 +1256,38 @@ async function initDb() {
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_email_log_sent_at ON email_log(sent_at)`)
   // Réglage de confidentialité « Ne pas utiliser mes photos dans le défi ».
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS challenge_opt_out BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Reconnaissance des personnes sur ses photos (routes/faces.ts, lib/faces.ts) : données privées
+  // du propriétaire des photos, effacées quand il désactive la fonction.
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS faces_enabled BOOLEAN NOT NULL DEFAULT FALSE`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS faces_scan_src TEXT`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS face_people (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_face_people_user_name ON face_people(user_id, lower(name))`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS photo_faces (
+    id SERIAL PRIMARY KEY,
+    photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    box_x REAL NOT NULL,
+    box_y REAL NOT NULL,
+    box_w REAL NOT NULL,
+    box_h REAL NOT NULL,
+    score REAL NOT NULL DEFAULT 0,
+    descriptor BYTEA NOT NULL,
+    thumb BYTEA,
+    person_id INTEGER REFERENCES face_people(id) ON DELETE SET NULL,
+    status TEXT NOT NULL DEFAULT 'unknown',
+    similarity REAL,
+    rejected_person_ids INTEGER[] NOT NULL DEFAULT '{}',
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_photo_faces_photo ON photo_faces(photo_id)`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_photo_faces_user_status ON photo_faces(user_id, status)`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_photo_faces_person ON photo_faces(person_id)`)
 }
 
 // Migration ponctuelle : l'ancienne table `pays` portait le contenu éditorial de la page

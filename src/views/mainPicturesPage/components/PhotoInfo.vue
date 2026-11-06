@@ -47,6 +47,8 @@
               class="font-weight-semiBold"
             />
           </div>
+          <!-- Visualiseur, sa propre photo : les personnes reconnues (données privées, PhotoFaces.vue). -->
+          <PhotoFaces v-if="inViewer && isOwnContent && !readOnly" :photo="photo" class="mb-3" />
           <!-- Vues et téléchargements (visualiseur photo seulement) -->
           <div v-if="stats" class="photo-info-stats mb-3">
             <span><v-icon :icon="mdiEyeOutline" size="16" />{{ formatCount(stats.views, 'vue') }}</span>
@@ -127,6 +129,7 @@
 </template>
 
 <script setup lang="ts">
+import PhotoFaces from '@/components/app/faces/PhotoFaces.vue'
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import ArcActionMenu from '@/components/app/ArcActionMenu.vue'

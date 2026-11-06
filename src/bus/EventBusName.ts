@@ -8,7 +8,9 @@ enum EventBusName {
   PHOTO_MOVED = 'photo_moved',
   PHOTO_UPDATED = 'photo_updated',
   // Photo de profil / couverture changée (useProfileImageEditor.ts) : { kind: 'avatar' | 'cover', url }.
-  PROFILE_MEDIA_UPDATED = 'profile_media_updated'
+  PROFILE_MEDIA_UPDATED = 'profile_media_updated',
+  // Visages analysés ou identifiés (stores/faceScanStore.ts, PhotoFaces.vue) : { photoIds, faces }.
+  FACES_UPDATED = 'faces_updated'
 }
 
 export default EventBusName

@@ -202,6 +202,7 @@
         :photo="currentPhoto"
         :owner="currentOwner ?? props.owner"
         :actions="props.hideActions ? [] : viewerActions"
+        :is-own="isCurrentOwn"
         :has-previous="hasPrevious"
         :has-next="hasNext"
         :stats="currentStats"

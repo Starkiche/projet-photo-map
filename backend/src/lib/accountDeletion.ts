@@ -90,6 +90,9 @@ export async function deleteUserAccount(userId: number): Promise<void> {
     await client.query('DELETE FROM follows WHERE follower_id = $1 OR followed_id = $1', [userId])
     await client.query('DELETE FROM follow_requests WHERE follower_id = $1 OR followed_id = $1', [userId])
     await client.query('DELETE FROM invites WHERE created_by = $1 OR used_by = $1', [userId])
+    // Visages et personnes reconnus sur ses photos (données biométriques).
+    await client.query('DELETE FROM photo_faces WHERE user_id = $1', [userId])
+    await client.query('DELETE FROM face_people WHERE user_id = $1', [userId])
     if (voyageFolders.length > 0) {
       await client.query('DELETE FROM photos WHERE voyage_folder = ANY($1::text[])', [voyageFolders])
     }

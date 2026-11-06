@@ -8,6 +8,14 @@
       <h1 class="community-map-title__heading">Photos de la communauté</h1>
       <p class="community-map-title__sub">Toutes les photos publiques &amp; géolocalisées des albums publics de la communauté</p>
     </header>
+    <PmIconBtn
+      class="community-map-reset"
+      variant="frost"
+      size="lg"
+      :icon="mdiFitToScreenOutline"
+      label="Revenir à la vue par défaut"
+      @click="resetView"
+    />
     <transition name="photo-strip">
       <PhotoPileStrip
         v-if="selectedPile"
@@ -52,12 +60,13 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
-import { mdiMapMarkerOffOutline } from '@mdi/js'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import { mdiFitToScreenOutline, mdiMapMarkerOffOutline } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
 // Clic sur une pile : zoom sur sa zone tant qu'on n'est pas assez près (échelle d'un quartier) ;
 // le bandeau de ses photos ne s'ouvre qu'à partir de ce zoom, ou si la pile ne peut plus se
@@ -66,6 +75,9 @@ const PILE_STRIP_MIN_ZOOM = 15
 // Même à ce zoom, une pile plus grosse continue de zoomer (pas de bandeau de centaines de photos).
 const PILE_STRIP_MAX = 50
 const DEFAULT_VIEW = { lat: 30, lng: 10, zoom: 2 }
+const DEFAULT_FIT_OPTIONS: L.FitBoundsOptions = { padding: [40, 40], maxZoom: 6 }
+// Cadrage d'ouverture (toutes les photos), mémorisé pour le bouton « vue par défaut ».
+let defaultBounds: L.LatLngBounds | null = null
 
 const loaderStore = useLoaderStore()
 const modalStore = useModalStore()
@@ -263,11 +275,30 @@ const addMarkers = () => {
   clusterGroup.addLayers(markers)
 
   if (points.value.length) {
-    map.value.fitBounds(L.latLngBounds(points.value.map((p) => L.latLng(p.latitude, p.longitude))), {
-      padding: [40, 40],
-      maxZoom: 6
-    })
+    defaultBounds = L.latLngBounds(points.value.map((p) => L.latLng(p.latitude, p.longitude)))
+    map.value.fitBounds(defaultBounds, DEFAULT_FIT_OPTIONS)
   }
+}
+
+// Molette : le zoom de la carte est coupé tant qu'une modale est ouverte, et un instant après sa
+// fermeture — l'inertie de la molette / du pad (scroll fait sur la photo) arrive sur la carte une
+// fois la modale partie et déclenchait un zoom à retardement.
+let wheelTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => !!modalStore.state.component,
+  (isOpen) => {
+    clearTimeout(wheelTimer)
+    if (isOpen) map.value?.scrollWheelZoom.disable()
+    else wheelTimer = setTimeout(() => map.value?.scrollWheelZoom.enable(), 800)
+  }
+)
+
+// Revient à la vue d'ouverture (cadrage sur toutes les photos, ou monde entier s'il n'y en a pas).
+const resetView = () => {
+  if (!map.value) return
+  selectedPile.value = null
+  if (defaultBounds) map.value.flyToBounds(defaultBounds, DEFAULT_FIT_OPTIONS)
+  else map.value.flyTo([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom)
 }
 
 onMounted(async () => {
@@ -287,6 +318,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(wheelTimer)
   document.documentElement.classList.remove('community-map-lock')
   loaderStore.hide()
   map.value?.remove()
@@ -386,6 +418,14 @@ onBeforeUnmount(() => {
        42px + 10px de marge, cf. AppNavMobile.vue) : même retrait des deux côtés. */
     max-width: calc(100% - 128px);
   }
+}
+
+/* Bouton « vue par défaut » : en bas à gauche de la carte (PC et mobile). */
+.community-map-reset {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 900;
 }
 
 .community-map-click-loader {

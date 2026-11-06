@@ -150,6 +150,9 @@
         </Transition>
       </div>
 
+      <!-- Ses propres photos : les personnes reconnues sous la photo (données privées, PhotoFaces.vue). -->
+      <PhotoFaces v-if="isOwn || isOwnPhoto" :photo="photo" class="discover__faces" />
+
       <!-- Pile de la carte de la communauté : toutes les photos de ce lieu, en bande défilante sous
            la photo (la photo affichée encadrée) ; un clic l'affiche. -->
       <div v-if="placePhotos && placePhotos.length > 1" ref="stripRef" class="discover__strip">
@@ -238,6 +241,7 @@
 </template>
 
 <script setup lang="ts">
+import PhotoFaces from '@/components/app/faces/PhotoFaces.vue'
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmChip from '@/components/ui-kit/form/PmChip.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
@@ -287,6 +291,8 @@ const props = defineProps<{
   owner?: IOwner
   // Actions du visualiseur (usePhotoActions › viewerActions) : réparties entre le bandeau et « Plus ».
   actions: IPhotoAction[]
+  // Photo du compte connecté (ModalOpenPhoto › isCurrentOwn) : ses personnes reconnues sous la photo.
+  isOwn?: boolean
   hasPrevious: boolean
   hasNext: boolean
   // Vues et téléchargements (enregistrés par ModalOpenPhoto.vue).
@@ -712,6 +718,11 @@ video.discover__media {
 }
 
 /* Photos du même lieu : bande de vignettes carrées sous la photo, défilement horizontal. */
+/* Personnes reconnues sur sa photo, entre la photo et les infos. */
+.discover__faces {
+  padding: 16px 28px 4px;
+}
+
 .discover__strip {
   display: flex;
   align-items: center;
