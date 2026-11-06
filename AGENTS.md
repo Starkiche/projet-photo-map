@@ -94,6 +94,15 @@ Backend (`backend/`) :
 - Pour un changement de logique couverte par des tests : `npm run test:unit`.
 - `npm run lint` applique `--fix` sur tout le repo (oxlint puis eslint) — à utiliser avec attention, relire le diff généré.
 
+## Vérification visuelle dans le navigateur (uniquement sur demande)
+
+Par défaut, **pas de vérification visuelle** (coût en tokens : une capture reste dans le contexte) : se contenter du type-check, du lint et des tests. À ne faire que **si l'utilisateur le demande** explicitement ; dans ce cas, la méthode ci-dessous s'applique, de préférence avec des captures recadrées sur la zone modifiée.
+
+- Chromium de Playwright déjà installé (`~/AppData/Local/ms-playwright/chromium-*`) ; `playwright-core` n'est installé nulle part dans le repo → l'installer dans le scratchpad (pas dans le projet), écrire un script qui ouvre `http://localhost:5173`, se connecte, navigue et prend une capture que l'on regarde soi-même (tool Read sur l'image).
+- Front : `npm run dev` (port 5173). Compte de test : `Test1` (mot de passe dans la mémoire de Claude).
+- Le serveur (front 5173 + backend 3001) est lancé par l'utilisateur pendant les sessions : en général, aller directement vérifier sans le démarrer soi-même. Le backend local (`backend/.env`) pointe sur la base de **production** : ne jamais le démarrer sans accord ; s'il ne répond pas, le dire plutôt que de le lancer.
+- Les captures servent à se vérifier soi-même : ne pas les fournir à l'utilisateur, mais décrire ce qui a été constaté (ou l'impossibilité de vérifier).
+
 ## Environment Notes
 
 - Node : voir `engines` dans `package.json` (`^20.19.0 || >=22.12.0`).

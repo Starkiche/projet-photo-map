@@ -141,6 +141,14 @@ onMounted(loadResults)
   padding: calc(14px + env(safe-area-inset-top)) 16px 28px;
 }
 
+/* Hors mobile, pas de défilement interne : la page défile. */
+@media (min-width: 560px) {
+  .challenge-results {
+    flex: none;
+    overflow: visible;
+  }
+}
+
 /* Retour aux défis : petite pastille en haut à gauche. */
 .challenge-results__back {
   display: inline-flex;

@@ -4,7 +4,11 @@
        blanc) avec, par-dessus : question en haut, photo en vignette en bas à droite (façon BeReal :
        un appui inverse photo et carte), barre d'action + progression en bas. Mobile : tout l'écran
        au-dessus du bottom nav. -->
-  <div class="challenge-game" :class="{ 'challenge-game--mobile': mobile }" data-no-pull-refresh>
+  <div
+    class="challenge-game"
+    :class="{ 'challenge-game--mobile': mobile, 'challenge-game--results': isCompleted && !isLoading && !blockingMessage }"
+    data-no-pull-refresh
+  >
     <div v-if="isLoading" class="challenge-game__center">
       <v-progress-circular indeterminate color="primary" size="40" />
     </div>
@@ -448,6 +452,12 @@ onMounted(load)
   bottom: 56px;
   height: auto;
   z-index: 5;
+}
+
+/* Résultats sur PC : hauteur libre, c'est la page qui défile (un seul ascenseur). */
+.challenge-game--results:not(.challenge-game--mobile) {
+  height: auto;
+  min-height: 100vh;
 }
 
 .challenge-game__center {

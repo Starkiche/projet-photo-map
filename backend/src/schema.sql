@@ -421,3 +421,37 @@ CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL DEFAULT ''
 );
+
+-- Reconnaissance des personnes sur ses photos (routes/faces.ts, lib/faces.ts) : données privées du
+-- propriétaire des photos (jamais montrées à quelqu'un d'autre), effacées quand il désactive la fonction.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS faces_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+-- Image (photos.url) dont les visages ont été trouvés ; différente de url = à réanalyser (retouche).
+ALTER TABLE photos ADD COLUMN IF NOT EXISTS faces_scan_src TEXT;
+CREATE TABLE IF NOT EXISTS face_people (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_face_people_user_name ON face_people(user_id, lower(name));
+CREATE TABLE IF NOT EXISTS photo_faces (
+  id SERIAL PRIMARY KEY,
+  photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  box_x REAL NOT NULL,
+  box_y REAL NOT NULL,
+  box_w REAL NOT NULL,
+  box_h REAL NOT NULL,
+  score REAL NOT NULL DEFAULT 0,
+  descriptor BYTEA NOT NULL,
+  thumb BYTEA,
+  person_id INTEGER REFERENCES face_people(id) ON DELETE SET NULL,
+  status TEXT NOT NULL DEFAULT 'unknown',
+  similarity REAL,
+  rejected_person_ids INTEGER[] NOT NULL DEFAULT '{}',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_photo_faces_photo ON photo_faces(photo_id);
+CREATE INDEX IF NOT EXISTS idx_photo_faces_user_status ON photo_faces(user_id, status);
+CREATE INDEX IF NOT EXISTS idx_photo_faces_person ON photo_faces(person_id);

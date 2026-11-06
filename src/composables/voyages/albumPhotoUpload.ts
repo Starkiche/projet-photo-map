@@ -1,4 +1,5 @@
 import { resizeForDisplay, type DisplayImage } from '@/helpers/imageResize.helper'
+import { useFaceScanStore } from '@/stores/faceScanStore'
 import {
   addPhotosToVoyageEndpoint,
   ApiError,
@@ -208,4 +209,6 @@ export const uploadPhotosToAlbum = async (voyageId: number, files: File[], maxSi
       await legacyUpload(voyageId, legacyFiles, hooks)
     }
   }
+  // Reconnaissance des personnes activée : les nouvelles photos sont analysées juste après.
+  useFaceScanStore().scanNewSoon(files.length)
 }

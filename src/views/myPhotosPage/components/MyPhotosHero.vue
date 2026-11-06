@@ -1,7 +1,7 @@
 <template>
   <!-- En-tête de « Toutes mes photos » : même famille que celui des statistiques (HomeStats.vue : dégradé,
-       halos, chiffres en cartes vitrées), avec une pile de ses photos les plus récentes, inclinées
-       comme des tirages posés sur une table. Hauteur minimale, le texte n'est jamais coupé :
+       halos, chiffres en cartes vitrées), avec une pile de 4 photos fixes (les mêmes que la page
+       Premium, pour tous les comptes), inclinées comme des tirages posés sur une table. Hauteur minimale, le texte n'est jamais coupé :
        il passe sur plusieurs lignes et le bandeau grandit (la page recale alors la grille en dessous,
        cf. MyPhotosPage.vue). La pile, elle, est posée par-dessus : son arrivée ne change rien. -->
   <section class="photos-hero" :class="{ 'photos-hero--mobile': mobile }">
@@ -10,30 +10,13 @@
 
     <div class="photos-hero__stack" aria-hidden="true">
       <div
-        v-for="(photo, index) in stack"
-        :key="photo.dbId ?? photo.id"
+        v-for="(src, index) in stack"
+        :key="src"
         class="photos-hero__print"
         :style="{ '--tilt': `${TILTS[index]}deg`, '--shift': `${index * (mobile ? 14 : 30)}px`, zIndex: 10 - index }"
       >
-        <img :src="photo.gridThumb || photo.thumb || photo.url" alt="" draggable="false" @load="onPrintLoad" />
+        <img :src="src" alt="" draggable="false" @load="onPrintLoad" />
       </div>
-      <!-- Aucune photo encore : mêmes tirages, vides (cadre blanc et icône), pour garder le décor. -->
-      <template v-if="empty">
-        <div
-          v-for="index in emptyPrints"
-          :key="`empty-${index}`"
-          class="photos-hero__print photos-hero__print--empty"
-          :style="{
-            '--tilt': `${TILTS[index - 1]}deg`,
-            '--shift': `${(index - 1) * (mobile ? 14 : 30)}px`,
-            zIndex: 10 - index
-          }"
-        >
-          <span class="photos-hero__placeholder">
-            <v-icon v-if="index === 1" :icon="mdiImagePlusOutline" :size="mobile ? 22 : 34" />
-          </span>
-        </div>
-      </template>
     </div>
 
     <div class="photos-hero__content">
@@ -60,26 +43,26 @@
 </template>
 
 <script setup lang="ts">
+import sunriseImg from '@/assets/images/premium/01-sunrise.webp'
+import wildflowerImg from '@/assets/images/premium/02-wildflower.webp'
+import treeImg from '@/assets/images/premium/03-tree.webp'
+import goldenImg from '@/assets/images/premium/04-golden.webp'
 import { monthLabel } from '@/composables/photos/myPhotosLayout'
-import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiImageMultipleOutline, mdiImagePlusOutline } from '@mdi/js'
+import { mdiImageMultipleOutline } from '@mdi/js'
 import { computed } from 'vue'
 
 interface IProps {
   // Dates de toutes les photos (plus récentes d'abord, '' = sans date), cf. useMyPhotosGallery.
   dates: string[]
-  // Photos les plus récentes déjà chargées, pour la pile (3 à 4 suffisent).
-  recent: IPhoto[]
   mobile: boolean
-  // Liste chargée et vide (compte sans photo) : tirages vides à la place de la pile.
-  empty?: boolean
 }
 const props = defineProps<IProps>()
 
 const TILTS = [-6, 5, -2, 8]
 
-const stack = computed(() => props.recent.slice(0, props.mobile ? 3 : 4))
-const emptyPrints = computed(() => (props.mobile ? 2 : 3))
+// Photos fixes de la page Premium (PremiumPage.vue), les mêmes pour tous ; 3 sur mobile.
+const PRINTS = [sunriseImg, wildflowerImg, treeImg, goldenImg]
+const stack = computed(() => PRINTS.slice(0, props.mobile ? 3 : 4))
 
 const dated = computed(() => props.dates.filter((d) => !!d))
 const years = computed(() => new Set(dated.value.map((d) => d.slice(0, 4))).size)
@@ -119,7 +102,12 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
   color: rgb(var(--v-theme-pmWhite));
   background:
     radial-gradient(120% 140% at 0% 0%, rgba(var(--v-theme-pmWhite), var(--pm-alpha-12)) 0%, transparent 55%),
-    linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-primary)) 55%, rgb(var(--v-theme-pmSage)) 100%);
+    linear-gradient(
+      135deg,
+      rgb(var(--v-theme-pmForest)) 0%,
+      rgb(var(--v-theme-primary)) 55%,
+      rgb(var(--v-theme-pmSage)) 100%
+    );
   box-shadow: var(--pm-shadow-lg);
 }
 
@@ -309,18 +297,6 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 
 .photos-hero__print img.is-loaded {
   opacity: 1;
-}
-
-/* Tirage vide (compte sans photo) : même cadre, zone photo en papier crème avec l'icône. */
-.photos-hero__placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 2px;
-  background: linear-gradient(135deg, rgb(var(--v-theme-pmParchment)), rgb(var(--v-theme-pmMist)));
-  color: rgba(var(--v-theme-pmForest), var(--pm-alpha-60));
 }
 
 @keyframes photos-hero-rise {

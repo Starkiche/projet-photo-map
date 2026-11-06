@@ -8,6 +8,14 @@
       <h1 class="community-map-title__heading">Photos de la communauté</h1>
       <p class="community-map-title__sub">Toutes les photos publiques &amp; géolocalisées des albums publics de la communauté</p>
     </header>
+    <PmIconBtn
+      class="community-map-reset"
+      variant="frost"
+      size="lg"
+      :icon="mdiFitToScreenOutline"
+      label="Revenir à la vue par défaut"
+      @click="resetView"
+    />
     <transition name="photo-strip">
       <PhotoPileStrip
         v-if="selectedPile"
@@ -36,7 +44,9 @@ import MapLoadingOverlay from '@/components/app/MapLoadingOverlay.vue'
 // Carte 2D (Leaflet) des photos géolocalisées de toute la communauté (Explorer, onglet
 // "communityGlobe") — remplace l'ancien globe Cesium. Même principe que le globe de profil
 // (PhotoGlobeCesium.vue) : chaque photo est une vignette, les photos proches forment une "pile"
-// (vignette de couverture + compteur), et un clic sur une pile ouvre le bandeau de ses photos.
+// (vignette de couverture + compteur). Un clic sur une pile zoome sur sa zone ; de près (ou si
+// elle ne peut plus se séparer), il ouvre le bandeau de ses photos. Photos ouvertes dans le
+// visualiseur « découverte » (PhotoDiscoverView.vue).
 // Regroupement : leaflet.markercluster, qui n'insère dans le DOM que les vignettes visibles.
 // Les points ne contiennent que le strict nécessaire (coordonnées, image, propriétaire) : le
 // détail complet d'une photo (titre, date, album…) est chargé au clic, par dossier.
@@ -47,22 +57,31 @@ import type { IPhoto } from '@/interfaces/IPhoto'
 import { feedService, type ICommunityPhotoPoint } from '@/services/feedService'
 import { loadPhotosFromFolder } from '@/services/photosService'
 import { useLoaderStore } from '@/stores/loaderStore'
+import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
-import ModalOpenPhotoGlobe from '@/views/allPicturesPage/components/ModalOpenPhotoGlobe.vue'
-import { mdiMapMarkerOffOutline } from '@mdi/js'
+import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import { mdiFitToScreenOutline, mdiMapMarkerOffOutline } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
 import 'leaflet.markercluster/dist/MarkerCluster.css'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 
-// Au-delà, un clic sur une pile zoome dessus plutôt que d'ouvrir un bandeau de centaines de photos
-// (à l'échelle d'un pays, une pile peut en contenir des milliers).
+// Clic sur une pile : zoom sur sa zone tant qu'on n'est pas assez près (échelle d'un quartier) ;
+// le bandeau de ses photos ne s'ouvre qu'à partir de ce zoom, ou si la pile ne peut plus se
+// séparer (toutes ses photos au même endroit, ou zoom maximal atteint).
+const PILE_STRIP_MIN_ZOOM = 15
+// Même à ce zoom, une pile plus grosse continue de zoomer (pas de bandeau de centaines de photos).
 const PILE_STRIP_MAX = 50
 const DEFAULT_VIEW = { lat: 30, lng: 10, zoom: 2 }
+const DEFAULT_FIT_OPTIONS: L.FitBoundsOptions = { padding: [40, 40], maxZoom: 6 }
+// Cadrage d'ouverture (toutes les photos), mémorisé pour le bouton « vue par défaut ».
+let defaultBounds: L.LatLngBounds | null = null
 
 const loaderStore = useLoaderStore()
 const modalStore = useModalStore()
+const authStore = useAuthStore()
 
 const mapContainerId = `community-map-${crypto.randomUUID()}`
 // shallowRef + variables non réactives : Vue ne doit pas envelopper les objets Leaflet dans des
@@ -107,6 +126,30 @@ const toOwner = (point: ICommunityPhotoPoint) => ({
   avatarUrl: point.ownerAvatarUrl
 })
 
+// Visualiseur « découverte » (PhotoDiscoverView.vue, via ModalOpenPhoto) : le même que pour le fil
+// et la recherche par thème. Une pile ouverte y passe toutes ses photos (précédent / suivant et
+// bande « N photos ici » sous la photo).
+const openViewer = (resolved: { point: ICommunityPhotoPoint; photo: IPhoto }[], startIndex: number) => {
+  // Par identifiant, pas par objet : le store des modales rend les photos réactives (proxys), et
+  // une recherche par identité d'objet ne les retrouvait plus (propriétaire absent du bandeau).
+  const keyOf = (photo: { dbId?: number; id: number }, folder?: string) => (photo.dbId ? `db:${photo.dbId}` : `${folder}:${photo.id}`)
+  const ownerByKey = new Map(resolved.map((r) => [keyOf(r.photo, r.point.folder), toOwner(r.point)]))
+  const ownerOf = (photo: IPhoto) => ownerByKey.get(keyOf(photo, photo.albumFolder ?? photo.publicId?.split('/')[2]))
+  modalStore.open({
+    component: ModalOpenPhoto,
+    componentProps: {
+      photos: resolved.map((r) => r.photo),
+      startIndex,
+      readOnly: true,
+      // Ses propres photos : pas de « Signaler » (le serveur le refuse).
+      isOwnPhoto: (photo: IPhoto) => !!authStore.currentUsername && ownerOf(photo)?.username === authStore.currentUsername,
+      ownerOf,
+      discover: true,
+      placeStrip: resolved.length > 1
+    }
+  })
+}
+
 // Photo seule : détail chargé au clic, modale sans navigation.
 const openSinglePhoto = async (point: ICommunityPhotoPoint, latLng: L.LatLng) => {
   selectedPile.value = null
@@ -114,7 +157,7 @@ const openSinglePhoto = async (point: ICommunityPhotoPoint, latLng: L.LatLng) =>
   clickLoaderPos.value = screen ? { x: screen.x, y: screen.y - 30 } : null
   try {
     const photo = findPhoto(await getPhotosOfFolder(point.folder), point)
-    if (photo) modalStore.open({ component: ModalOpenPhotoGlobe, componentProps: { photo, owner: toOwner(point) } })
+    if (photo) openViewer([{ point, photo }], 0)
   } catch (error) {
     console.error('Erreur lors du chargement de la photo:', error)
   } finally {
@@ -135,16 +178,9 @@ const openPileAt = async (index: number) => {
     const resolved = pile
       .map((point) => ({ point, photo: findPhoto(byFolder.get(point.folder) ?? [], point) }))
       .filter((r): r is { point: ICommunityPhotoPoint; photo: IPhoto } => !!r.photo)
-    const start = resolved.find((r) => r.point.dbId === clicked.dbId)
-    if (!start) return
-    modalStore.open({
-      component: ModalOpenPhotoGlobe,
-      componentProps: {
-        photo: start.photo,
-        photos: resolved.map((r) => r.photo),
-        owners: resolved.map((r) => toOwner(r.point))
-      }
-    })
+    const startIndex = resolved.findIndex((r) => r.point.dbId === clicked.dbId)
+    if (startIndex === -1) return
+    openViewer(resolved, startIndex)
   } catch (error) {
     console.error('Erreur lors du chargement des photos de la pile:', error)
   } finally {
@@ -202,7 +238,11 @@ const initMap = async () => {
   clusterGroup.on('clusterclick', (e: L.LeafletEvent) => {
     const cluster = (e as L.LeafletEvent & { layer: L.MarkerCluster }).layer
     const children: L.Marker[] = cluster.getAllChildMarkers()
-    if (children.length > PILE_STRIP_MAX && instance.getZoom() < instance.getMaxZoom()) {
+    const bounds = cluster.getBounds()
+    const samePlace = bounds.getNorthEast().equals(bounds.getSouthWest())
+    const atMaxZoom = instance.getZoom() >= instance.getMaxZoom()
+    const closeEnough = instance.getZoom() >= PILE_STRIP_MIN_ZOOM && children.length <= PILE_STRIP_MAX
+    if (!samePlace && !atMaxZoom && !closeEnough) {
       selectedPile.value = null
       cluster.zoomToBounds({ padding: [60, 60] })
       return
@@ -235,11 +275,30 @@ const addMarkers = () => {
   clusterGroup.addLayers(markers)
 
   if (points.value.length) {
-    map.value.fitBounds(L.latLngBounds(points.value.map((p) => L.latLng(p.latitude, p.longitude))), {
-      padding: [40, 40],
-      maxZoom: 6
-    })
+    defaultBounds = L.latLngBounds(points.value.map((p) => L.latLng(p.latitude, p.longitude)))
+    map.value.fitBounds(defaultBounds, DEFAULT_FIT_OPTIONS)
   }
+}
+
+// Molette : le zoom de la carte est coupé tant qu'une modale est ouverte, et un instant après sa
+// fermeture — l'inertie de la molette / du pad (scroll fait sur la photo) arrive sur la carte une
+// fois la modale partie et déclenchait un zoom à retardement.
+let wheelTimer: ReturnType<typeof setTimeout> | undefined
+watch(
+  () => !!modalStore.state.component,
+  (isOpen) => {
+    clearTimeout(wheelTimer)
+    if (isOpen) map.value?.scrollWheelZoom.disable()
+    else wheelTimer = setTimeout(() => map.value?.scrollWheelZoom.enable(), 800)
+  }
+)
+
+// Revient à la vue d'ouverture (cadrage sur toutes les photos, ou monde entier s'il n'y en a pas).
+const resetView = () => {
+  if (!map.value) return
+  selectedPile.value = null
+  if (defaultBounds) map.value.flyToBounds(defaultBounds, DEFAULT_FIT_OPTIONS)
+  else map.value.flyTo([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom)
 }
 
 onMounted(async () => {
@@ -259,6 +318,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(wheelTimer)
   document.documentElement.classList.remove('community-map-lock')
   loaderStore.hide()
   map.value?.remove()
@@ -358,6 +418,14 @@ onBeforeUnmount(() => {
        42px + 10px de marge, cf. AppNavMobile.vue) : même retrait des deux côtés. */
     max-width: calc(100% - 128px);
   }
+}
+
+/* Bouton « vue par défaut » : en bas à gauche de la carte (PC et mobile). */
+.community-map-reset {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 900;
 }
 
 .community-map-click-loader {

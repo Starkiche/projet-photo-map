@@ -1,6 +1,6 @@
 import { photoFolderOf } from '@/composables/photos/photoFolder'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { loadMyPhotosByIds, loadMyPhotosIndex } from '@/services/photosService'
+import { loadMyPhotosByIds, loadMyPhotosIndex, type IMyPhotosFilter } from '@/services/photosService'
 import { ref, shallowReactive, shallowRef } from 'vue'
 
 // Plafond d'un appel de détail (cf. MY_PHOTOS_PAGE_MAX, backend/src/routes/voyages.ts).
@@ -17,17 +17,21 @@ export const useMyPhotosGallery = () => {
   const hasError = ref(false)
   const pending = new Set<number>()
 
-  const loadIndex = async () => {
+  // Requête la plus récente : une réponse plus ancienne (filtre changé entre-temps) est ignorée.
+  let indexRequest = 0
+  const loadIndex = async (filter: IMyPhotosFilter = {}) => {
+    const request = ++indexRequest
     isLoading.value = true
     hasError.value = false
     try {
-      const index = await loadMyPhotosIndex()
+      const index = await loadMyPhotosIndex(filter)
+      if (request !== indexRequest) return
       ids.value = index.ids
       dates.value = index.dates
     } catch {
-      hasError.value = true
+      if (request === indexRequest) hasError.value = true
     } finally {
-      isLoading.value = false
+      if (request === indexRequest) isLoading.value = false
     }
   }
 

@@ -5,7 +5,7 @@
   <template v-else>
     <!-- Profil sur le modèle de /bienvenue/profil : couverture, identité sur une ligne (photo, nom,
          @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les sections
-         Albums préférés, Vitrine, Meilleures adresses, Voyages en chiffres. -->
+         Albums préférés, Meilleures adresses, Vitrine, Voyages en chiffres. -->
     <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
     <div class="profile-page">
       <template v-if="profile">
@@ -88,8 +88,8 @@
           :loaded="albumsLoaded"
           @saved="onFavoriteAlbumsSaved"
         />
-        <HomeFeaturedPhotos :username="username" :is-own-profile="isOwnProfile" />
         <HomeTopAddresses :username="username" :display-name="displayName" :is-own-profile="isOwnProfile" />
+        <HomeFeaturedPhotos :username="username" :is-own-profile="isOwnProfile" />
         <HomeProfileNumbers
           :username="username"
           :albums="albums"

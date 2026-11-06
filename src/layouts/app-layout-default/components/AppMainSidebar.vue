@@ -43,6 +43,18 @@
           </RouterLink>
           <NotificationBell />
         </div>
+        <div class="main-sidebar__tools">
+          <PmIconBtn
+            v-for="tool in tools"
+            :key="tool.key"
+            :icon="tool.icon"
+            :label="tool.label"
+            :to="tool.to"
+            size="sm"
+            :class="{ 'main-sidebar__tool--active': tool.active }"
+            @click="tool.onClick?.()"
+          />
+        </div>
       </header>
 
       <!-- ─── Rubriques ─── -->
@@ -72,7 +84,7 @@
 
       <!-- ─── En bas ─── -->
       <footer v-if="!collapsed" class="main-sidebar__bottom">
-        <SettingsStorageBar v-if="!collapsed" compact />
+        <SettingsStorageBar compact class="main-sidebar__storage" />
       </footer>
     </div>
   </v-navigation-drawer>
@@ -99,7 +111,6 @@ import { useNotificationsStore } from '@/stores/notificationsStore'
 import { useThemeStore } from '@/stores/themeStore'
 import SettingsStorageBar from '@/views/settingsPage/components/SettingsStorageBar.vue'
 import {
-  mdiAccountCircleOutline,
   mdiAccountSearchOutline,
   mdiBookshelf,
   mdiChartBox,
@@ -223,23 +234,21 @@ const sections = computed(() => {
 
   list.push(
     {
-      title: 'Mon profil',
-      items: [
-        { key: 'profil', label: 'Mon profil', icon: mdiAccountCircleOutline, to: { name: RouteName.USER_PROFILE, params }, active: isOn([RouteName.USER_PROFILE]) },
-        { key: 'stats', label: 'Statistiques', icon: mdiChartBox, to: { name: RouteName.PROFILE_STATS, params }, active: isOn([RouteName.PROFILE_STATS]) },
-      ]
-    },
-    {
-      title: 'Mes photos',
+      title: 'Mon espace',
       items: [
         { key: 'albums', label: 'Bibliothèque', icon: mdiBookshelf, to: { name: RouteName.VOYAGES, params }, active: isOn([RouteName.VOYAGES, RouteName.VOYAGE_CONSULT]) },
         { key: 'photos', label: 'Mes photos', icon: mdiImageMultipleOutline, to: { name: RouteName.MY_PHOTOS, params }, active: isOn([RouteName.MY_PHOTOS]) },
-        { key: 'globe', label: 'Mon globe', icon: mdiEarth, to: { name: RouteName.ALL_PICTURES, params }, active: isOn([RouteName.ALL_PICTURES]) }
+        { key: 'globe', label: 'Mon globe', icon: mdiEarth, to: { name: RouteName.ALL_PICTURES, params }, active: isOn([RouteName.ALL_PICTURES]) },
+        { key: 'adresses', label: 'Mes adresses', icon: mdiSilverwareForkKnife, to: { name: RouteName.ADRESSES, params }, active: isOn([RouteName.ADRESSES]) },
+        {
+          key: 'plans',
+          label: 'Mes plans de voyage',
+          icon: mdiMapMarkerPath,
+          to: { name: RouteName.TRIP_PLANS },
+          active: isOn([RouteName.TRIP_PLANS, RouteName.TRIP_PLAN_DETAIL, RouteName.TRIP_PLAN_PREVIEW], false)
+        },
+        { key: 'stats', label: 'Statistiques', icon: mdiChartBox, to: { name: RouteName.PROFILE_STATS, params }, active: isOn([RouteName.PROFILE_STATS]) }
       ]
-    },
-    {
-      title: 'Mes adresses',
-      items: [{ key: 'adresses', label: 'Mes adresses', icon: mdiSilverwareForkKnife, to: { name: RouteName.ADRESSES, params }, active: isOn([RouteName.ADRESSES]) }]
     },
     {
       title: 'Explorer',
@@ -253,45 +262,40 @@ const sections = computed(() => {
           active: isChallengePage.value,
           badge: showNewBadge.value ? 'NEW' : undefined
         },
-        exploreItem('communityGlobe', 'Photos de la communauté', mdiEarth),
-        exploreItem('addressLists', 'Adresses de la communauté', mdiMapMarkerMultipleOutline),
-        exploreItem('theme', 'Rechercher par thème', mdiTagOutline),
+        exploreItem('communityGlobe', 'Carte', mdiEarth),
+        exploreItem('addressLists', 'Adresses', mdiMapMarkerMultipleOutline),
+        exploreItem('theme', 'Par thème', mdiTagOutline),
         exploreItem('users', 'Utilisateurs', mdiAccountSearchOutline)
-      ]
-    },
-    {
-      title: 'Planifier un voyage',
-      items: [
-        {
-          key: 'plans',
-          label: 'Mes plans',
-          icon: mdiMapMarkerPath,
-          to: { name: RouteName.TRIP_PLANS },
-          active: isOn([RouteName.TRIP_PLANS, RouteName.TRIP_PLAN_DETAIL, RouteName.TRIP_PLAN_PREVIEW], false)
-        }
-      ]
-    },
-    {
-      title: 'Paramètres',
-      items: [
-        { key: 'settings', label: 'Réglages', icon: mdiCogOutline, to: { name: RouteName.SETTINGS }, active: isOn([RouteName.SETTINGS], false) },
-        { key: 'help', label: 'Aide', icon: mdiHelpCircleOutline, to: { name: RouteName.HELP }, active: isOn([RouteName.HELP, RouteName.HELP_TOPIC], false) },
-        // Bascule clair / sombre (pas une page) : libellé = le mode vers lequel on passe.
-        {
-          key: 'theme',
-          label: themeStore.isDarkMode ? 'Mode clair' : 'Mode sombre',
-          icon: themeStore.isDarkMode ? mdiWhiteBalanceSunny : mdiWeatherNight,
-          active: false,
-          onClick: () => themeStore.toggleTheme()
-        },
-        ...(authStore.isAdmin
-          ? [{ key: 'admin', label: 'Administration', icon: mdiShieldAccountOutline, to: { name: RouteName.ADMIN }, active: isOn(ADMIN_ROUTE_NAMES, false) }]
-          : [])
       ]
     }
   )
   return list
 })
+
+// Rangée d'icônes en bas : réglages, aide, bascule clair / sombre, administration.
+interface IToolItem {
+  key: string
+  label: string
+  icon: string
+  to?: RouteLocationRaw
+  onClick?: () => void
+  active: boolean
+}
+const tools = computed<IToolItem[]>(() => [
+  { key: 'settings', label: 'Réglages', icon: mdiCogOutline, to: { name: RouteName.SETTINGS }, active: isOn([RouteName.SETTINGS], false) },
+  { key: 'help', label: 'Aide', icon: mdiHelpCircleOutline, to: { name: RouteName.HELP }, active: isOn([RouteName.HELP, RouteName.HELP_TOPIC], false) },
+  // Bascule clair / sombre (pas une page) : libellé = le mode vers lequel on passe.
+  {
+    key: 'theme',
+    label: themeStore.isDarkMode ? 'Mode clair' : 'Mode sombre',
+    icon: themeStore.isDarkMode ? mdiWhiteBalanceSunny : mdiWeatherNight,
+    active: false,
+    onClick: () => themeStore.toggleTheme()
+  },
+  ...(authStore.isAdmin
+    ? [{ key: 'admin', label: 'Administration', icon: mdiShieldAccountOutline, to: { name: RouteName.ADMIN }, active: isOn(ADMIN_ROUTE_NAMES, false) }]
+    : [])
+])
 
 </script>
 
@@ -422,7 +426,26 @@ const sections = computed(() => {
 }
 
 .main-sidebar__section + .main-sidebar__section {
-  margin-top: 6px;
+  margin-top: 22px;
+}
+
+/* Lignes plus hautes et état actif plus marqué. */
+.main-sidebar__sections :deep(.v-list-item) {
+  min-height: 44px;
+  margin-bottom: 2px;
+}
+
+.main-sidebar__sections :deep(.v-list-item--active) {
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-pmWhite));
+}
+
+.main-sidebar__sections :deep(.v-list-item--active .v-list-item-title) {
+  font-weight: 700;
+}
+
+.main-sidebar__sections :deep(.v-list-item--active .v-list-item__overlay) {
+  opacity: 0;
 }
 
 /* Titre de rubrique : noir, centré au milieu d'un trait horizontal. */
@@ -494,6 +517,26 @@ const sections = computed(() => {
   gap: 10px;
   padding: 10px 14px 12px;
   border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+}
+
+/* Réglages, aide, thème, admin : sous le profil, séparés par un trait. */
+.main-sidebar__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  margin: 10px -12px 0;
+  padding: 10px 12px 0;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
+}
+
+.v-navigation-drawer--rail .main-sidebar__tools {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.main-sidebar__tool--active {
+  background: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-pmWhite)) !important;
 }
 
 </style>

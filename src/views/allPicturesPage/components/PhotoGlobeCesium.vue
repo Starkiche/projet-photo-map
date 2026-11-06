@@ -84,7 +84,7 @@ import { useModalStore } from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { loadPhotosFromAllFolders } from '@/services/photosService'
 import { usersService } from '@/services/usersService'
-import ModalOpenPhotoGlobe from './ModalOpenPhotoGlobe.vue'
+import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 
@@ -305,10 +305,24 @@ const generateUniqueId = (): number => {
 
 // `photos` : photos de la pile d'où vient la photo, pour naviguer de l'une à l'autre dans la modale.
 // Pas d'`owner` ici : sur le globe de profil, on sait déjà à qui la photo appartient.
+// Visualiseur « découverte » (PhotoDiscoverView.vue, via ModalOpenPhoto), le même que pour la carte
+// de la communauté : le globe n'est que de la consultation, y compris pour ses propres photos.
 const openPhotoModal = (photo: IPhoto, photos?: IPhoto[]) => {
+  const list = photos?.length ? photos : [photo]
+  const startIndex = Math.max(0, list.indexOf(photo))
+  const username = props.username ?? authStore.currentUsername
   modalStore.open({
-    component: ModalOpenPhotoGlobe,
-    componentProps: { photo, photos }
+    component: ModalOpenPhoto,
+    componentProps: {
+      photos: list,
+      startIndex,
+      readOnly: true,
+      // Ses propres photos : pas de « Suivre » ni de « Signaler ».
+      isOwnContent: !props.username || isOwnProfile.value,
+      owner: username ? { username, displayName: profileDisplayName.value } : undefined,
+      discover: true,
+      placeStrip: list.length > 1
+    }
   })
 }
 
