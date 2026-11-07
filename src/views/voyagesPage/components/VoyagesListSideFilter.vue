@@ -1,191 +1,98 @@
 <template>
   <div class="side-filter-root">
     <div class="filter-scroll-area">
-      <v-row class="d-flex flex-column ma-4 justify-center ga-1">
-        <div class="d-flex flex-column align-center mt-5">
-          <BaseTypography
-            :variant="ITypographyVariant.body1"
-            text="Filtrer les albums"
-            class="my-1 ml-1 font-weight-semiBold text-black300"
+      <div class="filter-sections">
+        <!-- Pays : pastilles avec drapeau (plus rapide qu'une liste déroulante, et on voit d'un coup d'œil
+             les pays de la bibliothèque). -->
+        <section v-if="countryChips.length" class="filter-section">
+          <header class="filter-section__head">
+            <span class="filter-section__title"><v-icon :icon="mdiEarth" size="16" />Pays</span>
+            <button v-if="tempVoyageListFilter.country" type="button" class="filter-section__clear" @click="clearLocationFilter">
+              Effacer
+            </button>
+          </header>
+          <div class="filter-chips">
+            <PmChip
+              v-for="country in countryChips"
+              :key="country.value"
+              size="sm"
+              :active="tempVoyageListFilter.country === country.value"
+              @click="toggleCountry(country.value)"
+            >
+              <img v-if="country.code" :src="getFlagUrl(country.code)" width="18" height="13" class="filter-flag" alt="" />
+              {{ country.label }}
+            </PmChip>
+          </div>
+        </section>
+
+        <section class="filter-section">
+          <header class="filter-section__head">
+            <span class="filter-section__title"><v-icon :icon="mdiCalendarBlankOutline" size="16" />Période</span>
+            <button v-if="tempVoyageListFilter.startDate.length || tempVoyageListFilter.endDate.length" type="button" class="filter-section__clear" @click="clearDatesFilter()">
+              Effacer
+            </button>
+          </header>
+          <div v-if="optionsYears.length > 1" class="filter-chips mb-3">
+            <PmChip
+              v-for="option in optionsYears"
+              :key="`filter-year-field-${option.value}`"
+              size="sm"
+              :active="selectedYears.includes(option.value)"
+              @click="toggleYear(option.value)"
+            >
+              {{ option.label }}
+            </PmChip>
+          </div>
+          <BaseInputDate
+            v-model:selected-dates="selectedFinDates"
+            :datepicker="dynamicDatePickerProps"
+            label="Dates précises"
+            :density="DENSITY.COMFORTABLE"
+            hide-details="auto"
+            class="date-input-multiline"
           />
-          <v-icon :icon="mdiArrowDownThin" color="primary" class="mr-3" />
-        </div>
+        </section>
 
-        <BaseExpansionPanels
-          class="filter-panel"
-          :open="true"
-          disabled
-          color="primary"
-          border-color="primary"
-          :hide-actions="true"
-        >
-          <template #expansion-panel-title>
-            <div class="d-flex align-center w-100">
-              <v-icon :icon="mdiMapMarkerRadius" color="black500" />
-              <BaseTypography
-                :variant="ITypographyVariant.body2"
-                text="Localisation"
-                class="ml-2 font-weight-semiBold text-black300"
-              />
-            </div>
-          </template>
-
-          <template #expansion-panel-text>
-            <div class="d-flex flex-column mb-2 ga-3">
-              <BaseInputAutocomplete
-                v-model="tempVoyageListFilter.country"
-                :items="optionsPays"
-                label="Pays"
-                :density="DENSITY.COMFORTABLE"
-                hide-details="auto"
-                no-data-text="Aucune donnée disponible"
-              />
-              <BaseInputAutocomplete
-                v-model="tempVoyageListFilter.location"
-                :items="optionsLocation"
-                label="Lieu"
-                :density="DENSITY.COMFORTABLE"
-                hide-details="auto"
-                no-data-text="Aucune donnée disponible"
-              />
-            </div>
-            <div
-              v-if="tempVoyageListFilter.location?.length || tempVoyageListFilter.country?.length"
-              class="d-flex justify-center w-100 mt-2"
-            >
-              <PmBtn variant="outline" :icon="mdiClose" text="Supprimer ce filtre" class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent" style="background: transparent; border: none; box-shadow: none; min-width: unset" @click="clearLocationFilter" />
-            </div>
-          </template>
-        </BaseExpansionPanels>
-
-        <BaseExpansionPanels
-          class="filter-panel"
-          :open="true"
-          disabled
-          color="primary"
-          border-color="primary"
-          :hide-actions="true"
-        >
-          <template #expansion-panel-title>
-            <div class="d-flex align-center w-100">
-              <v-icon :icon="mdiCalendarClock" color="black500" />
-              <BaseTypography
-                :variant="ITypographyVariant.body2"
-                text="Dates"
-                class="ml-2 font-weight-semiBold text-black300"
-              />
-            </div>
-          </template>
-          <template #expansion-panel-text>
-            <div class="d-flex flex-column mb-2 ga-3">
-              <BaseInputDate
-                v-model:selected-dates="selectedFinDates"
-                :datepicker="dynamicDatePickerProps"
-                label="Sélectionner des dates"
-                :density="DENSITY.COMFORTABLE"
-                hide-details="auto"
-                class="date-input-multiline"
-              />
-            </div>
-            <div v-if="optionsYears.length > 1" class="d-flex flex-column mb-2 ga-2 mt-3">
-              <BaseTypography
-                :variant="ITypographyVariant.body2"
-                text="Filtrer par année"
-                class="font-weight-semiBold text-black300"
-              />
-              <div class="d-flex flex-row flex-wrap ga-2">
-                <BaseInputCheckboxes
-                  v-for="option in optionsYears"
-                  :id="`filter-year-field-${option.value}`"
-                  :key="`filter-year-field-${option.value}`"
-                  v-model="selectedYears"
-                  :label="option.label"
-                  :value="option.value"
-                  :density="DENSITY.COMPACT"
-                  color="primary"
-                  hide-details="auto"
-                />
-              </div>
-            </div>
-            <div
-              v-if="tempVoyageListFilter.startDate.length || tempVoyageListFilter.endDate.length"
-              class="d-flex justify-center w-100 mt-2"
-            >
-              <PmBtn variant="outline" :icon="mdiClose" text="Supprimer ce filtre" class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent" style="background: transparent; border: none; box-shadow: none; min-width: unset" @click="clearDatesFilter()" />
-            </div>
-          </template>
-        </BaseExpansionPanels>
-
-        <BaseExpansionPanels
-          class="filter-panel"
-          :open="true"
-          disabled
-          color="primary"
-          border-color="primary"
-          :hide-actions="true"
-        >
-          <template #expansion-panel-title>
-            <div class="d-flex align-center w-100">
-              <v-icon :icon="mdiTagMultiple" color="black500" />
-              <BaseTypography
-                :variant="ITypographyVariant.body2"
-                text="Tags"
-                class="ml-2 font-weight-semiBold text-black300"
-              />
-            </div>
-          </template>
-
-          <template #expansion-panel-text>
-            <BaseInputAutocomplete
-              v-model="tempVoyageListFilter.tags"
-              :items="sortedInterests"
-              label="Tags"
-              multiple
-              chips
-              closable-chips
-              :density="DENSITY.COMFORTABLE"
-              hide-details="auto"
-              no-data-text="Aucune donnée disponible"
-            >
-              <template #item="{ item, props: itemProps }">
-                <v-list-item v-bind="itemProps" :prepend-icon="item.icon" :title="item.label" />
-              </template>
-              <template #chip="{ item, props: chipProps }">
-                <v-chip v-bind="chipProps" :prepend-icon="item.icon" :text="item.label" />
-              </template>
-            </BaseInputAutocomplete>
-            <div v-if="tempVoyageListFilter.tags.length" class="d-flex flex-column justify-center w-100 mt-2">
-              <BaseDivider class="mb-2" />
-              <!-- @mousedown.prevent plutôt que @click : tant que le champ Tags garde le focus
-                   (menu ouvert, ou juste refermé au clavier), le premier clic sur ce bouton est
-                   d'abord consommé par la fermeture/le blur du menu Vuetify et n'atteint jamais le
-                   handler @click. .prevent sur mousedown coupe ce blur natif et déclenche l'action
-                   immédiatement, avant que Vuetify n'ait la main sur cet événement. -->
-              <PmBtn variant="outline" :icon="mdiClose" text="Supprimer ce filtre" class="pa-0 ma-0 text-decoration-underline border-0 shadow-none bg-transparent" style="background: transparent; border: none; box-shadow: none; min-width: unset" @mousedown.prevent="tempVoyageListFilter.tags = []" />
-            </div>
-          </template>
-        </BaseExpansionPanels>
-      </v-row>
+        <!-- Tags : seulement ceux présents dans les albums du profil. -->
+        <section v-if="tagChips.length" class="filter-section">
+          <header class="filter-section__head">
+            <span class="filter-section__title"><v-icon :icon="mdiTagOutline" size="16" />Thèmes</span>
+            <button v-if="tempVoyageListFilter.tags.length" type="button" class="filter-section__clear" @click="tempVoyageListFilter.tags = []">
+              Effacer
+            </button>
+          </header>
+          <div class="filter-chips">
+            <PmChip
+              v-for="tag in tagChips"
+              :key="tag.value"
+              size="sm"
+              :icon="tag.icon"
+              :text="tag.label"
+              :active="tempVoyageListFilter.tags.includes(tag.value)"
+              @click="toggleTag(tag.value)"
+            />
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
 import type { IDatePickerProps } from '@/components/ui-kit/customs/base-input-date/components/BaseDatePicker.vue'
-import { PHOTOGRAPHY_INTERESTS } from '@/constants/photographyInterests'
+import { getInterestByValue } from '@/constants/photographyInterests'
+import { buildCountryCodeLookup, getFlagUrl } from '@/helpers/Flag.helper'
+import { getAllPays } from '@/services/paysService'
 import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
+import { matchVoyage } from '@/helpers/VoyageFilter.helper'
 import { DENSITY } from '@/interfaces/Density'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
-import { mdiArrowDownThin, mdiCalendarClock, mdiClose, mdiMapMarkerRadius, mdiTagMultiple } from '@mdi/js'
+import { mdiCalendarBlankOutline, mdiEarth, mdiTagOutline } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { IVoyageFilter } from '../interfaces/IvoyageFilter'
-
-// Tags du filtre par ordre alphabétique (accents ignorés).
-const sortedInterests = [...PHOTOGRAPHY_INTERESTS].sort((a, b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }))
 
 interface VoyageData {
   id: number
@@ -197,12 +104,14 @@ interface VoyageData {
   locations: string[]
   startDate: string
   endDate: string
+  tags?: string[]
 }
+
 
 const props = defineProps<{ username: string }>()
 
-const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
-const { toggle_sidebar, sidebarPendingChanges, sidebarApplyAction, sidebarShowReset, sidebarResetAction } =
+const { voyageListFilter, voyageSearch } = storeToRefs(useFilterVoyagesStore())
+const { toggle_sidebar, sidebarPendingChanges, sidebarApplyAction, sidebarShowReset, sidebarResetAction, sidebarApplyLabel, sidebarApplyDisabled } =
   storeToRefs(useGlobalStore())
 const { setVoyageListFilter } = useFilterVoyagesStore()
 
@@ -287,6 +196,32 @@ const optionsLocation = computed(() => {
 
 const optionsYears = computed(() => buildYearOptions())
 
+// Pastilles pays (avec drapeau) et thèmes : uniquement ce qui existe dans les albums du profil.
+const countryCodeOf = ref(buildCountryCodeLookup([]))
+const countryChips = computed(() =>
+  optionsPays.value.map((c) => ({ ...c, code: countryCodeOf.value(c.label) }))
+)
+const tagChips = computed(() => {
+  const present = new Set<string>()
+  formattedDataVoyages.value.forEach((v) => (v.tags ?? []).forEach((t) => present.add(t)))
+  return Array.from(present)
+    .map((value) => getInterestByValue(value) ?? { value, label: value, icon: undefined })
+    .sort((a, b) => a.label.localeCompare(b.label, 'fr', { sensitivity: 'base' }))
+})
+
+const toggleCountry = (value: string) => {
+  tempVoyageListFilter.value.country = tempVoyageListFilter.value.country === value ? '' : value
+}
+const toggleYear = (year: string) => {
+  selectedYears.value = selectedYears.value.includes(year)
+    ? selectedYears.value.filter((y) => y !== year)
+    : [...selectedYears.value, year]
+}
+const toggleTag = (tag: string) => {
+  const tags = tempVoyageListFilter.value.tags
+  tempVoyageListFilter.value.tags = tags.includes(tag) ? tags.filter((t) => t !== tag) : [...tags, tag]
+}
+
 const dynamicDatePickerProps = computed(() => {
   if (selectedYears.value.length === 0) {
     return {
@@ -326,6 +261,7 @@ const isAppliedFilterActive = computed(() => {
 })
 
 const resetAllFilters = () => {
+  voyageSearch.value = ''
   tempVoyageListFilter.value = { ...defaultVoyageListFilter }
   selectedFinDates.value = []
   selectedYears.value = []
@@ -371,6 +307,26 @@ const prepareFilterDates = () => {
 // AppSidebar.vue (générique) affiche le bouton "Appliquer" au lieu de "Fermer" quand
 // sidebarPendingChanges est vrai, et l'appelle via sidebarApplyAction — évite un second bouton
 // dupliqué dans ce composant.
+// Nombre d'albums qui resteraient affichés avec le brouillon en cours (mêmes critères que la page,
+// recherche et année rapide comprises) : libellé du bouton « Voir N albums » de la feuille mobile.
+const resultCount = computed(
+  () =>
+    formattedDataVoyages.value.filter((v) =>
+      matchVoyage(v as Parameters<typeof matchVoyage>[0], {
+        filter: tempVoyageListFilter.value,
+        search: voyageSearch.value
+      })
+    ).length
+)
+watch(
+  [resultCount, () => formattedDataVoyages.value.length],
+  ([count, total]) => {
+    sidebarApplyLabel.value = !total ? null : count ? `Voir ${count} album${count > 1 ? 's' : ''}` : 'Aucun résultat'
+    sidebarApplyDisabled.value = !!total && !count
+  },
+  { immediate: true }
+)
+
 watch(hasPendingChanges, (value) => (sidebarPendingChanges.value = value), { immediate: true })
 watch(isAppliedFilterActive, (value) => (sidebarShowReset.value = value), { immediate: true })
 sidebarApplyAction.value = applyFilters
@@ -381,9 +337,14 @@ onUnmounted(() => {
   sidebarApplyAction.value = null
   sidebarShowReset.value = false
   sidebarResetAction.value = null
+  sidebarApplyLabel.value = null
+  sidebarApplyDisabled.value = false
 })
 
 onMounted(async () => {
+  getAllPays()
+    .then((pays) => (countryCodeOf.value = buildCountryCodeLookup(pays)))
+    .catch(() => {})
   const apiBase = import.meta.env.VITE_API_URL || '/api'
   // Sans `username`, l'API renvoie tous les voyages publics de tous les utilisateurs — les
   // options de filtre (lieux/pays/années) doivent être scopées au profil consulté.
@@ -501,11 +462,6 @@ watch(
 </script>
 
 <style scoped>
-.filter-panel {
-  border-width: 3px !important;
-  border-color: rgb(var(--v-theme-primary)) !important;
-}
-
 .side-filter-root {
   display: flex;
   flex-direction: column;
@@ -517,10 +473,66 @@ watch(
   flex: 1;
   overflow-y: auto;
   scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
 
+.filter-scroll-area::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-sections {
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-section {
+  padding: 18px 20px;
+}
+
+.filter-section + .filter-section {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+}
+
+.filter-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 12px;
+}
+
+.filter-section__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgb(var(--v-theme-primary));
+  font-size: var(--pm-text-xs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.filter-section__clear {
+  border: 0;
+  background: none;
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+  font-size: var(--pm-text-xs);
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.filter-section__clear:hover {
+  color: rgb(var(--v-theme-primary));
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter-flag {
+  border-radius: 2px;
+  object-fit: cover;
+}
 </style>

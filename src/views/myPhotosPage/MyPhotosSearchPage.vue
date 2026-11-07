@@ -266,10 +266,11 @@ const tagSize = (count: number) => {
   return count >= max * 0.6 ? 'lg' : count >= max * 0.25 ? 'md' : 'sm'
 }
 
-// Un choix renvoie sur ses photos filtrées (la recherche est remplacée dans l'historique : « retour »
-// depuis la grille ne la rouvre pas). Une seule option à la fois (personne ou tag) : les filtres en
-// cours ne sont affichés nulle part, une combinaison serait invisible. L'option en cours est surlignée.
-const go = (filter: IMyPhotosFilter) => void router.replace(photosRoute(filter))
+// Un choix ouvre ses photos filtrées par-dessus la recherche dans l'historique (« Mes photos →
+// recherche → résultats ») : le bouton précédent du téléphone, depuis les résultats, revient sur la
+// recherche. Une seule option à la fois (personne ou tag) : les filtres en cours ne sont affichés
+// nulle part, une combinaison serait invisible.
+const go = (filter: IMyPhotosFilter) => void router.push(photosRoute(filter))
 const pickPerson = (id: number) => go({ person: id })
 const pickTag = (tag: string) => go({ tag })
 const pickUntagged = () => go({ untagged: true })

@@ -11,8 +11,9 @@
     <!-- Wrapper livre -->
     <div
       class="book-wrapper mx-auto"
-      :class="['book--' + cardStyle, { 'book-wrapper--menu-open': settingsOpen }]"
+      :class="['book--' + cardStyle, { 'book-wrapper--selected': selected, 'voyage-wrapper--selectable': selectable }]"
       :style="{ maxWidth: (props.maxWidth ?? 400) + 'px', ...spineVars }"
+      v-bind="selectionHandlers"
     >
       <!-- Spine -->
       <div class="book-spine">
@@ -45,21 +46,17 @@
           </svg>
         </template>
 
-        <!-- Réglages de l'album : actions en arc vers le bas (libellés cliquables), comme le bouton de
-             réglages de la page de l'album. Carte au premier plan tant que l'arc est ouvert. -->
-        <div v-if="!isVoyageConsultPage && settingsActions.length" class="voyage-card__settings">
-          <ArcActionMenu
-            :actions="settingsActions"
-            direction="down"
-            :anchor-size="34"
-            teleport-scrim
-            @update:open="settingsOpen = $event"
-          >
-            <template #activator="{ open: isOpen, toggle }">
-              <PmIconBtn :icon="isOpen ? mdiClose : mdiCog" :label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'" variant="frost" tone="primary" class="voyage-card__settings-btn" :aria-expanded="isOpen"
-                @click.stop="toggle" />
-            </template>
-          </ArcActionMenu>
+        <!-- Sélection de l'album (les actions sont dans la barre de la liste, VoyagesSelectionBar.vue) :
+             case visible au survol sur PC ; sur mobile, la sélection démarre par un appui long. -->
+        <div v-if="selectable && !isVoyageConsultPage" class="voyage-card__settings" :class="{ 'voyage-card__settings--on': selectionMode }">
+          <PmIconBtn
+            :icon="selected ? mdiCheckCircle : mdiCircleOutline"
+            :label="selected ? 'Désélectionner l\'album' : 'Sélectionner l\'album'"
+            variant="frost"
+            tone="primary"
+            :aria-pressed="selected"
+            @click.stop="emit('toggle-select')"
+          />
         </div>
 
         <v-card
@@ -248,22 +245,19 @@
   <div
     v-else
     class="styled-wrapper mx-auto"
-    :class="{ 'styled-wrapper--menu-open': settingsOpen }"
+    :class="{ 'styled-wrapper--selected': selected, 'voyage-wrapper--selectable': selectable }"
     :style="{ maxWidth: (props.maxWidth ?? 400) + 'px' }"
+    v-bind="selectionHandlers"
   >
-      <div v-if="!isVoyageConsultPage && settingsActions.length" class="voyage-card__settings">
-        <ArcActionMenu
-          :actions="settingsActions"
-          direction="down"
-          :anchor-size="34"
-          teleport-scrim
-          @update:open="settingsOpen = $event"
-        >
-          <template #activator="{ open: isOpen, toggle }">
-            <PmIconBtn :icon="isOpen ? mdiClose : mdiCog" :label="isOpen ? 'Fermer les réglages' : 'Réglages de l\'album'" variant="frost" tone="primary" class="voyage-card__settings-btn" :aria-expanded="isOpen"
-              @click.stop="toggle" />
-          </template>
-        </ArcActionMenu>
+      <div v-if="selectable && !isVoyageConsultPage" class="voyage-card__settings" :class="{ 'voyage-card__settings--on': selectionMode }">
+        <PmIconBtn
+          :icon="selected ? mdiCheckCircle : mdiCircleOutline"
+          :label="selected ? 'Désélectionner l\'album' : 'Sélectionner l\'album'"
+          variant="frost"
+          tone="primary"
+          :aria-pressed="selected"
+          @click.stop="emit('toggle-select')"
+        />
       </div>
 
     <AlbumStyledCard
@@ -295,12 +289,6 @@
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import noPhotoImg from '@/assets/images/no-photo.png'
 import BookOpenOverlay from './BookOpenOverlay.vue'
-import ModalDeleteVoyage from './ModalDeleteVoyage.vue'
-import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
-import ModalConfirmAlbumZip from '@/views/voyagePage/components/ModalConfirmAlbumZip.vue'
-import ModalDuplicateVoyage from '@/views/voyagePage/components/ModalDuplicateVoyage.vue'
-import ModalShareAlbum from '@/views/voyagePage/components/ModalShareAlbum.vue'
-import ModalEditVoyage from '@/views/voyagePage/components/ModalEditVoyage.vue'
 import ModalSpineCustomizer from './ModalSpineCustomizer.vue'
 import { SPINE_COLORS } from '../constants/spinePatterns'
 import { SPINE_PATTERNS } from '../constants/spinePatterns'
@@ -314,19 +302,14 @@ import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import useModalStore from '@/stores/modalStore'
 import {
-  mdiClose,
-  mdiCog,
-  mdiContentDuplicate,
-  mdiDownloadOutline,
-  mdiShareVariantOutline,
-  mdiTrashCanOutline,
+  mdiCheckCircle,
+  mdiCircleOutline,
   mdiKeyboardReturn,
   mdiLockOpenOutline,
   mdiLockOpenVariantOutline,
   mdiLockOutline,
   mdiAccountMultipleOutline,
   mdiPalette,
-  mdiPencil,
   mdiTagOutline
 } from '@mdi/js'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
@@ -347,9 +330,20 @@ interface IProps {
   // explicite du contraire, on ne montre pas les actions de gestion (tranche personnalisable,
   // suppression) sur une carte qui n'appartient pas forcément au visiteur connecté.
   isOwnProfile?: boolean
+  // Liste d'albums : la carte peut être sélectionnée (case au survol sur PC, appui long sur mobile).
+  // La page garde l'état de sélection et affiche la barre d'action (VoyagesSelectionBar.vue).
+  selectable?: boolean
+  selected?: boolean
+  // Au moins un album est sélectionné : un clic sur la carte la (dé)sélectionne au lieu de l'ouvrir.
+  selectionMode?: boolean
 }
 
-const emit = defineEmits<{ 'image-settled': []; 'voyage-updated': [voyage: IVoyage]; 'voyage-deleted': [id: number] }>()
+const emit = defineEmits<{
+  'image-settled': []
+  'voyage-updated': [voyage: IVoyage]
+  'toggle-select': []
+  'long-press': []
+}>()
 
 const props = withDefaults(defineProps<IProps>(), {
   cardInfos: () => ({
@@ -378,10 +372,6 @@ const isAlbumCreator = computed(
   () => !props.cardInfos.ownerUsername || props.cardInfos.ownerUsername === authStore.currentUsername
 )
 const canEditAlbum = computed(() => !!props.isOwnProfile && isAlbumCreator.value)
-// Supprimer reste une action de modération : propriétaire OU admin, cohérent avec canMutate()
-// côté backend pour cette même action (contrairement à canEditAlbum ci-dessus, qui n'a pas
-// d'équivalent bypass admin backend — voir isOwner() dans ownership.ts).
-const canDeleteAlbum = computed(() => authStore.isAdmin || (!!props.isOwnProfile && isAlbumCreator.value))
 
 const isVoyageConsultPage = computed(() => route.name === RouteName.VOYAGE_CONSULT)
 
@@ -436,69 +426,66 @@ const openSpineModal = () => {
   })
 }
 
-const openDeleteModal = () => {
-  open({
-    component: ModalDeleteVoyage,
-    componentProps: {
-      voyageId: props.cardInfos.id,
-      voyageTitle: props.cardInfos.title,
-      folder: props.cardInfos.folder,
-      // Retiré tout de suite de la liste qui l'affiche (sans attendre son rechargement).
-      onDeleted: () => emit('voyage-deleted', props.cardInfos.id)
-    }
-  })
+// ── Sélection ────────────────────────────────────────────────────────────────────────────────
+// Mobile : appui long (pas de mouvement du doigt) = démarre la sélection. Le clic qui suit le
+// relâchement est avalé ; ensuite, tant que la sélection est active, un clic sur la carte la
+// (dé)sélectionne au lieu d'ouvrir l'album (phase de capture : devance les clics internes).
+const LONG_PRESS_MS = 500
+const LONG_PRESS_MOVE_TOLERANCE = 10
+let pressTimer: ReturnType<typeof setTimeout> | undefined
+let pressOrigin: { x: number; y: number } | null = null
+let swallowClick = false
+let lastPointerWasTouch = false
+
+const cancelPress = () => {
+  clearTimeout(pressTimer)
+  pressOrigin = null
 }
 
-// Réglages de la carte : propriétaire → toutes les actions ; admin (modération) → supprimer seulement.
-const settingsOpen = ref(false)
-const openDuplicateModal = () => {
-  open({
-    component: ModalDuplicateVoyage,
-    componentProps: {
-      voyage: props.cardInfos,
-      photoCount: props.cardInfos.photoCount ?? 0,
-      onDuplicated: (voyage: IVoyage) => router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: voyage.folder } })
-    }
-  })
-}
-const settingsActions = computed<IArcAction[]>(() => {
-  const actions: IArcAction[] = []
-  if (canEditAlbum.value) {
-    actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: openEditModal })
-    actions.push({ key: 'customize', label: "Personnaliser l'album", icon: mdiPalette, onClick: openSpineModal })
-    actions.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
-    actions.push({
-      key: 'share',
-      label: "Partager l'album",
-      icon: mdiShareVariantOutline,
-      onClick: () => open({ component: ModalShareAlbum, componentProps: { voyage: props.cardInfos } })
-    })
-    if (props.cardInfos.photoCount) {
-      actions.push({
-        key: 'download',
-        label: "Télécharger l'album",
-        icon: mdiDownloadOutline,
-        onClick: () => open({ component: ModalConfirmAlbumZip, componentProps: { voyage: props.cardInfos } })
-      })
+const selectionHandlers = computed(() => {
+  if (!props.selectable || isVoyageConsultPage.value) return {}
+  return {
+    onPointerdown: (e: PointerEvent) => {
+      lastPointerWasTouch = e.pointerType === 'touch'
+      if (!lastPointerWasTouch || props.selectionMode) return
+      pressOrigin = { x: e.clientX, y: e.clientY }
+      pressTimer = setTimeout(() => {
+        pressOrigin = null
+        swallowClick = true
+        navigator.vibrate?.(10)
+        emit('long-press')
+      }, LONG_PRESS_MS)
+    },
+    onPointermove: (e: PointerEvent) => {
+      if (!pressOrigin) return
+      if (Math.hypot(e.clientX - pressOrigin.x, e.clientY - pressOrigin.y) > LONG_PRESS_MOVE_TOLERANCE) cancelPress()
+    },
+    onPointerup: () => {
+      cancelPress()
+      // Le clic synthétique suit de près le relâchement ; si aucun ne vient, on ne garde pas le drapeau.
+      if (swallowClick) setTimeout(() => (swallowClick = false), 350)
+    },
+    onPointercancel: cancelPress,
+    // Pas de menu contextuel du navigateur (image, lien) après un appui long au doigt.
+    onContextmenu: (e: Event) => {
+      if (lastPointerWasTouch) e.preventDefault()
+    },
+    onClickCapture: (e: MouseEvent) => {
+      // La case à cocher gère son propre clic.
+      if ((e.target as HTMLElement).closest('.voyage-card__settings')) return
+      if (swallowClick) {
+        swallowClick = false
+      } else if (props.selectionMode) {
+        emit('toggle-select')
+      } else {
+        return
+      }
+      e.stopPropagation()
+      e.preventDefault()
     }
   }
-  if (canDeleteAlbum.value) {
-    actions.push({ key: 'delete', label: "Supprimer l'album", icon: mdiTrashCanOutline, danger: true, onClick: openDeleteModal })
-  }
-  return actions
 })
-
-// Même modal que "Modifier les informations de l'album" depuis le détail (VoyageConsultPage.vue) —
-// accessible aussi directement depuis la carte, sans avoir à ouvrir l'album.
-const openEditModal = () => {
-  open({
-    component: ModalEditVoyage,
-    componentProps: {
-      voyage: props.cardInfos,
-      onModified: (updated: IVoyage) => emit('voyage-updated', updated)
-    }
-  })
-}
+onBeforeUnmount(cancelPress)
 
 const imageFailed = ref<boolean>(false)
 const showBookOverlay = ref<boolean>(false)
@@ -762,23 +749,38 @@ const handleImageError = () => {
   transition: opacity 0.2s;
 }
 
-.book-wrapper:hover .voyage-card__settings,
+/* Case de sélection : au survol (appareils à souris seulement — sur mobile, le survol resterait collé
+   après un toucher) ou au clavier ; toujours visible une fois la sélection démarrée. */
+@media (hover: hover) {
+  .book-wrapper:hover .voyage-card__settings,
+  .styled-wrapper:hover .voyage-card__settings {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .book-wrapper:focus-within .voyage-card__settings,
-.book-wrapper--menu-open .voyage-card__settings,
-.styled-wrapper:hover .voyage-card__settings,
 .styled-wrapper:focus-within .voyage-card__settings,
-.styled-wrapper--menu-open .voyage-card__settings {
+.voyage-card__settings--on {
   opacity: 1;
   pointer-events: auto;
 }
 
-.voyage-card__settings-btn--open {
-  background: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-pmWhite));
+/* Carte sélectionnée : contour de la couleur principale. */
+.book-wrapper--selected,
+.styled-wrapper--selected {
+  outline: 3px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+  border-radius: var(--pm-radius-md);
 }
 
-/* Arc ouvert : la carte passe devant le voile (z 1001) et les cartes voisines, sans l'effet de
-   survol (une transformation déplacerait l'arc). */
+/* Mobile : pas de menu « enregistrer l'image » ni de sélection de texte pendant l'appui long. */
+.voyage-wrapper--selectable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .styled-wrapper {
   position: relative;
   /* Pas de marge en haut : le haut de la carte s'aligne sur celui des livres de la même ligne (le
@@ -790,16 +792,6 @@ const handleImageError = () => {
 .styled-wrapper .voyage-card__settings {
   top: 10px;
   right: 18px;
-}
-
-.styled-wrapper--menu-open {
-  z-index: 1002;
-}
-
-.book-wrapper--menu-open {
-  position: relative;
-  z-index: 1002;
-  transform: none !important;
 }
 
 .voyage-card__hero {

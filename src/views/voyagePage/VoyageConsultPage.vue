@@ -1,7 +1,6 @@
 <template>
   <div
     class="px-5 d-flex flex-column"
-    :class="{ 'voyage-page--with-actions': hasDesktopActions }"
     style="min-height: 100vh"
     ref="mainContainer"
   >
@@ -76,33 +75,36 @@
           <v-icon :icon="mdiChevronRight" size="18" class="ml-auto" />
         </button>
 
-        <!-- Bandeau d'actions cohérent (like/commentaires, réorganisation, tabs) —
-             remplace l'ancien empilement de v-row indépendants, qui donnait plusieurs bandes
-             déconnectées les unes des autres plutôt qu'un seul bloc lisible. -->
-        <!-- Masqué s'il n'a rien à montrer (likes et commentaires désactivés, ni réorganisation ni
-             onglets Photos / Notes sur PC) : sinon un bloc vide restait affiché. -->
-        <div v-if="voyageInfo && showToolbar" class="voyage-toolbar">
-          <!-- Masquée si le propriétaire a désactivé à la fois likes et commentaires. -->
-          <div v-if="hasInteractions" class="voyage-toolbar-main">
-            <div class="d-flex align-center ga-1">
-              <LikeButton target-type="voyage" :target-id="voyageInfo.id" />
-              <PmBtn variant="text" v-if="!interactions.commentsDisabled" @click="showComments = !showComments">
-                <v-icon :icon="mdiCommentOutline" size="20" class="mr-1" />
-                <BaseTypography :variant="ITypographyVariant.body2" :text="`Commentaires (${commentsCount})`" />
-              </PmBtn>
-            </div>
-          </div>
+        <!-- Barre de commande unique (AlbumCommandBar.vue) : onglets Photos / Notes (PC), like et
+             commentaires, Partager, action principale et menu ⋯ pour tout le reste. -->
+        <AlbumCommandBar
+          v-if="voyageInfo && !isReordering"
+          v-model:tab="activeTab"
+          :voyage-id="voyageInfo.id"
+          :show-tabs="showNotesTab"
+          :photo-count="photos.length"
+          :show-interactions="hasInteractions"
+          :comments-enabled="!interactions.commentsDisabled"
+          :comments-count="commentsCount"
+          :can-share="authStore.isAuthenticated"
+          :primary-action="primaryAction"
+          :menu-groups="menuGroups"
+          :sheet-title="voyageInfo.title"
+          @comments="showComments = true"
+          @share="openShare()"
+        />
+        <AlbumCommentsPanel
+          v-if="voyageInfo && hasInteractions && !interactions.commentsDisabled"
+          v-model="showComments"
+          :voyage-id="voyageInfo.id"
+          :is-target-owner="isOwnAlbum"
+          :count="commentsCount"
+          @count-change="commentsCount = $event"
+        />
 
-          <CommentThread
-            v-if="showComments"
-            target-type="voyage"
-            :target-id="voyageInfo.id"
-            :is-target-owner="isOwnAlbum"
-            class="voyage-toolbar-comments"
-            @count-change="commentsCount = $event"
-          />
-
-          <div v-if="isReordering" class="voyage-toolbar-reorder">
+        <!-- Mode réorganisation : consigne et validation, à la place de la barre de commande. -->
+        <div v-if="voyageInfo && isReordering" class="voyage-toolbar">
+          <div class="voyage-toolbar-reorder">
             <BaseTypography
               text="Glissez-déposez les photos pour changer leur ordre d'affichage."
               :variant="ITypographyVariant.body2"
@@ -115,83 +117,11 @@
           </div>
         </div>
 
-        <!-- Barre de tabs (visible uniquement si le voyage a des notes ou est partagé). PC seulement,
-             collée en haut au défilement : sur mobile, sélecteur flottant au-dessus du bottom nav
-             (.album-tabs-dock, plus bas). -->
-        <div v-if="voyageInfo && showNotesTab && !isReordering && !mobile" class="tabs-sticky">
-          <v-btn-toggle v-model="activeTab" mandatory color="primary" class="w-100 tabs-bar">
-            <v-btn value="photos" class="flex-grow-1" height="44">
-              <v-icon :icon="mdiImageMultipleOutline" class="mr-2" />
-              <span class="tabs-bar__label">Toutes les photos</span>
-            </v-btn>
-            <v-btn value="notes" class="flex-grow-1" height="44">
-              <v-icon :icon="mdiNoteTextOutline" class="mr-2" />
-              <span class="tabs-bar__label">Notes</span>
-            </v-btn>
-          </v-btn-toggle>
-        </div>
-
-        <!-- PC : barre d'actions de l'album (remplace le bouton réglages flottant, gardé sur mobile),
-             verticale, fixée à droite et visible en permanence — même style que la barre du
-             visualiseur : icône et libellé court, libellé complet au survol. -->
-        <div v-if="hasDesktopActions" class="album-actions-bar">
-          <!-- Tri : choisi par le créateur, appliqué à tous les visiteurs (qui ne le voient pas). -->
-          <v-menu v-if="showSortControls" location="start">
-            <template #activator="{ props: menuProps }">
-              <button
-                v-bind="menuProps"
-                type="button"
-                class="album-actions-bar__btn"
-                :title="`Trier les photos : ${currentSortOption?.label ?? ''}`"
-              >
-                <v-icon :icon="currentSortOption?.icon ?? mdiSortVariant" size="20" />
-                <span class="album-actions-bar__label">Trier</span>
-              </button>
-            </template>
-            <v-list density="compact">
-              <v-list-subheader>Trier les photos</v-list-subheader>
-              <p class="photos-sort__hint">L'ordre choisi s'applique à tous ceux qui consultent l'album.</p>
-              <v-list-item
-                v-for="option in PHOTO_SORT_OPTIONS"
-                :key="option.value"
-                :title="option.label"
-                :prepend-icon="option.icon"
-                :active="photoSort === option.value"
-                @click="setPhotoSort(option.value)"
-              />
-            </v-list>
-          </v-menu>
-          <button
-            v-if="showSortControls && photoSort === 'custom' && canEditAlbum"
-            type="button"
-            class="album-actions-bar__btn"
-            title="Réorganiser les photos"
-            @click="startReorder"
-          >
-            <v-icon :icon="mdiDrag" size="20" />
-            <span class="album-actions-bar__label">Réorganiser</span>
-          </button>
-          <button
-            v-for="action in settingsActions"
-            :key="action.key"
-            type="button"
-            class="album-actions-bar__btn"
-            :class="{
-              'album-actions-bar__btn--danger': action.danger
-            }"
-            :title="action.label"
-            @click="action.onClick()"
-          >
-            <v-icon :icon="action.icon" size="20" />
-            <span class="album-actions-bar__label">{{ ALBUM_ACTION_SHORT_LABELS[action.key] ?? action.label }}</span>
-          </button>
-        </div>
-
         <!-- Vue "Toutes les photos" -->
         <template v-if="activeTab === 'photos'">
-          <!-- Mode réorganisation : grille uniforme drag & drop, identique mobile/desktop (le
-               masonry normal n'est pas praticable pour du glisser-déposer entre colonnes de
-               hauteurs inégales). -->
+          <!-- Mode réorganisation : grille uniforme drag & drop, identique mobile/desktop (la
+               grille justifiée normale, dont les rangées se recomposent à chaque déplacement, ne se prête pas
+               au glisser-déposer). -->
           <draggable
             v-if="isReordering"
             v-model="reorderedPhotos"
@@ -223,9 +153,9 @@
             @choose="openTagsModalFor(untaggedOwnPhotos, $event)"
           />
 
-          <!-- En-tête de la grille : filtre par auteur (album partagé), tri des photos, et
-               « Réorganiser les photos » en tri personnalisé (créateur de l'album). -->
-          <div v-if="!isReordering && (photoAuthors.length > 1 || (showSortControls && mobile))" class="photos-head">
+          <!-- En-tête de la grille : filtre par auteur (album partagé). Le tri est dans le menu ⋯ de
+               la barre de commande. -->
+          <div v-if="!isReordering && photoAuthors.length > 1" class="photos-head">
             <!-- Album partagé : filtre par auteur des photos. -->
             <div v-if="photoAuthors.length > 1" class="author-filter">
               <PmChip :active="!authorFilter" @click="authorFilter = null">Tous</PmChip>
@@ -242,40 +172,6 @@
                 </span>
                 {{ author.displayName || author.username }}
               </PmChip>
-            </div>
-            <!-- Tri (mobile ; sur PC il est dans la barre d'actions) : choisi par le créateur,
-                 appliqué à tous les visiteurs (qui ne le voient pas). -->
-            <div v-if="showSortControls && mobile" class="photos-sort">
-              <v-menu location="bottom start">
-                <template #activator="{ props: menuProps }">
-                  <button v-bind="menuProps" type="button" class="photos-sort__btn">
-                    <v-icon :icon="mdiSortVariant" size="18" />
-                    {{ PHOTO_SORT_OPTIONS.find((o) => o.value === photoSort)?.label }}
-                    <v-icon :icon="mdiChevronDown" size="16" />
-                  </button>
-                </template>
-                <v-list density="compact">
-                  <v-list-subheader>Trier les photos</v-list-subheader>
-                  <p class="photos-sort__hint">L'ordre choisi s'applique à tous ceux qui consultent l'album.</p>
-                  <v-list-item
-                    v-for="option in PHOTO_SORT_OPTIONS"
-                    :key="option.value"
-                    :title="option.label"
-                    :prepend-icon="option.icon"
-                    :active="photoSort === option.value"
-                    @click="setPhotoSort(option.value)"
-                  />
-                </v-list>
-              </v-menu>
-              <button
-                v-if="photoSort === 'custom' && canEditAlbum"
-                type="button"
-                class="photos-sort__btn"
-                @click="startReorder"
-              >
-                <v-icon :icon="mdiDrag" size="18" />
-                Réorganiser les photos
-              </button>
             </div>
           </div>
 
@@ -333,58 +229,74 @@
             </div>
           </div>
 
-          <!-- Masonry desktop -->
-          <div v-else-if="!isReordering" class="masonry-container">
-            <div v-for="(col, colIndex) in masonryColumns" :key="colIndex" class="masonry-col">
-              <div v-for="photo in col" :key="photo.id" class="masonry-item position-relative">
-                <!-- PC : case ronde au survol (propriétaire / admin) pour sélectionner, comme sur Google
-                     Photos ; en mode sélection, un clic sur la photo la coche au lieu de l'ouvrir. -->
-                <div
-                  class="masonry-photo-frame"
-                  :class="{
-                    'masonry-photo-frame--selecting': selectionMode,
-                    'masonry-photo-frame--selected': selectedIds.includes(photo.id)
-                  }"
-                  :style="{ maxWidth: getPhotoDisplayWidth(photo) + 'px', margin: '0 auto' }"
+          <!-- PC : grille justifiée (rangées de même hauteur qui remplissent toute la largeur, chaque
+               photo à ses proportions ; calcul dans composables/photos/justifiedLayout.ts). -->
+          <div v-else-if="!isReordering" ref="justifiedGrid" class="justified-grid">
+            <div
+              v-for="row in justifiedRows"
+              :key="row.start"
+              class="justified-row"
+              :class="{ 'justified-row--partial': !row.filled }"
+            >
+              <!-- Case ronde au survol (propriétaire / admin) pour sélectionner, comme sur Google
+                   Photos ; en mode sélection, un clic sur la photo la coche au lieu de l'ouvrir. -->
+              <div
+                v-for="item in row.items"
+                :key="item.photo.id"
+                class="justified-item"
+                :class="{
+                  'justified-item--selecting': selectionMode,
+                  'justified-item--selected': selectedIds.includes(item.photo.id),
+                  'justified-item--loaded': loadedPhotoIds.has(item.photo.id)
+                }"
+                :style="justifiedItemStyle(item.ratio, row)"
+              >
+                <img
+                  class="justified-item__img cursor-pointer"
+                  :src="item.photo.url || item.photo.full"
+                  :alt="item.photo.title"
+                  :loading="item.index < EAGER_PHOTO_COUNT ? 'eager' : 'lazy'"
+                  decoding="async"
+                  draggable="false"
+                  @click="selectionMode ? isSelectable(item.photo) && toggleSelect(item.photo) : openPhoto(item.photo)"
+                  @load="onJustifiedImageSettled(item.photo)"
+                  @error="onJustifiedImageSettled(item.photo)"
+                />
+                <span class="justified-item__shade" />
+                <span
+                  v-if="photoHoverLabel(item.photo)"
+                  class="justified-item__caption"
+                  :class="{ 'justified-item__caption--with-author': item.photo.addedBy }"
                 >
-                  <span
-                    v-if="photo.addedBy"
-                    class="photo-author photo-author--desktop"
-                    :title="photo.addedBy.displayName || photo.addedBy.username"
-                  >
-                    <img v-if="photo.addedBy.avatarUrl" :src="photo.addedBy.avatarUrl" alt="" />
-                    <span v-else>{{
-                      (photo.addedBy.displayName || photo.addedBy.username).charAt(0).toUpperCase()
-                    }}</span>
-                  </span>
-                  <button
-                    v-if="canSelectPhotos && isSelectable(photo)"
-                    type="button"
-                    class="masonry-check"
-                    :aria-label="selectedIds.includes(photo.id) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
-                    @click.stop="toggleSelect(photo)"
-                  >
-                    <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
-                  </button>
-                  <v-img
-                    class="cursor-pointer masonry-photo-img"
-                    @click="selectionMode ? isSelectable(photo) && toggleSelect(photo) : openPhoto(photo)"
-                    :src="photo.url || photo.full"
-                    :alt="photo.title"
-                    cover
-                    eager
-                    @load="onImageSettled"
-                    @error="onImageSettled"
-                  />
-                  <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
-                  <span
-                    v-if="restrictedBadge(photo)"
-                    class="photo-visibility-badge photo-visibility-badge--desktop"
-                    :title="restrictedBadge(photo)!.label"
-                  >
-                    <v-icon :icon="restrictedBadge(photo)!.icon" size="14" />
-                  </span>
-                </div>
+                  {{ photoHoverLabel(item.photo) }}
+                </span>
+                <span
+                  v-if="item.photo.addedBy"
+                  class="photo-author photo-author--desktop"
+                  :title="item.photo.addedBy.displayName || item.photo.addedBy.username"
+                >
+                  <img v-if="item.photo.addedBy.avatarUrl" :src="item.photo.addedBy.avatarUrl" alt="" />
+                  <span v-else>{{
+                    (item.photo.addedBy.displayName || item.photo.addedBy.username).charAt(0).toUpperCase()
+                  }}</span>
+                </span>
+                <button
+                  v-if="canSelectPhotos && isSelectable(item.photo)"
+                  type="button"
+                  class="justified-check"
+                  :aria-label="selectedIds.includes(item.photo.id) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
+                  @click.stop="toggleSelect(item.photo)"
+                >
+                  <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
+                </button>
+                <VideoBadge v-if="item.photo.type === 'video'" :duration="item.photo.duration" />
+                <span
+                  v-if="restrictedBadge(item.photo)"
+                  class="photo-visibility-badge photo-visibility-badge--desktop"
+                  :title="restrictedBadge(item.photo)!.label"
+                >
+                  <v-icon :icon="restrictedBadge(item.photo)!.icon" size="14" />
+                </span>
               </div>
             </div>
           </div>
@@ -506,7 +418,6 @@
          au-dessus de ScrollToTopButton, actions en arc de cercle (remplace l'ancien bouton
          "Paramètres" à menu déroulant). -->
     <!-- Mobile : actions de l'album dans le bouton réglages flottant (PC : barre d'actions). -->
-    <AlbumSettingsFab v-if="showSettingsMenu && mobile" :actions="settingsActions" />
   </div>
 </template>
 
@@ -526,7 +437,6 @@ import {
   mdiAccountMultiplePlusOutline,
   mdiChevronRight,
   mdiNoteRemoveOutline,
-  mdiCommentOutline,
   mdiDrag,
   mdiFolderMoveOutline,
   mdiCheck,
@@ -539,10 +449,8 @@ import draggable from 'vuedraggable'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import CommentThread from '@/components/app/social/CommentThread.vue'
-import LikeButton from '@/components/app/social/LikeButton.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import { getPhotoDisplayWidth } from '@/helpers/Photo.helper'
+import { computeJustifiedRows, photoRatio, targetRowHeight, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
@@ -552,12 +460,11 @@ import ModalDeletePhotos from './components/ModalDeletePhotos.vue'
 import { useLoaderStore } from '@/stores/loaderStore'
 import {
   mdiAlertCircleOutline,
-  mdiChevronDown,
   mdiKeyboardReturn,
   mdiLoginVariant,
   mdiSortCalendarAscending,
+  mdiTrayArrowDown,
   mdiSortCalendarDescending,
-  mdiSortVariant,
   mdiCalendarEditOutline,
   mdiEyeOutline,
   mdiTagMultipleOutline,
@@ -573,7 +480,10 @@ import VoyageConsultActionBar from './components/VoyageConsultActionBar.vue'
 import AuthModal from '@/components/app/AuthModal.vue'
 import VisitorBanner from '@/components/app/VisitorBanner.vue'
 import { useInteractionSettings } from '@/composables/social/useInteractionSettings'
-import AlbumSettingsFab, { type IAlbumSettingsAction } from './components/AlbumSettingsFab.vue'
+import AlbumCommandBar, { type IAlbumMenuAction, type IAlbumMenuGroup } from './components/AlbumCommandBar.vue'
+import AlbumCommentsPanel from './components/AlbumCommentsPanel.vue'
+import ModalShareAlbum from './components/ModalShareAlbum.vue'
+import ModalConfirmAlbumZip from './components/ModalConfirmAlbumZip.vue'
 import VoyageNotes from './components/VoyageNotes.vue'
 import { useUpdateVoyageNotes } from '@/composables/voyages/useUpdateVoyageNotes'
 import ModalTransferPhotos from './components/ModalTransferPhotos.vue'
@@ -616,10 +526,10 @@ const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
 const authStore = useAuthStore()
 const notificationsStore = useNotificationsStore()
 
-// Écart vertical réel entre deux photos d'une même colonne (masonry desktop, cf. .masonry-item) —
-// pris en compte dans l'estimation de hauteur de colonne ci-dessous, sinon l'algorithme sous-estime
-// légèrement chaque colonne et déséquilibre la répartition sur un album avec beaucoup de photos.
-const MASONRY_GAP = 20
+// Grille justifiée (PC) : écart entre deux photos, horizontal comme vertical (cf. .justified-grid),
+// et nombre de premières photos chargées tout de suite (les suivantes au fil du défilement).
+const JUSTIFIED_GAP = 8
+const EAGER_PHOTO_COUNT = 24
 
 const photos = ref<IPhoto[]>([])
 const allAdresses = ref<IAdresse[]>([])
@@ -638,13 +548,11 @@ const { settings: interactions } = useInteractionSettings(
   computed(() => 'voyage' as const),
   computed(() => voyageInfo.value?.id ?? 0)
 )
-// Barre likes / commentaires : seulement si au moins l'un des deux est actif. Bloc entier (barre,
-// réorganisation, onglets Photos / Notes sur PC) masqué s'il n'a plus rien à montrer.
+// Like / commentaires dans la barre de commande : seulement si au moins l'un des deux est actif.
 // Visiteur sans compte (lien de partage d'un album public) : ni likes ni commentaires, réservés aux membres.
 const hasInteractions = computed(
   () => authStore.isAuthenticated && (!interactions.value.likesDisabled || !interactions.value.commentsDisabled)
 )
-const showToolbar = computed(() => hasInteractions.value || isReordering.value)
 
 const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 // Album partagé : l'onglet Notes est toujours là (chaque membre peut écrire les siennes).
@@ -780,51 +688,67 @@ const openMembersModal = () => {
   })
 }
 
-const columnCount = computed(() => {
-  if (smAndDown.value) {
-    return 1
-  }
-  if (mdAndDown.value) {
-    return 2
-  }
-  return 3
+// Grille justifiée (PC) : largeur réelle de la grille mesurée en continu (fenêtre redimensionnée,
+// menu latéral replié…), les rangées sont recalculées à partir de là.
+const justifiedGrid = ref<HTMLDivElement | null>(null)
+const justifiedGridWidth = ref(0)
+let justifiedGridObserver: ResizeObserver | null = null
+watch(justifiedGrid, (el) => {
+  justifiedGridObserver?.disconnect()
+  if (!el) return
+  justifiedGridObserver ??= new ResizeObserver((entries) => {
+    justifiedGridWidth.value = Math.floor(entries[0]?.contentRect.width ?? 0)
+  })
+  justifiedGridObserver.observe(el)
+})
+onUnmounted(() => justifiedGridObserver?.disconnect())
+
+const justifiedRows = computed(() => {
+  const list = displayedPhotos.value
+  const ratios = list.map((p) => photoRatio(p.largeurPX, p.longueurPX))
+  const width = justifiedGridWidth.value
+  return computeJustifiedRows(ratios, width, targetRowHeight(width), JUSTIFIED_GAP).map((row) => ({
+    ...row,
+    items: list.slice(row.start, row.start + row.count).map((photo, i) => ({
+      photo,
+      ratio: ratios[row.start + i]!,
+      index: row.start + i
+    }))
+  }))
 })
 
-// Hauteur affichée estimée d'une photo (largeur fixe par orientation, cf. getPhotoDisplayWidth,
-// mise à l'échelle selon son ratio EXIF réel) — sert uniquement à équilibrer les colonnes
-// ci-dessous, pas à contraindre l'affichage réel (le v-img garde son ratio naturel via `cover`).
-// Repli sur un carré si les dimensions EXIF sont absentes (anciennes photos, cf. schema.sql).
-const estimatePhotoHeight = (photo: IPhoto): number => {
-  const width = getPhotoDisplayWidth(photo)
-  if (!photo.largeurPX || !photo.longueurPX) return width
-  return width * (photo.longueurPX / photo.largeurPX)
+// Rangée pleine : flexbox répartit la largeur selon les proportions (flex-grow), au pixel près, et
+// aspect-ratio en déduit la hauteur — commune à toute la rangée. Dernière rangée incomplète : taille
+// fixe à la hauteur visée, alignée à gauche.
+const justifiedItemStyle = (ratio: number, row: IJustifiedRow) =>
+  row.filled
+    ? { flexGrow: ratio, flexBasis: 0, aspectRatio: String(ratio) }
+    : { width: `${ratio * row.height}px`, height: `${row.height}px` }
+
+// Fondu à l'apparition de chaque photo une fois chargée, plutôt qu'un affichage brutal.
+const loadedPhotoIds = ref(new Set<IPhoto['id']>())
+const onJustifiedImageSettled = (photo: IPhoto) => {
+  loadedPhotoIds.value.add(photo.id)
+  onImageSettled()
 }
 
-// Répartition "plus courte colonne d'abord" (glouton) plutôt que round-robin : l'ancien
-// `i % columnCount` ignorait complètement la hauteur de chaque photo, une colonne pouvait donc
-// finir bien plus longue que les autres (ex: plusieurs verticales à la suite dans la même
-// colonne). Même principe qu'un layout Pinterest classique.
-const masonryColumns = computed(() => {
-  const cols: IPhoto[][] = Array.from({ length: columnCount.value }, () => [])
-  const colHeights: number[] = Array.from({ length: columnCount.value }, () => 0)
-  displayedPhotos.value.forEach((photo) => {
-    const shortestIndex = colHeights.indexOf(Math.min(...colHeights))
-    cols[shortestIndex]!.push(photo)
-    colHeights[shortestIndex]! += estimatePhotoHeight(photo) + MASONRY_GAP
-  })
-  return cols
-})
+// Date (et heure) de prise de vue, au survol : « 12 mai 2024 · 14:30 ».
+const hoverDateFormatter = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+const photoHoverLabel = (photo: IPhoto): string => {
+  if (!photo.date) return ''
+  const date = new Date(`${photo.date}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return ''
+  const time = (photo.takenTime || timeFromTitle(photo.title ?? '')).slice(0, 5)
+  return time ? `${hoverDateFormatter.format(date)} · ${time}` : hoverDateFormatter.format(date)
+}
 
 const { getVoyagePhotos, getVoyageBannerInfos } = useConsultVoyage()
 const toast = useToast()
 
 // Mode réorganisation des photos (glisser-déposer) — grille uniforme dédiée (voir template),
-// `reorderedPhotos` est une copie de travail : `photos` (et donc l'affichage masonry normal) n'est
+// `reorderedPhotos` est une copie de travail : `photos` (et donc la grille justifiée normale) n'est
 // mis à jour qu'après confirmation par l'utilisateur, jamais pendant le glisser-déposer lui-même.
 const isReordering = ref(false)
-const showSettingsMenu = computed(
-  () => (canEditAlbum.value || canDeleteFromAlbum.value || isMember.value) && !isReordering.value
-)
 
 // Barre Photos / Notes (mobile) : déclarée au layout pour que tous les boutons flottants se placent
 // juste au-dessus (`--fab-bottom`, AppLayoutDefault.vue), retirée en quittant la page. Placé après
@@ -834,79 +758,85 @@ watch(showMobileTabsDock, (shown) => setBottomBar('album-tabs', shown ? ALBUM_MO
   immediate: true
 })
 onUnmounted(() => setBottomBar('album-tabs', 0))
-// Actions du bouton de réglages (AlbumSettingsFab), dans l'ordre de l'arc : du haut vers la gauche,
-// les suppressions en dernier.
-const settingsActions = computed<IAlbumSettingsAction[]>(() => {
-  const actions: IAlbumSettingsAction[] = []
+// ─── Barre de commande (AlbumCommandBar.vue) ────────────────────────────────────────────────
+// Action mise en avant : ajouter des photos (créateur), ou ses photos (membre d'un album partagé).
+const primaryAction = computed<IAlbumMenuAction | null>(() => {
+  if (canEditAlbum.value) return { key: 'add', label: 'Ajouter', icon: mdiPlus, onClick: addPhotos }
+  if (isMember.value) return { key: 'add', label: 'Ajouter mes photos', icon: mdiPlus, onClick: addPhotos }
+  return null
+})
+
+const openShare = () => {
+  if (!voyageInfo.value) return
+  modalStore.open({ component: ModalShareAlbum, componentProps: { voyage: voyageInfo.value } })
+}
+
+const openZipConfirm = () => {
+  if (!voyageInfo.value) return
+  modalStore.open({ component: ModalConfirmAlbumZip, componentProps: { voyage: voyageInfo.value } })
+}
+
+// Menu ⋯ : l'album, l'ordre des photos, puis les suppressions à part (en rouge, en dernier).
+const menuGroups = computed<IAlbumMenuGroup[]>(() => {
+  const album: IAlbumMenuAction[] = []
   if (canEditAlbum.value) {
-    actions.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: editVoyage })
-    actions.push({ key: 'add', label: 'Ajouter des photos & vidéos', icon: mdiPlus, onClick: addPhotos })
-    actions.push({
+    album.push({ key: 'edit', label: "Modifier les infos de l'album", icon: mdiPencil, onClick: editVoyage })
+    album.push({
       key: 'members',
-      label: voyageInfo.value?.isShared ? "Membres de l'album" : 'Partager avec des membres',
-      icon: mdiAccountMultiplePlusOutline,
+      label: voyageInfo.value?.isShared ? "Membres de l'album" : 'Ajouter des membres',
+      icon: voyageInfo.value?.isShared ? mdiAccountMultipleOutline : mdiAccountMultiplePlusOutline,
       onClick: openMembersModal
     })
-    // Un album partagé n'est pas duplicable.
-    if (!voyageInfo.value?.isShared) {
-      actions.push({
-        key: 'duplicate',
-        label: "Dupliquer l'album",
-        icon: mdiContentDuplicate,
-        onClick: openDuplicateModal
-      })
-    }
     // Une fois les notes créées, elles se modifient bloc par bloc dans l'onglet Notes
     // (VoyageNotes.vue) : l'action ne sert plus qu'à les ajouter la première fois.
     if (!hasNotes.value) {
-      actions.push({ key: 'notes', label: 'Ajouter des notes', icon: mdiNoteTextOutline, onClick: createNotesTab })
+      album.push({ key: 'notes', label: 'Ajouter des notes', icon: mdiNoteTextOutline, onClick: createNotesTab })
     }
+    // Un album partagé n'est pas duplicable.
+    if (!voyageInfo.value?.isShared) {
+      album.push({ key: 'duplicate', label: "Dupliquer l'album", icon: mdiContentDuplicate, onClick: openDuplicateModal })
+    }
+    // Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG.
+    if (photos.value.length) {
+      album.push({
+        key: 'zip',
+        label: `Télécharger les ${photos.value.length} photos (ZIP)`,
+        icon: mdiTrayArrowDown,
+        onClick: openZipConfirm
+      })
+    }
+  } else if (isMember.value) {
+    album.push({ key: 'members', label: "Membres de l'album", icon: mdiAccountMultipleOutline, onClick: openMembersModal })
   }
-  // Membre d'un album partagé : ses photos, la liste des membres (et quitter l'album).
-  if (isMember.value) {
-    actions.push({ key: 'add', label: 'Ajouter mes photos', icon: mdiPlus, onClick: addPhotos })
-    actions.push({
-      key: 'members',
-      label: "Membres de l'album",
-      icon: mdiAccountMultipleOutline,
-      onClick: openMembersModal
-    })
+
+  // Tri : choisi par le créateur, appliqué à tous les visiteurs (qui ne le voient pas).
+  const order: IAlbumMenuAction[] = showSortControls.value
+    ? PHOTO_SORT_OPTIONS.map((option) => ({
+        key: `sort-${option.value}`,
+        label: option.label,
+        icon: option.icon,
+        active: photoSort.value === option.value,
+        onClick: () => setPhotoSort(option.value)
+      }))
+    : []
+  if (showSortControls.value && photoSort.value === 'custom') {
+    order.push({ key: 'reorder', label: 'Réorganiser les photos', icon: mdiDrag, onClick: startReorder })
   }
+
+  const danger: IAlbumMenuAction[] = []
   if (canDeleteFromAlbum.value && hasNotes.value) {
-    actions.push({
-      key: 'delete-notes',
-      label: 'Supprimer les notes',
-      icon: mdiNoteRemoveOutline,
-      danger: true,
-      onClick: openDeleteNotesModal
-    })
+    danger.push({ key: 'delete-notes', label: 'Supprimer les notes', icon: mdiNoteRemoveOutline, danger: true, onClick: openDeleteNotesModal })
   }
   if (canDeleteFromAlbum.value) {
-    actions.push({
-      key: 'delete',
-      label: "Supprimer l'album",
-      icon: mdiTrashCanOutline,
-      danger: true,
-      onClick: openDeleteVoyageModal
-    })
+    danger.push({ key: 'delete', label: "Supprimer l'album", icon: mdiTrashCanOutline, danger: true, onClick: openDeleteVoyageModal })
   }
-  return actions
+
+  return [
+    { key: 'album', title: 'Album', actions: album },
+    { key: 'order', title: 'Ordre des photos', hint: "L'ordre choisi s'applique à tous ceux qui consultent l'album.", actions: order },
+    { key: 'danger', actions: danger }
+  ]
 })
-// ─── Barre d'actions PC (remplace le bouton réglages flottant, gardé sur mobile) ──────────
-// Libellé court sous l'icône (barre étroite) ; le libellé complet s'affiche au survol (title).
-const ALBUM_ACTION_SHORT_LABELS: Record<string, string> = {
-  edit: 'Modifier',
-  add: 'Ajouter',
-  members: 'Membres',
-  duplicate: 'Dupliquer',
-  notes: 'Notes',
-  'delete-notes': 'Suppr. notes',
-  delete: 'Supprimer'
-}
-const currentSortOption = computed(() => PHOTO_SORT_OPTIONS.find((o) => o.value === photoSort.value) ?? null)
-const hasDesktopActions = computed(
-  () => !mobile.value && !isReordering.value && (showSettingsMenu.value || showSortControls.value)
-)
 
 const reorderedPhotos = ref<IPhoto[]>([])
 const isSavingOrder = ref(false)
@@ -1870,7 +1800,7 @@ watch(folder, async (newFolder) => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-/* Tri centré sous la barre des likes / commentaires (avec de l'air), filtre par auteur au-dessus. */
+/* En-tête de la grille : filtre par auteur (album partagé). */
 .photos-head {
   display: flex;
   flex-direction: column;
@@ -1883,33 +1813,6 @@ watch(folder, async (newFolder) => {
   align-self: stretch;
   min-width: 0;
   margin-bottom: 0;
-}
-
-.photos-sort {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.photos-sort__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  border: 1px solid rgba(var(--v-border-color), 0.2);
-  border-radius: var(--pm-radius-pill);
-  background: rgb(var(--v-theme-surface));
-  color: inherit;
-  font-size: var(--pm-text-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.photos-sort__btn:hover {
-  border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
 }
 
 /* Album partagé : filtre par auteur — pastilles de la charte, avatar rond collé au bord gauche. */
@@ -2065,20 +1968,6 @@ watch(folder, async (newFolder) => {
   box-shadow: var(--pm-shadow-strong);
 }
 
-.masonry-container {
-  display: flex;
-  gap: 20px;
-  padding: 0 20px;
-  margin-top: 20px;
-  align-items: flex-start;
-}
-
-.masonry-col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-
 .album-skeleton {
   display: flex;
   flex-direction: column;
@@ -2103,24 +1992,108 @@ watch(folder, async (newFolder) => {
   gap: 4px;
 }
 
-.masonry-item {
-  margin-bottom: 20px;
+/* Grille justifiée (PC) : rangées de même hauteur, bord à bord, écart fin et coins discrets —
+   rendu « galerie » plutôt que cartes ombrées posées les unes à côté des autres. */
+.justified-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
 }
 
-/* Coins arrondis + ombre discrète au repos, accentuée + léger soulèvement au survol — les
-   vignettes n'avaient jusque-là aucun chrome (bord net, aucun retour visuel au survol). */
-.masonry-photo-frame {
+.justified-row {
+  display: flex;
+  gap: 8px;
+}
+
+.justified-item {
   position: relative;
-  border-radius: var(--pm-radius-md);
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
-  box-shadow: var(--pm-shadow-md);
+  border-radius: var(--pm-radius-sm);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  transition: background 0.2s ease;
+}
+
+.justified-row--partial .justified-item {
+  flex: none;
+}
+
+.justified-item__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  user-select: none;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    border-radius 0.2s ease;
+}
+
+.justified-item--loaded .justified-item__img {
+  opacity: 1;
+}
+
+/* Survol : léger zoom dans le cadre, voile en dégradé et date de prise de vue. */
+.justified-item:not(.justified-item--selecting):hover .justified-item__img {
+  transform: scale(1.04);
+}
+
+.justified-item__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(var(--v-theme-pmBlack), var(--pm-alpha-25)) 0%,
+    transparent 28%,
+    transparent 58%,
+    rgba(var(--v-theme-pmBlack), var(--pm-alpha-50)) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.justified-item__caption {
+  position: absolute;
+  left: 12px;
+  right: 48px;
+  bottom: 16px;
+  overflow: hidden;
+  font-size: var(--pm-text-xs);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgb(var(--v-theme-pmWhite));
+  text-shadow: 0 1px 2px rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* À côté de l'avatar de l'auteur (album partagé), en bas à gauche. */
+.justified-item__caption--with-author {
+  left: 46px;
+}
+
+.justified-item:hover .justified-item__shade,
+.justified-item:hover .justified-item__caption {
+  opacity: 1;
+}
+
+.justified-item:hover .justified-item__caption {
+  transform: translateY(0);
 }
 
 /* Sélection (PC) : case ronde en haut à gauche, visible au survol ou en mode sélection. */
-.masonry-check {
+.justified-check {
   position: absolute;
   top: 10px;
   left: 10px;
@@ -2142,47 +2115,35 @@ watch(folder, async (newFolder) => {
     background 0.15s ease;
 }
 
-.masonry-check .v-icon {
+.justified-check .v-icon {
   opacity: 0;
 }
 
-.masonry-photo-frame:hover .masonry-check,
-.masonry-photo-frame--selecting .masonry-check {
+.justified-item:hover .justified-check,
+.justified-item--selecting .justified-check {
   opacity: 1;
 }
 
-.masonry-photo-frame--selected .masonry-check {
+.justified-item--selected .justified-check {
   border-color: rgb(var(--v-theme-primary));
   background: rgb(var(--v-theme-primary));
 }
 
-.masonry-photo-frame--selected .masonry-check .v-icon {
+.justified-item--selected .justified-check .v-icon {
   opacity: 1;
 }
 
-.masonry-photo-img {
-  transition: transform 0.15s ease;
-}
-
 /* Photo cochée : légèrement rétrécie sur fond teinté, comme sur mobile. */
-.masonry-photo-frame--selected {
+.justified-item--selected {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-18));
 }
 
-.masonry-photo-frame--selected .masonry-photo-img {
-  transform: scale(0.92);
-  border-radius: var(--pm-radius-sm);
+.justified-item--selected .justified-item__img {
+  transform: scale(0.9);
+  border-radius: var(--pm-radius-xs);
 }
 
-.masonry-photo-frame:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--pm-shadow-lg);
-}
-
-/* Bandeau d'actions "carte élevée" — même langage que .voyage-header-card
-   (VoyageConsultActionBar.vue) : ombre douce + coins généreux plutôt qu'une bordure fine, pour
-   remplacer l'ancien empilement de v-row indépendants (like/commentaires, réglages, compte de
-   photos, tabs) qui donnait plusieurs bandes déconnectées les unes des autres. */
+/* Mode réorganisation : consigne et validation, à la place de la barre de commande. */
 .voyage-toolbar {
   margin-top: 20px;
   background: rgb(var(--v-theme-surface));
@@ -2195,88 +2156,6 @@ watch(folder, async (newFolder) => {
   gap: 16px;
 }
 
-/* PC : barre d'actions de l'album, même style que la barre verticale du visualiseur
-   (ModalOpenPhoto.vue), à l'horizontale ; collante en haut au défilement. */
-/* Menu de tri : le choix vaut pour tous les visiteurs de l'album */
-.photos-sort__hint {
-  max-width: 260px;
-  margin: 0 16px 6px;
-  font-size: var(--pm-text-xs);
-  line-height: 1.35;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-/* PC : barre d'actions verticale, fixée à droite (sous la barre de navigation), toujours visible ;
-   la page lui réserve sa largeur. Défile elle-même si l'écran est trop bas. */
-.voyage-page--with-actions {
-  padding-right: 128px !important;
-}
-
-.album-actions-bar {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 96px;
-  max-height: calc(100vh - 120px);
-  overflow-y: auto;
-  padding: 8px 6px;
-  border-radius: var(--pm-radius-lg);
-  background: rgba(var(--v-theme-surface), var(--pm-alpha-75));
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(var(--v-border-color), 0.15);
-  box-shadow: var(--pm-shadow-lg);
-  color: rgb(var(--v-theme-on-surface));
-  scrollbar-width: none;
-}
-
-.album-actions-bar__btn {
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 4px;
-  border: none;
-  border-radius: var(--pm-radius-md);
-  background: none;
-  color: inherit;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.album-actions-bar__btn:hover {
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.album-actions-bar__btn--danger {
-  color: rgb(var(--v-theme-error));
-}
-
-.album-actions-bar__label {
-  font-size: var(--pm-text-xs);
-  font-weight: 600;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.voyage-toolbar-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.voyage-toolbar-comments {
-  border-top: 1px solid rgba(var(--v-border-color), 0.1);
-  padding-top: 12px;
-}
-
 .voyage-toolbar-reorder {
   display: flex;
   flex-direction: column;
@@ -2285,63 +2164,4 @@ watch(folder, async (newFolder) => {
   padding: 4px 0;
 }
 
-/* PC : carte des onglets Photos / Notes, collée en haut au défilement (à la hauteur de la barre
-   d'actions de droite), au-dessus des photos. */
-.tabs-sticky {
-  position: sticky;
-  top: 16px;
-  z-index: 4;
-  margin-top: 16px;
-  padding: 8px;
-  border: 1px solid rgba(var(--v-border-color), 0.08);
-  border-radius: var(--pm-radius-xl);
-  background: rgb(var(--v-theme-surface));
-  box-shadow: var(--pm-shadow-lg);
-}
-
-/* Sélecteur segmenté : fond légèrement teinté, sans contour, à la hauteur exacte des boutons (le
-   v-btn-toggle, plus haut, laissait dépasser une bande en bas) ; l'onglet actif remplit sa moitié
-   jusqu'aux coins arrondis. */
-.tabs-bar {
-  height: 44px !important;
-  border: none !important;
-  border-radius: var(--pm-radius-md) !important;
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  overflow: hidden;
-}
-
-.tabs-bar .v-btn {
-  border-radius: 0 !important;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-90));
-}
-
-/* Onglet actif : fond primary plein, texte et icône blancs (rgb(var(--v-theme-pmWhite)), le "white" du thème sombre
-   est foncé). */
-.tabs-bar .v-btn--active {
-  background: rgb(var(--v-theme-primary)) !important;
-  color: rgb(var(--v-theme-pmWhite)) !important;
-}
-
-.tabs-bar .v-btn--active .v-btn__overlay {
-  opacity: 0;
-}
-
-.tabs-bar__label {
-  font-size: var(--pm-text-md);
-  font-weight: 600;
-}
-
-@media (max-width: 559px) {
-  .tabs-bar {
-    flex-direction: column !important;
-    height: auto !important;
-  }
-
-  .tabs-bar .v-btn {
-    width: 100% !important;
-    height: 44px !important;
-  }
-}
 </style>

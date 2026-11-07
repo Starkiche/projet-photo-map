@@ -92,7 +92,6 @@
         <span class="premium-compare__plan premium-compare__plan--premium">
           <v-icon :icon="mdiCrownOutline" size="14" />
           Premium
-          <span class="premium-compare__badge">Recommandé</span>
         </span>
       </div>
       <div v-for="(row, i) in rows" :key="row.label" class="premium-compare__row premium-reveal" :style="{ '--i': i }">
@@ -715,16 +714,6 @@ onBeforeUnmount(() => revealObserver?.disconnect())
   grid-area: 1 / 3;
 }
 
-.premium-compare__badge {
-  margin-left: 4px;
-  padding: 1px 8px;
-  border-radius: var(--pm-radius-pill);
-  background: rgb(var(--v-theme-pmGold));
-  color: rgb(var(--v-theme-pmWhite));
-  font-size: var(--pm-text-2xs);
-  letter-spacing: 0.04em;
-}
-
 .premium-compare__times {
   margin-left: 6px;
   padding: 1px 7px;
@@ -799,10 +788,6 @@ onBeforeUnmount(() => revealObserver?.disconnect())
   .premium-fan__card {
     width: 84px;
     margin-left: -24px;
-  }
-
-  .premium-compare__badge {
-    display: none;
   }
 
   .premium-compare__head,

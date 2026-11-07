@@ -14,7 +14,8 @@ export const voyagesListRoutes: RouteRecordRaw[] = [
       showProfileSidebar: true,
       sidebar: {
         component: VoyagesListSideFilter,
-        title: 'Filtres'
+        title: 'Filtres',
+        sheet: true
       }
     }
   }

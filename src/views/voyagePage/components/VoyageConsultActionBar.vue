@@ -48,10 +48,6 @@
               {{ location }}
             </span>
           </div>
-          <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-desk__actions">
-            <PmBtn variant="outline" v-if="isAuthenticated" text="Partager" :icon="mdiShareVariantOutline" @click="openShare()" />
-            <PmBtn variant="outline" v-if="isOwner && photos.length" text="Télécharger" :icon="mdiTrayArrowDown" @click="openZipConfirm()" />
-          </div>
         </div>
       </div>
 
@@ -104,22 +100,6 @@
               </span>
             </div>
           </div>
-          <!-- Partager / télécharger : en bas à droite, alignés sur le titre. -->
-          <div v-if="isAuthenticated || (isOwner && photos.length)" class="album-hero__bottom-actions">
-            <PmIconBtn :icon="mdiShareVariantOutline" label="Partager l'album" size="lg" variant="frost" class="album-hero__btn" v-if="isAuthenticated"
-             
-             
-             
-             
-              @click="openShare()" />
-            <!-- Propriétaire uniquement (même règle côté backend) : ZIP de toutes les photos en JPEG. -->
-            <PmIconBtn :icon="mdiTrayArrowDown" :label="`Télécharger les ${photos.length} photos (ZIP)`" size="lg" variant="frost" class="album-hero__btn" v-if="isOwner && photos.length"
-             
-             
-             
-             
-              @click="openZipConfirm()" />
-          </div>
         </div>
       </div>
 
@@ -171,7 +151,6 @@
 </template>
 
 <script setup lang="ts">
-import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import noPhotoImg from '@/assets/images/no-photo.png'
 import PhotoMap from '@/components/app/PhotoMap.vue'
@@ -192,15 +171,11 @@ import {
   mdiLockOpenVariantOutline,
   mdiLockOutline,
   mdiMapMarkerOutline,
-  mdiShareVariantOutline,
-  mdiTrayArrowDown
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import AlbumCoverOverlay from './AlbumCoverOverlay.vue'
-import ModalConfirmAlbumZip from './ModalConfirmAlbumZip.vue'
 import ModalPickAlbumCover from './ModalPickAlbumCover.vue'
-import ModalShareAlbum from './ModalShareAlbum.vue'
 import ModalVoyageMap from './ModalVoyageMap.vue'
 
 const { mobile } = useDisplay()
@@ -210,7 +185,7 @@ const authStore = useAuthStore()
 interface IProps {
   photos: IPhoto[]
   voyageInfo?: IVoyage
-  // Propriétaire de l'album : changer la couverture, télécharger le ZIP.
+  // Propriétaire de l'album : changer la couverture (partager / ZIP : barre de commande, AlbumCommandBar.vue).
   canEditCover?: boolean
 }
 
@@ -222,7 +197,6 @@ const emit = defineEmits<{ 'open-photo': [photo: IPhoto, pile?: IPhoto[]] }>()
 const onPhotoClick = (photo: IPhoto, pile?: IPhoto[]) => emit('open-photo', photo, pile)
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
-const isOwner = computed(() => !!props.canEditCover)
 
 // Propriétaire de l'album (fourni par le backend au détail d'un album) : la liste vers laquelle
 // revenir est la sienne, pas forcément celle de l'utilisateur connecté.
@@ -297,17 +271,6 @@ const photosWithLoc = computed(() => {
 
 const openMapModal = () => {
   open({ component: ModalVoyageMap, componentProps: { photos: photosWithLoc.value, onPhotoClick } })
-}
-
-const openShare = () => {
-  if (!props.voyageInfo) return
-  open({ component: ModalShareAlbum, componentProps: { voyage: props.voyageInfo } })
-}
-
-// Téléchargement du ZIP : confirmation d'abord (ce qui va se passer, taille, durée).
-const openZipConfirm = () => {
-  if (!props.voyageInfo) return
-  open({ component: ModalConfirmAlbumZip, componentProps: { voyage: props.voyageInfo } })
 }
 
 const openCoverPicker = () => {
@@ -406,13 +369,6 @@ const openCoverPicker = () => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-.album-desk__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-
 /* Résumé : au plus la hauteur de la carte voisine (340 px), défilement si le texte est long. */
 .album-desk__resume {
   min-width: 0;
@@ -503,13 +459,6 @@ const openCoverPicker = () => {
   min-width: 0;
 }
 
-.album-hero__bottom-actions {
-  flex-shrink: 0;
-  display: flex;
-  gap: 8px;
-  pointer-events: auto;
-}
-
 .album-hero__title {
   margin: 0;
   font-size: var(--pm-text-4xl);
@@ -582,12 +531,6 @@ const openCoverPicker = () => {
 
 .album-header--mobile .album-hero__meta {
   font-size: var(--pm-text-sm);
-}
-
-/* Mobile : boutons un peu plus petits pour laisser la largeur au titre et aux dates. */
-.album-header--mobile .album-hero__bottom-actions .album-hero__btn {
-  width: 36px;
-  height: 36px;
 }
 
 /* --- Chiffres clés ---------------------------------------------------------------------- */

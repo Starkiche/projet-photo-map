@@ -5,6 +5,9 @@ import { ref } from 'vue'
 
 export const useFilterVoyagesStore = defineStore('filterVoyagesStore', () => {
   const voyageListFilter = ref<IVoyageFilter | undefined>()
+  // Recherche par nom (pré-filtres mobiles de la liste) : dans le store pour que la
+  // feuille de filtres puisse compter les résultats avec les mêmes critères que la page.
+  const voyageSearch = ref<string | null>('')
   const selectedVoyage = ref<IVoyage | undefined>()
 
   const defaultVoyageListFilter = ref<IVoyageFilter>({
@@ -29,6 +32,7 @@ export const useFilterVoyagesStore = defineStore('filterVoyagesStore', () => {
 
   return {
     voyageListFilter,
+    voyageSearch,
     setVoyageListFilter,
     defaultVoyageListFilter,
     resetVoyageListFilter,

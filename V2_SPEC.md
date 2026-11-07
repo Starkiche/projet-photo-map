@@ -4118,3 +4118,34 @@ Comme l'app galerie du téléphone : les visages de ses photos sont repérés, o
 - Retour suivant : page de recherche, mobile seulement (< 560 px) — personnes et tags chacun sur une seule ligne qui défile au doigt, jusqu'aux bords de l'écran, sans barre visible (accroche douce sur chaque élément). PC inchangé (grille de personnes, nuage de tags).
 - Retour suivant : mode résultats — plus d'en-tête « Toutes mes photos », bandeau collé « ← Résultats de la recherche » seul (sans les filtres choisis), sur toute la largeur sur mobile aussi ; « Filtré par » n'est plus affiché nulle part (MyPhotosActiveFilters.vue supprimé, plus de pastille sur le bouton loupe). Comme les filtres ne sont plus visibles, la recherche ne retient qu'une option à la fois (une personne ou un tag) ; l'option en cours reste surlignée en revenant sur la recherche.
 - Retour suivant : navigation de la recherche — la recherche est toujours `/u/:username/photos/recherche` vierge (une adresse avec paramètres y est ramenée, plus d'option surlignée) ; le ← du bandeau des résultats l'ouvre en remplaçant les résultats dans l'historique ; le ← de la recherche ramène sur `/u/:username/photos` non filtré (retour dans l'historique si c'est la page d'avant, sinon remplacement). L'historique reste « Mes photos → recherche ou résultats » : le retour du navigateur / du téléphone ramène toujours sur « Mes photos » non filtré.
+- Retour suivant : historique « Mes photos → recherche → résultats » — choisir une option dans la recherche ajoute les résultats à l'historique (au lieu de remplacer la recherche) : le bouton précédent du téléphone revient des résultats à la recherche, puis de la recherche à « Mes photos ». Les ← de l'app font pareil (retour dans l'historique quand la page visée est la précédente, sinon remplacement), sans empiler de doublons.
+- Retour suivant : page /premium — pastille « Recommandé » retirée de l'en-tête de la colonne Premium du tableau de comparaison (PremiumPage.vue).
+
+## Détail d'un album sur PC : grille justifiée (2026-11-06)
+
+- Demande : la grille des photos de VoyageConsultPage.vue sur PC faisait « basique, pas pro » (3 colonnes en cascade, largeur fixe selon l'orientation qui laissait des vides, ombre sur chaque photo).
+- Remplacée par une grille justifiée façon Google Photos / Flickr : rangées de même hauteur (240 / 290 / 340 px selon la largeur de la grille) qui remplissent toute la largeur, chaque photo à ses proportions (bornées entre 1:2 et 3:1), 8 px d'écart, coins de 8 px, pas d'ombre. L'ordre de l'album se lit de gauche à droite, rangée par rangée. La dernière rangée incomplète garde la hauteur visée, alignée à gauche.
+- Calcul des rangées dans `composables/photos/justifiedLayout.ts` (fonction pure, testée) ; la largeur est ensuite répartie au pixel près par flexbox (flex-grow = proportions). Largeur de la grille suivie avec un ResizeObserver.
+- Survol : léger zoom dans le cadre, voile dégradé et date / heure de prise de vue en bas à gauche (à côté de l'avatar de l'auteur dans un album partagé). Fondu à l'apparition de chaque photo ; les 24 premières sont chargées tout de suite, les suivantes au défilement.
+- Inchangés : grille mobile, mode réorganisation (grille uniforme), sélection (case ronde en haut à gauche, photo rétrécie sur fond teinté), badges vidéo et visibilité.
+
+## Onglet Notes d'un album : frise « carnet de voyage » (2026-11-06)
+
+- Demande : améliorer l'affichage de l'onglet Notes (VoyageNotes.vue) — une grosse carte ombrée par jour, photos en vignettes carrées de 150 px sur une demi-colonne, note coincée à droite, encadré « Pas de note » partout.
+- Frise verticale : un fil à gauche, une pastille par jour (numéro du jour ; jour du mois pour un album de plus d'un mois), plus de carte par jour. En-tête : « Jour 3 » en grand + date, puis une ligne discrète « 12 photos · 2 adresses ».
+- Ordre : note(s) d'abord, en texte courant plus grand (largeur de lecture ~72 caractères, sans encadré), adresses liées, puis les photos du jour.
+- Photos du jour (NoteDayPhotos.vue) : petite grille justifiée (rangées de ~150 px, même calcul que l'onglet Photos), limitée à 2 rangées ; la dernière vignette porte « +N » et ouvre la visionneuse sur toutes les photos du jour. Mobile : 3 colonnes de carrés, 6 photos max puis « +N ». Photos non datées : toutes affichées.
+- Jours vides : plus d'encadré « Pas de note pour ce jour » (ni visiteur ni propriétaire) ; le propriétaire garde le bouton « Ajouter une note » / « Modifier » dans l'en-tête, et le clic sur la note ouvre toujours l'édition. Un jour sans note, photo ni adresse a une pastille en creux et un bloc resserré.
+- Inchangés : édition sur place (note + adresses), notes des membres d'un album partagé, panneau d'adresse.
+
+## Détail d'un album : barre de commande unique, PC et mobile (2026-11-06)
+
+- Demande : la barre d'actions de l'album ne plaisait pas — actions éparpillées (Partager / Télécharger dans l'en-tête, carte like + commentaires, carte des onglets collée en haut, barre verticale fixe à droite de 9 boutons au même niveau qui réservait 128 px de marge ; sur mobile, bouton ⚙ flottant en éventail).
+- Nouvelle barre unique AlbumCommandBar.vue, sous l'en-tête (et sous le bandeau d'album partagé) :
+  - PC, collée en haut au défilement : onglets Photos (avec le nombre) / Notes en sélecteur segmenté · like, « N commentaires » · « Partager », action principale « + Ajouter » (membre : « Ajouter mes photos »), menu ⋯.
+  - Mobile, simple rangée : like, commentaires · icônes Partager, + (plein vert), ⋯ qui ouvre un panneau du bas (libellés complets, groupés) ; les onglets restent dans le sélecteur du bas de l'écran.
+  - Menu ⋯ groupé : « Album » (Modifier les infos, Membres / Partager avec des membres, Ajouter des notes tant qu'il n'y en a pas, Dupliquer, Télécharger les N photos (ZIP)) · « Ordre des photos » (3 tris, coche sur le choix en cours, + Réorganiser en ordre personnalisé) · suppressions à part, en rouge, en dernier.
+  - Visiteur : seulement onglets, like, commentaires et Partager (connecté) ; barre masquée si elle n'a rien à montrer.
+- Commentaires : dans un panneau (AlbumCommentsPanel.vue) — à droite sur PC (Échap / clic à côté pour fermer), panneau du bas sur mobile (retour du téléphone le ferme) — au lieu de s'insérer dans la page. Le lien de notification « voir les commentaires » ouvre ce panneau.
+- Supprimés : barre verticale de droite (et sa marge), carte like / commentaires, carte des onglets, bouton ⚙ flottant (AlbumSettingsFab.vue), tri au-dessus de la grille sur mobile, boutons Partager / Télécharger de l'en-tête (PC et couverture mobile).
+- Mode réorganisation : la barre laisse la place à la consigne « Glissez-déposez… » + Annuler / Valider l'ordre (inchangé).

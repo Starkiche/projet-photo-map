@@ -1,7 +1,6 @@
 <template>
   <!-- Bouton flottant "Paramètres" de son propre profil : même gabarit que ScrollToTopButton.vue
-       (bouton primary 52px, sans anneau), empilé juste au-dessus de lui — même position que le
-       bouton de réglages d'un album (AlbumSettingsFab.vue). -->
+       (bouton primary 52px, sans anneau), empilé juste au-dessus de lui. -->
   <div class="profile-settings-fab-wrapper">
     <PmIconBtn :icon="mdiCog" label="Paramètres" size="xl" variant="solid" class="profile-settings-fab"
      
