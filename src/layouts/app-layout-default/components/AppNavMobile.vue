@@ -456,29 +456,25 @@ const activeNavItem = computed({
 })
 
 // ── Pastille des notifications ──
-// Masquée en défilant vers le bas (au-delà du haut de page), de retour dès qu'on remonte ou qu'on
-// change de page. Pas sur le jeu du défi (plein écran, ses propres commandes en haut).
-const SCROLL_HIDE_THRESHOLD = 8
+// Visible uniquement en haut de la page : dès qu'on défile (vers le bas comme en remontant), elle
+// disparaît — sinon elle se superposait aux barres collantes en haut de l'écran (recherche + filtres
+// de la bibliothèque, barre de sélection…). Pas sur le jeu du défi (plein écran, ses propres
+// commandes en haut).
+const FAB_TOP_THRESHOLD = 40
 const notificationFabHidden = ref(false)
 const showNotificationFab = computed(() => route.name !== RouteName.CHALLENGE_GAME && !notificationFabHidden.value)
 let mainEl: HTMLElement | null = null
-let lastScrollTop = 0
 
 const onMainScroll = () => {
   if (!mainEl) return
-  const top = mainEl.scrollTop
-  const delta = top - lastScrollTop
-  if (top < 40) notificationFabHidden.value = false
-  else if (delta > SCROLL_HIDE_THRESHOLD) notificationFabHidden.value = true
-  else if (delta < -SCROLL_HIDE_THRESHOLD) notificationFabHidden.value = false
-  if (Math.abs(delta) > SCROLL_HIDE_THRESHOLD || top < 40) lastScrollTop = top
+  notificationFabHidden.value = mainEl.scrollTop >= FAB_TOP_THRESHOLD
 }
 
+// Nouvelle page : le défilement repart du haut.
 watch(
   () => route.fullPath,
   () => {
     notificationFabHidden.value = false
-    lastScrollTop = 0
   }
 )
 

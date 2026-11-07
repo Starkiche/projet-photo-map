@@ -172,9 +172,6 @@
             @touchend.passive="handleSheetTouchEnd"
             @touchcancel.passive="resetSheetDrag"
           >
-            <div class="sheet-handle-area" @click="photoInfoOpen = false">
-              <div class="sheet-handle" />
-            </div>
             <div ref="sheetBodyRef" class="sheet-body">
               <!-- in-viewer : pas de bouton d'actions (déjà dans la barre du visualiseur), et "Voir l'album"
                    au lieu de "Accéder à l'album" (cf. PhotoInfo.vue). -->
@@ -188,6 +185,7 @@
                 :edit-tags="editTagsRequested"
                 in-viewer
                 hide-album-link
+                @close="photoInfoOpen = false"
               />
             </div>
           </div>
@@ -1219,8 +1217,11 @@ onBeforeUnmount(() => {
   left: 0;
   right: 0;
   z-index: 30;
-  background: white;
-  border-radius: var(--pm-radius-lg) var(--pm-radius-lg) 0 0;
+  /* Pas de fond ici : le fond de la feuille est posé sous l'en-tête (PhotoInfo.vue), sinon il
+     dépassait derrière les coins arrondis du bandeau. */
+  background: transparent;
+  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0;
+  overflow: hidden;
   max-height: 75vh;
   display: flex;
   flex-direction: column;
@@ -1234,23 +1235,6 @@ onBeforeUnmount(() => {
   z-index: 25;
 }
 
-/* Poignée : seule zone où glisser vers le bas ferme les détails — zone de prise un peu plus haute
-   que la barre elle-même pour être facile à attraper. */
-.sheet-handle-area {
-  flex-shrink: 0;
-  padding: 12px 0 10px;
-  display: flex;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.sheet-handle {
-  width: 40px;
-  height: 4px;
-  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-18));
-  border-radius: 2px;
-}
-
 .sheet-body {
   flex: 1;
   overflow-y: auto;
@@ -1259,7 +1243,6 @@ onBeforeUnmount(() => {
   /* Défilement vertical des détails conservé malgré le touch-action: none du visualiseur. */
   touch-action: pan-y;
   scrollbar-width: thin;
-  padding-bottom: 24px;
 }
 
 /* Retour en place (geste relâché sans fermer) ; pas de transition pendant que le doigt tire. */
