@@ -6,6 +6,8 @@ declare module 'vue-router' {
     sidebar?: {
       component: Component
       title: string
+      // Mobile : s'ouvre en feuille par le bas (au lieu d'un tiroir à gauche).
+      sheet?: boolean
     }
     // Liste blanche explicite : seules les routes marquées `public: true` sont accessibles sans
     // session (cf. router/index.ts) — tout le reste exige une connexion par défaut.

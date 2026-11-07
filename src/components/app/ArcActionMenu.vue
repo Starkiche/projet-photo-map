@@ -44,9 +44,9 @@
 </template>
 
 <script setup lang="ts">
-// Menu d'actions "en arc de cercle" partagé : bouton de réglages de l'album (AlbumSettingsFab.vue,
-// arc vers le haut), bouton modifier d'une photo (PhotoInfo.vue, arc vers le bas), réglages d'une
-// carte d'album (VoyageCard.vue, arc vers le bas).
+// Menu d'actions "en arc de cercle" partagé : bouton modifier d'une photo (PhotoInfo.vue,
+// arc vers le bas), réglages d'une carte d'album (VoyageCard.vue, arc vers le bas), actions d'une
+// adresse (AdresseCardSidebar.vue).
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export interface IArcAction {

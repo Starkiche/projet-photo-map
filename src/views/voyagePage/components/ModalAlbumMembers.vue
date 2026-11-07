@@ -4,9 +4,13 @@
       <div class="members-content">
         <div class="members-head">
           <div>
-            <div class="members-title">Membres de l'album</div>
+            <div class="members-title">{{ isSolo ? 'Créer un album partagé' : "Membres de l'album" }}</div>
             <div class="members-subtitle">
-              Chacun ajoute ses photos (stockées dans son propre espace) et écrit ses notes du jour.
+              {{
+                isSolo
+                  ? "Vous êtes le seul membre. Inviter quelqu'un transforme cet album en album partagé : chacun pourra y ajouter ses photos (stockées dans son propre espace) et écrire ses notes du jour."
+                  : 'Chacun ajoute ses photos (stockées dans son propre espace) et écrit ses notes du jour.'
+              }}
             </div>
           </div>
           <PmIconBtn :icon="mdiClose" label="Fermer" class="members-close" @click="close()" />
@@ -47,7 +51,13 @@
                 hide-details
                 clearable
               />
-              <p class="members-hint">Vous pouvez inviter uniquement vos abonnés.</p>
+              <p class="members-hint">
+                {{
+                  isSolo
+                    ? "Choisissez un abonné à inviter pour créer l'album partagé. Vous pouvez inviter uniquement vos abonnés."
+                    : 'Vous pouvez inviter uniquement vos abonnés.'
+                }}
+              </p>
               <div v-if="results.length" class="members-results">
                 <button
                   v-for="user in results"
@@ -193,6 +203,8 @@ const pendingRemoval = ref<{ username: string; name: string; status: AlbumMember
 )
 
 const isAlbumOwner = computed(() => data.value?.myStatus === 'owner')
+// Propriétaire seul (aucun membre, aucune invitation) : l'action ici est de créer un album partagé.
+const isSolo = computed(() => isAlbumOwner.value && !!data.value && data.value.members.length === 0)
 const isFull = computed(() => !!data.value && data.value.members.length >= data.value.maxMembers)
 
 const load = async () => {

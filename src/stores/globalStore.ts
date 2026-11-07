@@ -39,6 +39,11 @@ export const useGlobalStore = defineStore('globalStore', () => {
   const sidebarShowReset = ref<boolean>(false)
   const sidebarResetAction = ref<(() => void) | null>(null)
 
+  // Libellé du bouton d'application (ex. « Voir 12 albums ») ; absent = « Appliquer ».
+  const sidebarApplyLabel = ref<string | null>(null)
+  // Bouton d'application grisé (ex. aucun résultat avec le brouillon de filtres).
+  const sidebarApplyDisabled = ref<boolean>(false)
+
   return {
     is_loading,
     is_connection_not_allowed_exception,
@@ -56,6 +61,8 @@ export const useGlobalStore = defineStore('globalStore', () => {
     sidebarPendingChanges,
     sidebarApplyAction,
     sidebarShowReset,
-    sidebarResetAction
+    sidebarResetAction,
+    sidebarApplyLabel,
+    sidebarApplyDisabled
   }
 })

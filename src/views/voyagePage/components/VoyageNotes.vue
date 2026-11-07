@@ -5,167 +5,133 @@
       Album de plus d'un mois : seuls les jours où il y a des photos peuvent avoir une note. Ajoutez des photos pour
       commencer.
     </p>
-    <div v-for="group in dayGroups" :key="group.dayNum" class="day-section">
-      <!-- En-tête du jour -->
-      <div class="d-flex align-center mb-4">
-        <div v-if="!isLong" class="day-badge mr-3">
-          <BaseTypography
-            :text="String(group.dayNum)"
-            :variant="ITypographyVariant.caption"
-            class="font-weight-bold text-white"
-          />
+    <!-- Frise « carnet de voyage » : un fil vertical à gauche, une pastille par jour posée dessus.
+         Pour chaque jour : en-tête, note(s), adresses liées, puis ses photos. -->
+    <div class="notes-timeline">
+      <section
+        v-for="group in dayGroups"
+        :key="group.dayNum"
+        class="note-day"
+        :class="{ 'note-day--quiet': isQuietDay(group) }"
+      >
+        <div class="note-day__marker" :class="{ 'note-day__marker--dated': isLong }">
+          <template v-if="isLong">
+            <span>{{ Number(group.dateKey.slice(8)) }}</span>
+            <span class="note-day__marker-month">{{ MONTHS_SHORT_FR[Number(group.dateKey.slice(5, 7)) - 1] }}</span>
+          </template>
+          <template v-else>{{ group.dayNum }}</template>
         </div>
-        <BaseTypography
-          :text="
-            isLong
-              ? group.dateFormatted.charAt(0).toUpperCase() + group.dateFormatted.slice(1)
-              : `Jour ${group.dayNum} — ${group.dateFormatted}`
-          "
-          :variant="ITypographyVariant.body1"
-          class="text-black600 font-weight-semiBold flex-grow-1"
-        />
-        <!-- Propriétaire : modification du bloc sur place (note + adresses liées du jour). PC : bouton
-             avec libellé (l'icône seule passait inaperçue) ; mobile : icône seule. -->
-        <PmBtn variant="outline" size="sm" v-if="isOwnProfile && editingDay !== group.dayNum && !smAndDown" :icon="mdiPencilOutline" class="text-none" :disabled="editingDay !== null" @click="startEdit(group)">
-          {{ group.note ? 'Modifier' : 'Ajouter une note' }}
-        </PmBtn>
-        <PmIconBtn :icon="mdiPencilOutline" :label="`Modifier la note du jour ${group.dayNum}`" tone="primary" v-else-if="isOwnProfile && editingDay !== group.dayNum"
-         
-         
-         
-         
-         
-          :disabled="editingDay !== null"
-          @click="startEdit(group)" />
-      </div>
 
-      <!-- Contenu : photos à gauche, note à droite -->
-      <div class="day-content">
-        <!-- Colonne photos -->
-        <div class="photos-column">
-          <div v-if="group.photos.length === 0" class="no-photos-placeholder">
-            <BaseTypography text="Aucune photo ce jour" :variant="ITypographyVariant.caption" class="text-grey500" />
-          </div>
-          <div
-            v-else
-            class="photos-grid"
-            :style="smAndDown ? { gridTemplateColumns: 'repeat(3, 1fr)', gap: '3px' } : {}"
-          >
-            <div
-              v-for="(photo, index) in group.photos"
-              :key="photo.id"
-              class="photo-thumb cursor-pointer"
-              @click="$emit('open-photo', group.photos, index)"
-            >
-              <v-img
-                :src="photo.url || photo.thumb || photo.full"
-                cover
-                :height="smAndDown ? undefined : 150"
-                :width="smAndDown ? undefined : 150"
-                :aspect-ratio="smAndDown ? 1 : undefined"
-              />
-              <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
+        <div class="note-day__body">
+          <header class="note-day__head">
+            <div class="note-day__titles">
+              <h3 class="note-day__title">{{ isLong ? capitalize(group.dateFormatted) : `Jour ${group.dayNum}` }}</h3>
+              <span v-if="!isLong" class="note-day__date">{{ group.dateFormatted }}</span>
+              <span class="note-day__meta">{{ dayMeta(group) }}</span>
+            </div>
+            <!-- Propriétaire : modification du bloc sur place (note + adresses liées du jour). PC : bouton
+                 avec libellé (l'icône seule passait inaperçue) ; mobile : icône seule. -->
+            <PmBtn
+              v-if="isOwnProfile && editingDay !== group.dayNum && !smAndDown"
+              variant="text"
+              size="sm"
+              :icon="group.note ? mdiPencilOutline : mdiPlus"
+              :text="group.note ? 'Modifier' : 'Ajouter une note'"
+              :disabled="editingDay !== null"
+              @click="startEdit(group)"
+            />
+            <PmIconBtn
+              v-else-if="isOwnProfile && editingDay !== group.dayNum"
+              :icon="group.note ? mdiPencilOutline : mdiPlus"
+              :label="group.note ? `Modifier la note du jour ${group.dayNum}` : `Ajouter une note au jour ${group.dayNum}`"
+              tone="primary"
+              :disabled="editingDay !== null"
+              @click="startEdit(group)"
+            />
+          </header>
+
+          <!-- Édition de la note du créateur -->
+          <div v-if="editingDay === group.dayNum" class="note-editor">
+            <BaseInputTextarea v-model="editText" :label="`Note du jour ${group.dayNum}`" :rows="4" auto-grow autofocus />
+            <BaseInputAutocomplete
+              :id="`note-adresse-day-${group.dayNum}`"
+              :model-value="null"
+              v-model:search="adresseSearch"
+              :items="adresseOptions"
+              label="Lier une adresse..."
+              density="compact"
+              hide-details="auto"
+              no-data-text="Aucune adresse trouvée"
+              class="mt-2"
+              @update:model-value="(val: number | null) => addEditAdresse(val)"
+            />
+            <div v-if="editAdresses.length" class="d-flex flex-wrap ga-2 mt-2">
+              <v-chip
+                v-for="adresseId in editAdresses"
+                :key="adresseId"
+                closable
+                size="small"
+                color="primary"
+                variant="tonal"
+                @click:close="editAdresses = editAdresses.filter((id) => id !== adresseId)"
+              >
+                {{ adresseName(adresseId) }}
+              </v-chip>
+            </div>
+            <div class="d-flex justify-end ga-2 mt-3">
+              <PmBtn variant="outline" size="sm" text="Annuler" :disabled="isSaving" @click="cancelEdit()" />
+              <PmBtn size="sm" text="Enregistrer" :icon="mdiCheck" :loading="isSaving" @click="saveEdit()" />
             </div>
           </div>
-        </div>
 
-        <!-- Colonne note -->
-        <div v-if="editingDay === group.dayNum" class="note-column note-column--editing">
-          <BaseInputTextarea v-model="editText" :label="`Note du jour ${group.dayNum}`" :rows="4" auto-grow autofocus />
-          <BaseInputAutocomplete
-            :id="`note-adresse-day-${group.dayNum}`"
-            :model-value="null"
-            v-model:search="adresseSearch"
-            :items="adresseOptions"
-            label="Lier une adresse..."
-            density="compact"
-            hide-details="auto"
-            no-data-text="Aucune adresse trouvée"
-            class="mt-2"
-            @update:model-value="(val: number | null) => addEditAdresse(val)"
-          />
-          <div v-if="editAdresses.length" class="d-flex flex-wrap ga-2 mt-2">
-            <v-chip
-              v-for="adresseId in editAdresses"
-              :key="adresseId"
-              closable
-              size="small"
-              color="primary"
-              variant="tonal"
-              @click:close="editAdresses = editAdresses.filter((id) => id !== adresseId)"
-            >
-              {{ adresseName(adresseId) }}
-            </v-chip>
-          </div>
-          <div class="d-flex justify-end ga-2 mt-3">
-            <PmBtn variant="outline" size="sm" text="Annuler" :disabled="isSaving" @click="cancelEdit()" />
-            <PmBtn size="sm" text="Enregistrer" :icon="mdiCheck" :loading="isSaving" @click="saveEdit()" />
-          </div>
-        </div>
-        <div v-else class="note-column">
-          <!-- Album partagé : la note du créateur porte son nom et son avatar, comme celles des membres. -->
-          <div v-if="isShared && albumMembers?.owner && (group.note || isOwnProfile)" class="note-author">
-            <span class="note-author__avatar">
-              <img v-if="albumMembers.owner.avatarUrl" :src="albumMembers.owner.avatarUrl" alt="" />
-              <span v-else>{{ initialOf(albumMembers.owner) }}</span>
-            </span>
-            {{ albumMembers.owner.displayName || albumMembers.owner.username }}
-          </div>
-          <!-- Propriétaire : un clic sur la note (ou sur « Pas de note ») ouvre aussi l'édition. -->
-          <div
-            v-if="group.note"
-            class="note-text mb-3"
-            :class="{ 'note-editable': canClickToEdit }"
-            @click="canClickToEdit && startEdit(group)"
-          >
-            <BaseTypography :text="group.note" :variant="ITypographyVariant.body2" class="text-black800" />
-          </div>
-          <div
-            v-else-if="!isShared || isOwnProfile || !notesOfDay(group.dayNum).length"
-            class="note-empty pa-3 mb-3"
-            :class="{ 'note-editable': canClickToEdit }"
-            @click="canClickToEdit && startEdit(group)"
-          >
-            <BaseTypography
-              :text="
-                isOwnProfile ? 'Pas de note pour ce jour. Cliquez pour en ajouter une.' : 'Pas de note pour ce jour.'
-              "
-              :variant="ITypographyVariant.body2"
-              class="text-grey400 font-italic"
-            />
+          <!-- Note du créateur. Album partagé : elle porte son nom et son avatar, comme celles des
+               membres. Propriétaire : un clic sur la note ouvre aussi l'édition. -->
+          <div v-else-if="group.note" class="note-entry">
+            <div v-if="isShared && albumMembers?.owner" class="note-author">
+              <span class="note-author__avatar">
+                <img v-if="albumMembers.owner.avatarUrl" :src="albumMembers.owner.avatarUrl" alt="" />
+                <span v-else>{{ initialOf(albumMembers.owner) }}</span>
+              </span>
+              {{ albumMembers.owner.displayName || albumMembers.owner.username }}
+            </div>
+            <p class="note-text" :class="{ 'note-editable': canClickToEdit }" @click="canClickToEdit && startEdit(group)">{{ group.note }}</p>
           </div>
 
           <!-- Album partagé : notes des membres (avatar + nom). Chacun écrit / modifie la sienne ; le
                créateur peut supprimer celles des autres. -->
           <template v-if="isShared">
-            <div v-for="memberNote in notesOfDay(group.dayNum)" :key="memberNote.author.username" class="member-note">
+            <div v-for="memberNote in notesOfDay(group.dayNum)" :key="memberNote.author.username" class="note-entry">
               <div class="note-author">
                 <span class="note-author__avatar">
                   <img v-if="memberNote.author.avatarUrl" :src="memberNote.author.avatarUrl" alt="" />
                   <span v-else>{{ initialOf(memberNote.author) }}</span>
                 </span>
                 <span class="flex-grow-1">{{ memberNote.author.displayName || memberNote.author.username }}</span>
-                <PmIconBtn :icon="mdiPencilOutline" label="Modifier ma note" size="sm" tone="primary" class="note-author__action" v-if="memberNote.author.username === currentUsername && editingMemberDay !== group.dayNum"
-                 
-                 
-                 
-                  @click="startMemberEdit(group.dayNum, memberNote.text)" />
-                <PmIconBtn :icon="mdiTrashCanOutline" label="Supprimer la note" size="sm" tone="primary" class="note-author__action note-author__action--danger" v-if="memberNote.author.username === currentUsername || isOwnProfile"
-                 
-                 
-                 
-                  @click="removeMemberNote(group.dayNum, memberNote.author.username)" />
+                <PmIconBtn
+                  v-if="memberNote.author.username === currentUsername && editingMemberDay !== group.dayNum"
+                  :icon="mdiPencilOutline"
+                  label="Modifier ma note"
+                  size="sm"
+                  tone="primary"
+                  @click="startMemberEdit(group.dayNum, memberNote.text)"
+                />
+                <PmIconBtn
+                  v-if="memberNote.author.username === currentUsername || isOwnProfile"
+                  :icon="mdiTrashCanOutline"
+                  label="Supprimer la note"
+                  size="sm"
+                  tone="danger"
+                  @click="removeMemberNote(group.dayNum, memberNote.author.username)"
+                />
               </div>
-              <div
+              <p
                 v-if="!(memberNote.author.username === currentUsername && editingMemberDay === group.dayNum)"
-                class="note-text mb-3"
-              >
-                <BaseTypography :text="memberNote.text" :variant="ITypographyVariant.body2" class="text-black800" />
-              </div>
+                class="note-text"
+              >{{ memberNote.text }}</p>
             </div>
 
             <!-- Ma note de membre : édition sur place. -->
-            <div v-if="editingMemberDay === group.dayNum" class="member-note-editor">
+            <div v-if="editingMemberDay === group.dayNum" class="note-editor">
               <BaseInputTextarea
                 v-model="memberText"
                 :label="`Ma note du jour ${group.dayNum}`"
@@ -178,11 +144,19 @@
                 <PmBtn size="sm" text="Enregistrer" :icon="mdiCheck" :loading="isSavingMember" @click="saveMemberNote(group.dayNum)" />
               </div>
             </div>
-            <PmBtn variant="outline" size="sm" v-else-if="isMember && !notesOfDay(group.dayNum).some((n) => n.author.username === currentUsername)" text="Ajouter ma note" :icon="mdiPlus" class="mb-3" @click="startMemberEdit(group.dayNum, '')" />
+            <PmBtn
+              v-else-if="isMember && !notesOfDay(group.dayNum).some((n) => n.author.username === currentUsername)"
+              variant="text"
+              size="sm"
+              text="Ajouter ma note"
+              :icon="mdiPlus"
+              class="note-day__add"
+              @click="startMemberEdit(group.dayNum, '')"
+            />
           </template>
 
           <!-- Adresses liées -->
-          <div v-if="group.linkedAdresses.length" class="d-flex flex-wrap ga-2 mt-2">
+          <div v-if="group.linkedAdresses.length && editingDay !== group.dayNum" class="d-flex flex-wrap ga-2 mb-4">
             <v-chip
               v-for="adresse in group.linkedAdresses"
               :key="adresse.id"
@@ -196,44 +170,34 @@
               {{ adresse.title }}
             </v-chip>
           </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Photos non datées -->
-    <div v-if="undatedPhotos.length > 0" class="day-section">
-      <div class="d-flex align-center mb-4">
-        <div class="day-badge day-badge--undated mr-3">
-          <BaseTypography text="?" :variant="ITypographyVariant.caption" class="font-weight-bold text-white" />
-        </div>
-        <BaseTypography
-          text="Photos non datées"
-          :variant="ITypographyVariant.body1"
-          class="text-black600 font-weight-semiBold"
-        />
-        <BaseTypography
-          text="(Vous pouvez modifier les photos pour changer leur date)"
-          :variant="ITypographyVariant.caption"
-          class="text-medium-emphasis font-italic ml-2"
-        />
-      </div>
-      <div class="photos-grid" :style="smAndDown ? { gridTemplateColumns: 'repeat(3, 1fr)', gap: '3px' } : {}">
-        <div
-          v-for="(photo, index) in undatedPhotos"
-          :key="photo.id"
-          class="photo-thumb cursor-pointer"
-          @click="$emit('open-photo', undatedPhotos, index)"
-        >
-          <v-img
-            :src="photo.url || photo.thumb || photo.full"
-            cover
-            :height="smAndDown ? undefined : 150"
-            :width="smAndDown ? undefined : 150"
-            :aspect-ratio="smAndDown ? 1 : undefined"
+          <NoteDayPhotos
+            v-if="group.photos.length"
+            :photos="group.photos"
+            @open="(index: number) => $emit('open-photo', group.photos, index)"
           />
-          <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
         </div>
-      </div>
+      </section>
+
+      <!-- Photos non datées -->
+      <section v-if="undatedPhotos.length > 0" class="note-day note-day--undated">
+        <div class="note-day__marker">?</div>
+        <div class="note-day__body">
+          <header class="note-day__head">
+            <div class="note-day__titles">
+              <h3 class="note-day__title">Photos non datées</h3>
+              <span class="note-day__meta">
+                {{ photoCountLabel(undatedPhotos.length) }} · modifiez une photo pour changer sa date
+              </span>
+            </div>
+          </header>
+          <NoteDayPhotos
+            :photos="undatedPhotos"
+            :max-rows="Infinity"
+            @open="(index: number) => $emit('open-photo', undatedPhotos, index)"
+          />
+        </div>
+      </section>
     </div>
   </div>
 
@@ -244,9 +208,8 @@
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
-import VideoBadge from '@/components/app/VideoBadge.vue'
+import NoteDayPhotos from './NoteDayPhotos.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import AdresseCardSidebar from '@/views/adressesPage/components/AdresseCardSidebar.vue'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
@@ -337,6 +300,8 @@ const MONTHS_FR = [
   'novembre',
   'décembre'
 ]
+
+const MONTHS_SHORT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
 function formatDate(date: Date): string {
   return `${DAYS_FR[date.getDay()]} ${date.getDate()} ${MONTHS_FR[date.getMonth()]} ${date.getFullYear()}`
@@ -527,9 +492,197 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   const keySet = new Set(voyageDayKeys.value)
   return props.photos.filter((photo) => !keySet.has(toPhotoDateKey(photo.date)))
 })
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+const photoCountLabel = (count: number) => (count > 1 ? `${count} photos` : `${count} photo`)
+
+// Ligne discrète sous le titre du jour : « 12 photos · 2 adresses ».
+const dayMeta = (group: DayGroup): string => {
+  const parts: string[] = []
+  if (group.photos.length) parts.push(photoCountLabel(group.photos.length))
+  const adresses = group.linkedAdresses.length
+  if (adresses) parts.push(adresses > 1 ? `${adresses} adresses` : "1 adresse")
+  return parts.length ? parts.join(" · ") : "Aucune photo ce jour"
+}
+
+// Jour sans rien à montrer (ni note, ni photo, ni adresse) : pastille en creux et bloc resserré.
+const isQuietDay = (group: DayGroup) =>
+  !group.note &&
+  !group.photos.length &&
+  !group.linkedAdresses.length &&
+  !notesOfDay(group.dayNum).length &&
+  editingDay.value !== group.dayNum &&
+  editingMemberDay.value !== group.dayNum
 </script>
 
 <style scoped>
+.notes-view {
+  margin-top: 28px;
+}
+
+/* Frise « carnet de voyage » : colonne de la pastille (fil vertical) + contenu du jour. Plus de
+   carte ombrée par jour — la frise suffit à séparer les jours, rendu plus léger et cohérent avec la
+   grille de l'onglet Photos. */
+.notes-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.note-day {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 24px;
+  padding-bottom: 44px;
+}
+
+/* Fil : d'une pastille à la suivante, absent sous le dernier jour. */
+.note-day::before {
+  content: '';
+  position: absolute;
+  top: 52px;
+  bottom: 8px;
+  left: 21px;
+  width: 2px;
+  border-radius: var(--pm-radius-pill);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
+}
+
+.note-day:last-child::before {
+  display: none;
+}
+
+.note-day__marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-primary));
+  box-shadow: var(--pm-shadow-primary);
+  color: rgb(var(--v-theme-pmWhite));
+  font-size: var(--pm-text-lg);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Album long : jour du mois + mois abrégé en dessous. */
+.note-day__marker--dated {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.note-day__marker-month {
+  font-size: var(--pm-text-2xs);
+  font-weight: 600;
+}
+
+/* Jour sans note, photo ni adresse, et photos non datées : pastille en creux, bloc resserré. */
+.note-day--quiet,
+.note-day--undated {
+  --marker-ink: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+}
+
+.note-day--quiet .note-day__marker,
+.note-day--undated .note-day__marker {
+  border: 2px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-18));
+  background: rgb(var(--v-theme-surface));
+  box-shadow: none;
+  color: var(--marker-ink);
+}
+
+.note-day--quiet {
+  padding-bottom: 28px;
+}
+
+.note-day--quiet .note-day__title {
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+}
+
+.note-day__body {
+  min-width: 0;
+}
+
+.note-day__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  margin-bottom: 14px;
+}
+
+.note-day__titles {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 2px;
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.note-day__title {
+  margin: 0;
+  font-size: var(--pm-text-2xl);
+  font-weight: 800;
+  line-height: 1.2;
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.note-day__date {
+  font-size: var(--pm-text-md);
+  font-weight: 600;
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+}
+
+.note-day__meta {
+  flex-basis: 100%;
+  font-size: var(--pm-text-xs);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+}
+
+.note-day__add {
+  margin-bottom: 12px;
+}
+
+/* La note est la vedette du jour : texte courant plus grand, largeur de lecture confortable, sans
+   encadré. */
+.note-entry {
+  margin-bottom: 16px;
+}
+
+.note-text {
+  max-width: 72ch;
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: var(--pm-text-lg);
+  line-height: 1.7;
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-90));
+}
+
+.note-editable {
+  cursor: text;
+  margin-left: -10px;
+  padding: 4px 10px;
+  border-radius: var(--pm-radius-sm);
+  transition: background 0.15s ease;
+}
+
+.note-editable:hover {
+  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
+}
+
+.note-editor {
+  max-width: 760px;
+  margin-bottom: 16px;
+}
+
+.note-editor :deep(.v-input) {
+  width: 100%;
+}
+
 .note-author {
   display: flex;
   align-items: center;
@@ -559,157 +712,63 @@ const undatedPhotos = computed<IPhoto[]>(() => {
   object-fit: cover;
 }
 
-.note-author__action--danger {
-  color: rgb(var(--v-theme-error));
-}
-
-.member-note-editor {
-  margin-bottom: 12px;
-}
-
-.notes-view {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  margin-top: 20px;
-}
-
-/* Même langage "carte élevée" que .voyage-header-card/.voyage-toolbar (VoyageConsultActionBar.vue/
-   VoyageConsultPage.vue) : chaque jour devient sa propre carte plutôt qu'une simple section
-   séparée par un trait plat — la bordure de la carte suffit à séparer les jours, plus besoin du
-   BaseDivider sous l'en-tête. */
-.day-section {
-  background: rgb(var(--v-theme-surface));
-  border-radius: var(--pm-radius-xl);
-  border: 1px solid rgba(var(--v-border-color), 0.08);
-  box-shadow: var(--pm-shadow-lg);
-  padding: 24px;
-}
-
-.day-badge {
-  background-color: rgb(var(--v-theme-primary));
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  line-height: 1;
-  box-shadow: var(--pm-shadow-primary);
-}
-
-.day-badge--undated {
-  background-color: rgb(var(--v-theme-grey500, 158, 158, 158));
-  box-shadow: none;
-}
-
-.day-content {
-  display: flex;
-  gap: 24px;
-  align-items: flex-start;
-}
-
-.photos-column {
-  width: 50%;
-  flex-shrink: 0;
-}
-
-.note-column {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Édition : toute la largeur disponible (étirée même quand les colonnes sont empilées, où
-   .day-content aligne ses enfants au début et les réduisait à la largeur de leur contenu). */
-.note-column--editing {
-  align-self: stretch;
-  width: 100%;
-}
-
-.note-column--editing :deep(.v-input) {
-  width: 100%;
-}
-
-.photos-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* Même traitement de survol que la masonry (VoyageConsultPage.vue) : cohérent partout où on
-   affiche des vignettes cliquables dans cette page. */
-.photo-thumb {
-  position: relative;
-  border-radius: var(--pm-radius-md);
-  overflow: hidden;
-  box-shadow: var(--pm-shadow-md);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.photo-thumb:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--pm-shadow-md);
-}
-
-.no-photos-placeholder {
-  padding: 16px 0;
-}
-
-/* Bulle "citation" (accent de couleur à gauche + fond légèrement teinté) plutôt qu'un rectangle
-   plat bg-blue50 sans relief — reste discret (pas d'ombre, la note n'est pas la vedette de la
-   carte) tout en se distinguant clairement du reste du contenu. */
-.note-text {
-  white-space: pre-wrap;
-  line-height: 1.6;
-  padding: 14px 18px;
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
-  border-left: 3px solid rgb(var(--v-theme-primary));
-  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
-}
-
-.note-editable {
-  cursor: text;
-  border-radius: var(--pm-radius-md);
-  transition: background 0.15s ease;
-}
-
-.note-text.note-editable {
-  border-radius: 0 var(--pm-radius-md) var(--pm-radius-md) 0;
-}
-
-.note-editable:hover {
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-}
-
+/* Mobile : frise resserrée. */
 @media (max-width: 559px) {
-  .day-content {
-    flex-direction: column-reverse;
+  .notes-view {
+    margin-top: 20px;
   }
 
-  .photos-column {
-    width: 100%;
+  .note-day {
+    grid-template-columns: 30px minmax(0, 1fr);
+    column-gap: 12px;
+    padding-bottom: 32px;
   }
 
-  .note-column {
-    width: 100%;
-  }
-}
-
-@media (max-width: 559px) {
-  .day-section {
-    padding: 16px;
-    border-radius: var(--pm-radius-lg);
+  .note-day::before {
+    top: 38px;
+    left: 14px;
   }
 
-  .photos-grid {
-    display: grid;
+  .note-day__marker {
+    width: 30px;
+    height: 30px;
+    font-size: var(--pm-text-sm);
   }
 
-  .photo-thumb {
-    border-radius: var(--pm-radius-sm);
+  .note-day__marker--dated {
+    gap: 0;
+  }
+
+  .note-day--quiet {
+    padding-bottom: 20px;
+  }
+
+  .note-day__head {
+    min-height: 30px;
+    margin-bottom: 10px;
+  }
+
+  .note-day__titles {
+    padding-top: 2px;
+    column-gap: 8px;
+  }
+
+  .note-day__title {
+    font-size: var(--pm-text-lg);
+  }
+
+  .note-day__date {
+    font-size: var(--pm-text-sm);
+  }
+
+  .note-text {
+    font-size: var(--pm-text-md);
+    line-height: 1.6;
+  }
+
+  .note-editable {
+    margin-left: -6px;
+    padding: 2px 6px;
   }
 }
 </style>

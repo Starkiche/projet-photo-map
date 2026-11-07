@@ -10,71 +10,47 @@
              mobile, pas de bouton "Filtres" (demande explicite) : la recherche et les pré-filtres
              ci-dessous le remplacent. -->
 
-        <!-- Titre de la page : "Ma bibliothèque" sur son profil, "Bibliothèque de <nom>" sinon (nom d'affichage
-             du profil, pseudo en attendant / à défaut), avec le nombre d'albums et de pays. -->
-        <header class="voyages-title">
-          <span class="voyages-title__icon"><v-icon :icon="mdiBookshelf" size="20" /></span>
-          <div class="voyages-title__text">
-            <h1 class="voyages-title__heading">{{ pageTitle }}</h1>
-            <p v-if="allVoyages.length" class="voyages-title__sub">
-              {{ allVoyages.length }} album{{ allVoyages.length > 1 ? 's' : '' }}
-              <template v-if="countryPrefilters.length">
-                · {{ countryPrefilters.length }} pays
-              </template>
-            </p>
+        <!-- Bandeau de la page : photo statique, titre, chiffres clés de la bibliothèque. -->
+        <PageHeroBanner
+          :image="libraryBanner"
+          :title="pageTitle"
+          :subtitle="isOwnProfile ? 'Tous vos voyages, rangés comme des livres sur une étagère.' : 'Les voyages partagés, rangés comme des livres sur une étagère.'"
+          eyebrow="Bibliothèque d'albums"
+          :icon="mdiBookshelf"
+          compact
+          focus="50% 60%"
+          class="voyages-hero"
+        >
+          <div v-if="allVoyages.length" class="voyages-hero__stats">
+            <span class="voyages-hero__stat"><strong>{{ allVoyages.length }}</strong> album{{ allVoyages.length > 1 ? 's' : '' }}</span>
+            <span v-if="countryPrefilters.length" class="voyages-hero__stat"><strong>{{ countryPrefilters.length }}</strong> pays</span>
           </div>
-        </header>
+          <template v-if="isOwnProfile && allVoyages.length" #actions>
+            <PmBtn :icon="mdiPlus" text="Nouvel album" @click="openAddVoyageModal" />
+          </template>
+        </PageHeroBanner>
 
-        <!-- Mobile : recherche par nom + pré-filtres en un tap (pays et années réellement présents
-             dans les albums du profil). Le pays passe par le même filtre que la sidebar (store), la
-             recherche et l'année sont propres à cette page. -->
-        <div v-if="mobile && allVoyages.length" class="px-4 pt-2 pb-2">
-          <v-text-field
-            v-model="searchQuery"
-            :prepend-inner-icon="mdiMagnify"
-            placeholder="Rechercher un album"
-            density="compact"
-            variant="solo-filled"
-            rounded="pill"
-            flat
-            clearable
-            hide-details
-            class="mb-2"
-          />
-          <div v-if="countryPrefilters.length > 1" class="prefilters-row d-flex ga-2 mb-2">
-            <v-chip
-              v-for="country in countryPrefilters"
-              :key="country.value"
-              size="small"
-              color="primary"
-              :variant="selectedCountry === country.value ? 'flat' : 'outlined'"
-              class="flex-shrink-0"
-              :title="country.label"
-              :aria-label="country.label"
-              @click="toggleCountry(country.value)"
-            >
-              <!-- Drapeau seul ; le nom ne s'affiche qu'à défaut de drapeau connu. -->
-              <img v-if="country.code" :src="getFlagUrl(country.code)" width="24" height="18" class="rounded-sm" alt="" />
-              <template v-else>{{ country.label }}</template>
-            </v-chip>
-          </div>
-          <div v-if="yearPrefilters.length > 1" class="prefilters-row d-flex ga-2">
-            <v-chip
-              v-for="year in yearPrefilters"
-              :key="year"
-              size="small"
-              color="primary"
-              :variant="selectedYear === year ? 'flat' : 'outlined'"
-              class="flex-shrink-0"
-              @click="selectedYear = selectedYear === year ? null : year"
-            >
-              {{ year }}
-            </v-chip>
+        <!-- Mobile : barre collante en haut de la liste — recherche + bouton « Filtres » (ouvre la feuille
+             du bas, VoyagesListSideFilter.vue). Masquée pendant une sélection : la barre d'actions (VoyagesSelectionBar)
+             prend sa place, sinon les deux se superposeraient en haut de l'écran. -->
+        <div v-if="mobile && allVoyages.length && !selectedVoyages.length" class="mobile-filterbar">
+          <div class="mobile-filterbar__top">
+            <label class="mobile-search">
+              <v-icon :icon="mdiMagnify" size="20" />
+              <input v-model="searchQuery" type="search" class="mobile-search__input" placeholder="Rechercher un album" enterkeyhint="search" aria-label="Rechercher un album" />
+              <button v-if="searchQuery" type="button" class="mobile-search__clear" aria-label="Effacer la recherche" @click.prevent="searchQuery = ''">
+                <v-icon :icon="mdiClose" size="16" />
+              </button>
+            </label>
+            <button type="button" class="mobile-filterbar__btn" :class="{ 'mobile-filterbar__btn--on': sheetFilterCount }" aria-label="Filtres" @click="openFilters()">
+              <v-icon :icon="mdiTune" size="20" />
+              <span v-if="sheetFilterCount" class="mobile-filterbar__badge">{{ sheetFilterCount }}</span>
+            </button>
           </div>
         </div>
 
-        <!-- Filtres actifs -->
-        <div v-if="activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
+        <!-- Filtres actifs (PC uniquement : sur mobile, la pastille du bouton « Filtres » les résume). -->
+        <div v-if="!mobile && activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
           <v-chip
             v-for="chip in activeFilterChips"
             :key="chip.key"
@@ -89,6 +65,16 @@
             {{ chip.label }}
           </v-chip>
         </div>
+
+        <!-- Albums sélectionnés : barre d'action (modifier, partager, supprimer…) collée en haut. -->
+        <VoyagesSelectionBar
+          v-if="selectedVoyages.length"
+          :selected="selectedVoyages"
+          :is-own-profile="isOwnProfile"
+          @clear="clearSelection"
+          @voyage-updated="onVoyageUpdated"
+          @voyages-deleted="onVoyagesDeleted"
+        />
 
         <!-- Chargement : des formes de livres à la place des albums. -->
         <div v-if="isListLoading" class="voyages-grid voyages-grid--skeleton">
@@ -125,9 +111,13 @@
                   :max-width="360"
                   :min-height="420"
                   :is-own-profile="isOwnProfile"
+                  :selectable="canManageSomeAlbum"
+                  :selected="selectedIds.has(voyage.id)"
+                  :selection-mode="selectedIds.size > 0"
                   @image-settled="onImageSettled"
                   @voyage-updated="onVoyageUpdated"
-                  @voyage-deleted="onVoyageDeleted"
+                  @toggle-select="toggleSelect(voyage.id)"
+                  @long-press="selectedIds.add(voyage.id)"
                 />
               </div>
             </div>
@@ -166,25 +156,12 @@
     </div>
 
     <ScrollToTopButton />
-
-    <!-- Bouton "Ajouter un album" : même gabarit que ScrollToTopButton.vue (anneau + bouton
-         circulaire élevé), même traitement que le bouton "Ajouter une adresse" de AdressesPage.vue. -->
-    <div
-      v-if="isOwnProfile && allVoyages.length"
-      class="add-voyage-fab-wrapper"
-    >
-      <PmIconBtn :icon="mdiPlus" label="Ajouter un album" size="xl" variant="solid" class="add-voyage-fab"
-       
-       
-       
-       
-        @click="openAddVoyageModal" />
-    </div>
   </v-container>
 </template>
 
 <script setup lang="ts">
-import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
+import libraryBanner from '@/assets/images/banners/library-reading-nook.webp'
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import bus from '@/bus/EventBus'
@@ -205,14 +182,14 @@ import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { buildCountryCodeLookup, getFlagUrl } from '@/helpers/Flag.helper'
-import { getAllPays } from '@/services/paysService'
+import { albumDate, getVoyageYear, matchVoyage } from '@/helpers/VoyageFilter.helper'
 import { usersService } from '@/services/usersService'
-import { mdiBagSuitcaseOutline, mdiBookshelf, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiBagSuitcaseOutline, mdiBookshelf, mdiClose, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import VoyageCard from './components/VoyageCard.vue'
+import VoyagesSelectionBar from './components/VoyagesSelectionBar.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -220,7 +197,7 @@ const props = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
-const { voyageListFilter } = storeToRefs(useFilterVoyagesStore())
+const { voyageListFilter, voyageSearch: searchQuery } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter, resetVoyageListFilter } = useFilterVoyagesStore()
 const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
 
@@ -233,13 +210,19 @@ const activeFilterChips = computed(() => {
   const f = voyageListFilter.value
   if (!f) return []
   const chips: { key: string; label: string }[] = []
-  // Sur mobile, le pays choisi est déjà mis en évidence dans les pré-filtres : pas de doublon.
-  if (f.country && !(mobile.value && countryPrefilters.value.length > 1)) chips.push({ key: 'country', label: f.country })
+  if (f.country) chips.push({ key: 'country', label: f.country })
   if (f.location) chips.push({ key: 'location', label: f.location })
   if (f.startDate && f.endDate) chips.push({ key: 'dates', label: `${f.startDate} → ${f.endDate}` })
   else if (f.startDate) chips.push({ key: 'dates', label: `À partir du ${f.startDate}` })
   f.tags.forEach((t) => chips.push({ key: `tag:${t}`, label: getInterestByValue(t)?.label ?? t }))
   return chips
+})
+
+// Filtres de la feuille (pays, lieu, dates, thèmes) : pastille de compteur sur le bouton « Filtres » mobile.
+const sheetFilterCount = computed(() => {
+  const f = voyageListFilter.value
+  if (!f) return 0
+  return [f.country, f.location, f.startDate || f.endDate, f.tags.length].filter(Boolean).length
 })
 
 const removeFilter = (key: string) => {
@@ -287,10 +270,33 @@ const allVoyages = ref<IVoyage[]>([])
 // Fusion avec l'existant : la réponse du backend ne contient pas les champs calculés de la liste
 // (nombre de photos, propriétaire…).
 // Album supprimé : sa carte disparaît aussitôt.
-const onVoyageDeleted = (id: number) => {
-  allVoyages.value = allVoyages.value.filter((v) => v.id !== id)
-  displayedVoyages.value = displayedVoyages.value.filter((v) => v.id !== id)
+const onVoyagesDeleted = (ids: number[]) => {
+  allVoyages.value = allVoyages.value.filter((v) => !ids.includes(v.id))
+  displayedVoyages.value = displayedVoyages.value.filter((v) => !ids.includes(v.id))
+  ids.forEach((id) => selectedIds.delete(id))
 }
+
+// Sélection d'albums (case sur PC, appui long sur mobile) : l'état vit ici, les actions dans
+// VoyagesSelectionBar.vue. Réservée à qui peut agir sur au moins un album de la liste (propriétaire,
+// ou admin pour la suppression).
+const selectedIds = reactive(new Set<number>())
+const canManageSomeAlbum = computed(() => isOwnProfile.value || authStore.isAdmin)
+const selectedVoyages = computed(() => displayedVoyages.value.filter((v) => selectedIds.has(v.id)))
+const toggleSelect = (id: number) => {
+  if (selectedIds.has(id)) selectedIds.delete(id)
+  else selectedIds.add(id)
+}
+const clearSelection = () => selectedIds.clear()
+// Échap quitte la sélection (PC).
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && selectedIds.size && !document.querySelector('.v-overlay--active')) clearSelection()
+}
+window.addEventListener('keydown', onKeydown)
+// Un album masqué par un filtre ne reste pas sélectionné (l'action porterait sur du caché).
+watch(displayedVoyages, (list) => {
+  const visible = new Set(list.map((v) => v.id))
+  selectedIds.forEach((id) => !visible.has(id) && selectedIds.delete(id))
+})
 
 const onVoyageUpdated = (updated: IVoyage) => {
   allVoyages.value = allVoyages.value.map((v) => (v.id === updated.id ? { ...v, ...updated } : v))
@@ -298,40 +304,12 @@ const onVoyageUpdated = (updated: IVoyage) => {
   updateFilters()
 }
 
-// Pré-filtres mobiles (cf. template). Drapeau d'un pays d'après son nom : les albums ne stockent que
-// le nom, pas toujours orthographié comme dans la table `pays` (ex. "Etats-Unis" vs "États-Unis") —
-// correspondance tolérante et nations du Royaume-Uni, cf. buildCountryCodeLookup (Flag.helper.ts).
-const searchQuery = ref<string | null>('')
-const selectedYear = ref<number | null>(null)
-const countryCodeOf = ref(buildCountryCodeLookup([]))
-const selectedCountry = computed(() => (voyageListFilter.value?.country ?? '').toUpperCase())
-
-const normalizeText = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-// Date de référence d'un album ("DD-MM-YYYY") : sa date de fin, sinon de début — un album de 2023 à
-// 2026 est rangé en 2026 (année, ordre dans la liste, filtre par année).
-const albumDate = (voyage: IVoyage) => voyage.endDate || voyage.startDate || ''
-const getVoyageYear = (voyage: IVoyage) => Number(albumDate(voyage).split('-')[2]) || 0
-
+// Pays présents dans les albums du profil (chiffre clé du bandeau).
 const countryPrefilters = computed(() => {
   const names = new Map<string, string>()
   allVoyages.value.forEach((v) => (v.countries ?? []).forEach((c) => names.set(c.toUpperCase(), c)))
-  return Array.from(names, ([value, label]) => ({ value, label, code: countryCodeOf.value(label) }))
-    .sort((a, b) => a.label.localeCompare(b.label, 'fr'))
+  return Array.from(names, ([value, label]) => ({ value, label }))
 })
-
-const yearPrefilters = computed(() =>
-  Array.from(new Set(allVoyages.value.map(getVoyageYear).filter(Boolean))).sort((a, b) => b - a)
-)
-
-const toggleCountry = (value: string) => {
-  const current = voyageListFilter.value ?? useFilterVoyagesStore().defaultVoyageListFilter
-  // Changer de pays invalide le lieu éventuellement choisi dans la sidebar (même règle que removeFilter).
-  setVoyageListFilter({ ...current, country: selectedCountry.value === value ? '' : value, location: '' })
-}
 
 // Écran de chargement masqué dès les premières couvertures chargées (pas toutes celles de la
 // bibliothèque, souvent hors de l'écran).
@@ -387,57 +365,9 @@ const openAddVoyageModal = () => {
 }
 
 const updateFilters = async () => {
-  const filterTags = voyageListFilter.value?.tags ?? []
-  const filterCountry = (voyageListFilter.value?.country ?? '').toUpperCase()
-  const filterLocation = (voyageListFilter.value?.location ?? '').toUpperCase()
-  const filterStartDate = voyageListFilter.value?.startDate ?? ''
-  const filterEndDate = voyageListFilter.value?.endDate ?? ''
-  const filterSearch = normalizeText((searchQuery.value ?? '').trim())
-
-  displayedVoyages.value = allVoyages.value.filter((voyage: IVoyage) => {
-    let match = true
-    // Recherche par nom (pré-filtres mobiles) : insensible à la casse et aux accents
-    if (filterSearch) {
-      match = match && normalizeText(voyage.title ?? '').includes(filterSearch)
-    }
-    // Année de début (pré-filtres mobiles), la même que celle des intertitres de la liste
-    if (selectedYear.value) {
-      match = match && getVoyageYear(voyage) === selectedYear.value
-    }
-    // Tags : l'album doit avoir au moins un des tags sélectionnés (élargit la recherche
-    // plutôt que de restreindre à une intersection stricte)
-    if (filterTags.length) {
-      match = match && filterTags.some((t: string) => voyage.tags?.includes(t))
-    }
-    // Pays
-    if (filterCountry) {
-      match = match && (voyage.countries ?? []).some((c) => c.toUpperCase() === filterCountry)
-    }
-    // Lieu
-    if (filterLocation && Array.isArray(voyage.locations)) {
-      const voyageLocations = voyage.locations.map((l) => l.toUpperCase())
-      match = match && voyageLocations.includes(filterLocation)
-    }
-    // Dates (accepte format DD-MM-YYYY ou DD/MM/YYYY)
-    // Vérifier le chevauchement: voyage doit finir après le début du filtre ET commencer avant la fin du filtre
-    if (filterStartDate && voyage.endDate) {
-      const norm = (d: string) => d.replace(/\//g, '-')
-      const [d1, m1, y1] = norm(filterStartDate).split('-')
-      const [d2, m2, y2] = norm(voyage.endDate).split('-')
-      const filterDate = new Date(`${y1}-${m1}-${d1}`)
-      const voyageEndDate = new Date(`${y2}-${m2}-${d2}`)
-      match = match && voyageEndDate >= filterDate
-    }
-    if (filterEndDate && voyage.startDate) {
-      const norm = (d: string) => d.replace(/\//g, '-')
-      const [d1, m1, y1] = norm(filterEndDate).split('-')
-      const [d2, m2, y2] = norm(voyage.startDate).split('-')
-      const filterDate = new Date(`${y1}-${m1}-${d1}`)
-      const voyageStartDate = new Date(`${y2}-${m2}-${d2}`)
-      match = match && voyageStartDate <= filterDate
-    }
-    return match
-  })
+  displayedVoyages.value = allVoyages.value.filter((voyage: IVoyage) =>
+    matchVoyage(voyage, { filter: voyageListFilter.value, search: searchQuery.value })
+  )
 
   // Du plus récent au plus ancien, par date de fin (sinon de début)
   displayedVoyages.value.sort((a: IVoyage, b: IVoyage) => {
@@ -450,11 +380,10 @@ const updateFilters = async () => {
 }
 
 watch(voyageListFilter, () => updateFilters(), { deep: true })
-watch([searchQuery, selectedYear], () => updateFilters())
+watch(searchQuery, () => updateFilters())
 
 const clearAllFilters = () => {
   searchQuery.value = ''
-  selectedYear.value = null
   resetVoyageListFilter()
 }
 // Recherche et année n'ont d'interface que sur mobile : on les vide en passant en desktop, sinon
@@ -462,14 +391,9 @@ const clearAllFilters = () => {
 watch(mobile, (isMobile) => {
   if (isMobile) return
   searchQuery.value = ''
-  selectedYear.value = null
 })
 
 onMounted(async () => {
-  // Drapeaux des pré-filtres pays : sans incidence sur la liste si l'appel échoue (chips sans drapeau).
-  getAllPays()
-    .then((pays) => (countryCodeOf.value = buildCountryCodeLookup(pays)))
-    .catch(() => {})
   loaderStore.show()
   try {
     await reloadList()
@@ -485,6 +409,7 @@ onMounted(async () => {
 
 onUnmounted(() => {
   bus.off(EventBusName.TRIGGER_SEARCH_VOYAGES, onTriggerSearch)
+  window.removeEventListener('keydown', onKeydown)
   if (loaderTimeout) {
     clearTimeout(loaderTimeout)
   }
@@ -492,54 +417,35 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
-.voyages-title {
+.voyages-hero {
+  margin: 4px 16px 16px;
+}
+
+/* PC : bandeau plus haut pour laisser respirer la photo. */
+@media (min-width: 1024px) {
+  .voyages-hero {
+    min-height: 400px;
+  }
+}
+
+.voyages-hero__stats {
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 4px 16px 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
 }
 
-.voyages-title__icon {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--pm-radius-lg);
-  color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
+.voyages-hero__stat {
+  padding: 6px 14px;
+  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
+  border-radius: var(--pm-radius-pill);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-12));
+  backdrop-filter: blur(6px);
+  font-size: var(--pm-text-sm);
 }
 
-.voyages-title__text {
-  min-width: 0;
-}
-
-.voyages-title__heading {
-  margin: 0;
-  font-size: var(--pm-text-3xl);
+.voyages-hero__stat strong {
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-
-.voyages-title__sub {
-  margin: 2px 0 0;
-  font-size: var(--pm-text-md);
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-@media (max-width: 559px) {
-  .voyages-title__heading {
-    font-size: var(--pm-text-2xl);
-  }
-
-  .voyages-title__icon {
-    width: 38px;
-    height: 38px;
-    border-radius: var(--pm-radius-md);
-  }
 }
 
 .voyages-no-result {
@@ -582,18 +488,125 @@ onUnmounted(() => {
   padding: 0 16px;
 }
 
-/* Rangée de pré-filtres (mobile) : défile horizontalement si elle dépasse, sans barre visible. */
-.prefilters-row {
-  overflow-x: auto;
-  scrollbar-width: none;
+/* Barre collante mobile, la plus fine possible : juste la recherche et le bouton Filtres, sans fond
+   (le champ et le bouton ont leur propre fond). */
+.mobile-filterbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 8px 16px;
+  pointer-events: none;
 }
 
-.prefilters-row::-webkit-scrollbar {
+.mobile-filterbar > * {
+  pointer-events: auto;
+}
+
+.mobile-filterbar__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Champ de recherche maison (pilule pleine, ombre légère) : le v-text-field de Vuetify laissait un
+   carré blanc visible autour de la pilule. */
+.mobile-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px 0 14px;
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
+  border-radius: var(--pm-radius-pill);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-shadow-sm);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+}
+
+.mobile-search:focus-within {
+  border-color: rgb(var(--v-theme-primary));
+  box-shadow: var(--pm-ring-focus);
+}
+
+.mobile-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: rgb(var(--v-theme-on-surface));
+  font: inherit;
+  font-size: var(--pm-text-lg);
+  appearance: none;
+}
+
+.mobile-search__input::placeholder {
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+}
+
+.mobile-search__input::-webkit-search-cancel-button {
   display: none;
 }
 
-/* flex: 0 0 360px fige la largeur à son maximum (jamais étirée, jamais réduite) — max-width: 100%
-   ne sert qu'à éviter un dépassement horizontal sur un viewport plus étroit que 360px. */
+.mobile-search__clear {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  color: inherit;
+  cursor: pointer;
+}
+
+.mobile-filterbar__btn {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
+  border-radius: 50%;
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-shadow-sm);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
+  cursor: pointer;
+}
+
+.mobile-filterbar__btn--on {
+  border-color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primary));
+}
+
+.mobile-filterbar__btn:focus-visible {
+  outline: none;
+  box-shadow: var(--pm-ring-focus);
+}
+
+.mobile-filterbar__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--pm-radius-pill);
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-pmWhite));
+  font-size: var(--pm-text-2xs);
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
 .voyage-skeleton {
   display: flex;
   height: 440px;
@@ -622,12 +635,6 @@ onUnmounted(() => {
 .voyages-year {
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
-}
-
-/* Menu ⋮ ouvert sur une carte de cette année : rendu normal, sinon la carte reste sous le voile flou
-   (la mise en cache de l'année l'empêche de passer au premier plan). */
-.voyages-year:has(.book-wrapper--menu-open, .styled-wrapper--menu-open) {
-  content-visibility: visible;
 }
 
 .voyages-grid__item {
@@ -667,23 +674,6 @@ onUnmounted(() => {
   letter-spacing: 0.04em;
   font-weight: 600;
   font-size: var(--pm-text-sm);
-}
-
-/* 2e étage des boutons flottants, juste au-dessus de ScrollToTopButton (`--fab-bottom` +
-   `--fab-step`, calculés par AppLayoutDefault.vue d'après les barres fixes du bas). */
-.add-voyage-fab-wrapper {
-  position: fixed !important;
-  bottom: calc(var(--fab-bottom, 24px) + var(--fab-step, 66px));
-  right: 16px;
-  width: 56px;
-  height: 56px;
-  z-index: 1000;
-}
-
-.add-voyage-fab {
-  position: absolute;
-  top: 2px;
-  left: 2px;
 }
 
 </style>

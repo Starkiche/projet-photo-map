@@ -1,14 +1,9 @@
 <template>
   <!-- Résultats d'une recherche de « Toutes mes photos » (une option choisie dans MyPhotosSearchPage.vue) :
-       bandeau collé en haut de la page, ← pour revenir à la recherche (vierge, à la place des résultats
-       dans l'historique : le retour du téléphone ramène ensuite sur « Mes photos »), et le libellé. -->
+       bandeau collé en haut de la page, ← pour revenir à la recherche (comme le bouton précédent du
+       téléphone : page d'avant dans l'historique quand c'est elle), et le libellé. -->
   <div class="results-bar">
-    <PmIconBtn
-      :icon="mdiArrowLeft"
-      label="Revenir à la recherche"
-      variant="plain"
-      @click="router.replace(searchRoute)"
-    />
+    <PmIconBtn :icon="mdiArrowLeft" label="Revenir à la recherche" variant="plain" @click="backToSearch" />
     <span class="results-bar__title">Résultats de la recherche</span>
   </div>
 </template>
@@ -18,9 +13,17 @@ import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { mdiArrowLeft } from '@mdi/js'
 import { useRouter, type RouteLocationRaw } from 'vue-router'
 
-defineProps<{ searchRoute: RouteLocationRaw }>()
+const props = defineProps<{ searchRoute: RouteLocationRaw }>()
 
 const router = useRouter()
+
+// La recherche est la page d'avant (ouverte depuis elle) : on y revient, sans empiler de doublon.
+// Sinon (adresse des résultats ouverte directement), elle remplace les résultats.
+const backToSearch = () => {
+  const target = router.resolve(props.searchRoute).fullPath
+  if (window.history.state?.back === target) router.back()
+  else void router.replace(target)
+}
 </script>
 
 <style scoped>
