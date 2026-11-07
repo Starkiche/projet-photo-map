@@ -1,7 +1,7 @@
 <template>
   <div
     class="photo-info-root"
-    :class="{ 'photo-info-root--desktop': !mobile }"
+    :class="{ 'photo-info-root--desktop': !mobile, 'photo-info-root--viewer': inViewer }"
     :style="actionsOpen ? { minHeight: `${actionsArcHeight}px` } : undefined"
   >
     <!-- En dehors de BaseExpansionPanels (title-slot) exprès : ce panneau est ouvert en permanence
@@ -20,10 +20,25 @@
       </ArcActionMenu>
     </div>
 
+    <!-- Visualiseur mobile : en-tête unique collant (poignée + titre), à la place du bandeau de titre du
+         panneau (masqué en CSS) et de la poignée qui était posée par ModalOpenPhoto.vue. Reste en haut
+         quand le contenu défile. Un appui sur la poignée ferme la feuille. -->
+    <header v-if="inViewer" class="photo-info-header">
+      <button type="button" class="photo-info-header__handle" aria-label="Fermer les détails" @click="emit('close')">
+        <span />
+      </button>
+      <BaseTypography
+        :variant="ITypographyVariant.h4"
+        :text="photo?.title"
+        :title="photo?.title"
+        class="font-weight-bold photo-info-title"
+      />
+    </header>
+
     <BaseExpansionPanels :open="true" disabled :hide-actions="true" class="photo-info-panel">
       <template #expansion-panel-title>
         <!-- Nom trop long : une ligne, tronqué avec « … » (nom complet au survol). -->
-        <div class="d-flex justify-center align-center w-100 photo-info-title-wrap">
+        <div v-if="!inViewer" class="d-flex justify-center align-center w-100 photo-info-title-wrap">
           <BaseTypography
             :variant="ITypographyVariant.h4"
             :text="photo?.title"
@@ -72,32 +87,36 @@
           </div>
           <!-- Album de la photo, quand elle est vue hors de son album (« Toutes mes photos », globe,
                vitrine) : un appui ouvre l'album. Indépendant de hideAlbumLink (bouton « Voir l'album »). -->
-          <div
-            v-if="photo?.albumTitle && !isOnThisAlbumPage"
-            class="cursor-pointer"
-            role="link"
-            :title="`Ouvrir l'album « ${photo.albumTitle} »`"
-            @click="goToVoyagePage()"
-          >
-            <InfoContainer divider :icon="mdiImageMultiple" label="Album" :value="photo.albumTitle" />
+          <div class="photo-info-card">
+            <div
+              v-if="photo?.albumTitle && !isOnThisAlbumPage"
+              class="cursor-pointer"
+              role="link"
+              :title="`Ouvrir l'album « ${photo.albumTitle} »`"
+              @click="goToVoyagePage()"
+            >
+              <InfoContainer divider :icon="mdiImageMultiple" label="Album" :value="photo.albumTitle" />
+            </div>
+            <InfoContainer
+              v-if="photo?.date"
+              divider
+              :icon="mdiCalendarBlankOutline"
+              label="Date"
+              :value="formatPhotoDate(photo.date)"
+            />
+            <InfoContainer
+              v-if="photo?.cameraModel"
+              divider
+              :icon="mdiCameraOutline"
+              label="Appareil"
+              :value="photo?.cameraModel"
+            />
           </div>
-          <InfoContainer
-            v-if="photo?.date"
-            divider
-            :icon="mdiCalendarBlankOutline"
-            label="Date"
-            :value="formatPhotoDate(photo.date)"
-          />
-          <InfoContainer
-            v-if="photo?.cameraModel"
-            divider
-            :icon="mdiCameraOutline"
-            label="Appareil"
-            :value="photo?.cameraModel"
-          />
-          <InfoContainer v-if="showMap(photo)" :icon="mdiMapMarkerOutline" :label="getLocationLabel" />
-          <div class="mt-2 border rounded-lg" v-if="showMap(photo)">
-            <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
+          <div v-if="showMap(photo)" class="photo-info-card photo-info-card--map">
+            <InfoContainer :icon="mdiMapMarkerOutline" :label="getLocationLabel" />
+            <div class="photo-info-map">
+              <PhotoMap :key="`map-${photo?.id}`" :photos="photo ? [photo] : []" disable-popup />
+            </div>
           </div>
 
           <!-- Tags : chacun ouvre la recherche par thème ; ses propres photos, saisie sur place. -->
@@ -210,6 +229,7 @@ const ownVisibility = computed(() =>
     : null
 )
 const props = defineProps<IProps>()
+const emit = defineEmits<{ close: [] }>()
 const photo = computed(() => props.photo)
 const { mobile } = useDisplay()
 
@@ -447,6 +467,120 @@ const goToOwnerProfile = () => {
 
 .photo-info-scroll {
   min-height: 0;
+}
+
+/* Cartes d'infos (album / date / appareil, lieu + carte) : fond teinté du thème, coins arrondis.
+   Le dernier séparateur de chaque carte est masqué (les lignes portent toutes `divider`). */
+.photo-info-card {
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
+  border-radius: var(--pm-radius-md);
+  padding: 2px 14px;
+  margin-bottom: 12px;
+}
+
+.photo-info-card:empty {
+  display: none;
+}
+
+.photo-info-card > :last-child :deep(.v-divider) {
+  display: none;
+}
+
+.photo-info-card--map {
+  padding-bottom: 14px;
+}
+
+.photo-info-map {
+  margin-top: 6px;
+  border-radius: var(--pm-radius-sm);
+  overflow: hidden;
+}
+
+/* Feuille de détails du visualiseur mobile : bandeau primary continu avec la poignée (cf.
+   ModalOpenPhoto.vue), puis contenu à plat sur le fond de la feuille — sans carte « verre », sans
+   ombre ni fond propre (c'est ce qui laissait une bande grise sous le contenu). */
+.photo-info-root--viewer .photo-info-panel {
+  background: rgb(var(--v-theme-surface));
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none;
+}
+
+.photo-info-root--viewer .photo-info-panel :deep(.v-expansion-panel) {
+  box-shadow: none;
+}
+
+.photo-info-root--viewer .photo-info-panel :deep(.v-expansion-panel__shadow) {
+  display: none;
+}
+
+/* Le bandeau de titre du panneau est remplacé par .photo-info-header (collant). */
+.photo-info-root--viewer .photo-info-panel :deep(.v-expansion-panel-title) {
+  display: none;
+}
+
+/* Pas de liseré sous l'en-tête : bordure du haut (`border-t-sm`) posée par BaseExpansionPanels. */
+.photo-info-root--viewer .photo-info-panel :deep(.v-expansion-panel-text) {
+  border-top: none !important;
+}
+
+.photo-info-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 52px 14px;
+  background: rgb(var(--v-theme-primary));
+  /* Mêmes coins que la feuille (ModalOpenPhoto.vue) : un élément collant peut échapper à son
+     `overflow: hidden`, et laissait alors dépasser un coin carré vert. */
+  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0;
+}
+
+.photo-info-header__handle {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  padding: 10px 0 8px;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  border: none;
+}
+
+.photo-info-header__handle span {
+  width: 40px;
+  height: 4px;
+  border-radius: var(--pm-radius-pill);
+  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-60));
+}
+
+.photo-info-header .photo-info-title {
+  font-size: var(--pm-text-xl);
+}
+
+.photo-info-root--viewer .photo-info-panel :deep(.v-expansion-panel-text__wrapper) {
+  padding: 18px 16px 8px;
+}
+
+.photo-info-root--viewer .photo-info-owner {
+  justify-content: flex-start;
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
+  border-radius: var(--pm-radius-pill);
+  padding: 6px 14px 6px 6px;
+  width: fit-content;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.photo-info-root--viewer .photo-info-stats span {
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
+  border-radius: var(--pm-radius-pill);
+  padding: 4px 10px;
 }
 
 .photo-info-root--desktop .photo-info-scroll {

@@ -4,7 +4,7 @@
        album (AlbumCommandBar.vue) : collée en haut au défilement. Un seul album : toutes ses actions ;
        plusieurs : suppression groupée. -->
   <div class="voyages-selection" :class="{ 'voyages-selection--mobile': mobile }" role="toolbar" aria-label="Actions sur la sélection">
-    <PmIconBtn :icon="mdiClose" label="Annuler la sélection" tone="light" :size="mobile ? 'sm' : 'md'" @click="emit('clear')" />
+    <PmIconBtn :icon="mdiClose" label="Annuler la sélection" tone="light" size="md" @click="emit('clear')" />
     <span class="voyages-selection__count">{{ countLabel }}</span>
     <span class="flex-grow-1" />
     <PmIconBtn
@@ -12,7 +12,7 @@
       :key="action.key"
       :icon="action.icon"
       :label="action.label"
-      :size="mobile ? 'sm' : 'md'"
+      size="md"
       tone="light"
       @click="action.onClick()"
     />
@@ -197,7 +197,10 @@ const actions = computed<IArcAction[]>(() => {
   top: 0;
   gap: 4px;
   margin: 0 0 12px;
-  padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+  /* Même hauteur que la barre recherche + filtres (8 + 44 + 8 px, VoyagesListPage.vue). */
+  box-sizing: border-box;
+  min-height: calc(60px + env(safe-area-inset-top));
+  padding: calc(8px + env(safe-area-inset-top)) 12px 8px;
   border-radius: 0;
 }
 </style>

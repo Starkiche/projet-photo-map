@@ -1,6 +1,7 @@
 <template>
   <v-navigation-drawer
     id="appSidebar"
+    :key="asSheet ? 'sheet' : 'side'"
     v-model="toggle_sidebar"
     :location="asSheet ? 'bottom' : 'left'"
     width="384"
