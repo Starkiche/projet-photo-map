@@ -1,5 +1,5 @@
 <template>
-  <div class="photo-globe-container" :style="{ '--mobile-profile-tabs-offset': `${mobileProfileTabsOffset}px` }">
+  <div class="photo-globe-container" :class="{ 'photo-globe-container--embedded': embedded }">
     <div :id="globeContainerId" class="cesium-container"></div>
     <MapLoadingOverlay :show="!globeReady" label="Chargement du globe…" />
     <!-- Vignettes HTML superposées au canvas (voir updatePhotoMarkers) plutôt que des billboards
@@ -74,7 +74,6 @@
 import MapLoadingOverlay from '@/components/app/MapLoadingOverlay.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
 import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { mdiEarthOff, mdiPlus } from '@mdi/js'
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
@@ -106,10 +105,11 @@ interface IPhotoMarker {
 
 // Globe 3D des photos géolocalisées d'un profil. (La carte de la communauté, dans Explorer, est une
 // carte 2D Leaflet à part : CommunityPhotoMap.vue.)
-const props = defineProps<{ username?: string }>()
+// `embedded` : dans l'onglet Globe du profil (HomePage.vue) — cadre de hauteur fixe dans la page,
+// sans l'écran de chargement global (l'indicateur dans la zone du globe suffit).
+const props = defineProps<{ username?: string; embedded?: boolean }>()
 
 const { mobile } = useDisplay()
-const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const cesium = ref<CesiumInstance>({})
 const photos = ref<IPhoto[]>([])
 const hasNoPoints = computed(() => photos.value.length === 0)
@@ -506,7 +506,7 @@ onMounted(async () => {
       .then((profile) => (profileDisplayName.value = profile.displayName))
       .catch(() => {}) // le pseudo reste affiché
   }
-  loaderStore.show()
+  if (!props.embedded) loaderStore.show()
   loaderTimeout = setTimeout(() => {
     loaderStore.hide()
     loaderTimeout = null
@@ -560,12 +560,24 @@ onBeforeUnmount(() => {
 @media (max-width: 1023px) {
   .photo-globe-container {
     width: 100%;
-    /* `--mobile-profile-tabs-offset` (posée en inline style, cf. script) : cette valeur figée ne
-       tenait pas compte de AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav sur
-       les pages profil — le globe en fait partie), débordait donc de sa hauteur (48px), et
-       provoquait justement un scroll de page — exactement ce qu'on veut éviter ici. */
-    height: calc(100dvh - 56px - var(--mobile-profile-tabs-offset, 0px));
+    /* Juste au-dessus du bottom nav (56px) : pas de scroll de page sous le globe. */
+    height: calc(100dvh - 56px);
     border-radius: 0;
+  }
+}
+
+/* Onglet Globe du profil : cadre arrondi dans la page (la page défile au-dessus et en dessous). */
+.photo-globe-container--embedded,
+.photo-globe-container.photo-globe-container--embedded {
+  height: min(72vh, 680px);
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-md);
+}
+
+@media (max-width: 1023px) {
+  .photo-globe-container.photo-globe-container--embedded {
+    height: 68dvh;
+    border-radius: var(--pm-radius-lg);
   }
 }
 

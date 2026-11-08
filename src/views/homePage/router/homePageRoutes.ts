@@ -20,6 +20,8 @@ export const homePageRoutes: RouteRecordRaw[] = [
     props: true,
     meta: {
       layout: AppLayoutDefault,
+      // Profil de quelqu'un d'autre : onglet Statistiques de son profil (cf. profileTabs.ts).
+      otherProfileTab: 'stats',
       showProfileSidebar: true
     }
   }

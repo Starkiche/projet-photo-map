@@ -40,8 +40,7 @@
     </v-btn>
 
     <!-- Pas de navigation directe : panneau vers le profil, les statistiques, Planifier, les
-         réglages et l'aide (la barre de sous-onglets au-dessus du bottom nav reste réservée au
-         profil de quelqu'un d'autre, cf. AppProfileMobileTabs.vue / useShowProfileMobileTabsBar). -->
+         réglages et l'aide (le profil de quelqu'un d'autre se parcourt par ses onglets, dans la page). -->
     <v-btn value="home" size="x-small" @click="profileSheet = true">
       <v-icon :icon="mdiAccountCircleOutline" size="24" />
       <span class="text-uppercase">Profil</span>

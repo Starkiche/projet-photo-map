@@ -78,6 +78,8 @@ const dotClass = (value: number) => {
   flex: 1;
   min-width: 0;
   height: 32px;
+  padding: 0;
+  white-space: nowrap;
   border: none;
   border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));

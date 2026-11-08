@@ -115,7 +115,6 @@ app.delete('/api/users/me/bio-photo', verifyToken, usersRoutes.removeBioPhoto)
 app.patch('/api/users/me/albums-cover', verifyToken, upload.single('albumsCover'), usersRoutes.uploadAlbumsCover)
 app.delete('/api/users/me/albums-cover', verifyToken, usersRoutes.removeAlbumsCover)
 app.put('/api/users/me/featured-photos/order', verifyToken, usersRoutes.reorderFeaturedPhotos)
-app.put('/api/users/me/favorite-albums', verifyToken, usersRoutes.setFavoriteAlbums)
 app.get('/api/users/:username/follow-notifications', verifyToken, usersRoutes.getFollowNotificationPrefs)
 app.patch('/api/users/:username/follow-notifications', verifyToken, usersRoutes.updateFollowNotificationPrefs)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
@@ -1163,8 +1162,6 @@ async function initDb() {
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS is_shared BOOLEAN NOT NULL DEFAULT FALSE`)
   // Design de la carte de l'album (livre cuir, carnet, spirale…), NULL = livre classique.
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS card_style TEXT`)
-  // Albums préférés épinglés sur le profil (3 au plus, cf. routes/users.ts setFavoriteAlbums).
-  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS favorite_order INTEGER`)
   // Design « autres styles » mis de côté à la fin d'un premium (rétabli s'il redevient premium).
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS premium_card_style TEXT`)
   // Offre du compte (lib/plans.ts) : gratuit / premium, date de fin, et suivi de la fin de premium

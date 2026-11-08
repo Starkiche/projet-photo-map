@@ -30,14 +30,6 @@
             <div class="pshow__chips">
               <span v-for="tag in INTERESTS" :key="tag" class="pshow__chip">#{{ tag }}</span>
             </div>
-            <div class="pshow__heading"><v-icon :icon="mdiImageMultipleOutline" />Albums préférés</div>
-            <div class="pshow__albums">
-              <span v-for="album in ALBUMS" :key="album.name" class="pshow__album">
-                <img :src="album.cover" alt="" />
-                <strong>{{ album.name }}</strong>
-                <small>{{ album.count }} photos</small>
-              </span>
-            </div>
           </section>
 
           <!-- Vitrine -->
@@ -146,7 +138,6 @@ import {
   mdiCellphone,
   mdiChartBar,
   mdiHeart,
-  mdiImageMultipleOutline,
   mdiSilverwareForkKnife,
   mdiStarCircleOutline
 } from '@mdi/js'
@@ -158,11 +149,6 @@ const props = defineProps<{ part?: string; auto?: boolean }>()
 const PARTS = ['histoire', 'vitrine', 'adresses', 'chiffres']
 
 const INTERESTS = ['streetphoto', 'food', 'montagne', 'couchersdesoleil', 'cafés']
-const ALBUMS = [
-  { name: 'Lisbonne', count: 86, cover: landingThumb(2) },
-  { name: 'Kyoto au printemps', count: 142, cover: landingThumb(9) },
-  { name: 'Dolomites', count: 64, cover: landingThumb(15) }
-]
 const SHOWCASE = Array.from({ length: 10 }, (_, i) => landingThumb(i * 3 + 1))
 const PLACES = [
   { name: 'A Brasileira', type: ADRESSE_TYPE.CAFE, city: 'Lisbonne' },
@@ -507,38 +493,6 @@ onBeforeUnmount(() => {
   color: rgb(var(--v-theme-primary));
   font-size: var(--pm-text-xs);
   font-weight: 700;
-}
-
-.pshow__albums {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.pshow__album {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pshow__album img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  margin-bottom: 6px;
-  border-radius: var(--pm-radius-md);
-  object-fit: cover;
-}
-
-.pshow__album strong {
-  overflow: hidden;
-  font-size: var(--pm-text-sm);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.pshow__album small {
-  color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-50));
-  font-size: var(--pm-text-xs);
 }
 
 /* ---------- Vitrine ---------- */

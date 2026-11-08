@@ -318,9 +318,8 @@
         <div v-if="showMobileTabsDock" class="album-tabs-dock-spacer" />
       </div>
     </v-container>
-    <!-- Mobile : onglets Photos / Notes en barre fixe juste au-dessus du bottom nav (et de la barre
-         d'onglets du profil, AppProfileMobileTabs.vue, quand elle est affichée) — même design
-         qu'elle (v-tabs compacts, fond surface, trait en haut). -->
+    <!-- Mobile : onglets Photos / Notes en barre fixe juste au-dessus du bottom nav (v-tabs compacts,
+         fond surface, trait en haut). -->
     <v-tabs
       v-if="showMobileTabsDock"
       v-model="activeTab"
@@ -509,7 +508,6 @@ import ModalPhoneUpload from './components/ModalPhoneUpload.vue'
 import ModalEditVoyage from './components/ModalEditVoyage.vue'
 import { useAuthStore } from '@/stores/authStore'
 import { useFabLayoutStore } from '@/stores/fabLayoutStore'
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { useComments } from '@/composables/social/useComments'
 import { reorderVoyagePhotosEndpoint, setVoyagePhotoSortEndpoint } from '@/services/voyageService'
 import useToast from '@/composables/utils/useToast'
@@ -519,7 +517,6 @@ const route = useRoute()
 const { mdAndDown, mobile } = useDisplay()
 // Une seule largeur « mobile » (BREAKPOINTS, assets/styles/designTokens.ts).
 const smAndDown = mobile
-const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 // Hauteur des onglets Photos / Notes (mobile) : plus compacts que la barre du profil (48px).
 const ALBUM_MOBILE_TABS_HEIGHT = 36
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
@@ -558,11 +555,8 @@ const hasNotes = computed(() => voyageInfo.value?.notes !== undefined)
 // Album partagé : l'onglet Notes est toujours là (chaque membre peut écrire les siennes).
 const showNotesTab = computed(() => hasNotes.value || !!voyageInfo.value?.isShared)
 const showMobileTabsDock = computed(() => mobile.value && showNotesTab.value && !isReordering.value)
-// Juste au-dessus du bottom nav (56px) et de AppProfileMobileTabs.vue quand elle est affichée
-// (album de quelqu'un d'autre) — les deux n'existent que connecté ; sinon, collée au bas de l'écran.
-const mobileTabsDockBottom = computed(() =>
-  authStore.isAuthenticated ? `${56 + mobileProfileTabsOffset.value}px` : '0px'
-)
+// Juste au-dessus du bottom nav (56px), qui n'existe que connecté ; sinon, collée au bas de l'écran.
+const mobileTabsDockBottom = computed(() => (authStore.isAuthenticated ? '56px' : '0px'))
 // Détermine si le visiteur consulte son propre album — permet, par exemple, de supprimer les
 // commentaires d'autrui sur ses propres albums (cf. CommentThread.vue, prop isTargetOwner).
 const isOwnAlbum = computed(
@@ -664,7 +658,7 @@ const reloadSharedAlbum = async () => {
 // déclaré au layout pour que les boutons flottants passent au-dessus.
 const INVITE_BAR_HEIGHT = 72
 const inviteBarBottom = computed(() => {
-  const nav = authStore.isAuthenticated ? 56 + mobileProfileTabsOffset.value : 0
+  const nav = authStore.isAuthenticated ? 56 : 0
   return `${nav + (showMobileTabsDock.value ? ALBUM_MOBILE_TABS_HEIGHT : 0)}px`
 })
 watch(
@@ -1064,9 +1058,9 @@ const loadVoyageData = async (folderValue: string) => {
   activeTab.value = 'photos'
   try {
     voyageInfo.value = await getVoyageBannerInfos(folderValue)
-    // Cette route (/album/:folder) ne porte pas de paramètre `:username` — AppProfileSidebar.vue/
-    // AppProfileMobileTabs.vue (affichées ici, cf. meta.showProfileSidebar) ont besoin de connaître
-    // le propriétaire par un autre biais pour savoir vers quel profil pointer leurs liens.
+    // Cette route (/album/:folder) ne porte pas de paramètre `:username` — la sidebar PC
+    // (AppMainSidebar.vue) a besoin de connaître le propriétaire par un autre biais pour savoir si
+    // l'album est le sien (rubrique active).
     setProfileSidebarFallbackUsername(voyageInfo.value.ownerUsername ?? '')
     photos.value = await getVoyagePhotos(folderValue)
     isAlbumLoading.value = false
@@ -1555,8 +1549,7 @@ watch(folder, async (newFolder) => {
 </script>
 
 <style>
-/* Onglets Photos / Notes (mobile) : copie du style de AppProfileMobileTabs.vue, `bottom` posé en
-   inline style (au-dessus du bottom nav et, le cas échéant, de la barre d'onglets du profil). */
+/* Onglets Photos / Notes (mobile) : `bottom` posé en inline style (au-dessus du bottom nav). */
 .album-mobile-tabs {
   position: fixed;
   left: 0;

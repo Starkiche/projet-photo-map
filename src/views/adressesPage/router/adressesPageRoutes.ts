@@ -11,6 +11,8 @@ export const adressesPageRoutes: RouteRecordRaw[] = [
     props: true,
     meta: {
       layout: AppLayoutDefault,
+      // Profil de quelqu'un d'autre : onglet Adresses de son profil (cf. profileTabs.ts).
+      otherProfileTab: 'adresses',
       showProfileSidebar: true,
       // Carte pleine page : pas de pied de page (PC), il la tronquait en bas.
       hideFooter: true,

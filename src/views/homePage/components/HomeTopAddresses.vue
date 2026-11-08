@@ -1,8 +1,9 @@
 <template>
-  <!-- Visiteur : section affichée seulement si le profil a au moins une top adresse. Propriétaire :
-       toujours affichée, avec des cases vides "+" pour les emplacements libres (6 au maximum, même
-       plafond que le backend, MAX_TOP_ADDRESSES). -->
-  <template v-if="isVisible">
+  <!-- En tête de l'onglet Adresses du profil, sur une ligne qui défile (la carte reste visible juste
+       en dessous). Visiteur : section affichée seulement si le profil a au moins une top adresse.
+       Propriétaire : toujours affichée, avec des cases vides "+" pour les emplacements libres (selon
+       l'offre, même plafond que le backend, MAX_TOP_ADDRESSES). -->
+  <section v-if="isVisible" class="top-addresses">
     <HomeSectionHeader
       :icon="mdiSilverwareForkKnife"
       title="Meilleures adresses"
@@ -67,7 +68,7 @@
     </div>
 
     <AdresseCardSidebar :adresse="selectedAdresse" :is-own-profile="isOwnProfile" @close="selectedAdresse = null" />
-  </template>
+  </section>
 </template>
 
 <script setup lang="ts">
@@ -152,21 +153,27 @@ watch(
 </script>
 
 <style scoped>
-/* 3 colonnes sur desktop (2 lignes pour 6), 2 sur mobile (3 lignes). */
+/* Une seule ligne qui défile horizontalement (cartes calées au défilement), quel que soit le nombre
+   d'adresses ; marge basse pour l'ombre des cartes, rognée sinon par le défilement. */
 .top-addresses-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   gap: 12px;
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 2px 4px 10px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
 }
 
 @media (max-width: 559px) {
   .top-addresses-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 }
 
 .top-address-card {
+  flex: 0 0 220px;
+  scroll-snap-align: start;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -184,6 +191,12 @@ watch(
   transition:
     transform 0.15s ease,
     box-shadow 0.15s ease;
+}
+
+@media (max-width: 559px) {
+  .top-address-card {
+    flex-basis: 160px;
+  }
 }
 
 .top-address-card:hover {
