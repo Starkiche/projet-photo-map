@@ -43,7 +43,6 @@
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useInstallPrompt } from '@/composables/utils/useInstallPrompt'
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import { useAuthStore } from '@/stores/authStore'
 import { mdiClose, mdiExportVariant, mdiPlusBoxOutline } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
@@ -57,7 +56,6 @@ const SHOW_DELAY_MS = 3000
 
 const { mobile } = useDisplay()
 const authStore = useAuthStore()
-const mobileProfileTabsOffset = useMobileProfileTabsOffset()
 const { canPromptNatively, isIosDevice, isAlreadyInstalled, promptInstall } = useInstallPrompt()
 
 const delayElapsed = ref(false)
@@ -84,13 +82,8 @@ const visible = computed(
     (canPromptNatively.value || isIosDevice)
 )
 
-// Au-dessus du bottom nav (56px) et de AppProfileMobileTabs.vue quand elle est affichée — les deux
-// n'existent que connecté ; sinon, au bas de l'écran.
-const bannerBottom = computed(() =>
-  authStore.isAuthenticated
-    ? `${56 + mobileProfileTabsOffset.value + 8}px`
-    : 'calc(12px + env(safe-area-inset-bottom))'
-)
+// Au-dessus du bottom nav (56px), qui n'existe que connecté ; sinon, au bas de l'écran.
+const bannerBottom = computed(() => (authStore.isAuthenticated ? `${56 + 8}px` : 'calc(12px + env(safe-area-inset-bottom))'))
 
 const dismiss = () => {
   dismissed.value = true

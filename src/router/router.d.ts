@@ -22,5 +22,8 @@ declare module 'vue-router' {
     // dont le contenu doit occuper exactement l'écran sans scroll de page (ex: le globe Cesium,
     // dont la navigation tactile déclenchait sinon aussi un scroll de la page).
     mobileNoScroll?: boolean
+    // Page d'un profil (bibliothèque, adresses, globe, statistiques) : chez quelqu'un d'autre, elle
+    // mène à cet onglet de son profil (cf. redirectOtherProfileToTab, router/index.ts).
+    otherProfileTab?: 'adresses' | 'albums' | 'globe' | 'stats'
   }
 }

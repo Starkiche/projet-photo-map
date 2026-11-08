@@ -7,10 +7,6 @@
     <!-- PC : une seule colonne de navigation à gauche (AppMainSidebar.vue), plus de barre en haut. -->
     <AppMainSidebar v-if="!mobile && isAuthenticated" />
     <AppNavMobile v-if="mobile && isAuthenticated" />
-    <!-- Mobile : profil de QUELQU'UN D'AUTRE seulement, barre horizontale fixe juste au-dessus du
-         bottom nav (AppProfileMobileTabs.vue) ; sur son propre profil, la navigation passe par le
-         bottom nav (AppNavMobile.vue), cf. useShowProfileMobileTabsBar. -->
-    <AppProfileMobileTabs v-if="isAuthenticated && showProfileMobileTabsBar" />
 
     <v-main
       id="main"
@@ -65,10 +61,8 @@ import { useDisplay } from 'vuetify'
 import AppFooter from './components/app-footer/AppFooter.vue'
 import AppMainSidebar from './components/AppMainSidebar.vue'
 import AppNavMobile from './components/AppNavMobile.vue'
-import AppProfileMobileTabs from './components/AppProfileMobileTabs.vue'
 import AppSidebar from './components/AppSidebar.vue'
 import { isPageFullHeight } from '@/composables/utils/usePageFullHeight'
-import { PROFILE_MOBILE_TABS_HEIGHT, useShowProfileMobileTabsBar } from '@/composables/utils/useProfileNavItems'
 import RouteName from '@/router/RouteName'
 
 const { mobile } = useDisplay()
@@ -85,7 +79,6 @@ watch(
   (authenticated) => (authenticated ? void planStore.refresh() : planStore.reset()),
   { immediate: true }
 )
-const showProfileMobileTabsBar = useShowProfileMobileTabsBar()
 const isExplorePage = computed(() => route.name === RouteName.EXPLORE)
 // Le globe (page profil) laisse la navigation tactile (pan/zoom Cesium) faire aussi scroller la
 // page sur mobile si #main reste scrollable — cf. meta.mobileNoScroll (allPicturesRoutes.ts),
@@ -103,16 +96,10 @@ const pageFullHeight = isPageFullHeight()
 const hideFooter = computed(() => !!route.meta.hideFooter || isCommunityGlobeTab.value || pageFullHeight.value)
 const mainNoScroll = computed(() => (mobile.value && !!route.meta.mobileNoScroll) || isCommunityGlobeTab.value || pageFullHeight.value)
 
-// AppProfileMobileTabs.vue (barre fixe juste au-dessus du bottom nav, mobile uniquement, profil de
-// quelqu'un d'autre seulement) réserve sa propre hauteur en plus de celle du bottom nav — sans ça
-// le bas de la page se retrouverait caché derrière les deux barres empilées.
-const mobileProfileTabsOffset = computed(() => (showProfileMobileTabsBar.value ? PROFILE_MOBILE_TABS_HEIGHT : 0))
-
 // Position des boutons ronds flottants (ScrollToTopButton, réglages d'album / de profil, "+"…),
 // une seule règle pour tous : juste au-dessus des barres fixes du bas réellement affichées, avec
 // un petit écart. `--fab-bottom` = 1er étage (bouton du bas), `--fab-step` = écart d'un étage à
-// l'autre (bouton 56px + 10px). Barres prises en compte (mobile) : bottom nav (connecté), barre
-// d'onglets du profil d'un autre (AppProfileMobileTabs.vue), barres propres à une page
+// l'autre (bouton 56px + 10px). Barres prises en compte (mobile) : bottom nav (connecté), barres propres à une page
 // (fabLayoutStore, ex : onglets Photos / Notes d'un album). Sans barre (visiteur non connecté),
 // au-dessus de la zone sécurisée de l'écran.
 const FAB_GAP_MOBILE = 12
@@ -122,7 +109,7 @@ const { extraBottomBarsHeight } = storeToRefs(useFabLayoutStore())
 const fabLayoutVars = computed(() => {
   if (!mobile.value) return { '--fab-bottom': `${FAB_BOTTOM_DESKTOP}px`, '--fab-step': '66px' }
   const bars =
-    (isAuthenticated.value ? BOTTOM_NAV_HEIGHT + mobileProfileTabsOffset.value : 0) + extraBottomBarsHeight.value
+    (isAuthenticated.value ? BOTTOM_NAV_HEIGHT : 0) + extraBottomBarsHeight.value
   return {
     '--fab-bottom': bars > 0 ? `${bars + FAB_GAP_MOBILE}px` : `calc(${FAB_GAP_MOBILE}px + env(safe-area-inset-bottom))`,
     '--fab-step': '66px'
@@ -134,7 +121,7 @@ const mainMarginTop = computed(() => '0px')
 
 const mainMaxHeight = computed(() => {
   if (!isAuthenticated.value) return '100vh'
-  if (mobile.value) return `calc(100vh - 56px - ${mobileProfileTabsOffset.value}px)`
+  if (mobile.value) return 'calc(100vh - 56px)'
   return '100vh'
 })
 </script>

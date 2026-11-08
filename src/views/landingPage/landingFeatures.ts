@@ -474,7 +474,7 @@ export const landingPhases: LandingPhase[] = [
             anchor: 'histoire',
             icon: mdiBookOpenPageVariantOutline,
             title: 'Votre histoire',
-            text: 'Une bio, une photo de couverture, vos centres d’intérêt et vos trois albums préférés : de quoi donner envie de vous suivre.'
+            text: 'Une bio, une photo de couverture et vos centres d’intérêt : de quoi donner envie de vous suivre.'
           },
           {
             anchor: 'vitrine',

@@ -196,17 +196,20 @@ const { mobile } = useDisplay()
 
 const visibleGroups = computed(() => props.menuGroups.filter((group) => group.actions.length))
 // PC : ces actions sortent du menu ⋯ et deviennent des boutons icône de la barre (même ordre).
-// Ordre de la barre : Ajouter, Partager, Membres, Modifier, Télécharger, Trier (menu), puis les
-// suppressions à l'extrémité (en rouge).
-const QUICK_ACTION_KEYS = ['members', 'edit', 'zip']
+// Ordre de la barre : Ajouter, Partager, Membres, Modifier, Notes, Dupliquer, Télécharger, Trier
+// (menu : uniquement le tri), puis les suppressions à l'extrémité (en rouge).
+// Notes et Dupliquer : boutons de la barre sur PC seulement (restent dans le panneau du bas sur mobile).
+const quickActionKeys = computed(() =>
+  mobile.value ? ['members', 'edit', 'zip'] : ['members', 'edit', 'notes', 'duplicate', 'zip']
+)
 const DANGER_ACTION_KEYS = ['delete-notes', 'delete']
 const actionsByKeys = (keys: string[]) =>
   keys.flatMap((key) => visibleGroups.value.flatMap((group) => group.actions.filter((action) => action.key === key)))
-const quickActions = computed(() => actionsByKeys(QUICK_ACTION_KEYS))
+const quickActions = computed(() => actionsByKeys(quickActionKeys.value))
 const dangerActions = computed(() => actionsByKeys(DANGER_ACTION_KEYS))
 const desktopGroups = computed(() =>
   visibleGroups.value
-    .map((group) => ({ ...group, actions: group.actions.filter((a) => ![...QUICK_ACTION_KEYS, ...DANGER_ACTION_KEYS].includes(a.key)) }))
+    .map((group) => ({ ...group, actions: group.actions.filter((a) => ![...quickActionKeys.value, ...DANGER_ACTION_KEYS].includes(a.key)) }))
     .filter((group) => group.actions.length)
 )
 // Like / commentaires : dans la barre sur PC seulement (rangée à part sur mobile).

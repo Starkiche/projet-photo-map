@@ -142,8 +142,6 @@ export interface VoyageRow {
   // Miniature de la couverture (lib/coverThumbs.ts) et couverture dont elle provient.
   cover_thumb?: string | null
   cover_thumb_src?: string | null
-  // Album préféré épinglé sur le profil de son créateur : rang (0, 1, 2), NULL sinon.
-  favorite_order?: number | null
 }
 
 interface PhotoData {
@@ -290,8 +288,7 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.created_at !== undefined && { createdAt: row.created_at }),
     likesDisabled: row.likesDisabled === true,
     commentsDisabled: row.commentsDisabled === true,
-    isShared: row.is_shared === true,
-    ...(row.favorite_order != null && { favoriteOrder: row.favorite_order })
+    isShared: row.is_shared === true
   }
 }
 

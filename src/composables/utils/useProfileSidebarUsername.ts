@@ -4,8 +4,8 @@ import { useRoute } from 'vue-router'
 // Repli utilisé uniquement par les routes qui affichent la sidebar profil (meta.showProfileSidebar)
 // sans porter elles-mêmes de paramètre `:username` — aujourd'hui uniquement /album/:folder
 // (VOYAGE_CONSULT), qui n'identifie l'album que par son dossier. Rempli par VoyageConsultPage.vue
-// une fois le propriétaire de l'album connu (chargement asynchrone), lu par AppProfileSidebar.vue /
-// AppProfileMobileTabs.vue en repli quand `route.params.username` est absent — ne change rien pour
+// une fois le propriétaire de l'album connu (chargement asynchrone), lu par AppMainSidebar.vue en
+// repli quand `route.params.username` est absent — ne change rien pour
 // les autres pages profil, qui ont toutes déjà ce paramètre dans leur route.
 const fallbackUsername = ref('')
 

@@ -6,7 +6,7 @@
 
   <template v-if="!error">
     <!-- Carte plein écran -->
-    <div class="adresses-map-container" :style="{ '--map-attribution-offset': `${mapAttributionOffset}px` }">
+    <div class="adresses-map-container" :class="{ 'adresses-map-container--embedded': embedded }">
       <div id="map" class="adresses-map adr-map adr-map--bw" :class="{ 'adr-map--dark': isDarkMode }"></div>
       <EmptyState
         v-if="hasLoaded && !allAdresses.length"
@@ -30,9 +30,9 @@
       </div>
     </div>
 
-    <!-- Filtres overlay (desktop uniquement) -->
+    <!-- Filtres overlay (desktop uniquement ; pas dans l'onglet Adresses du profil) -->
     <div
-      v-if="!mobile"
+      v-if="!mobile && !embedded"
       class="adresses-filters-overlay"
       :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
     >
@@ -41,7 +41,7 @@
 
     <!-- Filtres (mobile uniquement) : bouton rond au même gabarit que le bouton "+" / ScrollToTopButton
          (anneau gris + bouton primary élevé), en bas à gauche, à la même hauteur que celui de droite. -->
-    <div v-if="mobile && mapInstance" class="filter-fab-wrapper">
+    <div v-if="mobile && mapInstance && !embedded" class="filter-fab-wrapper">
       <PmIconBtn :icon="mdiTune" label="Filtres" size="xl" variant="solid" class="add-adresse-fab"
        
        
@@ -54,7 +54,7 @@
     <!-- Bouton "Ajouter une adresse" : même gabarit que ScrollToTopButton.vue (anneau + bouton
          circulaire élevé, couleur primary), en position basse. -->
     <div
-      v-if="isOwnProfile"
+      v-if="isOwnProfile && !embedded"
       class="add-adresse-fab-wrapper"
     >
       <PmIconBtn :icon="mdiPlus" label="Ajouter une adresse" size="xl" variant="solid" class="add-adresse-fab"
@@ -75,7 +75,6 @@ import {
   PROFILE_SIDEBAR_WIDTH,
   useProfileSidebarCollapsed
 } from '@/composables/utils/useProfileSidebarCollapsed'
-import { useMobileProfileTabsOffset } from '@/composables/utils/useProfileNavItems'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
@@ -102,17 +101,15 @@ import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
 import type { IAdresseType } from './interfaces/IAdresseType'
 
-const { username } = defineProps<{ username: string }>()
+// `embedded` : carte de l'onglet Adresses du profil (HomePage.vue) — cadre de hauteur fixe dans la
+// page, sans filtres ni bouton d'ajout (la gestion reste sur cette page, via le menu).
+const { username, embedded = false } = defineProps<{ username: string; embedded?: boolean }>()
 
 const DEFAULT_VIEW = { lat: 46.2276, lng: 2.2137, zoom: 6 } // Centré sur la France
 const FILTERS_OVERLAY_WIDTH = 300
 
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
-// Variante non réduite (cf. useProfileNavItems.ts) : le contrôle d'attribution Leaflet doit
-// dégager toute la hauteur de AppProfileMobileTabs.vue quand elle est affichée, pas seulement le
-// petit écart utilisé pour aligner les FAB entre eux ci-dessus.
-const mapAttributionOffset = useMobileProfileTabsOffset()
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { resetAdressesFilter } = useFilterAdressesStore()
 const { sidebarProps, toggle_sidebar } = storeToRefs(useGlobalStore())
@@ -313,7 +310,7 @@ const fitToAdresses = () => {
     return
   }
   mapInstance.value.fitBounds(L.latLngBounds(points), {
-    paddingTopLeft: [mobile.value ? 40 : FILTERS_OVERLAY_WIDTH + 40, 60],
+    paddingTopLeft: [mobile.value || embedded ? 40 : FILTERS_OVERLAY_WIDTH + 40, 60],
     paddingBottomRight: [40, 60],
     maxZoom: 15
   })
@@ -387,14 +384,15 @@ onMounted(async () => {
   }
 })
 
-bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, () => {
-  reloadList()
-})
+// Écouteur retiré en quittant la page (l'onglet du profil la monte et la démonte à chaque visite).
+const onReloadAdresses = () => void reloadList()
+bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, onReloadAdresses)
 
 // Filtres remis à zéro en quittant la page : les garder persisterait sinon indéfiniment via le
 // store Pinia (partagé, pas réinitialisé par défaut entre deux navigations) — la prochaine visite,
 // même beaucoup plus tard, doit repartir d'une liste non filtrée.
 onUnmounted(() => {
+  bus.off(EventBusName.TRIGGER_RELOAD_ADRESSES, onReloadAdresses)
   resetAdressesFilter()
 })
 
@@ -519,13 +517,34 @@ watch(selectedAdresse, () => {
 }
 
 @media (max-width: 1023px) {
-  /* Mobile : la carte s'arrête exactement au-dessus du bottom nav (56px) et, le cas échéant, de
-     AppProfileMobileTabs.vue (`--map-attribution-offset`). Avec la hauteur desktop (100dvh − 64px,
-     barre du haut), il restait une bande vide de 8px au-dessus du bottom nav, et l'attribution
-     Leaflet devait être remontée de 56px pour rester visible — elle se retrouvait alors à hauteur
-     du bouton "+". Elle reste maintenant à sa place naturelle, en bas de la carte, sous le "+". */
+  /* Mobile : la carte s'arrête exactement au-dessus du bottom nav (56px). Avec la hauteur desktop
+     (100dvh − 64px, barre du haut), il restait une bande vide de 8px au-dessus du bottom nav, et
+     l'attribution Leaflet devait être remontée de 56px pour rester visible — elle se retrouvait
+     alors à hauteur du bouton "+". Elle reste maintenant à sa place naturelle, en bas de la carte. */
   .adresses-map {
-    height: calc(100dvh - 56px - var(--map-attribution-offset, 0px));
+    height: calc(100dvh - 56px);
+  }
+}
+
+/* Onglet Adresses du profil : cadre arrondi de hauteur fixe dans la page. Placé après les règles
+   ci-dessus pour l'emporter sur la hauteur plein écran (PC comme mobile). */
+.adresses-map-container--embedded {
+  overflow: hidden;
+  border-radius: var(--pm-radius-lg);
+  box-shadow: var(--pm-shadow-md);
+
+  .adresses-map {
+    height: min(72vh, 680px);
+  }
+
+  .map-controls {
+    top: 12px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .adresses-map-container--embedded .adresses-map {
+    height: 68dvh;
   }
 }
 

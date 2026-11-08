@@ -32,6 +32,4 @@ export interface IVoyage {
   isShared?: boolean
   // Statut du visiteur sur cet album (invité en attente / membre), renvoyé avec l'album.
   myMembership?: 'pending' | 'accepted'
-  // Album préféré épinglé sur le profil de son créateur : rang (0, 1, 2), absent sinon.
-  favoriteOrder?: number
 }

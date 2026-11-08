@@ -562,9 +562,8 @@ const getNoteColor = (note: number): string => {
 .adresse-map-sidebar--mobile {
   top: auto;
   /* `bottom: 0` (pas 56px) : ce panneau doit couvrir tout l'écran jusqu'en bas, y compris
-     AppNavMobile.vue (56px) et, sur cette page (ADRESSES fait partie des pages profil),
-     AppProfileMobileTabs.vue (48px de plus, juste au-dessus) — laisser un `bottom` positif
-     dessinait un trou par lequel ces barres restaient visibles/cliquables derrière la fiche. Hauteur
+     AppNavMobile.vue (56px) — laisser un `bottom` positif dessinait un trou par lequel la barre
+     restait visible/cliquable derrière la fiche. Hauteur
      repassée à 75vh (au lieu de `75vh - 56px`) pour garder le même bord supérieur qu'avant : seul le
      bas s'étend désormais jusqu'au vrai bord de l'écran. */
   bottom: 0;

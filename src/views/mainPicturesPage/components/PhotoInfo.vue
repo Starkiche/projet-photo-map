@@ -178,6 +178,7 @@ import {
 } from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
+import { isGlobeRoute } from '@/views/homePage/helpers/profileTabs'
 import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import { useRoute } from 'vue-router'
@@ -235,7 +236,7 @@ const { mobile } = useDisplay()
 
 // Vitrine du profil et globe : contexte utilisé par le bouton "Accéder à l'album" (cf. template).
 const isFeaturedPhotosPage = route.name === RouteName.USER_PROFILE
-const isGlobePage = route.name === RouteName.ALL_PICTURES
+const isGlobePage = isGlobeRoute(route)
 // Déjà sur la page de l'album de cette photo : "Voir l'album" n'a pas lieu d'être.
 const isOnThisAlbumPage = computed(
   () =>

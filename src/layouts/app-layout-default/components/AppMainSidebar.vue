@@ -3,8 +3,8 @@
        gauche, sur toute la hauteur.
         - en haut, collé : le logo, son profil (avatar, nom → son profil) et les notifications ;
         - au milieu, qui défile : toutes les sous-pages, sous le titre de leur rubrique — Photos,
-          Adresses, Explorer, Planifier un voyage, Profil (+ Administration pour les admins) ; sur le
-          profil de quelqu'un d'autre, ses pages en premier ;
+          Adresses, Explorer, Planifier un voyage, Profil (+ Administration pour les admins) ; rien
+          pour le profil de quelqu'un d'autre (ses onglets, dans la page, donnent accès à tout) ;
         - en bas, collé : le stockage (compact). Bascule clair / sombre dans la rubrique Paramètres ;
           déconnexion dans les Réglages.
        Réductible en colonne d'icônes (préférence partagée, useProfileSidebarCollapsed). -->
@@ -98,7 +98,6 @@ import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { PROFILE_SIDEBAR_RAIL_WIDTH, PROFILE_SIDEBAR_WIDTH, useProfileSidebarCollapsed } from '@/composables/utils/useProfileSidebarCollapsed'
-import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
@@ -203,34 +202,12 @@ const exploreItem = (tab: string, label: string, icon: string): ISidebarItem => 
   }
 })
 
-// Profil de quelqu'un d'autre : ses pages, en premier.
-const otherUsername = computed(() => (isOwnScope.value ? '' : routeUsername.value))
-const otherProfileItems = useProfileNavItems(otherUsername)
-const OTHER_ITEM_ROUTES: Record<string, string[]> = {
-  profil: [RouteName.USER_PROFILE],
-  albums: [RouteName.VOYAGES, RouteName.VOYAGE_CONSULT],
-  adresses: [RouteName.ADRESSES],
-  globe: [RouteName.ALL_PICTURES],
-  stats: [RouteName.PROFILE_STATS]
-}
-
+// Pas de rubrique « Profil de @B » : sur le profil de quelqu'un d'autre, tout passe par ses onglets
+// (HomePage.vue, cf. profileTabs.ts).
 const sections = computed(() => {
   const own = ownUsername.value
   const params = { username: own }
   const list: { title: string; items: ISidebarItem[] }[] = []
-
-  if (otherUsername.value) {
-    list.push({
-      title: `Profil de @${otherUsername.value}`,
-      items: otherProfileItems.value.map((item) => ({
-        key: `other-${item.value}`,
-        label: item.label.charAt(0) + item.label.slice(1).toLowerCase(),
-        icon: item.icon,
-        to: item.to,
-        active: (OTHER_ITEM_ROUTES[item.value] ?? []).includes(routeName.value)
-      }))
-    })
-  }
 
   list.push(
     {

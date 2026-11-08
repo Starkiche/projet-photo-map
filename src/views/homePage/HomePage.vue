@@ -4,8 +4,8 @@
   </template>
   <template v-else>
     <!-- Profil sur le modèle de /bienvenue/profil : couverture, identité sur une ligne (photo, nom,
-         @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les sections
-         Albums préférés, Meilleures adresses, Vitrine, Voyages en chiffres. -->
+         @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les onglets à la Instagram (Vitrine par défaut, Adresses, Albums, Globe,
+         Statistiques) — même page sur son propre profil et sur celui d'un autre. -->
     <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
     <div class="profile-page">
       <template v-if="profile">
@@ -81,22 +81,24 @@
       />
 
       <template v-if="profile">
-        <HomeFavoriteAlbums
-          :username="username"
-          :is-own-profile="isOwnProfile"
-          :albums="albums"
-          :loaded="albumsLoaded"
-          @saved="onFavoriteAlbumsSaved"
-        />
-        <HomeTopAddresses :username="username" :display-name="displayName" :is-own-profile="isOwnProfile" />
-        <HomeFeaturedPhotos :username="username" :is-own-profile="isOwnProfile" />
-        <HomeProfileNumbers
-          :username="username"
-          :albums="albums"
-          :album-count="profile.voyageCount"
-          :photo-count="profile.photoCount"
-          :address-count="profile.addressCount"
-        />
+        <!-- Espace au-dessus des onglets (repère du défilement au changement d'onglet). -->
+        <div ref="tabsAnchorRef" class="profile-tabs-anchor" />
+        <HomeProfileTabs :username="username" :active-tab="activeTab" />
+
+        <!-- Contenu de l'onglet ouvert, monté à la demande (carte, globe, statistiques ne se
+             chargent qu'à l'ouverture de leur onglet). `key` : remonté en changeant de profil. -->
+        <div :key="`${username}-${activeTab}`" class="profile-tab-panel">
+          <HomeFeaturedPhotos v-if="activeTab === 'vitrine'" :username="username" :is-own-profile="isOwnProfile" />
+          <template v-else-if="activeTab === 'adresses'">
+            <!-- Meilleures adresses en tête, puis la carte de toutes les adresses (étoile sur les
+                 meilleures). -->
+            <HomeTopAddresses :username="username" :display-name="displayName" :is-own-profile="isOwnProfile" />
+            <AdressesPage :username="username" embedded class="profile-tab-panel__map" />
+          </template>
+          <VoyagesListPage v-else-if="activeTab === 'albums'" :username="username" embedded />
+          <PhotoGlobeCesium v-else-if="activeTab === 'globe'" :username="username" embedded />
+          <HomeStats v-else-if="activeTab === 'stats'" :username="username" embedded />
+        </div>
       </template>
     </div>
     <ScrollToTopButton />
@@ -115,7 +117,7 @@ import useModalStore from '@/stores/modalStore'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
@@ -127,10 +129,8 @@ import HomeFollowBar from './components/HomeFollowBar.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'
 import HomeFeaturedPhotos from './components/HomeFeaturedPhotos.vue'
-import HomeFavoriteAlbums from './components/HomeFavoriteAlbums.vue'
-import HomeProfileNumbers from './components/HomeProfileNumbers.vue'
-import { getAllVoyagesFromDataVoyages } from '@/services/voyageService'
-import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import HomeProfileTabs from './components/HomeProfileTabs.vue'
+import { parseProfileTab } from './helpers/profileTabs'
 import { mdiLockOutline } from '@mdi/js'
 import HomeInterests from './components/HomeInterests.vue'
 import ModalFollowList from './components/ModalFollowList.vue'
@@ -138,8 +138,32 @@ import ModalAddAdresse from '../adressesPage/components/ModalAddAdresse.vue'
 import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
+import { useRoute } from 'vue-router'
+
+// Contenus d'onglets lourds (carte Leaflet, globe Cesium, statistiques, bibliothèque) : chargés
+// seulement à l'ouverture de leur onglet.
+const AdressesPage = defineAsyncComponent(() => import('../adressesPage/AdressesPage.vue'))
+const VoyagesListPage = defineAsyncComponent(() => import('../voyagesPage/VoyagesListPage.vue'))
+const PhotoGlobeCesium = defineAsyncComponent(() => import('../allPicturesPage/components/PhotoGlobeCesium.vue'))
+const HomeStats = defineAsyncComponent(() => import('./components/HomeStats.vue'))
 
 const props = defineProps<{ username: string }>()
+
+const route = useRoute()
+const activeTab = computed(() => parseProfileTab(route.query))
+
+// Changement d'onglet : si les onglets sont collés en haut (page défilée sous l'en-tête), le
+// nouveau contenu commence juste sous eux ; sinon la page reste où elle est (le routeur ne
+// remonte pas en haut pour un changement d'onglet, cf. scrollBehavior dans router/index.ts).
+const tabsAnchorRef = ref<HTMLElement>()
+watch(activeTab, () => {
+  const main = document.getElementById('main')
+  const anchor = tabsAnchorRef.value
+  if (!main || !anchor) return
+  // Bas de l'espace au-dessus des onglets = position à partir de laquelle ils sont collés.
+  const stickTop = anchor.getBoundingClientRect().bottom - main.getBoundingClientRect().top + main.scrollTop
+  if (main.scrollTop > stickTop) main.scrollTop = stickTop
+})
 
 const homeHeroRef = ref<InstanceType<typeof HomeHero>>()
 const profileHeaderRef = ref<InstanceType<typeof HomeProfileHeader>>()
@@ -253,28 +277,6 @@ const scrollToTop = () => {
   }
 }
 
-
-// Albums du profil (visibles par le visiteur) : albums préférés et nombre de pays (« En chiffres »).
-const albums = ref<IVoyage[]>([])
-const albumsLoaded = ref(false)
-const loadAlbums = async () => {
-  albumsLoaded.value = false
-  try {
-    albums.value = await getAllVoyagesFromDataVoyages(props.username)
-  } catch {
-    albums.value = []
-  } finally {
-    albumsLoaded.value = true
-  }
-}
-
-// Albums préférés enregistrés (ModalPickFavoriteAlbums) : rangs mis à jour sans recharger.
-const onFavoriteAlbumsSaved = (ids: number[]) => {
-  albums.value = albums.value.map((album) => {
-    const rank = ids.indexOf(album.id)
-    return { ...album, favoriteOrder: rank === -1 ? undefined : rank }
-  })
-}
 const fetchData = async (): Promise<boolean> => {
   try {
     profile.value = await usersService.getByUsername(props.username)
@@ -301,7 +303,6 @@ function isNotFoundError(err: unknown): boolean {
 const load = async () => {
   loaderStore.show()
   notFound.value = false
-  void loadAlbums()
 
   let success = await fetchData()
 
@@ -433,6 +434,20 @@ onUnmounted(() => {
   margin-top: 18px;
 }
 
+.profile-tabs-anchor {
+  height: 28px;
+}
+
+/* Contenu d'un onglet : le premier titre de section (Vitrine, Meilleures adresses) sans la grande
+   marge prévue entre deux sections. */
+.profile-tab-panel :deep(.section-head:first-child) {
+  margin-top: 4px;
+}
+
+.profile-tab-panel__map {
+  margin-top: 20px;
+}
+
 @media (min-width: 560px) {
   .profile-badges-mobile {
     display: none;
@@ -476,6 +491,10 @@ onUnmounted(() => {
   .profile-about {
     align-items: center;
     text-align: center;
+  }
+
+  .profile-tabs-anchor {
+    height: 20px;
   }
 
   .profile-about :deep(.profile-interests) {

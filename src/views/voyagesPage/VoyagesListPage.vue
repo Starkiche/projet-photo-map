@@ -12,6 +12,7 @@
 
         <!-- Bandeau de la page : photo statique, titre, chiffres clés de la bibliothèque. -->
         <PageHeroBanner
+          v-if="!embedded"
           :image="libraryBanner"
           :title="pageTitle"
           :subtitle="isOwnProfile ? 'Tous vos voyages, rangés comme des livres sur une étagère.' : 'Les voyages partagés, rangés comme des livres sur une étagère.'"
@@ -33,7 +34,7 @@
         <!-- Mobile : barre collante en haut de la liste — recherche + bouton « Filtres » (ouvre la feuille
              du bas, VoyagesListSideFilter.vue). Masquée pendant une sélection : la barre d'actions (VoyagesSelectionBar)
              prend sa place, sinon les deux se superposeraient en haut de l'écran. -->
-        <div v-if="mobile && allVoyages.length && !selectedVoyages.length" class="mobile-filterbar">
+        <div v-if="mobile && !embedded && allVoyages.length && !selectedVoyages.length" class="mobile-filterbar">
           <div class="mobile-filterbar__top">
             <label class="mobile-search">
               <v-icon :icon="mdiMagnify" size="20" />
@@ -50,7 +51,7 @@
         </div>
 
         <!-- Filtres actifs (PC uniquement : sur mobile, la pastille du bouton « Filtres » les résume). -->
-        <div v-if="!mobile && activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
+        <div v-if="!mobile && !embedded && activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
           <v-chip
             v-for="chip in activeFilterChips"
             :key="chip.key"
@@ -104,7 +105,7 @@
                  2 colonnes à 50% sur un écran de 1300px), laissant un vide énorme de part et
                  d'autre. Ici chaque carte garde toujours sa largeur maximale ; c'est le nombre de
                  colonnes par ligne qui s'ajuste naturellement à la largeur disponible. -->
-            <div class="voyages-grid">
+            <div class="voyages-grid" :class="{ 'voyages-grid--embedded': embedded }">
               <div v-for="voyage in groupedByYear" :key="voyage.id" class="voyages-grid__item">
                 <VoyageCard
                   :card-infos="voyage"
@@ -146,7 +147,7 @@
     <!-- Onglet vertical "Filtres", collé au bord droit de la sidebar profil (repli sur son état
          réduit/déployé, même logique que .adresses-filters-overlay dans AdressesPage.vue). -->
     <div
-      v-if="!mobile"
+      v-if="!mobile && !embedded"
       class="voyages-filters-tab"
       :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
       @click="openFilters()"
@@ -155,7 +156,7 @@
       <span class="voyages-filters-tab__label">Filtres</span>
     </div>
 
-    <ScrollToTopButton />
+    <ScrollToTopButton v-if="!embedded" />
   </v-container>
 </template>
 
@@ -193,7 +194,9 @@ import VoyagesSelectionBar from './components/VoyagesSelectionBar.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
-const props = defineProps<{ username: string }>()
+// `embedded` : liste de l'onglet Albums du profil (HomePage.vue) — sans bandeau, filtres, recherche
+// ni écran de chargement global (l'en-tête du profil est déjà au-dessus).
+const props = defineProps<{ username: string; embedded?: boolean }>()
 
 const { mobile } = useDisplay()
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
@@ -204,7 +207,7 @@ const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
 // Le sidebar mobile (drawer générique piloté par `meta.sidebar`) instancie
 // `VoyagesListSideFilter` séparément de la colonne desktop ci-dessus — il a besoin
 // du même `username` pour scoper ses filtres au bon profil.
-sidebarProps.value = { username: props.username }
+if (!props.embedded) sidebarProps.value = { username: props.username }
 
 const activeFilterChips = computed(() => {
   const f = voyageListFilter.value
@@ -365,9 +368,11 @@ const openAddVoyageModal = () => {
 }
 
 const updateFilters = async () => {
-  displayedVoyages.value = allVoyages.value.filter((voyage: IVoyage) =>
-    matchVoyage(voyage, { filter: voyageListFilter.value, search: searchQuery.value })
-  )
+  // Onglet du profil : aucun filtre (ceux de la bibliothèque, gardés dans le store, n'y ont pas
+  // d'interface pour être retirés).
+  displayedVoyages.value = props.embedded
+    ? [...allVoyages.value]
+    : allVoyages.value.filter((voyage: IVoyage) => matchVoyage(voyage, { filter: voyageListFilter.value, search: searchQuery.value }))
 
   // Du plus récent au plus ancien, par date de fin (sinon de début)
   displayedVoyages.value.sort((a: IVoyage, b: IVoyage) => {
@@ -394,12 +399,13 @@ watch(mobile, (isMobile) => {
 })
 
 onMounted(async () => {
-  loaderStore.show()
+  if (!props.embedded) loaderStore.show()
   try {
     await reloadList()
   } finally {
     isListLoading.value = false
   }
+  if (props.embedded) return
   if (!displayedVoyages.value.length) {
     loaderStore.hide()
     return
@@ -640,6 +646,12 @@ onUnmounted(() => {
 .voyages-grid__item {
   flex: 0 0 360px;
   max-width: 100%;
+}
+
+/* Onglet du profil : la colonne du profil a déjà ses marges ; cartes centrées. */
+.voyages-grid--embedded {
+  justify-content: center;
+  padding: 0;
 }
 
 /* Onglet vertical "Filtres", collé au bord droit de la sidebar profil (position gérée en inline

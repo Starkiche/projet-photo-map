@@ -115,7 +115,7 @@
               </span>
               <PmBtn text="Valider" :icon="mdiCheck" :disabled="!selection" :loading="isSubmitting" @click="validate()" />
             </div>
-            <div v-else class="challenge-dock__action">
+            <div v-else class="challenge-dock__action challenge-dock__action--result">
               <!-- Points obtenus sur le maximum de l'étape (100 / 300 / 600). -->
               <span class="challenge-dock__points" :class="pointsClass">
                 {{ result.points }}<small>/ {{ STEP_MAX[step] }}</small>
@@ -772,6 +772,27 @@ onMounted(load)
 .challenge-dock__score {
   font-weight: 800;
   color: rgb(var(--v-theme-primary));
+}
+
+/* Mobile : le texte du résultat prend une première ligne ; points et bouton passent dessous. */
+@media (max-width: 559px) {
+  .challenge-dock__action--result {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .challenge-dock__action--result .challenge-dock__result-text {
+    order: -1;
+    flex: 1 0 100%;
+  }
+
+  .challenge-dock__action--result .challenge-dock__points {
+    order: 0;
+  }
+
+  .challenge-dock__action--result .pm-btn {
+    flex: 1;
+  }
 }
 
 @media (min-width: 1024px) {

@@ -20,6 +20,7 @@ import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibil
 import type { PhotoVisibility } from '@/services/voyageService'
 import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import ModalPhotoEditor from '@/views/mainPicturesPage/components/photoEditor/ModalPhotoEditor.vue'
+import { isGlobeRoute } from '@/views/homePage/helpers/profileTabs'
 import { useProfileImageEditor, type ProfileImageKind } from '@/composables/users/useProfileImageEditor'
 import type { IPhotoEditResult } from '@/services/photoEditService'
 import {
@@ -79,8 +80,9 @@ export const usePhotoActions = (
   const authStore = useAuthStore()
 
   // Les photos "vitrine" sont parcourues depuis la grille de la page profil elle-même.
-  const isFeaturedPhotosPage = route.name === RouteName.USER_PROFILE
-  const isGlobePage = route.name === RouteName.ALL_PICTURES
+  // (Onglet Globe du profil : contexte du globe, pas de la vitrine.)
+  const isGlobePage = isGlobeRoute(route)
+  const isFeaturedPhotosPage = route.name === RouteName.USER_PROFILE && !isGlobePage
 
   // Modifier/vitrine : réservé au seul propriétaire de la photo (transmis par la page
   // appelante), même un admin ne doit pas pouvoir éditer à sa place — même règle que le backend

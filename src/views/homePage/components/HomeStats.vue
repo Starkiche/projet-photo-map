@@ -1,11 +1,12 @@
 <template>
-  <div class="stats-page" :class="{ 'stats-page--ready': isReady }">
-    <!-- En-tête : à qui sont ces statistiques + chiffres clés (compteurs animés). -->
+  <div class="stats-page" :class="{ 'stats-page--ready': isReady, 'stats-page--embedded': embedded }">
+    <!-- En-tête : à qui sont ces statistiques + chiffres clés (compteurs animés). Onglet du profil :
+         chiffres seuls, l'identité est déjà dans l'en-tête du profil. -->
     <section class="stats-hero">
       <div class="stats-hero__glow stats-hero__glow--a" />
       <div class="stats-hero__glow stats-hero__glow--b" />
 
-      <div class="stats-hero__identity">
+      <div v-if="!embedded" class="stats-hero__identity">
         <v-avatar size="64" color="primary" class="stats-hero__avatar">
           <v-img v-if="profile?.avatarUrl" :src="profile.avatarUrl" :alt="displayName" cover />
           <span v-else class="pm-text-2xl font-weight-bold text-white">{{ initial }}</span>
@@ -308,8 +309,9 @@ import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-// Page dédiée /u/:username/stats (entrée "Statistiques" du menu du profil).
-const { username } = defineProps<{ username: string }>()
+// Page dédiée /u/:username/stats (entrée "Statistiques" du menu du profil), et onglet Statistiques
+// du profil (`embedded`, HomePage.vue).
+const { username, embedded = false } = defineProps<{ username: string; embedded?: boolean }>()
 
 const authStore = useAuthStore()
 const isOwnProfile = computed(() => authStore.currentUsername === username)
@@ -548,6 +550,15 @@ onMounted(async () => {
   max-width: 1120px;
   margin: 0 auto;
   padding: 24px 20px 64px;
+}
+
+/* Onglet du profil : la colonne du profil a déjà ses marges ; chiffres clés sans l'identité. */
+.stats-page.stats-page--embedded {
+  padding: 0 0 24px;
+}
+
+.stats-page--embedded .stats-hero__kpis {
+  margin-top: 0;
 }
 
 /* ---------- En-tête ---------- */
