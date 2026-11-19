@@ -1,4 +1,5 @@
 import { notificationsService, type Notification } from '@/services/notificationsService'
+import { setAppBadge } from '@/services/pushService'
 import { defineStore } from 'pinia'
 import { ref, watch } from 'vue'
 
@@ -19,6 +20,16 @@ export const useNotificationsStore = defineStore('notificationsStore', () => {
   watch(unreadCount, (newValue, oldValue) => {
     if (newValue > oldValue) badgeSeen.value = false
   })
+  // Pastille sur l'icône de l'app installée : le nombre de non lues.
+  watch(unreadCount, (count) => setAppBadge(count))
+
+  // Notification touchée sur le téléphone qui demande une réponse (demande de suivi, invitation) :
+  // la liste s'ouvre (NotificationBell.vue sur PC, AppNavMobile.vue sur mobile).
+  const openListRequest = ref(0)
+  const requestOpenList = (): void => {
+    openListRequest.value++
+  }
+
   const dismissBadge = (): void => {
     badgeSeen.value = true
   }
@@ -102,6 +113,9 @@ export const useNotificationsStore = defineStore('notificationsStore', () => {
     isLoadingList,
     badgeSeen,
     dismissBadge,
+    openListRequest,
+    requestOpenList,
+    refreshUnreadCount,
     fetchList,
     markRead,
     markAllRead,

@@ -28,13 +28,15 @@
           </div>
           <template v-if="isOwnProfile && allVoyages.length" #actions>
             <PmBtn :icon="mdiPlus" text="Nouvel album" @click="openAddVoyageModal" />
+            <!-- Rangement complet (étages, étiquettes, ordre) : glisser-déposer sur PC, boutons sur téléphone. -->
+            <PmBtn v-if="!arranging" :icon="mdiBookshelf" text="Ranger" @click="startArranging" />
           </template>
         </PageHeroBanner>
 
         <!-- Mobile : barre collante en haut de la liste — recherche + bouton « Filtres » (ouvre la feuille
              du bas, VoyagesListSideFilter.vue). Masquée pendant une sélection : la barre d'actions (VoyagesSelectionBar)
              prend sa place, sinon les deux se superposeraient en haut de l'écran. -->
-        <div v-if="mobile && !embedded && allVoyages.length && !selectedVoyages.length" class="mobile-filterbar">
+        <div v-if="mobile && !embedded && allVoyages.length && !selectedVoyages.length && !arranging" class="mobile-filterbar">
           <div class="mobile-filterbar__top">
             <label class="mobile-search">
               <v-icon :icon="mdiMagnify" size="20" />
@@ -75,7 +77,27 @@
           @clear="clearSelection"
           @voyage-updated="onVoyageUpdated"
           @voyages-deleted="onVoyagesDeleted"
+          @move-to-shelf="openMoveToShelf"
         />
+
+        <!-- Mode « Ranger » : barre collée en haut, rien n'est enregistré avant « Enregistrer ». -->
+        <div v-if="arranging" class="library-arrange-bar" role="toolbar" aria-label="Rangement de la bibliothèque">
+          <p v-if="mobile" class="library-arrange-bar__text">
+            <strong>Mode rangement.</strong> Les flèches d'un album ou d'un objet le décalent d'une place, « Placer dans un
+            étage » l'envoie ailleurs. Les flèches d'un étage le montent ou le descendent ; touchez son étiquette pour la
+            renommer. Vos médailles et coupes attendent dans « Objets à exposer », en bas.
+          </p>
+          <p v-else class="library-arrange-bar__text">
+            <strong>Mode rangement.</strong> Glissez les albums et les objets d'un étage à l'autre, renommez les étiquettes,
+            ajoutez ou retirez des étages. La poignée d'un étage le déplace en entier. Vos médailles et coupes attendent dans
+            « Objets à exposer », en bas.
+          </p>
+          <div class="d-flex flex-wrap ga-2">
+            <PmBtn variant="text" size="sm" text="Ranger par année" :disabled="isSavingLayout" @click="arrangeByYear" />
+            <PmBtn variant="outline" size="sm" text="Annuler" :disabled="isSavingLayout" @click="cancelArranging" />
+            <PmBtn size="sm" text="Enregistrer" :loading="isSavingLayout" @click="saveArranging" />
+          </div>
+        </div>
 
         <!-- Chargement : des formes de livres à la place des albums. -->
         <div v-if="isListLoading" class="voyages-grid voyages-grid--skeleton">
@@ -90,42 +112,30 @@
             </div>
           </div>
         </div>
-        <template v-else-if="displayedVoyages.length">
-          <!-- Une année d'albums n'est dessinée qu'à l'approche de l'écran (content-visibility). -->
-          <div v-for="[year, groupedByYear] in voyagesByYear" :key="year" class="voyages-year">
-            <v-row class="my-6 justify-center">
-              <v-col class="text-center">
-                <BaseDivider class="ma-5" />
-                <BaseTypography :text="String(year)" :variant="ITypographyVariant.h1" class="font-weight-bold" />
-              </v-col>
-            </v-row>
-            <!-- Grille flex à cartes de largeur fixe (360px, jamais réduite) plutôt qu'un v-row/
-                 v-col en pourcentage : avec des colonnes à %, une carte plafonnée à 360px flottait
-                 dans une colonne bien plus large dès que peu de colonnes tenaient sur la ligne (ex.
-                 2 colonnes à 50% sur un écran de 1300px), laissant un vide énorme de part et
-                 d'autre. Ici chaque carte garde toujours sa largeur maximale ; c'est le nombre de
-                 colonnes par ligne qui s'ajuste naturellement à la largeur disponible. -->
-            <div class="voyages-grid" :class="{ 'voyages-grid--embedded': embedded }">
-              <div v-for="voyage in groupedByYear" :key="voyage.id" class="voyages-grid__item">
-                <VoyageCard
-                  :card-infos="voyage"
-                  :max-width="360"
-                  :min-height="420"
-                  :is-own-profile="isOwnProfile"
-                  :selectable="canManageSomeAlbum"
-                  :selected="selectedIds.has(voyage.id)"
-                  :selection-mode="selectedIds.size > 0"
-                  @image-settled="onImageSettled"
-                  @voyage-updated="onVoyageUpdated"
-                  @toggle-select="toggleSelect(voyage.id)"
-                  @long-press="selectedIds.add(voyage.id)"
-                />
-              </div>
-            </div>
+        <template v-else-if="allVoyages.length">
+          <!-- Recherche ou filtres sans résultat : les albums restent sur l'étagère, grisés. -->
+          <div v-if="!displayedVoyages.length" class="voyages-no-result">
+            <div class="voyages-no-result__title">Aucun album ne correspond à votre recherche</div>
+            <PmBtn variant="outline" size="sm" text="Effacer les filtres" :icon="mdiFilterOffOutline" @click="clearAllFilters()" />
           </div>
+          <LibraryShelves
+            :model-value="arranging && draftLibrary ? draftLibrary : shownLibrary"
+            :arranging="arranging"
+            :is-own-profile="isOwnProfile"
+            :selectable="canManageSomeAlbum && !arranging"
+            :selected-ids="selectedIds"
+            :is-dimmed="isDimmed"
+            :unsorted-label="isOwnProfile ? 'Non rangés' : 'Autres albums'"
+            :can-decorate="ownerIsPremium"
+            class="mt-2"
+            @image-settled="onImageSettled"
+            @voyage-updated="onVoyageUpdated"
+            @toggle-select="toggleSelect"
+            @long-press="(id) => selectedIds.add(id)"
+          />
         </template>
         <EmptyState
-          v-else-if="!allVoyages.length"
+          v-else
           :icon="mdiBagSuitcaseOutline"
           :title="isOwnProfile ? 'Vous n\'avez pas encore d\'album' : 'Aucun album pour l\'instant'"
           :subtitle="isOwnProfile ? 'Créez votre premier album pour y ajouter vos photos et le partager.' : undefined"
@@ -134,14 +144,6 @@
           class="mb-3"
           @cta-click="openAddVoyageModal"
         />
-        <!-- Aucun résultat avec les filtres : bloc compact (image réduite, textes qui passent à la
-             ligne) — l'ancien titre h2 rouge et l'image de 400px débordaient sur mobile. -->
-        <div v-else class="voyages-no-result">
-          <img src="@/assets/images/ileDeserte.png" alt="" class="voyages-no-result__img" />
-          <div class="voyages-no-result__title">Aucun album ne correspond à votre recherche</div>
-          <div class="voyages-no-result__text">Essayez d'autres filtres, ou effacez-les pour revoir tous les albums.</div>
-          <PmBtn variant="outline" text="Effacer les filtres" :icon="mdiFilterOffOutline" class="mt-2" @click="clearAllFilters()" />
-        </div>
       </v-col>
     </v-row>
     <!-- Onglet vertical "Filtres", collé au bord droit de la sidebar profil (repli sur son état
@@ -169,28 +171,39 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import EmptyState from '@/components/app/EmptyState.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
 import { getInterestByValue } from '@/constants/photographyInterests'
 import { useGetVoyagesList } from '@/composables/voyages/useGetVoyagesList'
+import useToast from '@/composables/utils/useToast'
+import {
+  defaultLibraryLayout,
+  isPremiumObject,
+  libraryObjectsFrom,
+  moveAlbumsToShelf,
+  resolveLibrary,
+  sortByRecent,
+  toLibraryLayout
+} from '@/helpers/LibraryLayout.helper'
+import useModalStore from '@/stores/modalStore'
 import {
   PROFILE_SIDEBAR_RAIL_WIDTH,
   PROFILE_SIDEBAR_WIDTH,
   useProfileSidebarCollapsed
 } from '@/composables/utils/useProfileSidebarCollapsed'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { albumDate, getVoyageYear, matchVoyage } from '@/helpers/VoyageFilter.helper'
+import { matchVoyage } from '@/helpers/VoyageFilter.helper'
 import { usersService } from '@/services/usersService'
 import { mdiBagSuitcaseOutline, mdiBookshelf, mdiClose, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
-import VoyageCard from './components/VoyageCard.vue'
+import LibraryShelves from './components/LibraryShelves.vue'
+import ModalMoveToShelf from './components/ModalMoveToShelf.vue'
 import VoyagesSelectionBar from './components/VoyagesSelectionBar.vue'
+import type { ILibraryLayout, ILibraryObject, ILibraryResolved } from './interfaces/ILibraryLayout'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -245,17 +258,23 @@ const { getVoyagesList } = useGetVoyagesList()
 const authStore = useAuthStore()
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
 
-// Nom d'affichage du profil consulté (titre "Bibliothèque de …") — le pseudo en attendant ou à défaut.
+// Profil consulté : son nom d'affichage (titre "Bibliothèque de …" — le pseudo en attendant ou à
+// défaut), ses badges et ses statistiques, d'où les objets gagnés qu'il peut exposer sur l'étagère
+// (médailles, coupes, globe, appareil photo, valise). Statistiques absentes : pas de ces trois-là.
 const profileDisplayName = ref<string | undefined>()
-const loadProfileDisplayName = () => {
+const libraryObjects = ref<ILibraryObject[]>([])
+const loadProfile = () => {
   profileDisplayName.value = undefined
-  if (!props.username || isOwnProfile.value) return
-  usersService
-    .getByUsername(props.username)
-    .then((profile) => (profileDisplayName.value = profile.displayName))
+  libraryObjects.value = []
+  if (!props.username) return
+  Promise.all([usersService.getByUsername(props.username), usersService.getStats(props.username).catch(() => null)])
+    .then(([profile, stats]) => {
+      profileDisplayName.value = profile.displayName
+      libraryObjects.value = libraryObjectsFrom(profile.badgeCatalog ?? [], profile.challengeAchievements ?? [], stats)
+    })
     .catch(() => {})
 }
-watch(() => props.username, loadProfileDisplayName, { immediate: true })
+watch(() => props.username, loadProfile, { immediate: true })
 const pageTitle = computed(() =>
   isOwnProfile.value ? 'Ma bibliothèque' : `Bibliothèque de ${profileDisplayName.value || props.username}`
 )
@@ -328,36 +347,99 @@ const onImageSettled = () => {
   }
 }
 
-const voyagesByYear = computed(() => {
-  const grouped: Record<number, IVoyage[]> = {}
+// ── Bibliothèque (LibraryShelves.vue) ────────────────────────────────────────────────────────
+// Rangement enregistré (étages : étiquette + albums et objets) ; null = rangement par défaut (objets
+// sur un étage « Trophées », puis un étage par année). Recherche et filtres grisent les albums au lieu de les retirer de l'étagère.
+const toast = useToast()
+const { open } = useModalStore()
+const savedLayout = ref<ILibraryLayout | null>(null)
+// Adresse des photos encadrées (cadres de la déco), et premium du propriétaire : sans premium, pas
+// de déco (supprimée à la fin du premium, catalogue avec cadenas).
+const libraryPhotos = ref<Record<number, string>>({})
+const ownerIsPremium = ref(false)
+const effectiveLayout = computed(() => savedLayout.value ?? defaultLibraryLayout(allVoyages.value, libraryObjects.value))
+const resolveOptions = (keepEmpty = false) => ({ objects: libraryObjects.value, photos: libraryPhotos.value, keepEmpty })
+const shownLibrary = computed(() => resolveLibrary(effectiveLayout.value, allVoyages.value, resolveOptions()))
+const matchingIds = computed(() => new Set(displayedVoyages.value.map((v) => v.id)))
+const isDimmed = (voyage: IVoyage) => !matchingIds.value.has(voyage.id)
 
-  displayedVoyages.value.forEach((voyage) => {
-    const year = getVoyageYear(voyage)
-    if (!grouped[year]) {
-      grouped[year] = []
+// Mode « Ranger » (propriétaire) : un brouillon que le glisser-déposer (PC) ou les boutons
+// (téléphone) modifient, enregistré d'un coup.
+const arranging = ref(false)
+const draftLibrary = ref<ILibraryResolved | null>(null)
+const isSavingLayout = ref(false)
+const startArranging = () => {
+  clearSelection()
+  draftLibrary.value = resolveLibrary(effectiveLayout.value, allVoyages.value, resolveOptions(true))
+  arranging.value = true
+}
+const cancelArranging = () => {
+  arranging.value = false
+  draftLibrary.value = null
+}
+// La déco posée est perdue (le rangement par défaut n'en a pas) : elle part dans le tiroir, d'où on
+// peut la reposer avant d'enregistrer.
+const arrangeByYear = () => {
+  const deco = draftLibrary.value?.shelves.flatMap((s) => s.items.filter((i) => i.kind === 'object' && isPremiumObject(i.object))) ?? []
+  const draft = resolveLibrary(defaultLibraryLayout(allVoyages.value, libraryObjects.value), allVoyages.value, resolveOptions(true))
+  draft.drawer.unshift(...deco)
+  draftLibrary.value = draft
+}
+const saveLayout = async (layout: ILibraryLayout) => {
+  try {
+    const saved = await usersService.saveLibraryLayout(layout)
+    libraryPhotos.value = saved.photos
+    savedLayout.value = saved.layout
+  } catch (err) {
+    toast.displayError({ message: `Le rangement n'a pas pu être enregistré : ${err instanceof Error ? err.message : String(err)}` })
+    throw err
+  }
+}
+const saveArranging = async () => {
+  if (!draftLibrary.value) return
+  isSavingLayout.value = true
+  try {
+    await saveLayout(toLibraryLayout(draftLibrary.value))
+    cancelArranging()
+    toast.displaySuccess({ message: 'Rangement enregistré' })
+  } catch {
+    // Erreur déjà affichée : on reste en mode « Ranger » pour réessayer.
+  } finally {
+    isSavingLayout.value = false
+  }
+}
+
+// « Déplacer vers… » depuis la barre de sélection : enregistré tout de suite.
+const openMoveToShelf = () => {
+  const ids = selectedVoyages.value.map((v) => v.id)
+  open({
+    component: ModalMoveToShelf,
+    componentProps: {
+      shelves: effectiveLayout.value.shelves,
+      count: ids.length,
+      onChoose: async (shelfId: string | null) => {
+        await saveLayout(moveAlbumsToShelf(effectiveLayout.value, ids, shelfId))
+        clearSelection()
+        toast.displaySuccess({ message: `${ids.length} album${ids.length > 1 ? 's' : ''} déplacé${ids.length > 1 ? 's' : ''}` })
+      }
     }
-    grouped[year].push(voyage)
   })
-
-  // Trier les années par ordre décroissant (plus récent d'abord)
-  return Object.keys(grouped)
-    .map(Number)
-    .sort((a, b) => b - a)
-    .reduce(
-      (result: [number, IVoyage[]][], year) => {
-        result.push([year, grouped[year]!])
-        return result
-      },
-      [] as [number, IVoyage[]][]
-    )
-})
+}
 
 // Album créé / supprimé ailleurs : liste rechargée (écouteur retiré en quittant la page).
 const onTriggerSearch = () => void reloadList()
 bus.on(EventBusName.TRIGGER_SEARCH_VOYAGES, onTriggerSearch)
 
 const reloadList = async () => {
-  allVoyages.value = await getVoyagesList(props.username)
+  // Sans rangement lisible, la bibliothèque retombe sur le rangement par défaut (par année).
+  const [voyages, library] = await Promise.all([
+    getVoyagesList(props.username),
+    usersService.getLibraryLayout(props.username).catch(() => null)
+  ])
+  allVoyages.value = voyages
+  savedLayout.value = library?.layout ?? null
+  libraryPhotos.value = library?.photos ?? {}
+  ownerIsPremium.value = library?.ownerIsPremium ?? false
   // `displayedVoyages` (ce qui est réellement affiché) n'est peuplé que par updateFilters() — sans
   // cet appel, un album supprimé reste visible tant que allVoyages a changé mais pas les filtres.
   await updateFilters()
@@ -375,13 +457,7 @@ const updateFilters = async () => {
     : allVoyages.value.filter((voyage: IVoyage) => matchVoyage(voyage, { filter: voyageListFilter.value, search: searchQuery.value }))
 
   // Du plus récent au plus ancien, par date de fin (sinon de début)
-  displayedVoyages.value.sort((a: IVoyage, b: IVoyage) => {
-    const parseDate = (dateStr: string) => {
-      const [day, month, year] = dateStr.split('-').map(Number)
-      return new Date(year || 0, (month || 1) - 1, day || 1).getTime()
-    }
-    return parseDate(albumDate(b)) - parseDate(albumDate(a))
-  })
+  displayedVoyages.value = sortByRecent(displayedVoyages.value)
 }
 
 watch(voyageListFilter, () => updateFilters(), { deep: true })
@@ -454,33 +530,49 @@ onUnmounted(() => {
   font-weight: 800;
 }
 
+/* Aucun album ne correspond : bandeau au-dessus de l'étagère (les albums y restent, grisés). */
 .voyages-no-result {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  max-width: 420px;
-  margin: 8px auto 24px;
-  padding: 0 8px;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 0 16px 12px;
+  padding: 10px 16px;
+  border-radius: var(--pm-radius-md);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
   text-align: center;
 }
 
-.voyages-no-result__img {
-  width: min(220px, 60vw);
-  height: auto;
-  margin-bottom: 4px;
-}
-
 .voyages-no-result__title {
-  font-size: var(--pm-text-xl);
+  font-size: var(--pm-text-md);
   font-weight: 700;
   line-height: 1.3;
 }
 
-.voyages-no-result__text {
-  font-size: var(--pm-text-md);
+/* Barre du mode « Ranger », collée en haut au défilement. */
+.library-arrange-bar {
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 16px 12px;
+  padding: 10px 14px;
+  border-radius: var(--pm-radius-lg);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-ring), var(--pm-shadow-md);
+}
+
+.library-arrange-bar__text {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--pm-text-sm);
   line-height: 1.4;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .voyages-grid {
@@ -635,23 +727,9 @@ onUnmounted(() => {
   margin-right: 12px;
 }
 
-/* Années hors écran : pas dessinées (défilement fluide avec beaucoup d'albums) ; la place est
-   réservée (dernière hauteur connue, sinon ~900 px). Par année et non par carte : le menu des
-   cartes déborde de la carte et serait rogné. */
-.voyages-year {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
-}
-
 .voyages-grid__item {
   flex: 0 0 360px;
   max-width: 100%;
-}
-
-/* Onglet du profil : la colonne du profil a déjà ses marges ; cartes centrées. */
-.voyages-grid--embedded {
-  justify-content: center;
-  padding: 0;
 }
 
 /* Onglet vertical "Filtres", collé au bord droit de la sidebar profil (position gérée en inline

@@ -1,5 +1,12 @@
 import axios from 'axios'
 import type { IUserPlan } from '@/constants/plans'
+import type { ILibraryLayout } from '@/views/voyagesPage/interfaces/ILibraryLayout'
+
+export interface ILibraryLayoutResponse {
+  layout: ILibraryLayout | null
+  photos: Record<number, string>
+  ownerIsPremium: boolean
+}
 
 export interface MeStats {
   voyageCount: number
@@ -220,6 +227,18 @@ export const usersService = {
 
   async reorderFeaturedPhotos(order: number[]): Promise<void> {
     await axios.put(`${API_URL}/users/me/featured-photos/order`, { order })
+  },
+
+  // Rangement de la bibliothèque d'albums (layout null = rangement par défaut), adresse des photos
+  // encadrées (id → adresse) et premium du propriétaire (déco).
+  async getLibraryLayout(username: string): Promise<ILibraryLayoutResponse> {
+    const { data } = await axios.get<ILibraryLayoutResponse>(`${API_URL}/users/${encodeURIComponent(username)}/library`)
+    return { layout: data.layout, photos: data.photos ?? {}, ownerIsPremium: !!data.ownerIsPremium }
+  },
+
+  async saveLibraryLayout(layout: ILibraryLayout | null): Promise<Omit<ILibraryLayoutResponse, 'ownerIsPremium'>> {
+    const { data } = await axios.put<Omit<ILibraryLayoutResponse, 'ownerIsPremium'>>(`${API_URL}/users/me/library`, { layout })
+    return { layout: data.layout, photos: data.photos ?? {} }
   },
 
   async getFollowNotificationPrefs(username: string): Promise<FollowNotificationPrefs> {

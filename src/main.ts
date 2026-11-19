@@ -113,6 +113,21 @@ watch(
   }
 )
 
+// Notifications sur le téléphone (services/pushService.ts) : service worker, messages qu'il envoie
+// à l'app ouverte, et abonnement de cet appareil remis à jour à chaque connexion.
+const { installPush, pushService } = await import('@/services/pushService')
+const { useNotificationsStore } = await import('@/stores/notificationsStore')
+const notificationsStore = useNotificationsStore()
+installPush({
+  onNotificationsChanged: () => void notificationsStore.refreshUnreadCount(),
+  onOpenUrl: (path) => void router.push(path)
+})
+watch(
+  () => authStore.isAuthenticated,
+  (isAuthenticated) => isAuthenticated && void pushService.syncThisDevice(),
+  { immediate: true }
+)
+
 // Écran de démarrage du serveur (coldStartStore.ts) : affiché seulement si le serveur ne répond pas
 // à l'ouverture de l'app. Les intercepteurs ci-dessous ne font que signaler les réponses de l'API
 // (fermeture anticipée de l'écran, rechargement si des requêtes ont échoué pendant l'attente). Les

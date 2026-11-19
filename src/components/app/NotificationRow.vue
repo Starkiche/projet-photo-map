@@ -49,6 +49,7 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
+import { navigateToNotification } from '@/composables/notifications/notificationNavigation'
 import type { Notification } from '@/services/notificationsService'
 import { usersService } from '@/services/usersService'
 import { sharedAlbumErrorOf, sharedAlbumService } from '@/services/sharedAlbumService'
@@ -92,6 +93,7 @@ const formatDay = (iso: string) =>
 
 const albumTitle = computed(() => (props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''))
 
+// Mêmes textes sur le téléphone (backend/src/lib/pushText.ts) : à modifier aux deux endroits.
 const notificationText = computed(() => {
   const name = actorName.value
   switch (props.notif.type) {
@@ -173,88 +175,12 @@ const notificationText = computed(() => {
   }
 })
 
+// Destination commune avec les notifications du téléphone (notificationNavigation.ts). Demande de
+// suivi : réponse par les boutons de la ligne, le clic ne fait rien.
 const onClick = async () => {
   if (props.notif.type === 'follow_request') return
-  // Invitation refusée : l'album n'est peut-être plus visible, pas de navigation.
-  if (props.notif.type === 'album_invite_declined') {
-    await store.markRead(props.notif.id)
-    return
-  }
   await store.markRead(props.notif.id)
-  if (isPremiumNotif.value) {
-    emit('close')
-    router.push({ name: RouteName.PREMIUM })
-    return
-  }
-  // Voyage : sa page (invitation → bandeau Accepter / Refuser). Refus : plus rien à ouvrir côté invité,
-  // mais le créateur garde l'accès.
-  if (props.notif.type.startsWith('trip_')) {
-    const key = props.notif.meta?.slug ?? props.notif.targetId
-    if (key) {
-      emit('close')
-      router.push({ name: RouteName.TRIP_PLAN_DETAIL, params: { id: key } })
-    }
-    return
-  }
-  // Badge / succès : page Badges des paramètres
-  if (props.notif.type === 'award_unlocked') {
-    emit('close')
-    router.push({ name: RouteName.SETTINGS, query: { section: 'badges' } })
-    return
-  }
-  // Demande d'inscription / photo signalée : board admin › Gestion, où les traiter.
-  if (props.notif.type === 'registration_request' || props.notif.type === 'photo_report') {
-    emit('close')
-    router.push({ name: RouteName.ADMIN_MANAGE })
-    return
-  }
-  if (props.notif.type === 'challenge_photo') {
-    emit('close')
-    router.push({ name: RouteName.CHALLENGES })
-    return
-  }
-  if (props.notif.type === 'follow') {
-    if (props.notif.actor) {
-      emit('close')
-      router.push({ name: RouteName.USER_PROFILE, params: { username: props.notif.actor.username } })
-    }
-    return
-  }
-  // Pas de "folder" pour une liste d'adresses ou une adresse (pas de notion d'album) — le CASE
-  // backend (notifications.ts) ne résout donc jamais targetFolder pour ces deux types, il faut
-  // naviguer directement plutôt que de passer par la branche générique ci-dessous.
-  if (
-    (props.notif.type === 'new_address_list' || props.notif.type === 'address_list_item_removed') &&
-    props.notif.targetId
-  ) {
-    emit('close')
-    router.push({ name: RouteName.ADDRESS_LIST_DETAIL, params: { id: props.notif.targetId } })
-    return
-  }
-  if (props.notif.type === 'new_address') {
-    if (props.notif.actor) {
-      emit('close')
-      router.push({ name: RouteName.ADRESSES, params: { username: props.notif.actor.username } })
-    }
-    return
-  }
-  if (props.notif.targetFolder) {
-    emit('close')
-    // Notif sur une photo précise (like/commentaire) : ouvre directement cette photo dans l'album
-    // (son panneau latéral affiche déjà les commentaires) plutôt que juste l'album en vrac.
-    // Notif sur l'album lui-même : déplie directement le fil de commentaires de l'album.
-    // Passé par l'event bus plutôt que par un query param d'URL : un query param ne "change" pas
-    // aux yeux de Vue si on reclique la même notif deux fois de suite (même valeur), et le
-    // nettoyer après coup en touchant le routeur redéclenchait le loader global (cf. bug corrigé
-    // juste avant) — l'event bus n'a ni l'un ni l'autre problème, et permet aussi de ne pas
-    // naviguer du tout quand on est déjà sur cet album (navigation vers la route courante = no-op).
-    router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: props.notif.targetFolder } })
-    bus.emit(EventBusName.NOTIFICATION_DEEP_LINK, {
-      folder: props.notif.targetFolder,
-      openPhotoDbId: props.notif.targetType === 'photo' ? props.notif.targetId : undefined,
-      showComments: props.notif.targetType !== 'photo' && props.notif.type === 'comment'
-    })
-  }
+  if (await navigateToNotification(props.notif)) emit('close')
 }
 
 const onDelete = async () => {

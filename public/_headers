@@ -2,3 +2,8 @@
 # Site réservé à un cercle restreint : aucune page indexée par les moteurs de recherche (pages.dev comprises).
 /*
   X-Robots-Tag: noindex, nofollow
+
+# Service worker (notifications sur le téléphone) : toujours revérifié, pour qu'une nouvelle version
+# soit prise sans attendre l'expiration d'un cache.
+/sw.js
+  Cache-Control: no-cache

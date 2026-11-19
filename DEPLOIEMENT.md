@@ -120,6 +120,8 @@ Ces variables sont à configurer dans Dashboard → ton service → Environment 
 | `CF_API_TOKEN` | Token API Cloudflare (stats R2 et visites : permission « Account Analytics : Read » ; builds du site : « Cloudflare Pages : Read ») |
 | `CF_WEB_ANALYTICS_TAG` | Token du site Cloudflare Web Analytics (pour les stats de visites) |
 | `CF_PAGES_PROJECT` | Nom du projet Cloudflare Pages (Workers & Pages), pour le compteur de builds du mois dans l'admin |
+| `VAPID_PUBLIC_KEY` | Notifications sur le téléphone : clé publique (générée une fois avec `npx web-push generate-vapid-keys`). Sans elle, l'option n'est pas proposée |
+| `VAPID_PRIVATE_KEY` | Clé privée correspondante (secrète). Changer ces clés désabonne tous les appareils |
 
 ### Sur Cloudflare Pages (frontend)
 À configurer dans le dashboard Pages → Settings → Environment variables :

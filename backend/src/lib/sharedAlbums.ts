@@ -9,6 +9,7 @@
 //  - Album supprimé → photos de tous supprimées, membres notifiés ; membre qui quitte / est retiré
 //    → ses photos et ses notes sont supprimées.
 import pool from '../db.js'
+import { pushNotificationInBackground } from './push.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canView, currentUserId, type OwnedRow } from './ownership.js'
 import { deleteR2Object } from './storage.js'
@@ -115,11 +116,12 @@ export async function notify(args: {
 }): Promise<void> {
   if (args.actorId !== null && args.actorId === args.recipientId) return
   try {
-    await pool.query(
+    const { rows } = await pool.query<{ id: number }>(
       `INSERT INTO notifications (recipient_id, actor_id, type, target_type, target_id, meta)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
       [args.recipientId, args.actorId, args.type, args.targetType ?? null, args.targetId ?? null, args.meta ? JSON.stringify(args.meta) : null]
     )
+    pushNotificationInBackground(rows[0]?.id)
   } catch (error) {
     console.error('[SharedAlbums] ⚠️ Notification impossible:', error)
   }

@@ -1501,11 +1501,18 @@ onUnmounted(() => bus.off(EventBusName.PHOTO_UPDATED, onPhotoUpdated))
 onMounted(async () => {
   // Lien partagé (ModalSharePhoto.vue) : /album/<dossier>?photo=<id> ouvre l'album sur cette photo.
   // Le paramètre est retiré de l'URL aussitôt, pour ne pas rouvrir la photo à chaque retour.
+  // Notification (notificationNavigation.ts) : ?photo=<id> aussi, ou ?commentaires=1 pour déplier
+  // les commentaires de l'album.
   const sharedPhotoId = route.query.photo
-  if (typeof sharedPhotoId === 'string' && sharedPhotoId) {
-    pendingDeepLink.value = { openPhotoDbId: sharedPhotoId }
+  const openComments = route.query.commentaires === '1'
+  if ((typeof sharedPhotoId === 'string' && sharedPhotoId) || openComments) {
+    pendingDeepLink.value = {
+      openPhotoDbId: typeof sharedPhotoId === 'string' && sharedPhotoId ? sharedPhotoId : undefined,
+      showComments: openComments
+    }
     const query = { ...route.query }
     delete query.photo
+    delete query.commentaires
     router.replace({ query })
   }
   await loadVoyageData(folder.value)

@@ -25,7 +25,7 @@
           <!-- Liens (et non <button>, qui n'hérite pas des styles de texte) : rendu identique aux
                lignes "Informations", seule la pastille d'icône reste verte. -->
           <router-link
-            v-for="item in accountItems"
+            v-for="item in visibleAccountItems"
             :key="item.value"
             :to="{ query: { section: item.value } }"
             class="settings-row"
@@ -65,6 +65,8 @@
           <SettingsBadges v-else-if="activeSection === 'badges'" />
           <SettingsStorageDetails v-else-if="activeSection === 'storage'" />
           <SettingsSubscription v-else-if="activeSection === 'subscription'" />
+          <SettingsNotifications v-else-if="activeSection === 'notifications'" />
+          <SettingsInstallApp v-else-if="activeSection === 'install'" />
           <SettingsAccountOptions v-else />
         </div>
       </div>
@@ -81,7 +83,7 @@
     <div class="settings-layout">
       <v-list class="settings-sidebar" nav>
         <v-list-item
-          v-for="item in accountItems"
+          v-for="item in visibleAccountItems"
           :key="item.value"
           :active="desktopSection === item.value"
           :prepend-icon="item.icon"
@@ -103,6 +105,8 @@
         <SettingsBadges v-else-if="desktopSection === 'badges'" />
         <SettingsStorageDetails v-else-if="desktopSection === 'storage'" />
         <SettingsSubscription v-else-if="desktopSection === 'subscription'" />
+        <SettingsNotifications v-else-if="desktopSection === 'notifications'" />
+        <SettingsInstallApp v-else-if="desktopSection === 'install'" />
         <SettingsAccountOptions v-else />
       </div>
     </div>
@@ -120,10 +124,13 @@ import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import HomeAccountInfo from '@/views/homePage/components/HomeAccountInfo.vue'
 import SettingsAccountOptions from './components/SettingsAccountOptions.vue'
 import SettingsBadges from './components/SettingsBadges.vue'
+import SettingsInstallApp from './components/SettingsInstallApp.vue'
+import SettingsNotifications from './components/SettingsNotifications.vue'
 import SettingsProfileInfo from './components/SettingsProfileInfo.vue'
 import SettingsStorageBar from './components/SettingsStorageBar.vue'
 import SettingsStorageDetails from './components/SettingsStorageDetails.vue'
 import SettingsSubscription from './components/SettingsSubscription.vue'
+import { useInstallPrompt } from '@/composables/utils/useInstallPrompt'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
@@ -134,6 +141,8 @@ import useModalStore from '@/stores/modalStore'
 import {
   mdiAccountCogOutline,
   mdiArrowLeft,
+  mdiBellOutline,
+  mdiCellphoneArrowDown,
   mdiLifebuoy,
   mdiChevronLeft,
   mdiChevronRight,
@@ -159,18 +168,27 @@ const route = useRoute()
 const { homeRoute } = useHomeRoute()
 const { mobile } = useDisplay()
 
-type SettingsSection = 'general' | 'profile' | 'account' | 'badges' | 'storage' | 'subscription'
-const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'storage', 'subscription']
+type SettingsSection = 'general' | 'profile' | 'account' | 'notifications' | 'install' | 'badges' | 'storage' | 'subscription'
+const VALID_SECTIONS: SettingsSection[] = ['general', 'profile', 'account', 'notifications', 'install', 'badges', 'storage', 'subscription']
 
 // `gold` : Abonnement (offre Premium), en doré.
 const accountItems: { value: SettingsSection; title: string; icon: string; gold?: boolean }[] = [
   { value: 'general', title: 'Informations générales', icon: mdiAccountCogOutline },
   { value: 'profile', title: 'Modifier mon profil', icon: mdiPencilOutline },
   { value: 'account', title: 'Paramètres du compte', icon: mdiShieldAccountOutline },
+  { value: 'notifications', title: 'Notifications', icon: mdiBellOutline },
+  { value: 'install', title: "Installer l'application", icon: mdiCellphoneArrowDown },
   { value: 'badges', title: 'Badges', icon: mdiTrophyOutline },
   { value: 'storage', title: 'Stockage utilisé', icon: mdiDatabaseOutline },
   { value: 'subscription', title: 'Abonnement', icon: mdiCrownOutline, gold: true }
 ]
+
+// "Installer l'application" : listée seulement si l'app peut être installée (fenêtre native
+// Android/Chrome, ou geste iOS) et ne l'est pas déjà. Accessible quand même par ?section=install.
+const { canPromptNatively, isIosDevice, isAlreadyInstalled } = useInstallPrompt()
+const visibleAccountItems = computed(() =>
+  accountItems.filter((item) => item.value !== 'install' || (!isAlreadyInstalled.value && (canPromptNatively.value || isIosDevice)))
+)
 
 const infoLinks = [
   // Centre d'aide (sujets d'aide par catégorie, cf. views/helpPage).
@@ -190,7 +208,7 @@ const activeSection = computed<SettingsSection | null>(() =>
 const desktopSection = computed<SettingsSection>(() => activeSection.value ?? 'general')
 // Sections dont le composant affiche déjà son propre titre (Informations générales, Modifier mon profil,
 // Paramètres du compte, Badges) : pas de second titre sur leur écran (mobile).
-const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'account', 'badges', 'storage', 'subscription']
+const SECTIONS_WITH_OWN_TITLE: SettingsSection[] = ['general', 'profile', 'account', 'notifications', 'install', 'badges', 'storage', 'subscription']
 const sectionTitle = computed(() =>
   activeSection.value && !SECTIONS_WITH_OWN_TITLE.includes(activeSection.value)
     ? (accountItems.find((i) => i.value === activeSection.value)?.title ?? '')

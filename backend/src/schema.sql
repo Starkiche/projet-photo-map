@@ -425,6 +425,21 @@ CREATE TABLE IF NOT EXISTS settings (
 -- Reconnaissance des personnes sur ses photos (routes/faces.ts, lib/faces.ts) : données privées du
 -- propriétaire des photos (jamais montrées à quelqu'un d'autre), effacées quand il désactive la fonction.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS faces_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS library_layout JSONB;
+
+-- Notifications sur le téléphone (lib/push.ts) : réglages par catégorie (NULL = tout activé) et
+-- appareils abonnés.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS push_prefs JSONB;
+CREATE TABLE IF NOT EXISTS push_subscriptions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  user_agent TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
 -- Image (photos.url) dont les visages ont été trouvés ; différente de url = à réanalyser (retouche).
 ALTER TABLE photos ADD COLUMN IF NOT EXISTS faces_scan_src TEXT;
 CREATE TABLE IF NOT EXISTS face_people (

@@ -12,6 +12,7 @@
 // auteur » ; réponses et points restent inchangés. Suppression du compte : effacement immédiat,
 // même pour le défi du jour.
 import pool from '../db.js'
+import { pushNotificationInBackground } from './push.js'
 import { copyR2Object, deleteR2Object } from './storage.js'
 
 // Date du jour (heure de Paris), format AAAA-MM-JJ.
@@ -152,11 +153,12 @@ export async function notifyChallengePhotoOwners(photos: { photoId: number; owne
   for (const photo of photos) {
     if (photo.ownerId === null) continue
     try {
-      await pool.query(
+      const { rows } = await pool.query<{ id: number }>(
         `INSERT INTO notifications (recipient_id, actor_id, type, target_type, target_id)
-         VALUES ($1, NULL, 'challenge_photo', 'photo', $2)`,
+         VALUES ($1, NULL, 'challenge_photo', 'photo', $2) RETURNING id`,
         [photo.ownerId, photo.photoId]
       )
+      pushNotificationInBackground(rows[0]?.id)
     } catch (error) {
       console.error('[Challenges] ⚠️ Notification de photo tirée impossible:', error)
     }

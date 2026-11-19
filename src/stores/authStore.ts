@@ -14,6 +14,7 @@ import { ref, computed } from 'vue'
 import axios from 'axios'
 import { authService, extractAuthErrorReason, extractRetryAfterSeconds, translateAuthErrorReason } from '@/services/authService'
 import type { AuthUser, GoogleSignupInfo, RegisterPayload } from '@/services/authService'
+import { pushService } from '@/services/pushService'
 
 export type User = AuthUser
 
@@ -301,6 +302,8 @@ export const useAuthStore = defineStore('authStore', () => {
   }
 
   const logout = () => {
+    // Cet appareil ne reçoit plus les notifications du compte (à réactiver après reconnexion).
+    void pushService.disableOnThisDevice()
     token.value = null
     user.value = null
     localStorage.removeItem('authToken')

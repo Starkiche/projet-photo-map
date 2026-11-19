@@ -39,7 +39,8 @@ const RouteName = {
   ADMIN_MANAGE: 'admin_manage',
   ADMIN_RESOURCES: 'admin_resources',
   ADMIN_DESIGN: 'admin_design',
-  PREMIUM: 'premium'
+  PREMIUM: 'premium',
+  NOTIFICATION_OPEN: 'notification_open'
 }
 
 export default RouteName

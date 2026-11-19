@@ -49,7 +49,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
 // Après une fermeture, le bandeau ne revient pas avant ce délai.
-const DISMISS_DURATION_MS = 14 * 24 * 60 * 60 * 1000
+const DISMISS_DURATION_MS = 3 * 24 * 60 * 60 * 1000
 const DISMISS_STORAGE_KEY = 'photomap.installBanner.dismissedAt'
 // Laisse la page s'afficher avant de proposer l'installation.
 const SHOW_DELAY_MS = 3000
