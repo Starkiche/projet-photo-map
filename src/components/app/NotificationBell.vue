@@ -62,7 +62,7 @@ import NotificationRow from '@/components/app/NotificationRow.vue'
 import useToast from '@/composables/utils/useToast'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import { mdiBellCheckOutline, mdiBellOutline, mdiCheckAll, mdiClose, mdiDeleteOutline } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const store = useNotificationsStore()
 const toast = useToast()
@@ -83,6 +83,14 @@ const onMenuToggle = (open: boolean) => {
     store.dismissBadge()
   }
 }
+
+watch(
+  () => store.openListRequest,
+  () => {
+    isOpen.value = true
+    onMenuToggle(true)
+  }
+)
 
 const deleteAllArmed = ref(false)
 const isDeletingAll = ref(false)

@@ -52,6 +52,11 @@ export const PALETTE = {
   pmAmber: '#ef6c00',
   pmYellow: '#f5b400',
   pmRust: '#c2652a',
+  // Bois (étagères de la bibliothèque d'albums, LibraryShelves.vue)
+  pmWoodLight: '#cf9f6a',
+  pmWood: '#9a6a3e',
+  pmWoodDark: '#6e4826',
+  pmWoodDeep: '#4f3219',
   // Rouges
   pmRed: '#e0262b',
   pmCoral: '#e5484d',
@@ -76,6 +81,7 @@ export const PALETTE_FAMILIES: { label: string; colors: IPaletteColor[] }[] = [
     label: 'Chauds',
     colors: ['pmUmber', 'pmBronze', 'pmOchre', 'pmGold', 'pmGoldLight', 'pmTan', 'pmHoney', 'pmCream', 'pmParchment', 'pmRust', 'pmAmber', 'pmOrange', 'pmYellow']
   },
+  { label: 'Bois', colors: ['pmWoodDeep', 'pmWoodDark', 'pmWood', 'pmWoodLight'] },
   { label: 'Rouges', colors: ['pmWine', 'pmBrick', 'pmRed', 'pmCoral', 'pmRose'] },
   { label: 'Violets', colors: ['pmGrape', 'pmViolet', 'pmPlum', 'pmLavender'] }
 ]

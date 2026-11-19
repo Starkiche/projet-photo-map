@@ -4,6 +4,7 @@
 // défi terminé), checkNewAwards() compare et notifie seulement les nouveaux. Au premier démarrage,
 // les badges déjà obtenus sont enregistrés sans notification (seedAwards).
 import pool from '../db.js'
+import { pushNotificationInBackground } from './push.js'
 import { computeBadgeCatalog, type BadgeCounts } from './badges.js'
 import { getChallengeAchievements } from './challengeAchievements.js'
 
@@ -70,8 +71,8 @@ export async function checkNewAwards(userId: number | null, options: { notify?: 
     if (options.notify === false) return
     const newKeys = new Set(rows.map((r) => r.award_key))
     for (const award of awards.filter((a) => newKeys.has(a.key))) {
-      await pool.query(
-        `INSERT INTO notifications (recipient_id, actor_id, type, meta) VALUES ($1, NULL, 'award_unlocked', $2)`,
+      const { rows: inserted } = await pool.query<{ id: number }>(
+        `INSERT INTO notifications (recipient_id, actor_id, type, meta) VALUES ($1, NULL, 'award_unlocked', $2) RETURNING id`,
         [
           userId,
           JSON.stringify({
@@ -82,6 +83,7 @@ export async function checkNewAwards(userId: number | null, options: { notify?: 
           })
         ]
       )
+      pushNotificationInBackground(inserted[0]?.id)
     }
   } catch (error) {
     console.error('[Awards] ⚠️ Vérification des badges impossible:', error)

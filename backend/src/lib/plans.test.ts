@@ -108,6 +108,19 @@ describe('runPremiumLifecycle', () => {
     expect(emailMock.mock.calls[0]![1]).toMatchObject({ kind: 'premium_ended' })
     expect(notifyMock).toHaveBeenCalledWith(expect.objectContaining({ type: 'premium_ended' }))
   })
+
+  it('premium arrivé à échéance : supprime la déco de la bibliothèque, garde albums et objets gagnés', async () => {
+    const until = new Date('2026-10-20T00:00:00Z')
+    const layout = { shelves: [{ id: 'e1', label: 'A', items: [1, 'deco:plant-ab12', 'frame:5-cd34', 'earn:globe'] }] }
+    route([
+      [/plan = 'premium' AND premium_until IS NOT NULL/, [user({ plan: 'premium', premium_until: until, premium_ended_at: null })]],
+      [/SELECT library_layout FROM users/, [{ library_layout: layout }]]
+    ])
+    usageMock.mockResolvedValue(FREE_MB - 10)
+    await runPremiumLifecycle(new Date('2026-10-21T00:00:00Z'))
+    const update = queryMock.mock.calls.find(([sql]) => String(sql).startsWith('UPDATE users SET library_layout'))!
+    expect(JSON.parse((update[1] as unknown[])[1] as string).shelves[0].items).toEqual([1, 'earn:globe'])
+  })
 })
 
 describe('getUserPlan (abonnement)', () => {

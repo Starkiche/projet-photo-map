@@ -8,7 +8,7 @@
           <PmIconBtn :icon="mdiChevronLeft" label="Retour aux albums" class="pick-photo__back" v-if="album" @click="backToAlbums" />
           <div class="pick-photo__titles">
             <div class="pick-photo__title">{{ album ? album.title : 'Choisir dans mes albums' }}</div>
-            <div class="pick-photo__sub">{{ kind === 'avatar' ? 'Nouvelle photo de profil' : 'Nouvelle couverture du profil' }}</div>
+            <div class="pick-photo__sub">{{ SUBTITLES[kind] }}</div>
           </div>
           <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
@@ -68,7 +68,15 @@ import { mdiChevronLeft, mdiClose } from '@mdi/js'
 import { onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
-const props = defineProps<{ kind: 'avatar' | 'cover'; onPicked: (file: File) => void }>()
+// `frame` (cadre photo de la bibliothèque) : la photo elle-même est rendue (`onPickPhoto`), pas un
+// fichier à recadrer.
+const props = defineProps<{
+  kind: 'avatar' | 'cover' | 'frame'
+  onPicked?: (file: File) => void
+  onPickPhoto?: (photo: IPhoto) => void
+}>()
+
+const SUBTITLES = { avatar: 'Nouvelle photo de profil', cover: 'Nouvelle couverture du profil', frame: 'Photo du cadre' }
 
 const { close } = useModalStore()
 const toast = useToast()
@@ -114,11 +122,16 @@ const backToAlbums = () => {
 // Photo choisie : récupérée en entier, puis recadrage (cette fenêtre se ferme).
 const pick = async (photo: IPhoto) => {
   if (!photo.dbId) return
+  if (props.kind === 'frame') {
+    close()
+    props.onPickPhoto?.(photo)
+    return
+  }
   pickingId.value = photo.dbId ?? photo.id
   try {
     const file = await fetchPhotoFile(photo.dbId, photo.title)
     close()
-    props.onPicked(file)
+    props.onPicked?.(file)
   } catch {
     toast.displayError({ message: 'Impossible de récupérer cette photo.' })
   } finally {

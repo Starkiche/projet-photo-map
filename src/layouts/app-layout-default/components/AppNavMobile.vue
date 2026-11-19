@@ -279,7 +279,7 @@ const toSheetItem = (d: INavDestination): INavMenuSheetItem => ({
   active: isDestinationActive(d)
 })
 
-// Photos en fond des grandes tuiles (cf. useNavSheetImages.ts), chargées à l'ouverture d'un menu.
+// Photos en fond des grandes tuiles (cf. useNavSheetImages.ts).
 const images = useNavSheetImages()
 
 // Couleur propre à chaque petite tuile (fond pastel et pastille).
@@ -295,16 +295,12 @@ const ACCENTS: Record<string, string> = {
   users: PALETTE.pmSage
 }
 
-// Photos : 3 tuiles photo côte à côte — couverture du dernier album, mosaïque des dernières
-// photos, carte pour le globe.
+// Photos : 3 tuiles photo côte à côte, avec des photos fixes (les mêmes pour tout le monde).
 const photosMenuItems = computed(() =>
   photosDestinations.value.map((d) => {
     const item = toSheetItem(d)
-    if (d.value === 'albums') return { ...item, image: images.albumCover.value }
-    if (d.value === 'photos') {
-      const recent = images.recentPhotos.value
-      return recent.length >= 2 ? { ...item, images: recent } : { ...item, image: recent[0] ?? images.fallbackPhotos }
-    }
+    if (d.value === 'albums') return { ...item, image: images.libraryImage }
+    if (d.value === 'photos') return { ...item, image: images.myPhotosImage }
     return { ...item, image: images.globeImage }
   })
 )
@@ -327,7 +323,6 @@ const photosSheet = ref(false)
 const profileSheet = ref(false)
 const exploreSheet = ref(false)
 
-watch(photosSheet, (open) => open && currentUsername.value && void images.loadPhotos(currentUsername.value))
 watch(profileSheet, (open) => open && currentUsername.value && void images.loadProfile(currentUsername.value))
 
 const onNavItemSelect = (item: INavMenuSheetItem) => {
@@ -380,6 +375,7 @@ const openNotifications = () => {
   notificationsSheet.value = true
   notificationsStore.dismissBadge()
 }
+watch(() => notificationsStore.openListRequest, openNotifications)
 
 const notificationsSubtitle = computed(() => {
   const count = notificationsStore.unreadCount

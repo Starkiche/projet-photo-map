@@ -143,6 +143,7 @@ import {
   mdiClockOutline,
   mdiCloudOutline,
   mdiCrownOutline,
+  mdiFlowerOutline,
   mdiImageFilterHdr,
   mdiImageMultipleOutline,
   mdiMapMarker,
@@ -209,6 +210,7 @@ const rows = computed<
     premium: String(premium.topAddresses)
   },
   { label: "Designs d'album exclusifs", icon: mdiBookshelf, free: '—', premium: 'Oui' },
+  { label: 'Déco de la bibliothèque (cadre photo, plante, longue-vue)', icon: mdiFlowerOutline, free: '—', premium: 'Oui' },
   { label: 'Badge Premium sur le profil', icon: mdiCrownOutline, free: '—', premium: 'Oui' }
 ])
 

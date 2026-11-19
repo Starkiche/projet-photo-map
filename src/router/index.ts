@@ -25,6 +25,7 @@ import { challengeRoutes } from '@/views/challengePage/router/challengeRoutes'
 import { phoneUploadRoutes } from '@/views/phoneUploadPage/router/phoneUploadRoutes'
 import { helpRoutes } from '@/views/helpPage/router/helpRoutes'
 import { premiumRoutes } from '@/views/premiumPage/router/premiumRoutes'
+import { notificationOpenRoutes } from '@/views/notificationOpenPage/router/notificationOpenRoutes'
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import catchRouteName from '@/views/catch/router/routeName'
@@ -69,6 +70,7 @@ const routes: RouteRecordRaw[] = [
   ...phoneUploadRoutes,
   ...helpRoutes,
   ...premiumRoutes,
+  ...notificationOpenRoutes,
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

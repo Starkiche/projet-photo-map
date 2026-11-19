@@ -317,6 +317,7 @@ import { useDisplay } from 'vuetify'
 import { useRoute } from 'vue-router'
 import type { IVoyage } from '../interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
+import { useLongPressSelect } from '@/composables/utils/useLongPressSelect'
 
 interface IProps {
   cardInfos?: IVoyage
@@ -426,66 +427,14 @@ const openSpineModal = () => {
   })
 }
 
-// ── Sélection ────────────────────────────────────────────────────────────────────────────────
-// Mobile : appui long (pas de mouvement du doigt) = démarre la sélection. Le clic qui suit le
-// relâchement est avalé ; ensuite, tant que la sélection est active, un clic sur la carte la
-// (dé)sélectionne au lieu d'ouvrir l'album (phase de capture : devance les clics internes).
-const LONG_PRESS_MS = 500
-const LONG_PRESS_MOVE_TOLERANCE = 10
-let pressTimer: ReturnType<typeof setTimeout> | undefined
-let pressOrigin: { x: number; y: number } | null = null
-let swallowClick = false
-let lastPointerWasTouch = false
-
-const cancelPress = () => {
-  clearTimeout(pressTimer)
-  pressOrigin = null
-}
-
-const selectionHandlers = computed(() => {
-  if (!props.selectable || isVoyageConsultPage.value) return {}
-  return {
-    onPointerdown: (e: PointerEvent) => {
-      lastPointerWasTouch = e.pointerType === 'touch'
-      if (!lastPointerWasTouch || props.selectionMode) return
-      pressOrigin = { x: e.clientX, y: e.clientY }
-      pressTimer = setTimeout(() => {
-        pressOrigin = null
-        swallowClick = true
-        navigator.vibrate?.(10)
-        emit('long-press')
-      }, LONG_PRESS_MS)
-    },
-    onPointermove: (e: PointerEvent) => {
-      if (!pressOrigin) return
-      if (Math.hypot(e.clientX - pressOrigin.x, e.clientY - pressOrigin.y) > LONG_PRESS_MOVE_TOLERANCE) cancelPress()
-    },
-    onPointerup: () => {
-      cancelPress()
-      // Le clic synthétique suit de près le relâchement ; si aucun ne vient, on ne garde pas le drapeau.
-      if (swallowClick) setTimeout(() => (swallowClick = false), 350)
-    },
-    onPointercancel: cancelPress,
-    // Pas de menu contextuel du navigateur (image, lien) après un appui long au doigt.
-    onContextmenu: (e: Event) => {
-      if (lastPointerWasTouch) e.preventDefault()
-    },
-    onClickCapture: (e: MouseEvent) => {
-      // La case à cocher gère son propre clic.
-      if ((e.target as HTMLElement).closest('.voyage-card__settings')) return
-      if (swallowClick) {
-        swallowClick = false
-      } else if (props.selectionMode) {
-        emit('toggle-select')
-      } else {
-        return
-      }
-      e.stopPropagation()
-      e.preventDefault()
-    }
-  }
+// ── Sélection ──── (appui long sur mobile, cf. useLongPressSelect)
+const selectionHandlers = useLongPressSelect({
+  enabled: () => !!props.selectable && !isVoyageConsultPage.value,
+  selectionMode: () => !!props.selectionMode,
+  ignoreSelector: '.voyage-card__settings',
+  onLongPress: () => emit('long-press'),
+  onToggle: () => emit('toggle-select')
 })
-onBeforeUnmount(cancelPress)
 
 const imageFailed = ref<boolean>(false)
 const showBookOverlay = ref<boolean>(false)

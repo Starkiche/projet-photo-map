@@ -2,6 +2,7 @@ import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId } from '../lib/ownership.js'
+import { NOTIFICATION_TARGET_FOLDER_SQL, NOTIFICATION_TARGET_TITLE_SQL } from '../lib/notificationQuery.js'
 
 interface NotificationRow {
   id: number
@@ -48,19 +49,8 @@ const NOTIFICATIONS_QUERY = `
   SELECT
     n.id, n.actor_id, u.username AS actor_username, u.display_name AS actor_display_name, u.avatar_url AS actor_avatar_url,
     n.type, n.target_type, n.target_id,
-    CASE
-      WHEN n.target_type = 'voyage' THEN (SELECT title FROM voyages WHERE id = n.target_id)
-      WHEN n.target_type = 'photo' THEN (SELECT title FROM photos WHERE id = n.target_id)
-      WHEN n.target_type = 'list' THEN (SELECT title FROM address_lists WHERE id = n.target_id)
-      WHEN n.target_type = 'address' THEN (SELECT title FROM addresses WHERE id = n.target_id)
-      WHEN n.target_type = 'trip_plan' THEN (SELECT title FROM trip_plans WHERE id = n.target_id)
-      ELSE NULL
-    END AS target_title,
-    CASE
-      WHEN n.target_type = 'voyage' THEN (SELECT folder FROM voyages WHERE id = n.target_id)
-      WHEN n.target_type = 'photo' THEN (SELECT voyage_folder FROM photos WHERE id = n.target_id)
-      ELSE NULL
-    END AS target_folder,
+    ${NOTIFICATION_TARGET_TITLE_SQL} AS target_title,
+    ${NOTIFICATION_TARGET_FOLDER_SQL} AS target_folder,
     n.read_at, n.created_at, n.meta
   FROM notifications n
   LEFT JOIN users u ON u.id = n.actor_id

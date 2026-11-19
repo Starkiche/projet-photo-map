@@ -27,10 +27,12 @@ import { PAYS_SEED } from './data/paysSeed.js'
 import { statsRoutes } from './routes/stats.js'
 import { analyticsRoutes } from './routes/analytics.js'
 import { usersRoutes } from './routes/users.js'
+import { libraryRoutes } from './routes/library.js'
 import { googleAuthRoutes } from './routes/googleAuth.js'
 import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
 import { notificationsRoutes } from './routes/notifications.js'
+import { pushRoutes } from './routes/push.js'
 import { photoReportsRoutes } from './routes/photoReports.js'
 import { photoStatsRoutes } from './routes/photoStats.js'
 import { photoTagsRoutes } from './routes/photoTags.js'
@@ -115,6 +117,9 @@ app.delete('/api/users/me/bio-photo', verifyToken, usersRoutes.removeBioPhoto)
 app.patch('/api/users/me/albums-cover', verifyToken, upload.single('albumsCover'), usersRoutes.uploadAlbumsCover)
 app.delete('/api/users/me/albums-cover', verifyToken, usersRoutes.removeAlbumsCover)
 app.put('/api/users/me/featured-photos/order', verifyToken, usersRoutes.reorderFeaturedPhotos)
+// Rangement de la bibliothèque d'albums (étages, sections, étiquettes), cf. routes/library.ts.
+app.put('/api/users/me/library', verifyToken, libraryRoutes.save)
+app.get('/api/users/:username/library', verifyToken, libraryRoutes.get)
 app.get('/api/users/:username/follow-notifications', verifyToken, usersRoutes.getFollowNotificationPrefs)
 app.patch('/api/users/:username/follow-notifications', verifyToken, usersRoutes.updateFollowNotificationPrefs)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
@@ -134,6 +139,12 @@ app.patch('/api/notifications/:id/read', verifyToken, notificationsRoutes.markRe
 app.patch('/api/notifications/read-all', verifyToken, notificationsRoutes.markAllRead)
 app.delete('/api/notifications/:id', verifyToken, notificationsRoutes.remove)
 app.delete('/api/notifications', verifyToken, notificationsRoutes.removeAll)
+// Notifications sur le téléphone (lib/push.ts, routes/push.ts).
+app.get('/api/push/config', verifyToken, pushRoutes.config)
+app.post('/api/push/subscriptions', verifyToken, pushRoutes.subscribe)
+app.delete('/api/push/subscriptions', pushRoutes.unsubscribe)
+app.put('/api/push/prefs', verifyToken, pushRoutes.updatePrefs)
+app.post('/api/push/test', verifyToken, pushRoutes.test)
 
 // ─── Likes ───────────────────────────────────────────────────────────────────
 app.post('/api/likes', verifyToken, likesRoutes.create)
@@ -1256,6 +1267,21 @@ async function initDb() {
   // Reconnaissance des personnes sur ses photos (routes/faces.ts, lib/faces.ts) : données privées
   // du propriétaire des photos, effacées quand il désactive la fonction.
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS faces_enabled BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Rangement de la bibliothèque d'albums (routes/library.ts) : NULL = rangement par défaut (par année).
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS library_layout JSONB`)
+  // Notifications sur le téléphone (lib/push.ts) : appareils abonnés, et réglages par catégorie
+  // (NULL = tout activé).
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS push_prefs JSONB`)
+  await pool.query(`CREATE TABLE IF NOT EXISTS push_subscriptions (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    user_agent TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+  )`)
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id)`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS faces_scan_src TEXT`)
   await pool.query(`CREATE TABLE IF NOT EXISTS face_people (
     id SERIAL PRIMARY KEY,
