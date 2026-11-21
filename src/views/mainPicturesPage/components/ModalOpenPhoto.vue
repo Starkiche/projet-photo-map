@@ -69,6 +69,19 @@
           </div>
         </div>
 
+        <!-- Simple visionneuse (hidePhotoInfo : défi, aide) : croix de fermeture en haut à droite, en
+             plus des gestes (glisser vers le bas, appui à côté de la photo), peu évidents sans barre
+             d'actions. -->
+        <PmIconBtn
+          v-if="props.hidePhotoInfo"
+          :icon="mdiClose"
+          label="Fermer"
+          size="lg"
+          variant="frost"
+          class="mobile-close"
+          @click="close()"
+        />
+
         <!-- Barre d'actions (style galerie) : une rangée d'actions avec un libellé sous chaque
              icône, sous la photo (pas par-dessus), même fond plein que le visualiseur, toujours
              affichée (pas de transition). "Voir l'album" y figure, en couleur primaire. -->
@@ -1105,6 +1118,14 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: stretch;
   justify-content: flex-start;
+}
+
+/* Croix de la simple visionneuse (défi, aide), en haut à droite, sous l'encoche du téléphone. */
+.mobile-close {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+  z-index: 20;
 }
 
 /* `touch-action: none` : le pincement zoome la photo (géré ici), pas toute la page. */
