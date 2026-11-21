@@ -5,7 +5,6 @@ import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityS
 import { visiblePhotoSql } from '../lib/photoVisibility.js'
 import { checkNewAwards } from '../lib/awards.js'
 import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
-import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { getPlanLimits } from '../lib/plans.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 
@@ -193,7 +192,6 @@ export const addressesRoutes = {
       }
 
       console.log(`[Addresses] ✅ Created address: ${newId}`)
-      await notifyFollowersOfNewContent(ownerId!, 'new_address', 'address', newId, 'notifyNewAddress')
 
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {

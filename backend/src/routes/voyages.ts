@@ -19,7 +19,6 @@ import { getR2ObjectStart, getUserPhotosUsageMb, r2ObjectSize, signedR2PutUrl } 
 import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 import { checkNewAwards } from '../lib/awards.js'
-import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { ORIGINAL_KEY_SQL, originalKeyOf } from '../lib/photoOriginal.js'
 import {
@@ -517,30 +516,14 @@ async function addPhotosLimitError(voyage: VoyageRow, uploaderId: number | null,
 }
 
 // Fin d'un ajout de photos à un album existant (envoi classique ou direct vers R2) : insertion en
-// base, couverture si l'album n'en a pas, membres d'un album partagé prévenus, badges vérifiés sans
-// bloquer la réponse. Renvoie le nombre total de photos de l'album.
+// base, couverture si l'album n'en a pas, badges vérifiés sans bloquer la réponse. Renvoie le
+// nombre total de photos de l'album.
 async function saveAddedPhotos(voyage: VoyageRow, newPhotos: PhotoData[], uploaderId: number | null): Promise<number> {
   await insertPhotosToDb(newPhotos, voyage.folder, uploaderId, albumVisibilityKey(voyage))
 
   if (!voyage.picture && newPhotos.length > 0) {
     await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, voyage.id])
     voyage.picture = newPhotos[0].url
-  }
-
-  // Album partagé : les autres membres (et le créateur) sont prévenus.
-  if (voyage.is_shared && newPhotos.length > 0) {
-    const recipients = [voyage.user_id, ...(await memberIds(voyage.id))]
-    for (const recipientId of recipients) {
-      if (recipientId === null || recipientId === uploaderId) continue
-      await notify({
-        recipientId,
-        actorId: uploaderId,
-        type: 'shared_photos_added',
-        targetType: 'voyage',
-        targetId: voyage.id,
-        meta: { count: newPhotos.length }
-      })
-    }
   }
 
   const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM photos WHERE voyage_folder = $1', [voyage.folder])
@@ -1216,15 +1199,6 @@ export const voyagesRoutes = {
         client.release()
       }
       uploadedKeys.length = 0
-
-      // Album partagé : les autres membres (et le créateur) sont prévenus, comme pour des photos.
-      if (voyageRows[0].is_shared) {
-        const recipients = [voyageRows[0].user_id, ...(await memberIds(voyageRows[0].id))]
-        for (const recipientId of recipients) {
-          if (recipientId === null || recipientId === uploaderId) continue
-          await notify({ recipientId, actorId: uploaderId, type: 'shared_photos_added', targetType: 'voyage', targetId: voyageRows[0].id, meta: { count: 1 } })
-        }
-      }
       res.status(201).json(rowToPhotoData(inserted))
     } catch (error) {
       // Fichiers déjà envoyés sur R2 mais pas enregistrés en base : supprimés.
@@ -2557,9 +2531,6 @@ export const voyagesRoutes = {
 
       if (!files || files.length === 0) {
         const { rows: newVoyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [newId])
-        if (visibility !== 'private') {
-          await notifyFollowersOfNewContent(ownerId!, 'new_voyage', 'voyage', newId, 'notifyNewVoyage')
-        }
         // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
         void checkNewAwards(currentUserId(req))
         res.status(201).json({ message: 'Voyage created successfully without pictures', voyage: rowToVoyage(newVoyageRows[0]), photos: [] })
@@ -2622,9 +2593,6 @@ export const voyagesRoutes = {
       }
 
       const { rows: newVoyageRows } = await pool.query<VoyageRow>('SELECT * FROM voyages WHERE id = $1', [newId])
-      if (visibility !== 'private') {
-        await notifyFollowersOfNewContent(ownerId!, 'new_voyage', 'voyage', newId, 'notifyNewVoyage')
-      }
       // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
       void checkNewAwards(currentUserId(req))
       res.status(201).json({ message: 'Voyage created successfully with photos', voyage: rowToVoyage(newVoyageRows[0]), photos, skipped })

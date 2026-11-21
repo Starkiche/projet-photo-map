@@ -4239,7 +4239,7 @@ Demande de l'utilisateur : recevoir les notifications sur le téléphone « comm
 - **Où ça marche** : Android (Chrome, Edge, Samsung Internet) et ordinateur, dans le navigateur, app installée ou non ; **iPhone / iPad (iOS 16.4+) seulement depuis l'app ajoutée à l'écran d'accueil**. Dans Safari, la section explique le geste (Partager → « Sur l'écran d'accueil »).
 - **Serveur** : `lib/push.ts` (bibliothèque `web-push`, clés VAPID `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` sur Render ; sans clés, rien n'est envoyé et la section affiche « Bientôt disponible »). Les 4 points qui écrivent une notification (`writeNotification`, `notify` des albums partagés, badges, photo du défi) appellent `pushNotificationInBackground(id)` : envoi en arrière-plan, jamais bloquant. Abonnement expiré (404 / 410) supprimé. Table `push_subscriptions` (un appareil = une ligne, qui passe au compte connecté si on change de compte), colonne `users.push_prefs` (NULL = tout activé). Routes `/api/push/config`, `/subscriptions`, `/prefs`, `/test` (`routes/push.ts`) ; désabonnement par adresse d'abonnement, sans connexion (appelé à la déconnexion).
 - **Textes** : ceux de la cloche, repris dans `lib/pushText.ts` (à modifier aux deux endroits, rappel en commentaire dans `NotificationRow.vue`). Titre « PhotoMap ».
-- **Catégories** (Paramètres › Notifications, toutes activées par défaut, valables pour tous les appareils) : Abonnés · J'aime · Commentaires · Publications des personnes suivies · Albums partagés et voyages · Défi et badges · Mon compte · Administration (admins seulement).
+- **Catégories** (Paramètres › Notifications, toutes activées par défaut, valables pour tous les appareils) : Abonnés · J'aime · Commentaires · Albums partagés et voyages · Défi et badges · Mon compte · Administration (admins seulement). « Publications des personnes suivies » retirée le 2026-11-21 (voir plus bas).
 - **Service worker** `public/sw.js` : notifications seulement, **aucune mise en cache** (le site se charge comme avant). Icône de l'app, plus une petite icône monochrome pour la barre d'état Android (`icons/badge-96.png`, silhouette du logo). Pastille sur l'icône de l'app installée (nombre de non lues, `setAppBadge`, tenue à jour aussi par la cloche). `/sw.js` servi en `Cache-Control: no-cache` (`_headers`).
 - **Toucher une notification** : ouvre `/notification/:id` (`NotificationOpenPage.vue`), qui la marque comme lue et mène à la même page qu'un clic dans la cloche. Demande de suivi / invitation à un album : la liste des notifications s'ouvre (boutons Accepter / Refuser). App déjà ouverte : changement de page sans rechargement.
 - Au passage : la destination d'une notification est sortie de `NotificationRow.vue` dans `composables/notifications/notificationNavigation.ts` (partagée). Depuis une autre page, la photo ou les commentaires d'un album s'ouvrent par l'URL (`?photo=<id>`, nouveau `?commentaires=1`) au lieu de l'event bus, qui partait avant que la page de l'album soit montée.
@@ -4258,3 +4258,30 @@ Demande de l'utilisateur : recevoir les notifications sur le téléphone « comm
 ### Retour suivant : menu Photos mobile, photos fixes (2026-11-19)
 
 - Les tuiles **Bibliothèque** et **Mes photos** du menu Photos (bottom nav mobile) ont maintenant une photo de fond **fixe, la même pour tous les utilisateurs** : Bibliothèque = `banners/library-reading-nook.webp` (déjà le bandeau de la page Bibliothèque), Mes photos = `banners/my-photos-istock.webp` (convertie depuis `photos-presentation/istockphoto-2083709149-612x612.jpg`). Remplace la couverture du dernier album et la mosaïque des 4 dernières photos : le menu Photos ne fait plus aucun appel au serveur (`useNavSheetImages.ts`). Mon globe, Fil d'actualité et Mon profil inchangés.
+
+## Notifications retravaillées (2026-11-21)
+
+> ⚠️ Fait. Type-check (front et serveur), lint et tests OK (`App.spec.ts` échouait déjà avant, sans lien avec ces changements). Non testé sur téléphone.
+
+Demande de l'utilisateur, après un point sur les notifications existantes :
+
+- **Notifications sur le téléphone proposées d'office.** Un navigateur interdit à un site de s'abonner aux notifications sans un toucher de l'utilisateur et son accord : impossible de les activer sans rien demander. Elles sont donc proposées (`composables/notifications/usePushInvite.ts`) :
+  - par une **fenêtre** (`ModalPushInvite.vue`), une seule fois par appareil, 4 s après l'ouverture de l'app connectée, jamais par-dessus une autre fenêtre (« Plus tard » / « Activer ») ;
+  - ensuite par un **bandeau** sur son propre accueil (`PushInviteBanner.vue`, sous l'en-tête du profil), tant qu'elles ne sont pas activées. Il est masquable 7 jours.
+  - Rien n'est proposé si l'autorisation a déjà été donnée ou refusée dans le navigateur, ni sur iPhone hors de l'app installée. Les catégories restent toutes activées par défaut.
+- **Retirées** : nouvel album / liste d'adresses / adresse d'une personne suivie (`new_voyage`, `new_address_list`, `new_address`), avec le bouton cloche du profil suivi (`FollowNotificationBell.vue`), ses routes `/api/users/:username/follow-notifications`, les colonnes `follows."notifyNew*"` (supprimées au démarrage) et la catégorie « Publications des personnes suivies ». Retirées aussi : les photos ou vidéos ajoutées à un album partagé (`shared_photos_added`) et « une de vos photos est dans le défi du jour » (`challenge_photo`). Les anciennes notifications de ces types sont effacées au démarrage du serveur.
+- **Rappel quotidien du défi** (`backend/src/lib/challengeReminder.ts`) :
+  - Sur le téléphone seulement, rien dans la cloche, envoyé à **tous** ceux qui ont activé les notifications et gardé « Défi et badges ».
+  - Titre « Défi du jour ». Le texte tourne parmi 5 phrases, une par jour (2 retirées par l'utilisateur). Le toucher ouvre `/defi`. Tag `daily-challenge` : le rappel du jour remplace celui de la veille.
+  - Rien n'est envoyé si le défi du jour est désactivé ou n'a pas pu être tiré.
+  - Envoyé à partir de 10h, heure de Paris : vérification au démarrage puis toutes les 5 minutes. Une seule fois par jour grâce à la nouvelle table `scheduled_job_runs` (job, date). Serveur réveillé après 14h : pas de rappel ce jour-là.
+  - Le serveur ne dort jamais (ping UptimeRobot sur `/health` toutes les 10 minutes) : pas de tâche planifiée externe nécessaire.
+- À vérifier sur téléphone : fenêtre, bandeau et rappel de 10h.
+
+### Retour suivant : notification libre depuis le board admin (2026-11-21)
+
+> ⚠️ Fait, type-check, lint et tests OK. Non testé dans l'app.
+
+- Admin › Gestion › Comptes : sur chaque ligne, un bouton cloche ouvre `ModalAdminMessageUser.vue`. On y tape un message de 300 caractères max (« Salut Lucas ! »), qui est envoyé dans la cloche et sur le téléphone du compte.
+- Serveur : `POST /api/admin/users/:username/message` (`usersRoutes.adminSendMessage`). Nouveau type `admin_message` (`meta.message`). **Anonyme** (demande de l'utilisateur) : aucun auteur enregistré en base. Dans la cloche : icône cloche et texte seul ; sur le téléphone : titre « PhotoMap » et le message.
+- Catégorie de réglage : « Mon compte ». Le clic n'ouvre aucune page : sur le téléphone, la liste des notifications s'ouvre.

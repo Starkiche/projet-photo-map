@@ -65,6 +65,7 @@
                 <v-list-item v-if="u.isPremium" title="Retirer le Premium" base-color="error" @click="setPlan(u, 'free')" />
               </v-list>
             </v-menu>
+            <PmIconBtn :icon="mdiBellRingOutline" label="Envoyer une notification" @click="openMessage(u)" />
             <span v-if="u.isAdmin" class="admin-pill admin-pill--ok">Admin</span>
             <PmIconBtn :icon="mdiDeleteOutline" label="Supprimer le compte" tone="danger" v-else
              
@@ -236,6 +237,7 @@
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import ModalAdminDeleteUser from '@/components/app/ModalAdminDeleteUser.vue'
+import ModalAdminMessageUser from '@/components/app/ModalAdminMessageUser.vue'
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -253,6 +255,7 @@ import {
   mdiAccountGroupOutline,
   mdiAccountPlusOutline,
   mdiArrowRight,
+  mdiBellRingOutline,
   mdiCogOutline,
   mdiCrown,
   mdiCrownOutline,
@@ -439,6 +442,10 @@ async function setPlan(user: AdminUserSummary, plan: 'free' | 'premium', months?
   } finally {
     planLoading.value = null
   }
+}
+
+function openMessage(user: AdminUserSummary) {
+  modalStore.open({ component: ModalAdminMessageUser, componentProps: { username: user.username, name: user.displayName || user.username } })
 }
 
 function confirmDeleteUser(username: string) {

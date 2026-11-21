@@ -112,7 +112,6 @@ import { isPushSupported, pushPermission, pushService, type PushCategory, type P
 import { useAuthStore } from '@/stores/authStore'
 import {
   mdiAccountPlusOutline,
-  mdiAccountStarOutline,
   mdiBellOffOutline,
   mdiBellOutline,
   mdiBellRingOutline,
@@ -146,18 +145,12 @@ const CATEGORIES: { key: PushCategory; label: string; hint: string; icon: string
   { key: 'likes', label: 'J’aime', hint: 'Sur vos albums et vos photos.', icon: mdiHeartOutline },
   { key: 'comments', label: 'Commentaires', hint: 'Sur vos albums et vos photos.', icon: mdiCommentOutline },
   {
-    key: 'followed_content',
-    label: 'Publications des personnes suivies',
-    hint: 'Albums, listes et adresses des personnes dont vous avez activé la cloche sur le profil.',
-    icon: mdiAccountStarOutline
-  },
-  {
     key: 'shared',
     label: 'Albums partagés et voyages',
-    hint: 'Invitations, photos ajoutées, membres qui rejoignent ou quittent.',
+    hint: 'Invitations, membres qui rejoignent ou quittent.',
     icon: mdiImageMultipleOutline
   },
-  { key: 'challenge', label: 'Défi et badges', hint: 'Votre photo dans le défi du jour, badges débloqués.', icon: mdiMapMarkerQuestionOutline },
+  { key: 'challenge', label: 'Défi et badges', hint: 'Rappel du défi du jour à 10h, badges débloqués.', icon: mdiMapMarkerQuestionOutline },
   { key: 'account', label: 'Mon compte', hint: 'Offre Premium, photo retirée après un signalement.', icon: mdiCrownOutline },
   {
     key: 'admin',

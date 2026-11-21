@@ -122,9 +122,16 @@ installPush({
   onNotificationsChanged: () => void notificationsStore.refreshUnreadCount(),
   onOpenUrl: (path) => void router.push(path)
 })
+// Pas encore activées sur cet appareil : proposées une fois dans une fenêtre (usePushInvite.ts).
+const { usePushInvite } = await import('@/composables/notifications/usePushInvite')
+const pushInvite = usePushInvite()
 watch(
   () => authStore.isAuthenticated,
-  (isAuthenticated) => isAuthenticated && void pushService.syncThisDevice(),
+  (isAuthenticated) => {
+    if (!isAuthenticated) return
+    void pushService.syncThisDevice()
+    pushInvite.offerDialogOnce()
+  },
   { immediate: true }
 )
 

@@ -44,7 +44,6 @@
               </div>
               <HomeFollowBar
                 v-if="isAuthenticated && !isOwnProfile"
-                :username="username"
                 :follow-status="profile.followStatus"
                 :is-private="profile.isPrivate"
                 :is-loading="followLoading"
@@ -53,6 +52,9 @@
             </div>
           </template>
         </HomeProfileHeader>
+
+        <!-- Son propre accueil : notifications pas encore activées sur cet appareil. -->
+        <PushInviteBanner v-if="isOwnProfile" />
 
         <div class="profile-about">
           <HomeBio :bio="profile.bio" />
@@ -126,6 +128,7 @@ import HomeBadges from './components/HomeBadges.vue'
 import ProfileSettingsFab from './components/ProfileSettingsFab.vue'
 import HomeTopAddresses from './components/HomeTopAddresses.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
+import PushInviteBanner from '@/components/app/PushInviteBanner.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'
 import HomeFeaturedPhotos from './components/HomeFeaturedPhotos.vue'
