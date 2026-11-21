@@ -12,7 +12,6 @@
 // auteur » ; réponses et points restent inchangés. Suppression du compte : effacement immédiat,
 // même pour le défi du jour.
 import pool from '../db.js'
-import { pushNotificationInBackground } from './push.js'
 import { copyR2Object, deleteR2Object } from './storage.js'
 
 // Date du jour (heure de Paris), format AAAA-MM-JJ.
@@ -144,23 +143,5 @@ export async function backfillChallengeSnapshots(): Promise<void> {
     if (rows.length) console.log(`[Challenges] ✅ ${rows.length} photo(s) du défi copiée(s)`)
   } catch (error) {
     console.error('[Challenges] ⚠️ Copie des photos des défis existants impossible:', error)
-  }
-}
-
-// « Une de vos photos est dans le défi du jour » : une notification par photo tirée (sans auteur
-// d'action, cf. NotificationRow.vue).
-export async function notifyChallengePhotoOwners(photos: { photoId: number; ownerId: number | null }[]): Promise<void> {
-  for (const photo of photos) {
-    if (photo.ownerId === null) continue
-    try {
-      const { rows } = await pool.query<{ id: number }>(
-        `INSERT INTO notifications (recipient_id, actor_id, type, target_type, target_id)
-         VALUES ($1, NULL, 'challenge_photo', 'photo', $2) RETURNING id`,
-        [photo.ownerId, photo.photoId]
-      )
-      pushNotificationInBackground(rows[0]?.id)
-    } catch (error) {
-      console.error('[Challenges] ⚠️ Notification de photo tirée impossible:', error)
-    }
   }
 }

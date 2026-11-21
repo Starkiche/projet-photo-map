@@ -51,6 +51,7 @@ import type { AuthRequest } from './middleware/auth.js'
 import { canMutate, canView } from './lib/ownership.js'
 import { seedAwards } from './lib/awards.js'
 import { refreshStoredBytes } from './lib/storageUsage.js'
+import { runDailyChallengeReminder } from './lib/challengeReminder.js'
 
 const app: Application = express()
 const PORT = process.env.PORT || 3001
@@ -120,8 +121,6 @@ app.put('/api/users/me/featured-photos/order', verifyToken, usersRoutes.reorderF
 // Rangement de la bibliothèque d'albums (étages, sections, étiquettes), cf. routes/library.ts.
 app.put('/api/users/me/library', verifyToken, libraryRoutes.save)
 app.get('/api/users/:username/library', verifyToken, libraryRoutes.get)
-app.get('/api/users/:username/follow-notifications', verifyToken, usersRoutes.getFollowNotificationPrefs)
-app.patch('/api/users/:username/follow-notifications', verifyToken, usersRoutes.updateFollowNotificationPrefs)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
 app.get('/api/users/:username', verifyToken, usersRoutes.getByUsername)
 app.get('/api/users/:username/stats', verifyToken, usersRoutes.getStats)
@@ -471,6 +470,7 @@ app.post('/api/admin/help/image', requireAdmin, upload.single('image'), helpRout
 app.get('/api/admin/users', requireAdmin, usersRoutes.adminListUsers)
 app.delete('/api/admin/users/:username', requireAdmin, usersRoutes.adminDeleteUser)
 app.put('/api/admin/users/:username/plan', requireAdmin, usersRoutes.adminSetPlan)
+app.post('/api/admin/users/:username/message', requireAdmin, usersRoutes.adminSendMessage)
 // Photos signalées : classer sans suite, ou supprimer la photo (son propriétaire est notifié).
 app.get('/api/admin/photo-reports', requireAdmin, photoReportsRoutes.adminList)
 app.delete('/api/admin/photo-reports/:photoId', requireAdmin, photoReportsRoutes.adminDismiss)
@@ -728,12 +728,11 @@ async function initDb() {
     PRIMARY KEY (follower_id, followed_id),
     CHECK (follower_id <> followed_id)
   )`)
-  // Préférences de notification par abonnement (bouton cloche sur le profil suivi, cf.
-  // FollowNotificationBell.vue) : ce que LE FOLLOWER veut recevoir sur LE FOLLOWED. Défaut FALSE
-  // partout — comportement actuel (aucune notification de ce type) tant que non activé explicitement.
-  await pool.query(`ALTER TABLE follows ADD COLUMN IF NOT EXISTS "notifyNewVoyage" BOOLEAN NOT NULL DEFAULT FALSE`)
-  await pool.query(`ALTER TABLE follows ADD COLUMN IF NOT EXISTS "notifyNewAddressList" BOOLEAN NOT NULL DEFAULT FALSE`)
-  await pool.query(`ALTER TABLE follows ADD COLUMN IF NOT EXISTS "notifyNewAddress" BOOLEAN NOT NULL DEFAULT FALSE`)
+  // Préférences « me prévenir de ses nouveaux albums / listes / adresses » (bouton cloche du profil
+  // suivi) : retirées le 2026-11-21 avec ces notifications.
+  await pool.query(`ALTER TABLE follows DROP COLUMN IF EXISTS "notifyNewVoyage"`)
+  await pool.query(`ALTER TABLE follows DROP COLUMN IF EXISTS "notifyNewAddressList"`)
+  await pool.query(`ALTER TABLE follows DROP COLUMN IF EXISTS "notifyNewAddress"`)
   // Le système d'amis (bidirectionnel, demande/acceptation) a été remplacé par le follow
   // (unidirectionnel, table `follows` déjà existante) — table conservée à ce stade en base
   // pour ne rien perdre silencieusement, mais plus aucune route/UI ne l'utilise.
@@ -758,6 +757,12 @@ async function initDb() {
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_notifications_recipient ON notifications(recipient_id, read_at, created_at DESC)`)
+  // Types retirés le 2026-11-21 : nouvel album / liste / adresse d'une personne suivie, photo tirée
+  // pour le défi (remplacée par le rappel quotidien, lib/challengeReminder.ts), photos ajoutées à un
+  // album partagé.
+  await pool.query(
+    `DELETE FROM notifications WHERE type IN ('new_voyage', 'new_address_list', 'new_address', 'challenge_photo', 'shared_photos_added')`
+  )
 
   await pool.query(`CREATE TABLE IF NOT EXISTS likes (
     id SERIAL PRIMARY KEY,
@@ -1282,6 +1287,14 @@ async function initDb() {
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id)`)
+  // Tâches quotidiennes déjà faites (ex. rappel du défi, lib/challengeReminder.ts) : une ligne par
+  // tâche et par jour, pour ne jamais les refaire deux fois le même jour.
+  await pool.query(`CREATE TABLE IF NOT EXISTS scheduled_job_runs (
+    job TEXT NOT NULL,
+    run_date DATE NOT NULL,
+    ran_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (job, run_date)
+  )`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS faces_scan_src TEXT`)
   await pool.query(`CREATE TABLE IF NOT EXISTS face_people (
     id SERIAL PRIMARY KEY,
@@ -1421,6 +1434,10 @@ initDb().then(() => {
   // (le serveur peut être en veille : chaque consultation de l'offre d'un compte l'applique aussi).
   void runPremiumLifecycle()
   setInterval(() => void runPremiumLifecycle(), 3600 * 1000)
+  // Rappel quotidien du défi sur le téléphone (lib/challengeReminder.ts) : à partir de 10h, vérifié
+  // au démarrage puis toutes les 5 minutes.
+  void runDailyChallengeReminder()
+  setInterval(() => void runDailyChallengeReminder(), 5 * 60 * 1000)
   // Vitrines au-delà de la limite de l'offre (limite abaissée de 50 / 100 à 24 / 48 photos) : excédent
   // retiré une fois au démarrage (sans effet ensuite, la limite est vérifiée à chaque ajout).
   void trimFeaturedPhotos().then((count) => count && console.log(`Vitrine : ${count} photo(s) au-delà de la limite retirée(s)`))

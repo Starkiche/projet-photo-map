@@ -5,11 +5,12 @@ import type { Request, Response } from 'express'
 import sharp from 'sharp'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { currentUserId, feedVisibilityScope, isFollowing, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { currentUserId, feedVisibilityScope, isFollowing, visibilityScope } from '../lib/ownership.js'
 import { PROFILE_PHOTOS_FROM, profilePhotoScope, visiblePhotoSql } from '../lib/photoVisibility.js'
 import { sanitizeInterests } from '../lib/interests.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
 import { writeNotification } from '../lib/notifications.js'
+import { notify } from '../lib/sharedAlbums.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
 import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
 import { getChallengeAchievements } from '../lib/challengeAchievements.js'
@@ -686,77 +687,6 @@ export const usersRoutes = {
     }
   },
 
-  // Préférences de notification pour un abonnement donné (bouton cloche sur le profil suivi) —
-  // 404 si je ne suis pas (encore) cette personne, la préférence n'a de sens que dans ce cas.
-  getFollowNotificationPrefs: async (req: AuthRequest, res: Response): Promise<void> => {
-    const followerId = currentUserId(req)
-    const { username } = req.params
-    try {
-      const followedId = await resolveUserIdByUsername(username)
-      if (followedId === null) {
-        res.status(404).json({ error: 'User not found' })
-        return
-      }
-      const { rows } = await pool.query<{
-        notifyNewVoyage: boolean
-        notifyNewAddressList: boolean
-        notifyNewAddress: boolean
-      }>(
-        'SELECT "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress" FROM follows WHERE follower_id = $1 AND followed_id = $2',
-        [followerId, followedId]
-      )
-      if (!rows[0]) {
-        res.status(404).json({ error: 'Not following this user' })
-        return
-      }
-      res.json(rows[0])
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to load notification preferences', details: error instanceof Error ? error.message : 'Unknown error' })
-    }
-  },
-
-  updateFollowNotificationPrefs: async (req: AuthRequest, res: Response): Promise<void> => {
-    const followerId = currentUserId(req)
-    const { username } = req.params
-    const { notifyNewVoyage, notifyNewAddressList, notifyNewAddress } = req.body as {
-      notifyNewVoyage?: unknown
-      notifyNewAddressList?: unknown
-      notifyNewAddress?: unknown
-    }
-    try {
-      const followedId = await resolveUserIdByUsername(username)
-      if (followedId === null) {
-        res.status(404).json({ error: 'User not found' })
-        return
-      }
-      const { rows } = await pool.query<{
-        notifyNewVoyage: boolean
-        notifyNewAddressList: boolean
-        notifyNewAddress: boolean
-      }>(
-        `UPDATE follows SET
-           "notifyNewVoyage" = COALESCE($1, "notifyNewVoyage"),
-           "notifyNewAddressList" = COALESCE($2, "notifyNewAddressList"),
-           "notifyNewAddress" = COALESCE($3, "notifyNewAddress")
-         WHERE follower_id = $4 AND followed_id = $5
-         RETURNING "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress"`,
-        [
-          typeof notifyNewVoyage === 'boolean' ? notifyNewVoyage : null,
-          typeof notifyNewAddressList === 'boolean' ? notifyNewAddressList : null,
-          typeof notifyNewAddress === 'boolean' ? notifyNewAddress : null,
-          followerId, followedId
-        ]
-      )
-      if (!rows[0]) {
-        res.status(404).json({ error: 'Not following this user' })
-        return
-      }
-      res.json(rows[0])
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to update notification preferences', details: error instanceof Error ? error.message : 'Unknown error' })
-    }
-  },
-
   meStats: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = req.userId
     try {
@@ -806,11 +736,9 @@ export const usersRoutes = {
         return
       }
 
-      // Les 3 préférences de notification démarrent activées (opt-out plutôt qu'opt-in à
-      // l'abonnement) — cf. bouton cloche, FollowNotificationBell.vue.
       await pool.query(
-        `INSERT INTO follows (follower_id, followed_id, "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress")
-         VALUES ($1, $2, true, true, true) ON CONFLICT DO NOTHING`,
+        `INSERT INTO follows (follower_id, followed_id)
+         VALUES ($1, $2) ON CONFLICT DO NOTHING`,
         [followerId, target.id]
       )
       await writeNotification({ recipientId: target.id, actorId: followerId!, type: 'follow' })
@@ -884,8 +812,8 @@ export const usersRoutes = {
       )
       if (status === 'accepted') {
         await pool.query(
-          `INSERT INTO follows (follower_id, followed_id, "notifyNewVoyage", "notifyNewAddressList", "notifyNewAddress")
-           VALUES ($1, $2, true, true, true) ON CONFLICT DO NOTHING`,
+          `INSERT INTO follows (follower_id, followed_id)
+           VALUES ($1, $2) ON CONFLICT DO NOTHING`,
           [requester.id, followedId]
         )
         await writeNotification({ recipientId: requester.id, actorId: followedId!, type: 'follow' })
@@ -1108,5 +1036,30 @@ export const usersRoutes = {
     } catch (error) {
       res.status(500).json({ error: 'Failed to delete user', details: error instanceof Error ? error.message : 'Unknown error' })
     }
+  },
+
+  // Message libre d'un admin à un compte (board admin) : notification dans sa cloche et sur son
+  // téléphone, anonyme (aucun auteur enregistré : le destinataire ne sait pas qui l'envoie).
+  adminSendMessage: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { username } = req.params
+    const message = typeof req.body?.message === 'string' ? req.body.message.trim() : ''
+    if (!message || message.length > ADMIN_MESSAGE_MAX_LENGTH) {
+      res.status(400).json({ error: `Le message doit faire entre 1 et ${ADMIN_MESSAGE_MAX_LENGTH} caractères` })
+      return
+    }
+    try {
+      const { rows } = await pool.query<{ id: number }>('SELECT id FROM users WHERE username = $1', [username])
+      const target = rows[0]
+      if (!target) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+      await notify({ recipientId: target.id, actorId: null, type: 'admin_message', meta: { message } })
+      res.json({ success: true })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to send message', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
   }
 }
+
+const ADMIN_MESSAGE_MAX_LENGTH = 300

@@ -12,7 +12,7 @@ export interface PushNotificationSource {
 
 // Catégories réglables dans Paramètres › Notifications (SettingsNotifications.vue). Toutes activées
 // par défaut ; `admin` ne concerne que les administrateurs.
-export const PUSH_CATEGORIES = ['follows', 'likes', 'comments', 'followed_content', 'shared', 'challenge', 'account', 'admin'] as const
+export const PUSH_CATEGORIES = ['follows', 'likes', 'comments', 'shared', 'challenge', 'account', 'admin'] as const
 export type PushCategory = (typeof PUSH_CATEGORIES)[number]
 export type PushPrefs = Record<PushCategory, boolean>
 
@@ -20,11 +20,10 @@ export function pushCategoryOf(type: string): PushCategory {
   if (type === 'follow' || type === 'follow_request') return 'follows'
   if (type === 'like') return 'likes'
   if (type === 'comment') return 'comments'
-  if (type === 'new_voyage' || type === 'new_address_list' || type === 'new_address') return 'followed_content'
   if (type.startsWith('album_') || type.startsWith('shared_') || type.startsWith('trip_') || type === 'address_list_item_removed') {
     return 'shared'
   }
-  if (type === 'challenge_photo' || type === 'award_unlocked') return 'challenge'
+  if (type === 'award_unlocked') return 'challenge'
   if (type === 'registration_request' || type === 'photo_report') return 'admin'
   return 'account'
 }
@@ -54,12 +53,6 @@ export function pushText(n: PushNotificationSource): string {
       return n.targetType === 'photo' ? `${name} a aimé votre photo.` : `${name} a aimé votre album${title}.`
     case 'comment':
       return n.targetType === 'photo' ? `${name} a commenté votre photo.` : `${name} a commenté votre album${title}.`
-    case 'new_voyage':
-      return `${name} a publié un nouvel album${title}.`
-    case 'new_address_list':
-      return `${name} a créé une nouvelle liste d'adresses${title}.`
-    case 'new_address':
-      return `${name} a ajouté une nouvelle adresse${title}.`
     case 'trip_invite':
       return `${name} vous invite au voyage${title}. Ouvrez-le pour accepter ou refuser.`
     case 'trip_invite_accepted':
@@ -80,14 +73,8 @@ export function pushText(n: PushNotificationSource): string {
       return `${name} a quitté votre album${title}.`
     case 'album_member_removed':
       return `${name} vous a retiré de l'album${title} : vos photos de cet album ont été supprimées.`
-    case 'shared_photos_added': {
-      const count = Number(meta.count ?? 0)
-      return `${name} a ajouté ${count} photo${count > 1 ? 's' : ''} à l'album${title}.`
-    }
     case 'shared_album_deleted':
       return `L'album partagé${title} a été supprimé par son créateur, avec toutes ses photos.`
-    case 'challenge_photo':
-      return 'Une de vos photos est dans le défi du jour ! Saurez-vous la retrouver ?'
     case 'premium_ended':
       return meta.deletionAt
         ? `Votre offre Premium est terminée. Vous dépassez les 10 Go gratuits : vos photos les plus récentes seront supprimées le ${formatDay(meta.deletionAt)}.`
@@ -113,6 +100,8 @@ export function pushText(n: PushNotificationSource): string {
       return `${name} a signalé une photo. À traiter dans le board admin.`
     case 'photo_removed_by_admin':
       return `Un administrateur a supprimé une de vos photos de l'album${title}, suite à un signalement.`
+    case 'admin_message':
+      return String(meta.message ?? '')
     default:
       return 'Vous avez une nouvelle notification.'
   }

@@ -3,7 +3,6 @@ import pool from '../db.js'
 import { checkNewAwards } from '../lib/awards.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, currentUserId, isFollowing } from '../lib/ownership.js'
-import { notifyFollowersOfNewContent } from '../lib/followNotifications.js'
 import { rowToAddress, type AddressRow } from './addresses.js'
 import { isSamePlace } from '../lib/addressDuplicates.js'
 import { notify } from '../lib/sharedAlbums.js'
@@ -214,7 +213,6 @@ export const addressListsRoutes = {
       [title.trim(), typeof description === 'string' ? description.trim() : '', userId, parseContributionScope(contributionScope)]
     )
     const newId = rows[0]!.id
-    await notifyFollowersOfNewContent(userId, 'new_address_list', 'list', newId, 'notifyNewAddressList')
     res.status(201).json({ id: newId })
   },
 

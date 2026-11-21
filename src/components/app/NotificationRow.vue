@@ -5,9 +5,7 @@
     @click="onClick"
   >
     <v-avatar size="36" color="primary" class="flex-shrink-0">
-      <!-- Notification sans auteur (photo tirée pour le défi) : icône du Défi. -->
-      <v-icon v-if="notif.type === 'challenge_photo'" :icon="mdiMapMarkerQuestionOutline" size="20" color="pmWhite" />
-      <v-icon v-else-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="pmWhite" />
+      <v-icon v-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="pmWhite" />
       <!-- Nouveau badge / succès : médaille aux couleurs du palier -->
       <v-icon
         v-else-if="notif.type === 'award_unlocked'"
@@ -17,6 +15,7 @@
       />
       <v-icon v-else-if="notif.type === 'registration_request'" :icon="mdiAccountPlusOutline" size="20" color="pmWhite" />
       <v-icon v-else-if="notif.type === 'photo_removed_by_admin'" :icon="mdiShieldAlertOutline" size="20" color="pmWhite" />
+      <v-icon v-else-if="notif.type === 'admin_message'" :icon="mdiBellRingOutline" size="20" color="pmWhite" />
       <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="pm-text-xs font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
@@ -59,8 +58,8 @@ import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import {
   mdiAccountPlusOutline,
+  mdiBellRingOutline,
   mdiCrownOutline,
-  mdiMapMarkerQuestionOutline,
   mdiMedalOutline,
   mdiShieldAlertOutline,
   mdiTrashCanOutline,
@@ -109,10 +108,6 @@ const notificationText = computed(() => {
       return props.notif.targetType === 'photo'
         ? `${name} a commenté votre photo.`
         : `${name} a commenté votre album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
-    case 'new_voyage':
-      return `${name} a publié un nouvel album${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
-    case 'new_address_list':
-      return `${name} a créé une nouvelle liste d'adresses${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     case 'trip_invite':
       return `${name} vous invite au voyage${albumTitle.value}. Ouvrez-le pour accepter ou refuser.`
     case 'trip_invite_accepted':
@@ -133,14 +128,8 @@ const notificationText = computed(() => {
       return `${name} a quitté votre album${albumTitle.value}.`
     case 'album_member_removed':
       return `${name} vous a retiré de l'album${albumTitle.value} : vos photos de cet album ont été supprimées.`
-    case 'shared_photos_added': {
-      const count = props.notif.meta?.count ?? 0
-      return `${name} a ajouté ${count} photo${count > 1 ? 's' : ''} à l'album${albumTitle.value}.`
-    }
     case 'shared_album_deleted':
       return `L'album partagé${albumTitle.value} a été supprimé par son créateur, avec toutes ses photos.`
-    case 'challenge_photo':
-      return 'Une de vos photos est dans le défi du jour ! Saurez-vous la retrouver ?'
     case 'premium_ended':
       return props.notif.meta?.deletionAt
         ? `Votre offre Premium est terminée. Vous dépassez les 10 Go gratuits : vos photos les plus récentes seront supprimées le ${formatDay(String(props.notif.meta.deletionAt))}.`
@@ -164,12 +153,12 @@ const notificationText = computed(() => {
       const who = props.notif.meta?.title ? `${props.notif.meta.title} (${props.notif.meta.email})` : props.notif.meta?.email
       return `Demande d'inscription : ${who} souhaite créer un compte${props.notif.meta?.username ? ` (@${props.notif.meta.username})` : ''}. À valider dans le board admin.`
     }
-    case 'new_address':
-      return `${name} a ajouté une nouvelle adresse${props.notif.targetTitle ? ` « ${props.notif.targetTitle} »` : ''}.`
     case 'photo_report':
       return `${name} a signalé une photo. À traiter dans le board admin.`
     case 'photo_removed_by_admin':
       return `Un administrateur a supprimé une de vos photos de l'album${albumTitle.value}, suite à un signalement.`
+    case 'admin_message':
+      return props.notif.meta?.message ?? ''
     default:
       return name
   }

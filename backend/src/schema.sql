@@ -440,6 +440,13 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+-- Tâches quotidiennes déjà faites (ex. rappel du défi, lib/challengeReminder.ts).
+CREATE TABLE IF NOT EXISTS scheduled_job_runs (
+  job TEXT NOT NULL,
+  run_date DATE NOT NULL,
+  ran_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (job, run_date)
+);
 -- Image (photos.url) dont les visages ont été trouvés ; différente de url = à réanalyser (retouche).
 ALTER TABLE photos ADD COLUMN IF NOT EXISTS faces_scan_src TEXT;
 CREATE TABLE IF NOT EXISTS face_people (

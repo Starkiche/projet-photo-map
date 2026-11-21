@@ -14,7 +14,6 @@ import { deleteR2Object } from '../lib/storage.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId } from '../lib/ownership.js'
 import {
-  notifyChallengePhotoOwners,
   parisDate,
   purgeExpiredChallengePhotos,
   snapshotChallengePhoto
@@ -136,7 +135,7 @@ const drawPhotos = async (): Promise<DrawnPhoto[]> => {
   }))
 }
 
-interface ChallengeRow {
+export interface ChallengeRow {
   challenge_date: string
   disabled: boolean
   disabled_message: string | null
@@ -146,7 +145,7 @@ interface ChallengeRow {
 // demandes simultanées : une seule insère (ON CONFLICT), l'autre relit le défi créé. Un jour
 // désactivé par un admin avant tout tirage puis réactivé n'a pas encore de photos : tirées alors.
 // Pas assez de photos jouables : pas de défi ce jour-là (null).
-const ensureChallenge = async (date: string): Promise<ChallengeRow | null> => {
+export const ensureChallenge = async (date: string): Promise<ChallengeRow | null> => {
   const read = async () =>
     (
       await pool.query<ChallengeRow & { photos: string }>(
@@ -200,10 +199,7 @@ const ensureChallenge = async (date: string): Promise<ChallengeRow | null> => {
   } finally {
     client.release()
   }
-  if (inserted) {
-    // Seulement pour le défi du jour (pas pour un jour passé tiré en retard).
-    if (date === parisDate()) await notifyChallengePhotoOwners(photos)
-  } else {
+  if (!inserted) {
     await Promise.all(snapshots.map((s) => (s ? deleteR2Object(s.key).catch(() => undefined) : undefined)))
   }
   return read()

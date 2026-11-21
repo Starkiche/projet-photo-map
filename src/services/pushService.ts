@@ -9,7 +9,7 @@ import axios from 'axios'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
-export type PushCategory = 'follows' | 'likes' | 'comments' | 'followed_content' | 'shared' | 'challenge' | 'account' | 'admin'
+export type PushCategory = 'follows' | 'likes' | 'comments' | 'shared' | 'challenge' | 'account' | 'admin'
 export type PushPrefs = Record<PushCategory, boolean>
 
 // Cet appareil a été abonné volontairement (Paramètres) : réabonné sans rien demander si son

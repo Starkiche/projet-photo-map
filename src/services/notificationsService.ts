@@ -5,11 +5,6 @@ export type NotificationType =
   | 'follow_request'
   | 'like'
   | 'comment'
-  | 'new_voyage'
-  | 'new_address_list'
-  | 'new_address'
-  // Photo de l'utilisateur tirée pour le défi du jour (sans auteur d'action).
-  | 'challenge_photo'
   // Albums partagés (backend/src/routes/sharedAlbums.ts).
   | 'album_invite'
   // Invitation à laquelle on a répondu (depuis la notification ou depuis l'album).
@@ -18,7 +13,6 @@ export type NotificationType =
   | 'album_invite_accepted'
   | 'album_member_left'
   | 'album_member_removed'
-  | 'shared_photos_added'
   | 'shared_album_deleted'
   // Fin de l'offre Premium (backend/src/lib/plans.ts, sans auteur d'action).
   | 'premium_ended'
@@ -39,6 +33,8 @@ export type NotificationType =
   | 'photo_report'
   // Photo de l'utilisateur supprimée par un admin après signalement (sans auteur, meta.title = album).
   | 'photo_removed_by_admin'
+  // Message libre envoyé par un admin depuis le board (meta.message), anonyme : sans auteur.
+  | 'admin_message'
 
 export interface NotificationActor {
   username: string
@@ -54,10 +50,9 @@ export interface Notification {
   targetId?: number
   targetTitle?: string
   targetFolder?: string
-  // Texte figé côté serveur : titre d'un album supprimé, nombre de photos ajoutées.
+  // Texte figé côté serveur : titre d'un album supprimé, nombre de photos supprimées…
   meta?: {
     title?: string
-    count?: number
     deletionAt?: string
     deletedCount?: number
     addressTitle?: string
@@ -69,6 +64,8 @@ export interface Notification {
     // registration_request
     email?: string
     username?: string
+    // admin_message
+    message?: string
   }
   read: boolean
   createdAt: string

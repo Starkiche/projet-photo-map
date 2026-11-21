@@ -36,25 +36,15 @@ export async function navigateToNotification(notif: Notification, options: { rep
     await go({ name: RouteName.ADMIN_MANAGE })
     return true
   }
-  if (notif.type === 'challenge_photo') {
-    await go({ name: RouteName.CHALLENGES })
-    return true
-  }
   if (notif.type === 'follow') {
     if (!notif.actor) return false
     await go({ name: RouteName.USER_PROFILE, params: { username: notif.actor.username } })
     return true
   }
-  // Pas de "folder" pour une liste d'adresses ou une adresse (pas de notion d'album) — le CASE
-  // backend (notificationQuery.ts) ne résout donc jamais targetFolder pour ces deux types, il faut
-  // naviguer directement plutôt que de passer par la branche générique ci-dessous.
-  if ((notif.type === 'new_address_list' || notif.type === 'address_list_item_removed') && notif.targetId) {
+  // Pas de "folder" pour une liste d'adresses (pas de notion d'album) : le CASE backend
+  // (notificationQuery.ts) ne résout jamais targetFolder, navigation directe vers la liste.
+  if (notif.type === 'address_list_item_removed' && notif.targetId) {
     await go({ name: RouteName.ADDRESS_LIST_DETAIL, params: { id: notif.targetId } })
-    return true
-  }
-  if (notif.type === 'new_address') {
-    if (!notif.actor) return false
-    await go({ name: RouteName.ADRESSES, params: { username: notif.actor.username } })
     return true
   }
   if (!notif.targetFolder) return false

@@ -43,6 +43,8 @@ Il tourne en permanence sur un serveur Linux. Sur le plan gratuit, il se met en 
 
 **Plan gratuit :** suffisant pour un usage personnel. Plan payant ($7/mois) si tu veux éviter les cold starts.
 
+**Rappel quotidien du défi (10h) :** envoyé par le serveur lui-même (vérification toutes les 5 minutes), ce qui suppose qu'il ne dorme pas : c'est le cas grâce au ping UptimeRobot sur `/health` toutes les 10 minutes. Si ce ping est un jour arrêté, le rappel ne partira plus de façon fiable.
+
 ---
 
 ### Neon — la base de données PostgreSQL

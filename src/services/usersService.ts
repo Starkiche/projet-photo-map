@@ -40,12 +40,6 @@ export interface BadgeCatalogEntry {
   unlocked: boolean
 }
 
-export interface FollowNotificationPrefs {
-  notifyNewVoyage: boolean
-  notifyNewAddressList: boolean
-  notifyNewAddress: boolean
-}
-
 export interface PublicProfile {
   id: number
   username: string
@@ -241,19 +235,6 @@ export const usersService = {
     return { layout: data.layout, photos: data.photos ?? {} }
   },
 
-  async getFollowNotificationPrefs(username: string): Promise<FollowNotificationPrefs> {
-    const { data } = await axios.get<FollowNotificationPrefs>(`${API_URL}/users/${encodeURIComponent(username)}/follow-notifications`)
-    return data
-  },
-
-  async updateFollowNotificationPrefs(username: string, prefs: Partial<FollowNotificationPrefs>): Promise<FollowNotificationPrefs> {
-    const { data } = await axios.patch<FollowNotificationPrefs>(
-      `${API_URL}/users/${encodeURIComponent(username)}/follow-notifications`,
-      prefs
-    )
-    return data
-  },
-
   async uploadAvatar(file: Blob): Promise<{ avatarUrl?: string }> {
     const formData = new FormData()
     formData.append('avatar', file)
@@ -322,5 +303,10 @@ export const usersService = {
 
   async adminDeleteUser(username: string): Promise<void> {
     await axios.delete(`${API_URL}/admin/users/${encodeURIComponent(username)}`)
+  },
+
+  // Notification avec un message libre, dans la cloche et sur le téléphone du compte.
+  async adminSendMessage(username: string, message: string): Promise<void> {
+    await axios.post(`${API_URL}/admin/users/${encodeURIComponent(username)}/message`, { message })
   }
 }
