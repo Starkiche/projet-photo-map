@@ -104,8 +104,6 @@
       </template>
     </div>
     <ScrollToTopButton />
-    <!-- Mobile seulement : sur PC, les Réglages sont déjà dans la sidebar Profil à gauche. -->
-    <ProfileSettingsFab v-if="isAuthenticated && isOwnProfile && mobile" />
   </template>
 </template>
 
@@ -120,12 +118,10 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useDisplay } from 'vuetify'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeProfileHeader from './components/HomeProfileHeader.vue'
 import HomeBadges from './components/HomeBadges.vue'
-import ProfileSettingsFab from './components/ProfileSettingsFab.vue'
 import HomeTopAddresses from './components/HomeTopAddresses.vue'
 import HomeFollowBar from './components/HomeFollowBar.vue'
 import PushInviteBanner from '@/components/app/PushInviteBanner.vue'
@@ -173,7 +169,6 @@ const profileHeaderRef = ref<InstanceType<typeof HomeProfileHeader>>()
 
 const loaderStore = useLoaderStore()
 const authStore = useAuthStore()
-const { mobile } = useDisplay()
 const modalStore = useModalStore()
 const { isLoading: followLoading, toggleFollow } = useFollow()
 

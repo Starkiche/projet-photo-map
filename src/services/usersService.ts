@@ -97,6 +97,10 @@ export interface AdminUserSummary {
   email?: string
   createdAt: string
   lastSeenAt: string | null
+  // Dernière ouverture depuis l'app installée (null : jamais vue en app).
+  appOpenedAt: string | null
+  // Appareils abonnés aux notifications sur le téléphone.
+  pushDevices: number
 }
 
 export interface AdminUserSearchResult {

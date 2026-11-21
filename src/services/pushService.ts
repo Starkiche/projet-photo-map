@@ -98,12 +98,6 @@ export const pushService = {
     return data.prefs
   },
 
-  // Nombre d'appareils qui ont reçu la notification de test.
-  async sendTest(): Promise<number> {
-    const { data } = await axios.post<{ sent: number }>(`${API_URL}/push/test`)
-    return data.sent
-  },
-
   // Cet appareil reçoit-il les notifications ?
   async isEnabledOnThisDevice(): Promise<boolean> {
     if (pushPermission() !== 'granted') return false

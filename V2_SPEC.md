@@ -4243,7 +4243,7 @@ Demande de l'utilisateur : recevoir les notifications sur le téléphone « comm
 - **Service worker** `public/sw.js` : notifications seulement, **aucune mise en cache** (le site se charge comme avant). Icône de l'app, plus une petite icône monochrome pour la barre d'état Android (`icons/badge-96.png`, silhouette du logo). Pastille sur l'icône de l'app installée (nombre de non lues, `setAppBadge`, tenue à jour aussi par la cloche). `/sw.js` servi en `Cache-Control: no-cache` (`_headers`).
 - **Toucher une notification** : ouvre `/notification/:id` (`NotificationOpenPage.vue`), qui la marque comme lue et mène à la même page qu'un clic dans la cloche. Demande de suivi / invitation à un album : la liste des notifications s'ouvre (boutons Accepter / Refuser). App déjà ouverte : changement de page sans rechargement.
 - Au passage : la destination d'une notification est sortie de `NotificationRow.vue` dans `composables/notifications/notificationNavigation.ts` (partagée). Depuis une autre page, la photo ou les commentaires d'un album s'ouvrent par l'URL (`?photo=<id>`, nouveau `?commentaires=1`) au lieu de l'event bus, qui partait avant que la page de l'album soit montée.
-- **Appareil** : interrupteur « Recevoir les notifications » (autorisation demandée au toucher), bouton « Envoyer une notification de test ». Déconnexion = appareil désabonné (à réactiver après reconnexion).
+- **Appareil** : interrupteur « Recevoir les notifications » (autorisation demandée au toucher), (bouton « Envoyer une notification de test » retiré le 2026-11-21). Déconnexion = appareil désabonné (à réactiver après reconnexion).
 - À faire par l'utilisateur : mettre les deux clés VAPID dans Render. À vérifier : réception sur Android et sur iPhone (app installée), toucher d'une notification, réglages par catégorie.
 
 ### Retour suivant : rappel d'installation de l'app (2026-11-19)
@@ -4285,3 +4285,23 @@ Demande de l'utilisateur, après un point sur les notifications existantes :
 - Admin › Gestion › Comptes : sur chaque ligne, un bouton cloche ouvre `ModalAdminMessageUser.vue`. On y tape un message de 300 caractères max (« Salut Lucas ! »), qui est envoyé dans la cloche et sur le téléphone du compte.
 - Serveur : `POST /api/admin/users/:username/message` (`usersRoutes.adminSendMessage`). Nouveau type `admin_message` (`meta.message`). **Anonyme** (demande de l'utilisateur) : aucun auteur enregistré en base. Dans la cloche : icône cloche et texte seul ; sur le téléphone : titre « PhotoMap » et le message.
 - Catégorie de réglage : « Mon compte ». Le clic n'ouvre aucune page : sur le téléphone, la liste des notifications s'ouvre.
+
+### Retour suivant : bouton de test retiré, app et notifications visibles dans le board admin (2026-11-21)
+
+- Paramètres › Notifications : bouton « Envoyer une notification de test » supprimé, avec sa route `POST /api/push/test`. Pour essayer, on peut s'envoyer un message depuis le board admin.
+- Admin › Gestion › Comptes : deux pastilles par compte.
+  - **App** : l'app installée a déjà été ouverte depuis l'écran d'accueil. Au survol, la date de dernière ouverture.
+  - **Notifs** : les notifications sont activées sur au moins un appareil, avec le nombre d'appareils s'il y en a plusieurs.
+- Suivi de l'app : `GET /api/auth/me?app=1`, envoyé à chaque ouverture en mode installé (`isStandalone()`), renseigne la nouvelle colonne `users.app_opened_at`. Compté seulement à partir du 2026-11-21 : un utilisateur qui a installé l'app avant n'apparaît qu'à sa prochaine ouverture.
+- Les notifications sont comptées depuis `push_subscriptions` : c'est exact dès maintenant.
+
+### Retour suivant : activer les notifications depuis le panneau de la cloche (mobile, 2026-11-21)
+
+> ⚠️ Fait, type-check et lint OK. Non vérifié dans l'app.
+
+- En haut du panneau des notifications (mobile, `AppNavMobile.vue`), une carte `PushEnableCard.vue` s'affiche tant que ce téléphone ne reçoit pas les notifications. Elle revient **à chaque ouverture**, sans masquage, même après un refus. Selon l'état :
+  - **Jamais demandé**, ou désactivé dans Paramètres : bouton « Activer » (demande du navigateur, ou réabonnement direct si déjà autorisé).
+  - **Bloqué dans le navigateur** (le site ne peut plus redemander) : bouton « Comment ? » vers Paramètres › Notifications, qui explique comment débloquer.
+  - **iPhone hors de l'app installée** : bouton « Installer » vers Paramètres › Installer l'application.
+  - Masquée si c'est déjà activé, ou si le navigateur ou le serveur ne permettent pas les notifications.
+- Les bandeaux d'invitation existants (fenêtre à l'ouverture, bandeau du profil) sont inchangés.

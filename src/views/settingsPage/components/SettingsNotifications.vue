@@ -65,16 +65,6 @@
             @update:model-value="onToggleDevice"
           />
         </label>
-        <div v-if="deviceEnabled" class="px-4 pb-4">
-          <PmBtn
-            variant="outline"
-            size="sm"
-            text="Envoyer une notification de test"
-            :icon="mdiBellRingOutline"
-            :loading="testSending"
-            @click="sendTest"
-          />
-        </div>
       </template>
     </div>
 
@@ -114,7 +104,6 @@ import {
   mdiAccountPlusOutline,
   mdiBellOffOutline,
   mdiBellOutline,
-  mdiBellRingOutline,
   mdiCellphoneArrowDown,
   mdiCellphoneMessage,
   mdiCommentOutline,
@@ -138,7 +127,6 @@ const permission = ref<NotificationPermission>(pushPermission())
 const config = ref<{ publicKey: string | null; prefs: PushPrefs } | null>(null)
 const deviceEnabled = ref(false)
 const deviceSaving = ref(false)
-const testSending = ref(false)
 
 const CATEGORIES: { key: PushCategory; label: string; hint: string; icon: string; adminOnly?: boolean }[] = [
   { key: 'follows', label: 'Abonnés', hint: 'Nouvel abonné, demande de suivi.', icon: mdiAccountPlusOutline },
@@ -236,19 +224,6 @@ const onTogglePref = async (key: PushCategory, value: boolean) => {
   } catch {
     config.value.prefs[key] = previous
     toast.displayError({ message: 'Impossible d’enregistrer, réessayez.' })
-  }
-}
-
-const sendTest = async () => {
-  testSending.value = true
-  try {
-    const sent = await pushService.sendTest()
-    if (sent) toast.displaySuccess({ message: 'Notification envoyée : elle arrive dans quelques secondes.', hideCloseButton: true })
-    else toast.displayError({ message: 'Aucun appareil n’a pu la recevoir. Désactivez puis réactivez les notifications.' })
-  } catch {
-    toast.displayError({ message: 'Envoi impossible, réessayez.' })
-  } finally {
-    testSending.value = false
   }
 }
 </script>

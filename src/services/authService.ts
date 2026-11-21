@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { isStandalone } from '@/composables/utils/useInstallPrompt'
 
 export interface AuthUser {
   id: number
@@ -178,8 +179,9 @@ export const authService = {
     await axios.delete(`${API_URL}/admin/registration-requests/${id}`)
   },
 
+  // `app=1` : ouverte depuis l'app installée (écran d'accueil), affiché dans le board admin.
   async me(): Promise<AuthUser> {
-    const { data } = await axios.get<AuthUser>(`${API_URL}/auth/me`)
+    const { data } = await axios.get<AuthUser>(`${API_URL}/auth/me`, { params: isStandalone() ? { app: 1 } : undefined })
     return data
   },
 

@@ -137,6 +137,8 @@
       </div>
 
       <div class="notif-sheet__list">
+        <!-- Remonté à chaque ouverture : l'état du téléphone a pu changer entre-temps. -->
+        <PushEnableCard v-if="notificationsSheet" @navigate="notificationsSheet = false" />
         <template v-if="notificationsStore.isLoadingList && !notificationsStore.notifications.length">
           <v-skeleton-loader v-for="n in 3" :key="n" type="list-item-avatar-two-line" />
         </template>
@@ -163,6 +165,7 @@
 <script setup lang="ts">
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import NotificationRow from '@/components/app/NotificationRow.vue'
+import PushEnableCard from '@/components/app/PushEnableCard.vue'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
 import { useNavSheetImages } from './useNavSheetImages'

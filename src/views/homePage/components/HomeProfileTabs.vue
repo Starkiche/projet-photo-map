@@ -49,11 +49,12 @@ const { mobile } = useDisplay()
 
 @media (max-width: 559px) {
   /* Marge à droite : la pastille flottante des notifications (en haut à droite, AppNavMobile.vue)
-     revient en remontant et ne doit pas masquer le dernier onglet. */
+     revient en remontant et ne doit pas masquer le dernier onglet. Même marge à gauche, pour que
+     les onglets restent centrés dans la barre. */
   .profile-tabs {
     gap: 6px;
     margin: 0 -16px 16px;
-    padding: 8px 56px 8px 16px;
+    padding: 8px 56px;
   }
 
   .profile-tabs__tab {

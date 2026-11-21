@@ -143,7 +143,6 @@ app.get('/api/push/config', verifyToken, pushRoutes.config)
 app.post('/api/push/subscriptions', verifyToken, pushRoutes.subscribe)
 app.delete('/api/push/subscriptions', pushRoutes.unsubscribe)
 app.put('/api/push/prefs', verifyToken, pushRoutes.updatePrefs)
-app.post('/api/push/test', verifyToken, pushRoutes.test)
 
 // ─── Likes ───────────────────────────────────────────────────────────────────
 app.post('/api/likes', verifyToken, likesRoutes.create)
@@ -553,6 +552,9 @@ async function initDb() {
   // Dernière activité (board admin) : mise à jour à la connexion et à chaque ouverture de l'appli
   // avec une session déjà active (GET /api/auth/me, appelé au démarrage par authStore.restoreUser).
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ`)
+  // Dernière ouverture depuis l'app installée sur l'écran d'accueil (GET /api/auth/me?app=1),
+  // affichée dans le board admin. NULL = jamais ouverte en app (ou avant ce suivi, 2026-11-21).
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS app_opened_at TIMESTAMPTZ`)
   // Fichier d'origine de chaque photo (taille en octets) et version retouchée pleine résolution
   // (lib/photoSource.ts). NULL pour les photos envoyées avant leur conservation.
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS source_key TEXT`)
