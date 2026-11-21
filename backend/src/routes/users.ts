@@ -911,8 +911,12 @@ export const usersRoutes = {
         premium_until: Date | null
         created_at: Date
         last_seen_at: Date | null
+        app_opened_at: Date | null
+        push_devices: string
       }>(
-        `SELECT username, display_name, avatar_url, email, is_admin, plan, premium_until, created_at, last_seen_at FROM users
+        `SELECT username, display_name, avatar_url, email, is_admin, plan, premium_until, created_at, last_seen_at, app_opened_at,
+                (SELECT COUNT(*) FROM push_subscriptions s WHERE s.user_id = users.id) AS push_devices
+           FROM users
          ${where}
          ORDER BY ${search ? 'username ASC' : 'created_at DESC'}
          LIMIT $${whereParams.length + 1} OFFSET $${whereParams.length + 2}`,
@@ -930,7 +934,9 @@ export const usersRoutes = {
           premiumUntil: r.plan === 'premium' && r.premium_until ? r.premium_until.toISOString() : null,
           email: r.email ?? undefined,
           createdAt: r.created_at.toISOString(),
-          lastSeenAt: r.last_seen_at ? r.last_seen_at.toISOString() : null
+          lastSeenAt: r.last_seen_at ? r.last_seen_at.toISOString() : null,
+          appOpenedAt: r.app_opened_at ? r.app_opened_at.toISOString() : null,
+          pushDevices: Number(r.push_devices)
         })),
         total: Number(countRows[0]?.count ?? 0)
       })

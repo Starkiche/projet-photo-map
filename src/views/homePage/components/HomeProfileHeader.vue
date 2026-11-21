@@ -53,9 +53,8 @@
             Premium
           </RouterLink>
         </div>
-        <!-- Plus de bouton Paramètres ici : bouton flottant au-dessus de ScrollToTopButton sur son
-             propre profil (ProfileSettingsFab.vue, cf. HomePage.vue). Plus de bouton Statistiques
-             non plus : page dédiée dans le menu du profil (useProfileNavItems.ts). -->
+        <!-- Pas de bouton Paramètres ici (accessibles depuis la navigation). Plus de bouton
+             Statistiques non plus : page dédiée dans le menu du profil (useProfileNavItems.ts). -->
       </div>
       <!-- @pseudo, abonnés, abonnements (HomePage.vue). -->
       <slot name="meta" />

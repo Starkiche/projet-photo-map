@@ -2,7 +2,7 @@ import type { Request, Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId } from '../lib/ownership.js'
-import { pushPublicKey, sendPushToUser } from '../lib/push.js'
+import { pushPublicKey } from '../lib/push.js'
 import { PUSH_CATEGORIES, resolvePushPrefs } from '../lib/pushText.js'
 
 // Notifications sur le téléphone (lib/push.ts) : appareils abonnés et réglages par catégorie
@@ -78,21 +78,6 @@ export const pushRoutes = {
       res.json({ prefs })
     } catch (error) {
       res.status(500).json({ error: 'Failed to save push settings', details: error instanceof Error ? error.message : 'Unknown error' })
-    }
-  },
-
-  // « Envoyer une notification de test » : à tous les appareils de l'utilisateur.
-  test: async (req: AuthRequest, res: Response): Promise<void> => {
-    try {
-      const sent = await sendPushToUser(currentUserId(req)!, {
-        title: 'PhotoMap',
-        body: 'Les notifications fonctionnent sur cet appareil 🎉',
-        url: '/parametres?section=notifications',
-        tag: 'test'
-      })
-      res.json({ sent })
-    } catch (error) {
-      res.status(500).json({ error: 'Failed to send test notification', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   }
 }

@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS users (
   reset_token_expires_at TIMESTAMP,
   reset_token_sent_at TIMESTAMP,
   last_seen_at TIMESTAMPTZ,
+  app_opened_at TIMESTAMPTZ,
   cgu_accepted_at TIMESTAMPTZ,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );

@@ -566,9 +566,10 @@ export const authRoutes = {
         has_password: boolean
         has_google: boolean
       }>(
-        `UPDATE users SET last_seen_at = NOW() WHERE id = $1
+        `UPDATE users SET last_seen_at = NOW(), app_opened_at = CASE WHEN $2 THEN NOW() ELSE app_opened_at END WHERE id = $1
          RETURNING id, username, is_admin, challenge_opt_out, password_hash IS NOT NULL AS has_password, google_id IS NOT NULL AS has_google`,
-        [req.userId]
+        // `app=1` : ouverte depuis l'app installée (écran d'accueil), cf. board admin.
+        [req.userId, req.query.app === '1']
       )
       const user = rows[0]
 

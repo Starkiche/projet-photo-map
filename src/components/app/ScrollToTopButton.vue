@@ -70,7 +70,9 @@ onBeforeUnmount(() => {
      qu'elles soient — calculé par AppLayoutDefault.vue (`--fab-bottom`). */
   bottom: var(--fab-bottom, 24px);
   right: 16px;
-  z-index: 1000;
+  /* Au-dessus de la barre d'onglets collée du profil (1001, HomeProfileTabs.vue), sous les fiches et
+     overlays (1900+). */
+  z-index: 1002;
 }
 
 .scroll-top {

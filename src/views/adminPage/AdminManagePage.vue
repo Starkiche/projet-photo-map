@@ -48,6 +48,15 @@
               <v-icon :icon="mdiCrown" size="12" />
               Premium<template v-if="u.premiumUntil"> · {{ formatDay(u.premiumUntil) }}</template>
             </span>
+            <!-- App installée (déjà ouverte depuis l'écran d'accueil) et notifications activées sur au moins un appareil. -->
+            <span v-if="u.appOpenedAt" class="admin-pill admin-pill--device" :title="`App installée · dernière ouverture : ${formatDayTime(u.appOpenedAt)}`">
+              <v-icon :icon="mdiCellphone" size="12" />
+              App
+            </span>
+            <span v-if="u.pushDevices" class="admin-pill admin-pill--device" :title="`Notifications activées sur ${u.pushDevices} appareil${u.pushDevices > 1 ? 's' : ''}`">
+              <v-icon :icon="mdiBellRingOutline" size="12" />
+              Notifs<template v-if="u.pushDevices > 1"> · {{ u.pushDevices }}</template>
+            </span>
             <!-- Offre Premium : activée à la main tant que le paiement n'existe pas (PUT /api/admin/users/:username/plan). -->
             <v-menu location="bottom end">
               <template #activator="{ props: menuProps }">
@@ -256,6 +265,7 @@ import {
   mdiAccountPlusOutline,
   mdiArrowRight,
   mdiBellRingOutline,
+  mdiCellphone,
   mdiCogOutline,
   mdiCrown,
   mdiCrownOutline,
@@ -690,6 +700,14 @@ onMounted(async () => {
 .admin-pill--ok {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   color: rgb(var(--v-theme-primary));
+}
+
+.admin-pill--device {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
 }
 
 .manage-help-stats {
