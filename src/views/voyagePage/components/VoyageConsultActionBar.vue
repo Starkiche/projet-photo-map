@@ -173,6 +173,7 @@ import {
   mdiMapMarkerOutline,
 } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AlbumCoverOverlay from './AlbumCoverOverlay.vue'
 import ModalPickAlbumCover from './ModalPickAlbumCover.vue'
@@ -201,13 +202,21 @@ const isAuthenticated = computed(() => authStore.isAuthenticated)
 // Propriétaire de l'album (fourni par le backend au détail d'un album) : la liste vers laquelle
 // revenir est la sienne, pas forcément celle de l'utilisateur connecté.
 const albumsOwner = computed(() => props.voyageInfo?.ownerUsername ?? authStore.currentUsername ?? '')
-const backLabel = computed(() =>
-  albumsOwner.value === authStore.currentUsername
+// Album ouvert depuis le fil d'actualité (ExploreFeedAlbumCard.vue pose `fromFeed` dans l'état de
+// l'historique) : la flèche revient au fil, à la même position de défilement (retour arrière).
+// Relu à chaque navigation (route.fullPath) : la page est réutilisée en passant à un autre album
+// (ex. après duplication), dont l'entrée d'historique n'a plus `fromFeed`.
+const route = useRoute()
+const cameFromFeed = computed(() => (route.fullPath, window.history.state?.fromFeed === true))
+const backLabel = computed(() => {
+  if (cameFromFeed.value) return "Retour au fil d'actualité"
+  return albumsOwner.value === authStore.currentUsername
     ? 'Retour à ma bibliothèque'
     : `Retour à la bibliothèque de ${albumsOwner.value}`
-)
+})
 const goToAlbumsList = () => {
-  if (albumsOwner.value) router.push({ name: RouteName.VOYAGES, params: { username: albumsOwner.value } })
+  if (cameFromFeed.value) router.back()
+  else if (albumsOwner.value) router.push({ name: RouteName.VOYAGES, params: { username: albumsOwner.value } })
 }
 
 const coverFailed = ref(false)

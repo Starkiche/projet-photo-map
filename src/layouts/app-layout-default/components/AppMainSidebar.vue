@@ -43,7 +43,27 @@
           </RouterLink>
           <NotificationBell />
         </div>
-        <div class="main-sidebar__tools">
+        <!-- Menu réduit : Réglages, Aide, thème et admin regroupés derrière un seul bouton « ⋯ ». -->
+        <div v-if="collapsed" class="main-sidebar__tools">
+          <v-menu location="end">
+            <template #activator="{ props: menuProps }">
+              <PmIconBtn v-bind="menuProps" :icon="mdiDotsHorizontal" label="Plus d'options" size="sm" :class="{ 'main-sidebar__tool--active': tools.some((t) => t.active) }" />
+            </template>
+            <v-list density="compact" nav>
+              <v-list-item
+                v-for="tool in tools"
+                :key="tool.key"
+                :to="tool.to"
+                :active="tool.active"
+                :prepend-icon="tool.icon"
+                :title="tool.label"
+                rounded="lg"
+                @click="tool.onClick?.()"
+              />
+            </v-list>
+          </v-menu>
+        </div>
+        <div v-else class="main-sidebar__tools">
           <PmIconBtn
             v-for="tool in tools"
             :key="tool.key"
@@ -116,12 +136,14 @@ import {
   mdiChevronDoubleLeft,
   mdiChevronDoubleRight,
   mdiCogOutline,
+  mdiDotsHorizontal,
   mdiEarth,
   mdiHelpCircleOutline,
   mdiImageMultipleOutline,
   mdiMapMarkerMultipleOutline,
   mdiMapMarkerPath,
   mdiMapMarkerQuestionOutline,
+  mdiMapOutline,
   mdiNewspaperVariantOutline,
   mdiShieldAccountOutline,
   mdiSilverwareForkKnife,
@@ -239,7 +261,7 @@ const sections = computed(() => {
           active: isChallengePage.value,
           badge: showNewBadge.value ? 'NEW' : undefined
         },
-        exploreItem('communityGlobe', 'Carte', mdiEarth),
+        exploreItem('communityGlobe', 'Carte', mdiMapOutline),
         exploreItem('addressLists', 'Adresses', mdiMapMarkerMultipleOutline),
         exploreItem('theme', 'Par thème', mdiTagOutline),
         exploreItem('users', 'Utilisateurs', mdiAccountSearchOutline)
@@ -406,6 +428,12 @@ const tools = computed<IToolItem[]>(() => [
   margin-top: 22px;
 }
 
+/* Icônes en pleine couleur du texte (noir en clair) plutôt que grisées (opacité par défaut de
+   Vuetify) ; blanches sur la ligne active. */
+.main-sidebar__sections :deep(.v-list-item__prepend > .v-icon) {
+  opacity: 1;
+}
+
 /* Lignes plus hautes et état actif plus marqué. */
 .main-sidebar__sections :deep(.v-list-item) {
   min-height: 44px;
@@ -504,11 +532,6 @@ const tools = computed<IToolItem[]>(() => [
   margin: 10px -12px 0;
   padding: 10px 12px 0;
   border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
-}
-
-.v-navigation-drawer--rail .main-sidebar__tools {
-  flex-direction: column;
-  gap: 2px;
 }
 
 .main-sidebar__tool--active {

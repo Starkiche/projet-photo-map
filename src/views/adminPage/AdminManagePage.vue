@@ -29,60 +29,58 @@
         </div>
         <div v-else-if="!managedUsers.length" class="manage-empty">Aucun utilisateur trouvé.</div>
         <div v-else class="manage-users">
+          <!-- Une ligne par compte : avatar | infos (nom, email, dates, puis pastilles) | actions, toujours
+               alignées à droite sur une seule ligne (jamais renvoyées sous l'utilisateur). -->
           <div v-for="u in managedUsers" :key="u.username" class="manage-user">
-            <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="manage-user__link">
+            <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="manage-user__avatar" tabindex="-1">
               <v-avatar size="40" color="primary">
                 <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
                 <span v-else class="font-weight-bold text-white">{{ (u.displayName || u.username).charAt(0).toUpperCase() }}</span>
               </v-avatar>
-              <span class="manage-user__names">
+            </router-link>
+            <div class="manage-user__body">
+              <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="manage-user__link">
                 <span class="manage-user__name">{{ u.displayName || u.username }}</span>
                 <span class="manage-user__username">@{{ u.username }}</span>
-                <span v-if="u.email" class="manage-user__meta manage-user__email">{{ u.email }}</span>
-                <span class="manage-user__meta">
-                  Inscrit le {{ formatDay(u.createdAt) }} · Dernière connexion : {{ u.lastSeenAt ? formatDayTime(u.lastSeenAt) : '—' }}
-                </span>
+              </router-link>
+              <span v-if="u.email" class="manage-user__meta manage-user__email">{{ u.email }}</span>
+              <span class="manage-user__meta">
+                Inscrit le {{ formatDay(u.createdAt) }} · Dernière connexion : {{ u.lastSeenAt ? formatDayTime(u.lastSeenAt) : '—' }}
               </span>
-            </router-link>
-            <span v-if="u.isPremium" class="admin-pill admin-pill--premium" :title="u.premiumUntil ? `Jusqu'au ${formatDay(u.premiumUntil)}` : 'Sans date de fin'">
-              <v-icon :icon="mdiCrown" size="12" />
-              Premium<template v-if="u.premiumUntil"> · {{ formatDay(u.premiumUntil) }}</template>
-            </span>
-            <!-- App installée (déjà ouverte depuis l'écran d'accueil) et notifications activées sur au moins un appareil. -->
-            <span v-if="u.appOpenedAt" class="admin-pill admin-pill--device" :title="`App installée · dernière ouverture : ${formatDayTime(u.appOpenedAt)}`">
-              <v-icon :icon="mdiCellphone" size="12" />
-              App
-            </span>
-            <span v-if="u.pushDevices" class="admin-pill admin-pill--device" :title="`Notifications activées sur ${u.pushDevices} appareil${u.pushDevices > 1 ? 's' : ''}`">
-              <v-icon :icon="mdiBellRingOutline" size="12" />
-              Notifs<template v-if="u.pushDevices > 1"> · {{ u.pushDevices }}</template>
-            </span>
-            <!-- Offre Premium : activée à la main tant que le paiement n'existe pas (PUT /api/admin/users/:username/plan). -->
-            <v-menu location="bottom end">
-              <template #activator="{ props: menuProps }">
-                <v-btn
-                  v-bind="menuProps"
-                  :icon="mdiCrownOutline"
-                  variant="text"
-                  size="small"
-                  :loading="planLoading === u.username"
-                  aria-label="Offre Premium"
-                />
-              </template>
-              <v-list density="compact">
-                <v-list-item v-for="option in PREMIUM_OPTIONS" :key="option.label" :title="option.label" @click="setPlan(u, 'premium', option.months)" />
-                <v-list-item v-if="u.isPremium" title="Retirer le Premium" base-color="error" @click="setPlan(u, 'free')" />
-              </v-list>
-            </v-menu>
-            <PmIconBtn :icon="mdiBellRingOutline" label="Envoyer une notification" @click="openMessage(u)" />
-            <span v-if="u.isAdmin" class="admin-pill admin-pill--ok">Admin</span>
-            <PmIconBtn :icon="mdiDeleteOutline" label="Supprimer le compte" tone="danger" v-else
-             
-             
-             
-             
-             
-              @click="confirmDeleteUser(u.username)" />
+              <div v-if="u.isAdmin || u.isPremium || u.appOpenedAt || u.pushDevices.length" class="manage-user__pills">
+                <span v-if="u.isAdmin" class="admin-pill admin-pill--ok">Admin</span>
+                <span v-if="u.isPremium" class="admin-pill admin-pill--premium" :title="u.premiumUntil ? `Jusqu'au ${formatDay(u.premiumUntil)}` : 'Sans date de fin'">
+                  <v-icon :icon="mdiCrown" size="12" />
+                  Premium<template v-if="u.premiumUntil"> · {{ formatDay(u.premiumUntil) }}</template>
+                </span>
+                <!-- App installée (déjà ouverte depuis l'écran d'accueil). -->
+                <span v-if="u.appOpenedAt" class="admin-pill admin-pill--device" :title="`App installée · dernière ouverture : ${formatDayTime(u.appOpenedAt)}`">
+                  <v-icon :icon="mdiCellphone" size="12" />
+                  App
+                </span>
+                <!-- Notifications : un abonnement par navigateur (survol : la liste des appareils). -->
+                <span v-if="u.pushDevices.length" class="admin-pill admin-pill--device" :title="pushDevicesTitle(u)">
+                  <v-icon :icon="mdiBellRingOutline" size="12" />
+                  Notifs<template v-if="u.pushDevices.length > 1"> · {{ u.pushDevices.length }}</template>
+                </span>
+              </div>
+            </div>
+            <div class="manage-user__actions">
+              <!-- Offre Premium : activée à la main tant que le paiement n'existe pas (PUT /api/admin/users/:username/plan). -->
+              <v-menu location="bottom end">
+                <template #activator="{ props: menuProps }">
+                  <PmIconBtn v-bind="menuProps" :icon="mdiCrownOutline" label="Offre Premium" :loading="planLoading === u.username" />
+                </template>
+                <v-list density="compact">
+                  <v-list-item v-for="option in PREMIUM_OPTIONS" :key="option.label" :title="option.label" @click="setPlan(u, 'premium', option.months)" />
+                  <v-list-item v-if="u.isPremium" title="Retirer le Premium" base-color="error" @click="setPlan(u, 'free')" />
+                </v-list>
+              </v-menu>
+              <PmIconBtn :icon="mdiBellRingOutline" label="Envoyer une notification" @click="openMessage(u)" />
+              <!-- Un admin ne se supprime pas d'ici : place gardée pour aligner les colonnes. -->
+              <PmIconBtn v-if="!u.isAdmin" :icon="mdiDeleteOutline" label="Supprimer le compte" tone="danger" @click="confirmDeleteUser(u.username)" />
+              <span v-else class="manage-user__action-spacer" aria-hidden="true" />
+            </div>
           </div>
         </div>
       </section>
@@ -454,6 +452,10 @@ async function setPlan(user: AdminUserSummary, plan: 'free' | 'premium', months?
   }
 }
 
+// Survol de la pastille « Notifs » : chaque appareil abonné, avec sa date d'abonnement.
+const pushDevicesTitle = (user: AdminUserSummary) =>
+  ['Notifications activées sur :', ...user.pushDevices.map((d) => `• ${d.label} (depuis le ${formatDay(d.since)})`)].join('\n')
+
 function openMessage(user: AdminUserSummary) {
   modalStore.open({ component: ModalAdminMessageUser, componentProps: { username: user.username, name: user.displayName || user.username } })
 }
@@ -625,35 +627,78 @@ onMounted(async () => {
   overflow-y: auto;
 }
 
-/* Écran étroit : les actions (Premium, suppression) passent sous l'utilisateur plutôt que de
-   déborder. */
 .manage-user {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 10px;
-  padding: 8px 6px;
+  gap: 12px;
+  padding: 10px 8px;
   border-radius: var(--pm-radius-lg);
+}
+
+.manage-user + .manage-user {
+  border-top: 1px solid rgba(var(--v-border-color), 0.08);
 }
 
 .manage-user:hover {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
 }
 
+.manage-user__avatar {
+  align-self: start;
+}
+
+.manage-user__body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .manage-user__link {
   display: flex;
-  flex: 1 1 200px;
-  align-items: center;
-  gap: 12px;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
   color: inherit;
   text-decoration: none;
 }
 
-.manage-user__names {
+.manage-user__link:hover .manage-user__name {
+  text-decoration: underline;
+}
+
+.manage-user__link .manage-user__username {
+  flex-shrink: 0;
+}
+
+.manage-user__pills {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.manage-user__actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.manage-user__action-spacer {
+  width: 36px;
+}
+
+/* Écran étroit : le pseudo passe sous le nom, les actions restent à droite. */
+@media (max-width: 559px) {
+  .manage-user {
+    gap: 10px;
+    padding: 10px 4px;
+  }
+
+  .manage-user__link {
+    flex-direction: column;
+    gap: 0;
+  }
 }
 
 .manage-user__name {

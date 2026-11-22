@@ -318,6 +318,18 @@
 }
 
 @media (max-width: 559px) {
+  /* Marge droite plus large, et le bouton « Ouvrir l'album » peut rétrécir (texte tronqué)
+     au lieu de déborder jusqu'au bord de la carte sur les écrans étroits. */
+  .feed-card__actions {
+    padding-right: 16px;
+  }
+
+  /* Sélecteur renforcé : doit l'emporter sur le flex-shrink: 0 (scopé) de PmBtn. */
+  .feed-card__actions > .feed-card__open.pm-btn {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+
   .feed-card {
     border-radius: var(--pm-radius-lg);
   }

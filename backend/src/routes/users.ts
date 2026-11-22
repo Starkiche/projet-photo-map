@@ -17,6 +17,7 @@ import { getChallengeAchievements } from '../lib/challengeAchievements.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
 import { getUserPhotosUsageMb, PHOTO_STORED_MB_SQL } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
+import { deviceLabel } from '../lib/deviceLabel.js'
 import { endPremium, getUserPlan, grantPremium, premiumUserIds, PREMIUM_PRICE_EUR_PER_MONTH, setPremiumCancelAtPeriodEnd } from '../lib/plans.js'
 
 const MAX_BIO_LENGTH = 500
@@ -912,10 +913,11 @@ export const usersRoutes = {
         created_at: Date
         last_seen_at: Date | null
         app_opened_at: Date | null
-        push_devices: string
+        push_devices: { ua: string | null; at: string }[]
       }>(
         `SELECT username, display_name, avatar_url, email, is_admin, plan, premium_until, created_at, last_seen_at, app_opened_at,
-                (SELECT COUNT(*) FROM push_subscriptions s WHERE s.user_id = users.id) AS push_devices
+                (SELECT COALESCE(json_agg(json_build_object('ua', s.user_agent, 'at', s.created_at) ORDER BY s.created_at), '[]'::json)
+                   FROM push_subscriptions s WHERE s.user_id = users.id) AS push_devices
            FROM users
          ${where}
          ORDER BY ${search ? 'username ASC' : 'created_at DESC'}
@@ -936,7 +938,9 @@ export const usersRoutes = {
           createdAt: r.created_at.toISOString(),
           lastSeenAt: r.last_seen_at ? r.last_seen_at.toISOString() : null,
           appOpenedAt: r.app_opened_at ? r.app_opened_at.toISOString() : null,
-          pushDevices: Number(r.push_devices)
+          // Un abonnement par navigateur : le même téléphone peut compter deux fois (navigateur + app
+          // installée), un ancien abonnement ne disparaît qu'au premier envoi refusé (lib/push.ts).
+          pushDevices: r.push_devices.map((d) => ({ label: deviceLabel(d.ua), since: new Date(d.at).toISOString() }))
         })),
         total: Number(countRows[0]?.count ?? 0)
       })

@@ -42,15 +42,38 @@
            regroupement par type, un album peut être suivi de plusieurs photos puis d'un autre
            album. -->
       <template v-if="activeTab === 'feed'">
-        <!-- Filtres (Tout, Albums, Photos à la une, Mes abonnements). -->
-        <div class="feed-filters" role="radiogroup" aria-label="Filtrer le fil">
-          <PmChip :active="feedFilter === option.value" :icon="option.icon" class="feed-filters__btn" v-for="option in FEED_FILTERS" :key="option.value" @click="setFeedFilter(option.value)">{{ option.label }}</PmChip>
-        </div>
-
         <!-- PC : le fil au centre, et à droite le défi du jour, des voyageurs à suivre et les listes
              du moment (collés en défilant). -->
         <div class="feed-layout">
         <div class="feed-content">
+          <!-- Filtres : une ligne coupée en deux, au-dessus du fil (même largeur que lui, PC comme
+               mobile) — à gauche le type (liste déroulante : Tout, Albums, Photos à la une), à
+               droite la bascule « Mes abonnements », combinables. -->
+          <div class="feed-filters">
+            <v-menu location="bottom start">
+              <template #activator="{ props: menuProps, isActive }">
+                <PmChip v-bind="menuProps" :icon="currentFeedType.icon" :active="feedType !== 'all'" class="feed-filters__btn" aria-label="Type de publications">
+                  <span class="feed-filters__label">{{ currentFeedType.label }}</span>
+                  <v-icon :icon="isActive ? mdiChevronUp : mdiChevronDown" size="16" class="feed-filters__chevron" />
+                </PmChip>
+              </template>
+              <v-list density="compact" nav>
+                <v-list-item
+                  v-for="option in FEED_TYPES"
+                  :key="option.value"
+                  :prepend-icon="option.icon"
+                  :title="option.label"
+                  :active="feedType === option.value"
+                  rounded="lg"
+                  @click="setFeedType(option.value)"
+                />
+              </v-list>
+            </v-menu>
+            <PmChip :active="feedFollowingOnly" :icon="mdiAccountHeartOutline" class="feed-filters__btn" @click="toggleFeedFollowingOnly()">
+              <span class="feed-filters__label">Mes abonnements</span>
+            </PmChip>
+          </div>
+
           <!-- Chargement : des formes de publications (auteur, photo, légende). -->
           <div v-if="isLoadingFeed && items.length === 0" class="feed-skeleton">
             <div v-for="n in 3" :key="n" class="feed-skeleton__card">
@@ -68,11 +91,11 @@
           <!-- Rien (encore) : la photo des souvenirs éparpillés, et une invitation. -->
           <div v-else-if="items.length === 0" class="feed-empty">
             <img :src="feedBanner" alt="" class="feed-empty__img" />
-            <span class="feed-empty__title">{{ feedFilter === 'following' ? 'Rien de neuf chez vos abonnements' : 'Rien de nouveau pour l’instant' }}</span>
+            <span class="feed-empty__title">{{ feedFollowingOnly ? 'Rien de neuf chez vos abonnements' : 'Rien de nouveau pour l’instant' }}</span>
             <span class="feed-empty__text">
-              {{ feedFilter === 'following' ? 'Suivez d’autres voyageurs pour voir ici leurs albums et leurs photos à la une.' : 'Les prochains albums et photos à la une de la communauté apparaîtront ici.' }}
+              {{ feedFollowingOnly ? 'Suivez d’autres voyageurs pour voir ici leurs albums et leurs photos à la une.' : 'Les prochains albums et photos à la une de la communauté apparaîtront ici.' }}
             </span>
-            <PmBtn v-if="feedFilter === 'following'" text="Trouver des voyageurs" :icon="mdiAccountSearchOutline" @click="activeTab = 'users'" />
+            <PmBtn v-if="feedFollowingOnly" text="Trouver des voyageurs" :icon="mdiAccountSearchOutline" @click="activeTab = 'users'" />
           </div>
           <div v-else class="feed-list">
             <template
@@ -178,7 +201,7 @@ import feedBanner from '@/assets/images/banners/feed-tapestry.webp'
 import ExploreFeedAside from './components/ExploreFeedAside.vue'
 import { feedPeriodHeadings } from './feedTimeGroups'
 import { vReveal } from './revealOnScroll'
-import type { IFeedFilter } from '@/composables/feed/useFeed'
+import type { IFeedType } from '@/composables/feed/useFeed'
 import { useDisplay } from 'vuetify'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
@@ -194,6 +217,8 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import {
   mdiAccountGroupOutline,
   mdiAccountHeartOutline,
+  mdiChevronDown,
+  mdiChevronUp,
   mdiAccountSearchOutline,
   mdiAirplane,
   mdiBookOpenPageVariantOutline,
@@ -292,20 +317,22 @@ const {
   isLoading: isLoadingFeed,
   items,
   total: feedTotal,
-  filter: feedFilter,
+  type: feedType,
+  followingOnly: feedFollowingOnly,
   hasMore: hasMoreFeed,
   load: loadFeed,
   loadMore: loadMoreFeed,
-  setFilter: setFeedFilter
+  setType: setFeedType,
+  toggleFollowingOnly: toggleFeedFollowingOnly
 } = useFeed()
 const { mobile } = useDisplay()
 
-const FEED_FILTERS: { value: IFeedFilter; label: string; icon: string }[] = [
+const FEED_TYPES: { value: IFeedType; label: string; icon: string }[] = [
   { value: 'all', label: 'Tout', icon: mdiViewDashboardOutline },
   { value: 'albums', label: 'Albums', icon: mdiBookOpenPageVariantOutline },
-  { value: 'photos', label: 'Photos à la une', icon: mdiImageOutline },
-  { value: 'following', label: 'Mes abonnements', icon: mdiAccountHeartOutline }
+  { value: 'photos', label: 'Photos à la une', icon: mdiImageOutline }
 ]
+const currentFeedType = computed(() => FEED_TYPES.find((t) => t.value === feedType.value) ?? FEED_TYPES[0]!)
 // Intertitre de période (Aujourd'hui, Cette semaine…) avant chaque publication, ou null.
 const feedHeadings = computed(() => feedPeriodHeadings(items.value))
 
@@ -449,11 +476,26 @@ onMounted(async () => {
 
 /* Filtres du fil : pastilles, une seule active. */
 .feed-filters {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 22px;
+}
+
+/* Chaque moitié prend toute sa colonne ; texte tronqué plutôt que débordant. */
+.feed-filters__btn {
   justify-content: center;
-  gap: 6px;
-  margin: 0 auto 22px;
+  width: 100%;
+  min-width: 0;
+}
+
+.feed-filters__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.feed-filters__chevron {
+  margin-left: auto;
 }
 
 /* Repère dans le temps : petit intertitre entre deux traits. */

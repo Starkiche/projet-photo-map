@@ -99,8 +99,8 @@ export interface AdminUserSummary {
   lastSeenAt: string | null
   // Dernière ouverture depuis l'app installée (null : jamais vue en app).
   appOpenedAt: string | null
-  // Appareils abonnés aux notifications sur le téléphone.
-  pushDevices: number
+  // Appareils abonnés aux notifications (un par navigateur), du plus ancien au plus récent.
+  pushDevices: { label: string; since: string }[]
 }
 
 export interface AdminUserSearchResult {
