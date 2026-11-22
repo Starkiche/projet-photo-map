@@ -56,7 +56,9 @@
         <v-icon :icon="mdiCommentOutline" size="18" />
         {{ commentsCount }}
       </button>
-      <PmBtn size="sm" class="feed-card__open" :append-icon="mdiArrowRight" :text="`Ouvrir l'album · ${photoCountLabel}`" @click="openAlbum()" />
+      <PmBtn size="sm" class="feed-card__open" :append-icon="mdiArrowRight" @click="openAlbum()">
+        <span class="text-truncate">Ouvrir l'album</span>
+      </PmBtn>
     </footer>
     <div v-if="showComments" class="feed-card__comments">
       <CommentThread target-type="voyage" :target-id="album.id" :is-target-owner="isOwn" @count-change="commentsCount = $event" />
@@ -118,10 +120,6 @@ const sidePhotos = computed(() =>
   props.album.previewPhotos.filter((p) => p.url !== props.album.picture && p.full !== props.album.picture).slice(0, 3)
 )
 const morePhotos = computed(() => (props.album.photoCount ?? 0) - 1 - sidePhotos.value.length)
-const photoCountLabel = computed(() => {
-  const n = props.album.photoCount ?? 0
-  return `${n} photo${n > 1 ? 's' : ''}`
-})
 const dates = computed(() => {
   const start = formatPhotoDate(props.album.startDate)
   const end = formatPhotoDate(props.album.endDate)
@@ -135,7 +133,9 @@ const flagOf = (country: string) => {
 }
 
 const goToProfile = () => router.push({ name: RouteName.USER_PROFILE, params: { username: props.album.ownerUsername } })
-const openAlbum = () => router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: props.album.folder } })
+// `fromFeed` dans l'état de l'historique (pas dans l'URL) : la flèche retour de l'album
+// (VoyageConsultActionBar.vue) ramène alors au fil plutôt qu'à la bibliothèque de l'auteur.
+const openAlbum = () => router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: props.album.folder }, state: { fromFeed: true } })
 
 // Masque seulement l'apparition de cet album dans le fil (l'album n'est pas touché). Erreur
 // laissée remonter : ModalDeleteFeedPost.vue affiche le toast.

@@ -20,10 +20,10 @@
             class="text-medium-emphasis"
           />
         </div>
-        <div v-else class="d-flex flex-column ga-3 px-6 pt-2 pb-6">
-          <div v-for="user in users" :key="user.username" class="d-flex align-center ga-3 follow-row">
+        <div v-else class="d-flex flex-column ga-1 ga-sm-3 px-2 px-sm-6 pt-2 pb-6">
+          <div v-for="user in users" :key="user.username" class="d-flex align-center ga-2 ga-sm-3 follow-row">
             <v-avatar
-              size="48"
+              :size="mobile ? 40 : 48"
               :color="user.avatarUrl ? undefined : 'grey-darken-2'"
               class="flex-shrink-0 cursor-pointer"
               @click="goToProfile(user.username)"
@@ -32,11 +32,11 @@
               <v-icon v-else :icon="mdiAccountCircle" size="32" color="white" />
             </v-avatar>
             <div class="flex-grow-1 cursor-pointer" style="min-width: 0" @click="goToProfile(user.username)">
-              <BaseTypography :text="user.displayName || user.username" :variant="ITypographyVariant.body1" class="font-weight-bold" />
-              <BaseTypography v-if="user.displayName" :text="`@${user.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
+              <BaseTypography :text="user.displayName || user.username" :variant="mobile ? ITypographyVariant.subtitle2 : ITypographyVariant.body1" class="font-weight-bold text-truncate" />
+              <BaseTypography v-if="user.displayName" :text="`@${user.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis text-truncate" />
             </div>
-            <PmBtn variant="outline" size="sm" v-if="mode === 'following' && isOwnProfile" text="Ne plus suivre" class="follow-list-action text-black rounded-pill" :loading="actioningUsername === user.username" @click="confirmUnfollow(user)" />
-            <PmBtn variant="outline" size="sm" v-else-if="mode === 'followers' && isOwnProfile" text="Retirer" class="follow-list-action text-error rounded-pill" :loading="actioningUsername === user.username" @click="confirmRemoveFollower(user)" />
+            <PmBtn variant="outline" size="sm" v-if="mode === 'following' && isOwnProfile" text="Ne plus suivre" class="follow-list-action flex-shrink-0 text-black rounded-pill" :loading="actioningUsername === user.username" @click="confirmUnfollow(user)" />
+            <PmBtn variant="outline" size="sm" v-else-if="mode === 'followers' && isOwnProfile" text="Retirer" class="follow-list-action flex-shrink-0 text-error rounded-pill" :loading="actioningUsername === user.username" @click="confirmRemoveFollower(user)" />
           </div>
         </div>
       </div>
@@ -58,6 +58,7 @@ import useModalStore from '@/stores/modalStore'
 import useToast from '@/composables/utils/useToast'
 import { mdiAccountCircle } from '@mdi/js'
 import { onMounted, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 
 const props = defineProps<{
   username: string
@@ -68,6 +69,7 @@ const props = defineProps<{
 
 const { close, open } = useModalStore()
 const toast = useToast()
+const { mobile } = useDisplay()
 
 const users = ref<FollowSummary[]>([])
 const isLoading = ref(true)
@@ -159,6 +161,13 @@ onMounted(load)
 
 .follow-list-action {
   min-width: unset !important;
+  white-space: nowrap;
+}
+
+@media (max-width: 559px) {
+  .follow-row {
+    padding: 6px;
+  }
 }
 </style>
 
