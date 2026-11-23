@@ -22,8 +22,10 @@ declare module 'vue-router' {
     // dont le contenu doit occuper exactement l'écran sans scroll de page (ex: le globe Cesium,
     // dont la navigation tactile déclenchait sinon aussi un scroll de la page).
     mobileNoScroll?: boolean
-    // Page d'un profil (bibliothèque, adresses, globe, statistiques) : chez quelqu'un d'autre, elle
-    // mène à cet onglet de son profil (cf. redirectOtherProfileToTab, router/index.ts).
-    otherProfileTab?: 'adresses' | 'albums' | 'globe' | 'stats'
+    // Même chose sur tous les appareils (PC compris) : page carte plein cadre (ex: adresses).
+    noScroll?: boolean
+    // Rubrique d'un profil (albums, globe, adresses, statistiques) : chez quelqu'un d'autre, bandeau
+    // « Albums de B » collé en haut, avec retour à son profil (ProfileContextBar.vue, profileSections.ts).
+    profileSection?: 'albums' | 'globe' | 'adresses' | 'stats'
   }
 }

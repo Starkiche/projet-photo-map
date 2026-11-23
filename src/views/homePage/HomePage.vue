@@ -4,8 +4,9 @@
   </template>
   <template v-else>
     <!-- Profil sur le modèle de /bienvenue/profil : couverture, identité sur une ligne (photo, nom,
-         @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les onglets à la Instagram (Vitrine par défaut, Adresses, Albums, Globe,
-         Statistiques) — même page sur son propre profil et sur celui d'un autre. -->
+         @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les meilleures
+         adresses et la vitrine. Chez quelqu'un d'autre, des tuiles mènent à ses albums, son globe, ses
+         adresses et ses statistiques (chacun sur sa page) ; chez soi, le menu y mène déjà. -->
     <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
     <div class="profile-page">
       <template v-if="profile">
@@ -82,25 +83,11 @@
         @add-address="openAddAdresseModal"
       />
 
+      <!-- `key` : remontés en passant d'un profil à un autre. -->
       <template v-if="profile">
-        <!-- Espace au-dessus des onglets (repère du défilement au changement d'onglet). -->
-        <div ref="tabsAnchorRef" class="profile-tabs-anchor" />
-        <HomeProfileTabs :username="username" :active-tab="activeTab" />
-
-        <!-- Contenu de l'onglet ouvert, monté à la demande (carte, globe, statistiques ne se
-             chargent qu'à l'ouverture de leur onglet). `key` : remonté en changeant de profil. -->
-        <div :key="`${username}-${activeTab}`" class="profile-tab-panel">
-          <HomeFeaturedPhotos v-if="activeTab === 'vitrine'" :username="username" :is-own-profile="isOwnProfile" />
-          <template v-else-if="activeTab === 'adresses'">
-            <!-- Meilleures adresses en tête, puis la carte de toutes les adresses (étoile sur les
-                 meilleures). -->
-            <HomeTopAddresses :username="username" :display-name="displayName" :is-own-profile="isOwnProfile" />
-            <AdressesPage :username="username" embedded class="profile-tab-panel__map" />
-          </template>
-          <VoyagesListPage v-else-if="activeTab === 'albums'" :username="username" embedded />
-          <PhotoGlobeCesium v-else-if="activeTab === 'globe'" :username="username" embedded />
-          <HomeStats v-else-if="activeTab === 'stats'" :username="username" embedded />
-        </div>
+        <HomeProfileShortcuts v-if="!isOwnProfile" :key="`shortcuts-${username}`" :username="username" :profile="profile" />
+        <HomeTopAddresses :key="`top-${username}`" :username="username" :display-name="displayName" :is-own-profile="isOwnProfile" />
+        <HomeFeaturedPhotos :key="`featured-${username}`" :username="username" :is-own-profile="isOwnProfile" />
       </template>
     </div>
     <ScrollToTopButton />
@@ -117,7 +104,7 @@ import useModalStore from '@/stores/modalStore'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import NotFoundView from '../catch/views/NotFoundView.vue'
 import HomeHero from './components/HomeHero.vue'
 import HomeProfileHeader from './components/HomeProfileHeader.vue'
@@ -128,8 +115,7 @@ import PushInviteBanner from '@/components/app/PushInviteBanner.vue'
 import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'
 import HomeFeaturedPhotos from './components/HomeFeaturedPhotos.vue'
-import HomeProfileTabs from './components/HomeProfileTabs.vue'
-import { parseProfileTab } from './helpers/profileTabs'
+import HomeProfileShortcuts from './components/HomeProfileShortcuts.vue'
 import { mdiLockOutline } from '@mdi/js'
 import HomeInterests from './components/HomeInterests.vue'
 import ModalFollowList from './components/ModalFollowList.vue'
@@ -137,32 +123,8 @@ import ModalAddAdresse from '../adressesPage/components/ModalAddAdresse.vue'
 import ModalConfirmUnfollow from '@/components/app/ModalConfirmUnfollow.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { useRoute } from 'vue-router'
-
-// Contenus d'onglets lourds (carte Leaflet, globe Cesium, statistiques, bibliothèque) : chargés
-// seulement à l'ouverture de leur onglet.
-const AdressesPage = defineAsyncComponent(() => import('../adressesPage/AdressesPage.vue'))
-const VoyagesListPage = defineAsyncComponent(() => import('../voyagesPage/VoyagesListPage.vue'))
-const PhotoGlobeCesium = defineAsyncComponent(() => import('../allPicturesPage/components/PhotoGlobeCesium.vue'))
-const HomeStats = defineAsyncComponent(() => import('./components/HomeStats.vue'))
 
 const props = defineProps<{ username: string }>()
-
-const route = useRoute()
-const activeTab = computed(() => parseProfileTab(route.query))
-
-// Changement d'onglet : si les onglets sont collés en haut (page défilée sous l'en-tête), le
-// nouveau contenu commence juste sous eux ; sinon la page reste où elle est (le routeur ne
-// remonte pas en haut pour un changement d'onglet, cf. scrollBehavior dans router/index.ts).
-const tabsAnchorRef = ref<HTMLElement>()
-watch(activeTab, () => {
-  const main = document.getElementById('main')
-  const anchor = tabsAnchorRef.value
-  if (!main || !anchor) return
-  // Bas de l'espace au-dessus des onglets = position à partir de laquelle ils sont collés.
-  const stickTop = anchor.getBoundingClientRect().bottom - main.getBoundingClientRect().top + main.scrollTop
-  if (main.scrollTop > stickTop) main.scrollTop = stickTop
-})
 
 const homeHeroRef = ref<InstanceType<typeof HomeHero>>()
 const profileHeaderRef = ref<InstanceType<typeof HomeProfileHeader>>()
@@ -432,20 +394,6 @@ onUnmounted(() => {
   margin-top: 18px;
 }
 
-.profile-tabs-anchor {
-  height: 28px;
-}
-
-/* Contenu d'un onglet : le premier titre de section (Vitrine, Meilleures adresses) sans la grande
-   marge prévue entre deux sections. */
-.profile-tab-panel :deep(.section-head:first-child) {
-  margin-top: 4px;
-}
-
-.profile-tab-panel__map {
-  margin-top: 20px;
-}
-
 @media (min-width: 560px) {
   .profile-badges-mobile {
     display: none;
@@ -489,10 +437,6 @@ onUnmounted(() => {
   .profile-about {
     align-items: center;
     text-align: center;
-  }
-
-  .profile-tabs-anchor {
-    height: 20px;
   }
 
   .profile-about :deep(.profile-interests) {

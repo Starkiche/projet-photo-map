@@ -178,7 +178,7 @@ import {
 } from '@mdi/js'
 import RouteName from '@/router/RouteName'
 import router from '@/router'
-import { isGlobeRoute } from '@/views/homePage/helpers/profileTabs'
+import { isGlobeRoute } from '@/views/homePage/helpers/profileSections'
 import { useAuthStore } from '@/stores/authStore'
 import { useModalStore } from '@/stores/modalStore'
 import { useRoute } from 'vue-router'

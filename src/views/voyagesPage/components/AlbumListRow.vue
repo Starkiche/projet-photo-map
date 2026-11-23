@@ -37,9 +37,8 @@
 </template>
 
 <script setup lang="ts">
-// Ligne d'album de la page « Mes albums » (VoyagesListPage.vue hors onglet du profil) : une liste
-// simple pour retrouver et gérer ses albums. La bibliothèque en étagères reste la vitrine, dans
-// l'onglet Albums du profil. Sélection : case au survol sur PC, appui long sur mobile.
+// Ligne d'album de la page Albums affichée en liste (VoyagesListPage.vue ; l'autre affichage est la
+// bibliothèque en étagères) : pour retrouver et gérer ses albums. Sélection : case au survol sur PC, appui long sur mobile.
 // Téléphone (< 560 px) : tuile, deux par ligne — couverture en haut, titre, période au mois près,
 // sans les lieux.
 import noPhotoImg from '@/assets/images/no-photo.png'

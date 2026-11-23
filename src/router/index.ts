@@ -30,7 +30,7 @@ import { notificationOpenRoutes } from '@/views/notificationOpenPage/router/noti
 import { voyagePageRoutes } from '@/views/voyagePage/router/voyagePageRoutes'
 import { voyagesListRoutes } from '@/views/voyagesPage/router/voyagesListRoutes'
 import catchRouteName from '@/views/catch/router/routeName'
-import { redirectOtherProfileToTab } from '@/views/homePage/helpers/profileTabs'
+import { redirectLegacyProfileTab } from '@/views/homePage/helpers/profileSections'
 import { storeToRefs } from 'pinia'
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import RouteName from './RouteName'
@@ -83,9 +83,6 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: routes,
   scrollBehavior(to, from) {
-    // Changement d'onglet du profil (seule la query change) : HomePage.vue gère lui-même le
-    // défilement (watch sur activeTab).
-    if (to.name === RouteName.USER_PROFILE && from.name === RouteName.USER_PROFILE && to.path === from.path) return false
     const main = document.getElementById('main')
     if (main) {
       main.scrollTop = 0
@@ -122,9 +119,9 @@ router.beforeEach(async (to, from) => {
     return { name: catchRouteName.ACCESS_DENIED }
   }
 
-  // Bibliothèque, adresses, globe, statistiques de quelqu'un d'autre : onglet de son profil.
-  const profileTabRedirect = redirectOtherProfileToTab(to)
-  if (profileTabRedirect) return profileTabRedirect
+  // Ancien lien vers un onglet du profil (?onglet=albums…) : la page de la rubrique.
+  const legacyTabRedirect = redirectLegacyProfileTab(to)
+  if (legacyTabRedirect) return legacyTabRedirect
 
   resetPagination()
 

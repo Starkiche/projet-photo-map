@@ -6,7 +6,7 @@
 
   <template v-if="!error">
     <!-- Carte plein écran -->
-    <div class="adresses-map-container" :class="{ 'adresses-map-container--embedded': embedded }">
+    <div class="adresses-map-container">
       <div id="map" class="adresses-map adr-map adr-map--bw" :class="{ 'adr-map--dark': isDarkMode }"></div>
       <EmptyState
         v-if="hasLoaded && !allAdresses.length"
@@ -30,9 +30,9 @@
       </div>
     </div>
 
-    <!-- Filtres overlay (desktop uniquement ; pas dans l'onglet Adresses du profil) -->
+    <!-- Filtres overlay (desktop uniquement) -->
     <div
-      v-if="!mobile && !embedded"
+      v-if="!mobile"
       class="adresses-filters-overlay"
       :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
     >
@@ -41,7 +41,7 @@
 
     <!-- Filtres (mobile uniquement) : bouton rond au même gabarit que le bouton "+" / ScrollToTopButton
          (anneau gris + bouton primary élevé), en bas à gauche, à la même hauteur que celui de droite. -->
-    <div v-if="mobile && mapInstance && !embedded" class="filter-fab-wrapper">
+    <div v-if="mobile && mapInstance" class="filter-fab-wrapper">
       <PmIconBtn :icon="mdiTune" label="Filtres" size="xl" variant="solid" class="add-adresse-fab"
        
        
@@ -54,7 +54,7 @@
     <!-- Bouton "Ajouter une adresse" : même gabarit que ScrollToTopButton.vue (anneau + bouton
          circulaire élevé, couleur primary), en position basse. -->
     <div
-      v-if="isOwnProfile && !embedded"
+      v-if="isOwnProfile"
       class="add-adresse-fab-wrapper"
     >
       <PmIconBtn :icon="mdiPlus" label="Ajouter une adresse" size="xl" variant="solid" class="add-adresse-fab"
@@ -101,9 +101,7 @@ import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
 import type { IAdresseType } from './interfaces/IAdresseType'
 
-// `embedded` : carte de l'onglet Adresses du profil (HomePage.vue) — cadre de hauteur fixe dans la
-// page, sans filtres ni bouton d'ajout (la gestion reste sur cette page, via le menu).
-const { username, embedded = false } = defineProps<{ username: string; embedded?: boolean }>()
+const { username } = defineProps<{ username: string }>()
 
 const DEFAULT_VIEW = { lat: 46.2276, lng: 2.2137, zoom: 6 } // Centré sur la France
 const FILTERS_OVERLAY_WIDTH = 300
@@ -310,7 +308,7 @@ const fitToAdresses = () => {
     return
   }
   mapInstance.value.fitBounds(L.latLngBounds(points), {
-    paddingTopLeft: [mobile.value || embedded ? 40 : FILTERS_OVERLAY_WIDTH + 40, 60],
+    paddingTopLeft: [mobile.value ? 40 : FILTERS_OVERLAY_WIDTH + 40, 60],
     paddingBottomRight: [40, 60],
     maxZoom: 15
   })
@@ -384,7 +382,7 @@ onMounted(async () => {
   }
 })
 
-// Écouteur retiré en quittant la page (l'onglet du profil la monte et la démonte à chaque visite).
+// Écouteur retiré en quittant la page.
 const onReloadAdresses = () => void reloadList()
 bus.on(EventBusName.TRIGGER_RELOAD_ADRESSES, onReloadAdresses)
 
@@ -426,9 +424,10 @@ watch(selectedAdresse, () => {
   position: relative;
 }
 
+/* Plein écran, moins le bandeau « Adresses de B » s'il est affiché (`--profile-bar-h`, AppLayoutDefault.vue). */
 .adresses-map {
   width: 100%;
-  height: 100dvh;
+  height: calc(100dvh - var(--profile-bar-h, 0px));
   border: none;
   border-radius: 0;
 }
@@ -468,8 +467,8 @@ watch(selectedAdresse, () => {
      sur PC, Adresses n'a pas de sous-menu) ; sinon juste après AppProfileSidebar.vue,
      sidebar persistante affichée à gauche sur toutes les pages profil (desktop), pas au vrai bord
      de l'écran (qu'elle occupe déjà) sans quoi ce panneau se retrouve caché derrière — et rester
-     synchro avec elle quand elle est réduite en mode rail. */
-  top: 0;
+     synchro avec elle quand elle est réduite en mode rail. En haut : sous le bandeau « Adresses de B ». */
+  top: var(--profile-bar-h, 0px);
   bottom: 0;
   width: 300px;
   z-index: 1000;
@@ -510,9 +509,10 @@ watch(selectedAdresse, () => {
     display: none;
   }
 
-  /* Sous la pastille des notifications (en haut à droite sur mobile, cf. AppNavMobile.vue). */
+  /* Sous la pastille des notifications (en haut à droite sur mobile, cf. AppNavMobile.vue) — elle
+     est dans le bandeau « Adresses de B » quand il est affiché. */
   .map-controls {
-    top: calc(62px + env(safe-area-inset-top));
+    top: max(12px, calc(62px + env(safe-area-inset-top) - var(--profile-bar-h, 0px)));
   }
 }
 
@@ -522,29 +522,7 @@ watch(selectedAdresse, () => {
      l'attribution Leaflet devait être remontée de 56px pour rester visible — elle se retrouvait
      alors à hauteur du bouton "+". Elle reste maintenant à sa place naturelle, en bas de la carte. */
   .adresses-map {
-    height: calc(100dvh - 56px);
-  }
-}
-
-/* Onglet Adresses du profil : cadre arrondi de hauteur fixe dans la page. Placé après les règles
-   ci-dessus pour l'emporter sur la hauteur plein écran (PC comme mobile). */
-.adresses-map-container--embedded {
-  overflow: hidden;
-  border-radius: var(--pm-radius-lg);
-  box-shadow: var(--pm-shadow-md);
-
-  .adresses-map {
-    height: min(72vh, 680px);
-  }
-
-  .map-controls {
-    top: 12px;
-  }
-}
-
-@media (max-width: 1023px) {
-  .adresses-map-container--embedded .adresses-map {
-    height: 68dvh;
+    height: calc(100dvh - 56px - var(--profile-bar-h, 0px));
   }
 }
 

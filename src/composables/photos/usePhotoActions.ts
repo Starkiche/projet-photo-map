@@ -20,7 +20,7 @@ import { photoVisibilityOption } from '@/views/voyagePage/constants/photoVisibil
 import type { PhotoVisibility } from '@/services/voyageService'
 import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import ModalPhotoEditor from '@/views/mainPicturesPage/components/photoEditor/ModalPhotoEditor.vue'
-import { isGlobeRoute } from '@/views/homePage/helpers/profileTabs'
+import { isGlobeRoute } from '@/views/homePage/helpers/profileSections'
 import { useProfileImageEditor, type ProfileImageKind } from '@/composables/users/useProfileImageEditor'
 import type { IPhotoEditResult } from '@/services/photoEditService'
 import {

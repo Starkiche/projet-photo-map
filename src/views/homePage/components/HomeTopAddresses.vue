@@ -1,6 +1,5 @@
 <template>
-  <!-- En tête de l'onglet Adresses du profil, sur une ligne qui défile (la carte reste visible juste
-       en dessous). Visiteur : section affichée seulement si le profil a au moins une top adresse.
+  <!-- Sur la page profil, au-dessus de la vitrine, sur une ligne qui défile. Visiteur : section affichée seulement si le profil a au moins une top adresse.
        Propriétaire : toujours affichée, avec des cases vides "+" pour les emplacements libres (selon
        l'offre, même plafond que le backend, MAX_TOP_ADDRESSES). -->
   <section v-if="isVisible" class="top-addresses">

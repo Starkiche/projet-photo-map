@@ -1,7 +1,17 @@
 <template>
-  <div class="photo-globe-container" :class="{ 'photo-globe-container--embedded': embedded }">
+  <div class="photo-globe-container">
     <div :id="globeContainerId" class="cesium-container"></div>
     <MapLoadingOverlay :show="!globeReady" label="Chargement du globe…" />
+    <!-- Recentre le globe comme à l'arrivée (centre des photos, zoom arrière maximal). -->
+    <PmIconBtn
+      v-if="cesiumReady"
+      class="globe-recenter"
+      variant="frost"
+      size="lg"
+      :icon="mdiFitToScreenOutline"
+      label="Recentrer le globe"
+      @click="recenterGlobe"
+    />
     <!-- Vignettes HTML superposées au canvas (voir updatePhotoMarkers) plutôt que des billboards
          Cesium — les images R2 ne renvoient pas d'en-têtes CORS, donc inutilisables comme textures
          WebGL, alors qu'un simple <img> n'en a pas besoin. Styles partagés : photoPile.scss. -->
@@ -48,23 +58,16 @@
       :cta-icon="mdiPlus"
       @cta-click="openAddVoyageModal"
     />
-    <div v-else class="cesium-instructions">
+    <!-- Aide aux contrôles de la souris : PC seulement. -->
+    <div v-else-if="!mobile" class="cesium-instructions">
       <div class="instructions-content">
-        <template v-if="mobile">
-          <!-- "vos" seulement sur son propre profil ; sur celui d'un autre, son nom. -->
-          <div class="instructions-title instructions-title--last">
-            {{ isOwnProfile ? 'Toutes vos photos géolocalisées' : `Toutes les photos géolocalisées de ${profileName}` }}
-          </div>
-        </template>
-        <template v-else>
-          <div class="instructions-title">🎮 Contrôles de la souris</div>
-          <ul class="instructions-list">
-            <li><strong>Clic gauche + Glisser</strong> → Rotation du globe</li>
-            <li><strong>Roulette souris</strong> → Zoom avant/arrière</li>
-            <li><strong>Clic sur une photo</strong> → Afficher la photo</li>
-            <li><strong>Clic sur une pile</strong> → Voir toutes ses photos</li>
-          </ul>
-        </template>
+        <div class="instructions-title">🎮 Contrôles de la souris</div>
+        <ul class="instructions-list">
+          <li><strong>Clic gauche + Glisser</strong> → Rotation du globe</li>
+          <li><strong>Roulette souris</strong> → Zoom avant/arrière</li>
+          <li><strong>Clic sur une photo</strong> → Afficher la photo</li>
+          <li><strong>Clic sur une pile</strong> → Voir toutes ses photos</li>
+        </ul>
       </div>
     </div>
   </div>
@@ -74,8 +77,9 @@
 import MapLoadingOverlay from '@/components/app/MapLoadingOverlay.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
 import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
-import { mdiEarthOff, mdiPlus } from '@mdi/js'
+import { mdiEarthOff, mdiFitToScreenOutline, mdiPlus } from '@mdi/js'
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/stores/authStore'
@@ -105,9 +109,7 @@ interface IPhotoMarker {
 
 // Globe 3D des photos géolocalisées d'un profil. (La carte de la communauté, dans Explorer, est une
 // carte 2D Leaflet à part : CommunityPhotoMap.vue.)
-// `embedded` : dans l'onglet Globe du profil (HomePage.vue) — cadre de hauteur fixe dans la page,
-// sans l'écran de chargement global (l'indicateur dans la zone du globe suffit).
-const props = defineProps<{ username?: string; embedded?: boolean }>()
+const props = defineProps<{ username?: string }>()
 
 const { mobile } = useDisplay()
 const cesium = ref<CesiumInstance>({})
@@ -120,10 +122,8 @@ const loaderStore = useLoaderStore()
 const authStore = useAuthStore()
 
 const isOwnProfile = computed(() => !!props.username && authStore.currentUsername === props.username)
-// Nom affiché du profil consulté (légende mobile, profil de quelqu'un d'autre) : le pseudo en
-// attendant le chargement, ou si le compte n'a pas de nom affiché.
+// Nom affiché du profil consulté (propriétaire dans le visualiseur de photo).
 const profileDisplayName = ref<string | undefined>()
-const profileName = computed(() => profileDisplayName.value || props.username || '')
 
 const openAddVoyageModal = () => {
   if (!isOwnProfile.value || !props.username) return
@@ -238,6 +238,17 @@ const zoomOnPile = (pile: IPhotoMarker) => {
   const lng = pile.photos.reduce((sum, p) => sum + p.longitude, 0) / pile.photos.length
   selectedPile.value = null
   viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(lng, lat, getZoomHeight() / 4), duration: 1 })
+}
+
+// Vue d'arrivée (centre des photos, ou Méditerranée sans photo), reprise par le bouton « Recentrer ».
+let homeView = { lat: 43.5, lng: 6.5 }
+const cesiumReady = ref(false)
+
+const recenterGlobe = () => {
+  const { viewer, Cesium } = cesium.value
+  if (!viewer || !Cesium) return
+  selectedPile.value = null
+  viewer.camera.flyTo({ destination: Cesium.Cartesian3.fromDegrees(homeView.lng, homeView.lat, ZOOM_MAX_HEIGHT), duration: 1.5 })
 }
 
 const getZoomHeight = (): number => {
@@ -443,6 +454,7 @@ const initializeCesium = async () => {
 
   photosLoaded.value = true
   checkAllLoaded()
+  cesiumReady.value = true
 
   if (centerPoints.length === 0) {
     // Position par défaut (Levant - Méditerranée)
@@ -461,6 +473,8 @@ const initializeCesium = async () => {
   // Calculer le centre
   const avgLat = centerPoints.reduce((sum, p) => sum + p.latitude, 0) / centerPoints.length
   const avgLng = centerPoints.reduce((sum, p) => sum + p.longitude, 0) / centerPoints.length
+
+  homeView = { lat: avgLat, lng: avgLng }
 
   // Centrer la vue initiale
   viewer.camera.flyTo({
@@ -506,7 +520,7 @@ onMounted(async () => {
       .then((profile) => (profileDisplayName.value = profile.displayName))
       .catch(() => {}) // le pseudo reste affiché
   }
-  if (!props.embedded) loaderStore.show()
+  loaderStore.show()
   loaderTimeout = setTimeout(() => {
     loaderStore.hide()
     loaderTimeout = null
@@ -547,10 +561,11 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* PC : toute la hauteur, à droite du menu. */
+/* PC : toute la hauteur, à droite du menu, moins le bandeau « Globe de B » s'il est affiché
+   (`--profile-bar-h`, AppLayoutDefault.vue). */
 .photo-globe-container {
   width: 100%;
-  height: 100vh;
+  height: calc(100vh - var(--profile-bar-h, 0px));
   position: relative;
   border-radius: 0;
   overflow: hidden;
@@ -561,23 +576,8 @@ onBeforeUnmount(() => {
   .photo-globe-container {
     width: 100%;
     /* Juste au-dessus du bottom nav (56px) : pas de scroll de page sous le globe. */
-    height: calc(100dvh - 56px);
+    height: calc(100dvh - 56px - var(--profile-bar-h, 0px));
     border-radius: 0;
-  }
-}
-
-/* Onglet Globe du profil : cadre arrondi dans la page (la page défile au-dessus et en dessous). */
-.photo-globe-container--embedded,
-.photo-globe-container.photo-globe-container--embedded {
-  height: min(72vh, 680px);
-  border-radius: var(--pm-radius-lg);
-  box-shadow: var(--pm-shadow-md);
-}
-
-@media (max-width: 1023px) {
-  .photo-globe-container.photo-globe-container--embedded {
-    height: 68dvh;
-    border-radius: var(--pm-radius-lg);
   }
 }
 
@@ -597,6 +597,14 @@ onBeforeUnmount(() => {
   z-index: 10;
   pointer-events: none;
   overflow: hidden;
+}
+
+/* Bouton « Recentrer » : en bas à gauche (même place que sur le planisphère 2D). */
+.globe-recenter {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 900;
 }
 
 .globe-empty-state {
@@ -635,18 +643,6 @@ onBeforeUnmount(() => {
   box-shadow: var(--pm-shadow-strong);
 }
 
-@media (max-width: 1023px) {
-  .cesium-instructions {
-    left: 12px;
-    /* Place laissée à la pastille des notifications (en haut à droite, cf. AppNavMobile.vue). */
-    right: 64px;
-    max-width: none;
-    /* Moins de padding vertical que le desktop (16px) : sur mobile la légende ne contient qu'une
-       ou deux lignes de texte, un padding identique laisse un vide disproportionné sous le texte. */
-    padding: 10px 14px;
-  }
-}
-
 .instructions-content {
   color: rgba(var(--v-theme-pmWhite), var(--pm-alpha-90));
   font-size: var(--pm-text-sm);
@@ -659,12 +655,6 @@ onBeforeUnmount(() => {
   margin-bottom: 10px;
   color: rgb(var(--v-theme-pmWhite));
   text-align: center;
-}
-
-/* Dernière ligne du bloc mobile (pas de liste en-dessous, contrairement au desktop) : pas besoin
-   de la marge normalement réservée à l'élément suivant. */
-.instructions-title--last {
-  margin-bottom: 0;
 }
 
 .instructions-list {

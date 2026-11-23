@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 // Barres fixes en bas d'écran propres à une page (ex : onglets Photos / Notes d'un album, mobile),
-// en plus du bottom nav et de la barre d'onglets du profil, déjà connus du layout. Leur hauteur
+// en plus du bottom nav, déjà connu du layout. Leur hauteur
 // totale entre dans le calcul de `--fab-bottom` (AppLayoutDefault.vue) : la position de tous les
 // boutons ronds flottants (ScrollToTopButton & co), juste au-dessus des barres.
 export const useFabLayoutStore = defineStore('fabLayout', () => {

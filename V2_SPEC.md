@@ -4152,6 +4152,8 @@ Comme l'app galerie du téléphone : les visages de ses photos sont repérés, o
 
 ## Profil en onglets, à la Instagram (2026-11-08)
 
+> Dépassé le 2026-11-23 : plus d'onglets, cf. « Profil sans onglets, rubriques sur leurs pages ».
+
 Décidé avec l'utilisateur : la page profil (`HomePage.vue`) passe des sections empilées (Albums préférés, Meilleures adresses, Vitrine, Statistiques) à des **onglets**. Même page et mêmes onglets sur son propre profil et sur celui d'un autre.
 
 - **Au-dessus des onglets** (inchangé) : couverture, en-tête (photo, nom, abonnés / abonnements, Suivre), bio, centres d'intérêt, badges (mobile), carte « Compléter mon profil » (propriétaire).
@@ -4331,3 +4333,28 @@ Corrections :
 - `src/composables/utils/staleChunkReload.ts` : une page ou une fenêtre de l'app qui ne se télécharge pas (`router.onError`, `vite:preloadError`) recharge l'app sur la page demandée. Au plus une fois toutes les 10 s.
 - `main.ts` : l'initialisation des notifications sur le téléphone est entourée d'un `try/catch`. Un échec à cet endroit n'empêche plus l'app de s'afficher.
 - `public/_headers` : `/assets/*` gardé en cache par le téléphone (`immutable` ; les noms de fichiers changent à chaque version). Ça fait moins de téléchargements à l'ouverture.
+
+## Retour utilisateur : globe de profil en 2D ou 3D (2026-11-23)
+
+> ⚠️ Fait, type-check OK, lint OK sur les fichiers touchés. Non vérifié dans l'app.
+
+Constat : sur certains téléphones, le globe 3D (Cesium) ne marche pas ou met longtemps à charger.
+
+- Le globe d'un profil (`/u/:username/globe` et onglet Globe du profil) passe par `ProfileGlobe.vue`. Une bascule **2D / 3D** (deux `PmChip`) est posée en bas au centre.
+- **2D par défaut** : planisphère Leaflet `PhotoMap2D.vue`, même principe que la carte de la communauté (vignettes, piles, clic sur une pile : zoom puis bandeau des photos). Les photos s'ouvrent comme sur le globe 3D.
+- **3D** : le globe Cesium d'avant (`PhotoGlobeCesium.vue`), chargé seulement s'il est choisi.
+- Le choix est mémorisé **sur l'appareil** (`localStorage`, `useGlobeViewMode.ts`). Il vaut pour tous les globes consultés, le sien comme ceux des autres. Sur l'appareil, parce que c'est lui qui supporte ou non la 3D.
+- Bouton **Recentrer** (en bas à gauche) sur le globe 3D : revient à la vue d'arrivée (centre des photos, zoom arrière maximal). Même bouton sur la carte 2D (retour au cadrage sur toutes les photos).
+- Retour suivant : la légende mobile du globe 3D (« Toutes vos photos géolocalisées » / « … de <nom> ») est retirée. L'aide aux contrôles de la souris reste sur PC.
+
+## Profil sans onglets, rubriques sur leurs pages (2026-11-23)
+
+Retour utilisateur : sur son propre profil, les onglets Albums, Globe, Adresses et Statistiques font doublon avec le menu ; chez quelqu'un d'autre, revenir à « ce qu'on avait avant » — un profil qui met en avant la vitrine et les meilleures adresses, des boutons vers ses pages, et sur ces pages un bandeau collé « Albums de B » avec retour à son profil. Remplace la section « Profil en onglets » (2026-11-08).
+
+- **Page profil** (`HomePage.vue`), la sienne comme celle d'un autre : en-tête inchangé (couverture, photo, nom, abonnés / abonnements, Suivre, bio, centres d'intérêt, badges mobile, « Compléter mon profil »), puis **Meilleures adresses** (`HomeTopAddresses`, une ligne qui défile) et **Vitrine** (`HomeFeaturedPhotos`) — adresses au-dessus de la vitrine (retour utilisateur du 2026-11-23). Plus d'onglets (`HomeProfileTabs.vue` et `helpers/profileTabs.ts` supprimés, plus de `?onglet=`).
+- **Chez quelqu'un d'autre** : 4 **tuiles** sous l'en-tête (`HomeProfileShortcuts.vue`) — Albums (« 12 albums »), Globe (« 340 photos »), Adresses (« 47 adresses »), Statistiques (« En chiffres ») ; 4 par ligne sur PC, 2 × 2 sur tablette et téléphone. Rien chez soi (le menu y mène).
+- **Pages des rubriques** (/u/B/albums, /u/B/globe, /u/B/adresses, /u/B/stats) : de vraies pages à nouveau (fin de la redirection vers l'onglet, `meta.otherProfileTab` → `meta.profileSection`). Chez quelqu'un d'autre, **bandeau collé en haut** (`components/app/ProfileContextBar.vue`, affiché par `AppLayoutDefault.vue`) : « ← [photo] Albums de **Léa** » ; tout le bandeau est un lien vers **son profil** (pas « page précédente » : marche aussi depuis un lien partagé ou une notification). 56 px ; sur mobile, place laissée à droite pour la pastille des notifications. Hauteur exposée en `--profile-bar-h` (0 sans bandeau), retirée par la carte des adresses et le globe 2D / 3D plein cadre ; les barres collées de la page Albums (recherche, sélection, rangement) et le panneau de filtres des adresses (PC) se placent dessous.
+- **Anciens liens** `/u/B?onglet=albums|globe|adresses|stats` → la page de la rubrique ; `?onglet=vitrine` → le profil (`redirectLegacyProfileTab`, `helpers/profileSections.ts`).
+- **Page Albums : bascule « Liste / Étagère »** (`PmChip`, en haut de la liste, `composables/utils/useAlbumsViewMode.ts`) pour tout le monde. Sans choix : **liste sur téléphone** (l'étagère y était lourde et peu lisible), **étagère sur PC**. Choix mémorisé sur l'appareil, pour toutes les pages Albums (même principe que le globe 2D / 3D). « Ranger » à droite de la bascule, en étagère, chez soi. Bandeau, recherche, filtres et sélection dans les deux affichages (en étagère, les albums écartés restent, grisés). Les objets et la déco Premium restent visibles en étagère.
+- **Mode `embedded` retiré** de `VoyagesListPage`, `AdressesPage`, `ProfileGlobe` / `PhotoMap2D` / `PhotoGlobeCesium` et `HomeStats` (il ne servait qu'aux onglets).
+- À vérifier par l'utilisateur : profil d'un autre (tuiles PC / mobile), bandeau sur les 4 pages (PC / mobile, avec la pastille des notifications), hauteur de la carte des adresses et du globe sous le bandeau, bascule Liste / Étagère (téléphone et PC), un ancien lien `?onglet=albums`.
