@@ -11,8 +11,8 @@ export const voyagesListRoutes: RouteRecordRaw[] = [
     props: true,
     meta: {
       layout: AppLayoutDefault,
-      // Profil de quelqu'un d'autre : onglet Albums de son profil (cf. profileTabs.ts).
-      otherProfileTab: 'albums',
+      // Chez quelqu'un d'autre : bandeau de retour à son profil (ProfileContextBar.vue).
+      profileSection: 'albums',
       showProfileSidebar: true,
       sidebar: {
         component: VoyagesListSideFilter,

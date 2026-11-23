@@ -11,11 +11,13 @@ export const adressesPageRoutes: RouteRecordRaw[] = [
     props: true,
     meta: {
       layout: AppLayoutDefault,
-      // Profil de quelqu'un d'autre : onglet Adresses de son profil (cf. profileTabs.ts).
-      otherProfileTab: 'adresses',
+      // Chez quelqu'un d'autre : bandeau de retour à son profil (ProfileContextBar.vue).
+      profileSection: 'adresses',
       showProfileSidebar: true,
       // Carte pleine page : pas de pied de page (PC), il la tronquait en bas.
       hideFooter: true,
+      // La carte occupe tout l'écran : pas de scroll de page en dessous (PC comme mobile).
+      noScroll: true,
       sidebar: {
         component: AdressesSideFilter,
         title: 'Filtres'

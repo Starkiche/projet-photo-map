@@ -51,8 +51,8 @@ const goPremium = () => {
   hideToast()
   router.push({ name: RouteName.PREMIUM })
 }
-// Décalage depuis le bas de l'écran (AppLayoutDefault.vue : au-dessus de la bottom nav, des
-// onglets du profil ou d'un album sur mobile).
+// Décalage depuis le bas de l'écran (AppLayoutDefault.vue : au-dessus de la bottom nav ou des
+// onglets d'un album sur mobile).
 defineProps<{ bottomOffset?: string }>()
 
 const defaultErrorToast = defaultToast[TOAST_TYPE.ERROR]

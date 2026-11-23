@@ -12,7 +12,6 @@
 
         <!-- Bandeau de la page : photo statique, titre, chiffres clés de la bibliothèque. -->
         <PageHeroBanner
-          v-if="!embedded"
           :image="libraryBanner"
           :title="pageTitle"
           :subtitle="isOwnProfile ? 'Tous vos albums, du plus récent au plus ancien' : 'Ses albums, du plus récent au plus ancien'"
@@ -33,9 +32,9 @@
 
         <!-- Barre collante en haut de la liste — recherche, et sur mobile le bouton « Filtres » (ouvre la
              feuille du bas, VoyagesListSideFilter.vue ; sur PC, onglet vertical plus bas). Masquée pendant
-             une sélection : la barre d'actions (VoyagesSelectionBar) prend sa place, sinon les deux se
-             superposeraient en haut de l'écran. -->
-        <div v-if="!embedded && allVoyages.length && !selectedVoyages.length" class="mobile-filterbar">
+             une sélection ou un rangement : leur barre prend sa place, sinon elles se superposeraient en
+             haut de l'écran. -->
+        <div v-if="allVoyages.length && !selectedVoyages.length && !arranging" class="mobile-filterbar">
           <div class="mobile-filterbar__top">
             <label class="mobile-search">
               <v-icon :icon="mdiMagnify" size="20" />
@@ -52,7 +51,7 @@
         </div>
 
         <!-- Filtres actifs (PC uniquement : sur mobile, la pastille du bouton « Filtres » les résume). -->
-        <div v-if="!mobile && !embedded && activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
+        <div v-if="!mobile && activeFilterChips.length" class="d-flex flex-wrap ga-2 px-4 pb-2">
           <v-chip
             v-for="chip in activeFilterChips"
             :key="chip.key"
@@ -98,13 +97,18 @@
           </div>
         </div>
 
-        <!-- Onglet Albums de son propre profil : c'est là qu'on range la bibliothèque. -->
-        <div v-if="embedded && isOwnProfile && allVoyages.length && !arranging && !selectedVoyages.length" class="d-flex justify-end px-4">
-          <PmBtn :icon="mdiBookshelf" text="Ranger" variant="outline" size="sm" @click="startArranging" />
+        <!-- Affichage : liste ou étagère (choix mémorisé sur l'appareil, useAlbumsViewMode) ; en étagère,
+             son propriétaire la range. -->
+        <div v-if="allVoyages.length && !arranging && !selectedVoyages.length" class="albums-toolbar">
+          <div class="albums-toolbar__switch" role="group" aria-label="Affichage des albums">
+            <PmChip size="sm" :icon="mdiViewListOutline" text="Liste" :active="!showShelf" @click="setViewMode('list')" />
+            <PmChip size="sm" :icon="mdiBookshelf" text="Étagère" :active="showShelf" @click="setViewMode('shelf')" />
+          </div>
+          <PmBtn v-if="showShelf && isOwnProfile" :icon="mdiBookshelf" text="Ranger" variant="outline" size="sm" @click="startArranging" />
         </div>
 
         <!-- Chargement : des lignes (liste) ou des formes de livres (étagère) à la place des albums. -->
-        <div v-if="isListLoading && !embedded" class="albums-list">
+        <div v-if="isListLoading && !showShelf" class="albums-list">
           <SkeletonBlock v-for="n in 6" :key="n" height="88px" radius="12px" />
         </div>
         <div v-else-if="isListLoading" class="voyages-grid voyages-grid--skeleton">
@@ -120,13 +124,13 @@
           </div>
         </div>
         <template v-else-if="allVoyages.length">
-          <!-- Recherche ou filtres sans résultat (page « Mes albums » seulement, l'onglet n'a pas de filtres). -->
+          <!-- Recherche ou filtres sans résultat (en étagère, les albums restent, grisés). -->
           <div v-if="!displayedVoyages.length" class="voyages-no-result">
             <div class="voyages-no-result__title">Aucun album ne correspond à votre recherche</div>
             <PmBtn variant="outline" size="sm" text="Effacer les filtres" :icon="mdiFilterOffOutline" @click="clearAllFilters()" />
           </div>
-          <!-- Page « Mes albums » : liste simple, par année, pour retrouver et gérer ses albums. -->
-          <template v-if="!embedded">
+          <!-- Liste simple, par année, pour retrouver et gérer ses albums. -->
+          <template v-if="!showShelf">
             <section v-for="group in yearGroups" :key="group.year" class="mb-4">
               <h2 class="albums-year">
                 {{ group.year || 'Sans date' }}
@@ -147,7 +151,7 @@
               </div>
             </section>
           </template>
-          <!-- Onglet Albums du profil : la bibliothèque en étagères (vitrine, et rangement chez soi). -->
+          <!-- La bibliothèque en étagères (vitrine, et rangement chez soi). -->
           <LibraryShelves
             v-else
             :model-value="arranging && draftLibrary ? draftLibrary : shownLibrary"
@@ -179,7 +183,7 @@
     <!-- Onglet vertical "Filtres", collé au bord droit de la sidebar profil (repli sur son état
          réduit/déployé, même logique que .adresses-filters-overlay dans AdressesPage.vue). -->
     <div
-      v-if="!mobile && !embedded"
+      v-if="!mobile"
       class="voyages-filters-tab"
       :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
       @click="openFilters()"
@@ -188,7 +192,7 @@
       <span class="voyages-filters-tab__label">Filtres</span>
     </div>
 
-    <ScrollToTopButton v-if="!embedded" />
+    <ScrollToTopButton />
   </v-container>
 </template>
 
@@ -196,6 +200,8 @@
 import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
 import libraryBanner from '@/assets/images/banners/library-reading-nook.webp'
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import { useAlbumsViewMode } from '@/composables/utils/useAlbumsViewMode'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
@@ -226,7 +232,7 @@ import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { getVoyageYear, matchVoyage } from '@/helpers/VoyageFilter.helper'
 import { usersService } from '@/services/usersService'
-import { mdiBagSuitcaseOutline, mdiBookshelf, mdiClose, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiBagSuitcaseOutline, mdiBookshelf, mdiClose, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune, mdiViewListOutline } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
@@ -238,14 +244,16 @@ import type { ILibraryLayout, ILibraryObject, ILibraryResolved } from './interfa
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
-// Deux affichages :
-// - page « Mes albums » (/u/:username/albums, vue seulement par son propriétaire : chez un autre, on
-//   est renvoyé à l'onglet du profil) : liste simple par année, recherche, filtres, sélection ;
-// - `embedded` : onglet Albums du profil (HomePage.vue) — la bibliothèque en étagères, sans bandeau,
-//   filtres, recherche ni écran de chargement global ; c'est là que le propriétaire la range.
-const props = defineProps<{ username: string; embedded?: boolean }>()
+// Albums d'un profil (/u/:username/albums, le sien comme celui d'un autre), deux affichages au
+// choix (useAlbumsViewMode : liste par défaut sur téléphone, étagère sur PC) :
+// - liste simple par année, pour retrouver et gérer ses albums ;
+// - bibliothèque en étagères, avec les objets exposés ; c'est là que le propriétaire la range.
+// Recherche, filtres et sélection dans les deux (en étagère, les albums écartés sont grisés).
+const props = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
+const { mode: viewMode, setMode: setViewMode } = useAlbumsViewMode()
+const showShelf = computed(() => viewMode.value === 'shelf')
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
 const { voyageListFilter, voyageSearch: searchQuery } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter, resetVoyageListFilter } = useFilterVoyagesStore()
@@ -254,7 +262,7 @@ const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
 // Le sidebar mobile (drawer générique piloté par `meta.sidebar`) instancie
 // `VoyagesListSideFilter` séparément de la colonne desktop ci-dessus — il a besoin
 // du même `username` pour scoper ses filtres au bon profil.
-if (!props.embedded) sidebarProps.value = { username: props.username }
+sidebarProps.value = { username: props.username }
 
 const activeFilterChips = computed(() => {
   const f = voyageListFilter.value
@@ -367,11 +375,11 @@ const countryPrefilters = computed(() => {
   return Array.from(names, ([value, label]) => ({ value, label }))
 })
 
-// Liste « Mes albums » : place occupée par ses photos dans chaque album (dossier → Mo), même calcul
-// que Paramètres › Stockage utilisé. Null tant que non chargée (ou en cas d'erreur : rien d'affiché).
+// Liste de ses propres albums : place occupée par ses photos dans chaque album (dossier → Mo), même
+// calcul que Paramètres › Stockage utilisé. Null tant que non chargée (ou en cas d'erreur : rien d'affiché).
 const albumSizes = ref<Record<string, number> | null>(null)
 const loadAlbumSizes = () => {
-  if (props.embedded || !isOwnProfile.value) return
+  if (!isOwnProfile.value) return
   usersService
     .getMeStorageAlbums()
     .then((details) => (albumSizes.value = Object.fromEntries(details.albums.map((a) => [a.folder, a.usedMb]))))
@@ -494,11 +502,9 @@ const openAddVoyageModal = () => {
 }
 
 const updateFilters = async () => {
-  // Onglet du profil : aucun filtre (ceux de la bibliothèque, gardés dans le store, n'y ont pas
-  // d'interface pour être retirés).
-  displayedVoyages.value = props.embedded
-    ? [...allVoyages.value]
-    : allVoyages.value.filter((voyage: IVoyage) => matchVoyage(voyage, { filter: voyageListFilter.value, search: searchQuery.value }))
+  displayedVoyages.value = allVoyages.value.filter((voyage: IVoyage) =>
+    matchVoyage(voyage, { filter: voyageListFilter.value, search: searchQuery.value })
+  )
 
   // Du plus récent au plus ancien, par date de fin (sinon de début)
   displayedVoyages.value = sortByRecent(displayedVoyages.value)
@@ -512,13 +518,13 @@ const clearAllFilters = () => {
   resetVoyageListFilter()
 }
 onMounted(async () => {
-  if (!props.embedded) loaderStore.show()
+  loaderStore.show()
   try {
     await reloadList()
   } finally {
     isListLoading.value = false
-    // Liste : petites miniatures chargées au fil du défilement, inutile de les attendre.
-    if (!props.embedded) loaderStore.hide()
+    // Petites miniatures chargées au fil du défilement, inutile de les attendre.
+    loaderStore.hide()
   }
 })
 
@@ -583,7 +589,7 @@ onUnmounted(() => {
 /* Barre du mode « Ranger », collée en haut au défilement. */
 .library-arrange-bar {
   position: sticky;
-  top: 12px;
+  top: calc(12px + var(--profile-bar-h, 0px));
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
@@ -659,11 +665,26 @@ onUnmounted(() => {
   padding: 0 16px;
 }
 
+/* Affichage liste / étagère à gauche, « Ranger » à droite. */
+.albums-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 16px 12px;
+}
+
+.albums-toolbar__switch {
+  display: flex;
+  gap: 4px;
+}
+
 /* Barre collante mobile, la plus fine possible : juste la recherche et le bouton Filtres, sans fond
-   (le champ et le bouton ont leur propre fond). */
+   (le champ et le bouton ont leur propre fond). Sous le bandeau « Albums de B » s'il est affiché. */
 .mobile-filterbar {
   position: sticky;
-  top: 0;
+  top: var(--profile-bar-h, 0px);
   z-index: 5;
   padding: 8px 16px;
   pointer-events: none;

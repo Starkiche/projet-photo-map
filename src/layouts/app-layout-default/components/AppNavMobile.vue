@@ -45,7 +45,7 @@
     </v-btn>
 
     <!-- Pas de navigation directe : panneau vers le profil, les statistiques, Planifier, les
-         réglages et l'aide (le profil de quelqu'un d'autre se parcourt par ses onglets, dans la page). -->
+         réglages et l'aide (le profil de quelqu'un d'autre se parcourt par ses tuiles, dans la page). -->
     <v-btn value="home" size="x-small" aria-label="Profil" @click="profileSheet = true">
       <NavActiveCross />
       <v-icon :icon="activeNavItem === 'home' ? mdiAccountCircle : mdiAccountCircleOutline" size="24" />
@@ -427,7 +427,7 @@ watch(notificationsSheet, (open) => {
   deleteAllArmed.value = false
 })
 
-// Ces routes sont les onglets de la page profil de l'utilisateur connecté (albums, photos à la
+// Ces routes sont les pages du profil de l'utilisateur connecté (albums, photos à la
 // une, globe, adresses, stats) : les boutons "Photos", "Adresses" et "Profil" ne restent actifs que si c'est bien ce
 // profil-là qui est consulté, pas celui de quelqu'un d'autre atteint via la même route (ex: la
 // page "adresses" de quelqu'un d'autre).
@@ -435,7 +435,7 @@ const isOwnScopedPage = computed(() => !route.params.username || route.params.us
 
 // Bouton allumé selon la page : Photos (bibliothèque, un album, toutes ses photos, globe), Adresses,
 // Explorer, Défi, Profil (profil, statistiques, Planifier, réglages, aide). Pages d'un profil : le
-// sien seulement (celui de quelqu'un d'autre a sa propre barre d'onglets).
+// sien seulement (chez quelqu'un d'autre, le bandeau « Albums de B » ramène à son profil).
 const PHOTOS_ROUTES: string[] = [RouteName.VOYAGES, RouteName.MY_PHOTOS, RouteName.ALL_PICTURES]
 const PROFILE_ROUTES: string[] = [RouteName.USER_PROFILE, RouteName.PROFILE_STATS]
 const PROFILE_MENU_ROUTES: string[] = [

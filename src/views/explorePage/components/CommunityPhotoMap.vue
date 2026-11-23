@@ -6,7 +6,7 @@
          garde tout l'écran, et reste manipulable autour. -->
     <header class="community-map-title">
       <h1 class="community-map-title__heading">Photos de la communauté</h1>
-      <p class="community-map-title__sub">Toutes les photos publiques &amp; géolocalisées des albums publics de la communauté</p>
+      <p class="community-map-title__sub">Toutes les photos publiques &amp; géolocalisées de la communauté</p>
     </header>
     <PmIconBtn
       class="community-map-reset"

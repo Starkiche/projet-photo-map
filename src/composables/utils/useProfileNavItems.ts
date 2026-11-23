@@ -11,8 +11,8 @@ export interface ProfileNavItem {
 }
 
 // Pages de son propre profil (panneaux du bottom nav mobile, AppNavMobile.vue). Le profil de
-// quelqu'un d'autre n'a plus de navigation à part : tout passe par les onglets de son profil
-// (HomePage.vue, cf. profileTabs.ts).
+// quelqu'un d'autre n'a pas de navigation à part : tout passe par les tuiles de son profil
+// (HomeProfileShortcuts.vue, cf. profileSections.ts).
 // Liste vide tant que `username` n'est pas connu : générer des `:to` avec un username vide fait
 // planter la résolution de route de vue-router ("Missing required param").
 export const useProfileNavItems = (username: ComputedRef<string>) =>

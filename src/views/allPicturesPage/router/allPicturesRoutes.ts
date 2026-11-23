@@ -10,8 +10,8 @@ export const allPicturesRoutes: RouteRecordRaw[] = [
     props: true,
     meta: {
       layout: AppLayoutDefault,
-      // Profil de quelqu'un d'autre : onglet Globe de son profil (cf. profileTabs.ts).
-      otherProfileTab: 'globe',
+      // Chez quelqu'un d'autre : bandeau de retour à son profil (ProfileContextBar.vue).
+      profileSection: 'globe',
       showProfileSidebar: true,
       // Globe sur toute la place disponible (PC) : pas de pied de page.
       hideFooter: true,

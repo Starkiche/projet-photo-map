@@ -181,7 +181,8 @@ const actions = computed<IArcAction[]>(() => {
 /* Collée en haut au défilement, bande flottante floutée comme AlbumCommandBar.vue. */
 .voyages-selection {
   position: sticky;
-  top: 12px;
+  /* Sous le bandeau « Albums de B » s'il est affiché (sélection d'un admin chez quelqu'un d'autre). */
+  top: calc(12px + var(--profile-bar-h, 0px));
   z-index: 5;
   display: flex;
   align-items: center;

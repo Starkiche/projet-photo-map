@@ -1,5 +1,5 @@
 <template>
-  <v-app id="layout" class="bg-mainBg" translate="no" :full-height="true" :style="fabLayoutVars">
+  <v-app id="layout" class="bg-mainBg" translate="no" :full-height="true" :style="[fabLayoutVars, profileBarVars]">
     <!-- Pas de menu de navigation pour un utilisateur déconnecté (demande explicite) : sans
          session, il n'a accès qu'à /bienvenue (et aux pages publiques atteintes par lien direct,
          ex: un profil partagé) — un menu qui l'emmènerait vers Explorer ou d'autres sections
@@ -17,6 +17,8 @@
       <div id="content" class="flex-grow-1">
         <!-- Fin de premium : photos bientôt supprimées (cf. stores/planStore.ts). -->
         <PremiumGraceBanner v-if="isAuthenticated" />
+        <!-- Albums, globe, adresses, statistiques de quelqu'un d'autre : « ← Albums de B ». -->
+        <ProfileContextBar v-if="profileContext" :key="profileContext.username" v-bind="profileContext" />
         <slot></slot>
       </div>
 
@@ -46,6 +48,7 @@
 import AppLayoutModal from '@/components/app/AppLayoutModal.vue'
 import AppTopProgress from '@/components/app/AppTopProgress.vue'
 import PremiumGraceBanner from '@/components/app/PremiumGraceBanner.vue'
+import ProfileContextBar from '@/components/app/ProfileContextBar.vue'
 import { usePlanStore } from '@/stores/planStore'
 import InstallAppBanner from '@/components/app/InstallAppBanner.vue'
 import AlbumUploadSnackbar from '@/components/app/AlbumUploadSnackbar.vue'
@@ -94,7 +97,7 @@ const isCommunityGlobeTab = computed(() => isExplorePage.value && route.query.ta
 // Vue plein cadre demandée par la page elle-même (ex : calendrier d'un voyage sur PC, cf. usePageFullHeight).
 const pageFullHeight = isPageFullHeight()
 const hideFooter = computed(() => !!route.meta.hideFooter || isCommunityGlobeTab.value || pageFullHeight.value)
-const mainNoScroll = computed(() => (mobile.value && !!route.meta.mobileNoScroll) || isCommunityGlobeTab.value || pageFullHeight.value)
+const mainNoScroll = computed(() => !!route.meta.noScroll || (mobile.value && !!route.meta.mobileNoScroll) || isCommunityGlobeTab.value || pageFullHeight.value)
 
 // Position des boutons ronds flottants (ScrollToTopButton, réglages d'album / de profil, "+"…),
 // une seule règle pour tous : juste au-dessus des barres fixes du bas réellement affichées, avec
@@ -115,6 +118,18 @@ const fabLayoutVars = computed(() => {
     '--fab-step': '66px'
   }
 })
+
+// Bandeau « Albums de B » (rubrique du profil de quelqu'un d'autre, `meta.profileSection`). Sa
+// hauteur (`--profile-bar-h`, 0 sans bandeau) est retirée par les pages carte plein cadre (adresses,
+// globe), qui sinon déborderaient sous le bas de l'écran.
+const PROFILE_BAR_HEIGHT = 56
+const profileContext = computed(() => {
+  const section = route.meta.profileSection
+  const username = route.params.username
+  if (!section || typeof username !== 'string' || username === authStore.currentUsername) return null
+  return { username, section }
+})
+const profileBarVars = computed(() => ({ '--profile-bar-h': profileContext.value ? `${PROFILE_BAR_HEIGHT}px` : '0px' }))
 
 // Plus de barre en haut sur PC : le contenu commence tout en haut.
 const mainMarginTop = computed(() => '0px')

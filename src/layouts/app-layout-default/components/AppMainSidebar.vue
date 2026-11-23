@@ -4,7 +4,7 @@
         - en haut, collé : le logo, son profil (avatar, nom → son profil) et les notifications ;
         - au milieu, qui défile : toutes les sous-pages, sous le titre de leur rubrique — Photos,
           Adresses, Explorer, Planifier un voyage, Profil (+ Administration pour les admins) ; rien
-          pour le profil de quelqu'un d'autre (ses onglets, dans la page, donnent accès à tout) ;
+          pour le profil de quelqu'un d'autre (ses tuiles, dans la page, donnent accès à tout) ;
         - en bas, collé : le stockage (compact). Bascule clair / sombre dans la rubrique Paramètres ;
           déconnexion dans les Réglages.
        Réductible en colonne d'icônes (préférence partagée, useProfileSidebarCollapsed). -->
@@ -224,8 +224,8 @@ const exploreItem = (tab: string, label: string, icon: string): ISidebarItem => 
   }
 })
 
-// Pas de rubrique « Profil de @B » : sur le profil de quelqu'un d'autre, tout passe par ses onglets
-// (HomePage.vue, cf. profileTabs.ts).
+// Pas de rubrique « Profil de @B » : sur le profil de quelqu'un d'autre, tout passe par ses tuiles
+// (HomeProfileShortcuts.vue) et le bandeau de retour (ProfileContextBar.vue).
 const sections = computed(() => {
   const own = ownUsername.value
   const params = { username: own }

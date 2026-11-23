@@ -1264,6 +1264,10 @@ onBeforeUnmount(() => {
   /* Défilement vertical des détails conservé malgré le touch-action: none du visualiseur. */
   touch-action: pan-y;
   scrollbar-width: thin;
+  /* Fond de la feuille sur la moitié basse (le haut reste transparent derrière les coins arrondis
+     du bandeau) : arrivé en bas du contenu, le rebond du défilement laissait voir la barre
+     d'actions sous la feuille. */
+  background: linear-gradient(to bottom, transparent 50%, rgb(var(--v-theme-surface)) 50%);
 }
 
 /* Retour en place (geste relâché sans fermer) ; pas de transition pendant que le doigt tire. */
