@@ -38,6 +38,7 @@ import router from './router'
 import RouteName from './router/RouteName'
 import { installModalHistory } from '@/composables/utils/modalHistory'
 import { installDirectionalButtonFill } from '@/composables/utils/directionalButtonFill'
+import { installStaleChunkReload } from '@/composables/utils/staleChunkReload'
 import 'leaflet/dist/leaflet.css'
 // Écoute `beforeinstallprompt` dès le chargement (l'événement peut précéder le montage du bandeau
 // d'installation, cf. InstallAppBanner.vue).
@@ -82,6 +83,9 @@ app.use(pinia).use(router).use(i18n).use(vuetify)
 
 // Bouton « retour » avec une modale ouverte (photo…) : ferme la modale au lieu de quitter la page.
 installModalHistory(router)
+// Morceau de l'app introuvable (nouvelle version en ligne, réseau coupé) : rechargement automatique
+// au lieu d'un écran blanc.
+installStaleChunkReload(router)
 // Boutons à bordure : remplissage depuis le point d'entrée du curseur (ordinateur).
 installDirectionalButtonFill()
 
@@ -115,25 +119,31 @@ watch(
 
 // Notifications sur le téléphone (services/pushService.ts) : service worker, messages qu'il envoie
 // à l'app ouverte, et abonnement de cet appareil remis à jour à chaque connexion.
-const { installPush, pushService } = await import('@/services/pushService')
-const { useNotificationsStore } = await import('@/stores/notificationsStore')
-const notificationsStore = useNotificationsStore()
-installPush({
-  onNotificationsChanged: () => void notificationsStore.refreshUnreadCount(),
-  onOpenUrl: (path) => void router.push(path)
-})
-// Pas encore activées sur cet appareil : proposées une fois dans une fenêtre (usePushInvite.ts).
-const { usePushInvite } = await import('@/composables/notifications/usePushInvite')
-const pushInvite = usePushInvite()
-watch(
-  () => authStore.isAuthenticated,
-  (isAuthenticated) => {
-    if (!isAuthenticated) return
-    void pushService.syncThisDevice()
-    pushInvite.offerDialogOnce()
-  },
-  { immediate: true }
-)
+// Secondaire : un échec de chargement ici (réseau qui flanche) ne doit pas empêcher l'app de
+// s'afficher — sinon écran blanc.
+try {
+  const { installPush, pushService } = await import('@/services/pushService')
+  const { useNotificationsStore } = await import('@/stores/notificationsStore')
+  const notificationsStore = useNotificationsStore()
+  installPush({
+    onNotificationsChanged: () => void notificationsStore.refreshUnreadCount(),
+    onOpenUrl: (path) => void router.push(path)
+  })
+  // Pas encore activées sur cet appareil : proposées une fois dans une fenêtre (usePushInvite.ts).
+  const { usePushInvite } = await import('@/composables/notifications/usePushInvite')
+  const pushInvite = usePushInvite()
+  watch(
+    () => authStore.isAuthenticated,
+    (isAuthenticated) => {
+      if (!isAuthenticated) return
+      void pushService.syncThisDevice()
+      pushInvite.offerDialogOnce()
+    },
+    { immediate: true }
+  )
+} catch (error) {
+  console.error('[push] initialisation impossible', error)
+}
 
 // Écran de démarrage du serveur (coldStartStore.ts) : affiché seulement si le serveur ne répond pas
 // à l'ouverture de l'app. Les intercepteurs ci-dessous ne font que signaler les réponses de l'API
@@ -196,3 +206,5 @@ axios.interceptors.response.use(
 )
 
 app.mount('#app')
+// App affichée : désarme le filet anti-écran blanc de index.html.
+document.documentElement.dataset.pmBooted = '1'

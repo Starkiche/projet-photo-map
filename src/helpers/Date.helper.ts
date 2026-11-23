@@ -173,3 +173,20 @@ export const formatPhotoDate = (dateStr?: string): string => {
   const monthLabel = months[date.getMonth()]
   return `${dayLabel} ${monthLabel} ${date.getFullYear()}`
 }
+
+// Période courte d'un album, au mois près (tuiles de la liste « Mes albums » sur téléphone) :
+// « mars 2026 », « mars – avr. 2026 », « déc. 2025 – janv. 2026 ». Une seule date : son mois.
+const SHORT_MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
+export const formatShortPeriod = (startStr?: string, endStr?: string): string => {
+  const start = parsePhotoDateFlexible(startStr)
+  const end = parsePhotoDateFlexible(endStr)
+  const first = start ?? end
+  const last = end ?? start
+  if (!first || !last) return ''
+  const month = (d: Date) => SHORT_MONTHS[d.getMonth()]
+  if (first.getFullYear() !== last.getFullYear()) {
+    return `${month(first)} ${first.getFullYear()} – ${month(last)} ${last.getFullYear()}`
+  }
+  if (first.getMonth() !== last.getMonth()) return `${month(first)} – ${month(last)} ${last.getFullYear()}`
+  return `${month(first)} ${last.getFullYear()}`
+}

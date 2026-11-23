@@ -15,9 +15,9 @@
           v-if="!embedded"
           :image="libraryBanner"
           :title="pageTitle"
-          :subtitle="isOwnProfile ? 'Tous vos voyages, rangés comme des livres sur une étagère.' : 'Les voyages partagés, rangés comme des livres sur une étagère.'"
-          eyebrow="Bibliothèque d'albums"
-          :icon="mdiBookshelf"
+          :subtitle="isOwnProfile ? 'Tous vos albums, du plus récent au plus ancien' : 'Ses albums, du plus récent au plus ancien'"
+          eyebrow="Albums"
+          :icon="mdiBagSuitcaseOutline"
           compact
           focus="50% 60%"
           class="voyages-hero"
@@ -28,15 +28,16 @@
           </div>
           <template v-if="isOwnProfile && allVoyages.length" #actions>
             <PmBtn :icon="mdiPlus" text="Nouvel album" @click="openAddVoyageModal" />
-            <!-- Rangement complet (étages, étiquettes, ordre) : glisser-déposer sur PC, boutons sur téléphone. -->
-            <PmBtn v-if="!arranging" :icon="mdiBookshelf" text="Ranger" @click="startArranging" />
+            <!-- La bibliothèque en étagères (et son rangement) est dans l'onglet Albums du profil. -->
+            <PmBtn :icon="mdiBookshelf" text="Mon étagère" :to="profileTabRoute(username, 'albums')" />
           </template>
         </PageHeroBanner>
 
-        <!-- Mobile : barre collante en haut de la liste — recherche + bouton « Filtres » (ouvre la feuille
-             du bas, VoyagesListSideFilter.vue). Masquée pendant une sélection : la barre d'actions (VoyagesSelectionBar)
-             prend sa place, sinon les deux se superposeraient en haut de l'écran. -->
-        <div v-if="mobile && !embedded && allVoyages.length && !selectedVoyages.length && !arranging" class="mobile-filterbar">
+        <!-- Barre collante en haut de la liste — recherche, et sur mobile le bouton « Filtres » (ouvre la
+             feuille du bas, VoyagesListSideFilter.vue ; sur PC, onglet vertical plus bas). Masquée pendant
+             une sélection : la barre d'actions (VoyagesSelectionBar) prend sa place, sinon les deux se
+             superposeraient en haut de l'écran. -->
+        <div v-if="!embedded && allVoyages.length && !selectedVoyages.length" class="mobile-filterbar">
           <div class="mobile-filterbar__top">
             <label class="mobile-search">
               <v-icon :icon="mdiMagnify" size="20" />
@@ -45,7 +46,7 @@
                 <v-icon :icon="mdiClose" size="16" />
               </button>
             </label>
-            <button type="button" class="mobile-filterbar__btn" :class="{ 'mobile-filterbar__btn--on': sheetFilterCount }" aria-label="Filtres" @click="openFilters()">
+            <button v-if="mobile" type="button" class="mobile-filterbar__btn" :class="{ 'mobile-filterbar__btn--on': sheetFilterCount }" aria-label="Filtres" @click="openFilters()">
               <v-icon :icon="mdiTune" size="20" />
               <span v-if="sheetFilterCount" class="mobile-filterbar__badge">{{ sheetFilterCount }}</span>
             </button>
@@ -99,8 +100,16 @@
           </div>
         </div>
 
-        <!-- Chargement : des formes de livres à la place des albums. -->
-        <div v-if="isListLoading" class="voyages-grid voyages-grid--skeleton">
+        <!-- Onglet Albums de son propre profil : c'est là qu'on range la bibliothèque. -->
+        <div v-if="embedded && isOwnProfile && allVoyages.length && !arranging && !selectedVoyages.length" class="d-flex justify-end px-4">
+          <PmBtn :icon="mdiBookshelf" text="Ranger" variant="outline" size="sm" @click="startArranging" />
+        </div>
+
+        <!-- Chargement : des lignes (liste) ou des formes de livres (étagère) à la place des albums. -->
+        <div v-if="isListLoading && !embedded" class="albums-list">
+          <SkeletonBlock v-for="n in 6" :key="n" height="88px" radius="12px" />
+        </div>
+        <div v-else-if="isListLoading" class="voyages-grid voyages-grid--skeleton">
           <div v-for="n in 3" :key="n" class="voyages-grid__item voyage-skeleton">
             <SkeletonBlock width="22px" height="100%" radius="6px 0 0 6px" class="voyage-skeleton__spine" />
             <div class="voyage-skeleton__body">
@@ -113,12 +122,36 @@
           </div>
         </div>
         <template v-else-if="allVoyages.length">
-          <!-- Recherche ou filtres sans résultat : les albums restent sur l'étagère, grisés. -->
+          <!-- Recherche ou filtres sans résultat (page « Mes albums » seulement, l'onglet n'a pas de filtres). -->
           <div v-if="!displayedVoyages.length" class="voyages-no-result">
             <div class="voyages-no-result__title">Aucun album ne correspond à votre recherche</div>
             <PmBtn variant="outline" size="sm" text="Effacer les filtres" :icon="mdiFilterOffOutline" @click="clearAllFilters()" />
           </div>
+          <!-- Page « Mes albums » : liste simple, par année, pour retrouver et gérer ses albums. -->
+          <template v-if="!embedded">
+            <section v-for="group in yearGroups" :key="group.year" class="mb-4">
+              <h2 class="albums-year">
+                {{ group.year || 'Sans date' }}
+                <span class="albums-year__count">{{ group.voyages.length }}</span>
+              </h2>
+              <div class="albums-list">
+                <AlbumListRow
+                  v-for="voyage in group.voyages"
+                  :key="voyage.id"
+                  :voyage="voyage"
+                  :size-mb="albumSizes ? (albumSizes[voyage.folder] ?? 0) : undefined"
+                  :selectable="canManageSomeAlbum"
+                  :selected="selectedIds.has(voyage.id)"
+                  :selection-mode="selectedIds.size > 0"
+                  @toggle-select="toggleSelect(voyage.id)"
+                  @long-press="selectedIds.add(voyage.id)"
+                />
+              </div>
+            </section>
+          </template>
+          <!-- Onglet Albums du profil : la bibliothèque en étagères (vitrine, et rangement chez soi). -->
           <LibraryShelves
+            v-else
             :model-value="arranging && draftLibrary ? draftLibrary : shownLibrary"
             :arranging="arranging"
             :is-own-profile="isOwnProfile"
@@ -128,7 +161,6 @@
             :unsorted-label="isOwnProfile ? 'Non rangés' : 'Autres albums'"
             :can-decorate="ownerIsPremium"
             class="mt-2"
-            @image-settled="onImageSettled"
             @voyage-updated="onVoyageUpdated"
             @toggle-select="toggleSelect"
             @long-press="(id) => selectedIds.add(id)"
@@ -194,12 +226,14 @@ import RouteName from '@/router/RouteName'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { matchVoyage } from '@/helpers/VoyageFilter.helper'
+import { getVoyageYear, matchVoyage } from '@/helpers/VoyageFilter.helper'
+import { profileTabRoute } from '@/views/homePage/helpers/profileTabs'
 import { usersService } from '@/services/usersService'
 import { mdiBagSuitcaseOutline, mdiBookshelf, mdiClose, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
+import AlbumListRow from './components/AlbumListRow.vue'
 import LibraryShelves from './components/LibraryShelves.vue'
 import ModalMoveToShelf from './components/ModalMoveToShelf.vue'
 import VoyagesSelectionBar from './components/VoyagesSelectionBar.vue'
@@ -207,8 +241,11 @@ import type { ILibraryLayout, ILibraryObject, ILibraryResolved } from './interfa
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
-// `embedded` : liste de l'onglet Albums du profil (HomePage.vue) — sans bandeau, filtres, recherche
-// ni écran de chargement global (l'en-tête du profil est déjà au-dessus).
+// Deux affichages :
+// - page « Mes albums » (/u/:username/albums, vue seulement par son propriétaire : chez un autre, on
+//   est renvoyé à l'onglet du profil) : liste simple par année, recherche, filtres, sélection ;
+// - `embedded` : onglet Albums du profil (HomePage.vue) — la bibliothèque en étagères, sans bandeau,
+//   filtres, recherche ni écran de chargement global ; c'est là que le propriétaire la range.
 const props = defineProps<{ username: string; embedded?: boolean }>()
 
 const { mobile } = useDisplay()
@@ -276,7 +313,7 @@ const loadProfile = () => {
 }
 watch(() => props.username, loadProfile, { immediate: true })
 const pageTitle = computed(() =>
-  isOwnProfile.value ? 'Ma bibliothèque' : `Bibliothèque de ${profileDisplayName.value || props.username}`
+  isOwnProfile.value ? 'Mes albums' : `Albums de ${profileDisplayName.value || props.username}`
 )
 
 const openFilters = () => {
@@ -333,19 +370,28 @@ const countryPrefilters = computed(() => {
   return Array.from(names, ([value, label]) => ({ value, label }))
 })
 
-// Écran de chargement masqué dès les premières couvertures chargées (pas toutes celles de la
-// bibliothèque, souvent hors de l'écran).
-const FIRST_COVERS_TO_WAIT = 6
-const settledCount = ref(0)
-let loaderTimeout: ReturnType<typeof setTimeout> | null = null
-
-const onImageSettled = () => {
-  settledCount.value++
-  if (settledCount.value >= Math.min(displayedVoyages.value.length, FIRST_COVERS_TO_WAIT)) {
-    if (loaderTimeout) clearTimeout(loaderTimeout)
-    loaderStore.hide()
-  }
+// Liste « Mes albums » : place occupée par ses photos dans chaque album (dossier → Mo), même calcul
+// que Paramètres › Stockage utilisé. Null tant que non chargée (ou en cas d'erreur : rien d'affiché).
+const albumSizes = ref<Record<string, number> | null>(null)
+const loadAlbumSizes = () => {
+  if (props.embedded || !isOwnProfile.value) return
+  usersService
+    .getMeStorageAlbums()
+    .then((details) => (albumSizes.value = Object.fromEntries(details.albums.map((a) => [a.folder, a.usedMb]))))
+    .catch(() => {})
 }
+
+// Liste « Mes albums » : albums affichés (déjà du plus récent au plus ancien) regroupés par année.
+const yearGroups = computed(() => {
+  const groups: { year: number; voyages: IVoyage[] }[] = []
+  displayedVoyages.value.forEach((voyage) => {
+    const year = getVoyageYear(voyage)
+    const last = groups[groups.length - 1]
+    if (last?.year === year) last.voyages.push(voyage)
+    else groups.push({ year, voyages: [voyage] })
+  })
+  return groups
+})
 
 // ── Bibliothèque (LibraryShelves.vue) ────────────────────────────────────────────────────────
 // Rangement enregistré (étages : étiquette + albums et objets) ; null = rangement par défaut (objets
@@ -437,6 +483,7 @@ const reloadList = async () => {
     usersService.getLibraryLayout(props.username).catch(() => null)
   ])
   allVoyages.value = voyages
+  loadAlbumSizes()
   savedLayout.value = library?.layout ?? null
   libraryPhotos.value = library?.photos ?? {}
   ownerIsPremium.value = library?.ownerIsPremium ?? false
@@ -467,34 +514,20 @@ const clearAllFilters = () => {
   searchQuery.value = ''
   resetVoyageListFilter()
 }
-// Recherche et année n'ont d'interface que sur mobile : on les vide en passant en desktop, sinon
-// elles resteraient appliquées sans aucun moyen de les retirer.
-watch(mobile, (isMobile) => {
-  if (isMobile) return
-  searchQuery.value = ''
-})
-
 onMounted(async () => {
   if (!props.embedded) loaderStore.show()
   try {
     await reloadList()
   } finally {
     isListLoading.value = false
+    // Liste : petites miniatures chargées au fil du défilement, inutile de les attendre.
+    if (!props.embedded) loaderStore.hide()
   }
-  if (props.embedded) return
-  if (!displayedVoyages.value.length) {
-    loaderStore.hide()
-    return
-  }
-  loaderTimeout = setTimeout(() => loaderStore.hide(), 10_000)
 })
 
 onUnmounted(() => {
   bus.off(EventBusName.TRIGGER_SEARCH_VOYAGES, onTriggerSearch)
   window.removeEventListener('keydown', onKeydown)
-  if (loaderTimeout) {
-    clearTimeout(loaderTimeout)
-  }
 })
 </script>
 
@@ -573,6 +606,49 @@ onUnmounted(() => {
   margin: 0;
   font-size: var(--pm-text-sm);
   line-height: 1.4;
+}
+
+/* Liste « Mes albums » : deux tuiles par ligne sur téléphone, une ligne d'album par rangée sur
+   tablette, deux colonnes sur PC. */
+.albums-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 0 16px;
+}
+
+@media (max-width: 559px) {
+  .albums-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .albums-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+  }
+
+  /* PC : la recherche ne s'étire pas sur toute la largeur. */
+  .mobile-filterbar__top {
+    max-width: 480px;
+  }
+}
+
+.albums-year {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 8px 16px 8px;
+  font-size: var(--pm-text-xl);
+  font-weight: 800;
+}
+
+.albums-year__count {
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  font-size: var(--pm-text-sm);
+  font-weight: 600;
 }
 
 .voyages-grid {

@@ -22,6 +22,57 @@
       }
     </script>
 
+    <!-- Filet anti-écran blanc : si l'app ne s'est pas affichée (fichier de l'app qui n'a pas pu
+         se télécharger à l'ouverture, nouvelle version mise en ligne entre-temps…), la page est
+         rechargée toute seule — au plus 2 fois par minute pour ne jamais boucler — puis, si ça ne
+         suffit pas, un message avec un bouton « Recharger » remplace l'écran blanc. main.ts pose
+         data-pm-booted sur <html> une fois l'app affichée. Hors ligne : on attend le retour du
+         réseau. Les pages ouvertes plus tard sont couvertes par src/composables/utils/staleChunkReload.ts. -->
+    <script>
+      (function () {
+        var KEY = 'pm-boot-reloads'
+        var WAIT_MS = 10000
+        function booted() {
+          return document.documentElement.hasAttribute('data-pm-booted')
+        }
+        function showFallback() {
+          var app = document.getElementById('app')
+          if (!app || booted()) return
+          app.innerHTML =
+            '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:system-ui,sans-serif;color:#222;background:#fff">' +
+            '<img src="/icons/icon-192.png" alt="" width="64" height="64" style="border-radius:16px">' +
+            '<p style="margin:0;font-size:16px">PhotoMap n’a pas pu se charger.<br>Vérifiez votre connexion puis réessayez.</p>' +
+            '<button type="button" onclick="location.reload()" style="font:inherit;font-size:16px;padding:10px 24px;border:0;border-radius:999px;background:#3e642f;color:#fff">Recharger</button>' +
+            '</div>'
+        }
+        function check() {
+          if (booted()) return
+          if (navigator.onLine === false) {
+            window.addEventListener('online', function () { setTimeout(check, 1000) }, { once: true })
+            return
+          }
+          var recent
+          try {
+            recent = JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(function (t) {
+              return Date.now() - t < 60000
+            })
+            if (recent.length < 2) {
+              recent.push(Date.now())
+              sessionStorage.setItem(KEY, JSON.stringify(recent))
+              location.reload()
+              return
+            }
+          } catch (e) {
+            // Sans stockage, on ne peut pas compter les rechargements : message directement.
+          }
+          showFallback()
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+          setTimeout(check, WAIT_MS)
+        })
+      })()
+    </script>
+
     <link rel="icon" media="(prefers-color-scheme:dark)" href="/logo.png" />
     <link rel="icon" media="(prefers-color-scheme:light)" href="/logo.png" />
     <link rel="manifest" href="/manifest.json" />
