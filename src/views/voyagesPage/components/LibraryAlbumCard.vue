@@ -18,6 +18,7 @@
         :selectable="selectable && !arranging"
         :selected="selected"
         :selection-mode="selectionMode"
+        :compact="compact"
         @image-settled="emit('image-settled')"
         @voyage-updated="(v) => emit('voyage-updated', v)"
         @toggle-select="emit('toggle-select')"
@@ -51,6 +52,8 @@ defineProps<{
   dimmed?: boolean
   // Mode « Ranger » : la carte se déplace, elle ne s'ouvre pas.
   arranging?: boolean
+  // Téléphone : carte allégée (sans lieux, thèmes ni résumé).
+  compact?: boolean
 }>()
 
 const emit = defineEmits<{

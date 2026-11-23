@@ -65,7 +65,11 @@
           :style="props.minHeight ? { minHeight: props.minHeight + 'px' } : {}"
         >
           <!-- Hero image avec overlay -->
-          <div v-if="!props.hidePicture" class="voyage-card__hero" :style="{ height: (props.imageHeight ?? 220) + 'px' }">
+          <div
+            v-if="!props.hidePicture"
+            class="voyage-card__hero"
+            :style="{ height: (props.imageHeight ?? (props.compact ? COMPACT_IMAGE_HEIGHT : 220)) + 'px' }"
+          >
             <v-img
               :src="imageSrc"
               cover
@@ -94,24 +98,27 @@
                     text-color="white"
                     class="font-weight-bold voyage-card__title"
                   />
+                  <!-- Visibilité et partage : icône seule, libellé en infobulle et pour les lecteurs d'écran. -->
                   <v-chip
                     size="small"
                     variant="text"
                     :color="visibilityBadge.color"
-                    class="voyage-card__visibility-badge font-weight-semiBold flex-shrink-0"
+                    class="voyage-card__visibility-badge flex-shrink-0"
+                    :title="visibilityBadge.label"
+                    :aria-label="visibilityBadge.label"
                   >
-                    <v-icon :icon="visibilityBadge.icon" size="14" start />
-                    {{ visibilityBadge.label }}
+                    <v-icon :icon="visibilityBadge.icon" size="14" />
                   </v-chip>
                   <v-chip
                     v-if="props.cardInfos.isShared"
                     size="small"
                     variant="text"
                     color="white"
-                    class="voyage-card__visibility-badge font-weight-semiBold flex-shrink-0"
+                    class="voyage-card__visibility-badge flex-shrink-0"
+                    title="Partagé"
+                    aria-label="Partagé"
                   >
-                    <v-icon :icon="mdiAccountMultipleOutline" size="14" start />
-                    Partagé
+                    <v-icon :icon="mdiAccountMultipleOutline" size="14" />
                   </v-chip>
                 </div>
                 <BaseTypography
@@ -128,7 +135,8 @@
           </div>
 
           <!-- Corps -->
-          <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
+          <!-- Mode compact (étagère sur téléphone) : ni lieux, ni thèmes, ni résumé. -->
+          <div v-if="!props.compact" class="pa-3 flex-grow-1 d-flex flex-column ga-2">
             <!-- Lieux (limités aux 3 premiers) -->
             <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
               <v-chip
@@ -187,7 +195,7 @@
           </div>
 
           <!-- Actions -->
-          <div class="pa-3 pt-0 d-flex flex-column ga-2">
+          <div class="pa-3 d-flex flex-column ga-2" :class="props.compact ? 'mt-auto' : 'pt-0'">
             <v-btn
               v-if="!isVoyageConsultPage"
               :color="localSpineColor || 'primary'"
@@ -268,6 +276,7 @@
       :photo-count-label="photoCountLabel"
       :color="localSpineColor || SPINE_COLORS[0]!"
       :visibility="visibilityBadge"
+      :compact="props.compact"
       @open="goToVoyagePage"
       @image-settled="emit('image-settled')"
       @image-error="handleImageError"
@@ -337,7 +346,13 @@ interface IProps {
   selected?: boolean
   // Au moins un album est sélectionné : un clic sur la carte la (dé)sélectionne au lieu de l'ouvrir.
   selectionMode?: boolean
+  // Étagère sur téléphone (LibraryShelves.vue) : carte très réduite, on ne garde que la couverture,
+  // le titre, les dates et le bouton (pas de lieux, de thèmes ni de résumé).
+  compact?: boolean
 }
+
+// Mode compact : la couverture prend la place libérée par les lieux, thèmes et résumé.
+const COMPACT_IMAGE_HEIGHT = 330
 
 const emit = defineEmits<{
   'image-settled': []

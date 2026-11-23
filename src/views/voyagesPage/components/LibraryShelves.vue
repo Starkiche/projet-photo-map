@@ -63,6 +63,7 @@
                     :selection-mode="selectedIds.size > 0"
                     :dimmed="isDimmed(item.voyage)"
                     :arranging="arranging"
+                    :compact="mobile"
                     @image-settled="emit('image-settled')"
                     @voyage-updated="(v) => emit('voyage-updated', v)"
                     @toggle-select="emit('toggle-select', item.voyage.id)"
@@ -205,6 +206,7 @@
                 :selection-mode="selectedIds.size > 0"
                 :dimmed="isDimmed(item.voyage)"
                 :arranging="arranging"
+                :compact="mobile"
                 @image-settled="emit('image-settled')"
                 @voyage-updated="(v) => emit('voyage-updated', v)"
                 @toggle-select="emit('toggle-select', item.voyage.id)"
@@ -850,7 +852,8 @@ const removeShelf = (index: number) => {
     border-top-width: 12px;
 
     /* Redéclarées ici : une variable calculée sur .lib ne suit pas un --lib-zoom changé plus bas. */
-    /* Un album à la fois dans la rangée (le suivant dépasse au bord), textes presque à taille réelle. */
+    /* Un album à la fois dans la rangée (le suivant dépasse au bord), textes presque à taille réelle ;
+       cartes allégées (mode compact de VoyageCard : sans lieux, thèmes ni résumé). */
     --lib-zoom: 0.8;
     --lib-card-w: calc(360px * var(--lib-zoom));
     --lib-card-h: calc(480px * var(--lib-zoom));

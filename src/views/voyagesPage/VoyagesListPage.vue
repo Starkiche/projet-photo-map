@@ -28,8 +28,6 @@
           </div>
           <template v-if="isOwnProfile && allVoyages.length" #actions>
             <PmBtn :icon="mdiPlus" text="Nouvel album" @click="openAddVoyageModal" />
-            <!-- La bibliothèque en étagères (et son rangement) est dans l'onglet Albums du profil. -->
-            <PmBtn :icon="mdiBookshelf" text="Mon étagère" :to="profileTabRoute(username, 'albums')" />
           </template>
         </PageHeroBanner>
 
@@ -227,7 +225,6 @@ import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import { getVoyageYear, matchVoyage } from '@/helpers/VoyageFilter.helper'
-import { profileTabRoute } from '@/views/homePage/helpers/profileTabs'
 import { usersService } from '@/services/usersService'
 import { mdiBagSuitcaseOutline, mdiBookshelf, mdiClose, mdiFilterOffOutline, mdiMagnify, mdiPlus, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
