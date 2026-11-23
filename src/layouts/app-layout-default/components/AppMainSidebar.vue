@@ -235,7 +235,7 @@ const sections = computed(() => {
     {
       title: 'Mon espace',
       items: [
-        { key: 'albums', label: 'Bibliothèque', icon: mdiBookshelf, to: { name: RouteName.VOYAGES, params }, active: isOn([RouteName.VOYAGES, RouteName.VOYAGE_CONSULT]) },
+        { key: 'albums', label: 'Mes albums', icon: mdiBookshelf, to: { name: RouteName.VOYAGES, params }, active: isOn([RouteName.VOYAGES, RouteName.VOYAGE_CONSULT]) },
         { key: 'photos', label: 'Mes photos', icon: mdiImageMultipleOutline, to: { name: RouteName.MY_PHOTOS, params }, active: isOn([RouteName.MY_PHOTOS]) },
         { key: 'globe', label: 'Mon globe', icon: mdiEarth, to: { name: RouteName.ALL_PICTURES, params }, active: isOn([RouteName.ALL_PICTURES]) },
         { key: 'adresses', label: 'Mes adresses', icon: mdiSilverwareForkKnife, to: { name: RouteName.ADRESSES, params }, active: isOn([RouteName.ADRESSES]) },

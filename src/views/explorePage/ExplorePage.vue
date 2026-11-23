@@ -2,7 +2,9 @@
   <!-- Globe de la communauté : plein cadre sur PC comme sur mobile — pas de padding, pas de scroll
        de page (cf. AppLayoutDefault.vue). Son titre est posé par-dessus la carte
        (CommunityPhotoMap.vue), pas au-dessus, pour ne pas grignoter la hauteur. -->
-  <div class="explore-page" :class="isGlobeTab ? 'explore-page--globe' : 'px-5 py-6'">
+  <div class="explore-page" :class="[isGlobeTab ? 'explore-page--globe' : 'px-5 py-6', { 'explore-page--feed': activeTab === 'feed' }]">
+    <!-- Fil : ciel selon l'heure + courbes de niveau, fixe à l'écran derrière le fil. -->
+    <FeedBackground v-if="activeTab === 'feed'" />
     <!-- Onglets avec un bandeau photo (photo entière) à la place du titre centré : cf. TAB_BANNERS. -->
     <PageHeroBanner
       v-if="tabBanner"
@@ -235,6 +237,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ExploreUserCard from './components/ExploreUserCard.vue'
 import ExploreFeedAlbumCard from './components/ExploreFeedAlbumCard.vue'
+import FeedBackground from './components/FeedBackground.vue'
 import ExploreFeedPhotoCard from './components/ExploreFeedPhotoCard.vue'
 import ExploreThemeSearch from './components/ExploreThemeSearch.vue'
 import ExploreCommunityAddressLists from './components/ExploreCommunityAddressLists.vue'
@@ -475,6 +478,13 @@ onMounted(async () => {
 }
 
 /* Filtres du fil : pastilles, une seule active. */
+/* Fond du fil (FeedBackground.vue, z-index négatif) : contenu dans la page, sous le fil. */
+.explore-page--feed {
+  position: relative;
+  isolation: isolate;
+  min-height: 100%;
+}
+
 .feed-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

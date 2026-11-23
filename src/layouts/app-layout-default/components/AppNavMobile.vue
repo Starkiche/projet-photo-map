@@ -234,7 +234,7 @@ const fromNavItem = (value: string, label: string, routes: string[]): INavDestin
 
 const photosDestinations = computed(() =>
   [
-    fromNavItem('albums', 'Bibliothèque', [RouteName.VOYAGES]),
+    fromNavItem('albums', 'Mes albums', [RouteName.VOYAGES]),
     fromNavItem('photos', 'Mes photos', [RouteName.MY_PHOTOS]),
     fromNavItem('globe', 'Mon globe', [RouteName.ALL_PICTURES])
   ].filter((d): d is INavDestination => !!d)

@@ -25,6 +25,12 @@ export const PREMIUM_GRACE_DAYS = 15
 
 export const formatVideoDuration = (seconds: number) => (seconds >= 120 ? `${seconds / 60} min` : `${seconds} s`)
 export const formatStorage = (mb: number) => `${Math.round(mb / 1024)} Go`
+// Place occupée : « 350 Mo » sous 1 Go (« < 1 Mo » pour un reste), sinon « 2,3 Go » (réglages du
+// stockage, liste « Mes albums »).
+export const formatStorageSize = (mb: number) => {
+  if (mb < 1024) return `${mb > 0 && mb < 1 ? '< 1' : Math.round(mb)} Mo`
+  return `${String(Math.round((mb / 1024) * 10) / 10).replace('.', ',')} Go`
+}
 
 export interface IUserPlan {
   plan: PlanId

@@ -25,7 +25,6 @@
         Photothèque
       </div>
       <h1 class="photos-hero__title">Toutes mes photos</h1>
-      <p v-if="subtitle" class="photos-hero__subtitle">{{ subtitle }}</p>
 
       <div v-if="kpis.length" class="photos-hero__kpis">
         <div
@@ -47,7 +46,6 @@ import sunriseImg from '@/assets/images/premium/01-sunrise.webp'
 import wildflowerImg from '@/assets/images/premium/02-wildflower.webp'
 import treeImg from '@/assets/images/premium/03-tree.webp'
 import goldenImg from '@/assets/images/premium/04-golden.webp'
-import { monthLabel } from '@/composables/photos/myPhotosLayout'
 import { mdiImageMultipleOutline } from '@mdi/js'
 import { computed } from 'vue'
 
@@ -67,15 +65,6 @@ const stack = computed(() => PRINTS.slice(0, props.mobile ? 3 : 4))
 const dated = computed(() => props.dates.filter((d) => !!d))
 const years = computed(() => new Set(dated.value.map((d) => d.slice(0, 4))).size)
 const first = computed(() => dated.value[dated.value.length - 1] ?? '')
-const last = computed(() => dated.value[0] ?? '')
-
-const subtitle = computed(() => {
-  // Pas encore de photo (ou liste en cours de chargement) : la phrase de base, jamais de bandeau vide.
-  if (!props.dates.length || !first.value) return 'Tous tes souvenirs, au même endroit.'
-  const from = monthLabel(first.value.slice(0, 7)).toLowerCase()
-  const to = monthLabel(last.value.slice(0, 7)).toLowerCase()
-  return from === to ? `Tes souvenirs de ${from}.` : `De ${from} à ${to}, tous tes souvenirs au même endroit.`
-})
 
 const kpis = computed(() => {
   if (!props.dates.length) return []
@@ -147,13 +136,11 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 
 /* Titres à gauche de la pile ; les chiffres, eux, peuvent passer dessous (toute la largeur). */
 .photos-hero__eyebrow,
-.photos-hero__title,
-.photos-hero__subtitle {
+.photos-hero__title {
   max-width: 60%;
 }
 
-.photos-hero--mobile .photos-hero__title,
-.photos-hero--mobile .photos-hero__subtitle {
+.photos-hero--mobile .photos-hero__title {
   max-width: 62%;
 }
 
@@ -181,12 +168,6 @@ const onPrintLoad = (e: Event) => (e.target as HTMLImageElement).classList.add('
 /* Mobile : un peu plus petit, à gauche de la pile ; passe à la ligne si besoin (jamais coupé). */
 .photos-hero--mobile .photos-hero__title {
   font-size: var(--pm-text-2xl);
-}
-
-.photos-hero__subtitle {
-  margin: 0;
-  font-size: var(--pm-text-md);
-  opacity: var(--pm-alpha-90);
 }
 
 .photos-hero__kpis {

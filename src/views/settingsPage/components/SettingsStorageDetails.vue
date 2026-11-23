@@ -55,6 +55,7 @@
 import RouteName from '@/router/RouteName'
 import { usersService, type StorageDetails } from '@/services/usersService'
 import { mdiDatabaseOutline, mdiImageMultipleOutline, mdiMapMarkerOutline } from '@mdi/js'
+import { formatStorageSize } from '@/constants/plans'
 import { computed, onMounted, ref } from 'vue'
 
 const details = ref<StorageDetails>()
@@ -62,13 +63,8 @@ const details = ref<StorageDetails>()
 // Album le plus lourd = jauge pleine (la liste arrive déjà triée du plus lourd au plus léger).
 const maxMb = computed(() => Math.max(details.value?.albums[0]?.usedMb ?? 0, 1))
 
-// « 350 Mo » sous 1 Go, sinon « 2,3 Go » (même format que SettingsStorageBar.vue).
-const formatSize = (mb: number) => {
-  if (mb < 1024) {
-    return `${mb > 0 && mb < 1 ? '< 1' : Math.round(mb)} Mo`
-  }
-  return `${String(Math.round((mb / 1024) * 10) / 10).replace('.', ',')} Go`
-}
+// « 350 Mo » sous 1 Go, sinon « 2,3 Go ».
+const formatSize = formatStorageSize
 
 onMounted(async () => {
   details.value = await usersService.getMeStorageAlbums()

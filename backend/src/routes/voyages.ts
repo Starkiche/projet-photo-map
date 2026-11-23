@@ -2006,17 +2006,30 @@ export const voyagesRoutes = {
       tagFilter += ` AND EXISTS (SELECT 1 FROM photo_faces f WHERE f.photo_id = p.id AND f.user_id = $1
                        AND f.person_id = $${params.length} AND f.status IN ('auto', 'confirmed'))`
     }
-    const { rows } = await pool.query<{ id: number; date: string; voyage_folder: string; url: string; grid_thumb_key: string | null; grid_thumb_src: string | null }>(
-      `SELECT p.id, p.date, p.voyage_folder, p.url, p.grid_thumb_key, p.grid_thumb_src
-         FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
-        WHERE p.user_id = $1${tagFilter}
-        ORDER BY (p.date ~ '^\\d{4}-\\d{2}') DESC, p.date DESC, p."takenTime" DESC NULLS LAST, p.id DESC`,
+    // Date ramenée à YYYY-MM-DD (`iso_date`, '' = sans date) : les anciennes photos ont été
+    // enregistrées en JJ/MM/AAAA ou JJ-MM-AAAA (cf. parsePhotoDateFlexible côté front) — sans cette
+    // conversion, elles tombaient toutes dans « Sans date » alors qu'elles en ont une.
+    const { rows } = await pool.query<{ id: number; iso_date: string; voyage_folder: string; url: string; grid_thumb_key: string | null; grid_thumb_src: string | null }>(
+      `SELECT * FROM (
+         SELECT p.id, p.voyage_folder, p.url, p.grid_thumb_key, p.grid_thumb_src, p."takenTime",
+                CASE
+                  WHEN p.date ~ '^[0-9]{4}-[0-9]{2}' THEN left(p.date, 10)
+                  WHEN p.date ~ '^[0-9]{1,2}[-/][0-9]{1,2}[-/][0-9]{4}$' THEN
+                    split_part(translate(p.date, '-', '/'), '/', 3) || '-' ||
+                    lpad(split_part(translate(p.date, '-', '/'), '/', 2), 2, '0') || '-' ||
+                    lpad(split_part(translate(p.date, '-', '/'), '/', 1), 2, '0')
+                  ELSE ''
+                END AS iso_date
+           FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+          WHERE p.user_id = $1${tagFilter}
+       ) d
+       ORDER BY (d.iso_date <> '') DESC, d.iso_date DESC, d."takenTime" DESC NULLS LAST, d.id DESC`,
       params
     )
     queueGridThumbs(rows)
     res.json({
       ids: rows.map((r) => r.id),
-      dates: rows.map((r) => (/^\d{4}-\d{2}/.test(r.date) ? r.date.slice(0, 10) : ''))
+      dates: rows.map((r) => r.iso_date)
     })
   },
 
