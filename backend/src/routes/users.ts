@@ -293,6 +293,8 @@ export const usersRoutes = {
         voyageCount: Number(voyageCount.rows[0]?.count ?? 0),
         addressCount: Number(addressCount.rows[0]?.count ?? 0),
         photoCount: Number(photoCount.rows[0]?.count ?? 0),
+        // Photos visibles sur son globe (tuile « Globe » du profil, HomeProfileShortcuts.vue).
+        geoPhotoCount: Number(geoPhotoCount.rows[0]?.count ?? 0),
         badgeCatalog,
         // Badge « Premium » du profil.
         isPremium: (await premiumUserIds([user.id])).has(user.id),

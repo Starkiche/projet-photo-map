@@ -11,10 +11,13 @@ const { username } = defineProps<{ username: string }>()
 </script>
 
 <style scoped lang="scss">
+/* Moins le bandeau « Globe de B » (`--profile-bar-h`, AppLayoutDefault.vue), affiché au-dessus :
+   sinon le globe, centré dans une hauteur d'écran entière, dépassait de 28 px en bas et coupait la
+   bascule 2D / 3D. */
 .all-pictures-container {
   width: 100%;
-  height: 100%;
-  min-height: 100%;
+  height: calc(100% - var(--profile-bar-h, 0px));
+  min-height: calc(100% - var(--profile-bar-h, 0px));
   display: flex;
   align-items: center;
   justify-content: center;

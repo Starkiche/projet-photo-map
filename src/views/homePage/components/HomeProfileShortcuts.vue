@@ -26,10 +26,16 @@ const props = defineProps<{ username: string; profile: PublicProfile }>()
 
 const plural = (count: number, word: string) => `${count.toLocaleString('fr-FR')} ${word}${count > 1 ? 's' : ''}`
 
+// Globe : seulement les photos géolocalisées (pas le total, qui compte aussi vidéos et photos sans
+// GPS). Repli sur le compteur du badge « Photos géolocalisées » (même requête) si le champ manque.
+const geoPhotoCount = computed(
+  () => props.profile.geoPhotoCount ?? props.profile.badgeCatalog.find((b) => b.category === 'geoPhotos')?.count ?? 0
+)
+
 // Sous chaque rubrique, ce qu'on y trouve (compteurs du profil).
 const details = computed<Record<ProfileSection, string>>(() => ({
   albums: plural(props.profile.voyageCount, 'album'),
-  globe: plural(props.profile.photoCount, 'photo'),
+  globe: plural(geoPhotoCount.value, 'photo'),
   adresses: plural(props.profile.addressCount, 'adresse'),
   stats: 'En chiffres'
 }))

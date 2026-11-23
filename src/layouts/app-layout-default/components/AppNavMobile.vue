@@ -172,6 +172,7 @@ import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import PushEnableCard from '@/components/app/PushEnableCard.vue'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
+import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
 import NavActiveCross from './NavActiveCross.vue'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
 import { useNavSheetImages } from './useNavSheetImages'
@@ -431,11 +432,15 @@ watch(notificationsSheet, (open) => {
 // une, globe, adresses, stats) : les boutons "Photos", "Adresses" et "Profil" ne restent actifs que si c'est bien ce
 // profil-là qui est consulté, pas celui de quelqu'un d'autre atteint via la même route (ex: la
 // page "adresses" de quelqu'un d'autre).
-const isOwnScopedPage = computed(() => !route.params.username || route.params.username === authStore.currentUsername)
+// Propriétaire de la page : `:username` de la route, ou pour un album (/album/:folder, sans pseudo)
+// son créateur une fois l'album chargé (cf. useProfileSidebarUsername.ts).
+const pageOwnerUsername = useProfileSidebarUsername()
+const isOwnScopedPage = computed(() => !pageOwnerUsername.value || pageOwnerUsername.value === authStore.currentUsername)
 
 // Bouton allumé selon la page : Photos (bibliothèque, un album, toutes ses photos, globe), Adresses,
 // Explorer, Défi, Profil (profil, statistiques, Planifier, réglages, aide). Pages d'un profil : le
-// sien seulement (chez quelqu'un d'autre, le bandeau « Albums de B » ramène à son profil).
+// sien seulement. Chez quelqu'un d'autre (son profil, ses albums, un de ses albums, son globe, ses
+// adresses, ses statistiques), c'est Explorer qui est allumé : on y est arrivé en explorant.
 const PHOTOS_ROUTES: string[] = [RouteName.VOYAGES, RouteName.MY_PHOTOS, RouteName.ALL_PICTURES]
 const PROFILE_ROUTES: string[] = [RouteName.USER_PROFILE, RouteName.PROFILE_STATS]
 const PROFILE_MENU_ROUTES: string[] = [
@@ -451,10 +456,14 @@ const PROFILE_MENU_ROUTES: string[] = [
 const activeNavItem = computed({
   get() {
     const name = route.name as string
-    if (name === RouteName.VOYAGE_CONSULT) return 'photos'
-    if (PHOTOS_ROUTES.includes(name)) return isOwnScopedPage.value ? 'photos' : undefined
-    if (name === RouteName.ADRESSES) return isOwnScopedPage.value ? 'adresses' : undefined
-    if (PROFILE_ROUTES.includes(name)) return isOwnScopedPage.value ? 'home' : undefined
+    // Album : propriétaire inconnu tant qu'il charge → rien d'allumé (pas de saut Photos → Explorer).
+    if (name === RouteName.VOYAGE_CONSULT) {
+      if (!pageOwnerUsername.value) return undefined
+      return isOwnScopedPage.value ? 'photos' : 'explorer'
+    }
+    if (PHOTOS_ROUTES.includes(name)) return isOwnScopedPage.value ? 'photos' : 'explorer'
+    if (name === RouteName.ADRESSES) return isOwnScopedPage.value ? 'adresses' : 'explorer'
+    if (PROFILE_ROUTES.includes(name)) return isOwnScopedPage.value ? 'home' : 'explorer'
     if (PROFILE_MENU_ROUTES.includes(name)) return 'home'
     if (name === RouteName.EXPLORE) return 'explorer'
     if (name === RouteName.CHALLENGES || name === RouteName.CHALLENGE_GAME) return 'challenges'

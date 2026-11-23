@@ -56,6 +56,8 @@ export interface PublicProfile {
   voyageCount: number
   addressCount: number
   photoCount: number
+  // Photos géolocalisées visibles (celles du globe) ; absent d'un serveur pas encore à jour.
+  geoPhotoCount?: number
   badgeCatalog: BadgeCatalogEntry[]
   challengeAchievements?: ChallengeAchievement[]
   // Badge « Premium » du profil.
