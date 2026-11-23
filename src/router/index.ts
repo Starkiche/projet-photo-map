@@ -1,4 +1,5 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
+import { getHomeRoute } from '@/composables/utils/useHomeRoute'
 import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -38,13 +39,8 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: RouteName.ROOT,
-    redirect: () => {
-      const authStore = useAuthStore()
-      if (authStore.isAuthenticated && authStore.currentUsername) {
-        return { name: RouteName.USER_PROFILE, params: { username: authStore.currentUsername } }
-      }
-      return { name: RouteName.LANDING }
-    },
+    // Connecté : sa liste d'albums ; sinon la landing (cf. useHomeRoute.ts).
+    redirect: () => getHomeRoute(),
     meta: {
       layout: AppLayoutDefault
     }

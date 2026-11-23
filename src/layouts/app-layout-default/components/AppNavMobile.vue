@@ -1,49 +1,54 @@
 <template>
   <!-- `size="x-small"` : seule taille "stacked" de Vuetify dont --v-btn-height (56px) correspond
-       exactement à la hauteur fixe de v-bottom-navigation — icône + libellé tiennent donc sans
-       faire grandir la barre (tous les calculs de mise en page ailleurs supposent 56px en dur). -->
+       exactement à la hauteur fixe de v-bottom-navigation — la barre ne grandit pas (tous les
+       calculs de mise en page ailleurs supposent 56px en dur). -->
   <!-- 5 boutons, contenus d'abord et profil à droite (demande explicite) : Photos (panneau),
        Adresses (direct), Explorer (panneau), Défi (direct), Profil (panneau). Les notifications ont
        quitté la barre pour une pastille flottante en haut à droite (ci-dessous). -->
-  <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" color="green800">
+  <!-- Icônes seules (libellés en aria-label) ; bouton de la page affichée : icône pleine, entourée
+       d'une croix primary (NavActiveCross, 4 traits des coins vers l'icône). Pas de `color` : aucune
+       icône en primary.
+       Fond = celui de la page (`background`, noir en mode sombre) plutôt que `surface` (gris foncé). -->
+  <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" bg-color="background">
     <!-- Panneau vers ses pages de photos (bibliothèque, toutes ses photos, globe), même patron que
          "Explorer" et "Profil" (NavMenuSheet). -->
-    <v-btn value="photos" size="x-small" @click="photosSheet = true">
-      <v-icon :icon="mdiImageMultipleOutline" size="24" />
-      <span class="text-uppercase">Photos</span>
+    <v-btn value="photos" size="x-small" aria-label="Photos" @click="photosSheet = true">
+      <NavActiveCross />
+      <v-icon :icon="activeNavItem === 'photos' ? mdiImageMultiple : mdiImageMultipleOutline" size="24" />
     </v-btn>
 
     <v-btn
       value="adresses"
       size="x-small"
+      aria-label="Adresses"
       :to="currentUsername ? { name: RouteName.ADRESSES, params: { username: currentUsername } } : undefined"
     >
+      <NavActiveCross />
       <v-icon :icon="mdiSilverwareForkKnife" size="24" />
-      <span class="text-uppercase">Adresses</span>
     </v-btn>
 
     <!-- Panneau vers les 5 sous-menus d'Explorer plutôt qu'une barre dédiée
          (AppExploreMobileTabs.vue, retiré) — mêmes destinations que la sidebar desktop
          équivalente (AppExploreSidebar.vue), dupliquées ici pour la même raison qu'elle. -->
-    <v-btn value="explorer" size="x-small" @click="exploreSheet = true">
-      <v-icon :icon="mdiCompassOutline" size="24" />
-      <span class="text-uppercase">Explorer</span>
+    <v-btn value="explorer" size="x-small" aria-label="Explorer" @click="exploreSheet = true">
+      <NavActiveCross />
+      <v-icon :icon="activeNavItem === 'explorer' ? mdiCompass : mdiCompassOutline" size="24" />
     </v-btn>
 
     <!-- Défi quotidien : pastille "NEW" violette tant que le défi du jour n'a pas été commencé. -->
-    <v-btn value="challenges" size="x-small" :to="{ name: RouteName.CHALLENGES }">
+    <v-btn value="challenges" size="x-small" aria-label="Défi" :to="{ name: RouteName.CHALLENGES }">
+      <NavActiveCross />
       <span class="nav-challenge-icon">
-        <v-icon :icon="mdiMapMarkerQuestionOutline" size="24" />
+        <v-icon :icon="activeNavItem === 'challenges' ? mdiMapMarkerQuestion : mdiMapMarkerQuestionOutline" size="24" />
         <span v-if="showNewBadge" class="nav-new-chip">NEW</span>
       </span>
-      <span class="text-uppercase">Défi</span>
     </v-btn>
 
     <!-- Pas de navigation directe : panneau vers le profil, les statistiques, Planifier, les
          réglages et l'aide (le profil de quelqu'un d'autre se parcourt par ses onglets, dans la page). -->
-    <v-btn value="home" size="x-small" @click="profileSheet = true">
-      <v-icon :icon="mdiAccountCircleOutline" size="24" />
-      <span class="text-uppercase">Profil</span>
+    <v-btn value="home" size="x-small" aria-label="Profil" @click="profileSheet = true">
+      <NavActiveCross />
+      <v-icon :icon="activeNavItem === 'home' ? mdiAccountCircle : mdiAccountCircleOutline" size="24" />
     </v-btn>
   </v-bottom-navigation>
 
@@ -167,6 +172,7 @@ import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import NotificationRow from '@/components/app/NotificationRow.vue'
 import PushEnableCard from '@/components/app/PushEnableCard.vue'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
+import NavActiveCross from './NavActiveCross.vue'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
 import { useNavSheetImages } from './useNavSheetImages'
 import useToast from '@/composables/utils/useToast'
@@ -177,7 +183,11 @@ import { useAuthStore } from '@/stores/authStore'
 import { useNotificationsStore } from '@/stores/notificationsStore'
 import {
   mdiShieldAccountOutline,
+  mdiAccountCircle,
   mdiAccountCircleOutline,
+  mdiCompass,
+  mdiImageMultiple,
+  mdiMapMarkerQuestion,
   mdiAccountSearchOutline,
   mdiBellCheckOutline,
   mdiBellOutline,
@@ -548,15 +558,63 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
 }
 
 .app-nav-mobile {
+  /* Même couleur neutre pour tous : les boutons à lien (`to`, ex. Adresses) passaient en primary
+     une fois leur page affichée. */
   :deep(.v-btn) {
     min-width: 0;
+    color: rgb(var(--v-theme-on-surface)) !important;
   }
 
-  /* Vuetify étire ce libellé à la largeur du bouton (pour l'ellipsis sur les longs libellés) mais
-     garde `text-align: start` par défaut, ce qui le décale visuellement à gauche de l'icône
-     au-dessus (elle bien centrée dans le bouton). */
-  :deep(.v-btn__content > span.text-uppercase) {
-    text-align: center;
+  /* Bouton de la page affichée : icône pleine (template), sans le fond vert pâle que Vuetify pose
+     sur tout le bouton actif, et entourée de la croix primary (ci-dessous). */
+  :deep(.v-btn--active > .v-btn__overlay) {
+    opacity: 0;
+  }
+
+  /* Croix (NavActiveCross) : sur toute la case du bouton (positionnée sur le v-btn), traits qui se
+     dessinent des coins vers l'icône quand le bouton devient actif. */
+  /* La croix se place sur toute la case : aucun transform sur le contenu du bouton, qui la
+     ramènerait autour de l'icône. D'où aussi pas de « popIn » au survol (animations.scss), qui
+     reste collé au bouton touché sur téléphone et resserrait les traits derrière l'icône. */
+  :deep(.v-btn > .v-btn__content) {
+    position: static;
+    animation: none !important;
+  }
+
+  /* Apparition : la croix arrive en se resserrant vers l'icône, en fondu. Seuls transform et
+     opacity sont animés (pris en charge par la carte graphique) : l'animation reste fluide même
+     quand la page qui s'ouvre est lourde (carte des adresses), contrairement au tracé des traits. */
+  :deep(.nav-active-cross) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(1.3);
+    transition:
+      opacity 0.2s ease,
+      transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1);
+    will-change: transform, opacity;
+  }
+
+  :deep(.nav-active-cross line) {
+    fill: none;
+    stroke: rgb(var(--v-theme-primary));
+    stroke-width: 4px;
+    stroke-linecap: round;
+  }
+
+  :deep(.v-btn--active .nav-active-cross) {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :deep(.nav-active-cross) {
+      transition: none;
+    }
   }
 }
 
