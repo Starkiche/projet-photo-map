@@ -105,9 +105,11 @@
     </div>
 
     <template v-else>
-      <div class="theme-masonry">
-        <div v-for="(photo, index) in photos" :key="photo.dbId ?? `${photo.folder}-${photo.id}`" class="theme-masonry__item">
-          <ExploreThemePhotoCard :photo="photo" :results="photos" :index="index" />
+      <div class="theme-masonry" :style="{ '--theme-cols': columnCount }">
+        <div v-for="(column, colIndex) in columns" :key="colIndex" :ref="(el) => setColumnEl(el, colIndex)">
+          <div v-for="item in column" :key="photoKey(item.photo)" class="theme-masonry__item">
+            <ExploreThemePhotoCard :photo="item.photo" :results="photos" :index="item.index" />
+          </div>
         </div>
       </div>
 
@@ -131,6 +133,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { mdiCheck, mdiPound, mdiRefresh, mdiShuffleVariant, mdiTagHeartOutline, mdiTagOutline, mdiTagPlusOutline } from '@mdi/js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useDisplay } from 'vuetify'
+import type { IFeedPhoto } from '@/services/feedService'
 import ExploreThemePhotoCard from './ExploreThemePhotoCard.vue'
 import { PALETTE } from '@/assets/styles/palette'
 
@@ -178,6 +182,47 @@ const addTag = (tag: string) => {
     selectedTags.value = [...selectedTags.value, tag]
   }
 }
+
+// Cascade en colonnes fixes : chaque photo est rangée une fois pour toutes dans une colonne (la
+// plus courte au moment où elle arrive) et n'en bouge plus — les pages suivantes s'ajoutent en bas
+// sans réordonner ce qui est déjà affiché (`column-count` en CSS, utilisé avant, redistribuait tout
+// à chaque ajout). Seul un changement du nombre de colonnes (redimensionnement) range à nouveau.
+const { width } = useDisplay()
+const columnCount = computed(() => (width.value < 560 ? 2 : width.value < 1024 ? 3 : width.value < 1280 ? 4 : 5))
+// `index` : position dans `photos` (ordre d'arrivée), pour passer d'une photo à la suivante dans le détail.
+const columns = ref<{ photo: IFeedPhoto; index: number }[][]>([])
+const columnEls: (HTMLElement | null)[] = []
+const setColumnEl = (el: unknown, index: number) => {
+  columnEls[index] = el instanceof HTMLElement ? el : null
+}
+const photoKey = (photo: IFeedPhoto) => photo.dbId ?? `${photo.folder}-${photo.id}`
+let placedCount = 0
+
+const placePhotos = () => {
+  const count = columnCount.value
+  // Nouvelle recherche (liste vidée/remplacée) ou nombre de colonnes changé : on repart de zéro.
+  if (photos.value.length < placedCount || columns.value.length !== count) {
+    columns.value = Array.from({ length: count }, () => [])
+    columnEls.length = 0
+    placedCount = 0
+  }
+  if (placedCount >= photos.value.length) return
+  // Hauteur réelle des colonnes déjà affichées ; les photos du lot en cours (pas encore rendues)
+  // comptent pour une hauteur estimée (portrait léger).
+  const heights = columns.value.map((_, i) => columnEls[i]?.offsetHeight ?? 0)
+  const estimate = (columnEls[0]?.offsetWidth || 200) * 1.25
+  const next = columns.value.map((col) => [...col])
+  photos.value.slice(placedCount).forEach((photo, offset) => {
+    const target = heights.indexOf(Math.min(...heights))
+    next[target]?.push({ photo, index: placedCount + offset })
+    heights[target] = (heights[target] ?? 0) + estimate
+  })
+  placedCount = photos.value.length
+  columns.value = next
+}
+
+watch(photos, placePhotos, { immediate: true })
+watch(columnCount, placePhotos)
 
 // Défilement infini : la page suivante se charge quand le repère de fin de liste approche.
 const sentinel = ref<HTMLElement | null>(null)
@@ -230,36 +275,24 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* Cascade façon Unsplash (colonnes CSS, même motif que MainPicturesPage.vue) plutôt qu'une grille
-   régulière de petites vignettes carrées — chaque photo garde ses proportions naturelles, les
-   colonnes se comblent en cascade. */
-/* 5 colonnes sur grand écran, 4 puis 3 en réduisant la fenêtre, 2 sur mobile (seuils de la charte). */
+/* Cascade façon Unsplash plutôt qu'une grille régulière de petites vignettes carrées — chaque photo
+   garde ses proportions naturelles. Colonnes construites en JS (placePhotos) pour que l'ordre ne
+   bouge pas quand les pages suivantes arrivent ; leur nombre (5 grand écran, 4, 3, 2 sur mobile,
+   seuils de la charte) vient de columnCount. */
 .theme-masonry {
-  column-count: 5;
+  display: grid;
+  grid-template-columns: repeat(var(--theme-cols), minmax(0, 1fr));
   column-gap: 14px;
+  align-items: start;
 }
 
 .theme-masonry__item {
-  break-inside: avoid;
   margin-bottom: 14px;
-}
-
-@media (max-width: 1279px) {
-  .theme-masonry {
-    column-count: 4;
-  }
-}
-
-@media (max-width: 1023px) {
-  .theme-masonry {
-    column-count: 3;
-  }
 }
 
 /* Mobile : 2 colonnes serrées, plus « liste » qu'une photo par ligne. */
 @media (max-width: 559px) {
   .theme-masonry {
-    column-count: 2;
     column-gap: 10px;
   }
 

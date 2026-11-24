@@ -17,6 +17,7 @@ import { catchRoutes } from '@/views/catch/router/catchRoutes'
 import { exploreRoutes } from '@/views/explorePage/router/exploreRoutes'
 import { forgotPasswordRoutes } from '@/views/forgotPasswordPage/router/forgotPasswordRoutes'
 import { homePageRoutes } from '@/views/homePage/router/homePageRoutes'
+import { trackProfileFromExplore } from '@/views/homePage/helpers/exploreBack'
 import { landingRoutes } from '@/views/landingPage/router/landingRoutes'
 import { legalRoutes } from '@/views/legalPage/router/legalRoutes'
 import { settingsRoutes } from '@/views/settingsPage/router/settingsRoutes'
@@ -149,6 +150,9 @@ router.beforeEach(async (to, from) => {
 })
 
 router.afterEach(async (to, from) => {
+  // Profil ouvert depuis Explorer : bouton « Retour » en haut du profil (exploreBack.ts).
+  trackProfileFromExplore(to, from)
+
   const { hideToast } = toastStore()
   const { toast } = storeToRefs(toastStore())
   if (to.name !== from.name && !toast.value.keepWhenPageChange) {

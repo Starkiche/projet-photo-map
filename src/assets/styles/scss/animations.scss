@@ -33,29 +33,34 @@
   }
 }
 
-.v-btn {
-  &:hover {
-    .v-btn__content {
-      animation: popIn 125ms ease-in-out forwards;
+/* Survol réservé aux appareils à souris : sur téléphone, Safari (iPhone) applique :hover au premier
+   toucher, et un survol qui change l'affichage (animation, transition) peut lui faire avaler ce
+   premier toucher — il fallait parfois toucher deux fois un bouton de la barre de navigation. */
+@media (hover: hover) {
+  .v-btn {
+    &:hover {
+      .v-btn__content {
+        animation: popIn 125ms ease-in-out forwards;
+      }
     }
   }
-}
 
-a.link:not(.v-btn) {
-  &:hover {
-    .v-btn__content {
-      animation: popIn 125ms ease-in-out forwards;
+  a.link:not(.v-btn) {
+    &:hover {
+      .v-btn__content {
+        animation: popIn 125ms ease-in-out forwards;
+      }
     }
   }
-}
 
-.v-list-item:not(.no-anim) {
-  &:hover {
-    [class^="v-list-item__"] {
-      animation: popIn 125ms ease-in-out forwards;
-    }
-    .v-list-item-title {
-      color: rgb(var(--v-theme-primary)) !important;
+  .v-list-item:not(.no-anim) {
+    &:hover {
+      [class^="v-list-item__"] {
+        animation: popIn 125ms ease-in-out forwards;
+      }
+      .v-list-item-title {
+        color: rgb(var(--v-theme-primary)) !important;
+      }
     }
   }
 }

@@ -5,7 +5,15 @@
     v-bind="selectionHandlers"
   >
     <RouterLink :to="{ name: RouteName.VOYAGE_CONSULT, params: { folder: voyage.folder } }" class="album-row__link" @click="setSelectedVoyage(voyage)">
-      <img :src="coverSrc" alt="" class="album-row__cover" loading="lazy" decoding="async" @error="coverFailed = true" />
+      <img
+        ref="coverEl"
+        :src="near ? coverSrc : undefined"
+        alt=""
+        class="album-row__cover"
+        :fetchpriority="eager ? 'high' : 'auto'"
+        decoding="async"
+        @error="coverFailed = true"
+      />
       <span class="album-row__body">
         <span class="album-row__heading">
           <span class="album-row__title">{{ voyage.title }}</span>
@@ -44,6 +52,7 @@
 import noPhotoImg from '@/assets/images/no-photo.png'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useLongPressSelect } from '@/composables/utils/useLongPressSelect'
+import { useNearViewport } from '@/composables/utils/useNearViewport'
 import { formatStorageSize } from '@/constants/plans'
 import { formatPhotoDate, formatShortPeriod } from '@/helpers/Date.helper'
 import RouteName from '@/router/RouteName'
@@ -67,6 +76,8 @@ const props = defineProps<{
   selected?: boolean
   // Au moins un album est sélectionné : un clic (dé)sélectionne au lieu d'ouvrir l'album.
   selectionMode?: boolean
+  // Parmi les premières lignes : couverture chargée dès l'ouverture de la page.
+  eager?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -84,6 +95,10 @@ const selectionHandlers = useLongPressSelect({
   onToggle: () => emit('toggle-select')
 })
 
+// Couverture : tout de suite pour les premières lignes, sinon à deux écrans d'avance (useNearViewport),
+// pour qu'elle soit là même en défilant vite sans télécharger celles qu'on n'atteindra pas.
+const coverEl = ref<HTMLImageElement | null>(null)
+const near = useNearViewport(coverEl, () => !!props.eager)
 const coverFailed = ref(false)
 const coverSrc = computed(() =>
   coverFailed.value || !props.voyage.picture ? noPhotoImg : (props.voyage.coverThumb ?? props.voyage.picture)

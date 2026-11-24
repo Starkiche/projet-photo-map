@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
+import { IMMUTABLE_CACHE } from './cacheControl.js'
 import { deleteR2ObjectByUrl, getR2Object, putR2Object } from './storage.js'
 import { SHARP_INPUT } from './sharpInput.js'
 
@@ -62,7 +63,7 @@ export async function generateCoverThumb(row: CoverRow): Promise<void> {
         .webp({ quality: 76 })
         .toBuffer()
       const thumbKey = `photos/voyages/${row.folder}/cover-${randomUUID()}.webp`
-      await putR2Object(thumbKey, resized, 'image/webp')
+      await putR2Object(thumbKey, resized, 'image/webp', IMMUTABLE_CACHE)
       thumbUrl = `${process.env.R2_PUBLIC_URL}/${thumbKey}`
     } catch (err) {
       // Illisible (vidéo, fichier absent…) : noté comme traité, la carte garde la couverture d'origine.
