@@ -97,14 +97,14 @@
           </div>
         </div>
 
-        <!-- Affichage : liste ou étagère (choix mémorisé sur l'appareil, useAlbumsViewMode) ; en étagère,
-             son propriétaire la range. -->
-        <div v-if="allVoyages.length && !arranging && !selectedVoyages.length" class="albums-toolbar">
+        <!-- Sur ses propres albums : liste ou étagère (choix mémorisé sur l'appareil, useAlbumsViewMode) ;
+             en étagère, on la range. Chez un autre, pas de bascule : sa bibliothèque seulement. -->
+        <div v-if="isOwnProfile && allVoyages.length && !arranging && !selectedVoyages.length" class="albums-toolbar">
           <div class="albums-toolbar__switch" role="group" aria-label="Affichage des albums">
             <PmChip size="sm" :icon="mdiViewListOutline" text="Liste" :active="!showShelf" @click="setViewMode('list')" />
             <PmChip size="sm" :icon="mdiBookshelf" text="Étagère" :active="showShelf" @click="setViewMode('shelf')" />
           </div>
-          <PmBtn v-if="showShelf && isOwnProfile" :icon="mdiBookshelf" text="Ranger" variant="outline" size="sm" @click="startArranging" />
+          <PmBtn v-if="showShelf" :icon="mdiBookshelf" text="Ranger" variant="outline" size="sm" @click="startArranging" />
         </div>
 
         <!-- Chargement : des lignes (liste) ou des formes de livres (étagère) à la place des albums. -->
@@ -145,6 +145,7 @@
                   :selectable="canManageSomeAlbum"
                   :selected="selectedIds.has(voyage.id)"
                   :selection-mode="selectedIds.size > 0"
+                  :eager="eagerCoverIds.has(voyage.id)"
                   @toggle-select="toggleSelect(voyage.id)"
                   @long-press="selectedIds.add(voyage.id)"
                 />
@@ -244,8 +245,9 @@ import type { ILibraryLayout, ILibraryObject, ILibraryResolved } from './interfa
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
-// Albums d'un profil (/u/:username/albums, le sien comme celui d'un autre), deux affichages au
-// choix (useAlbumsViewMode : liste par défaut sur téléphone, étagère sur PC) :
+// Albums d'un profil (/u/:username/albums, le sien comme celui d'un autre). Chez un autre : sa
+// bibliothèque en étagères uniquement. Chez soi, deux affichages au choix (useAlbumsViewMode :
+// liste par défaut sur téléphone, étagère sur PC) :
 // - liste simple par année, pour retrouver et gérer ses albums ;
 // - bibliothèque en étagères, avec les objets exposés ; c'est là que le propriétaire la range.
 // Recherche, filtres et sélection dans les deux (en étagère, les albums écartés sont grisés).
@@ -253,7 +255,8 @@ const props = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
 const { mode: viewMode, setMode: setViewMode } = useAlbumsViewMode()
-const showShelf = computed(() => viewMode.value === 'shelf')
+// Chez un autre, toujours sa bibliothèque en étagères ; la liste n'est proposée que sur ses propres albums.
+const showShelf = computed(() => !isOwnProfile.value || viewMode.value === 'shelf')
 const profileSidebarCollapsed = useProfileSidebarCollapsed()
 const { voyageListFilter, voyageSearch: searchQuery } = storeToRefs(useFilterVoyagesStore())
 const { setVoyageListFilter, resetVoyageListFilter } = useFilterVoyagesStore()
@@ -397,6 +400,11 @@ const yearGroups = computed(() => {
   })
   return groups
 })
+
+// Liste : couvertures des premiers albums chargées dès l'ouverture, les suivantes à l'approche
+// (AlbumListRow.vue).
+const EAGER_COVERS = 12
+const eagerCoverIds = computed(() => new Set(displayedVoyages.value.slice(0, EAGER_COVERS).map((voyage) => voyage.id)))
 
 // ── Bibliothèque (LibraryShelves.vue) ────────────────────────────────────────────────────────
 // Rangement enregistré (étages : étiquette + albums et objets) ; null = rangement par défaut (objets

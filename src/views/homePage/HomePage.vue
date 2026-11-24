@@ -7,7 +7,19 @@
          @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les meilleures
          adresses et la vitrine. Chez quelqu'un d'autre, des tuiles mènent à ses albums, son globe, ses
          adresses et ses statistiques (chacun sur sa page) ; chez soi, le menu y mène déjà. -->
-    <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
+    <div class="profile-hero">
+      <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
+      <!-- Profil d'un autre ouvert depuis Explorer : retour à la page d'avant (exploreBack.ts). -->
+      <PmIconBtn
+        v-if="exploreBackTab && !isOwnProfile"
+        :icon="mdiArrowLeft"
+        :label="exploreBackLabel(exploreBackTab)"
+        variant="frost"
+        size="lg"
+        class="profile-hero__back"
+        @click="goBackToExplore(router.go)"
+      />
+    </div>
     <div class="profile-page">
       <template v-if="profile">
         <HomeProfileHeader
@@ -116,7 +128,9 @@ import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'
 import HomeFeaturedPhotos from './components/HomeFeaturedPhotos.vue'
 import HomeProfileShortcuts from './components/HomeProfileShortcuts.vue'
-import { mdiLockOutline } from '@mdi/js'
+import { mdiArrowLeft, mdiLockOutline } from '@mdi/js'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import { exploreBackLabel, goBackToExplore, profileFromExploreTab as exploreBackTab } from './helpers/exploreBack'
 import HomeInterests from './components/HomeInterests.vue'
 import ModalFollowList from './components/ModalFollowList.vue'
 import ModalAddAdresse from '../adressesPage/components/ModalAddAdresse.vue'
@@ -322,6 +336,19 @@ onUnmounted(() => {
 </style>
 
 <style scoped>
+/* Bouton « Retour » (venu d'Explorer) posé en haut à gauche de la couverture — à gauche : la
+   pastille des notifications occupe le coin droit sur téléphone. */
+.profile-hero {
+  position: relative;
+}
+
+.profile-hero__back {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+}
+
 /* Colonne du profil (même largeur que la vitrine d'avant). */
 .profile-page {
   max-width: 980px;

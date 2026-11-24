@@ -74,8 +74,17 @@ export async function copyR2Object(sourceKey: string, targetKey: string): Promis
   await r2Client.send(new CopyObjectCommand({ Bucket: bucket, Key: targetKey, CopySource: `${bucket}/${encodedSource}` }))
 }
 
-export async function putR2Object(key: string, body: Buffer, contentType: string): Promise<void> {
-  await r2Client.send(new PutObjectCommand({ Bucket: process.env.R2_BUCKET_NAME!, Key: key, Body: body, ContentType: contentType }))
+// `cacheControl` : durée de cache envoyée avec le fichier (ex. IMMUTABLE_CACHE, lib/cacheControl.ts).
+export async function putR2Object(key: string, body: Buffer, contentType: string, cacheControl?: string): Promise<void> {
+  await r2Client.send(
+    new PutObjectCommand({
+      Bucket: process.env.R2_BUCKET_NAME!,
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+      ...(cacheControl && { CacheControl: cacheControl })
+    })
+  )
 }
 
 // Contenu d'un objet privé (servi par le serveur après contrôle d'accès, ex. billet d'un voyage).

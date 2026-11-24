@@ -7,17 +7,21 @@
     background-color: rgb(var(--v-theme-grey50)) !important;
     color: rgb(var(--v-theme-black200)) !important;
   }
-  &.v-btn--variant-text {
-    &:hover {
-      color: rgb(var(--v-theme-green800)) !important;
+  // Survol seulement avec une souris (cf. animations.scss : sur iPhone, un survol qui change
+  // l'affichage peut avaler le premier toucher).
+  @media (hover: hover) {
+    &.v-btn--variant-text {
+      &:hover {
+        color: rgb(var(--v-theme-green800)) !important;
+      }
     }
-  }
-  &:hover {
-    transition: all 0.25s ease-in-out;
-    border-color: rgb(var(--v-theme-black500)) !important;
-    > .v-btn__overlay {
-      --v-hover-opacity: var(--pm-alpha-12);
-      background-color: rgb(var(--v-theme-white));
+    &:hover {
+      transition: all 0.25s ease-in-out;
+      border-color: rgb(var(--v-theme-black500)) !important;
+      > .v-btn__overlay {
+        --v-hover-opacity: var(--pm-alpha-12);
+        background-color: rgb(var(--v-theme-white));
+      }
     }
   }
   .v-btn__prepend,
@@ -68,6 +72,18 @@
       transform: translate(-50%, 0);
       opacity: 1;
     }
+  }
+}
+
+/* Écrans tactiles : pas de voile gris de survol de Vuetify (VBtn.css ne le réserve pas aux souris),
+   qui restait collé au bouton touché et pouvait faire ignorer le premier toucher sur iPhone. Le
+   retour au toucher reste assuré par l'ondulation (ripple). */
+@media (hover: none) {
+  .v-btn:hover > .v-btn__overlay {
+    opacity: 0;
+  }
+  .v-btn--active:hover > .v-btn__overlay {
+    opacity: calc(var(--v-activated-opacity) * var(--v-theme-overlay-multiplier));
   }
 }
 

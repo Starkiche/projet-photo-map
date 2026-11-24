@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import sharp from 'sharp'
 import pool from '../db.js'
+import { IMMUTABLE_CACHE } from './cacheControl.js'
 import { deleteR2Object, getR2Object, putR2Object } from './storage.js'
 import { SHARP_INPUT } from './sharpInput.js'
 
@@ -79,7 +80,7 @@ export async function generateGridThumb(row: GridThumbRow): Promise<void> {
         .webp({ quality: 72 })
         .toBuffer()
       thumbKey = `photos/voyages/${row.voyage_folder}/grid-${randomUUID()}.webp`
-      await putR2Object(thumbKey, resized, 'image/webp')
+      await putR2Object(thumbKey, resized, 'image/webp', IMMUTABLE_CACHE)
     } catch (err) {
       // Illisible (fichier absent…) : noté comme traité, la grille garde la version affichée.
       console.error('[GridThumbs] ⚠️ Photo illisible :', source, err)

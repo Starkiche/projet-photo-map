@@ -9,20 +9,18 @@
        d'une croix primary (NavActiveCross, 4 traits des coins vers l'icône). Pas de `color` : aucune
        icône en primary.
        Fond = celui de la page (`background`, noir en mode sombre) plutôt que `surface` (gris foncé). -->
+  <!-- Chaque bouton agit dès que le doigt se lève (`tap`, cf. useReliableTap.ts) : sur Android, le
+       clic d'un toucher qui arrête un défilement est perdu (il fallait toucher deux fois). D'où aussi
+       des `router.push` plutôt que des `to` pour Adresses et Défi. -->
   <v-bottom-navigation v-model="activeNavItem" grow :elevation="8" class="app-nav-mobile" bg-color="background">
     <!-- Panneau vers ses pages de photos (bibliothèque, toutes ses photos, globe), même patron que
          "Explorer" et "Profil" (NavMenuSheet). -->
-    <v-btn value="photos" size="x-small" aria-label="Photos" @click="photosSheet = true">
+    <v-btn value="photos" size="x-small" aria-label="Photos" v-bind="tap(() => (photosSheet = true))">
       <NavActiveCross />
       <v-icon :icon="activeNavItem === 'photos' ? mdiImageMultiple : mdiImageMultipleOutline" size="24" />
     </v-btn>
 
-    <v-btn
-      value="adresses"
-      size="x-small"
-      aria-label="Adresses"
-      :to="currentUsername ? { name: RouteName.ADRESSES, params: { username: currentUsername } } : undefined"
-    >
+    <v-btn value="adresses" size="x-small" aria-label="Adresses" v-bind="tap(goToAdresses)">
       <NavActiveCross />
       <v-icon :icon="mdiSilverwareForkKnife" size="24" />
     </v-btn>
@@ -30,13 +28,13 @@
     <!-- Panneau vers les 5 sous-menus d'Explorer plutôt qu'une barre dédiée
          (AppExploreMobileTabs.vue, retiré) — mêmes destinations que la sidebar desktop
          équivalente (AppExploreSidebar.vue), dupliquées ici pour la même raison qu'elle. -->
-    <v-btn value="explorer" size="x-small" aria-label="Explorer" @click="exploreSheet = true">
+    <v-btn value="explorer" size="x-small" aria-label="Explorer" v-bind="tap(() => (exploreSheet = true))">
       <NavActiveCross />
       <v-icon :icon="activeNavItem === 'explorer' ? mdiCompass : mdiCompassOutline" size="24" />
     </v-btn>
 
     <!-- Défi quotidien : pastille "NEW" violette tant que le défi du jour n'a pas été commencé. -->
-    <v-btn value="challenges" size="x-small" aria-label="Défi" :to="{ name: RouteName.CHALLENGES }">
+    <v-btn value="challenges" size="x-small" aria-label="Défi" v-bind="tap(goToChallenges)">
       <NavActiveCross />
       <span class="nav-challenge-icon">
         <v-icon :icon="activeNavItem === 'challenges' ? mdiMapMarkerQuestion : mdiMapMarkerQuestionOutline" size="24" />
@@ -46,7 +44,7 @@
 
     <!-- Pas de navigation directe : panneau vers le profil, les statistiques, Planifier, les
          réglages et l'aide (le profil de quelqu'un d'autre se parcourt par ses tuiles, dans la page). -->
-    <v-btn value="home" size="x-small" aria-label="Profil" @click="profileSheet = true">
+    <v-btn value="home" size="x-small" aria-label="Profil" v-bind="tap(() => (profileSheet = true))">
       <NavActiveCross />
       <v-icon :icon="activeNavItem === 'home' ? mdiAccountCircle : mdiAccountCircleOutline" size="24" />
     </v-btn>
@@ -177,6 +175,7 @@ import NavActiveCross from './NavActiveCross.vue'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
 import { useNavSheetImages } from './useNavSheetImages'
 import useToast from '@/composables/utils/useToast'
+import { useReliableTap } from '@/composables/utils/useReliableTap'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { ADMIN_ROUTE_NAMES } from '@/router/adminRouteNames'
@@ -368,6 +367,12 @@ const exploreMenuItems = computed(() => [
 const goToExploreTab = (tab: string) => {
   router.push({ name: RouteName.EXPLORE, query: { tab } })
 }
+
+const tap = useReliableTap()
+const goToAdresses = () => {
+  if (currentUsername.value) router.push({ name: RouteName.ADRESSES, params: { username: currentUsername.value } })
+}
+const goToChallenges = () => router.push({ name: RouteName.CHALLENGES })
 
 const notificationsBadgeVisible = computed(() => notificationsStore.unreadCount > 0 && !notificationsStore.badgeSeen)
 const notificationsBadgeContent = computed(() =>
