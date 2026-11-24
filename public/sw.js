@@ -17,9 +17,9 @@ self.addEventListener('push', (event) => {
     (async () => {
       await self.registration.showNotification(title, {
         body: data.body || '',
-        icon: '/icons/icon-192.png',
+        icon: '/icons/icon-192-v2.png',
         // Petite icône de la barre d'état (Android) : silhouette blanche sur fond transparent.
-        badge: '/icons/badge-96.png',
+        badge: '/icons/badge-96-v2.png',
         tag: data.tag,
         data: { url: data.url || '/' }
       })

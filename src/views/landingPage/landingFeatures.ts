@@ -423,7 +423,7 @@ export const landingPhases: LandingPhase[] = [
         icon: mdiAccountMultipleOutline,
         title: 'Un album, toute la bande',
         description:
-          "Créez des albums partagés et invitez-y jusqu'à 10 personnes : chacun ajoute ses photos et ses notes, et retrouvez tout le voyage au même endroit, rangé par date et sur la carte.",
+          "Créez des albums partagés et invitez-y vos proches : chacun ajoute ses photos et ses notes, et retrouvez tout le voyage au même endroit, rangé par date et sur la carte.",
         sectionIndex: 9,
         animation: 'shared',
         split: true,

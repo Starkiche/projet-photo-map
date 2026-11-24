@@ -76,14 +76,18 @@
 }
 
 /* Écrans tactiles : pas de voile gris de survol de Vuetify (VBtn.css ne le réserve pas aux souris),
-   qui restait collé au bouton touché et pouvait faire ignorer le premier toucher sur iPhone. Le
-   retour au toucher reste assuré par l'ondulation (ripple). */
+   qui restait collé au bouton touché et pouvait faire ignorer le premier toucher sur iPhone.
+   Pas d'ondulation (ripple) non plus, sur aucun composant : quand le toucher ouvre un panneau ou
+   change de page, elle restait parfois figée en carré gris sur le bouton (barre du bas surtout). */
 @media (hover: none) {
   .v-btn:hover > .v-btn__overlay {
     opacity: 0;
   }
   .v-btn--active:hover > .v-btn__overlay {
     opacity: calc(var(--v-activated-opacity) * var(--v-theme-overlay-multiplier));
+  }
+  .v-ripple__container {
+    display: none !important;
   }
 }
 

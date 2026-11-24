@@ -31,7 +31,7 @@
     <div class="register-panel">
       <header class="register-panel__top">
         <router-link :to="{ name: RouteName.LANDING }" class="register-panel__logo" aria-label="Photo Map, présentation">
-          <img :src="logoImage" alt="Photo Map" />
+          <AppLogo :height="26" />
         </router-link>
         <PmBtn variant="outline" v-if="step !== 'sent'" text="Se connecter" class="register-panel__login" @click="openAuthModal" />
       </header>
@@ -326,7 +326,7 @@
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import '@fontsource-variable/fraunces'
-import logoImage from '@/assets/images/app_logo/logo_name.png'
+import AppLogo from '@/components/app/AppLogo.vue'
 import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
@@ -721,9 +721,9 @@ onMounted(async () => {
   gap: 16px;
 }
 
-.register-panel__logo img {
-  display: block;
-  height: 34px;
+.register-panel__logo {
+  display: flex;
+  text-decoration: none;
 }
 
 /* Retour : pastille en verre dépoli posée en haut à gauche de la photo. */
@@ -951,10 +951,6 @@ onMounted(async () => {
 
   .register-panel {
     padding: 20px 20px 40px;
-  }
-
-  .register-panel__logo img {
-    height: 28px;
   }
 
   .register-panel__body {

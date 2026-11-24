@@ -2,7 +2,7 @@
   <!-- Bandeau des pages visibles sans compte (album public ouvert depuis un lien partagé) : la barre
        de navigation n'existe pas pour un visiteur, ce bandeau la remplace et l'invite à s'inscrire. -->
   <div class="visitor-banner">
-    <img :src="logoImage" alt="Photo Map" class="visitor-banner__logo" />
+    <AppLogoMark class="visitor-banner__logo" />
     <div class="visitor-banner__text">
       <span class="visitor-banner__title">Photo Map</span>
       <span class="visitor-banner__tagline">Racontez vos voyages en photos, sur la carte.</span>
@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
-import logoImage from '@/assets/images/app_logo/logo.png'
+import AppLogoMark from '@/components/app/AppLogoMark.vue'
 import AuthModal from '@/components/app/AuthModal.vue'
 import { setReturnTo } from '@/composables/utils/useReturnTo'
 import router from '@/router'
@@ -61,7 +61,6 @@ const goToRegister = () => {
 .visitor-banner__logo {
   width: 36px;
   height: 36px;
-  object-fit: contain;
   flex-shrink: 0;
 }
 

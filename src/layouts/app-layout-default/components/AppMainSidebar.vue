@@ -21,7 +21,7 @@
       <header class="main-sidebar__top">
         <div class="main-sidebar__brand">
           <RouterLink v-if="!collapsed" :to="homeRoute()" class="main-sidebar__logo" aria-label="Accueil">
-            <img :src="logoNameImage" alt="PhotoMap" />
+            <AppLogo :height="26" />
           </RouterLink>
           <PmIconBtn
             :icon="collapsed ? mdiChevronDoubleRight : mdiChevronDoubleLeft"
@@ -111,8 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
-import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
+import AppLogo from '@/components/app/AppLogo.vue'
 import NotificationBell from '@/components/app/NotificationBell.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
@@ -172,7 +171,6 @@ const collapsed = useProfileSidebarCollapsed()
 const { homeRoute } = useHomeRoute()
 const { showNewBadge } = useChallengeNewBadge()
 
-const logoNameImage = computed(() => (themeStore.isDarkMode ? logoNameDarkImage : logoNameLightImage))
 const ownUsername = computed(() => authStore.currentUsername ?? '')
 
 // Notifications : interrogées tant qu'on est connecté (la sidebar est montée seulement dans ce cas).
@@ -324,9 +322,9 @@ const tools = computed<IToolItem[]>(() => [
   justify-content: center;
 }
 
-.main-sidebar__logo img {
-  display: block;
-  height: 30px;
+.main-sidebar__logo {
+  display: flex;
+  text-decoration: none;
 }
 
 .main-sidebar__me {

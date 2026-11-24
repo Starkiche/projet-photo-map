@@ -8,7 +8,7 @@
 
       <template v-if="!showIosSteps">
         <div class="d-flex align-center ga-3">
-          <img src="/icons/icon-192.png" alt="" class="install-banner__icon" />
+          <img src="/icons/icon-192-v2.png" alt="" class="install-banner__icon" />
           <div class="flex-grow-1" style="min-width: 0">
             <div class="install-banner__title">Installer Photo Map</div>
             <div class="install-banner__subtitle">Accès direct depuis votre écran d'accueil, en plein écran.</div>

@@ -40,7 +40,7 @@
           if (!app || booted()) return
           app.innerHTML =
             '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;font-family:system-ui,sans-serif;color:#222;background:#fff">' +
-            '<img src="/icons/icon-192.png" alt="" width="64" height="64" style="border-radius:16px">' +
+            '<img src="/icons/icon-192-v2.png" alt="" width="64" height="64" style="border-radius:16px">' +
             '<p style="margin:0;font-size:16px">PhotoMap n’a pas pu se charger.<br>Vérifiez votre connexion puis réessayez.</p>' +
             '<button type="button" onclick="location.reload()" style="font:inherit;font-size:16px;padding:10px 24px;border:0;border-radius:999px;background:#3e642f;color:#fff">Recharger</button>' +
             '</div>'
@@ -73,12 +73,13 @@
       })()
     </script>
 
-    <link rel="icon" media="(prefers-color-scheme:dark)" href="/logo.png" />
-    <link rel="icon" media="(prefers-color-scheme:light)" href="/logo.png" />
+    <!-- Logo viseur sur tuile crème (public/favicon.svg) ; PNG pour les navigateurs sans favicon SVG. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/logo.png" />
     <link rel="manifest" href="/manifest.json" />
     <!-- Installation sur l'écran d'accueil (cf. InstallAppBanner.vue) : iOS n'utilise pas les
          icônes du manifest, il lui faut apple-touch-icon. -->
-    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-v2.png" />
     <meta name="theme-color" content="#3e642f" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
