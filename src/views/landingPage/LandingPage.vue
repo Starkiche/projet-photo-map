@@ -4,8 +4,8 @@
 
     <!-- Hero : photo de couverture fournie par l'utilisateur (assets/images/welcomePage) en fond,
          plutôt qu'un aplat de couleur — donne tout de suite une idée du produit avant même la
-         première section. La nav (sticky, sibling au-dessus) chevauche ce bloc via
-         `margin-top` négatif : elle doit rester en dehors de `.landing-hero__frame` (qui a son
+         première section. La nav (sticky, sibling au-dessus, sans hauteur) flotte sur ce bloc :
+         elle doit rester en dehors de `.landing-hero__frame` (qui a son
          propre `overflow: hidden` pour le fond zoomé/arrondi) sans quoi `position: sticky` sur la
          nav serait cassé par ce conteneur — un ancêtre `overflow: hidden` empêche un sticky
          descendant de fonctionner. -->
@@ -15,7 +15,6 @@
         <div class="landing-hero__overlay" />
         <!-- Contenu : remonte moins vite que la page et s'estompe au défilement (v-parallax:fade). -->
         <div v-parallax:fade="0.35" class="landing-hero__content pa-6 pa-md-10 text-center">
-          <span class="landing-hero__brand">Photo Map</span>
           <!-- Promesse plutôt que le nom de l'appli (déjà dans la nav) ; le mot souligné change toutes
                les quelques secondes (tous au masculin pluriel : « rangés » s'accorde avec chacun). -->
           <h1 class="landing-hero__title">
@@ -501,11 +500,9 @@ onBeforeUnmount(() => {
   justify-content: center;
   /* Plancher (pas une hauteur fixe) : grandit encore si le contenu (titre très long, etc.) en a
      besoin, plutôt que de le laisser déborder. */
+  /* Commence tout en haut : la nav (sticky, sibling précédent) ne prend aucune hauteur et flotte
+     par-dessus (cf. LandingNav.vue). */
   min-height: 720px;
-  /* Remonte sous la nav (sticky, sibling précédent hors de ce conteneur `overflow: hidden` — voir
-     commentaire template) pour qu'elle paraisse flotter sur la couverture plutôt que d'avoir un
-     bandeau vide au-dessus. Valeur = hauteur réelle mesurée de `.landing-nav-wrapper`. */
-  margin-top: -92px;
 }
 
 /* `background-attachment: fixed` (demande explicite, effet déjà utilisé par le passé sur la
@@ -537,25 +534,11 @@ onBeforeUnmount(() => {
   padding-bottom: 4rem;
 }
 
-.landing-hero__brand,
 .landing-hero__title,
 .landing-hero__subtitle,
 .landing-hero__assurances {
   color: rgb(var(--v-theme-pmWhite));
   text-shadow: 0 2px 12px rgba(var(--v-theme-pmBlack), var(--pm-alpha-25));
-}
-
-.landing-hero__brand {
-  display: inline-block;
-  margin-bottom: 18px;
-  padding: 5px 14px;
-  border: 1px solid rgba(var(--v-theme-pmWhite), var(--pm-alpha-50));
-  border-radius: var(--pm-radius-pill);
-  font-size: var(--pm-text-sm);
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  backdrop-filter: blur(4px);
 }
 
 .landing-hero__title {
@@ -673,7 +656,8 @@ onBeforeUnmount(() => {
 
 .landing-phase-tabs-wrapper {
   position: sticky;
-  top: 88px;
+  /* Sous la nav solide (bas à 70 px, cf. LandingNav.vue), avec un écart de 12 px. */
+  top: 82px;
   z-index: 10;
   display: flex;
   justify-content: center;
@@ -857,14 +841,6 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 1023px) {
-  .landing-hero__frame {
-    margin-top: -76px;
-  }
-
-  .landing-phase-tabs-wrapper {
-    top: 72px;
-  }
-
   .feature-row,
   .feature-row--reverse {
     flex-direction: column;

@@ -1,5 +1,6 @@
 <template>
   <div class="legal-page">
+    <PmIconBtn :icon="mdiArrowLeft" label="Retour" size="lg" variant="frost" class="legal-back" @click="goBack" />
     <div class="legal-hero pa-6 pa-md-10 text-center">
       <v-icon :icon="mdiCompassOutline" size="32" color="primary" class="mb-3" />
       <BaseTypography :variant="ITypographyVariant.h1" text="À propos" class="font-weight-bold d-block mb-3" />
@@ -73,12 +74,23 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import RouteName from '@/router/RouteName'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { mdiCodeTags, mdiCompassOutline, mdiEmail, mdiLightbulbOutline, mdiShieldCheckOutline } from '@mdi/js'
+import {
+  mdiArrowLeft,
+  mdiCodeTags,
+  mdiCompassOutline,
+  mdiEmail,
+  mdiLightbulbOutline,
+  mdiShieldCheckOutline
+} from '@mdi/js'
 import { onMounted } from 'vue'
+import { goBackOrHome } from './legalBack'
+
+const goBack = goBackOrHome
 
 onMounted(() => {
   useLoaderStore().hide()
@@ -87,8 +99,16 @@ onMounted(() => {
 
 <style scoped>
 .legal-page {
+  position: relative;
   max-width: 1100px;
   margin: 0 auto;
+}
+
+.legal-back {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
 }
 
 .legal-hero {

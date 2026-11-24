@@ -8,7 +8,7 @@
         <div class="cold-start__logo-wrap">
           <span class="cold-start__pulse" />
           <span class="cold-start__pulse cold-start__pulse--late" />
-          <img :src="logoImage" alt="Photo Map" class="cold-start__logo" />
+          <AppLogoMark class="cold-start__logo" />
         </div>
 
         <!-- Carte animée (celle de l'ancien écran de chargement) : trajet parcouru par une pastille.
@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
-import logoImage from '@/assets/images/app_logo/logo.png'
+import AppLogoMark from '@/components/app/AppLogoMark.vue'
 import AppLoaderMapBackground from '@/components/app/AppLoaderMapBackground.vue'
 import { useColdStartStore } from '@/stores/coldStartStore'
 import { mdiRefresh } from '@mdi/js'
@@ -90,7 +90,6 @@ const { retryNow } = coldStartStore
   z-index: 1;
   width: 66px;
   height: 66px;
-  object-fit: contain;
 }
 
 /* Ondes autour du logo, comme un signal qu'on envoie au serveur. */

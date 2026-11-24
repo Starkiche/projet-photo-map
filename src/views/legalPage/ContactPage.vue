@@ -1,5 +1,6 @@
 <template>
   <div class="legal-page">
+    <PmIconBtn :icon="mdiArrowLeft" label="Retour" size="lg" variant="frost" class="legal-back" @click="goBack" />
     <div class="legal-hero pa-6 pa-md-10 text-center">
       <v-icon :icon="mdiEmailFastOutline" size="32" color="primary" class="mb-3" />
       <BaseTypography :variant="ITypographyVariant.h1" text="Contact" class="font-weight-bold d-block mb-3" />
@@ -22,11 +23,6 @@
           />
           <PmBtn size="lg" text="photomapdev@proton.me" :icon="mdiEmail" href="mailto:photomapdev@proton.me" />
         </v-card>
-
-        <div class="d-flex justify-center ga-3 mt-6">
-          <BaseBtnIcon :icon="mdiInstagram" href="https://www.instagram.com/" target="_blank" aria-label="Instagram" />
-          <BaseBtnIcon :icon="mdiPoundBoxOutline" href="https://mapstr.com" target="_blank" aria-label="Mapstr" />
-        </div>
       </v-col>
     </v-row>
   </div>
@@ -34,11 +30,15 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
-import { mdiEmail, mdiEmailFastOutline, mdiInstagram, mdiPoundBoxOutline } from '@mdi/js'
+import { mdiArrowLeft, mdiEmail, mdiEmailFastOutline } from '@mdi/js'
 import { onMounted } from 'vue'
 import { useLoaderStore } from '@/stores/loaderStore'
+import { goBackOrHome } from './legalBack'
+
+const goBack = goBackOrHome
 
 onMounted(() => {
   useLoaderStore().hide()
@@ -47,8 +47,16 @@ onMounted(() => {
 
 <style scoped>
 .legal-page {
+  position: relative;
   max-width: 1100px;
   margin: 0 auto;
+}
+
+.legal-back {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 1;
 }
 
 .legal-hero {

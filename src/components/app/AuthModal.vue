@@ -8,7 +8,7 @@
     <template #dialog-title>
       <div class="auth-modal-header">
         <v-col class="d-flex justify-center">
-          <img :src="logoImage" class="justify-center" id="nav_home_logo" height="110px" alt="photo-map-logo" />
+          <AppLogoMark id="nav_home_logo" style="width: 80px; height: 80px" />
         </v-col>
         <BaseTypography :variant="ITypographyVariant.h2" text="Bon retour !" class="font-weight-bold mt-3" />
         <BaseTypography
@@ -92,7 +92,7 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiAccountOutline, mdiLockOutline } from '@mdi/js'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import logoImage from '@/assets/images/app_logo/logo.png'
+import AppLogoMark from '@/components/app/AppLogoMark.vue'
 
 // Gestion Escape globale pour fermer le modal
 const handleEscape = (e: KeyboardEvent) => {

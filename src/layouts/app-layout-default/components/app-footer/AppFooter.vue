@@ -5,7 +5,7 @@
     <div class="footer">
       <div class="footer__main">
         <div class="footer__brand">
-          <img :src="logoNameImage" class="footer__logo" alt="PhotoMap" />
+          <AppLogo :height="30" class="footer__logo" />
           <p class="footer__tagline">Vos voyages, photo par photo, sur la carte.</p>
         </div>
 
@@ -28,16 +28,12 @@
 
 <script lang="ts" setup>
 import '@fontsource-variable/fraunces'
-import logoNameDarkImage from '@/assets/images/app_logo/logo_name_dark.png'
-import logoNameLightImage from '@/assets/images/app_logo/logo_name.png'
+import AppLogo from '@/components/app/AppLogo.vue'
 import RouteName from '@/router/RouteName'
 import { useAuthStore } from '@/stores/authStore'
-import { useThemeStore } from '@/stores/themeStore'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 
-const themeStore = useThemeStore()
-const logoNameImage = computed(() => (themeStore.isDarkMode ? logoNameDarkImage : logoNameLightImage))
 const year = new Date().getFullYear()
 
 const authStore = useAuthStore()
@@ -117,9 +113,7 @@ const OTHER_COLUMNS = [
 }
 
 .footer__logo {
-  display: block;
-  height: 34px;
-  width: auto;
+  display: flex;
 }
 
 .footer__tagline {

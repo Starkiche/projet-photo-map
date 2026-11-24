@@ -335,7 +335,6 @@ const goToRegister = () => {
 /* Pleine largeur, comme la couverture de la landing (pas de `100vw` : il compte la barre de
    défilement sur PC et faisait défiler la page de côté). */
 .feature-hero {
-  margin-top: -92px;
   border-radius: 0 0 var(--pm-radius-xl) var(--pm-radius-xl);
   background: linear-gradient(135deg, rgb(var(--v-theme-pmForest)) 0%, rgb(var(--v-theme-pmForestDeep)) 100%);
 }
@@ -699,10 +698,6 @@ const goToRegister = () => {
 }
 
 @media (max-width: 1023px) {
-  .feature-hero {
-    margin-top: -76px;
-  }
-
   .feature-hero__content {
     padding-top: 108px;
   }

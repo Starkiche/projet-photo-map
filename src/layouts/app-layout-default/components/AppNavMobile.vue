@@ -577,12 +577,16 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   :deep(.v-btn) {
     min-width: 0;
     color: rgb(var(--v-theme-on-surface)) !important;
+    /* Pas de rectangle gris d'Android au toucher. */
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* Bouton de la page affichée : icône pleine (template), sans le fond vert pâle que Vuetify pose
-     sur tout le bouton actif, et entourée de la croix primary (ci-dessous). */
-  :deep(.v-btn--active > .v-btn__overlay) {
-    opacity: 0;
+  /* Aucun fond sur les boutons, quel que soit leur état : ni le vert pâle que Vuetify pose sur le
+     bouton actif, ni le gris du survol / focus, qui restait collé au bouton touché sur téléphone
+     (le survol ne se « termine » qu'au toucher suivant ailleurs). La page affichée se lit à
+     l'icône pleine (template) et à la croix primary (ci-dessous). */
+  :deep(.v-btn > .v-btn__overlay) {
+    opacity: 0 !important;
   }
 
   /* Croix (NavActiveCross) : sur toute la case du bouton (positionnée sur le v-btn), traits qui se

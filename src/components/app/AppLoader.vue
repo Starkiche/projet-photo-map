@@ -2,7 +2,8 @@
   <Transition name="loader">
     <div v-if="loaderStore.isLoading" class="app-loader">
       <div class="loader-brand">
-        <img src="@/assets/images/app_logo/logo.png" alt="Photo Map" class="loader-logo" />
+        <!-- Fond blanc même en mode sombre : logo dans ses couleurs normales. -->
+        <AppLogoMark tone="dark" class="loader-logo" />
         <span class="loader-title">PhotoMap</span>
         <div class="loader-dots">
           <span></span>
@@ -16,6 +17,8 @@
 </template>
 
 <script setup lang="ts">
+import '@fontsource-variable/outfit'
+import AppLogoMark from '@/components/app/AppLogoMark.vue'
 import { useLoaderStore } from '@/stores/loaderStore'
 import AppLoaderMapBackground from './AppLoaderMapBackground.vue'
 
@@ -46,11 +49,12 @@ const loaderStore = useLoaderStore()
 }
 
 .loader-logo {
+  width: 72px;
   height: 72px;
-  object-fit: contain;
 }
 
 .loader-title {
+  font-family: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
   font-size: var(--pm-text-2xl);
   font-weight: 700;
   color: rgb(var(--v-theme-primary));

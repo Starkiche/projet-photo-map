@@ -3,7 +3,7 @@
        photos et de vidéos dans un album sans se connecter, grâce au lien signé à durée limitée. -->
   <div class="phone-upload-page">
     <div class="phone-upload-page__card">
-      <img :src="logoImage" alt="Photo Map" class="phone-upload-page__logo" />
+      <AppLogoMark class="phone-upload-page__logo" />
 
       <div v-if="isLoading" class="d-flex flex-column align-center py-8 ga-3">
         <v-progress-circular indeterminate color="primary" size="36" />
@@ -100,7 +100,7 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
-import logoImage from '@/assets/images/app_logo/logo.png'
+import AppLogoMark from '@/components/app/AppLogoMark.vue'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
 import { chunkFiles, skippedReasons } from '@/composables/voyages/useCreateVoyage'
 import type { SkippedUpload } from '@/services/voyageService'
@@ -339,7 +339,6 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
 .phone-upload-page__logo {
   width: 56px;
   height: 56px;
-  object-fit: contain;
   margin-bottom: 14px;
 }
 
