@@ -853,7 +853,7 @@ const removeShelf = (index: number) => {
 
     /* Redéclarées ici : une variable calculée sur .lib ne suit pas un --lib-zoom changé plus bas. */
     /* Un album à la fois dans la rangée (le suivant dépasse au bord), textes presque à taille réelle ;
-       cartes allégées (mode compact de VoyageCard : sans lieux, thèmes ni résumé). */
+       cartes allégées (mode compact de VoyageCard : sans les thèmes). */
     --lib-zoom: 0.8;
     --lib-card-w: calc(360px * var(--lib-zoom));
     --lib-card-h: calc(480px * var(--lib-zoom));

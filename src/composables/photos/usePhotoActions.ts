@@ -182,7 +182,7 @@ export const usePhotoActions = (
     if (!p.dbId || settingProfileImage.value) return
     settingProfileImage.value = true
     try {
-      profileImageEditor.cropAndSave(kind, await fetchPhotoFile(p.dbId, p.title), { stacked: true })
+      profileImageEditor.cropAndSave(kind, await fetchPhotoFile(p.dbId, p.title, { source: true }), { stacked: true })
     } catch {
       toast.displayError({ message: 'Impossible de récupérer cette photo.' })
     } finally {

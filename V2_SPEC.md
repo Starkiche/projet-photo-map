@@ -4382,3 +4382,26 @@ Retour utilisateur : sur son propre profil, les onglets Albums, Globe, Adresses 
 - Fichier `backend/data/challenge/countries.json` (8,2 Mo, remplace `backend/src/data/challenge/countries.json`), **lu au démarrage** par `lib/challengeGeo.ts` (pas importé : trop gros pour le typage de tsc ; même chemin depuis `src/lib` et `dist/lib`). Anneaux aplatis en entiers (degrés × 10 000, ~10 m) : ~9 Mo de mémoire, ~0,1 s de chargement. `placeAt` ≈ 0,8 ms par photo, appelé seulement au tirage du jour : aucun effet sur le jeu ni sur l'app. Photo en bord de mer : pays le plus proche, cherché d'abord dans les parties à moins de ~1°.
 - Mêmes pays qu'avant (ceux du 1:50m). Les petites entités propres au 1:10m sont rattachées au pays qui les contient, ou au plus proche : Akrotiri, Dhekelia et la zone tampon de l'ONU → Chypre, Baïkonour → Kazakhstan, Gibraltar → Espagne, base de Guantánamo → Cuba, Bir Tawil → Soudan, champ de glace de Patagonie et île Brésilienne → Argentine. Récifs et bancs isolés (Spratleys, Clipperton…) ignorés.
 - Sur les 205 photos déjà tirées, seule celle du 2 novembre aurait changé (Espagne → France). Les défis passés ne sont **pas recalculés** (demande de l'utilisateur) : la réponse est figée au tirage, seuls les défis suivants profitent du nouveau calcul.
+
+## Couverture du profil : un seul recadrage pour PC et mobile (2026-11-25)
+
+**Problème** : la couverture était recadrée en 3:1 (bandeau PC) mais affichée en 16:10 sur mobile (< 560 px) : `background-size: cover` coupait environ la moitié de la largeur du cadre choisi.
+
+**Choix** (piste retenue parmi 4) : recadrer au format mobile et laisser le PC en prendre la bande centrale.
+- Recadrage en **16:10** (`COVER_ASPECT_RATIO`, `useProfileImageEditor.ts`). `ModalCropImage` prend `guideAspectRatio` / `guideLabel` : bande 2,4:1 **centrée** (pointillés + « Partie affichée sur ordinateur », haut et bas du cadre assombris, légende téléphone / ordinateur sous le cadre) dessinée en CSS sur le cadre de vue-advanced-cropper. Pas de position verticale réglable (demande : centre pour le PC).
+- `HomeHero` : 16:10 sur mobile (image entière), 2,4:1 au-delà (bande centrale, `background-position: center` ; 3:1 au départ, jugé trop zoomé : passé en 2,4:1 le même jour).
+- Serveur : couvertures plafonnées à 1920×1200 (au lieu de 1920×640) ; la couverture de la page Albums est inchangée.
+- **Anciennes couvertures** (3:1) : repérées à la taille réelle de l'image (ratio > 2,2), elles restent en 3:1 partout (sur mobile : bandeau plus bas ; rien de coupé) jusqu'à leur remplacement.
+
+## « Choisir dans mes albums » : liste texte (2026-11-25)
+
+**Problème** : la liste des albums (photo de profil, couverture, cadre) mettait longtemps à s'afficher : une image de couverture par album, et la couverture en taille réelle quand sa miniature n'était pas encore générée.
+
+**Correctif** (`ModalPickAlbumPhoto.vue`) :
+- Albums en **liste texte** : nom + dates (« 3 mars 2024 — 12 mars 2024 »), aucune image. Du **plus récent au plus ancien** (date de début ; sans date à la fin). Les albums sans couverture apparaissent aussi.
+- Photos d'un album : miniatures (`gridThumb` / `thumb`) au lieu de la grande version (`url`).
+- **Netteté** (même jour) : une photo reprise d'un album (sélecteur ou « en couverture / photo de profil » depuis la visionneuse) arrivait au recadrage dans sa version d'affichage (1400 px en gratuit) → couverture floue sur PC. `GET /api/photos/:id/download?quality=source` sert désormais l'original (ou la version retouchée) plafonné à 3200 px, en JPEG ; sans original, la version d'affichage comme avant. `fetchPhotoFile(id, title, { source: true })`. Le téléchargement et le partage ne changent pas.
+
+## Étagère sur téléphone : lieux et résumé de retour (2026-11-25)
+
+Retour utilisateur : remettre sur les cartes de l'étagère (téléphone) **les lieux et le résumé tronqué**, comme sur la carte classique. Le mode compact (`compact`, VoyageCard) ne retire plus que les **thèmes** ; couverture du livre revenue à 220 px (plus de 330 px). Magazine : lieux de retour ; Carte postale : petit mot (résumé) de retour au verso. `compact` retiré d'AlbumStyledCard (plus rien à y alléger). ⚠️ Pas encore vérifié visuellement.

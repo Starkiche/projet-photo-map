@@ -68,7 +68,7 @@
           <div
             v-if="!props.hidePicture"
             class="voyage-card__hero"
-            :style="{ height: (props.imageHeight ?? (props.compact ? COMPACT_IMAGE_HEIGHT : 220)) + 'px' }"
+            :style="{ height: (props.imageHeight ?? 220) + 'px' }"
           >
             <v-img
               :src="imageSrc"
@@ -135,8 +135,8 @@
           </div>
 
           <!-- Corps -->
-          <!-- Mode compact (étagère sur téléphone) : ni lieux, ni thèmes, ni résumé. -->
-          <div v-if="!props.compact" class="pa-3 flex-grow-1 d-flex flex-column ga-2">
+          <!-- Mode compact (étagère sur téléphone) : sans les thèmes ; lieux et résumé gardés. -->
+          <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
             <!-- Lieux (limités aux 3 premiers) -->
             <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
               <v-chip
@@ -159,7 +159,7 @@
 
             <!-- Thèmes : icônes seules (5 au plus), nom en infobulle — au survol sur PC, au toucher sur
                  mobile (refermée au bout de quelques secondes ou en touchant un autre thème). -->
-            <div v-if="props.cardInfos.tags?.length" class="voyage-card__tags">
+            <div v-if="props.cardInfos.tags?.length && !props.compact" class="voyage-card__tags">
               <v-tooltip
                 v-for="tagValue in props.cardInfos.tags"
                 :key="tagValue"
@@ -195,7 +195,7 @@
           </div>
 
           <!-- Actions -->
-          <div class="pa-3 d-flex flex-column ga-2" :class="props.compact ? 'mt-auto' : 'pt-0'">
+          <div class="pa-3 pt-0 d-flex flex-column ga-2">
             <v-btn
               v-if="!isVoyageConsultPage"
               :color="localSpineColor || 'primary'"
@@ -276,7 +276,6 @@
       :photo-count-label="photoCountLabel"
       :color="localSpineColor || SPINE_COLORS[0]!"
       :visibility="visibilityBadge"
-      :compact="props.compact"
       @open="goToVoyagePage"
       @image-settled="emit('image-settled')"
       @image-error="handleImageError"
@@ -346,13 +345,10 @@ interface IProps {
   selected?: boolean
   // Au moins un album est sélectionné : un clic sur la carte la (dé)sélectionne au lieu de l'ouvrir.
   selectionMode?: boolean
-  // Étagère sur téléphone (LibraryShelves.vue) : carte très réduite, on ne garde que la couverture,
-  // le titre, les dates et le bouton (pas de lieux, de thèmes ni de résumé).
+  // Étagère sur téléphone (LibraryShelves.vue) : carte allégée, sans les thèmes (lieux et résumé
+  // tronqué gardés, comme la carte classique).
   compact?: boolean
 }
-
-// Mode compact : la couverture prend la place libérée par les lieux, thèmes et résumé.
-const COMPACT_IMAGE_HEIGHT = 330
 
 const emit = defineEmits<{
   'image-settled': []

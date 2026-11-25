@@ -2,7 +2,7 @@
   <div
     ref="heroRef"
     class="hero-parallax"
-    :class="{ 'hero-parallax--empty': !coverUrl, 'hero-parallax--tappable': isOwnProfile }"
+    :class="{ 'hero-parallax--empty': !coverUrl, 'hero-parallax--tappable': isOwnProfile, 'hero-parallax--legacy-wide': isLegacyWideCover }"
     :style="coverUrl ? { backgroundImage: `url('${coverUrl}')` } : {}"
     @click="isOwnProfile && (mobileActionsVisible = !mobileActionsVisible)"
   >
@@ -59,11 +59,11 @@ import { useProfileImageEditor } from '@/composables/users/useProfileImageEditor
 import { mdiCameraOutline, mdiCellphoneArrowDown, mdiLaptop, mdiDeleteOutline, mdiImageMultipleOutline } from '@mdi/js'
 import { onBeforeUnmount, ref, watch } from 'vue'
 
-// Même ratio que le redimensionnement serveur existant pour la couverture (1920x640, aligné sur
-// celui déjà utilisé pour les couvertures d'albums) : le cadre du cropper correspond ainsi à la
-// forme réellement conservée après upload.
+// Couverture recadrée en 16:10 (COVER_ASPECT_RATIO) : affichée entière sur mobile, bande centrale
+// 2,4:1 au-delà. Les couvertures enregistrées avant ce changement sont en 3:1 : on les
+// garde en 3:1 partout (sur mobile : bandeau plus bas) plutôt que de leur couper les côtés.
 
-defineProps<{ coverUrl?: string; isOwnProfile: boolean }>()
+const props = defineProps<{ coverUrl?: string; isOwnProfile: boolean }>()
 
 const emit = defineEmits<{
   (e: 'cover-updated', coverUrl: string | undefined): void
@@ -73,6 +73,22 @@ const { removeCover } = useProfileMedia()
 // PC : « Depuis mon ordinateur » ; mobile : « Depuis mon appareil ».
 const { mobile } = useDisplay()
 const { isUploadingCover, cropAndSave, pickFromAlbums } = useProfileImageEditor()
+
+// Ancienne couverture (nettement plus large que 16:10) : repérée à la taille réelle de l'image.
+const isLegacyWideCover = ref(false)
+watch(
+  () => props.coverUrl,
+  (url) => {
+    isLegacyWideCover.value = false
+    if (!url) return
+    const img = new Image()
+    img.onload = () => {
+      if (props.coverUrl === url && img.naturalHeight) isLegacyWideCover.value = img.naturalWidth / img.naturalHeight > 2.2
+    }
+    img.src = url
+  },
+  { immediate: true }
+)
 
 // Mobile : actions de la couverture affichées seulement après un premier appui sur la photo.
 const mobileActionsVisible = ref(false)
@@ -125,14 +141,13 @@ defineExpose({ triggerCoverInput })
 <style>
 .hero-parallax {
   width: 100%;
-  /* Le ratio doit être fixe et identique à celui du cropper (COVER_ASPECT_RATIO, 1920/640) :
-     avec une hauteur en `vh`, le ratio réel de la boîte varie selon l'écran et `background-size:
-     cover` recadre à nouveau l'image pour la faire correspondre — au-delà du cadre choisi à
-     l'upload. Une hauteur dérivée de la largeur garantit que le cadre affiché == le cadre recadré,
-     quel que soit l'écran (contrepartie : la bannière n'a plus une hauteur pilotée par le viewport).
+  /* Ratio fixe, lié à celui du cropper : l'image est recadrée en 16:10 (COVER_ASPECT_RATIO), affichée
+     entière sur mobile et réduite à sa bande centrale 2,4:1 au-delà — bande dessinée dans le cropper,
+     donc ce qui est coupé est connu à l'upload. Une hauteur en `vh` ferait varier le ratio selon
+     l'écran et `cover` recouperait l'image au-delà de ce cadre.
      Pas de `background-attachment: fixed` non plus : ça recalculerait `cover` par rapport au
      viewport et ferait défiler l'image au scroll. */
-  aspect-ratio: 3 / 1;
+  aspect-ratio: 12 / 5;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -159,6 +174,11 @@ defineExpose({ triggerCoverInput })
   .hero-parallax {
     aspect-ratio: 16 / 10;
   }
+}
+
+/* Ancienne couverture (recadrée en 3:1) : affichée en 3:1 partout, rien de coupé. */
+.hero-parallax.hero-parallax--legacy-wide {
+  aspect-ratio: 3 / 1;
 }
 
 /* Son propre profil : la photo est cliquable (premier appui / clic = afficher les actions). */
