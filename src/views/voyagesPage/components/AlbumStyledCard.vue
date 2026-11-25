@@ -65,13 +65,11 @@
           </span>
         </div>
 
-        <div class="pc__face pc__back" :class="{ 'pc__back--compact': compact }">
-          <template v-if="!compact">
-            <div class="pc__note">
-              {{ voyage.resume || `Un beau voyage : ${countriesLabel}, ${voyage.locations?.slice(0, 3).join(', ') || 'et plein de souvenirs'}.` }}
-            </div>
-            <div class="pc__divider" />
-          </template>
+        <div class="pc__face pc__back">
+          <div class="pc__note">
+            {{ voyage.resume || `Un beau voyage : ${countriesLabel}, ${voyage.locations?.slice(0, 3).join(', ') || 'et plein de souvenirs'}.` }}
+          </div>
+          <div class="pc__divider" />
           <div class="pc__address">
             <span class="pc__stamp-box" />
             <div class="pc__line pc__line--title">{{ voyage.title }}</div>
@@ -130,9 +128,7 @@
         <div class="mag__lines">
           <div class="mag__big">{{ voyage.photoCount ?? 0 }}</div>
           <div class="mag__big-label">photo{{ (voyage.photoCount ?? 0) > 1 ? 's' : '' }} exclusives</div>
-          <template v-if="!compact">
-            <div v-for="loc in (voyage.locations ?? []).slice(0, 2)" :key="loc" class="mag__line">• {{ loc }}</div>
-          </template>
+          <div v-for="loc in (voyage.locations ?? []).slice(0, 2)" :key="loc" class="mag__line">• {{ loc }}</div>
         </div>
         <div class="mag__barcode" aria-hidden="true" />
       </div>
@@ -162,8 +158,6 @@ const props = defineProps<{
   photoCountLabel: string
   color: string
   visibility: { icon: string; color: string; label: string }
-  // Étagère sur téléphone (VoyageCard.vue) : sans lieux ni petit mot (résumé).
-  compact?: boolean
 }>()
 
 const emit = defineEmits<{ open: []; 'image-settled': []; 'image-error': [] }>()
@@ -549,11 +543,6 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
   background: linear-gradient(rgba(var(--v-theme-pmParchment), var(--pm-alpha-90)), rgba(var(--v-theme-pmParchment), var(--pm-alpha-90))), var(--grain), rgb(var(--v-theme-pmCream));
   background-size: auto, 140px 140px, auto;
   color: rgb(var(--v-theme-pmGraphite));
-}
-
-/* Mode compact : plus de petit mot, l'adresse prend toute la largeur. */
-.pc__back--compact {
-  grid-template-columns: 1fr;
 }
 
 .pc__note {

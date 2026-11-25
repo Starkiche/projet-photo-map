@@ -55,8 +55,8 @@ const r2Client = new S3Client({
 })
 
 // L'avatar est toujours affiché comme un cercle : recadrage carré serré côté serveur.
-// La couverture s'affiche en `background-size: cover` sur une bannière de ratio variable :
-// on se contente de plafonner sa taille, le recadrage visuel se fait au niveau CSS.
+// La couverture est recadrée côté client en 16:10 (bandeau mobile ; le PC en montre la bande
+// centrale 2,4:1) : on se contente de plafonner sa taille sans la recadrer une deuxième fois.
 // La photo de bio est déjà recadrée côté client (cropper avec le même ratio que le cadre
 // d'affichage) : on se contente ici de plafonner sa taille sans la recadrer une deuxième fois.
 async function uploadProfileImageToR2(
@@ -68,7 +68,7 @@ async function uploadProfileImageToR2(
     kind === 'avatars'
       ? await sharp(buffer, SHARP_INPUT).rotate().resize(512, 512, { fit: 'cover' }).webp({ quality: 85 }).toBuffer()
       : kind === 'covers'
-        ? await sharp(buffer, SHARP_INPUT).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
+        ? await sharp(buffer, SHARP_INPUT).rotate().resize(1920, 1200, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
         : kind === 'albums-covers'
           ? await sharp(buffer, SHARP_INPUT).rotate().resize(1920, 640, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
           : await sharp(buffer, SHARP_INPUT).rotate().resize(1600, 600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()

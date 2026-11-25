@@ -12,7 +12,10 @@ import { useProfileMedia } from './useProfileMedia'
 export type ProfileImageKind = 'avatar' | 'cover'
 
 export const AVATAR_ASPECT_RATIO = 1
-export const COVER_ASPECT_RATIO = 1920 / 640
+// Couverture : recadrée au format du bandeau mobile (16:10). Sur PC (et tablette), le bandeau est en
+// 2,4:1 et n'en montre que la bande centrale — dessinée en repère dans la fenêtre de recadrage.
+export const COVER_ASPECT_RATIO = 16 / 10
+export const COVER_DESKTOP_ASPECT_RATIO = 2.4
 
 export const useProfileImageEditor = () => {
   const modalStore = useModalStore()
@@ -27,6 +30,7 @@ export const useProfileImageEditor = () => {
         componentProps: {
           file,
           aspectRatio: kind === 'avatar' ? AVATAR_ASPECT_RATIO : COVER_ASPECT_RATIO,
+          ...(kind === 'cover' && { guideAspectRatio: COVER_DESKTOP_ASPECT_RATIO, guideLabel: 'Partie affichée sur ordinateur' }),
           onCropped: async (blob: Blob) => {
             if (kind === 'avatar') {
               const result = await uploadAvatar(blob)

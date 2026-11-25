@@ -786,10 +786,19 @@ export const voyagesRoutes = {
       return
     }
     try {
-      const { rows } = await pool.query<{ url: string | null; full: string | null; title: string | null; visibility: string; user_id: number | null; type: string; videoUrl: string | null }>(
-        'SELECT url, "full", title, visibility, user_id, type, "videoUrl" FROM photos WHERE id = $1',
-        [id]
-      )
+      const { rows } = await pool.query<{
+        url: string | null
+        full: string | null
+        title: string | null
+        visibility: string
+        user_id: number | null
+        type: string
+        videoUrl: string | null
+        source_key: string | null
+        source_name: string | null
+        source_size: string | null
+        edited_key: string | null
+      }>('SELECT url, "full", title, visibility, user_id, type, "videoUrl", source_key, source_name, source_size, edited_key FROM photos WHERE id = $1', [id])
       const row = rows[0]
       // 404 aussi quand la photo existe mais n'est pas visible : ne pas révéler son existence.
       // Album ET photo (visibilité photo par photo), jamais la seule ligne de la photo.
@@ -810,21 +819,42 @@ export const voyagesRoutes = {
         res.send(Buffer.from(await upstreamVideo.arrayBuffer()))
         return
       }
-      const sourceUrl = row.url || row.full
-      if (!sourceUrl) {
-        res.status(404).json({ error: 'Photo not found' })
-        return
+      // `?quality=source` (photo reprise pour une couverture / photo de profil, à recadrer) : l'original
+      // (ou sa version retouchée) plutôt que la version d'affichage (1400 px en gratuit), plafonné à
+      // 3200 px. Sans original, ou s'il est illisible : la version d'affichage, comme d'habitude.
+      let jpeg: Buffer | null = null
+      const original = req.query.quality === 'source' && row.type === 'image' ? downloadableSource(row) : null
+      if (original) {
+        try {
+          const upstreamSource = await fetch(await signedSourceUrl(original.key, original.fileName))
+          if (upstreamSource.ok) {
+            jpeg = await sharp(Buffer.from(await upstreamSource.arrayBuffer()), SHARP_INPUT)
+              .rotate()
+              .resize(3200, 3200, { fit: 'inside', withoutEnlargement: true })
+              .jpeg({ quality: 90, mozjpeg: true })
+              .toBuffer()
+          }
+        } catch (sourceError) {
+          console.warn('[Voyages] Original illisible, version d\'affichage servie :', sourceError)
+        }
       }
-      const upstream = await fetch(sourceUrl)
-      if (!upstream.ok) {
-        res.status(502).json({ error: 'Failed to fetch photo' })
-        return
+      if (!jpeg) {
+        const sourceUrl = row.url || row.full
+        if (!sourceUrl) {
+          res.status(404).json({ error: 'Photo not found' })
+          return
+        }
+        const upstream = await fetch(sourceUrl)
+        if (!upstream.ok) {
+          res.status(502).json({ error: 'Failed to fetch photo' })
+          return
+        }
+        // Stockée en WebP (format web, mal géré par certaines galeries/logiciels photo) : convertie
+        // à la volée en JPEG, le format photo universel. Même résolution que la version stockée.
+        jpeg = await sharp(Buffer.from(await upstream.arrayBuffer()), SHARP_INPUT)
+          .jpeg({ quality: 92, mozjpeg: true })
+          .toBuffer()
       }
-      // Stockée en WebP (format web, mal géré par certaines galeries/logiciels photo) : convertie
-      // à la volée en JPEG, le format photo universel. Même résolution que la version stockée.
-      const jpeg = await sharp(Buffer.from(await upstream.arrayBuffer()), SHARP_INPUT)
-        .jpeg({ quality: 92, mozjpeg: true })
-        .toBuffer()
       // Nom lisible tiré du titre (souvent le nom du fichier d'origine), extension .jpg.
       const baseName = (row.title || `photo-${id}`).replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120) || `photo-${id}`
       const fileName = `${baseName}.jpg`

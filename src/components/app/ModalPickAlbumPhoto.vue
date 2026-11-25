@@ -2,8 +2,8 @@
   <BaseDialog :fullscreen="mobile" card-class="rounded-xl">
     <template #dialog-text>
       <div class="pick-photo">
-        <!-- « Choisir dans mes albums » (photo de profil / couverture) : ses albums (leurs couvertures
-             seulement), puis les photos de l'album choisi — jamais toute la photothèque d'un coup. -->
+        <!-- « Choisir dans mes albums » (photo de profil / couverture) : liste texte de ses albums (nom +
+             dates, sans image : rapide), puis les miniatures de l'album choisi. -->
         <div class="pick-photo__head">
           <PmIconBtn :icon="mdiChevronLeft" label="Retour aux albums" class="pick-photo__back" v-if="album" @click="backToAlbums" />
           <div class="pick-photo__titles">
@@ -23,8 +23,11 @@
             <p v-if="!albums.length" class="pick-photo__empty">Vous n'avez pas encore d'album.</p>
             <div v-else class="pick-photo__albums">
               <button v-for="item in albums" :key="item.id" type="button" class="pick-photo__album" @click="openAlbum(item)">
-                <img :src="item.coverThumb ?? item.picture" alt="" loading="lazy" decoding="async" />
-                <span class="pick-photo__album-title">{{ item.title }}</span>
+                <span class="pick-photo__album-text">
+                  <span class="pick-photo__album-title">{{ item.title }}</span>
+                  <span v-if="albumDates(item)" class="pick-photo__album-dates">{{ albumDates(item) }}</span>
+                </span>
+                <v-icon :icon="mdiChevronRight" size="20" class="pick-photo__album-chevron" />
               </button>
             </div>
           </template>
@@ -41,7 +44,7 @@
                 :disabled="pickingId !== null"
                 @click="pick(photo)"
               >
-                <img :src="photo.url || photo.full" alt="" loading="lazy" decoding="async" />
+                <img :src="photo.gridThumb || photo.thumb || photo.url" alt="" loading="lazy" decoding="async" />
                 <span v-if="pickingId === (photo.dbId ?? photo.id)" class="pick-photo__picking">
                   <v-progress-circular indeterminate color="white" size="26" />
                 </span>
@@ -59,12 +62,13 @@ import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
+import { formatPhotoDate, parsePhotoDateFlexible } from '@/helpers/Date.helper'
 import { fetchPhotoFile, loadPhotosFromFolder } from '@/services/photosService'
 import { getAllVoyagesFromDataVoyages } from '@/services/voyageService'
 import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
-import { mdiChevronLeft, mdiClose } from '@mdi/js'
+import { mdiChevronLeft, mdiChevronRight, mdiClose } from '@mdi/js'
 import { onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
@@ -92,13 +96,23 @@ const pickingId = ref<number | null>(null)
 onMounted(async () => {
   try {
     const list = await getAllVoyagesFromDataVoyages(authStore.currentUsername ?? undefined)
-    albums.value = list.filter((v) => v.picture && v.picture !== 'Photo')
+    // Du plus récent au plus ancien (date de début) ; albums sans date à la fin.
+    const time = (v: IVoyage) => parsePhotoDateFlexible(v.startDate || v.endDate)?.getTime() ?? -Infinity
+    albums.value = [...list].sort((a, b) => time(b) - time(a))
   } catch {
     toast.displayError({ message: 'Impossible de charger vos albums.' })
   } finally {
     isLoading.value = false
   }
 })
+
+// « 3 mars 2024 — 12 mars 2024 », ou une seule date.
+const albumDates = (v: IVoyage) => {
+  const start = formatPhotoDate(v.startDate)
+  const end = formatPhotoDate(v.endDate)
+  if (!start || !end || start === end) return start || end
+  return `${start} — ${end}`
+}
 
 // Photos de l'album (pas les vidéos).
 const openAlbum = async (item: IVoyage) => {
@@ -129,7 +143,7 @@ const pick = async (photo: IPhoto) => {
   }
   pickingId.value = photo.dbId ?? photo.id
   try {
-    const file = await fetchPhotoFile(photo.dbId, photo.title)
+    const file = await fetchPhotoFile(photo.dbId, photo.title, { source: true })
     close()
     props.onPicked?.(file)
   } catch {
@@ -189,33 +203,33 @@ const pick = async (photo: IPhoto) => {
 }
 
 .pick-photo__albums {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .pick-photo__album {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0;
-  border: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--v-border-color), var(--pm-alpha-18));
+  border-radius: var(--pm-radius-md);
   background: none;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
 
-.pick-photo__album img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+.pick-photo__album:hover {
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-4));
 }
 
-.pick-photo__album:hover img {
-  filter: brightness(0.92);
+.pick-photo__album-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .pick-photo__album-title {
@@ -224,6 +238,17 @@ const pick = async (photo: IPhoto) => {
   text-overflow: ellipsis;
   font-size: var(--pm-text-md);
   font-weight: 700;
+}
+
+.pick-photo__album-dates {
+  margin-top: 2px;
+  font-size: var(--pm-text-2xs);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
+}
+
+.pick-photo__album-chevron {
+  flex-shrink: 0;
+  opacity: var(--pm-alpha-50);
 }
 
 .pick-photo__photos {

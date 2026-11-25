@@ -103,9 +103,11 @@ export const deletePhotoEndpoint = async (
 // pas d'en-têtes CORS, le navigateur ne peut donc pas les récupérer directement pour en faire un
 // fichier. Requête authentifiée (photos "abonnés" / privées). Sert au téléchargement et à l'envoi
 // de la photo par le partage natif du téléphone (ModalSharePhoto.vue).
-export async function fetchPhotoFile(dbId: number, title?: string): Promise<File> {
+// `source` : l'original (ou sa version retouchée) quand il existe, au lieu de la version d'affichage
+// — pour une image à recadrer (couverture, photo de profil), qui doit rester nette en grand.
+export async function fetchPhotoFile(dbId: number, title?: string, options?: { source?: boolean }): Promise<File> {
   const token = localStorage.getItem('authToken')
-  const response = await fetch(`${API_BASE_URL}/photos/${dbId}/download`, {
+  const response = await fetch(`${API_BASE_URL}/photos/${dbId}/download${options?.source ? '?quality=source' : ''}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
   if (!response.ok) {
