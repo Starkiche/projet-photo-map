@@ -20,6 +20,14 @@
           class="mt-1"
         />
       </div>
+      <!-- Arrêt (fin du lot en cours) : seulement pour un envoi qui le permet. -->
+      <UploadStopButton
+        v-if="upload.status === 'uploading' && upload.cancel"
+        size="sm"
+        class="album-upload__stop"
+        :stopping="upload.stopping"
+        @stop="store.stop(upload.key)"
+      />
       <button v-if="upload.folder" type="button" class="album-upload__link" @click="openAlbum(upload)">Voir l'album</button>
       <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" class="album-upload__close" v-if="upload.status === 'done'" @click="store.dismiss(upload.key)" />
     </div>
@@ -28,6 +36,7 @@
 
 <script setup lang="ts">
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import UploadStopButton from '@/components/app/UploadStopButton.vue'
 import RouteName from '@/router/RouteName'
 import { useAlbumUploadStore, type IAlbumUpload } from '@/stores/albumUploadStore'
 import { mdiAlertCircleOutline, mdiCheck, mdiClose } from '@mdi/js'
@@ -47,6 +56,7 @@ const visibleUploads = computed(() =>
 const statusText = (upload: IAlbumUpload) => {
   if (upload.status === 'uploading') return `${upload.uploaded} / ${upload.total} photos ajoutées…`
   const added = upload.total - upload.failed
+  if (upload.stopped) return `Envoi arrêté : ${added} photo${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}`
   return upload.failed
     ? `${added} / ${upload.total} photos ajoutées, ${upload.failed} non envoyée${upload.failed > 1 ? 's' : ''} (à rajouter depuis l'album)`
     : `${upload.total} photo${upload.total > 1 ? 's' : ''} ajoutée${upload.total > 1 ? 's' : ''}`
@@ -120,6 +130,20 @@ watch(
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Bouton d'arrêt (et sa confirmation) : passe sous le texte quand la place manque (téléphone). */
+.album-upload:has(.album-upload__stop) {
+  flex-wrap: wrap;
+}
+
+.album-upload__body:has(~ .album-upload__stop) {
+  min-width: 160px;
+}
+
+.album-upload__stop {
+  flex-shrink: 0;
+  margin-left: auto;
 }
 
 .album-upload__title {

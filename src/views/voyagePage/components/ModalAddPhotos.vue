@@ -99,7 +99,7 @@
             </div>
             <ul class="add-photos__failures">
               <li v-for="item in failedItems" :key="item.id">
-                <img v-if="item.preview" :src="item.preview" alt="" />
+                <img v-if="thumbnails.urls.get(item.file)" :src="thumbnails.urls.get(item.file)!" alt="" />
                 <span v-else class="add-photos__failure-icon"><v-icon :icon="mdiVideoOutline" size="18" /></span>
                 <span class="add-photos__failure-text">
                   <span class="add-photos__failure-name">{{ item.file.name }}</span>
@@ -117,29 +117,29 @@
               </span>
               <span class="text-medium-emphasis">Album : {{ albumPhotosCount }} / {{ MAX_PHOTOS }}</span>
             </div>
-            <div class="add-photos__grid">
-              <div v-for="item in items" :key="item.id" class="add-photos__tile" :class="`add-photos__tile--${item.status}`">
-                <img v-if="item.preview" :src="item.preview" :alt="item.file.name" loading="lazy" decoding="async" />
-                <span v-else class="add-photos__tile-video">
-                  <v-icon :icon="mdiVideoOutline" size="20" />
-                  <small>{{ item.file.name }}</small>
-                </span>
-                <button
-                  v-if="phase === 'select'"
-                  type="button"
-                  class="add-photos__tile-remove"
-                  :aria-label="`Retirer ${item.file.name}`"
-                  @click="removeItem(item.id)"
-                >
-                  <v-icon :icon="mdiClose" size="14" />
-                </button>
-                <span v-else class="add-photos__tile-status">
-                  <v-progress-circular v-if="item.status === 'uploading'" indeterminate size="18" width="2" color="white" />
-                  <v-icon v-else-if="item.status === 'done'" :icon="mdiCheck" size="16" />
-                  <v-icon v-else-if="item.status === 'failed'" :icon="mdiAlertCircleOutline" size="16" />
-                </span>
-              </div>
+            <!-- Visibilité des photos envoyées (album partagé : toujours publiques, pas de choix). -->
+            <UploadVisibilityPicker
+              v-if="phase === 'select' && !albumIsShared"
+              v-model="photosVisibility"
+              :album-visibility="albumVisibility"
+              class="mb-3"
+            />
+            <!-- Tout retirer d'un coup, après confirmation (avant l'envoi seulement). -->
+            <div v-if="phase === 'select'" class="d-flex flex-wrap align-center justify-end ga-2 mb-2">
+              <template v-if="confirmClear">
+                <span class="pm-text-sm text-medium-emphasis">Retirer les {{ items.length }} fichiers choisis ?</span>
+                <PmBtn variant="text" size="sm" text="Annuler" @click="confirmClear = false" />
+                <PmBtn size="sm" tone="danger" text="Tout retirer" @click="clearFiles" />
+              </template>
+              <PmBtn v-else variant="text" size="sm" tone="danger" :icon="mdiDeleteSweepOutline" text="Tout retirer" @click="confirmClear = true" />
             </div>
+            <UploadFilesGrid
+              :files="selectedFiles"
+              :thumbnails="thumbnails"
+              :removable="phase === 'select'"
+              :status-of="phase === 'select' ? undefined : statusOf"
+              @remove="removeFile"
+            />
           </template>
 
           <p v-if="phase === 'select'" class="add-photos__video-hint">
@@ -153,7 +153,10 @@
             <PmBtn variant="outline" text="Annuler" @click="closeModal" />
             <PmBtn :text="addLabel" :disabled="!items.length" @click="send()" />
           </template>
-          <PmBtn variant="outline" v-else-if="phase === 'sending'" text="Continuer en arrière-plan" @click="continueInBackground" />
+          <template v-else-if="phase === 'sending'">
+            <UploadStopButton :stopping="stopping" @stop="stopSending" />
+            <PmBtn variant="outline" text="Continuer en arrière-plan" @click="continueInBackground" />
+          </template>
           <template v-else>
             <PmBtn variant="outline" text="Fermer" @click="closeModal" />
             <PmBtn :text="`Réessayer (${failedItems.length})`" @click="retryFailed" />
@@ -168,6 +171,11 @@
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
+import UploadFilesGrid from '@/components/app/UploadFilesGrid.vue'
+import UploadVisibilityPicker from '@/components/app/UploadVisibilityPicker.vue'
+import UploadStopButton from '@/components/app/UploadStopButton.vue'
+import type { PhotoVisibility } from '@/services/voyageService'
+import { useFileThumbnails } from '@/composables/photos/useFileThumbnails'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { useAddPhotosToVoyage, type UploadFileStatus } from '@/composables/voyages/useAddPhotosToVoyage'
 import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
@@ -184,6 +192,7 @@ import {
   mdiChevronRight,
   mdiClose,
   mdiCloudUploadOutline,
+  mdiDeleteSweepOutline,
   mdiInformationOutline,
   mdiPlus,
   mdiVideoOutline
@@ -204,8 +213,11 @@ const props = withDefaults(
     // Limite de photos de l'album (300, 600 en Premium). Pas de limite de taille par album : seul le quota de
     // stockage du compte compte, vérifié par le serveur à l'envoi.
     maxPhotos?: number
+    // Visibilité de l'album : plafond de celle des photos envoyées. Album partagé : toujours publiques.
+    albumVisibility?: PhotoVisibility
+    albumIsShared?: boolean
   }>(),
-  { existingPhotosCount: 0, maxPhotos: 300 }
+  { existingPhotosCount: 0, maxPhotos: 300, albumVisibility: 'public', albumIsShared: false }
 )
 
 const { close } = useModalStore()
@@ -214,16 +226,22 @@ const toast = useToast()
 
 const MAX_PHOTOS = props.maxPhotos
 
-// Un fichier choisi : aperçu (photos), puis son statut pendant l'envoi et la raison d'un refus.
+// Un fichier choisi : son statut pendant l'envoi et la raison d'un refus. Les aperçus sont de petites
+// miniatures fabriquées à la demande (useFileThumbnails.ts), pas les images d'origine.
 interface UploadItem {
   id: number
   file: File
-  preview: string | null
   status: 'pending' | UploadFileStatus
   reason?: string
 }
 let nextId = 1
 const items = ref<UploadItem[]>([])
+const selectedFiles = computed(() => items.value.map((i) => i.file))
+const itemOf = computed(() => new Map(items.value.map((i) => [i.file, i])))
+const statusOf = (file: File) => itemOf.value.get(file)?.status
+const thumbnails = useFileThumbnails()
+// Visibilité choisie avant l'envoi (par défaut celle de l'album).
+const photosVisibility = ref<PhotoVisibility>(props.albumVisibility)
 const phase = ref<'select' | 'sending' | 'result'>('select')
 const selectionNotice = ref('')
 const isDragOver = ref(false)
@@ -274,12 +292,7 @@ const addFiles = (all: File[]) => {
   const kept = accepted.slice(0, room)
   items.value = [
     ...items.value,
-    ...kept.map((file) => ({
-      id: nextId++,
-      file,
-      preview: isVideoFile(file) ? null : URL.createObjectURL(file),
-      status: 'pending' as const
-    }))
+    ...kept.map((file) => ({ id: nextId++, file, status: 'pending' as const }))
   ]
 
   const notices: string[] = []
@@ -300,19 +313,23 @@ const onDrop = (event: DragEvent) => {
   addFiles(Array.from(event.dataTransfer?.files ?? []))
 }
 
-const revoke = (item: UploadItem) => {
-  if (item.preview) URL.revokeObjectURL(item.preview)
+const removeFile = (file: File) => {
+  thumbnails.release(file)
+  items.value = items.value.filter((i) => i.file !== file)
+  selectionNotice.value = ''
 }
 
-const removeItem = (id: number) => {
-  const item = items.value.find((i) => i.id === id)
-  if (item) revoke(item)
-  items.value = items.value.filter((i) => i.id !== id)
+// « Tout retirer » : demande d'abord confirmation.
+const confirmClear = ref(false)
+const clearFiles = () => {
+  thumbnails.releaseAll()
+  items.value = []
+  confirmClear.value = false
   selectionNotice.value = ''
 }
 
 const setStatus = (file: File, status: UploadFileStatus, reason?: string) => {
-  const item = items.value.find((i) => i.file === file)
+  const item = itemOf.value.get(file)
   if (!item) return
   item.status = status
   item.reason = reason
@@ -334,21 +351,37 @@ onBeforeUnmount(() => {
     showInBackground()
   }
   // Envoi en cours : les fichiers restent lus, les aperçus ne servent plus.
-  items.value.forEach(revoke)
+  thumbnails.dispose()
 })
 
 const closeModal = () => close()
 
+// « Arrêter l'envoi » : fin du lot en cours, puis les fichiers non envoyés restent sélectionnés.
+// Aussi depuis la barre du bas si on a continué en arrière-plan (même contrôleur, via le store).
+let controller: AbortController | null = null
+const stopping = ref(false)
+const stopSending = () => {
+  controller?.abort()
+  stopping.value = true
+}
+
 const send = async (toSend: UploadItem[] = items.value) => {
   if (!toSend.length) return
   phase.value = 'sending'
+  controller = new AbortController()
+  stopping.value = false
   toSend.forEach((i) => {
     i.status = 'pending'
     i.reason = undefined
   })
   const images = toSend.filter((i) => !isVideoFile(i.file)).map((i) => i.file)
   const videos = toSend.filter((i) => isVideoFile(i.file)).map((i) => i.file)
-  const options = { onFileStatus: setStatus, shouldNotify: () => closedEarly }
+  const options = {
+    onFileStatus: setStatus,
+    shouldNotify: () => closedEarly,
+    visibility: props.albumIsShared ? undefined : photosVisibility.value,
+    controller
+  }
   if (images.length) {
     await addPhotosToVoyage(props.voyageId, images, { title: props.albumTitle ?? 'Album', folder: props.albumFolder }, options)
   }
@@ -357,6 +390,21 @@ const send = async (toSend: UploadItem[] = items.value) => {
   // Déjà fermé (« Continuer en arrière-plan ») : ne pas toucher à une autre fenêtre ouverte depuis.
   if (closedEarly) return
   dismissUpload()
+  if (controller.signal.aborted) {
+    // Arrêté : les fichiers envoyés quittent la sélection, les autres restent (prêts à renvoyer ou retirer).
+    const added = doneCount.value
+    items.value.filter((i) => i.status === 'done').forEach((i) => thumbnails.release(i.file))
+    items.value = items.value.filter((i) => i.status !== 'done')
+    items.value.forEach((i) => {
+      i.status = 'pending'
+      i.reason = undefined
+    })
+    stopping.value = false
+    phase.value = 'select'
+    selectionNotice.value = `Envoi arrêté : ${added} fichier${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''} à l'album. ${items.value.length > 1 ? `Les ${items.value.length} autres sont toujours sélectionnés.` : 'Le dernier est toujours sélectionné.'}`
+    if (!items.value.length) close()
+    return
+  }
   if (!failedItems.value.length) {
     toast.displaySuccess({ message: `${doneCount.value > 1 ? `${doneCount.value} fichiers ajoutés` : 'Fichier ajouté'} à l'album !`, hideCloseButton: true })
     close()
@@ -510,88 +558,6 @@ const retryFailed = () => send(failedItems.value)
   font-size: var(--pm-text-md);
 }
 
-.add-photos__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 6px;
-}
-
-.add-photos__tile {
-  position: relative;
-  overflow: hidden;
-  aspect-ratio: 1;
-  border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.add-photos__tile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.add-photos__tile-video {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 100%;
-  padding: 6px;
-  text-align: center;
-}
-
-.add-photos__tile-video small {
-  overflow: hidden;
-  width: 100%;
-  font-size: 0.65rem;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.add-photos__tile-remove,
-.add-photos__tile-status {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
-  color: rgb(var(--v-theme-pmWhite));
-}
-
-.add-photos__tile-remove {
-  cursor: pointer;
-}
-
-.add-photos__tile--pending img,
-.add-photos__tile--uploading img {
-  opacity: var(--pm-alpha-60);
-}
-
-.add-photos__tile--pending .add-photos__tile-status {
-  display: none;
-}
-
-.add-photos__tile--done .add-photos__tile-status {
-  background: rgb(var(--v-theme-success));
-}
-
-.add-photos__tile--failed {
-  outline: 2px solid rgb(var(--v-theme-error));
-  outline-offset: -2px;
-}
-
-.add-photos__tile--failed .add-photos__tile-status {
-  background: rgb(var(--v-theme-error));
-}
-
 .add-photos__progress {
   padding: 14px 16px;
   border-radius: var(--pm-radius-lg);
@@ -696,10 +662,6 @@ const retryFailed = () => send(failedItems.value)
 @media (max-width: 559px) {
   .add-photos {
     padding: 16px;
-  }
-
-  .add-photos__grid {
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   }
 }
 </style>

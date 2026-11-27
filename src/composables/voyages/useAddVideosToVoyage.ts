@@ -24,6 +24,7 @@ export const useAddVideosToVoyage = () => {
     let added = 0
     try {
       for (const [i, file] of videos.entries()) {
+        if (options.controller?.signal.aborted) break
         progress.value = { index: i + 1, total: videos.length, step: 'compress', percent: 0 }
         onFileStatus?.(file, 'uploading')
         try {
@@ -34,8 +35,13 @@ export const useAddVideosToVoyage = () => {
             },
             planStore.limits.videoMaxSeconds
           )
+          // Arrêt demandé pendant la préparation : la vidéo n'est pas envoyée.
+          if (options.controller?.signal.aborted) {
+            onFileStatus?.(file, 'pending')
+            break
+          }
           progress.value = { index: i + 1, total: videos.length, step: 'upload', percent: 100 }
-          await uploadVideoEndpoint(voyageId, { ...compressed, title: file.name })
+          await uploadVideoEndpoint(voyageId, { ...compressed, title: file.name, visibility: options.visibility })
           added++
           onFileStatus?.(file, 'done')
         } catch (err) {
@@ -46,7 +52,7 @@ export const useAddVideosToVoyage = () => {
         }
       }
       const errors = failures.map((f) => f.reason)
-      if (!shouldNotify()) {
+      if (!shouldNotify() || options.controller?.signal.aborted) {
         // Résultat affiché par l'appelant.
       } else if (!errors.length) {
         toast.displaySuccess({ message: added > 1 ? 'Vidéos ajoutées !' : 'Vidéo ajoutée !', hideCloseButton: true })

@@ -1,6 +1,6 @@
 import useModalStore from '@/stores/modalStore'
 import { onBeforeUnmount, shallowReactive, watch } from 'vue'
-import type { Router } from 'vue-router'
+import type { RouteLocationRaw, Router } from 'vue-router'
 
 // Bouton « retour » (téléphone ou navigateur) avec une modale ouverte (photo, partage…) : il ferme
 // la modale au lieu de quitter la page. À l'ouverture, une entrée d'historique « sentinelle » est
@@ -81,6 +81,22 @@ const leaveSentinel = () => {
   const state = { ...history.state }
   delete state[SENTINEL_KEY]
   history.replaceState(state, '')
+}
+
+// Remplace la page affichée elle-même, pas la sentinelle d'une modale qu'on vient de fermer : la
+// sentinelle est d'abord retirée (retour arrière), puis la page remplacée. Ex : album supprimé depuis
+// sa modale de confirmation → liste des albums ; « retour » ne ramène plus sur l'album disparu.
+export const replaceCurrentPage = async (to: RouteLocationRaw) => {
+  if (!appRouter) return
+  if (pendingBack) {
+    clearTimeout(pendingBack)
+    removeSentinel()
+  }
+  if (backInFlight) {
+    // Garde-fou : retour arrière jamais signalé par le navigateur → on n'attend pas indéfiniment.
+    await Promise.race([backInFlight, new Promise((resolve) => setTimeout(resolve, 600))])
+  }
+  await appRouter.replace(to)
 }
 
 export const installModalHistory = (router: Router) => {

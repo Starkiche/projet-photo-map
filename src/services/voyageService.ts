@@ -35,7 +35,8 @@ export const getVoyageByFolderFromDataVoyages = async (folder: string): Promise<
     // consultation l'affichait alors comme un album réel (vide, avec le titre/badge par défaut
     // de VoyageCard), au lieu de l'écran "album introuvable" prévu pour ce cas.
     const body = await response.json().catch(() => null)
-    throw new Error(body?.error || `Failed to load voyage for folder: ${folder}`)
+    // Statut gardé : la page distingue « introuvable / pas accessible » d'une panne (AlbumNotFound.vue).
+    throw new ApiError(body?.error || `Failed to load voyage for folder: ${folder}`, response.status)
   }
   return response.json()
 }
@@ -143,9 +144,11 @@ export const requestDirectUploadSlots = async (
 // Enregistre les photos dont les fichiers sont arrivés sur R2.
 export const registerDirectUpload = async (
   voyageId: number,
-  photos: DirectUploadPhoto[]
+  photos: DirectUploadPhoto[],
+  // Visibilité choisie avant l'envoi (sinon celle de l'album).
+  visibility?: PhotoVisibility
 ): Promise<{ skipped?: SkippedUpload[] }> =>
-  postJson(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload/register`, { photos })
+  postJson(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload/register`, { photos, visibility })
 
 // Envoi d'un fichier sur R2 avec un lien signé : le Content-Type doit être celui du lien.
 export const putToSignedUrl = async (url: string, body: Blob, contentType: string): Promise<void> => {
@@ -266,10 +269,16 @@ export const deleteVoyageEndpoint = async (id: number): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${id}`
   const token = localStorage.getItem('authToken')
 
-  await fetch(url, {
+  const response = await fetch(url, {
     method: 'DELETE',
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
+  // Sans cette vérification, un refus ou une panne du serveur passait pour une suppression réussie
+  // (ex : « Album supprimé », retour à la liste, alors que l'album existait toujours).
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Erreur ${response.status}`)
+  }
 }
 
 export const uploadPhotosAndGenerateDataPhotosJson = async (data: FormData) => {
@@ -285,10 +294,16 @@ export const deleteVoyageNotesEndpoint = async (id: number): Promise<void> => {
   const url = `${API_BASE_URL}/voyages/${id}/notes`
   const token = localStorage.getItem('authToken')
 
-  await fetch(url, {
+  const response = await fetch(url, {
     method: 'DELETE',
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
+  // Sans cette vérification, un refus ou une panne du serveur passait pour une suppression réussie
+  // (ex : « Album supprimé », retour à la liste, alors que l'album existait toujours).
+  if (!response.ok) {
+    const body = await response.json().catch(() => null)
+    throw new Error(body?.error || `Erreur ${response.status}`)
+  }
 }
 
 export const updateVoyageNotesEndpoint = async (
@@ -397,6 +412,8 @@ export interface IVideoUploadData {
   latitude?: number
   longitude?: number
   cameraModel?: string
+  // Visibilité choisie avant l'envoi (sinon celle de l'album).
+  visibility?: PhotoVisibility
 }
 
 // Formulaire d'envoi d'une vidéo préparée (fichier, aperçu, métadonnées) : depuis l'album, ou depuis
@@ -412,6 +429,7 @@ export const buildVideoFormData = (data: IVideoUploadData): FormData => {
   if (data.date) formData.append('date', data.date)
   if (data.lastModified) formData.append('lastModified', String(data.lastModified))
   if (data.cameraModel) formData.append('cameraModel', data.cameraModel)
+  if (data.visibility) formData.append('visibility', data.visibility)
   if (data.latitude !== undefined && data.longitude !== undefined) {
     formData.append('latitude', String(data.latitude))
     formData.append('longitude', String(data.longitude))

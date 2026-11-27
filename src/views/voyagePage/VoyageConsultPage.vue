@@ -7,27 +7,13 @@
     <!-- Visiteur sans compte (lien partagé vers un album public) : remplace la barre de navigation. -->
     <VisitorBanner v-if="!authStore.isAuthenticated" />
     <v-container fluid class="pa-0 mb-5">
-      <div v-if="errorMessage" class="d-flex flex-column align-center justify-center my-12">
-        <div class="d-flex flex-row align-center justify-center mb-3">
-          <v-icon :icon="mdiAlertCircleOutline" color="red500" size="32" />
-          <BaseTypography
-            class="mx-3 text-red500 font-weight-bold"
-            :text="errorMessage"
-            :variant="ITypographyVariant.h2"
-          />
-        </div>
-
-        <!-- Visiteur : seuls les albums publics sont visibles sans compte. -->
-        <template v-if="!authStore.isAuthenticated">
-          <BaseTypography
-            class="text-medium-emphasis text-center mb-4"
-            text="Cet album n'est pas public. Connectez-vous pour le voir si son auteur vous y a donné accès."
-            :variant="ITypographyVariant.body1"
-          />
-          <PmBtn :icon="mdiLoginVariant" text="Se connecter" @click="openVisitorLogin()" />
-        </template>
-        <PmBtn v-else :icon="mdiKeyboardReturn" text="Retour à la bibliothèque" @click="goToVoyagesList()" />
-      </div>
+      <!-- Album supprimé, pas accessible, ou serveur injoignable. -->
+      <AlbumNotFound
+        v-if="errorMessage"
+        :kind="!authStore.isAuthenticated ? 'visitor' : errorKind"
+        @login="openVisitorLogin()"
+        @retry="retryLoad()"
+      />
       <!-- Chargement : couverture, titre et grille de photos en formes grises. -->
       <div v-else-if="isAlbumLoading" class="album-skeleton" :class="{ 'album-skeleton--mobile': mobile }">
         <SkeletonBlock :height="mobile ? '240px' : '300px'" radius="18px" />
@@ -458,9 +444,6 @@ import useModalStore from '@/stores/modalStore'
 import ModalDeletePhotos from './components/ModalDeletePhotos.vue'
 import { useLoaderStore } from '@/stores/loaderStore'
 import {
-  mdiAlertCircleOutline,
-  mdiKeyboardReturn,
-  mdiLoginVariant,
   mdiSortCalendarAscending,
   mdiTrayArrowDown,
   mdiSortCalendarDescending,
@@ -504,6 +487,7 @@ import type { IVoyage } from '../voyagesPage/interfaces/IVoyage'
 import ModalDeleteVoyage from '../voyagesPage/components/ModalDeleteVoyage.vue'
 import ModalDeleteNotes from './components/ModalDeleteNotes.vue'
 import ModalAddPhotos from './components/ModalAddPhotos.vue'
+import AlbumNotFound from './components/AlbumNotFound.vue'
 import ModalPhoneUpload from './components/ModalPhoneUpload.vue'
 import ModalEditVoyage from './components/ModalEditVoyage.vue'
 import { useAuthStore } from '@/stores/authStore'
@@ -511,7 +495,7 @@ import { useFabLayoutStore } from '@/stores/fabLayoutStore'
 import { useComments } from '@/composables/social/useComments'
 import { reorderVoyagePhotosEndpoint, setVoyagePhotoSortEndpoint } from '@/services/voyageService'
 import useToast from '@/composables/utils/useToast'
-import { useBackToClose } from '@/composables/utils/modalHistory'
+import { replaceCurrentPage, useBackToClose } from '@/composables/utils/modalHistory'
 
 const route = useRoute()
 const { mdAndDown, mobile } = useDisplay()
@@ -534,6 +518,12 @@ const mainContainer = ref<HTMLDivElement | null>(null)
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
 const errorMessage = ref<string>('')
+const errorKind = ref<'missing' | 'network'>('missing')
+// « Réessayer » (serveur injoignable).
+const retryLoad = () => {
+  errorMessage.value = ''
+  void loadVoyageData(folder.value)
+}
 const voyageInfo = ref<IVoyage>()
 const activeTab = ref<'photos' | 'notes'>('photos')
 const showComments = ref(false)
@@ -972,6 +962,9 @@ const addPhotos = () => {
       // connaître ce qui existe déjà pour calculer la marge restante (pas de limite de taille).
       existingPhotosCount: photos.value.length,
       maxPhotos: voyageInfo.value?.photoLimit ?? PLAN_LIMITS.free.photosPerAlbum,
+      // Plafond de la visibilité choisie pour les nouvelles photos.
+      albumVisibility: voyageInfo.value?.visibility,
+      albumIsShared: !!voyageInfo.value?.isShared,
       // Album déjà affiché : pas d'écran de chargement, les nouvelles photos apparaissent en place.
       onAdded: async () => {
         photos.value = await getVoyagePhotos(folder.value)
@@ -1074,7 +1067,7 @@ const loadVoyageData = async (folderValue: string) => {
         commentsCount.value = comments.length
       })
     }
-  } catch {
+  } catch (err) {
     // N'importe quel échec de chargement (album privé, inexistant, erreur réseau...) doit
     // afficher l'écran d'erreur dédié — un filtre trop étroit sur le message d'erreur laissait
     // passer certains cas (ex. album privé/inexistant : voir services/voyageService.ts) sans
@@ -1083,6 +1076,9 @@ const loadVoyageData = async (folderValue: string) => {
     loaderStore.hide()
     isAlbumLoading.value = false
     errorMessage.value = "Cet album n'existe pas ou n'a pas pu être récupéré"
+    // Réponse du serveur (404, 403…) : introuvable ou pas accessible ; sinon (pas de réponse, 5xx) : panne.
+    const status = (err as { status?: number } | undefined)?.status
+    errorKind.value = status !== undefined && status < 500 ? 'missing' : 'network'
   }
 }
 
@@ -1407,7 +1403,14 @@ const openDeleteVoyageModal = () => {
       voyageId: voyageInfo.value.id,
       voyageTitle: voyageInfo.value.title,
       folder: voyageInfo.value.folder,
-      onDeleted: () => goToVoyagesList()
+      // Toujours la liste des albums (de leur propriétaire), d'où qu'on soit arrivé sur l'album :
+      // un simple retour arrière menait ailleurs (fil, création d'album, lien partagé…). La liste
+      // prend la place de l'album dans l'historique : « retour » ne ramène pas sur l'album supprimé.
+      onDeleted: () => {
+        const username = voyageInfo.value?.ownerUsername || authStore.currentUsername
+        if (username) void replaceCurrentPage({ name: RouteName.VOYAGES, params: { username } })
+        else goToVoyagesList()
+      }
     }
   })
 }

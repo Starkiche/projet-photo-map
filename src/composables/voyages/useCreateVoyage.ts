@@ -24,12 +24,17 @@ export const useCreateVoyage = () => {
   const uploadStore = useAlbumUploadStore()
   const planStore = usePlanStore()
 
-  const createVoyage = async (formData: IVoyageCreateForm) => {
+  // `controller` : « Arrêter l'envoi » (page de création ou barre du bas) ; l'album reste créé avec
+  // les photos déjà envoyées.
+  const createVoyage = async (formData: IVoyageCreateForm, { controller }: { controller?: AbortController } = {}) => {
     isLoading.value = true
     uploadedPhotos.value = 0
     totalPhotos.value = formData.photos.length
     // Progression visible partout dans l'appli (l'envoi continue si on quitte la page).
-    const uploadKey = formData.photos.length ? uploadStore.start(formData.title || 'Nouvel album', formData.photos.length) : null
+    const uploadKey = formData.photos.length ? uploadStore.start(formData.title || 'Nouvel album', formData.photos.length, {
+          cancel: controller ? () => controller.abort() : undefined
+        })
+      : null
     const report = (patch: Parameters<typeof uploadStore.update>[1]) => {
       if (uploadKey !== null) uploadStore.update(uploadKey, patch)
     }
@@ -67,6 +72,8 @@ export const useCreateVoyage = () => {
       if (voyageId && formData.photos.length) {
         await planStore.ensureLoaded().catch(() => undefined)
         await uploadPhotosToAlbum(voyageId, formData.photos, planStore.limits.photoMaxSide, {
+          visibility: formData.photosVisibility,
+          signal: controller?.signal,
           onResult: ({ file, ok, reason }) => {
             if (ok) {
               uploadedPhotos.value++
@@ -80,9 +87,19 @@ export const useCreateVoyage = () => {
       } else {
         failedPhotos = formData.photos.length
       }
-      if (uploadKey !== null) uploadStore.finish(uploadKey)
+      const stopped = !!controller?.signal.aborted
+      if (uploadKey !== null) {
+        // Arrêté : les photos jamais parties ne comptent pas comme échecs.
+        if (stopped) report({ total: uploadedPhotos.value + failedPhotos, stopping: false, stopped: true })
+        uploadStore.finish(uploadKey)
+      }
 
-      if (failedPhotos > 0) {
+      if (stopped) {
+        toast.displaySuccess({
+          message: `Album "${formData.title}" créé. Envoi arrêté : ${uploadedPhotos.value} photo${uploadedPhotos.value > 1 ? 's' : ''} sur ${formData.photos.length} ajoutée${uploadedPhotos.value > 1 ? 's' : ''}.`,
+          hideCloseButton: true
+        })
+      } else if (failedPhotos > 0) {
         toast.displayError({
           message: `Album "${formData.title}" créé, mais ${failedPhotos} photo${failedPhotos > 1 ? 's' : ''} n'${failedPhotos > 1 ? 'ont' : 'a'} pas pu être ajoutée${failedPhotos > 1 ? 's' : ''}${reasons.length ? ` (${skippedReasons(reasons)})` : ''}. Vous pouvez les ajouter depuis l'album.`
         })
