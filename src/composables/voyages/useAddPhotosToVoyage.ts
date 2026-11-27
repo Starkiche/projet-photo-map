@@ -1,3 +1,4 @@
+import type { PhotoVisibility } from '@/services/voyageService'
 import { useAlbumUploadStore } from '@/stores/albumUploadStore'
 import { usePlanStore } from '@/stores/planStore'
 import { ref } from 'vue'
@@ -5,7 +6,7 @@ import useToast from '../utils/useToast'
 import { uploadPhotosToAlbum } from './albumPhotoUpload'
 
 // Suivi fichier par fichier (modal d'ajout : statut sur chaque miniature, bilan des refus).
-export type UploadFileStatus = 'uploading' | 'done' | 'failed'
+export type UploadFileStatus = 'pending' | 'uploading' | 'done' | 'failed'
 export interface UploadFailure {
   file: File
   reason: string
@@ -14,6 +15,10 @@ export interface UploadOptions {
   onFileStatus?: (file: File, status: UploadFileStatus, reason?: string) => void
   // Toast de fin : seulement si personne d'autre n'affiche le résultat (modal fermé en cours d'envoi).
   shouldNotify?: () => boolean
+  // Visibilité choisie avant l'envoi (sinon celle de l'album).
+  visibility?: PhotoVisibility
+  // Arrêt de l'envoi (fin du lot en cours) : depuis le modal, ou la barre du bas via le store.
+  controller?: AbortController
 }
 
 export const useAddPhotosToVoyage = () => {
@@ -35,17 +40,23 @@ export const useAddPhotosToVoyage = () => {
     album?: { title: string; folder?: string },
     options: UploadOptions = {}
   ): Promise<UploadFailure[]> => {
-    const { onFileStatus, shouldNotify = () => true } = options
+    const { onFileStatus, shouldNotify = () => true, visibility, controller } = options
     isLoading.value = true
     uploaded.value = 0
     total.value = photos.length
     // Masqué de la barre du bas tant que le modal est ouvert (cf. showInBackground).
-    uploadKey.value = uploadStore.start(album?.title ?? 'Album', photos.length, { folder: album?.folder, hidden: true })
+    uploadKey.value = uploadStore.start(album?.title ?? 'Album', photos.length, {
+      folder: album?.folder,
+      hidden: true,
+      cancel: controller ? () => controller.abort() : undefined
+    })
 
     const failures: UploadFailure[] = []
     try {
       await planStore.ensureLoaded().catch(() => undefined)
       await uploadPhotosToAlbum(voyageId, photos, planStore.limits.photoMaxSide, {
+        visibility,
+        signal: controller?.signal,
         onStart: (batch) => batch.forEach((file) => onFileStatus?.(file, 'uploading')),
         onResult: ({ file, ok, reason }) => {
           if (ok) {
@@ -58,10 +69,17 @@ export const useAddPhotosToVoyage = () => {
           if (uploadKey.value !== null) uploadStore.update(uploadKey.value, { uploaded: uploaded.value, failed: failures.length })
         }
       })
-      if (uploadKey.value !== null) uploadStore.finish(uploadKey.value)
+      const stopped = !!controller?.signal.aborted
+      if (uploadKey.value !== null) {
+        // Arrêté : les photos jamais parties ne comptent pas comme « non envoyées » (échecs).
+        if (stopped) uploadStore.update(uploadKey.value, { total: uploaded.value + failures.length, stopping: false, stopped: true })
+        uploadStore.finish(uploadKey.value)
+      }
 
       if (shouldNotify()) {
-        if (!failures.length) {
+        if (stopped) {
+          toast.displaySuccess({ message: `Envoi arrêté : ${uploaded.value} photo${uploaded.value > 1 ? 's' : ''} ajoutée${uploaded.value > 1 ? 's' : ''}.`, hideCloseButton: true })
+        } else if (!failures.length) {
           toast.displaySuccess({ message: 'Photos ajoutées avec succès !', hideCloseButton: true })
         } else {
           const n = failures.length

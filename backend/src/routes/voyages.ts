@@ -41,6 +41,7 @@ import {
   clampPhotoVisibilitySql,
   isPhotoVisibility,
   publicPhotoSql,
+  uploadVisibility,
   visiblePhotoSql
 } from '../lib/photoVisibility.js'
 import { getPlanLimits, PLAN_LIMITS, PREMIUM_CARD_STYLES } from '../lib/plans.js'
@@ -480,6 +481,8 @@ async function storeUploadedPhoto(file: Express.Multer.File, folder: string, max
 // lui-même la photo et envoie la version d'affichage et l'original sur R2 avec des liens signés ; le
 // serveur ne voit passer que les informations des photos. Plus rapide (pas de double transfert, pas
 // de traitement d'image sur la petite instance de prod) et sans risque mémoire.
+// Suppression d'un album : fichiers effacés du stockage par paquets de cette taille.
+const R2_DELETE_CONCURRENCY = 8
 const DIRECT_UPLOAD_MAX_FILES = 10
 const DIRECT_UPLOAD_URL_TTL_SECONDS = 30 * 60
 const DIRECT_UPLOAD_MAX_BYTES = 100 * 1024 * 1024 // comme la limite de multer
@@ -518,8 +521,9 @@ async function addPhotosLimitError(voyage: VoyageRow, uploaderId: number | null,
 // Fin d'un ajout de photos à un album existant (envoi classique ou direct vers R2) : insertion en
 // base, couverture si l'album n'en a pas, badges vérifiés sans bloquer la réponse. Renvoie le
 // nombre total de photos de l'album.
-async function saveAddedPhotos(voyage: VoyageRow, newPhotos: PhotoData[], uploaderId: number | null): Promise<number> {
-  await insertPhotosToDb(newPhotos, voyage.folder, uploaderId, albumVisibilityKey(voyage))
+// `requestedVisibility` : visibilité choisie avant l'envoi (facultative), ramenée à ce que l'album autorise.
+async function saveAddedPhotos(voyage: VoyageRow, newPhotos: PhotoData[], uploaderId: number | null, requestedVisibility?: unknown): Promise<number> {
+  await insertPhotosToDb(newPhotos, voyage.folder, uploaderId, albumVisibilityKey(voyage), requestedVisibility)
 
   if (!voyage.picture && newPhotos.length > 0) {
     await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, voyage.id])
@@ -572,9 +576,10 @@ async function insertPhotosToDb(
   photos: PhotoData[],
   voyageFolder: string,
   ownerId: number | null,
-  albumVisibility: string
+  albumVisibility: string,
+  requestedVisibility?: unknown
 ): Promise<void> {
-  const visibility = albumPhotoCeiling(albumVisibility)
+  const visibility = uploadVisibility(requestedVisibility, albumVisibility)
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -955,7 +960,7 @@ export const voyagesRoutes = {
         res.status(422).json({ error: skippedUploadsMessage(skipped), skipped })
         return
       }
-      const totalPhotos = await saveAddedPhotos(voyageRows[0], newPhotos, uploaderId)
+      const totalPhotos = await saveAddedPhotos(voyageRows[0], newPhotos, uploaderId, req.body?.visibility)
       res.status(201).json({
         message: 'Photos added to voyage', voyageId,
         photosCount: newPhotos.length, totalPhotos, photos: newPhotos, skipped
@@ -1116,7 +1121,7 @@ export const voyagesRoutes = {
         }
       })
 
-      const totalPhotos = await saveAddedPhotos(voyage, newPhotos, uploaderId)
+      const totalPhotos = await saveAddedPhotos(voyage, newPhotos, uploaderId, req.body?.visibility)
       scheduleStoredBytesRefresh()
       res.status(201).json({ message: 'Photos added to voyage', photosCount: newPhotos.length, totalPhotos, photos: newPhotos, skipped })
     } catch (error) {
@@ -1217,7 +1222,7 @@ export const voyagesRoutes = {
            validCoords ? latitude : 0, validCoords ? longitude : 0,
            Math.round((video.size / 1024 / 1024) * 100) / 100, date, posterUpload.key,
            Math.round(num(req.body?.width) ?? 0), Math.round(num(req.body?.height) ?? 0),
-           uploaderId, albumPhotoCeiling(albumVisibilityKey(voyageRows[0])), (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
+           uploaderId, uploadVisibility(req.body?.visibility, albumVisibilityKey(voyageRows[0])), (maxRows[0]?.maxorder ?? -1) + 1, videoUrl, videoKey, duration,
            String(req.body?.cameraModel ?? '').slice(0, 100)]
         )
         inserted = rows[0]!
@@ -2290,20 +2295,9 @@ export const voyagesRoutes = {
         }
         await pool.query("DELETE FROM notifications WHERE type = 'album_invite' AND target_id = $1", [voyageId])
       }
-      for (const p of photoRows) {
-        if (p.original_key) await deleteFromR2(p.original_key).catch((e) => console.error('[Voyages] ⚠️ Error deleting original from R2:', p.original_key, e))
-        for (const key of sourceKeysOf(p)) await deleteFromR2(key).catch((e) => console.error('[Voyages] ⚠️ Error deleting source from R2:', key, e))
-        if (p.videoKey) await deleteFromR2(p.videoKey).catch((e) => console.error('[Voyages] ⚠️ Error deleting video from R2:', p.videoKey, e))
-        if (p.publicId) {
-          try {
-            await deleteFromR2(p.publicId)
-            console.log(`[Voyages] ✅ Deleted photo from R2: ${p.publicId}`)
-          } catch (error) {
-            console.error(`[Voyages] ⚠️ Error deleting photo from R2: ${p.publicId}`, error)
-          }
-        }
-      }
-
+      // 1. La base d'abord : si la suppression échoue (connexion coupée…), rien n'est perdu et l'album
+      //    reste entier. Avant, les fichiers étaient effacés du stockage en premier : un échec ensuite
+      //    laissait un album toujours en base, mais sans ses images.
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
@@ -2317,13 +2311,26 @@ export const voyagesRoutes = {
         client.release()
       }
 
-      await deleteR2ObjectByUrl(rows[0].cover_thumb).catch(() => undefined)
-
       const voyageFolderPath = path.join(dataRoot, `data/voyages/${folder}`)
       if (fs.existsSync(voyageFolderPath)) {
         fs.rmSync(voyageFolderPath, { recursive: true, force: true })
         console.log(`[Voyages] ✅ Deleted local folder: ${voyageFolderPath}`)
       }
+
+      // 2. Puis les fichiers sur le stockage, après la réponse (album de 300 photos : plus d'un millier
+      //    de fichiers, plusieurs minutes). Un échec ne laisse qu'un fichier orphelin, signalé dans les logs.
+      const keys = photoRows.flatMap((p) => [p.original_key, ...sourceKeysOf(p), p.videoKey, p.publicId]).filter((k): k is string => !!k)
+      void (async () => {
+        for (let i = 0; i < keys.length; i += R2_DELETE_CONCURRENCY) {
+          await Promise.all(
+            keys.slice(i, i + R2_DELETE_CONCURRENCY).map((key) =>
+              deleteFromR2(key).catch((e) => console.error('[Voyages] ⚠️ Error deleting file from R2:', key, e))
+            )
+          )
+        }
+        await deleteR2ObjectByUrl(rows[0].cover_thumb).catch(() => undefined)
+        console.log(`[Voyages] ✅ Deleted ${keys.length} file(s) from R2 for album ${folder}`)
+      })()
 
       res.json({ success: true, message: 'Voyage deleted successfully' })
     } catch (error) {

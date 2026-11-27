@@ -6,6 +6,7 @@ import {
   putToSignedUrl,
   registerDirectUpload,
   requestDirectUploadSlots,
+  type PhotoVisibility,
   type SkippedUpload
 } from '@/services/voyageService'
 
@@ -41,6 +42,11 @@ interface UploadHooks {
   onStart?: (files: File[]) => void
   // Résultat de chaque photo, dès qu'il est connu.
   onResult: (outcome: PhotoUploadOutcome) => void
+  // Visibilité choisie avant l'envoi (sinon celle de l'album, côté serveur).
+  visibility?: PhotoVisibility
+  // « Arrêter l'envoi » : on s'arrête à la fin du lot en cours (pas en plein milieu, pour ne pas
+  // laisser sur le stockage des fichiers jamais enregistrés). Les photos non envoyées n'ont pas de résultat.
+  signal?: AbortSignal
 }
 
 interface PreparedPhoto {
@@ -104,6 +110,7 @@ const legacyUpload = async (voyageId: number, files: File[], hooks: UploadHooks)
       batch.forEach((file) => formData.append('photos', file))
       // Date du fichier sur l'appareil : date de repli quand la photo n'en contient pas (backend lib/photoDate.ts).
       formData.append('fileDates', JSON.stringify(batch.map((file) => file.lastModified)))
+      if (hooks.visibility) formData.append('visibility', hooks.visibility)
       const skipped = (await addPhotosToVoyageEndpoint(voyageId, formData)).skipped ?? []
       outcomesFromSkipped(batch, skipped).forEach(hooks.onResult)
     } catch (error) {
@@ -169,7 +176,8 @@ const directUpload = async (voyageId: number, photos: PreparedPhoto[], hooks: Up
               }
             ]
           : []
-      )
+      ),
+      hooks.visibility
     )
     outcomesFromSkipped(
       uploaded.map((p) => p.file),
@@ -193,6 +201,7 @@ export const uploadPhotosToAlbum = async (voyageId: number, files: File[], maxSi
   const chunks = chunkFiles(files, DIRECT_CHUNK_SIZE)
   let nextPreparation: ReturnType<typeof preparePhotos> | null = null
   for (let i = 0; i < chunks.length; i++) {
+    if (hooks.signal?.aborted) break
     const chunk = chunks[i]!
     hooks.onStart?.(chunk)
     if (directUploadUnavailable) {

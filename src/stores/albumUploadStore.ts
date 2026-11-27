@@ -16,6 +16,10 @@ export interface IAlbumUpload {
   status: 'uploading' | 'done'
   // Affiché ailleurs (modal d'ajout de photos ouvert) : pas dans la barre du bas.
   hidden?: boolean
+  // « Arrêter l'envoi » (barre du bas) ; `stopping` : demandé, fin du lot en cours ; `stopped` : arrêté.
+  cancel?: () => void
+  stopping?: boolean
+  stopped?: boolean
 }
 
 let nextKey = 1
@@ -35,7 +39,7 @@ export const useAlbumUploadStore = defineStore('albumUpload', () => {
     if (isUploading.value) window.addEventListener('beforeunload', onBeforeUnload)
   }
 
-  const start = (title: string, total: number, extra: Partial<Pick<IAlbumUpload, 'folder' | 'hidden'>> = {}): number => {
+  const start = (title: string, total: number, extra: Partial<Pick<IAlbumUpload, 'folder' | 'hidden' | 'cancel'>> = {}): number => {
     const key = nextKey++
     uploads.value = [...uploads.value, { key, title, uploaded: 0, total, failed: 0, status: 'uploading', ...extra }]
     syncUnloadGuard()
@@ -49,10 +53,17 @@ export const useAlbumUploadStore = defineStore('albumUpload', () => {
 
   const finish = (key: number) => update(key, { status: 'done' })
 
+  const stop = (key: number) => {
+    const upload = uploads.value.find((u) => u.key === key)
+    if (!upload?.cancel || upload.stopping) return
+    upload.cancel()
+    update(key, { stopping: true })
+  }
+
   const dismiss = (key: number) => {
     uploads.value = uploads.value.filter((u) => u.key !== key)
     syncUnloadGuard()
   }
 
-  return { uploads, isUploading, start, update, finish, dismiss }
+  return { uploads, isUploading, start, update, finish, stop, dismiss }
 })

@@ -45,6 +45,12 @@ export function albumPhotoCeiling(albumVisibility: string): PhotoVisibility {
       : 'private'
 }
 
+// Visibilité d'une photo qu'on ajoute : celle choisie avant l'envoi si elle est valide, ramenée dans
+// ce qu'autorise l'album (ex : « public » dans un album privé → privé) ; sinon celle de l'album.
+export function uploadVisibility(requested: unknown, albumVisibility: string): PhotoVisibility {
+  return isPhotoVisibility(requested) ? clampPhotoVisibility(requested, albumVisibility) : albumPhotoCeiling(albumVisibility)
+}
+
 const photoRank = (visibility: string) => RANK[isPhotoVisibility(visibility) ? visibility : 'private']
 
 export function allowedPhotoVisibilities(albumVisibility: string): PhotoVisibility[] {

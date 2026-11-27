@@ -53,16 +53,14 @@
         <PhotoGeoTipAlert v-if="!files.length && !isSending" class="phone-upload-page__tip" />
 
         <!-- Photos choisies (aperçu) -->
-        <div v-if="files.length" class="phone-upload-page__grid">
-          <div v-for="(file, index) in files" :key="index" class="phone-upload-page__thumb">
-            <video v-if="isVideoFile(file)" :src="previews[index]" muted playsinline preload="metadata" />
-            <img v-else :src="previews[index]" alt="" />
-            <span v-if="isVideoFile(file)" class="phone-upload-page__video-badge"><v-icon :icon="mdiVideoOutline" size="14" color="pmWhite" /></span>
-            <button v-if="!isSending" type="button" class="phone-upload-page__remove" aria-label="Retirer" @click="removeFile(index)">
-              <v-icon :icon="mdiClose" size="14" color="pmWhite" />
-            </button>
-          </div>
-        </div>
+        <UploadFilesGrid
+          v-if="files.length"
+          class="phone-upload-page__grid"
+          :files="files"
+          :thumbnails="thumbnails"
+          :removable="!isSending"
+          @remove="removeFile"
+        />
 
         <div v-if="isSending" class="phone-upload-page__progress">
           <v-progress-linear :model-value="(sentInRun / Math.max(1, runTotal)) * 100" color="primary" height="8" rounded />
@@ -102,6 +100,8 @@
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import AppLogoMark from '@/components/app/AppLogoMark.vue'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
+import UploadFilesGrid from '@/components/app/UploadFilesGrid.vue'
+import { useFileThumbnails } from '@/composables/photos/useFileThumbnails'
 import { chunkFiles, skippedReasons } from '@/composables/voyages/useCreateVoyage'
 import type { SkippedUpload } from '@/services/voyageService'
 import { IMAGE_UPLOAD_ACCEPT, MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
@@ -111,7 +111,6 @@ import { isExpiredLinkError, uploadLinkService, type UploadLinkInfo } from '@/se
 import { useLoaderStore } from '@/stores/loaderStore'
 import {
   mdiCheckCircle,
-  mdiClose,
   mdiCloudUploadOutline,
   mdiImageMultipleOutline,
   mdiTimerOffOutline,
@@ -127,7 +126,8 @@ const props = defineProps<{ token: string }>()
 const isLoading = ref(true)
 const info = ref<UploadLinkInfo | null>(null)
 const files = ref<File[]>([])
-const previews = ref<string[]>([])
+// Aperçus : petites miniatures fabriquées à la demande (useFileThumbnails.ts), pas les fichiers d'origine.
+const thumbnails = useFileThumbnails()
 const fileInputRef = ref<HTMLInputElement>()
 const isSending = ref(false)
 const sentInRun = ref(0)
@@ -195,14 +195,12 @@ const onFilesSelected = (event: Event) => {
   const picked = Array.from(input.files ?? []).filter((f) => f.type.startsWith('image/') || (videosSupported.value && isVideoFile(f)))
   input.value = ''
   files.value = [...files.value, ...picked]
-  previews.value = [...previews.value, ...picked.map((f) => URL.createObjectURL(f))]
   errorMessage.value = ''
 }
 
-const removeFile = (index: number) => {
-  URL.revokeObjectURL(previews.value[index]!)
-  files.value = files.value.filter((_, i) => i !== index)
-  previews.value = previews.value.filter((_, i) => i !== index)
+const removeFile = (file: File) => {
+  thumbnails.release(file)
+  files.value = files.value.filter((f) => f !== file)
 }
 
 // Photos par lots (mémoire du serveur limitée, cf. useCreateVoyage.ts), puis vidéos une par une
@@ -259,13 +257,8 @@ const send = async () => {
     videoStep.value = null
     // Fichiers envoyés retirés de la sélection (ceux en échec restent, pour réessayer).
     sentCount.value += sentFiles.size
-    const kept = files.value.map((file, index) => ({ file, preview: previews.value[index]! })).filter(({ file, preview }) => {
-      if (!sentFiles.has(file)) return true
-      URL.revokeObjectURL(preview)
-      return false
-    })
-    files.value = kept.map((k) => k.file)
-    previews.value = kept.map((k) => k.preview)
+    sentFiles.forEach((file) => thumbnails.release(file))
+    files.value = files.value.filter((file) => !sentFiles.has(file))
     isSending.value = false
     await loadInfo()
   }
@@ -282,7 +275,7 @@ onMounted(async () => {
   isLoading.value = false
 })
 
-onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
+onBeforeUnmount(() => thumbnails.dispose())
 </script>
 
 <style scoped>
@@ -309,18 +302,6 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
   margin: -4px 0 12px;
   font-size: var(--pm-text-xs);
   color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
-}
-
-.phone-upload-page__video-badge {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .phone-upload-page__card {
@@ -380,41 +361,8 @@ onBeforeUnmount(() => previews.value.forEach((url) => URL.revokeObjectURL(url)))
 }
 
 .phone-upload-page__grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 6px;
   width: 100%;
   margin-bottom: 16px;
-}
-
-.phone-upload-page__thumb {
-  position: relative;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--pm-radius-md);
-  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
-}
-
-.phone-upload-page__thumb img,
-.phone-upload-page__thumb video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.phone-upload-page__remove {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
 }
 
 .phone-upload-page__progress {

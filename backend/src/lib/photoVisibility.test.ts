@@ -16,6 +16,7 @@ const {
   photoLevelSql,
   profilePhotoScope,
   publicPhotoSql,
+  uploadVisibility,
   visiblePhotoSql
 } = await import('./photoVisibility.js')
 
@@ -202,5 +203,21 @@ describe('album partagé : photos toujours publiques', () => {
     expect(albumPhotoCeiling('shared')).toBe('public')
     expect(clampPhotoVisibility('private', 'shared')).toBe('public')
     expect(allowedPhotoVisibilities('shared')).toEqual(['public'])
+  })
+})
+
+describe('uploadVisibility', () => {
+  it("garde la visibilité choisie quand l'album l'autorise", () => {
+    expect(uploadVisibility('private', 'public')).toBe('private')
+    expect(uploadVisibility('followers', 'public')).toBe('followers')
+  })
+  it("la ramène au plafond de l'album", () => {
+    expect(uploadVisibility('public', 'private')).toBe('private')
+    expect(uploadVisibility('public', 'followers')).toBe('followers')
+    expect(uploadVisibility('private', 'shared')).toBe('public')
+  })
+  it("prend celle de l'album sans choix valide", () => {
+    expect(uploadVisibility(undefined, 'followers')).toBe('followers')
+    expect(uploadVisibility('n importe quoi', 'public')).toBe('public')
   })
 })

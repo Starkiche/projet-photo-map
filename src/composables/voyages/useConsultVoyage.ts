@@ -19,7 +19,11 @@ export const useConsultVoyage = () => {
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       error.value = errorMessage
-      throw new Error(`Erreur récupération de l'album: ${errorMessage}`)
+      // `status` : statut HTTP de la réponse (absent si le serveur n'a pas répondu), pour choisir le
+      // bon écran d'erreur (AlbumNotFound.vue).
+      throw Object.assign(new Error(`Erreur récupération de l'album: ${errorMessage}`), {
+        status: (err as { status?: number } | undefined)?.status
+      })
     } finally {
       isLoading.value = false
     }

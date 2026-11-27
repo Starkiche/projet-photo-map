@@ -134,11 +134,11 @@
 
       <!-- Photos -->
       <div v-else-if="currentStep.key === 'photos'">
-        <template v-if="isLoading || isAddingVideos">
+        <template v-if="isLoading || isAddingVideos || isOpeningAlbum">
           <div class="d-flex flex-column align-center text-center pa-6">
             <v-progress-circular indeterminate color="primary" size="40" class="mb-4" />
             <BaseTypography
-              text="Création de votre album en cours..."
+              :text="isOpeningAlbum && !isLoading && !isAddingVideos ? 'Ouverture de votre album…' : 'Création de votre album en cours...'"
               :variant="ITypographyVariant.body1"
               class="font-weight-semiBold mb-1"
             />
@@ -174,6 +174,8 @@
               class="mb-4"
               style="max-width: 320px"
             />
+            <!-- Arrêt à la fin du lot en cours : l'album reste créé avec les photos déjà envoyées. -->
+            <UploadStopButton v-if="(isLoading || isAddingVideos) && (totalPhotos > 0 || videoProgress)" :stopping="stopping" class="mb-4" @stop="stopUpload" />
             <!-- L'envoi continue hors de cette page (barre de progression en bas de l'écran). -->
             <v-card v-if="totalPhotos > 0 && uploadedPhotos > 0" variant="tonal" color="primary" rounded="lg" class="pa-4 text-left mb-3 upload-free-note">
               <div class="d-flex ga-3">
@@ -263,37 +265,29 @@
             Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi (720p).
           </p>
           <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
-          <div v-if="form.photos.length" class="mt-3">
-            <div
-              v-for="{ file, index } in visiblePhotos"
-              :key="index"
-              class="d-flex align-center justify-space-between mb-2 pa-2 bg-blue50 rounded"
-            >
-              <span class="d-flex align-center ga-2" style="min-width: 0">
-                <v-icon :icon="isVideoFile(file) ? mdiVideoOutline : mdiImageOutline" size="16" />
-                <BaseTypography :text="file.name" :variant="ITypographyVariant.caption" class="text-truncate" />
-              </span>
-              <v-icon :icon="mdiClose" size="16" class="cursor-pointer" @click="removeFile(index)" />
-            </div>
-            <div
-              v-if="form.photos.length > PHOTOS_PREVIEW_COUNT && !showAllPhotos"
-              class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
-              @click="showAllPhotos = true"
-            >
-              <BaseTypography
-                :text="`Voir plus (+${form.photos.length - PHOTOS_PREVIEW_COUNT})`"
-                :variant="ITypographyVariant.caption"
-                class="font-weight-semiBold"
-              />
-            </div>
-            <div
-              v-else-if="form.photos.length > PHOTOS_PREVIEW_COUNT"
-              class="d-flex align-center justify-center mb-2 pa-2 bg-blue50 rounded cursor-pointer"
-              @click="showAllPhotos = false"
-            >
-              <BaseTypography text="Voir moins -" :variant="ITypographyVariant.caption" class="font-weight-semiBold" />
-            </div>
+          <!-- Visibilité des photos envoyées (au plus celle de l'album, choisie à l'étape précédente). -->
+          <UploadVisibilityPicker v-if="form.photos.length" v-model="photosVisibility" :album-visibility="form.visibility" />
+          <!-- Tout retirer d'un coup (ex : 500 photos choisies par erreur), après confirmation. -->
+          <div v-if="form.photos.length" class="d-flex flex-wrap align-center justify-space-between ga-2 mt-3">
+            <span class="pm-text-sm text-medium-emphasis">
+              {{ confirmClear ? `Retirer les ${form.photos.length} fichiers choisis ?` : `${form.photos.length} fichier${form.photos.length > 1 ? 's' : ''} choisi${form.photos.length > 1 ? 's' : ''}` }}
+            </span>
+            <span class="d-flex ga-2">
+              <template v-if="confirmClear">
+                <PmBtn variant="text" size="sm" text="Annuler" @click="confirmClear = false" />
+                <PmBtn size="sm" tone="danger" text="Tout retirer" @click="clearFiles" />
+              </template>
+              <PmBtn v-else variant="text" size="sm" tone="danger" :icon="mdiDeleteSweepOutline" text="Tout retirer" @click="confirmClear = true" />
+            </span>
           </div>
+          <UploadFilesGrid
+            v-if="form.photos.length"
+            class="mt-2"
+            :files="form.photos"
+            :thumbnails="thumbnails"
+            removable
+            @remove="removeFile"
+          />
         </template>
       </div>
 
@@ -309,6 +303,10 @@
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PhotoGeoTipAlert from '@/components/app/PhotoGeoTipAlert.vue'
+import UploadFilesGrid from '@/components/app/UploadFilesGrid.vue'
+import UploadVisibilityPicker from '@/components/app/UploadVisibilityPicker.vue'
+import UploadStopButton from '@/components/app/UploadStopButton.vue'
+import { useFileThumbnails } from '@/composables/photos/useFileThumbnails'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
@@ -336,12 +334,11 @@ import {
   mdiChevronRight,
   mdiArrowLeft,
   mdiArrowRight,
-  mdiClose,
   mdiCloudUploadOutline,
-  mdiImageOutline,
+  mdiDeleteSweepOutline,
   mdiLightbulbOnOutline,
   mdiVideoOutline, mdiCompassOutline } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'
 
 const props = defineProps<{ username: string }>()
@@ -367,7 +364,8 @@ const form = ref<IVoyageCreateForm>({
   locations: [],
   photos: [],
   tags: [],
-  visibility: 'public'
+  visibility: 'public',
+  photosVisibility: 'public'
 })
 
 const paysOptions = ref<{ label: string; value: string; code: string }[]>([])
@@ -466,16 +464,14 @@ const error = ref('')
 const planStore = usePlanStore()
 void planStore.ensureLoaded()
 const MAX_PHOTOS = computed(() => planStore.limits.photosPerAlbum)
-const PHOTOS_PREVIEW_COUNT = 10
-
-const showAllPhotos = ref(false)
-
-// Garde l'index d'origine (dans form.photos) à chaque entrée affichée, pour que "Voir plus" /
-// la suppression d'une photo continuent de cibler le bon fichier même si la liste est tronquée.
-const visiblePhotos = computed(() => {
-  const withIndex = form.value.photos.map((file, index) => ({ file, index }))
-  return showAllPhotos.value ? withIndex : withIndex.slice(0, PHOTOS_PREVIEW_COUNT)
+// Aperçus des photos choisies : petites miniatures fabriquées à la demande (useFileThumbnails.ts).
+const thumbnails = useFileThumbnails()
+// Visibilité des photos envoyées (champ facultatif du formulaire, « public » par défaut).
+const photosVisibility = computed({
+  get: () => form.value.photosVisibility ?? 'public',
+  set: (value) => (form.value.photosVisibility = value)
 })
+onBeforeUnmount(() => thumbnails.dispose())
 
 const totalPhotosSizeBytes = computed(() => form.value.photos.reduce((sum, f) => sum + f.size, 0))
 
@@ -531,11 +527,30 @@ const handleFileSelect = (event: Event) => {
   }
 }
 
-const removeFile = (index: number) => {
-  form.value.photos.splice(index, 1)
+const removeFile = (file: File) => {
+  thumbnails.release(file)
+  form.value.photos = form.value.photos.filter((f) => f !== file)
   // Une suppression libère de la place : le message de troncature de la dernière sélection n'a
   // plus lieu d'être.
   error.value = ''
+}
+
+// « Tout retirer » : demande d'abord confirmation (bouton qui se change en Annuler / Tout retirer).
+const confirmClear = ref(false)
+const clearFiles = () => {
+  thumbnails.releaseAll()
+  form.value.photos = []
+  confirmClear.value = false
+  error.value = ''
+}
+
+// « Arrêter l'envoi » : photos (fin du lot en cours) puis vidéos ; on arrive ensuite sur l'album.
+let uploadController: AbortController | null = null
+const stopping = ref(false)
+const isOpeningAlbum = ref(false)
+const stopUpload = () => {
+  uploadController?.abort()
+  stopping.value = true
 }
 
 const goPrevious = () => {
@@ -558,11 +573,28 @@ const goNext = async () => {
 
   // Photos envoyées avec la création de l'album, puis les vidéos (préparées une par une).
   const videos = form.value.photos.filter((file) => isVideoFile(file))
-  const result = await createVoyage({ ...form.value, photos: form.value.photos.filter((file) => !isVideoFile(file)) })
-  if (videos.length && result?.voyage?.id) await addVideosToVoyage(result.voyage.id, videos)
+  const controller = new AbortController()
+  uploadController = controller
+  stopping.value = false
+  // Écran de progression gardé jusqu'à l'album (envoi terminé ou arrêté) : l'étape photos ne doit
+  // pas réapparaître entre la fin de l'envoi et l'ouverture de l'album. Création de l'album en
+  // échec (createVoyage lève) : retour au formulaire, rien n'a été créé.
+  isOpeningAlbum.value = true
+  let result: Awaited<ReturnType<typeof createVoyage>>
+  try {
+    result = await createVoyage({ ...form.value, photos: form.value.photos.filter((file) => !isVideoFile(file)) }, { controller })
+  } catch {
+    isOpeningAlbum.value = false
+    return
+  }
+  if (videos.length && result?.voyage?.id) {
+    // Une vidéo en échec (toast déjà affiché) n'empêche pas d'aller sur l'album.
+    await addVideosToVoyage(result.voyage.id, videos, { visibility: form.value.photosVisibility, controller }).catch(() => undefined)
+  }
   // Parti ailleurs pendant l'envoi : on ne l'y ramène pas (la barre du bas propose « Voir l'album »).
   if (router.currentRoute.value.name !== RouteName.ADD_ALBUM) return
-  await router.push({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.voyage.folder } })
+  // `replace` : l'album existe, un retour arrière ne doit pas rouvrir l'assistant (doublon possible).
+  await router.replace({ name: RouteName.VOYAGE_CONSULT, params: { folder: result.voyage.folder } })
 }
 
 // Album créé sans photos, puis page de l'album avec le QR code d'envoi depuis le téléphone.
