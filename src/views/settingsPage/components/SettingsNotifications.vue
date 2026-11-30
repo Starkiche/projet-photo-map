@@ -1,6 +1,7 @@
 <template>
-  <!-- Paramètres › Notifications : notifications sur le téléphone (services/pushService.ts). Activées
-       appareil par appareil ; les catégories valent pour tous les appareils du compte. Styles :
+  <!-- Paramètres › Notifications : notifications sur le téléphone (services/pushService.ts), activées
+       appareil par appareil. Les catégories et les personnes masquées valent partout à la fois : cloche
+       de PhotoMap et tous les appareils du compte (jamais une notification sur l'un et pas sur l'autre). Styles :
        settingsSections.scss. -->
   <section class="settings-section">
     <header class="settings-section__header">
@@ -88,9 +89,27 @@
         />
       </label>
     </div>
-    <p class="pm-text-xs text-medium-emphasis px-1">
-      Ces choix valent pour tous vos appareils. Les notifications restent toujours visibles dans la cloche de PhotoMap.
+    <p class="pm-text-xs text-medium-emphasis px-1 mb-5">
+      Ces choix valent partout : dans PhotoMap comme sur tous vos appareils. Les demandes de suivi arrivent toujours.
     </p>
+
+    <!-- Personnes masquées depuis le « … » d'une notification. -->
+    <template v-if="mutes.length">
+      <div class="settings-card-label">Personnes masquées</div>
+      <div class="settings-card">
+        <div v-for="person in mutes" :key="person.username" class="settings-item">
+          <v-avatar size="32" color="primary" class="flex-shrink-0">
+            <v-img v-if="person.avatarUrl" :src="person.avatarUrl" cover />
+            <span v-else class="pm-text-xs font-weight-bold text-white">{{ (person.displayName || person.username).charAt(0).toUpperCase() }}</span>
+          </v-avatar>
+          <span class="settings-item__text">
+            <span class="settings-item__label">{{ person.displayName || person.username }}</span>
+            <span class="settings-item__hint">Aucune notification de sa part.</span>
+          </span>
+          <PmBtn variant="outline" size="sm" text="Réactiver" :loading="unmuting === person.username" @click="onUnmute(person.username)" />
+        </div>
+      </div>
+    </template>
   </section>
 </template>
 
@@ -98,6 +117,7 @@
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import useToast from '@/composables/utils/useToast'
 import { isStandalone, useInstallPrompt } from '@/composables/utils/useInstallPrompt'
+import { notificationsService, type NotificationActor } from '@/services/notificationsService'
 import { isPushSupported, pushPermission, pushService, type PushCategory, type PushPrefs } from '@/services/pushService'
 import { useAuthStore } from '@/stores/authStore'
 import {
@@ -165,7 +185,7 @@ const load = async () => {
   loadError.value = false
   try {
     config.value = await pushService.config()
-    deviceEnabled.value = await pushService.isEnabledOnThisDevice()
+    if (supported) deviceEnabled.value = await pushService.isEnabledOnThisDevice()
   } catch {
     loadError.value = true
   } finally {
@@ -186,9 +206,34 @@ const onVisible = () => {
   if (document.visibilityState === 'visible') permission.value = pushPermission()
 }
 
+// Personnes masquées (« … » d'une notification).
+const mutes = ref<NotificationActor[]>([])
+const unmuting = ref<string | null>(null)
+const loadMutes = async () => {
+  try {
+    mutes.value = await notificationsService.listMutes()
+  } catch {
+    // sans gravité : la liste reste vide
+  }
+}
+const onUnmute = async (username: string) => {
+  unmuting.value = username
+  try {
+    await notificationsService.unmute(username)
+    mutes.value = mutes.value.filter((m) => m.username !== username)
+  } catch {
+    toast.displayError({ message: 'Impossible d’enregistrer, réessayez.' })
+  } finally {
+    unmuting.value = null
+  }
+}
+
+// Réglages par catégorie et personnes masquées : chargés partout (ils valent aussi pour la cloche) ;
+// la partie « cet appareil » seulement là où le téléphone peut recevoir des notifications.
 onMounted(() => {
-  if (!supported) return
   void load()
+  void loadMutes()
+  if (!supported) return
   void watchPermission()
   document.addEventListener('visibilitychange', onVisible)
 })

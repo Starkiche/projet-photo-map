@@ -631,7 +631,6 @@ a.photos-search__task:hover {
 }
 
 @media (max-width: 559px) {
-  /* Place pour la pastille des notifications, fixée en haut à droite (AppNavMobile.vue). */
   .photos-search__hero {
     padding: 16px 18px 20px;
   }

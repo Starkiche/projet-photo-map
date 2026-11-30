@@ -267,8 +267,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1023px) {
   .photo-map-2d {
-    /* Juste au-dessus du bottom nav (56px). */
-    height: calc(100dvh - 56px - var(--profile-bar-h, 0px));
+    /* Entre la bannière du haut (`--mobile-header-h`) et le bottom nav (56px). */
+    height: calc(100dvh - 56px - var(--mobile-header-h, 0px) - var(--profile-bar-h, 0px));
   }
 }
 

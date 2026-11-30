@@ -1,7 +1,7 @@
 import webpush from 'web-push'
 import pool from '../db.js'
-import { NOTIFICATION_TARGET_TITLE_SQL } from './notificationQuery.js'
-import { pushCategoryOf, pushText, resolvePushPrefs } from './pushText.js'
+import { NOTIFICATION_TARGET_TITLE_SQL, notificationWantedSql } from './notificationQuery.js'
+import { pushText } from './pushText.js'
 
 // Notifications sur le téléphone (Web Push) : chaque notification de la cloche est aussi envoyée aux
 // appareils où son destinataire les a activées (Paramètres › Notifications), selon ses réglages par
@@ -68,25 +68,26 @@ interface NotificationPushRow {
   target_title: string | null
   actor_name: string | null
   meta: string | null
-  push_prefs: unknown
   unread: string
 }
 
 async function pushNotification(notificationId: number): Promise<void> {
   const { rows } = await pool.query<NotificationPushRow>(
-    `SELECT n.recipient_id, n.type, n.target_type, n.meta, r.push_prefs,
+    `SELECT n.recipient_id, n.type, n.target_type, n.meta,
        ${NOTIFICATION_TARGET_TITLE_SQL} AS target_title,
        COALESCE(NULLIF(a.display_name, ''), a.username) AS actor_name,
-       (SELECT COUNT(*) FROM notifications WHERE recipient_id = n.recipient_id AND read_at IS NULL) AS unread
+       (SELECT COUNT(*) FROM notifications u WHERE u.recipient_id = n.recipient_id AND u.read_at IS NULL AND ${notificationWantedSql('u')}) AS unread
      FROM notifications n
      JOIN users r ON r.id = n.recipient_id
      LEFT JOIN users a ON a.id = n.actor_id
      WHERE n.id = $1
-       AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = n.recipient_id)`,
+       AND EXISTS (SELECT 1 FROM push_subscriptions s WHERE s.user_id = n.recipient_id)
+       -- Mêmes règles que la cloche : réglages par catégorie et personnes masquées.
+       AND ${notificationWantedSql()}`,
     [notificationId]
   )
   const row = rows[0]
-  if (!row || !resolvePushPrefs(row.push_prefs)[pushCategoryOf(row.type)]) return
+  if (!row) return
   const meta = row.meta ? (JSON.parse(row.meta) as Record<string, unknown>) : null
   const body = pushText({
     type: row.type,

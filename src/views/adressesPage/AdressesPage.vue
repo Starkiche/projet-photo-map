@@ -341,10 +341,26 @@ const initializeMap = () => {
   setTimeout(() => {
     // Zoom déplacé en haut à droite (sous recentrer/localiser) : en haut à gauche, il se retrouvait
     // sous le panneau de filtres desktop.
-    mapInstance.value = L.map('map', { zoomControl: false, minZoom: 2 }).setView(
-      [DEFAULT_VIEW.lat, DEFAULT_VIEW.lng],
-      DEFAULT_VIEW.zoom
-    )
+    // Pas de zones grises au-dessus / au-dessous du monde (comme PhotoMap2D.vue) : bord nord / sud
+    // « dur » (limite de la projection, ±85,05°), libre d'est en ouest, et zoom arrière limité pour
+    // que le monde remplisse toujours la hauteur de la carte (recalculé au redimensionnement).
+    const WORLD_LAT = 85.0511
+    const instance = L.map('map', {
+      zoomControl: false,
+      minZoom: 2,
+      worldCopyJump: true,
+      maxBounds: L.latLngBounds([-WORLD_LAT, -1e6], [WORLD_LAT, 1e6]),
+      maxBoundsViscosity: 1
+    })
+    const fitMinZoom = () => {
+      const minZoom = Math.max(2, Math.ceil(Math.log2(Math.max(instance.getSize().y, 1) / 256)))
+      instance.setMinZoom(minZoom)
+      if (instance.getZoom() < minZoom) instance.setZoom(minZoom, { animate: false })
+    }
+    instance.setView([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom)
+    fitMinZoom()
+    instance.on('resize', fitMinZoom)
+    mapInstance.value = instance
     L.control.zoom({ position: 'topright' }).addTo(mapInstance.value)
     applyTileLayer()
 
@@ -508,21 +524,16 @@ watch(selectedAdresse, () => {
   :deep(.leaflet-control-zoom) {
     display: none;
   }
-
-  /* Sous la pastille des notifications (en haut à droite sur mobile, cf. AppNavMobile.vue) — elle
-     est dans le bandeau « Adresses de B » quand il est affiché. */
-  .map-controls {
-    top: max(12px, calc(62px + env(safe-area-inset-top) - var(--profile-bar-h, 0px)));
-  }
 }
 
 @media (max-width: 1023px) {
   /* Mobile : la carte s'arrête exactement au-dessus du bottom nav (56px). Avec la hauteur desktop
      (100dvh − 64px, barre du haut), il restait une bande vide de 8px au-dessus du bottom nav, et
      l'attribution Leaflet devait être remontée de 56px pour rester visible — elle se retrouvait
-     alors à hauteur du bouton "+". Elle reste maintenant à sa place naturelle, en bas de la carte. */
+     alors à hauteur du bouton "+". Elle reste maintenant à sa place naturelle, en bas de la carte.
+     En haut : moins la bannière du haut (`--mobile-header-h`, AppLayoutDefault.vue). */
   .adresses-map {
-    height: calc(100dvh - 56px - var(--profile-bar-h, 0px));
+    height: calc(100dvh - 56px - var(--mobile-header-h, 0px) - var(--profile-bar-h, 0px));
   }
 }
 

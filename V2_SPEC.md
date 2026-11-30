@@ -4024,6 +4024,7 @@ Panneaux « Mes photos », « Explorer » et « Mon profil » (`NavMenuSheet.vue
 ### Fil d'actualité repensé (2026-11-04)
 - **Bandeau** pleine largeur Tapestry of Journeys (`banners/feed-tapestry.webp`, 79 Ko) : badge « À la une », titre, phrase.
 - **Filtres** en pastilles : Tout (défaut), Albums, Photos à la une, Mes abonnements (seulement les comptes suivis) — `GET /api/feed?type=albums|photos&following=1` (valeur inconnue → tout). Changer de filtre recharge le fil depuis le début.
+  - Bug corrigé le 2026-11-30 : « Photos à la une » sans « Mes abonnements » renvoyait une erreur 500. La requête des photos publiques ne cite pas le visiteur, mais son id était quand même envoyé en `$1` (PostgreSQL refuse un paramètre jamais utilisé). Il n'est plus envoyé dans ce cas (`queryParams`, `routes/feed.ts`) ; un test vérifie maintenant que chaque combinaison de filtres envoie autant de paramètres que la requête en attend.
 - **Publications façon post** (`ExploreFeedAlbumCard.vue`, `ExploreFeedPhotoCard.vue`, styles `feedCard.css`) : carte arrondie, auteur en haut (avatar, nom, « a publié un album · il y a 9 jours » / « a mis une photo à la une · … », pastille « Abonnés » / « Privé »), puis :
   - album : grande couverture (titre en Fraunces + dates par-dessus) et jusqu'à 3 photos de l'album à côté (« +N » sur la dernière), rapport 16/10 (4/3 sur mobile) ; pays (drapeau) et lieux, résumé (3 lignes) ; J'aime, Commentaires, « Ouvrir l'album · N photos ». Le livre (VoyageCard) n'est plus utilisé dans le fil.
   - photo : la photo en grand (toucher : visualiseur ; **double-toucher : J'aime avec un cœur qui éclate**), légende, thèmes en #tag ; J'aime, Commentaires.
@@ -4365,6 +4366,20 @@ Retour utilisateur : sur son propre profil, les onglets Albums, Globe, Adresses 
 - Retour suivant (2026-11-24) : profil de quelqu'un d'autre ouvert **depuis Explorer** (fil d'actualité, carte des photos, liste des utilisateurs, thème, adresses de la communauté) → bouton rond **← Retour** en haut à gauche de la couverture (`PmIconBtn` frost ; libellé selon l'onglet, ex. « Retour à la carte des photos »). Il fait un retour arrière : même onglet, même position. La marque est posée par le routeur dans l'état de l'historique (`helpers/exploreBack.ts`, appelé dans `router.afterEach`), pas dans l'URL : pas de bouton en arrivant par un lien partagé ni depuis une autre page. Elle marche aussi depuis le visualiseur de photos, dont la sentinelle d'historique est remplacée par le profil.
 - Retour suivant (2026-11-24) : le bouton **← Retour** reste en revenant sur le profil après être passé par une de ses pages (albums, globe, adresses, statistiques, un de ses albums), même par le bandeau « Albums de B ». La marque suit ces pages (même personne) ; elle retient la position d'Explorer dans l'historique et le bouton y revient **d'un seul saut** (`router.go`), même onglet et même position, sans repasser par les pages intermédiaires.
 
+## Profil d'un autre plus vivant (2026-11-30)
+
+Retour utilisateur : le profil d'un autre « fonctionne mais fait un peu nul » — les 4 tuiles ressemblent à un menu de réglages et rien ne montre où la personne voyage sans cliquer. Six pistes proposées, toutes retenues (« fais tout d'un coup »). Seulement chez quelqu'un d'autre : son propre profil ne change pas (vitrine + meilleures adresses).
+
+- **Serveur** : `GET /api/users/:username/overview` (`usersRoutes.getOverview`, calcul dans `lib/profileOverview.ts`, testé). Même visibilité que le reste du profil. Renvoie les 4 derniers albums (couverture en miniature si elle est à jour), jusqu'à 600 points du globe (arrondis à 0,1°, dédoublonnés), les types d'adresses, les pays (albums + adresses, regroupés malgré les accents), le nombre de villes (adresses + étapes des albums), l'année du premier voyage, l'année record, et chez un autre `social` : abonnés en commun (comptes que le visiteur suit et qui suivent ce profil, 3 affichés + total) et pays en commun (ses propres albums et adresses). Chargé à côté du profil, sans le retarder.
+- **1. Cartes des rubriques avec aperçu** (`HomeProfileShortcuts.vue` réécrit) : chaque carte a une bande d'aperçu — Albums : les 3 dernières couvertures en éventail (elles s'écartent au survol) ; Globe : petite carte du monde plate cadrée sur ses photos, quelques points qui pulsent (`ProfileMiniMap.vue`, contours partagés avec /bienvenue dans `helpers/WorldMap.helper.ts`) ; Adresses : ses 4 types les plus fréquents (pastille de couleur + nombre) ; Statistiques : un chiffre marquant (année record si ≥ 5 photos, sinon nombre de pays). PC : 4 par ligne ; tablette : 2 ; **téléphone : une rangée qui défile au doigt**, une carte et demie visible.
+- **2. Passeport** (`HomePassport.vue`, sous la bio) : pays · villes · premier voyage (chiffres qui montent), puis ses pays en pastilles drapeau sur une rangée qui défile ; les pays où le visiteur est aussi allé ont un contour et un point verts.
+- **3. Dernièrement** (`HomeRecentAlbum.vue`, après les cartes) : son dernier album en grand (couverture, « Nouvel album · il y a 3 jours » avec un point qui pulse, pays, période), seulement s'il a moins de 90 jours.
+- **4. En commun** (`HomeCommonGround.vue`, sous la bio) : « Suivi par Léa, Tom et 3 autres que vous suivez » (avatars empilés, noms cliquables) et « 2 pays en commun : Japon et Italie ». Rien si rien en commun.
+- **5. Navigation** : le bandeau « ← Albums de B » (`ProfileContextBar.vue`) a maintenant à droite les 4 rubriques en pastilles (celle où l'on est remplie) pour passer de l'une à l'autre sans repasser par le profil ; tablette : icônes sauf la rubrique ouverte ; téléphone : à gauche seulement flèche + photo, rubriques en icônes. Sur le profil, **barre compacte collée** (`HomeStickyHeader.vue`) qui glisse en haut une fois l'en-tête sorti de l'écran : photo, nom, @pseudo, bouton Suivre / Abonné / Demandé ; un appui sur le nom remonte en haut.
+- **6. Animations** : abonnés / abonnements qui comptent jusqu'à leur valeur (`composables/utils/useCountUp.ts`, aussi sur ses propres compteurs) ; couverture qui défile moins vite que la page (profondeur, sur tous les profils) ; passeport, cartes et dernier album qui apparaissent en glissant à l'entrée à l'écran (`helpers/vReveal.ts`). Tout est coupé si le système demande moins d'animations.
+- À vérifier par l'utilisateur : profil d'un autre sur téléphone et PC (cartes, passeport, dernier album, en commun, barre collée avec la pastille des notifications), bandeau des rubriques sur un petit téléphone (360 px), effet de profondeur de la couverture.
+- Retour suivant : la **bio** faisait « texte posé là ». Elle est maintenant dans un cadre (`HomeBio.vue`) : carte claire, bord fin, légère ombre, guillemet dans une pastille verte à gauche ; 640 px max sur PC, toute la largeur et texte aligné à gauche sur téléphone. Sur tous les profils.
+
 ## Nouveau logo : le viseur (2026-11-24)
 
 - Retour utilisateur : l'ancien logo (carte pliée + repère + appareil photo) faisait lourd ; l'utilisateur voulait plus simple. Pistes comparées dans un artifact (12 propositions, puis un atelier de réglage). Choix : **les coins d'un viseur autour d'un repère**, le trou du repère étant un petit **objectif**. Couleurs : tuile **crème** `#f9ebd7`, cadre et objectif **vert olive** (primary `#44593a`), repère **noir** `#171a14`. Nom « PhotoMap » en **Outfit** gras.
@@ -4440,3 +4455,50 @@ Retour utilisateur : l'ancien message (« Cet album n'existe pas ou n'a pas pu �
 - **serveur injoignable** (pas de réponse ou 5xx) : « Impossible d'ouvrir l'album » ; « Réessayer » (recharge l'album) et « Mes albums » ;
 - **visiteur non connecté** : « Album privé ou introuvable » ; « Se connecter », comme avant.
 Pour distinguer les cas, `getVoyageByFolderFromDataVoyages` lève une `ApiError` (statut HTTP) et `useConsultVoyage` le reporte sur l'erreur (`status`). ⚠️ Pas encore vérifié dans le navigateur.
+
+## Notifications retravaillées : écran plein écran sur mobile, filtres, sections (2026-11-30)
+
+Retour utilisateur. Contenu commun au menu de la cloche (PC, `NotificationBell.vue`) et à l'écran du mobile : `NotificationsPanel.vue` (`components/app/`).
+- **En-tête** : titre « Notifications » et icône réglages (→ Paramètres › Notifications) ; flèche de retour sur mobile, croix sur PC. **Plus de compteur de non lues, plus de « Tout supprimer » ni de « Tout lire »** : la suppression reste une par une (poubelle de la ligne).
+- **Lu à la fermeture** : à l'ouverture, la pastille de la cloche disparaît (comme avant) ; les non lues gardent leur point pendant la visite (même en changeant de filtre) et passent toutes en lu quand on ferme (`closeList`, store).
+- **Filtres** (`PmChip`) : Toutes · Social (abonnements, demandes, j'aime, commentaires) · Partages (albums partagés, plans de voyage, listes d'adresses) · Défi (badges et succès). Compte et admin : seulement dans « Toutes ». Filtre appliqué **côté serveur** (`GET /api/notifications?category=social|shared|challenge`, mêmes familles que les réglages du téléphone) ; remis à « Toutes » à chaque ouverture.
+- **Sections** « Cette semaine » (7 derniers jours) / « Plus anciennes », titre affiché seulement si la section contient quelque chose. Pages de 30, bouton **« Voir plus »** (`?before=<id>` : suite après cette notification).
+- **États vides** propres à chaque filtre (icône dans un rond + phrase) ; « Défi » propose « Jouer au défi ».
+- **Mobile** : écran plein écran (`NotificationsScreen.vue`, layout) qui remplace le tiroir du bas. Pas une page à part : il s'ouvre **par-dessus la page en cours**, signalé dans l'URL (`?notifications=1`, `useNotificationsScreen.ts`) → le retour du téléphone et la flèche le ferment, la page dessous n'est ni rechargée ni remise en haut (`router/index.ts` ignore ce seul changement : pas de défilement, pas d'écran de chargement). Animation : l'écran arrive de la droite pendant que la page (et la barre du bas) part d'un tiers vers la gauche ; l'inverse au retour. Toucher une notification mène à sa page ; « retour » depuis celle-ci rouvre l'écran des notifications. Encart « Activer les notifications » gardé en haut de la liste.
+- PC : toujours le menu déroulant, avec les mêmes changements.
+⚠️ Pas encore vérifié dans le navigateur.
+
+## Paramètres : bandeau collé sur fond primary (2026-11-30)
+
+Retour utilisateur. `SettingsPage.vue` : un bandeau collé en haut, **toujours affiché** (PC et téléphone, liste comme écran de section), sur fond `primary` : flèche ← (`PmIconBtn`, ton clair) + titre « Paramètres ».
+- Remplace le titre « Paramètres » de la liste mobile, l'en-tête « ‹ Paramètres » des écrans de section et, sur PC, le titre + bouton « Retour au profil ».
+- Flèche : sur téléphone dans une section → retour à la liste (même logique qu'avant) ; sinon page précédente, ou le profil (`homeRoute()`) si on est arrivé directement sur `/parametres`.
+- Mobile : plus de marge droite pour la pastille des notifications (remplacée par la bannière du haut, cf. section suivante).
+⚠️ Pas encore vérifié dans le navigateur.
+
+## Notifications : bouton « … » et mêmes règles partout (2026-11-30)
+
+Retour utilisateur : « je ne veux pas de notif sur l'un et pas sur l'autre » — la cloche et le téléphone suivent désormais exactement les mêmes réglages.
+- **Une seule règle** (`notificationWantedSql`, `backend/src/lib/notificationQuery.ts`) pour la liste de la cloche, son compteur, l'envoi sur le téléphone et la pastille de l'icône (`lib/push.ts`) : catégorie activée dans Paramètres › Notifications (`users.push_prefs`, mêmes 7 catégories qu'avant, catégorie SQL = `pushCategoryOf`) et auteur non masqué. Filtrage à la lecture : réactiver fait réapparaître les anciennes notifications.
+- **Exceptions** : les demandes de suivi passent toujours (elles ne se traitent que depuis la notification) ; l'auteur d'une notification d'administration (signalement, demande d'inscription) ne se masque pas.
+- **Bouton « … »** sur chaque notification (`NotificationRow.vue`, remplace la poubelle) : « Supprimer cette notification », « Ne plus recevoir <les j'aime / les commentaires / …> » (coupe la catégorie), « Ne plus recevoir les notifications de <Nom> ». Toast avec rappel « Réactivable dans Paramètres › Notifications » ; liste et compteur rechargés.
+- **Personnes masquées** : table `notification_mutes (user_id, muted_user_id)` ; routes `GET /api/notifications/mutes`, `PUT|DELETE /api/notifications/mutes/:username`. Liste « Personnes masquées » avec « Réactiver » dans Paramètres › Notifications.
+- Paramètres › Notifications : les réglages par catégorie se chargent même sur un navigateur sans notifications sur le téléphone (ils pilotent aussi la cloche) ; texte « Ces choix valent partout ».
+⚠️ Pas encore vérifié dans le navigateur.
+
+## Mobile : bannière du haut avec logo et cloche (2026-11-30)
+
+Retour utilisateur. Sur téléphone (connecté), une bannière **non collée** en haut de chaque page : logo viseur + « PhotoMap » à gauche (`AppLogo`), cloche des notifications à droite (compteur rouge, ouvre l'écran des notifications). Elle part avec le défilement.
+- `AppMobileHeader.vue`, placée dans `#main` par `AppLayoutDefault.vue` (au-dessus du bandeau premium et du bandeau « Albums de B ») ; hauteur 52 px + zone de l'encoche.
+- **Aussi sur les pages carte / globe** (adresses, globe du profil, globe de la communauté), demande explicite : elles retirent sa hauteur (`--mobile-header-h`, posé par `AppLayoutDefault.vue`) comme celle du bandeau « Albums de B ».
+- **Absente** du jeu du défi (plein écran) et des Paramètres (leur bandeau collé suffit, demande explicite).
+- **Pastille flottante des notifications supprimée** (`AppNavMobile.vue`) ; décalages qu'elle imposait retirés : boutons de la carte des adresses, titre du globe de la communauté, en-tête collé du profil (`HomeStickyHeader.vue`), bandeau des Paramètres.
+⚠️ Pas encore vérifié dans le navigateur.
+
+## Logo : tuile crème partout (2026-11-30)
+
+Retour utilisateur : le logo dans l'app porte le même fond que l'icône de l'app sur téléphone.
+- `AppLogoMark.vue` : le dessin est posé par défaut sur la tuile de l'icône (carré aux coins arrondis, mêmes proportions que `public/favicon.svg`), couleur `pmLinen` (#f9ebd7, ajoutée à la palette). Sur la tuile, couleurs fixes quel que soit le thème. Prop `bare` pour retrouver le dessin seul (non utilisée pour l'instant).
+- `AppLogo.vue` (logo + nom : bannière mobile, menu PC, pied de page, accueil, inscription) : tuile 1,2× la hauteur du nom.
+- Partout ailleurs (chargement, démarrage du serveur, connexion, bandeau visiteur, envoi depuis le téléphone) : tuile automatiquement.
+⚠️ Pas encore vérifié dans le navigateur.

@@ -27,7 +27,7 @@ const openList = async () => {
 onMounted(async () => {
   const id = Number(route.params.id)
   try {
-    const notif = (await notificationsService.list(100)).find((n) => n.id === id)
+    const notif = (await notificationsService.list({ limit: 100 })).find((n) => n.id === id)
     // Supprimée entre-temps : la liste, pour voir les autres.
     if (!notif) return await openList()
     if (!notif.read && !ANSWERED_IN_LIST.includes(notif.type)) {

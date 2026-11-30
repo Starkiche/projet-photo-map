@@ -1,6 +1,6 @@
 <template>
-  <!-- Logo + nom « PhotoMap » (police Outfit), à la place des anciennes images logo_name*.png.
-       `height` : hauteur du dessin en px, le nom suit. `tone="light"` : version claire pour une
+  <!-- Logo (sur sa tuile crème) + nom « PhotoMap » (police Outfit), à la place des anciennes images
+       logo_name*.png. `height` : hauteur de référence en px (tuile 1,2×), le nom suit. `tone="light"` : version claire pour une
        photo ou un fond sombre fixe, `tone="dark"` : version normale sur un fond blanc fixe (sinon
        le mode sombre de l'app est suivi tout seul). -->
   <span class="app-logo" :class="{ 'app-logo--on-dark': onDark }" :style="{ '--app-logo-h': `${height}px` }">
@@ -32,9 +32,10 @@ const onDark = computed(() => props.tone === 'light' || (props.tone === 'auto' &
   line-height: 1;
 }
 
+/* Tuile un peu plus grande que `height` : le dessin n'en occupe que les trois quarts. */
 .app-logo__mark {
-  width: var(--app-logo-h);
-  height: var(--app-logo-h);
+  width: calc(var(--app-logo-h) * 1.2);
+  height: calc(var(--app-logo-h) * 1.2);
 }
 
 /* Hors de l'échelle de texte : la taille du nom suit celle du dessin. */
