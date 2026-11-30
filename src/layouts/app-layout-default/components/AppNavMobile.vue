@@ -3,8 +3,8 @@
        exactement à la hauteur fixe de v-bottom-navigation — la barre ne grandit pas (tous les
        calculs de mise en page ailleurs supposent 56px en dur). -->
   <!-- 5 boutons, contenus d'abord et profil à droite (demande explicite) : Photos (panneau),
-       Adresses (direct), Explorer (panneau), Défi (direct), Profil (panneau). Les notifications ont
-       quitté la barre pour une pastille flottante en haut à droite (ci-dessous). -->
+       Adresses (direct), Explorer (panneau), Défi (direct), Profil (panneau). Les notifications sont
+       dans la bannière du haut (AppMobileHeader.vue). -->
   <!-- Icônes seules (libellés en aria-label) ; bouton de la page affichée : icône pleine, entourée
        d'une croix primary (NavActiveCross, 4 traits des coins vers l'icône). Pas de `color` : aucune
        icône en primary.
@@ -50,26 +50,6 @@
     </v-btn>
   </v-bottom-navigation>
 
-  <!-- Notifications : pastille ronde flottante en haut à droite (fond flouté, compteur rouge),
-       masquée en défilant vers le bas et de retour en remontant. Les pages qui ont déjà quelque
-       chose en haut à droite sur mobile le décalent (carte des adresses, globe du profil, globe de
-       la communauté) ; absente du jeu du défi (plein écran). -->
-  <Transition name="notif-fab">
-    <button
-      v-if="showNotificationFab"
-      type="button"
-      class="notif-fab"
-      :aria-label="
-        notificationsBadgeVisible ? `Notifications : ${notificationsBadgeContent} non lues` : 'Notifications'
-      "
-      @click="openNotifications()"
-    >
-      <v-badge :model-value="notificationsBadgeVisible" :content="notificationsBadgeContent" color="error" floating>
-        <v-icon :icon="mdiBellOutline" size="24" />
-      </v-badge>
-    </button>
-  </Transition>
-
   <!-- Photos : 3 tuiles côte à côte. -->
   <NavMenuSheet
     v-model="photosSheet"
@@ -102,79 +82,18 @@
     @select="(item) => goToExploreTab(item.value)"
   />
 
-  <v-bottom-sheet v-model="notificationsSheet" max-width="500">
-    <v-card class="notif-sheet">
-      <!-- En-tête primary : poignée, titre centré + compteur, fermeture, puis les deux actions
-           groupées. Textes en blanc fixe (pas BaseTypography : sa couleur passe par un style
-           inline noir par défaut, et son text-color="white" suit le thème, #1a1a1a en sombre). -->
-      <div class="notif-sheet__header">
-        <div class="notif-sheet__handle" />
-        <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" variant="frost" class="notif-sheet__close" @click="notificationsSheet = false" />
-        <div class="notif-sheet__title">Notifications</div>
-        <div class="notif-sheet__subtitle">{{ notificationsSubtitle }}</div>
-
-        <!-- "Tout supprimer" en deux taps (le 1er arme, le 2nd confirme dans les 3 s) : action
-             irréversible, mais une modale de confirmation par-dessus ce bottom sheet serait lourde. -->
-        <div class="notif-sheet__actions">
-          <button
-            type="button"
-            class="notif-sheet__action"
-            :disabled="notificationsStore.unreadCount === 0"
-            @click="notificationsStore.markAllRead()"
-          >
-            <v-icon :icon="mdiCheckAll" size="16" />
-            Tout lire
-          </button>
-          <button
-            type="button"
-            class="notif-sheet__action"
-            :class="{ 'notif-sheet__action--danger': deleteAllArmed }"
-            :disabled="!notificationsStore.notifications.length || isDeletingAll"
-            @click="onDeleteAll()"
-          >
-            <v-progress-circular v-if="isDeletingAll" indeterminate size="14" width="2" />
-            <v-icon v-else :icon="mdiDeleteOutline" size="16" />
-            {{ deleteAllArmed ? 'Confirmer ?' : 'Tout supprimer' }}
-          </button>
-        </div>
-      </div>
-
-      <div class="notif-sheet__list">
-        <!-- Remonté à chaque ouverture : l'état du téléphone a pu changer entre-temps. -->
-        <PushEnableCard v-if="notificationsSheet" @navigate="notificationsSheet = false" />
-        <template v-if="notificationsStore.isLoadingList && !notificationsStore.notifications.length">
-          <v-skeleton-loader v-for="n in 3" :key="n" type="list-item-avatar-two-line" />
-        </template>
-        <div v-else-if="!notificationsStore.notifications.length" class="notif-sheet__empty">
-          <div class="notif-sheet__empty-icon">
-            <v-icon :icon="mdiBellCheckOutline" size="32" color="primary" />
-          </div>
-          <div class="pm-text-lg font-weight-bold">Vous êtes à jour</div>
-          <div class="pm-text-xs text-medium-emphasis">Vos nouvelles notifications apparaîtront ici.</div>
-        </div>
-        <template v-else>
-          <NotificationRow
-            v-for="notif in notificationsStore.notifications"
-            :key="notif.id"
-            :notif="notif"
-            @close="notificationsSheet = false"
-          />
-        </template>
-      </div>
-    </v-card>
-  </v-bottom-sheet>
+  <!-- Écran plein écran des notifications (ouvert par la cloche de la bannière du haut). -->
+  <NotificationsScreen />
 </template>
 
 <script setup lang="ts">
-import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
-import NotificationRow from '@/components/app/NotificationRow.vue'
-import PushEnableCard from '@/components/app/PushEnableCard.vue'
+import { useNotificationsScreen } from '@/composables/notifications/useNotificationsScreen'
 import { useProfileNavItems } from '@/composables/utils/useProfileNavItems'
 import { useProfileSidebarUsername } from '@/composables/utils/useProfileSidebarUsername'
 import NavActiveCross from './NavActiveCross.vue'
 import NavMenuSheet, { type INavMenuSheetItem } from './NavMenuSheet.vue'
+import NotificationsScreen from './NotificationsScreen.vue'
 import { useNavSheetImages } from './useNavSheetImages'
-import useToast from '@/composables/utils/useToast'
 import { useReliableTap } from '@/composables/utils/useReliableTap'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -189,13 +108,8 @@ import {
   mdiImageMultiple,
   mdiMapMarkerQuestion,
   mdiAccountSearchOutline,
-  mdiBellCheckOutline,
-  mdiBellOutline,
-  mdiCheckAll,
-  mdiClose,
   mdiCogOutline,
   mdiCompassOutline,
-  mdiDeleteOutline,
   mdiEarth,
   mdiHelpCircleOutline,
   mdiImageMultipleOutline,
@@ -207,7 +121,7 @@ import {
   mdiMapMarkerQuestionOutline
 } from '@mdi/js'
 import { useChallengeNewBadge } from '@/composables/challenge/useChallengeNewBadge'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, type RouteLocationRaw } from 'vue-router'
 import { PALETTE } from '@/assets/styles/palette'
 
@@ -217,7 +131,6 @@ const notificationsStore = useNotificationsStore()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const { showNewBadge } = useChallengeNewBadge()
-const notificationsSheet = ref(false)
 
 // Panneaux "Photos" et "Profil" (boutons du bottom nav ci-dessus) : destinations de
 // useProfileNavItems (mêmes routes que AppProfileSidebar.vue sur PC), regroupées autrement et avec
@@ -374,11 +287,6 @@ const goToAdresses = () => {
 }
 const goToChallenges = () => router.push({ name: RouteName.CHALLENGES })
 
-const notificationsBadgeVisible = computed(() => notificationsStore.unreadCount > 0 && !notificationsStore.badgeSeen)
-const notificationsBadgeContent = computed(() =>
-  notificationsStore.unreadCount > 99 ? '99+' : String(notificationsStore.unreadCount)
-)
-
 // Cf. AppNavDesktop.vue : le polling suit l'état de connexion, pas le cycle de vie du composant.
 watch(
   isAuthenticated,
@@ -386,52 +294,11 @@ watch(
   { immediate: true }
 )
 
-watch(notificationsSheet, (open) => {
-  if (open) notificationsStore.fetchList()
-})
-
-const openNotifications = () => {
-  notificationsSheet.value = true
-  notificationsStore.dismissBadge()
-}
+// Écran plein écran des notifications (NotificationsScreen.vue), ouvert par la cloche de la bannière
+// du haut (AppMobileHeader.vue) — et ici quand une notification touchée sur le téléphone attend une
+// réponse dans la liste (NotificationOpenPage.vue).
+const { open: openNotifications } = useNotificationsScreen()
 watch(() => notificationsStore.openListRequest, openNotifications)
-
-const notificationsSubtitle = computed(() => {
-  const count = notificationsStore.unreadCount
-  if (count === 0) return 'Tout est lu'
-  return count === 1 ? '1 non lue' : `${count > 99 ? '99+' : count} non lues`
-})
-
-const toast = useToast()
-const deleteAllArmed = ref(false)
-const isDeletingAll = ref(false)
-let deleteAllTimer: ReturnType<typeof setTimeout> | null = null
-
-const onDeleteAll = async () => {
-  if (!deleteAllArmed.value) {
-    deleteAllArmed.value = true
-    deleteAllTimer = setTimeout(() => (deleteAllArmed.value = false), 3000)
-    return
-  }
-  if (deleteAllTimer) clearTimeout(deleteAllTimer)
-  deleteAllArmed.value = false
-  isDeletingAll.value = true
-  try {
-    await notificationsStore.deleteAllNotifications()
-  } catch (err) {
-    const errorMessage = err instanceof Error ? err.message : String(err)
-    toast.displayError({ message: `Erreur : ${errorMessage}` })
-  } finally {
-    isDeletingAll.value = false
-  }
-}
-
-// Fermer le panneau désarme une éventuelle confirmation en attente.
-watch(notificationsSheet, (open) => {
-  if (open) return
-  if (deleteAllTimer) clearTimeout(deleteAllTimer)
-  deleteAllArmed.value = false
-})
 
 // Ces routes sont les pages du profil de l'utilisateur connecté (albums, photos à la
 // une, globe, adresses, stats) : les boutons "Photos", "Adresses" et "Profil" ne restent actifs que si c'est bien ce
@@ -476,80 +343,9 @@ const activeNavItem = computed({
   },
   set() {}
 })
-
-// ── Pastille des notifications ──
-// Visible uniquement en haut de la page : dès qu'on défile (vers le bas comme en remontant), elle
-// disparaît — sinon elle se superposait aux barres collantes en haut de l'écran (recherche + filtres
-// de la bibliothèque, barre de sélection…). Pas sur le jeu du défi (plein écran, ses propres
-// commandes en haut).
-const FAB_TOP_THRESHOLD = 40
-const notificationFabHidden = ref(false)
-const showNotificationFab = computed(() => route.name !== RouteName.CHALLENGE_GAME && !notificationFabHidden.value)
-let mainEl: HTMLElement | null = null
-
-const onMainScroll = () => {
-  if (!mainEl) return
-  notificationFabHidden.value = mainEl.scrollTop >= FAB_TOP_THRESHOLD
-}
-
-// Nouvelle page : le défilement repart du haut.
-watch(
-  () => route.fullPath,
-  () => {
-    notificationFabHidden.value = false
-  }
-)
-
-onMounted(() => {
-  mainEl = document.getElementById('main')
-  mainEl?.addEventListener('scroll', onMainScroll, { passive: true })
-})
-onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
 </script>
 
 <style scoped lang="scss">
-/* Pastille des notifications : en haut à droite, sous la zone sécurisée (encoche). Au-dessus des
-   cartes Leaflet (z-index 1000) et du contenu, sous les barres de sélection (1010) et les panneaux
-   / fenêtres de Vuetify. Les pages qui ont des commandes à cet endroit les décalent de
-   NOTIF_FAB_SPACE (56px) : carte des adresses, globe du profil, globe de la communauté. */
-.notif-fab {
-  position: fixed;
-  top: calc(10px + env(safe-area-inset-top));
-  right: 10px;
-  z-index: 1006;
-  width: 42px;
-  height: 42px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgba(var(--v-border-color), 0.12);
-  border-radius: 50%;
-  color: rgb(var(--v-theme-on-surface));
-  background: rgba(var(--v-theme-surface), var(--pm-alpha-75));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--pm-shadow-md);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.notif-fab:active {
-  transform: scale(0.94);
-}
-
-.notif-fab-enter-active,
-.notif-fab-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-
-.notif-fab-enter-from,
-.notif-fab-leave-to {
-  opacity: 0;
-  transform: translateY(-12px) scale(0.9);
-}
-
 /* Pastille "NEW" (défi du jour pas encore ouvert) en haut à droite de l'icône Défi. */
 .nav-challenge-icon {
   position: relative;
@@ -636,116 +432,4 @@ onBeforeUnmount(() => mainEl?.removeEventListener('scroll', onMainScroll))
   }
 }
 
-/* Panneau des notifications (bottom sheet). */
-
-/* Pas de contour de focus ni de surlignage au toucher sur ces boutons (jugé disgracieux) :
-   le retour visuel passe par le fond (:active, état "Confirmer ?"). */
-.notif-sheet__close,
-.notif-sheet__action {
-  border: none;
-  outline: none;
-  box-shadow: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.notif-sheet__close:focus,
-.notif-sheet {
-  border-radius: var(--pm-radius-xl) var(--pm-radius-xl) 0 0 !important;
-  overflow: hidden;
-}
-
-.notif-sheet__header {
-  position: relative;
-  padding: 10px 16px 14px;
-  text-align: center;
-  color: rgb(var(--v-theme-pmWhite));
-  background: linear-gradient(135deg, rgb(var(--v-theme-primary)) 0%, rgba(var(--v-theme-primary), var(--pm-alpha-75)) 100%);
-}
-
-.notif-sheet__handle {
-  width: 40px;
-  height: 4px;
-  margin: 0 auto 10px;
-  border-radius: 2px;
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-50));
-}
-
-.notif-sheet__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-}
-
-.notif-sheet__title {
-  font-size: var(--pm-text-xl);
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.notif-sheet__subtitle {
-  font-size: var(--pm-text-sm);
-  opacity: var(--pm-alpha-75);
-}
-
-.notif-sheet__actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.notif-sheet__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: var(--pm-radius-pill);
-  color: rgb(var(--v-theme-pmWhite));
-  font-size: var(--pm-text-sm);
-  font-weight: 600;
-  white-space: nowrap;
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-18));
-  transition:
-    background 0.15s ease,
-    opacity 0.15s ease;
-}
-
-.notif-sheet__action:active:not(:disabled) {
-  background: rgba(var(--v-theme-pmWhite), var(--pm-alpha-35));
-}
-
-.notif-sheet__action:disabled {
-  opacity: var(--pm-alpha-50);
-}
-
-/* 1er tap sur "Tout supprimer" : le bouton passe en rouge plein en attendant la confirmation. */
-.notif-sheet__action--danger {
-  background: rgb(var(--v-theme-error));
-}
-
-.notif-sheet__list {
-  max-height: 65vh;
-  overflow-y: auto;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.notif-sheet__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 32px 24px 40px;
-  text-align: center;
-}
-
-.notif-sheet__empty-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 8px;
-  border-radius: 50%;
-  background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-}
 </style>

@@ -140,16 +140,14 @@ const visibility = computed(() => VISIBILITY[props.voyage.visibility as keyof ty
   align-items: center;
   border-radius: var(--pm-radius-md);
   background: rgb(var(--v-theme-surface));
-  box-shadow: var(--pm-ring);
+  /* Bordure verte (primary) de 2 px avec ombre ; 3 px une fois sélectionné. */
+  box-shadow: 0 0 0 2px rgb(var(--v-theme-primary)), var(--pm-shadow-md);
   transition: box-shadow 0.15s ease;
 }
 
-.album-row:hover {
-  box-shadow: var(--pm-ring), var(--pm-shadow-md);
-}
-
-.album-row--selected {
-  box-shadow: 0 0 0 2px rgb(var(--v-theme-primary));
+.album-row--selected,
+.album-row--selected:hover {
+  box-shadow: 0 0 0 3px rgb(var(--v-theme-primary));
 }
 
 .album-row__link {

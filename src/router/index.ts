@@ -1,5 +1,6 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
 import { getHomeRoute } from '@/composables/utils/useHomeRoute'
+import { isNotificationsScreenToggle } from '@/composables/notifications/useNotificationsScreen'
 import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -84,6 +85,8 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: routes,
   scrollBehavior(to, from) {
+    // Écran des notifications (mobile) ouvert / fermé par-dessus la page : elle ne bouge pas.
+    if (isNotificationsScreenToggle(to, from)) return false
     const main = document.getElementById('main')
     if (main) {
       main.scrollTop = 0
@@ -93,6 +96,9 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from) => {
+  // Seul l'écran des notifications (mobile) s'ouvre ou se ferme : la page dessous reste telle quelle.
+  if (isNotificationsScreenToggle(to, from)) return true
+
   const { resetPagination, resetSidebar } = useGlobalStore()
   const { toggle_sidebar } = storeToRefs(useGlobalStore())
   const { close } = useModalStore()

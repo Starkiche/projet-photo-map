@@ -79,18 +79,35 @@
           <div class="challenge-intro__hint">Touchez pour commencer</div>
         </div>
 
-        <!-- Question de l'étape en cours, sur fond semi-opaque. -->
-        <header class="challenge-title">
-          <button type="button" class="challenge-title__back" aria-label="Retour aux défis" @click="goToChallenges()">
-            <v-icon :icon="mdiArrowLeft" size="24" />
-          </button>
-          <div class="challenge-title__text">
-            <div class="challenge-title__heading">{{ STEP_QUESTIONS[step] }}</div>
-            <div class="challenge-title__sub">{{ STEP_HINTS[step] }}</div>
+        <!-- Haut, collé : bandeau d'avancement (photo, étape, score), puis la question de l'étape. -->
+        <div class="challenge-top">
+          <div class="challenge-status">
+            <div class="challenge-status__where">
+              <div class="challenge-status__round">Photo {{ pad2(roundIndex) }} / {{ pad2(roundsCount) }}</div>
+              <div class="challenge-status__step">Étape {{ step }} : {{ STEP_SHORT[step] }}</div>
+            </div>
+            <div class="challenge-status__score">
+              <span class="challenge-status__score-label">Score</span>
+              <span class="challenge-status__score-value">
+                {{ totalScore.toLocaleString('fr-FR') }}<small> / {{ maxScore.toLocaleString('fr-FR') }}</small>
+              </span>
+            </div>
+            <v-progress-linear :model-value="progressPercent" color="primary" height="3" absolute location="bottom" />
           </div>
-        </header>
 
-        <!-- Barre du bas : action (sélection + Valider, puis résultat + Continuer) et progression. -->
+          <header class="challenge-title">
+            <button type="button" class="challenge-title__back" aria-label="Retour aux défis" @click="goToChallenges()">
+              <v-icon :icon="mdiArrowLeft" size="24" />
+            </button>
+            <div class="challenge-title__text">
+              <div class="challenge-title__heading">{{ STEP_QUESTIONS[step] }}</div>
+              <div class="challenge-title__sub">{{ STEP_HINTS[step] }}</div>
+            </div>
+          </header>
+        </div>
+
+        <!-- Bas : un seul bouton (Placez → Confirmer → Étape / Question suivante), avec le résultat
+             de l'étape juste au-dessus une fois la réponse confirmée. -->
         <footer class="challenge-dock">
           <!-- Vignette façon BeReal : la photo par-dessus la carte ; un appui inverse (photo en grand,
                fausse carte en vignette), un nouvel appui revient à la carte. -->
@@ -108,15 +125,9 @@
             <img v-else :src="photoSrc" alt="Photo du round" draggable="false" />
           </button>
 
-          <div class="challenge-dock__card">
-            <div v-if="!result" class="challenge-dock__action">
-              <span class="challenge-dock__selection" :class="{ 'challenge-dock__selection--empty': !selectionLabel }">
-                {{ selectionLabel || 'Aucune sélection' }}
-              </span>
-              <PmBtn text="Valider" :icon="mdiCheck" :disabled="!selection" :loading="isSubmitting" @click="validate()" />
-            </div>
-            <div v-else class="challenge-dock__action challenge-dock__action--result">
-              <!-- Points obtenus sur le maximum de l'étape (100 / 300 / 600). -->
+          <div class="challenge-dock__inner">
+            <!-- Points obtenus sur le maximum de l'étape (100 / 300 / 600) et bonne réponse. -->
+            <div v-if="result" class="challenge-dock__result">
               <span class="challenge-dock__points" :class="pointsClass">
                 {{ result.points }}<small>/ {{ STEP_MAX[step] }}</small>
               </span>
@@ -124,16 +135,19 @@
                 <div class="font-weight-bold">{{ resultTitle }}</div>
                 <div v-if="resultDetail" class="pm-text-xs text-medium-emphasis">{{ resultDetail }}</div>
               </div>
-              <PmBtn :text="continueLabel" :append-icon="mdiArrowRight" @click="goOn()" />
             </div>
 
-            <div class="challenge-dock__progress">
-              <div class="challenge-dock__progress-labels">
-                <span>Round {{ roundIndex }} / {{ roundsCount }} · {{ STEP_SHORT[step] }}</span>
-                <span class="challenge-dock__score">{{ totalScore.toLocaleString('fr-FR') }} / {{ maxScore.toLocaleString('fr-FR') }}</span>
-              </div>
-              <v-progress-linear :model-value="progressPercent" color="primary" height="6" rounded />
-            </div>
+            <PmBtn
+              :text="actionLabel"
+              :icon="!result && selection ? mdiCheck : undefined"
+              :append-icon="result ? mdiArrowRight : undefined"
+              :disabled="!result && !selection"
+              :loading="isSubmitting"
+              size="lg"
+              block
+              class="challenge-dock__btn"
+              @click="result ? goOn() : validate()"
+            />
           </div>
         </footer>
       </div>
@@ -150,7 +164,6 @@ import RouteName from '@/router/RouteName'
 import {
   challengeErrorOf,
   challengeService,
-  CONTINENT_NAMES,
   type ChallengeAnswerPayload,
   type ChallengeAnswerResult,
   type ChallengeRound,
@@ -199,7 +212,6 @@ const totalScore = ref(0)
 const isCompleted = ref(false)
 
 const selection = ref<ChallengeMapSelection | null>(null)
-const selectionLabel = ref('')
 const result = ref<ChallengeAnswerResult | null>(null)
 const isSubmitting = ref(false)
 const mapRef = ref<InstanceType<typeof ChallengeMap>>()
@@ -316,16 +328,22 @@ const resultDetail = computed(() => {
   return ''
 })
 
-const continueLabel = computed(() => {
-  if (result.value?.completed) return 'Voir mon score'
-  return step.value === 3 ? 'Photo suivante' : 'Étape suivante'
+// Bouton unique du bas : rien de placé → désactivé ; repère posé → confirmer ; réponse confirmée →
+// étape suivante du round, ou photo suivante après la 3e étape.
+const actionLabel = computed(() => {
+  const r = result.value
+  if (!r) return selection.value ? 'Confirmer votre réponse' : 'Placez votre réponse'
+  if (r.completed || !r.next) return 'Voir mon score'
+  if (step.value < 3) return `Étape suivante (${step.value + 1}/3)`
+  return `Question suivante (${roundIndex.value + 1}/${roundsCount.value})`
 })
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
 
 const formatKm = (km: number) => (km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km).toLocaleString('fr-FR')} km`)
 
-const onSelect = (value: ChallengeMapSelection, label: string) => {
+const onSelect = (value: ChallengeMapSelection) => {
   selection.value = value
-  selectionLabel.value = step.value === 1 && value.continent ? CONTINENT_NAMES[value.continent] : label
 }
 
 const payloadOf = (s: ChallengeMapSelection): ChallengeAnswerPayload | null => {
@@ -368,7 +386,6 @@ const goOn = async () => {
   const r = result.value
   if (!r) return
   selection.value = null
-  selectionLabel.value = ''
   result.value = null
   if (r.completed || !r.next) {
     isCompleted.value = true
@@ -416,7 +433,6 @@ const load = async () => {
     roundIndex.value = state.attempt?.currentRound ?? 1
     step.value = state.attempt?.currentStep ?? 1
     selection.value = null
-    selectionLabel.value = ''
     result.value = null
   } catch (err) {
     const { message, reason } = challengeErrorOf(err)
@@ -488,7 +504,7 @@ onMounted(load)
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 92px 0 150px;
+  padding: 150px 0 90px;
   background: rgb(var(--v-theme-pmBlack));
 }
 
@@ -500,25 +516,85 @@ onMounted(load)
 
 .challenge-stage__zoom {
   position: absolute;
-  top: 100px;
+  top: 160px;
   right: 12px;
 }
 
-/* --- Question en haut, fond semi-opaque --- */
-.challenge-title {
+/* --- Haut collé : bandeau d'avancement + question, fond semi-opaque --- */
+.challenge-top {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   z-index: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: calc(10px + env(safe-area-inset-top)) 14px 10px 6px;
   background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: var(--pm-shadow-md);
+}
+
+.challenge-status {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(8px + env(safe-area-inset-top)) 16px 9px;
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+}
+
+.challenge-status__where {
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.challenge-status__round {
+  font-size: var(--pm-text-xs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.challenge-status__step {
+  font-size: var(--pm-text-xs);
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.challenge-status__score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.challenge-status__score-label {
+  font-size: var(--pm-text-2xs);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.challenge-status__score-value {
+  font-size: var(--pm-text-lg);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--v-theme-primary));
+}
+
+.challenge-status__score-value small {
+  font-size: var(--pm-text-xs);
+  font-weight: 700;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.challenge-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 10px 6px;
 }
 
 .challenge-title__back {
@@ -550,7 +626,7 @@ onMounted(load)
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-/* --- Bas : vignette + carte d'action / progression --- */
+/* --- Bas : vignette + résultat + bouton unique --- */
 .challenge-dock {
   position: absolute;
   left: 0;
@@ -687,10 +763,20 @@ onMounted(load)
   background: rgb(var(--v-theme-pmWater)) url('https://tile.openstreetmap.org/1/0/0.png') center / cover;
 }
 
-.challenge-dock__card {
+.challenge-dock__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   max-width: 640px;
   margin: 0 auto;
-  padding: 12px 14px 12px;
+}
+
+/* Résultat de l'étape, en carte semi-opaque au-dessus du bouton. */
+.challenge-dock__result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px 8px 8px;
   border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
   backdrop-filter: blur(10px);
@@ -698,24 +784,8 @@ onMounted(load)
   box-shadow: var(--pm-shadow-md);
 }
 
-.challenge-dock__action {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.challenge-dock__selection {
-  flex: 1;
-  min-width: 0;
-  font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.challenge-dock__selection--empty {
-  font-weight: 500;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+.challenge-dock__btn {
+  box-shadow: var(--pm-shadow-md);
 }
 
 .challenge-dock__result-text {
@@ -753,46 +823,6 @@ onMounted(load)
 
 .challenge-dock__points--zero {
   background: rgb(var(--v-theme-pmRed));
-}
-
-.challenge-dock__progress {
-  margin-top: 10px;
-}
-
-.challenge-dock__progress-labels {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 5px;
-  font-size: var(--pm-text-xs);
-  font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
-}
-
-.challenge-dock__score {
-  font-weight: 800;
-  color: rgb(var(--v-theme-primary));
-}
-
-/* Mobile : le texte du résultat prend une première ligne ; points et bouton passent dessous. */
-@media (max-width: 559px) {
-  .challenge-dock__action--result {
-    flex-wrap: wrap;
-    row-gap: 10px;
-  }
-
-  .challenge-dock__action--result .challenge-dock__result-text {
-    order: -1;
-    flex: 1 0 100%;
-  }
-
-  .challenge-dock__action--result .challenge-dock__points {
-    order: 0;
-  }
-
-  .challenge-dock__action--result .pm-btn {
-    flex: 1;
-  }
 }
 
 @media (min-width: 1024px) {

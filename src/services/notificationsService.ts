@@ -73,9 +73,20 @@ export interface Notification {
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
+// Filtres de la liste (familles définies côté serveur, routes/notifications.ts). « all » : aucun filtre.
+export type NotificationFilter = 'all' | 'social' | 'shared' | 'challenge'
+
+export interface NotificationListParams {
+  limit?: number
+  filter?: NotificationFilter
+  // Id de la dernière notification déjà affichée : page suivante.
+  before?: number
+}
+
 export const notificationsService = {
-  async list(limit = 20): Promise<Notification[]> {
-    const { data } = await axios.get<Notification[]>(`${API_URL}/notifications`, { params: { limit } })
+  async list({ limit = 20, filter = 'all', before }: NotificationListParams = {}): Promise<Notification[]> {
+    const params = { limit, category: filter === 'all' ? undefined : filter, before }
+    const { data } = await axios.get<Notification[]>(`${API_URL}/notifications`, { params })
     return data
   },
 
@@ -96,7 +107,17 @@ export const notificationsService = {
     await axios.delete(`${API_URL}/notifications/${id}`)
   },
 
-  async removeAll(): Promise<void> {
-    await axios.delete(`${API_URL}/notifications`)
+  // Personnes masquées : plus aucune notification de leur part, ni ici ni sur le téléphone.
+  async listMutes(): Promise<NotificationActor[]> {
+    const { data } = await axios.get<NotificationActor[]>(`${API_URL}/notifications/mutes`)
+    return data
+  },
+
+  async mute(username: string): Promise<void> {
+    await axios.put(`${API_URL}/notifications/mutes/${encodeURIComponent(username)}`)
+  },
+
+  async unmute(username: string): Promise<void> {
+    await axios.delete(`${API_URL}/notifications/mutes/${encodeURIComponent(username)}`)
   }
 }

@@ -139,6 +139,10 @@ export const feedRoutes = {
       const eligibleSql = type === 'albums' ? albumBranch : type === 'photos' ? photoBranch : `${albumBranch}
           UNION ALL
           ${photoBranch}`
+      // Photos seules, sans « Mes abonnements » : la requête ne cite pas le visiteur ($1, photos
+      // publiques seulement). L'envoyer quand même fait échouer la requête (PostgreSQL ne peut pas
+      // typer un paramètre jamais utilisé) : il n'est envoyé que s'il apparaît.
+      const queryParams = type === 'photos' && !followingOnly ? [] : visibilityParams
 
       // `eligible` : tout ce qui pourrait figurer au fil (sans limite de date). `cutoff` : début de
       // la fenêtre, normalement il y a FEED_WINDOW_DAYS jours, mais reculé jusqu'à la date de la
@@ -164,18 +168,18 @@ export const feedRoutes = {
 
       const { rows: countRows } = await pool.query<{ total: string }>(
         `${feedCte} SELECT COUNT(*) AS total FROM feed`,
-        visibilityParams
+        queryParams
       )
       const total = Number(countRows[0]?.total ?? 0)
 
-      const limitPlaceholder = `$${visibilityParams.length + 1}`
-      const offsetPlaceholder = `$${visibilityParams.length + 2}`
+      const limitPlaceholder = `$${queryParams.length + 1}`
+      const offsetPlaceholder = `$${queryParams.length + 2}`
       const { rows: refs } = await pool.query<FeedItemRef>(
         `${feedCte}
          SELECT feed_type, ref_id, sort_ts FROM feed
          ORDER BY sort_ts DESC, ref_id DESC
          LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
-        [...visibilityParams, limit, offset]
+        [...queryParams, limit, offset]
       )
 
       const albumIds = refs.filter((r) => r.feed_type === 'album').map((r) => r.ref_id)

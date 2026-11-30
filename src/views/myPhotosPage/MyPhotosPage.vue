@@ -382,7 +382,7 @@ const measure = () => {
   viewportHeight.value = mainEl.clientHeight
   maxScroll.value = Math.max(0, mainEl.scrollHeight - mainEl.clientHeight)
   gridOffset.value = gridEl.value.getBoundingClientRect().top - mainRect.top + mainEl.scrollTop
-  // Mobile : la barre démarre sous la pastille des notifications (en haut à droite, cf. AppNavMobile.vue).
+  // Mobile : la barre démarre sous la cloche de la bannière du haut (AppMobileHeader.vue).
   const trackStart = mobile.value ? 60 : 8
   trackTop.value = mainRect.top + trackStart
   // Et s'arrête au-dessus des boutons Rechercher et « remonter en haut » (en bas à droite).

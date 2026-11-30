@@ -13,6 +13,15 @@ import { writeNotification } from '../lib/notifications.js'
 import { notify } from '../lib/sharedAlbums.js'
 import { computeProfileStats, type AddressStatsRow, type PhotoStatsRow, type VoyageStatsRow } from '../lib/profileStats.js'
 import { computeBadgeCatalog, type BadgeCounts } from '../lib/badges.js'
+import {
+  collectCountries,
+  commonCountries,
+  computeProfileOverview,
+  type OverviewAddressRow,
+  type OverviewVoyageRow,
+  type OverviewYearRow
+} from '../lib/profileOverview.js'
+import { queueCoverThumbs } from '../lib/coverThumbs.js'
 import { getChallengeAchievements } from '../lib/challengeAchievements.js'
 import { deleteUserAccount, isLastAdmin } from '../lib/accountDeletion.js'
 import { getUserPhotosUsageMb, PHOTO_STORED_MB_SQL } from '../lib/storage.js'
@@ -22,6 +31,8 @@ import { endPremium, getUserPlan, grantPremium, premiumUserIds, PREMIUM_PRICE_EU
 
 const MAX_BIO_LENGTH = 500
 const MAX_DISPLAY_NAME_LENGTH = 50
+// Points de la petite carte du profil (HomeProfileShortcuts.vue).
+const OVERVIEW_GEO_POINTS_LIMIT = 600
 
 interface UserRow {
   id: number
@@ -336,6 +347,98 @@ export const usersRoutes = {
       res.json(computeProfileStats(voyagesRes.rows, photosRes.rows, addressesRes.rows))
     } catch (error) {
       res.status(500).json({ error: 'Failed to load stats', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+  // Aperçu de la page profil (lib/profileOverview.ts) : dernier album, aperçus des rubriques, bande
+  // « passeport » et, chez quelqu'un d'autre, ce que le visiteur a en commun avec lui (abonnés en
+  // commun, pays en commun). Même visibilité que le reste du profil.
+  getOverview: async (req: AuthRequest, res: Response): Promise<void> => {
+    const { username } = req.params
+    try {
+      const user = await findUserByUsername(username)
+      if (!user) {
+        res.status(404).json({ error: 'User not found' })
+        return
+      }
+
+      const viewerId = currentUserId(req)
+      const isOwnProfile = viewerId === user.id
+      const { where, params } = await visibilityScope(req, user.id)
+      const photoScope = profilePhotoScope(user.id, viewerId)
+      const [voyagesRes, addressesRes, yearsRes, geoRes] = await Promise.all([
+        pool.query<OverviewVoyageRow & { id: number; picture: string | null; cover_thumb: string | null; cover_thumb_src: string | null }>(
+          `SELECT id, folder, title, picture, cover_thumb, cover_thumb_src, countries, locations, "startDate", "endDate", created_at
+           FROM voyages WHERE ${where}`,
+          params
+        ),
+        pool.query<OverviewAddressRow>(`SELECT country, city, "typeOfAdress" FROM addresses WHERE ${where}`, params),
+        pool.query<OverviewYearRow>(
+          `SELECT substring(p.date from '(\\d{4})') AS year, COUNT(*) AS count
+           FROM ${PROFILE_PHOTOS_FROM} WHERE ${photoScope.where} AND p.type = 'image' GROUP BY 1`,
+          photoScope.params
+        ),
+        // Mêmes photos que le globe (image géolocalisée), arrondies et dédoublonnées.
+        pool.query<{ lat: string; lng: string }>(
+          `SELECT DISTINCT ROUND(p.latitude::numeric, 1) AS lat, ROUND(p.longitude::numeric, 1) AS lng
+           FROM ${PROFILE_PHOTOS_FROM}
+           WHERE ${photoScope.where} AND p.type = 'image' AND (p.latitude != 0 OR p.longitude != 0)
+           LIMIT ${OVERVIEW_GEO_POINTS_LIMIT}`,
+          photoScope.params
+        )
+      ])
+
+      const voyages = voyagesRes.rows.map((v) => ({
+        ...v,
+        // Miniature de couverture si elle est à jour (cf. lib/coverThumbs.ts), sinon la couverture.
+        cover: v.cover_thumb && v.cover_thumb_src === v.picture ? v.cover_thumb : v.picture
+      }))
+      const overview = computeProfileOverview(
+        voyages,
+        addressesRes.rows,
+        yearsRes.rows,
+        geoRes.rows.map((r) => [Number(r.lat), Number(r.lng)] as [number, number])
+      )
+      // Couvertures des derniers albums sans miniature : générées en arrière-plan pour la prochaine fois.
+      const recentFolders = new Set(overview.recentAlbums.map((a) => a.folder))
+      queueCoverThumbs(voyagesRes.rows.filter((v) => recentFolders.has(v.folder)))
+
+      let social: {
+        mutualFollowers: { count: number; users: { username: string; displayName?: string; avatarUrl?: string }[] }
+        commonCountries: string[]
+      } | null = null
+      if (viewerId !== null && !isOwnProfile) {
+        const [mutualRes, viewerVoyages, viewerAddresses] = await Promise.all([
+          // Comptes que le visiteur suit et qui suivent ce profil (ceux avec une photo d'abord).
+          pool.query<{ username: string; display_name: string | null; avatar_url: string | null; total: string }>(
+            `SELECT u.username, u.display_name, u.avatar_url, COUNT(*) OVER () AS total
+             FROM follows mine
+             JOIN follows theirs ON theirs.follower_id = mine.followed_id AND theirs.followed_id = $2
+             JOIN users u ON u.id = mine.followed_id
+             WHERE mine.follower_id = $1
+             ORDER BY (u.avatar_url IS NULL), random()
+             LIMIT 3`,
+            [viewerId, user.id]
+          ),
+          pool.query<{ countries: string }>('SELECT countries FROM voyages WHERE user_id = $1', [viewerId]),
+          pool.query<{ country: string | null }>('SELECT country FROM addresses WHERE user_id = $1', [viewerId])
+        ])
+        social = {
+          mutualFollowers: {
+            count: Number(mutualRes.rows[0]?.total ?? 0),
+            users: mutualRes.rows.map((r) => ({
+              username: r.username,
+              displayName: r.display_name ?? undefined,
+              avatarUrl: r.avatar_url ?? undefined
+            }))
+          },
+          commonCountries: commonCountries(overview.countries, collectCountries(viewerVoyages.rows, viewerAddresses.rows))
+        }
+      }
+
+      res.json({ ...overview, social })
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to load overview', details: error instanceof Error ? error.message : 'Unknown error' })
     }
   },
 

@@ -30,33 +30,11 @@
 </template>
 
 <script setup lang="ts">
-import { GLOBE_LAND } from './globeLand'
+import { WORLD_LAND_PATH as LAND_PATH } from '@/helpers/WorldMap.helper'
 import { landingThumb } from './landingAnim'
 
-// Carte « plate » (longitude → x, latitude → y, 2 unités par degré). Un contour qui passe la ligne de
-// changement de date est déroulé au lieu de traverser toute la carte : il déborde sur la copie
-// voisine, qui le prolonge.
-const LAND_PATH = GLOBE_LAND.split(';')
-  .map((ring) => {
-    const values = ring.split(',').map(Number)
-    let x = 0
-    let y = 0
-    let shift = 0
-    let previous = 0
-    const points: string[] = []
-    for (let i = 0; i < values.length; i += 2) {
-      x += values[i]!
-      y += values[i + 1]!
-      const lon = x / 10 + shift
-      if (i > 0 && lon - previous > 180) shift -= 360
-      if (i > 0 && lon - previous < -180) shift += 360
-      const unwrapped = x / 10 + shift
-      previous = unwrapped
-      points.push(`${((unwrapped + 180) * 2).toFixed(1)},${((90 - y / 10) * 2).toFixed(1)}`)
-    }
-    return `M${points.join('L')}Z`
-  })
-  .join('')
+// Carte « plate » (WorldMap.helper.ts) : un contour qui passe la ligne de changement de date déborde
+// sur la copie voisine, qui le prolonge.
 
 const CITIES = [
   { name: 'Paris', lat: 48.86, lon: 2.35 },

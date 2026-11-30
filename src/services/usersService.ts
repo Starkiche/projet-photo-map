@@ -64,6 +64,34 @@ export interface PublicProfile {
   isPremium?: boolean
 }
 
+// Aperçu d'un profil (GET /users/:username/overview, lib/profileOverview.ts côté serveur) : derniers
+// albums, points du globe, types d'adresses, pays, et ce que le visiteur a en commun avec ce profil.
+export interface ProfileOverviewAlbum {
+  folder: string
+  title: string
+  cover?: string
+  countries: string[]
+  startDate?: string
+  endDate?: string
+  createdAt: string
+}
+
+export interface ProfileOverview {
+  recentAlbums: ProfileOverviewAlbum[]
+  // [lat, lng] arrondis au dixième de degré.
+  geoPoints: [number, number][]
+  addressTypes: { type: string; count: number }[]
+  countries: { name: string; albumCount: number; addressCount: number }[]
+  cityCount: number
+  sinceYear: number | null
+  mostActiveYear: { year: number; photoCount: number } | null
+  // Absent chez soi ou sans compte.
+  social: {
+    mutualFollowers: { count: number; users: FollowSummary[] }
+    commonCountries: string[]
+  } | null
+}
+
 export interface FollowSummary {
   username: string
   displayName?: string
@@ -172,6 +200,11 @@ export const usersService = {
 
   async getByUsername(username: string): Promise<PublicProfile> {
     const { data } = await axios.get<PublicProfile>(`${API_URL}/users/${encodeURIComponent(username)}`)
+    return data
+  },
+
+  async getOverview(username: string): Promise<ProfileOverview> {
+    const { data } = await axios.get<ProfileOverview>(`${API_URL}/users/${encodeURIComponent(username)}/overview`)
     return data
   },
 

@@ -124,6 +124,7 @@ app.get('/api/users/:username/library', verifyToken, libraryRoutes.get)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
 app.get('/api/users/:username', verifyToken, usersRoutes.getByUsername)
 app.get('/api/users/:username/stats', verifyToken, usersRoutes.getStats)
+app.get('/api/users/:username/overview', verifyToken, usersRoutes.getOverview)
 app.post('/api/users/:username/follow', verifyToken, usersRoutes.follow)
 app.delete('/api/users/:username/follow', verifyToken, usersRoutes.unfollow)
 app.get('/api/users/:username/followers', verifyToken, usersRoutes.getFollowers)
@@ -137,6 +138,9 @@ app.get('/api/notifications/unread-count', verifyToken, notificationsRoutes.unre
 app.patch('/api/notifications/:id/read', verifyToken, notificationsRoutes.markRead)
 app.patch('/api/notifications/read-all', verifyToken, notificationsRoutes.markAllRead)
 app.delete('/api/notifications/:id', verifyToken, notificationsRoutes.remove)
+app.get('/api/notifications/mutes', verifyToken, notificationsRoutes.listMutes)
+app.put('/api/notifications/mutes/:username', verifyToken, notificationsRoutes.mute)
+app.delete('/api/notifications/mutes/:username', verifyToken, notificationsRoutes.unmute)
 app.delete('/api/notifications', verifyToken, notificationsRoutes.removeAll)
 // Notifications sur le téléphone (lib/push.ts, routes/push.ts).
 app.get('/api/push/config', verifyToken, pushRoutes.config)
@@ -1289,6 +1293,14 @@ async function initDb() {
     created_at TIMESTAMP NOT NULL DEFAULT NOW()
   )`)
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id)`)
+  // Personnes dont on ne veut plus de notifications (bouton « … » d'une notification), ni dans la
+  // cloche ni sur le téléphone (notificationWantedSql, lib/notificationQuery.ts).
+  await pool.query(`CREATE TABLE IF NOT EXISTS notification_mutes (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    muted_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, muted_user_id)
+  )`)
   // Tâches quotidiennes déjà faites (ex. rappel du défi, lib/challengeReminder.ts) : une ligne par
   // tâche et par jour, pour ne jamais les refaire deux fois le même jour.
   await pool.query(`CREATE TABLE IF NOT EXISTS scheduled_job_runs (

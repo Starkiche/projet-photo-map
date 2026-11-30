@@ -441,6 +441,14 @@ CREATE TABLE IF NOT EXISTS push_subscriptions (
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions(user_id);
+-- Personnes dont on ne veut plus de notifications (bouton « … » d'une notification), ni dans la
+-- cloche ni sur le téléphone (notificationWantedSql, lib/notificationQuery.ts).
+CREATE TABLE IF NOT EXISTS notification_mutes (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  muted_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, muted_user_id)
+);
 -- Tâches quotidiennes déjà faites (ex. rappel du défi, lib/challengeReminder.ts).
 CREATE TABLE IF NOT EXISTS scheduled_job_runs (
   job TEXT NOT NULL,

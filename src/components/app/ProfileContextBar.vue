@@ -1,8 +1,11 @@
 <template>
   <!-- Rubrique du profil de quelqu'un d'autre (albums, globe, adresses, statistiques) : bandeau collé
-       en haut, « ← [photo] Albums de Léa ». Tout le bandeau ramène à son profil — un vrai lien,
-       pas « page précédente », pour qu'il marche aussi en arrivant par un lien partagé. Affiché
-       par AppLayoutDefault.vue (route avec `meta.profileSection`, profil d'un autre). -->
+       en haut. À gauche, « ← [photo] Albums de Léa », qui ramène à son profil — un vrai lien, pas
+       « page précédente », pour qu'il marche aussi en arrivant par un lien partagé. À droite, ses
+       quatre rubriques, pour passer de l'une à l'autre sans repasser par le profil.
+       Téléphone : à gauche seulement la flèche et la photo ; les rubriques en icônes, celle où l'on
+       est avec son nom. Affiché par AppLayoutDefault.vue (route avec `meta.profileSection`, profil
+       d'un autre). -->
   <nav class="profile-context-bar" aria-label="Profil consulté">
     <RouterLink :to="{ name: RouteName.USER_PROFILE, params: { username } }" class="profile-context-bar__link">
       <v-icon :icon="mdiArrowLeft" size="20" class="profile-context-bar__back" />
@@ -13,15 +16,31 @@
       <span class="profile-context-bar__title">
         {{ sectionLabel }} de <strong>{{ name }}</strong>
       </span>
-      <span class="sr-only">— retour à son profil</span>
+      <span class="sr-only">— retour au profil de {{ name }}</span>
     </RouterLink>
+
+    <div class="profile-context-bar__sections" role="list" aria-label="Rubriques">
+      <RouterLink
+        v-for="s in PROFILE_SECTIONS"
+        :key="s.value"
+        role="listitem"
+        :to="profileSectionRoute(username, s.value)"
+        class="profile-context-bar__section"
+        :class="{ 'profile-context-bar__section--active': s.value === section }"
+        :aria-current="s.value === section ? 'page' : undefined"
+        :title="s.label"
+      >
+        <v-icon :icon="s.icon" size="18" />
+        <span class="profile-context-bar__section-label">{{ s.value === 'stats' ? 'Stats' : s.label }}</span>
+      </RouterLink>
+    </div>
   </nav>
 </template>
 
 <script setup lang="ts">
 import RouteName from '@/router/RouteName'
 import { usersService } from '@/services/usersService'
-import { PROFILE_SECTIONS, type ProfileSection } from '@/views/homePage/helpers/profileSections'
+import { PROFILE_SECTIONS, profileSectionRoute, type ProfileSection } from '@/views/homePage/helpers/profileSections'
 import { mdiArrowLeft } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
 
@@ -62,6 +81,7 @@ const sectionLabel = computed(() => PROFILE_SECTIONS.find((s) => s.value === pro
   z-index: 1001;
   display: flex;
   align-items: center;
+  gap: 12px;
   height: var(--profile-bar-h, 56px);
   padding: 0 16px;
   background: rgba(var(--v-theme-mainBg), var(--pm-alpha-90));
@@ -75,7 +95,6 @@ const sectionLabel = computed(() => PROFILE_SECTIONS.find((s) => s.value === pro
   align-items: center;
   gap: 10px;
   min-width: 0;
-  max-width: 100%;
   padding: 6px 12px 6px 6px;
   border-radius: var(--pm-radius-pill);
   color: rgb(var(--v-theme-on-surface));
@@ -87,15 +106,13 @@ const sectionLabel = computed(() => PROFILE_SECTIONS.find((s) => s.value === pro
   background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
 }
 
-.profile-context-bar__link:focus-visible {
+.profile-context-bar__link:focus-visible,
+.profile-context-bar__section:focus-visible {
   outline: none;
   box-shadow: var(--pm-ring-focus);
 }
 
-.profile-context-bar__back {
-  flex-shrink: 0;
-}
-
+.profile-context-bar__back,
 .profile-context-bar__avatar {
   flex-shrink: 0;
 }
@@ -117,6 +134,44 @@ const sectionLabel = computed(() => PROFILE_SECTIONS.find((s) => s.value === pro
   font-weight: 800;
 }
 
+/* Rubriques : pastilles, celle où l'on est remplie. */
+.profile-context-bar__sections {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: var(--pm-radius-pill);
+  background: rgba(var(--v-theme-on-surface), var(--pm-alpha-8));
+}
+
+.profile-context-bar__section {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: var(--pm-radius-pill);
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-75));
+  font-size: var(--pm-text-sm);
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.profile-context-bar__section:hover {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.profile-context-bar__section--active {
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-shadow-sm);
+  color: rgb(var(--v-theme-primary));
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -126,10 +181,56 @@ const sectionLabel = computed(() => PROFILE_SECTIONS.find((s) => s.value === pro
   white-space: nowrap;
 }
 
-/* Mobile : place laissée à droite pour la pastille des notifications (AppNavMobile.vue). */
+/* Tablette : rubriques en icônes, sauf celle où l'on est. */
+@media (max-width: 1023px) {
+  .profile-context-bar__section:not(.profile-context-bar__section--active) .profile-context-bar__section-label {
+    display: none;
+  }
+
+  .profile-context-bar__section:not(.profile-context-bar__section--active) {
+    padding: 0 10px;
+  }
+}
+
+/* Mobile : à gauche la flèche et la photo seulement ; place laissée à droite pour la pastille des
+   notifications (AppNavMobile.vue). */
 @media (max-width: 559px) {
   .profile-context-bar {
-    padding: 0 60px 0 8px;
+    gap: 6px;
+    padding: 0 60px 0 6px;
+  }
+
+  .profile-context-bar__link {
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .profile-context-bar__title {
+    display: none;
+  }
+
+  /* Très petits écrans : la rangée défile plutôt que de passer sous la pastille. */
+  .profile-context-bar__sections {
+    flex-shrink: 1;
+    min-width: 0;
+    margin-left: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .profile-context-bar__sections::-webkit-scrollbar {
+    display: none;
+  }
+
+  .profile-context-bar__section,
+  .profile-context-bar__section:not(.profile-context-bar__section--active) {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 8px;
+  }
+
+  .profile-context-bar__section--active {
+    padding: 0 11px;
   }
 }
 </style>

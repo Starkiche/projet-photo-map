@@ -5,9 +5,24 @@
   <template v-else>
     <!-- Profil sur le modèle de /bienvenue/profil : couverture, identité sur une ligne (photo, nom,
          @pseudo, abonnés · abonnements, Suivre), bio et centres d'intérêt, puis les meilleures
-         adresses et la vitrine. Chez quelqu'un d'autre, des tuiles mènent à ses albums, son globe, ses
-         adresses et ses statistiques (chacun sur sa page) ; chez soi, le menu y mène déjà. -->
-    <div class="profile-hero">
+         adresses et la vitrine. Chez quelqu'un d'autre, en plus : ce qu'on a en commun, son passeport
+         (pays, villes), des cartes avec aperçu vers ses albums, son globe, ses adresses et ses
+         statistiques (chacun sur sa page), son dernier album s'il est récent, et une barre compacte
+         collée en haut en défilant. Chez soi, le menu mène aux rubriques. -->
+    <!-- Profil d'un autre : barre compacte (photo, nom, Suivre) une fois l'en-tête sorti de l'écran. -->
+    <HomeStickyHeader
+      v-if="profile && !isOwnProfile"
+      :target="profileHeaderEl"
+      :username="username"
+      :display-name="displayName"
+      :avatar-url="profile.avatarUrl"
+      :follow-status="isAuthenticated ? profile.followStatus : undefined"
+      :is-private="profile.isPrivate"
+      :is-loading="followLoading"
+      @toggle-follow="onToggleFollow"
+    />
+    <!-- La couverture défile moins vite que la page (profondeur) : `--hero-shift`, cf. onMainScroll. -->
+    <div ref="heroWrapperRef" class="profile-hero">
       <HomeHero ref="homeHeroRef" :cover-url="profile?.coverUrl" :is-own-profile="isOwnProfile" @cover-updated="onCoverUpdated" />
       <!-- Profil d'un autre ouvert depuis Explorer : retour à la page d'avant (exploreBack.ts). -->
       <PmIconBtn
@@ -45,11 +60,11 @@
             <div class="profile-header-right">
               <div class="profile-follow-stats">
                 <button type="button" class="profile-follow-stat" @click="openFollowList('followers')">
-                  <span class="profile-follow-stat__value">{{ profile.followerCount.toLocaleString('fr-FR') }}</span>
+                  <span class="profile-follow-stat__value">{{ followerDisplay.toLocaleString('fr-FR') }}</span>
                   <span class="profile-follow-stat__label">{{ profile.followerCount > 1 ? 'abonnés' : 'abonné' }}</span>
                 </button>
                 <button type="button" class="profile-follow-stat" @click="openFollowList('following')">
-                  <span class="profile-follow-stat__value">{{ profile.followingCount.toLocaleString('fr-FR') }}</span>
+                  <span class="profile-follow-stat__value">{{ followingDisplay.toLocaleString('fr-FR') }}</span>
                   <span class="profile-follow-stat__label">
                     {{ profile.followingCount > 1 ? 'abonnements' : 'abonnement' }}
                   </span>
@@ -75,6 +90,13 @@
           <!-- Badges : médailles débloquées seules, sous la bio — sur mobile seulement (sur PC, déjà dans la
                barre latérale du profil). -->
           <HomeBadges :catalog="profile.badgeCatalog" :achievements="profile.challengeAchievements" class="profile-badges-mobile" />
+          <!-- Profil d'un autre : abonnés et pays en commun avec le visiteur. -->
+          <HomeCommonGround v-if="!isOwnProfile && overview?.social" :social="overview.social" />
+        </div>
+
+        <!-- Profil d'un autre : pays (drapeaux), villes, premier voyage. -->
+        <div v-if="!isOwnProfile && overview" v-reveal>
+          <HomePassport :overview="overview" />
         </div>
       </template>
       <!-- Chargement : la forme de l'en-tête (photo, nom, compteurs) en attendant les données. -->
@@ -97,7 +119,15 @@
 
       <!-- `key` : remontés en passant d'un profil à un autre. -->
       <template v-if="profile">
-        <HomeProfileShortcuts v-if="!isOwnProfile" :key="`shortcuts-${username}`" :username="username" :profile="profile" />
+        <template v-if="!isOwnProfile">
+          <div v-reveal>
+            <HomeProfileShortcuts :key="`shortcuts-${username}`" :username="username" :profile="profile" :overview="overview" :loading="overviewLoading" />
+          </div>
+          <!-- Son dernier album, s'il est récent. -->
+          <div v-if="overview" v-reveal>
+            <HomeRecentAlbum :albums="overview.recentAlbums" :display-name="displayName" />
+          </div>
+        </template>
         <HomeTopAddresses :key="`top-${username}`" :username="username" :display-name="displayName" :is-own-profile="isOwnProfile" />
         <HomeFeaturedPhotos :key="`featured-${username}`" :username="username" :is-own-profile="isOwnProfile" />
       </template>
@@ -128,6 +158,13 @@ import HomeProfileCompletion from './components/HomeProfileCompletion.vue'
 import HomeBio from './components/HomeBio.vue'
 import HomeFeaturedPhotos from './components/HomeFeaturedPhotos.vue'
 import HomeProfileShortcuts from './components/HomeProfileShortcuts.vue'
+import HomeStickyHeader from './components/HomeStickyHeader.vue'
+import HomePassport from './components/HomePassport.vue'
+import HomeCommonGround from './components/HomeCommonGround.vue'
+import HomeRecentAlbum from './components/HomeRecentAlbum.vue'
+import { useCountUp } from '@/composables/utils/useCountUp'
+import { vReveal } from './helpers/vReveal'
+import type { ProfileOverview } from '@/services/usersService'
 import { mdiArrowLeft, mdiLockOutline } from '@mdi/js'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { exploreBackLabel, goBackToExplore, profileFromExploreTab as exploreBackTab } from './helpers/exploreBack'
@@ -154,6 +191,56 @@ const displayName = ref('')
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 const isOwnProfile = computed(() => authStore.currentUsername === props.username)
+
+// Aperçu du profil d'un autre (aperçus des rubriques, passeport, dernier album, points communs) :
+// chargé à côté du profil, sans le retarder ; null tant qu'il n'est pas là.
+const overview = ref<ProfileOverview | null>(null)
+const overviewLoading = ref(false)
+const loadOverview = async (username: string) => {
+  overview.value = null
+  if (isOwnProfile.value) return
+  overviewLoading.value = true
+  try {
+    const result = await usersService.getOverview(username)
+    if (username === props.username) overview.value = result
+  } catch {
+    // Pas d'aperçu : les cartes des rubriques restent avec leur icône et leurs compteurs.
+  } finally {
+    if (username === props.username) overviewLoading.value = false
+  }
+}
+
+// Abonnés / abonnements : comptent jusqu'à leur valeur à l'arrivée sur le profil.
+const followerDisplay = useCountUp(computed(() => profile.value?.followerCount ?? 0))
+const followingDisplay = useCountUp(computed(() => profile.value?.followingCount ?? 0))
+
+// En-tête du profil : la barre compacte (HomeStickyHeader.vue) apparaît une fois qu'il a défilé hors de l'écran.
+const profileHeaderEl = computed<HTMLElement | null>(() => (profileHeaderRef.value?.$el as HTMLElement | undefined) ?? null)
+
+// Couverture en profondeur : elle descend d'un tiers de ce que la page monte (bornée). Posé
+// directement sur l'élément (`--hero-shift`), sans repasser par le rendu de la page à chaque image.
+// Pas d'effet si le système demande moins d'animations.
+const heroWrapperRef = ref<HTMLElement>()
+const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+let mainEl: HTMLElement | null = null
+let scrollFrame = 0
+const onMainScroll = () => {
+  if (scrollFrame) return
+  scrollFrame = requestAnimationFrame(() => {
+    scrollFrame = 0
+    const shift = Math.min(mainEl?.scrollTop ?? 0, 600) * 0.35
+    heroWrapperRef.value?.style.setProperty('--hero-shift', `${shift.toFixed(1)}px`)
+  })
+}
+onMounted(() => {
+  if (reducedMotion) return
+  mainEl = document.getElementById('main')
+  mainEl?.addEventListener('scroll', onMainScroll, { passive: true })
+})
+onUnmounted(() => {
+  mainEl?.removeEventListener('scroll', onMainScroll)
+  cancelAnimationFrame(scrollFrame)
+})
 
 // Le follow d'un compte privé passe en 'pending' (pas encore un vrai follower) : dans ce cas
 // le compteur d'abonnés ne bouge pas encore, seul le statut affiché change.
@@ -277,6 +364,7 @@ function isNotFoundError(err: unknown): boolean {
 const load = async () => {
   loaderStore.show()
   notFound.value = false
+  void loadOverview(props.username)
 
   let success = await fetchData()
 
@@ -333,13 +421,34 @@ onUnmounted(() => {
   }
 }
 
+/* `v-reveal` (helpers/vReveal.ts) : entrée en douceur des sections du profil. Une fois arrivée, plus
+   de transformation (elle créerait un repère pour les éléments en position fixe à l'intérieur). */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.5s ease,
+    transform 0.5s ease;
+}
+
+.reveal.reveal--in {
+  opacity: 1;
+  transform: none;
+}
+
 </style>
 
 <style scoped>
-/* Bouton « Retour » (venu d'Explorer) posé en haut à gauche de la couverture — à gauche : la
-   pastille des notifications occupe le coin droit sur téléphone. */
+/* Bouton « Retour » (venu d'Explorer) posé en haut à gauche de la couverture. */
 .profile-hero {
   position: relative;
+  overflow: hidden;
+}
+
+/* Profondeur : la couverture descend pendant que la page monte (`--hero-shift`, HomePage.vue). */
+.profile-hero :deep(.hero-parallax) {
+  transform: translateY(var(--hero-shift, 0px));
+  will-change: transform;
 }
 
 .profile-hero__back {

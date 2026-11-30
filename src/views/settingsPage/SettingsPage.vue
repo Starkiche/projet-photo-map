@@ -1,14 +1,19 @@
 <template>
+  <!-- Bandeau collé en haut, sur fond primary, sur PC comme sur téléphone : flèche de retour +
+       « Paramètres ». Hors de .settings-mobile (son overflow-x: hidden casserait le collage). -->
+  <header class="settings-banner">
+    <PmIconBtn :icon="mdiArrowLeft" label="Retour" size="lg" tone="light" @click="onBack" />
+    <span class="settings-banner__title">Paramètres</span>
+  </header>
+
   <!-- Mobile : "liste puis écran", comme les Réglages d'un téléphone. Sans section choisie, une liste
-       en groupes arrondis ; toucher une ligne ouvre sa section en plein écran, avec "‹ Paramètres"
-       pour revenir. La section ouverte est dans l'URL (?section=...) : le bouton retour du
+       en groupes arrondis ; toucher une ligne ouvre sa section en plein écran ; la flèche du bandeau
+       ramène à la liste. La section ouverte est dans l'URL (?section=...) : le bouton retour du
        téléphone ramène aussi à la liste. -->
   <div v-if="mobile" class="settings-mobile">
     <transition :name="activeSection ? 'settings-slide-in' : 'settings-slide-out'" mode="out-in">
       <!-- Liste -->
       <div v-if="!activeSection" key="list" class="px-4 py-5">
-        <BaseTypography text="Paramètres" :variant="ITypographyVariant.h2" class="font-weight-bold mb-4" />
-
         <div class="settings-group pa-4 mb-3">
           <SettingsStorageBar hide-quota-hint />
         </div>
@@ -51,13 +56,7 @@
 
       <!-- Écran d'une section -->
       <div v-else key="detail" class="settings-detail">
-        <div class="settings-detail__header">
-          <button type="button" class="settings-detail__back" @click="backToList">
-            <v-icon :icon="mdiChevronLeft" size="24" />
-            Paramètres
-          </button>
-        </div>
-        <div class="px-4 pb-6">
+        <div class="px-4 pt-5 pb-6">
           <!-- Titre seulement pour les sections qui n'en ont pas déjà un (sinon doublon). -->
           <BaseTypography v-if="sectionTitle" :text="sectionTitle" :variant="ITypographyVariant.h3" class="font-weight-bold mb-4" />
           <HomeAccountInfo v-if="activeSection === 'general'" />
@@ -75,11 +74,6 @@
 
   <!-- Desktop : menu latéral à gauche, contenu à droite (inchangé). -->
   <div v-else class="settings-page px-5 py-6">
-    <div class="d-flex align-center justify-space-between mb-6">
-      <BaseTypography text="Paramètres" :variant="ITypographyVariant.h1" class="font-weight-bold" />
-      <PmBtn variant="outline" size="sm" text="Retour au profil" :icon="mdiArrowLeft" @click="router.push(homeRoute())" />
-    </div>
-
     <div class="settings-layout">
       <v-list class="settings-sidebar" nav>
         <v-list-item
@@ -118,6 +112,7 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import DarkModeToggle from '@/components/app/DarkModeToggle.vue'
 import ModalConfirmLogout from '@/components/app/ModalConfirmLogout.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
@@ -144,7 +139,6 @@ import {
   mdiBellOutline,
   mdiCellphoneArrowDown,
   mdiLifebuoy,
-  mdiChevronLeft,
   mdiChevronRight,
   mdiCompassOutline,
   mdiCrownOutline,
@@ -216,7 +210,7 @@ const sectionTitle = computed(() =>
 )
 
 // Mobile : ouvrir une section ajoute une entrée d'historique, pour que le retour du téléphone
-// revienne à la liste. "‹ Paramètres" fait la même chose si on vient de la liste ; sinon (lien
+// revienne à la liste. La flèche du bandeau fait la même chose si on vient de la liste ; sinon (lien
 // direct vers une section), il remplace l'URL par la liste.
 let openedFromList = false
 const markOpenedFromList = () => {
@@ -228,6 +222,17 @@ const backToList = () => {
     router.back()
   } else {
     router.replace({ query: {} })
+  }
+}
+// Flèche du bandeau : sur téléphone, dans une section, retour à la liste ; sinon page précédente
+// (ou le profil si on est arrivé directement sur /parametres).
+const onBack = () => {
+  if (mobile.value && activeSection.value) {
+    backToList()
+  } else if (window.history.state?.back) {
+    router.back()
+  } else {
+    router.push(homeRoute())
   }
 }
 const selectDesktopSection = (section: SettingsSection) => {
@@ -370,37 +375,31 @@ const onLogout = () => {
   color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
 }
 
-/* En-tête de l'écran d'une section : "‹ Paramètres", collé en haut pendant le défilement. */
-.settings-detail__header {
+/* ---------- Bandeau (PC et téléphone) ---------- */
+
+/* Collé en haut de #main (le conteneur qui défile), au-dessus des contrôles des cartes (1000), comme
+   ProfileContextBar.vue. */
+.settings-banner {
   position: sticky;
   top: 0;
-  z-index: 5;
-  padding: 8px 8px 4px;
-  background: rgb(var(--v-theme-mainBg, var(--v-theme-background)));
-}
-
-/* Bouton "‹ Paramètres" : sans fond ni bordure (le style par défaut du navigateur pour <button>
-   donnait un fond gris), texte de la couleur du thème — lisible en clair comme en sombre, ce que
-   n'était pas le vert primary sur fond sombre. */
-.settings-detail__back {
-  display: inline-flex;
+  z-index: 1001;
+  display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 6px 10px 6px 0;
-  border: none;
-  border-radius: var(--pm-radius-pill);
-  background: none;
-  color: rgb(var(--v-theme-on-surface));
-  font-size: var(--pm-text-md);
-  font-weight: 600;
-  outline: none;
-  appearance: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: opacity 0.15s ease;
+  gap: 8px;
+  height: 56px;
+  padding: 0 16px 0 8px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-on-primary));
+  box-shadow: var(--pm-shadow-sm);
 }
 
-.settings-detail__back:active {
-  opacity: var(--pm-alpha-60);
+.settings-banner__title {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--pm-text-2xl);
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Glissement liste → section (vers la gauche) et section → liste (vers la droite). */

@@ -575,8 +575,9 @@ onBeforeUnmount(() => {
 @media (max-width: 1023px) {
   .photo-globe-container {
     width: 100%;
-    /* Juste au-dessus du bottom nav (56px) : pas de scroll de page sous le globe. */
-    height: calc(100dvh - 56px - var(--profile-bar-h, 0px));
+    /* Entre la bannière du haut (`--mobile-header-h`) et le bottom nav (56px) : pas de scroll de
+       page sous le globe. */
+    height: calc(100dvh - 56px - var(--mobile-header-h, 0px) - var(--profile-bar-h, 0px));
     border-radius: 0;
   }
 }

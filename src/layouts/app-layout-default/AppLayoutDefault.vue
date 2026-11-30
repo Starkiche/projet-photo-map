@@ -1,5 +1,5 @@
 <template>
-  <v-app id="layout" class="bg-mainBg" translate="no" :full-height="true" :style="[fabLayoutVars, profileBarVars]">
+  <v-app id="layout" class="bg-mainBg" translate="no" :full-height="true" :style="[fabLayoutVars, profileBarVars, mobileHeaderVars]">
     <!-- Pas de menu de navigation pour un utilisateur déconnecté (demande explicite) : sans
          session, il n'a accès qu'à /bienvenue (et aux pages publiques atteintes par lien direct,
          ex: un profil partagé) — un menu qui l'emmènerait vers Explorer ou d'autres sections
@@ -15,6 +15,8 @@
       :max-height="mainMaxHeight"
     >
       <div id="content" class="flex-grow-1">
+        <!-- Mobile : logo + cloche en haut de la page, part avec le défilement. -->
+        <AppMobileHeader v-if="showMobileHeader" />
         <!-- Fin de premium : photos bientôt supprimées (cf. stores/planStore.ts). -->
         <PremiumGraceBanner v-if="isAuthenticated" />
         <!-- Albums, globe, adresses, statistiques de quelqu'un d'autre : « ← Albums de B ». -->
@@ -63,6 +65,7 @@ import { useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AppFooter from './components/app-footer/AppFooter.vue'
 import AppMainSidebar from './components/AppMainSidebar.vue'
+import AppMobileHeader from './components/AppMobileHeader.vue'
 import AppNavMobile from './components/AppNavMobile.vue'
 import AppSidebar from './components/AppSidebar.vue'
 import { isPageFullHeight } from '@/composables/utils/usePageFullHeight'
@@ -98,6 +101,18 @@ const isCommunityGlobeTab = computed(() => isExplorePage.value && route.query.ta
 const pageFullHeight = isPageFullHeight()
 const hideFooter = computed(() => !!route.meta.hideFooter || isCommunityGlobeTab.value || pageFullHeight.value)
 const mainNoScroll = computed(() => !!route.meta.noScroll || (mobile.value && !!route.meta.mobileNoScroll) || isCommunityGlobeTab.value || pageFullHeight.value)
+
+// Bannière du haut (mobile, connecté) : partout sauf le jeu du défi (plein écran) et les Paramètres
+// (leur propre bandeau collé, demande explicite). Sa hauteur (`--mobile-header-h`, 0 sans bannière)
+// est retirée par les pages carte / globe plein cadre (adresses, globe du profil, globe de la
+// communauté), comme celle du bandeau « Albums de B ».
+const NO_MOBILE_HEADER_ROUTES: string[] = [RouteName.CHALLENGE_GAME, RouteName.SETTINGS]
+const showMobileHeader = computed(
+  () => mobile.value && isAuthenticated.value && !NO_MOBILE_HEADER_ROUTES.includes(route.name as string)
+)
+const mobileHeaderVars = computed(() => ({
+  '--mobile-header-h': showMobileHeader.value ? 'calc(52px + env(safe-area-inset-top))' : '0px'
+}))
 
 // Position des boutons ronds flottants (ScrollToTopButton, réglages d'album / de profil, "+"…),
 // une seule règle pour tous : juste au-dessus des barres fixes du bas réellement affichées, avec

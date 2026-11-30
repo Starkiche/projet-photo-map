@@ -343,11 +343,12 @@ onBeforeUnmount(() => {
    hauteur calculée (100dvh - 56px) dans #main (calé, lui, sur 100vh), les deux ne coïncidaient pas
    sur mobile (barre d'adresse) : la page entière pouvait défiler au-dessus et au-dessous de la
    carte. Le défilement / rebond de la page est en plus bloqué tant que la carte est affichée
-   (classe `community-map-lock` sur <html>, cf. script). */
+   (classe `community-map-lock` sur <html>, cf. script). En haut : sous la bannière du haut
+   (`--mobile-header-h`, AppLayoutDefault.vue). */
 @media (max-width: 1023px) {
   .community-map-container {
     position: fixed;
-    top: 0;
+    top: var(--mobile-header-h, 0px);
     left: 0;
     right: 0;
     bottom: 56px;
@@ -410,13 +411,11 @@ onBeforeUnmount(() => {
   color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
-/* Mobile : toujours centré, sous la zone sécurisée du haut de l'écran (pas de zoom à éviter). */
+/* Mobile : toujours centré (pas de zoom à éviter), sous la bannière du haut. */
 @media (max-width: 1023px) {
   .community-map-title {
-    top: calc(10px + env(safe-area-inset-top));
-    /* Centré entre les bords, sans passer sous la pastille des notifications (en haut à droite,
-       42px + 10px de marge, cf. AppNavMobile.vue) : même retrait des deux côtés. */
-    max-width: calc(100% - 128px);
+    top: 10px;
+    max-width: calc(100% - 32px);
   }
 }
 

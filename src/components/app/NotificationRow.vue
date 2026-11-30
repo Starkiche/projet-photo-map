@@ -33,15 +33,37 @@
         <PmBtn variant="outline" size="sm" text="Refuser" :loading="isResponding" @click="respondAlbumInvite(false)" />
       </div>
     </div>
-    <div class="d-flex flex-column align-center ga-2 flex-shrink-0">
+    <div class="d-flex align-center ga-1 flex-shrink-0" @click.stop>
       <div v-if="!notif.read" class="notification-dot" />
-      <v-icon :icon="mdiTrashCanOutline" size="16" class="notification-delete cursor-pointer" @click.stop="onDelete" />
+      <!-- « … » : supprimer la notification, ne plus recevoir ce type ou plus rien de cette personne
+           (ni dans la cloche ni sur le téléphone ; réactivable dans Paramètres › Notifications). -->
+      <v-menu location="bottom end" :offset="4">
+        <template #activator="{ props: menuProps }">
+          <PmIconBtn v-bind="menuProps" :icon="mdiDotsHorizontal" label="Options de la notification" size="sm" />
+        </template>
+        <v-list density="compact" min-width="240">
+          <v-list-item :prepend-icon="mdiTrashCanOutline" title="Supprimer cette notification" @click="onDelete" />
+          <v-list-item
+            v-if="canMuteCategory"
+            :prepend-icon="mdiBellOffOutline"
+            :title="`Ne plus recevoir ${NOTIFICATION_CATEGORY_MUTE_LABELS[category]}`"
+            @click="onMuteCategory"
+          />
+          <v-list-item
+            v-if="canMuteActor"
+            :prepend-icon="mdiAccountOffOutline"
+            :title="`Ne plus recevoir les notifications de ${actorName}`"
+            @click="onMuteActor"
+          />
+        </v-list>
+      </v-menu>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import bus from '@/bus/EventBus'
@@ -49,7 +71,13 @@ import EventBusName from '@/bus/EventBusName'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import { navigateToNotification } from '@/composables/notifications/notificationNavigation'
-import type { Notification } from '@/services/notificationsService'
+import {
+  NOTIFICATION_CATEGORY_MUTE_LABELS,
+  isAdminNotification,
+  notificationCategoryOf
+} from '@/composables/notifications/notificationCategories'
+import { notificationsService, type Notification } from '@/services/notificationsService'
+import { pushService } from '@/services/pushService'
 import { usersService } from '@/services/usersService'
 import { sharedAlbumErrorOf, sharedAlbumService } from '@/services/sharedAlbumService'
 import { useNotificationsStore } from '@/stores/notificationsStore'
@@ -57,8 +85,11 @@ import useToast from '@/composables/utils/useToast'
 import { formatDistanceToNow } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import {
+  mdiAccountOffOutline,
   mdiAccountPlusOutline,
+  mdiBellOffOutline,
   mdiBellRingOutline,
+  mdiDotsHorizontal,
   mdiCrownOutline,
   mdiMedalOutline,
   mdiShieldAlertOutline,
@@ -181,6 +212,43 @@ const onDelete = async () => {
   }
 }
 
+// Menu « … ». Les demandes de suivi passent toujours (elles ne se traitent qu'ici) : ni type ni
+// personne à couper. Notifications d'administration : on ne masque pas leur auteur.
+const category = computed(() => notificationCategoryOf(props.notif.type))
+const canMuteCategory = computed(() => props.notif.type !== 'follow_request')
+const canMuteActor = computed(
+  () => !!props.notif.actor && props.notif.type !== 'follow_request' && !isAdminNotification(props.notif.type)
+)
+
+// Après un réglage : la liste et le compteur suivent (les notifications concernées disparaissent).
+const refreshAfterMute = async (message: string) => {
+  await Promise.all([store.fetchList(), store.refreshUnreadCount()])
+  toast.displaySuccess({ message, hideCloseButton: true })
+}
+
+const onMuteCategory = async () => {
+  try {
+    await pushService.updatePrefs({ [category.value]: false })
+    await refreshAfterMute(
+      `Vous ne recevrez plus ${NOTIFICATION_CATEGORY_MUTE_LABELS[category.value]}. Réactivable dans Paramètres › Notifications.`
+    )
+  } catch {
+    toast.displayError({ message: 'Impossible d’enregistrer, réessayez.' })
+  }
+}
+
+const onMuteActor = async () => {
+  if (!props.notif.actor) return
+  try {
+    await notificationsService.mute(props.notif.actor.username)
+    await refreshAfterMute(
+      `Vous ne recevrez plus de notifications de ${actorName.value}. Réactivable dans Paramètres › Notifications.`
+    )
+  } catch {
+    toast.displayError({ message: 'Impossible d’enregistrer, réessayez.' })
+  }
+}
+
 // Invitation à un album partagé : la notification est supprimée côté serveur après la réponse.
 const respondAlbumInvite = async (accept: boolean) => {
   if (!props.notif.targetId) return
@@ -241,14 +309,5 @@ const respond = async (status: 'accepted' | 'declined') => {
   height: 8px;
   border-radius: 50%;
   background: rgb(var(--v-theme-primary));
-}
-
-.notification-delete {
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
-  transition: color 0.15s ease;
-}
-
-.notification-delete:hover {
-  color: rgb(var(--v-theme-error));
 }
 </style>

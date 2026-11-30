@@ -47,6 +47,8 @@ export const PALETTE = {
   pmGoldLight: '#e2bf66',
   pmHoney: '#ffd68c',
   pmCream: '#ffecd6',
+  // Tuile du logo (icône de l'app, favicon.svg, AppLogoMark.vue).
+  pmLinen: '#f9ebd7',
   pmParchment: '#f3eee2',
   pmOrange: '#f39c32',
   pmAmber: '#ef6c00',
@@ -79,7 +81,7 @@ export const PALETTE_FAMILIES: { label: string; colors: IPaletteColor[] }[] = [
   { label: 'Bleus', colors: ['pmNight', 'pmNavy', 'pmIndigo', 'pmBlue', 'pmMapBlue', 'pmSky', 'pmWater'] },
   {
     label: 'Chauds',
-    colors: ['pmUmber', 'pmBronze', 'pmOchre', 'pmGold', 'pmGoldLight', 'pmTan', 'pmHoney', 'pmCream', 'pmParchment', 'pmRust', 'pmAmber', 'pmOrange', 'pmYellow']
+    colors: ['pmUmber', 'pmBronze', 'pmOchre', 'pmGold', 'pmGoldLight', 'pmTan', 'pmHoney', 'pmCream', 'pmLinen', 'pmParchment', 'pmRust', 'pmAmber', 'pmOrange', 'pmYellow']
   },
   { label: 'Bois', colors: ['pmWoodDeep', 'pmWoodDark', 'pmWood', 'pmWoodLight'] },
   { label: 'Rouges', colors: ['pmWine', 'pmBrick', 'pmRed', 'pmCoral', 'pmRose'] },

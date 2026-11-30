@@ -190,3 +190,20 @@ export const formatShortPeriod = (startStr?: string, endStr?: string): string =>
   if (first.getMonth() !== last.getMonth()) return `${month(first)} – ${month(last)} ${last.getFullYear()}`
   return `${month(first)} ${last.getFullYear()}`
 }
+
+// Ancienneté courte d'un moment passé : « aujourd'hui », « hier », « il y a 3 jours », « il y a 2
+// semaines », « il y a 4 mois », « il y a 2 ans » (section « Dernièrement » du profil).
+export const formatTimeAgo = (date: Date | string, now: Date = new Date()): string => {
+  const then = typeof date === 'string' ? new Date(date) : date
+  const days = Math.floor((now.getTime() - then.getTime()) / 86_400_000)
+  if (days <= 0) return "aujourd'hui"
+  if (days === 1) return 'hier'
+  if (days < 7) return `il y a ${days} jours`
+  if (days < 30) {
+    const weeks = Math.floor(days / 7)
+    return `il y a ${weeks} semaine${weeks > 1 ? 's' : ''}`
+  }
+  if (days < 365) return `il y a ${Math.floor(days / 30)} mois`
+  const years = Math.floor(days / 365)
+  return `il y a ${years} an${years > 1 ? 's' : ''}`
+}
