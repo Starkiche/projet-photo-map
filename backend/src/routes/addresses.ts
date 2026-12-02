@@ -1,8 +1,9 @@
 import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canMutate, canView, currentUserId, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { canMutate, canView, currentUserId, feedVisibilityScope, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { visiblePhotoSql } from '../lib/photoVisibility.js'
+import { buildUserSummaries, type UserSummaryRow } from '../lib/userSummaries.js'
 import { checkNewAwards } from '../lib/awards.js'
 import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 import { getPlanLimits } from '../lib/plans.js'
@@ -81,7 +82,63 @@ export function rowToAddress(row: AddressRow): Address {
   }
 }
 
+// Panneau « Adresses de la communauté » (page Adresses) : plafond de membres renvoyés, largement
+// au-dessus du nombre de comptes actuel.
+const OWNERS_LIMIT = 500
+// Villes les plus représentées affichées sous chaque membre du panneau.
+const OWNER_TOP_PLACES = 3
+
+export interface AddressOwnerRow extends UserSummaryRow {
+  count: number
+  is_followed: boolean
+  top_places: string[]
+}
+
 export const addressesRoutes = {
+  // Membres (hors soi-même) qui ont au moins une adresse visible par le visiteur — même règle que
+  // l'annuaire (feedVisibilityScope : public, ou « abonnés » des comptes suivis), donc le compteur
+  // correspond à ce que la page Adresses de la personne affichera. Comptes suivis d'abord, puis
+  // les plus fournis.
+  getOwners: async (req: AuthRequest, res: Response): Promise<void> => {
+    const viewerId = currentUserId(req)
+    if (viewerId === null) {
+      res.status(401).json({ error: 'Unauthorized' })
+      return
+    }
+    try {
+      const { where } = await feedVisibilityScope(req, 'a')
+      const { rows } = await pool.query<AddressOwnerRow>(
+        `WITH visible AS (
+           SELECT a.user_id, COALESCE(NULLIF(a.city, ''), NULLIF(a.country, '')) AS place
+           FROM addresses a WHERE ${where} AND a.user_id <> $1
+         ),
+         counts AS (SELECT user_id, COUNT(*)::int AS count FROM visible GROUP BY user_id),
+         places AS (
+           SELECT user_id, place, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY COUNT(*) DESC, place) AS rn
+           FROM visible WHERE place IS NOT NULL GROUP BY user_id, place
+         )
+         SELECT u.id, u.username, u.display_name, u.avatar_url, u.bio, u.interests, c.count,
+           EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $1 AND f.followed_id = u.id) AS is_followed,
+           COALESCE((SELECT array_agg(p.place ORDER BY p.rn) FROM places p WHERE p.user_id = u.id AND p.rn <= $2), '{}') AS top_places
+         FROM counts c JOIN users u ON u.id = c.user_id
+         ORDER BY is_followed DESC, c.count DESC, u.username ASC
+         LIMIT $3`,
+        [viewerId, OWNER_TOP_PLACES, OWNERS_LIMIT]
+      )
+      // Même carte que l'annuaire Explorer (vitrine, badges, bio…), complétée par les adresses.
+      const summaries = await buildUserSummaries(req, rows, { withFeaturedPhotos: false })
+      res.json(summaries.map((summary, i) => ({
+        ...summary,
+        count: rows[i]!.count,
+        isFollowed: rows[i]!.is_followed,
+        topPlaces: rows[i]!.top_places
+      })))
+    } catch (error) {
+      res.status(500).json({ error: 'Failed to list address owners', details: error instanceof Error ? error.message : 'Unknown error' })
+    }
+  },
+
+
   getAll: async (req: AuthRequest, res: Response): Promise<void> => {
     const targetUsername = typeof req.query.username === 'string' ? req.query.username : undefined
     const targetUserId = targetUsername ? await resolveUserIdByUsername(targetUsername) : null

@@ -164,6 +164,8 @@ app.get('/api/comments', verifyToken, commentsRoutes.list)
 
 // ─── Adresses (lecture publique, écriture protégée) ──────────────────────────
 app.get('/api/addresses', optionalAuth, addressesRoutes.getAll)
+// Avant /:id, sinon « owners » serait pris pour un identifiant.
+app.get('/api/addresses/owners', verifyToken, addressesRoutes.getOwners)
 app.get('/api/addresses/:id', verifyToken, addressesRoutes.getById)
 app.post('/api/addresses', verifyToken, upload.fields([{ name: 'mainPic', maxCount: 1 }, { name: 'additionalPics', maxCount: 20 }]), addressesRoutes.create)
 app.put('/api/addresses/:id', verifyToken, upload.fields([{ name: 'newMainPic', maxCount: 1 }, { name: 'newAdditionalPics', maxCount: 20 }]), addressesRoutes.update)

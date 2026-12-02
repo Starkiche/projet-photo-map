@@ -1,13 +1,15 @@
 <template>
-  <!-- Carte d'un utilisateur (Explorer › Utilisateurs) : couverture (carrousel de la vitrine 3 par 3,
-       ou bandeau dégradé s'il n'en a pas), photo de profil à cheval, nom, @pseudo, badges, bio et
-       centres d'intérêt photo. Chaque bloc n'apparaît que s'il a du contenu : la carte reste propre sans
-       badge ni vitrine. -->
   <router-link
     :to="{ name: RouteName.USER_PROFILE, params: { username: user.username } }"
     class="user-card"
     :class="{ 'user-card--me': isMe }"
   >
+    <!-- Carte d'un utilisateur (Explorer › Utilisateurs) :
+         couverture (carrousel de la vitrine 3 par 3, ou bandeau dégradé s'il n'en a pas), photo de
+         profil à cheval, nom, @pseudo, badges, bio et centres d'intérêt photo. Chaque bloc n'apparaît
+         que s'il a du contenu : la carte reste propre sans badge ni vitrine.
+         Commentaire DANS la racine, pas avant : en dev, un commentaire avant la racine fait de la carte
+         un fragment, et les attributs passés par le parent (ex. @click) sont alors ignorés. -->
     <div class="user-card__cover" :class="{ 'user-card__cover--empty': !photoPages.length }">
       <!-- Carrousel de la vitrine : 3 photos par page, défilement natif (glisser au doigt, arrêt sur
            chaque page), flèches au survol sur PC, points de page. -->
@@ -68,6 +70,7 @@
         </span>
         <span v-if="hiddenInterestsCount" class="user-card__interest user-card__interest--more">+{{ hiddenInterestsCount }}</span>
       </div>
+
     </div>
   </router-link>
 </template>
@@ -87,7 +90,9 @@ import { useDisplay } from 'vuetify'
 const MAX_INTERESTS_SHOWN = 6
 const PHOTOS_PER_PAGE = 3
 
-const props = defineProps<{ user: UserSummary }>()
+const props = defineProps<{
+  user: UserSummary
+}>()
 
 const authStore = useAuthStore()
 const { mobile } = useDisplay()
