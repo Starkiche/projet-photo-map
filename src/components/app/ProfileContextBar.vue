@@ -7,7 +7,7 @@
        est avec son nom. Affiché par AppLayoutDefault.vue (route avec `meta.profileSection`, profil
        d'un autre). -->
   <nav class="profile-context-bar" aria-label="Profil consulté">
-    <RouterLink :to="{ name: RouteName.USER_PROFILE, params: { username } }" class="profile-context-bar__link">
+    <RouterLink :to="backRoute" class="profile-context-bar__link" :title="backToMyAddresses ? 'Retour à mes adresses' : undefined">
       <v-icon :icon="mdiArrowLeft" size="20" class="profile-context-bar__back" />
       <v-avatar size="32" color="primary" class="profile-context-bar__avatar">
         <v-img v-if="avatarUrl" :src="avatarUrl" :alt="''" cover />
@@ -16,7 +16,7 @@
       <span class="profile-context-bar__title">
         {{ sectionLabel }} de <strong>{{ name }}</strong>
       </span>
-      <span class="sr-only">— retour au profil de {{ name }}</span>
+      <span class="sr-only">{{ backToMyAddresses ? '— retour à mes adresses' : `— retour au profil de ${name}` }}</span>
     </RouterLink>
 
     <div class="profile-context-bar__sections" role="list" aria-label="Rubriques">
@@ -40,11 +40,31 @@
 <script setup lang="ts">
 import RouteName from '@/router/RouteName'
 import { usersService } from '@/services/usersService'
+import { useAuthStore } from '@/stores/authStore'
+import { ADDRESSES_BACK_QUERY, ADDRESSES_BACK_VALUE } from '@/views/adressesPage/adressesBackLink'
 import { PROFILE_SECTIONS, profileSectionRoute, type ProfileSection } from '@/views/homePage/helpers/profileSections'
 import { mdiArrowLeft } from '@mdi/js'
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 const props = defineProps<{ username: string; section: ProfileSection }>()
+
+const route = useRoute()
+const authStore = useAuthStore()
+
+// Adresses d'un autre ouvertes depuis le panneau « Adresses de la communauté » : la flèche ramène à
+// ses propres adresses (là d'où l'on vient) plutôt qu'au profil de la personne.
+const backToMyAddresses = computed(
+  () =>
+    props.section === 'adresses' &&
+    route.query[ADDRESSES_BACK_QUERY] === ADDRESSES_BACK_VALUE &&
+    !!authStore.currentUsername
+)
+const backRoute = computed(() =>
+  backToMyAddresses.value
+    ? { name: RouteName.ADRESSES, params: { username: authStore.currentUsername } }
+    : { name: RouteName.USER_PROFILE, params: { username: props.username } }
+)
 
 // Nom d'affichage et photo du profil (le pseudo en attendant, ou si le profil ne répond pas).
 const displayName = ref<string>()

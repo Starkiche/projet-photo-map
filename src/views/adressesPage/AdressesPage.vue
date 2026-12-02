@@ -24,20 +24,45 @@
         :is-own-profile="isOwnProfile"
         @close="selectedAdresse = null"
       />
-      <div v-if="mapInstance" class="map-controls d-flex flex-column ga-2">
-        <PmIconBtn :icon="mdiCrosshairsGps" label="Recentrer sur mes adresses" variant="frost" @click="resetView" />
-        <PmIconBtn :icon="mdiMapMarker" label="Centrer sur ma position" variant="frost" @click="locateUser" />
+      <!-- Bouton communauté affiché même sans carte (aucune adresse) : c'est justement là qu'on
+           a envie d'aller voir celles des autres. -->
+      <div v-if="mapInstance || authStore.isAuthenticated" class="map-controls d-flex flex-column align-end ga-2">
+        <PmIconBtn
+          v-if="authStore.isAuthenticated"
+          :icon="mdiAccountMultiple"
+          label="Adresses de la communauté"
+          variant="solid"
+          size="lg"
+          @click="isCommunityPanelOpen = true"
+        />
+        <template v-if="mapInstance">
+          <PmIconBtn :icon="mdiCrosshairsGps" label="Recentrer sur mes adresses" variant="frost" @click="resetView" />
+          <PmIconBtn :icon="mdiMapMarker" label="Centrer sur ma position" variant="frost" @click="locateUser" />
+        </template>
       </div>
     </div>
 
-    <!-- Filtres overlay (desktop uniquement) -->
-    <div
-      v-if="!mobile"
-      class="adresses-filters-overlay"
-      :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
-    >
-      <AdressesSideFilter :all-adresses="allAdresses" :result-count="displayedAdresses.length" />
-    </div>
+    <AdressesCommunityPanel v-model:open="isCommunityPanelOpen" :username="username" :is-own-profile="isOwnProfile" />
+
+    <!-- Filtres (PC) : repliés par défaut, ouverts par le bouton en haut à gauche de la carte (pastille =
+         nombre de filtres actifs). Masqués plutôt que démontés : le panneau garde son état. -->
+    <template v-if="!mobile">
+      <div v-if="!isFiltersOpen" class="filters-open-btn" :style="{ left: `${filtersLeft + 12}px` }">
+        <v-badge :model-value="activeFiltersCount > 0" :content="activeFiltersCount" color="error" floating>
+          <PmIconBtn :icon="mdiTune" label="Afficher les filtres" variant="solid" size="lg" @click="isFiltersOpen = true" />
+        </v-badge>
+      </div>
+      <Transition name="filters-slide">
+        <div v-show="isFiltersOpen" class="adresses-filters-overlay" :style="{ left: `${filtersLeft}px` }">
+          <AdressesSideFilter
+            :all-adresses="allAdresses"
+            :result-count="displayedAdresses.length"
+            closable
+            @close="isFiltersOpen = false"
+          />
+        </div>
+      </Transition>
+    </template>
 
     <!-- Filtres (mobile uniquement) : bouton rond au même gabarit que le bouton "+" / ScrollToTopButton
          (anneau gris + bouton primary élevé), en bas à gauche, à la même hauteur que celui de droite. -->
@@ -85,7 +110,7 @@ import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
 import { useThemeStore } from '@/stores/themeStore'
 import { buildAdresseClusterIcon, buildAdresseIcon } from '@/helpers/AdresseMapPin.helper'
-import { mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiTune } from '@mdi/js'
+import { mdiAccountMultiple, mdiCrosshairsGps, mdiMapMarker, mdiMapMarkerOffOutline, mdiPlus, mdiTune } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import 'leaflet.markercluster'
@@ -96,6 +121,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import AdressesSideFilter from './components/AdressesSideFilter.vue'
 import AdresseCardSidebar from './components/AdresseCardSidebar.vue'
+import AdressesCommunityPanel from './components/AdressesCommunityPanel.vue'
 import ModalAddAdresse from './components/ModalAddAdresse.vue'
 import type { IAdresse } from './interfaces/IAdresse'
 import type { IPointsForts } from './interfaces/IPointsForts'
@@ -133,6 +159,22 @@ const markersById = new Map<number, L.Marker>()
 const userMarker = shallowRef<L.Marker | null>(null)
 const error = ref<string | null>(null)
 const hasLoaded = ref(false)
+const isCommunityPanelOpen = ref(false)
+// Panneau de filtres PC : replié à chaque arrivée sur la page.
+const isFiltersOpen = ref(false)
+// Bord gauche de la carte sur PC : juste après la sidebar de profil (large ou réduite en rail).
+const filtersLeft = computed(() => (profileSidebarCollapsed.value ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH))
+const activeFiltersCount = computed(() => {
+  const f = adressesFilter.value
+  if (!f) return 0
+  return (
+    f.typeOfAdress.length +
+    f.pointsForts.length +
+    (f.title ? 1 : 0) +
+    (f.minNoteLieu !== undefined ? 1 : 0) +
+    (f.minNoteConsomables !== undefined ? 1 : 0)
+  )
+})
 
 const openAddAdresseModal = () => {
   if (!isOwnProfile.value) return
@@ -308,7 +350,7 @@ const fitToAdresses = () => {
     return
   }
   mapInstance.value.fitBounds(L.latLngBounds(points), {
-    paddingTopLeft: [mobile.value ? 40 : FILTERS_OVERLAY_WIDTH + 40, 60],
+    paddingTopLeft: [mobile.value || !isFiltersOpen.value ? 40 : FILTERS_OVERLAY_WIDTH + 40, 60],
     paddingBottomRight: [40, 60],
     maxZoom: 15
   })
@@ -498,6 +540,24 @@ watch(selectedAdresse, () => {
   }
 }
 
+/* Bouton d'ouverture des filtres (PC), en haut à gauche de la carte ; `left` en inline style. */
+.filters-open-btn {
+  position: fixed;
+  top: calc(var(--profile-bar-h, 0px) + 12px);
+  z-index: 1000;
+}
+
+.filters-slide-enter-active,
+.filters-slide-leave-active {
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.filters-slide-enter-from,
+.filters-slide-leave-to {
+  transform: translateX(-24px);
+  opacity: 0;
+}
+
 /* Bouton "Filtres" (mobile) : miroir à gauche du bouton "+" (même `--fab-bottom`, même gabarit). */
 .filter-fab-wrapper {
   position: fixed !important;
@@ -516,8 +576,9 @@ watch(selectedAdresse, () => {
 }
 
 /* Zoom Leaflet (restylé dans adresseMapPins.scss) placé sous les boutons recentrer/localiser. */
+/* Bouton communauté (44 px) + 2 boutons de 36 px + 2 écarts de 8 px, sous le haut à 12 px. */
 :deep(.leaflet-top.leaflet-right) {
-  top: 96px;
+  top: 148px;
 }
 
 @media (max-width: 1023px) {

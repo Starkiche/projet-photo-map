@@ -1,4 +1,5 @@
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
+import type { IAdresseOwner } from '@/views/adressesPage/interfaces/IAdresseOwner'
 
 export interface CreateAddressInput {
   title: string
@@ -26,6 +27,15 @@ export const loadAddresses = async (username?: string): Promise<IAdresse[]> => {
   const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   // Erreur (ex. 401) : liste vide plutôt que l'objet `{ error }`, que les appelants prendraient
   // pour une liste.
+  if (!res.ok) return []
+  return res.json()
+}
+
+// Membres ayant des adresses visibles (panneau « Adresses de la communauté ») : comptes suivis
+// d'abord. Liste vide en cas d'erreur, comme loadAddresses().
+export const loadAddressOwners = async (): Promise<IAdresseOwner[]> => {
+  const token = localStorage.getItem('authToken')
+  const res = await fetch(`${API_BASE_URL}/addresses/owners`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   if (!res.ok) return []
   return res.json()
 }

@@ -164,24 +164,23 @@
           <!-- Grille mobile style galerie téléphone -->
           <div
             v-if="!isReordering && smAndDown"
+            ref="mobileGrid"
             class="mobile-photo-grid"
             :style="{ gridTemplateColumns: `repeat(${mobileColumns}, 1fr)`, gap: mobileColumns === 1 ? '12px' : '2px' }"
             @touchstart.passive="onGridTouchStart"
             @touchmove.passive="onGridTouchMove"
           >
-            <!-- Appui long (propriétaire / admin) : mode sélection, comme la galerie du téléphone. -->
+            <!-- Appui long (propriétaire / admin) : mode sélection, puis glisser le doigt coche les
+                 photos suivantes, comme la galerie du téléphone (useTouchDragSelect). -->
             <div
               v-for="(photo, index) in displayedPhotos"
               :key="photo.id"
+              :data-select-index="index"
               class="mobile-photo-item"
               :class="{
                 'mobile-photo-item--selecting': selectionMode,
                 'mobile-photo-item--selected': selectedIds.includes(photo.id)
               }"
-              @touchstart.passive="onItemTouchStart(photo, $event)"
-              @touchmove.passive="onItemTouchMove"
-              @touchend.passive="cancelLongPress"
-              @touchcancel.passive="cancelLongPress"
               @contextmenu.prevent
               @click="onItemClick(photo, index)"
             >
@@ -436,6 +435,7 @@ import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { computeJustifiedRows, photoRatio, targetRowHeight, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
+import { useTouchDragSelect } from '@/composables/photos/useTouchDragSelect'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
@@ -1119,16 +1119,13 @@ const openPhotoFromMap = (photo: IPhoto, pile?: IPhoto[]) => {
 }
 
 // ---- Mode sélection (grille mobile) ----
-// Appui long sur une photo : entre en mode sélection avec cette photo cochée ; ensuite un appui
-// coche / décoche. Supprimer est proposé dès qu'au moins une photo est cochée ; plus aucune
-// photo cochée : on sort du mode. Réservé à qui peut supprimer (propriétaire ou admin).
-const LONG_PRESS_MS = 450
+// Appui long sur une photo : entre en mode sélection avec cette photo cochée ; sans lever le doigt,
+// glisser coche les photos jusqu'à celle sous le doigt ; ensuite un appui coche / décoche. Supprimer
+// est proposé dès qu'au moins une photo est cochée ; plus aucune photo cochée : on sort du mode.
+// Réservé à qui peut supprimer (propriétaire ou admin).
 const selectionMode = ref(false)
 const selectedIds = ref<number[]>([])
-let longPressTimer: ReturnType<typeof setTimeout> | null = null
-let longPressOrigin = { x: 0, y: 0 }
-// Le "click" qui suit un appui long ne doit pas décocher la photo qu'on vient de cocher.
-let suppressNextClick = false
+const mobileGrid = ref<HTMLElement>()
 
 // Sélection : créateur / admin (toutes les photos), membre d'un album partagé (les siennes).
 const canSelectPhotos = computed(() => (canDeleteFromAlbum.value || isMember.value) && !isReordering.value)
@@ -1148,32 +1145,21 @@ const toggleSelect = (photo: IPhoto) => {
   if (!selectedIds.value.length) exitSelection()
 }
 
-const cancelLongPress = () => {
-  if (longPressTimer) clearTimeout(longPressTimer)
-  longPressTimer = null
-}
-
-const onItemTouchStart = (photo: IPhoto, e: TouchEvent) => {
-  cancelLongPress()
-  if (!canSelectPhotos.value || selectionMode.value || e.touches.length > 1 || !isSelectable(photo)) return
-  longPressOrigin = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 }
-  longPressTimer = setTimeout(() => {
-    longPressTimer = null
-    selectionMode.value = true
-    selectedIds.value = [photo.id]
-    suppressNextClick = true
-    navigator.vibrate?.(15)
-  }, LONG_PRESS_MS)
-}
-
-// Le doigt bouge (défilement, pincement) : ce n'est pas un appui long.
-const onItemTouchMove = (e: TouchEvent) => {
-  const touch = e.touches[0]
-  if (!longPressTimer || !touch) return
-  if (e.touches.length > 1 || Math.hypot(touch.clientX - longPressOrigin.x, touch.clientY - longPressOrigin.y) > 10) {
-    cancelLongPress()
+useTouchDragSelect({
+  grid: mobileGrid,
+  scroller: () => document.getElementById('main'),
+  enabled: () => canSelectPhotos.value,
+  keyAt: (index) => {
+    const photo = displayedPhotos.value[index]
+    return photo && isSelectable(photo) ? photo.id : undefined
+  },
+  getSelected: () => new Set(selectedIds.value),
+  setSelected: (next) => (selectedIds.value = [...next]),
+  onStart: () => (selectionMode.value = true),
+  onEnd: () => {
+    if (!selectedIds.value.length) exitSelection()
   }
-}
+})
 
 const exitSelection = () => {
   selectionMode.value = false
@@ -1184,10 +1170,6 @@ const exitSelection = () => {
 useBackToClose(() => mobile.value && selectionMode.value, exitSelection)
 
 const onItemClick = (photo: IPhoto, index: number) => {
-  if (suppressNextClick) {
-    suppressNextClick = false
-    return
-  }
   if (!selectionMode.value) {
     openPhotoAtIndex(index)
     return

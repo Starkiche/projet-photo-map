@@ -4502,3 +4502,35 @@ Retour utilisateur : le logo dans l'app porte le même fond que l'icône de l'ap
 - `AppLogo.vue` (logo + nom : bannière mobile, menu PC, pied de page, accueil, inscription) : tuile 1,2× la hauteur du nom.
 - Partout ailleurs (chargement, démarrage du serveur, connexion, bandeau visiteur, envoi depuis le téléphone) : tuile automatiquement.
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Mobile : glisser le doigt pour sélectionner plusieurs photos (2026-12-01)
+
+Retour utilisateur : mêmes gestes que la galerie du téléphone. Dans la grille d'un album (mobile) et dans « Toutes mes photos » (mobile) :
+- **Appui long puis glisser sans lever le doigt** : toutes les photos entre la première et celle sous le doigt sont cochées ; revenir en arrière rend aux photos quittées leur état d'avant.
+- Appui long sur une photo **déjà cochée** (en mode sélection) : le glissé **décoche** au lieu de cocher. L'appui long marche donc aussi en mode sélection (avant, il était ignoré).
+- Doigt près du **haut ou du bas** de l'écran : la page défile toute seule (plus vite près du bord) et la sélection suit.
+- Album : seules les photos qu'on a le droit de sélectionner sont cochées (membre d'un album partagé : les siennes).
+- Code commun `composables/photos/useTouchDragSelect.ts` (remplace les deux appuis longs écrits dans les pages ; cases repérées par `data-select-index`). « Toutes mes photos » garde affichée la photo où le geste a commencé, même sortie de l'écran (`cellOf`, `myPhotosLayout.ts`). « Tirer pour rafraîchir » ignore un geste déjà pris par le glissé.
+⚠️ Pas encore vérifié dans le navigateur.
+
+## Adresses : panneau « Adresses de la communauté » (2026-12-02)
+
+Retour utilisateur : accéder aux adresses des autres était pénible (passage obligé par leur profil). Choix retenu parmi deux idées : un panneau depuis la page Adresses (l'idée d'une page « toutes les adresses de la communauté » avec « ajoutée par… » est gardée pour plus tard, quand il y aura assez de contenu).
+- **Bouton** `mdiAccountMultiple` en tête des boutons de la carte (haut à droite), pour tout utilisateur connecté, sur ses adresses comme sur celles d'un autre — affiché même sans aucune adresse (carte non créée). Zoom Leaflet décalé d'un cran dessous.
+- **Panneau à droite** (`AdressesCommunityPanel.vue`, 380 px sur PC, pleine largeur sur téléphone, fond assombri, Échap pour fermer) : recherche par nom (sans accents), puis « Vos abonnements » (comptes suivis) et « Autres membres ». Chaque ligne : avatar, nom, « 12 adresses · Paris, Lyon, Rome » (3 villes les plus représentées, le pays à défaut). Clic → page Adresses de la personne ; la personne affichée est surlignée ; chez quelqu'un d'autre, ligne « Mes adresses » en tête pour revenir.
+- **Backend** `GET /api/addresses/owners` (connecté) : membres hors soi-même avec au moins une adresse visible, même règle que l'annuaire (`feedVisibilityScope`) — le compteur correspond à ce qu'affichera leur page. Tri : suivis d'abord, puis nombre d'adresses. Test `addresses.getOwners.test.ts`.
+⚠️ Pas encore vérifié dans le navigateur.
+
+### Retour utilisateur, suite : filtres repliés par défaut (PC)
+- Le panneau de filtres de la page Adresses (PC) est **replié à chaque arrivée** : bouton rond `mdiTune` en haut à gauche de la carte (juste après la sidebar de profil), avec une pastille indiquant le nombre de filtres actifs. Ouvert, le panneau reprend sa place à gauche ; une croix dans son en-tête (prop `closable` de `AdressesSideFilter.vue`) le replie. Masqué en `v-show` (pas démonté). Le cadrage de la carte ne réserve plus les 300 px du panneau quand il est replié.
+- Téléphone : inchangé (déjà replié, bouton Filtres en bas à gauche).
+⚠️ Pas encore vérifié dans le navigateur.
+
+### Retour utilisateur, suite : cartes Explorer dans le panneau, boutons plus visibles, retour vers ses adresses
+- **Panneau « Adresses de la communauté »** : chaque membre est affiché avec la carte de l'annuaire Explorer (`ExploreUserCard.vue` : vitrine en carrousel, photo de profil, badges, bio, centres d'intérêt), complétée en bas par « 12 adresses · Paris, Lyon, Rome ». Clic → ses adresses (nouvelles props `to` et `current` + emplacement `footer` sur la carte ; Explorer inchangé). Backend : vitrine + badges sortis de `users.list` dans `lib/userSummaries.ts` (`buildUserSummaries`), réutilisé par `GET /api/addresses/owners`.
+- **Boutons communauté et filtres (PC)** : verts pleins (`solid`) en 44 px au lieu de boutons blancs de 36 px ; pastille rouge du nombre de filtres actifs. Zoom Leaflet redescendu en conséquence.
+- **Retour** : les adresses d'un autre ouvertes depuis le panneau portent `?retour=adresses` (`adressesBackLink.ts`) ; la flèche du bandeau (`ProfileContextBar.vue`) ramène alors à **ses propres adresses** au lieu du profil de la personne. Sans ce paramètre (lien partagé, venue depuis le profil), comportement inchangé.
+- Tests backend : à lancer depuis `C:\…` (lettre de lecteur en majuscule) — depuis `c:\…`, vitest échoue sur tous les fichiers (« reading 'config' », double chargement du module sous Windows).
+⚠️ Pas encore vérifié dans le navigateur.
+- Suite : dans le panneau, une carte **sans vitrine** n'a plus de couverture du tout : photo de profil (56 px au lieu de 76) directement en haut de la carte (prop `hideEmptyCover` d'`ExploreUserCard.vue`). Les cartes avec vitrine gardent leur carrousel. Explorer inchangé (grille alignée).
+- Suite : la carte d'Explorer est **remplacée** dans le panneau par une carte en ligne dédiée (`AdresseOwnerCard.vue`) : photo de profil (52 px) à gauche ; à droite, le nom en haut collé à la photo, puis @pseudo, badges, bio (2 lignes), 3 centres d'intérêt au plus et « 📍 12 adresses · Paris, Lyon ». Plus de vitrine (le serveur ne la cherche plus pour ce panneau : option `withFeaturedPhotos: false` de `buildUserSummaries`). `ExploreUserCard.vue` revenue à son état d'origine (seul reste le commentaire déplacé dans la racine).

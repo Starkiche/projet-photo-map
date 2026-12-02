@@ -57,6 +57,12 @@ const onTouchStart = (e: TouchEvent) => {
 
 const onTouchMove = (e: TouchEvent) => {
   if (!tracking || !main) return
+  // Geste déjà pris par la page (glissé de sélection de photos, useTouchDragSelect) : pas un tirage.
+  if (e.defaultPrevented) {
+    tracking = false
+    pull.value = 0
+    return
+  }
   const dx = e.touches[0]!.clientX - startX
   const dy = e.touches[0]!.clientY - startY
   // Remontée, glissé horizontal, ou page qui a défilé entre-temps : ce n'est pas un tirage.

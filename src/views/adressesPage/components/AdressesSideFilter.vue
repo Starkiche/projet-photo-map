@@ -9,7 +9,10 @@
           {{ resultCount }} adresse{{ resultCount > 1 ? 's' : '' }} sur {{ allAdresses.length }}
         </span>
       </div>
-      <PmBtn variant="outline" size="sm" v-if="activeFiltersCount" :icon="mdiFilterRemoveOutline" :text="`Effacer (${activeFiltersCount})`" @click="clearAllFilters()" />
+      <div class="d-flex align-center ga-1">
+        <PmBtn variant="outline" size="sm" v-if="activeFiltersCount" :icon="mdiFilterRemoveOutline" :text="`Effacer (${activeFiltersCount})`" @click="clearAllFilters()" />
+        <PmIconBtn v-if="closable" :icon="mdiClose" label="Replier les filtres" size="sm" @click="emit('close')" />
+      </div>
     </div>
 
     <!-- Recherche par titre -->
@@ -132,11 +135,13 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useFilterAdressesStore } from '@/stores/filterAdressesStore'
 import {
   mdiBed,
   mdiBinoculars,
   mdiCamera,
+  mdiClose,
   mdiCoffee,
   mdiDramaMasks,
   mdiFilterRemoveOutline,
@@ -167,7 +172,7 @@ const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { setAdressesFilter } = useFilterAdressesStore()
 const { mobile } = useDisplay()
 
-const emit = defineEmits(['update-filters'])
+const emit = defineEmits(['update-filters', 'close'])
 
 const defaultAdressesFilter: IAdressesFilter = {
   typeOfAdress: [],
@@ -184,11 +189,14 @@ interface IProps {
   // Nombre d'adresses après filtrage — optionnel : l'instance mobile (AppSidebar, via
   // globalStore.sidebarProps) le reçoit aussi, mais rien ne casse s'il manque.
   resultCount?: number
+  // Panneau repliable (PC, page Adresses) : croix de fermeture dans l'en-tête, qui émet `close`.
+  closable?: boolean
 }
 
 const props = withDefaults(defineProps<IProps>(), {
   allAdresses: () => [],
-  resultCount: undefined
+  resultCount: undefined,
+  closable: false
 })
 
 const TYPE_GROUPS = [

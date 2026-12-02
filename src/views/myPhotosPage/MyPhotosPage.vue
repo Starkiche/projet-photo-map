@@ -79,7 +79,8 @@
         </button>
         {{ section.label }}
       </div>
-      <!-- Appui long (mobile) ou case ronde au survol (PC) : mode sélection, comme dans un album. -->
+      <!-- Appui long (mobile, puis glisser pour cocher les suivantes) ou case ronde au survol (PC) :
+           mode sélection, comme dans un album. -->
       <div
         v-for="cell in shownCells"
         :key="ids[cell.index]"
@@ -93,12 +94,9 @@
           transform: `translate(${cell.left}px, ${cell.top}px)`
         }"
         :aria-label="photoAt(cell.index)?.title || 'Photo'"
+        :data-select-index="cell.index"
         @click="onCellClick(cell.index)"
         @keydown.enter="onCellClick(cell.index)"
-        @touchstart.passive="onCellTouchStart(cell.index, $event)"
-        @touchmove.passive="onCellTouchMove"
-        @touchend.passive="cancelLongPress"
-        @touchcancel.passive="cancelLongPress"
         @contextmenu="mobile && $event.preventDefault()"
       >
         <template v-if="photoAt(cell.index)">
@@ -232,6 +230,7 @@ import EmptyState from '@/components/app/EmptyState.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import VideoBadge from '@/components/app/VideoBadge.vue'
 import {
+  cellOf,
   computeMyPhotosLayout,
   SECTION_HEADER_HEIGHT,
   visibleCells,
@@ -239,6 +238,7 @@ import {
   type IMyPhotosSection
 } from '@/composables/photos/myPhotosLayout'
 import { useMyPhotosGallery } from '@/composables/photos/useMyPhotosGallery'
+import { useTouchDragSelect } from '@/composables/photos/useTouchDragSelect'
 import useToast from '@/composables/utils/useToast'
 import { useBackToClose } from '@/composables/utils/modalHistory'
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -291,7 +291,6 @@ import { useDisplay } from 'vuetify'
 const SETTLE_DELAY_MS = 150
 // Visualiseur : photos voisines ouvertes avec la photo cliquée (≤ 300, plafond d'un appel).
 const VIEWER_WINDOW = 120
-const LONG_PRESS_MS = 450
 // Hauteur laissée libre en bas de la barre de défilement rapide pour ScrollToTopButton et, au-dessus,
 // le bouton Rechercher (56px chacun, 66px d'un étage à l'autre, posés à 12px du bas de la zone de
 // défilement sur mobile, 24px sur PC) + une marge.
@@ -338,7 +337,15 @@ const range = computed(() => {
   return { from: from - margin, to: from + viewportHeight.value + margin }
 })
 const shownSections = computed(() => visibleSections(layout.value, range.value.from, range.value.to))
-const shownCells = computed(() => visibleCells(layout.value, range.value.from, range.value.to))
+const shownCells = computed(() => {
+  const cells = visibleCells(layout.value, range.value.from, range.value.to)
+  // Glissé de sélection : la photo touchée en premier reçoit les événements du doigt, elle reste
+  // dans la page même quand la grille a défilé loin d'elle.
+  const anchor = dragAnchor.value
+  if (anchor === null || cells.some((c) => c.index === anchor)) return cells
+  const cell = cellOf(layout.value, anchor)
+  return cell ? [...cells, cell] : cells
+})
 
 // ── Compte sans photo ──
 const isEmpty = computed(() => !isLoading.value && !hasError.value && !ids.value.length)
@@ -397,7 +404,6 @@ const loadVisible = () => {
 }
 
 const onScroll = () => {
-  cancelLongPress()
   if (!frame) {
     frame = requestAnimationFrame(() => {
       frame = 0
@@ -488,10 +494,6 @@ const selectionMode = ref(false)
 const selected = shallowRef(new Set<number>())
 // Détail des photos sélectionnées en cours de chargement (« Tout sélectionner » sur 1 600 photos).
 const isPreparing = ref(false)
-let longPressTimer: ReturnType<typeof setTimeout> | null = null
-let longPressOrigin = { x: 0, y: 0 }
-// Le "click" qui suit un appui long ne doit pas décocher la photo qu'on vient de cocher.
-let suppressNextClick = false
 
 const isSelected = (index: number) => {
   const dbId = ids.value[index]
@@ -538,39 +540,23 @@ const toggleSection = (section: IMyPhotosSection) => {
 const toggleSelectAll = () => setSelected(allSelected.value ? new Set() : new Set(ids.value))
 
 const onCellClick = (index: number) => {
-  if (suppressNextClick) {
-    suppressNextClick = false
-    return
-  }
   if (selectionMode.value) toggleSelect(index)
   else void openPhoto(index)
 }
 
-const cancelLongPress = () => {
-  if (longPressTimer) clearTimeout(longPressTimer)
-  longPressTimer = null
-}
-
-const onCellTouchStart = (index: number, e: TouchEvent) => {
-  cancelLongPress()
-  if (selectionMode.value || e.touches.length > 1) return
-  longPressOrigin = { x: e.touches[0]?.clientX ?? 0, y: e.touches[0]?.clientY ?? 0 }
-  longPressTimer = setTimeout(() => {
-    longPressTimer = null
-    suppressNextClick = true
-    toggleSelect(index)
-    navigator.vibrate?.(15)
-  }, LONG_PRESS_MS)
-}
-
-// Le doigt bouge (défilement, pincement) : ce n'est pas un appui long.
-const onCellTouchMove = (e: TouchEvent) => {
-  const touch = e.touches[0]
-  if (!longPressTimer || !touch) return
-  if (e.touches.length > 1 || Math.hypot(touch.clientX - longPressOrigin.x, touch.clientY - longPressOrigin.y) > 10) {
-    cancelLongPress()
+// Mobile : appui long puis glisser le doigt, comme la galerie du téléphone.
+const { anchorIndex: dragAnchor } = useTouchDragSelect({
+  grid: gridEl,
+  scroller: () => mainEl,
+  enabled: () => mobile.value,
+  keyAt: (index) => ids.value[index],
+  getSelected: () => selected.value,
+  setSelected,
+  onStart: () => (selectionMode.value = true),
+  onEnd: () => {
+    if (!selected.value.size) exitSelection()
   }
-}
+})
 
 // Détail de toutes les photos sélectionnées (les fenêtres d'actions en ont besoin), même hors écran.
 const loadSelected = async (): Promise<IPhoto[]> => {
@@ -738,7 +724,6 @@ onBeforeUnmount(() => {
   mainEl?.removeEventListener('scroll', onScroll)
   mainEl?.classList.remove('my-photos-hide-scrollbar')
   resizeObserver?.disconnect()
-  cancelLongPress()
   if (settleTimer) clearTimeout(settleTimer)
   if (frame) cancelAnimationFrame(frame)
   bus.off(EventBusName.PHOTO_MOVED, onMoved)
