@@ -48,7 +48,12 @@ const useToast = () => {
     })
   }
 
-  const displayError = (arg?: ToastArg) => display(TOAST_TYPE.ERROR, arg)
+  // Session expirée (« Invalid token » renvoyé par le serveur) : déjà gérée par une déconnexion et un
+  // retour vers /bienvenue (main.ts) — pas de message technique en plus.
+  const displayError = (arg?: ToastArg) => {
+    if (arg?.message?.includes('Invalid token')) return
+    display(TOAST_TYPE.ERROR, arg)
+  }
   const displaySuccess = (arg?: ToastArg) => display(TOAST_TYPE.SUCCESS, arg)
   const displayInfo = (arg?: ToastArg) => display(TOAST_TYPE.INFO, arg)
   const displayWarning = (arg?: ToastArg) => display(TOAST_TYPE.WARNING, arg)
