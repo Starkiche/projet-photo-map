@@ -5,7 +5,7 @@ import { canMutate, canView, currentUserId, feedVisibilityScope, resolveUserIdBy
 import { visiblePhotoSql } from '../lib/photoVisibility.js'
 import { buildUserSummaries, type UserSummaryRow } from '../lib/userSummaries.js'
 import { checkNewAwards } from '../lib/awards.js'
-import { deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
+import { copyEntityPhotoOnR2, deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
 import { getPlanLimits } from '../lib/plans.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 
@@ -80,6 +80,43 @@ export function rowToAddress(row: AddressRow): Address {
     visibility: row.visibility,
     isTopAddress: row.isTopAddress
   }
+}
+
+// Photos à reprendre d'une autre adresse (« Ajouter à mes adresses ») : `addressId` de la source et
+// les URLs gardées dans le formulaire. Ne copie que des photos qui appartiennent vraiment à cette
+// adresse, et seulement si le visiteur peut la voir. Une copie qui échoue est sautée (l'adresse est
+// quand même créée), comme un envoi de photo raté.
+export async function copySourcePhotos(
+  req: AuthRequest,
+  copyFrom: unknown,
+  r2Folder: string
+): Promise<{ mainPicSrc: string; additionalPicsSrc: string[] }> {
+  const result = { mainPicSrc: '', additionalPicsSrc: [] as string[] }
+  if (!copyFrom || typeof copyFrom !== 'object') return result
+  const { addressId, mainPicSrc, additionalPicsSrc } = copyFrom as Record<string, unknown>
+  const sourceId = Number(addressId)
+  if (!Number.isInteger(sourceId)) return result
+  const { rows } = await pool.query<AddressRow>('SELECT * FROM addresses WHERE id = $1', [sourceId])
+  if (!rows[0] || !(await canView(rows[0], req))) return result
+  const source = rowToAddress(rows[0])
+
+  const copy = async (url: string) => {
+    try {
+      return await copyEntityPhotoOnR2(url, r2Folder)
+    } catch (err) {
+      console.error('[Addresses] ⚠️ Error copying photo:', err)
+      return null
+    }
+  }
+  if (typeof mainPicSrc === 'string' && mainPicSrc && mainPicSrc === source.mainPicSrc) {
+    result.mainPicSrc = (await copy(mainPicSrc)) ?? ''
+  }
+  const wanted = Array.isArray(additionalPicsSrc) ? additionalPicsSrc : []
+  for (const url of source.additionalPicsSrc.filter((u) => wanted.includes(u))) {
+    const newUrl = await copy(url)
+    if (newUrl) result.additionalPicsSrc.push(newUrl)
+  }
+  return result
 }
 
 // Panneau « Adresses de la communauté » (page Adresses) : plafond de membres renvoyés, largement
@@ -250,10 +287,19 @@ export const addressesRoutes = {
 
       console.log(`[Addresses] ✅ Created address: ${newId}`)
 
+      const r2Folder = `adresses/${newId}`
+
+      // « Ajouter à mes adresses » depuis l'adresse de quelqu'un d'autre : photos qu'il a gardées
+      // dans le formulaire, copiées dans le dossier de la nouvelle adresse (copie indépendante).
+      // Seules les photos de l'adresse source, et si le visiteur a le droit de la voir.
+      const copied = await copySourcePhotos(req, adresseData.copyFrom, r2Folder)
+      if (copied.mainPicSrc || copied.additionalPicsSrc.length) {
+        newAddress.mainPicSrc = copied.mainPicSrc
+        newAddress.additionalPicsSrc.push(...copied.additionalPicsSrc)
+      }
+
       const files = req.files as { mainPic?: Express.Multer.File[]; additionalPics?: Express.Multer.File[] } | undefined
       if (files && (files.mainPic?.length || files.additionalPics?.length)) {
-        scheduleStoredBytesRefresh()
-        const r2Folder = `adresses/${newId}`
         if (files.mainPic?.[0]) {
           try {
             newAddress.mainPicSrc = await uploadEntityPhotoToR2(files.mainPic[0].buffer, r2Folder)
@@ -268,6 +314,9 @@ export const addressesRoutes = {
             console.error(`[Addresses] ⚠️ Error uploading additionalPic:`, err)
           }
         }
+      }
+      if (newAddress.mainPicSrc || newAddress.additionalPicsSrc.length) {
+        scheduleStoredBytesRefresh()
         await pool.query(
           'UPDATE addresses SET "mainPicSrc" = $1, "additionalPicsSrc" = $2 WHERE id = $3',
           [newAddress.mainPicSrc, JSON.stringify(newAddress.additionalPicsSrc), newId]

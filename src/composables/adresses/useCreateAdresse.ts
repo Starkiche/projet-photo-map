@@ -30,7 +30,8 @@ export const useCreateAdresse = () => {
         noteConsomables: input.noteConsomables,
         noteLieu: input.noteLieu,
         webSiteLink: input.webSiteLink,
-        googleMapsLink: input.googleMapsLink
+        googleMapsLink: input.googleMapsLink,
+        copyFrom: input.copyFrom
       }))
 
       if (input.mainPic) {

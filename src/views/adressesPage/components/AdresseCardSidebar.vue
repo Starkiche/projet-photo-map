@@ -327,14 +327,15 @@ const deleteAdresse = (adresse: IAdresse) => {
 
 // Copie l'adresse d'un autre utilisateur dans son propre carnet — chaque adresse n'a qu'un seul
 // propriétaire en base (pas de relation many-to-many), donc "l'ajouter chez soi" crée une ligne
-// indépendante plutôt que de partager la même. Seuls les faits objectifs du lieu sont repris (nom,
-// adresse, coordonnées, type) ; description/points forts/notes/photos restent vides — ce sont des
-// champs d'expérience personnelle, à saisir par celui qui ajoute l'adresse, pas à recopier depuis
-// l'avis de quelqu'un d'autre.
+// indépendante plutôt que de partager la même. Sont repris les faits du lieu (nom, adresse,
+// coordonnées, type), ses liens (site web, Google Maps) et ses photos (copiées par le serveur, chacun
+// peut en retirer dans le formulaire) ; description/points forts/notes restent vides — ce sont des
+// champs d'expérience personnelle, à saisir par celui qui ajoute l'adresse.
 const addToMyAddresses = (adresse: IAdresse) => {
   open({
     component: ModalAddAdresse,
     componentProps: {
+      copyFrom: adresse,
       prefill: {
         title: adresse.title,
         locationName: adresse.locationName,

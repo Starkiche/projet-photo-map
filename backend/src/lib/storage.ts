@@ -151,6 +151,19 @@ export async function uploadEntityPhotoToR2(buffer: Buffer, folder: string): Pro
   return `${process.env.R2_PUBLIC_URL}/${key}`
 }
 
+// Copie, dans `folder`, une photo déjà stockée sur R2 sous `photos/` (ex. « Ajouter à mes adresses »
+// depuis l'adresse de quelqu'un d'autre) : copie indépendante, qui survit à la suppression de
+// l'originale. Renvoie la nouvelle URL, ou null pour une URL qui n'est pas un fichier à nous.
+export async function copyEntityPhotoOnR2(url: string, folder: string): Promise<string | null> {
+  const publicUrl = process.env.R2_PUBLIC_URL
+  if (!publicUrl || !url.startsWith(`${publicUrl}/photos/`)) return null
+  const sourceKey = url.slice(publicUrl.length + 1)
+  const extension = sourceKey.match(/\.[a-z0-9]+$/i)?.[0] ?? '.webp'
+  const key = `photos/${folder}/${randomUUID()}${extension}`
+  await copyR2Object(sourceKey, key)
+  return `${publicUrl}/${key}`
+}
+
 // Supprime tous les objets R2 sous un préfixe (ex. `photos/adresses/{id}/`) — remplace
 // `deleteGithubFolder` pour la suppression d'une adresse/lieu ou d'un compte entier.
 export async function deleteR2Folder(folder: string): Promise<void> {

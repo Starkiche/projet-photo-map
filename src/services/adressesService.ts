@@ -17,6 +17,9 @@ export interface CreateAddressInput {
   googleMapsLink?: string
   mainPic?: File | null
   additionalPics?: File[]
+  // « Ajouter à mes adresses » depuis l'adresse de quelqu'un d'autre : ses photos gardées dans le
+  // formulaire, copiées par le serveur dans la nouvelle adresse.
+  copyFrom?: { addressId: number; mainPicSrc: string; additionalPicsSrc: string[] }
 }
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'

@@ -100,7 +100,6 @@ router.beforeEach(async (to, from) => {
   if (isNotificationsScreenToggle(to, from)) return true
 
   const { resetPagination, resetSidebar } = useGlobalStore()
-  const { toggle_sidebar } = storeToRefs(useGlobalStore())
   const { close } = useModalStore()
   const nav = useNavigationStore()
   const filterVoyagesStore = useFilterVoyagesStore()
@@ -140,10 +139,11 @@ router.beforeEach(async (to, from) => {
     close()
   }
 
-  if (to.name !== from.name) {
+  // Tiroir de filtres fermé en changeant de page, y compris entre deux pages du même type (adresses
+  // de B → ses adresses) : il s'ouvrait avant de force dans ce cas, puis se refermait (flash). Un
+  // simple changement de query sur la même page le laisse tel quel.
+  if (to.name !== from.name || to.path !== from.path) {
     resetSidebar()
-  } else if (to.meta.sidebar) {
-    toggle_sidebar.value = true
   }
 
   // Gérer les filtres des voyages

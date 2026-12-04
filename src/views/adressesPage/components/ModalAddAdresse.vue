@@ -67,6 +67,8 @@
           <AdressePhotosField
             v-model:main-pic="mainPic"
             v-model:additional-pics="additionalPics"
+            v-model:main-pic-src="copiedMainPicSrc"
+            v-model:additional-pics-src="copiedAdditionalPicsSrc"
             :disabled="isLoading"
           />
         </template>
@@ -110,10 +112,13 @@ import {
 import { computed, onMounted, ref, watch } from 'vue'
 import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import { ADRESSE_TYPE, type IAdresseType } from '../interfaces/IAdresseType'
+import type { IAdresse } from '../interfaces/IAdresse'
 
 // Pré-remplissage optionnel : soit une sélection de recherche (voir selectResult), soit une copie
 // depuis l'adresse d'un autre utilisateur (AdresseCardSidebar.vue → "Ajouter à mes adresses").
-const props = defineProps<{ prefill?: GeocodeResult }>()
+// `copyFrom` (ce second cas) : ses liens et ses photos sont repris aussi ; les photos gardées dans le
+// formulaire sont copiées par le serveur dans la nouvelle adresse.
+const props = defineProps<{ prefill?: GeocodeResult; copyFrom?: IAdresse }>()
 
 const { createAdresse, isLoading } = useCreateAdresse()
 const { search: searchPlacesApi, isLoading: isSearching } = useSearchPlaces()
@@ -142,6 +147,8 @@ const form = ref<IAdresseFormFields>({
 const errors = ref(emptyAdresseFormErrors())
 const mainPic = ref<File | null>(null)
 const additionalPics = ref<File[]>([])
+const copiedMainPicSrc = ref(props.copyFrom?.mainPicSrc ?? '')
+const copiedAdditionalPicsSrc = ref<string[]>([...(props.copyFrom?.additionalPicsSrc ?? [])])
 
 const heading = computed(() => (mode.value === 'form' && form.value.title.trim()) || 'Ajouter une adresse')
 
@@ -178,7 +185,14 @@ const runSearch = async (query: string) => {
 // Pré-remplit le formulaire depuis un résultat de recherche — uniquement avec des valeurs qui
 // correspondent réellement à une option existante (pays/type), pour ne jamais laisser un champ
 // silencieusement rempli d'une valeur qui ne matchera aucune option du select correspondant.
-const selectResult = (result: GeocodeResult) => {
+const selectResult = (result: GeocodeResult, isPrefill = false) => {
+  // Autre lieu choisi après une copie : les liens et photos de l'adresse copiée ne lui vont plus.
+  if (props.copyFrom && !isPrefill) {
+    copiedMainPicSrc.value = ''
+    copiedAdditionalPicsSrc.value = []
+    form.value.webSiteLink = ''
+    form.value.googleMapsLink = ''
+  }
   form.value.title = result.title
   form.value.locationName = result.locationName
   form.value.city = result.city ?? ''
@@ -195,7 +209,11 @@ const selectResult = (result: GeocodeResult) => {
 onMounted(async () => {
   const pays = await getAllPays()
   paysOptions.value = pays.map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
-  if (props.prefill) selectResult(props.prefill)
+  if (props.prefill) selectResult(props.prefill, true)
+  if (props.copyFrom) {
+    form.value.webSiteLink = props.copyFrom.webSiteLink ?? ''
+    form.value.googleMapsLink = props.copyFrom.googleMapsLink ?? ''
+  }
 })
 
 const add = async () => {
@@ -216,7 +234,14 @@ const add = async () => {
     webSiteLink: form.value.webSiteLink || undefined,
     googleMapsLink: form.value.googleMapsLink || undefined,
     mainPic: mainPic.value,
-    additionalPics: additionalPics.value
+    additionalPics: additionalPics.value,
+    copyFrom: props.copyFrom
+      ? {
+          addressId: props.copyFrom.id,
+          mainPicSrc: copiedMainPicSrc.value,
+          additionalPicsSrc: copiedAdditionalPicsSrc.value
+        }
+      : undefined
   })
   close()
 }

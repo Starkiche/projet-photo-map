@@ -167,6 +167,19 @@ const _originalFetch = window.fetch.bind(window)
 coldStartStore.configure(_originalFetch, API_BASE)
 // Serveur endormi dès l'ouverture : écran de démarrage directement, sans passer par le chargement.
 coldStartStore.probeAtStartup()
+
+// Session coupée côté serveur (jeton expiré, mot de passe changé ailleurs, compte supprimé) : le
+// serveur répond 401 « Invalid token ». On déconnecte — le watch ci-dessus renvoie vers /bienvenue —
+// mais seulement si la requête portait le jeton ACTUEL : une vieille requête partie avant une
+// reconnexion ne doit pas couper la nouvelle session.
+const endSessionIfRejected = (status: number | undefined, errorCode: unknown, authorization: unknown) => {
+  if (status !== 401 || errorCode !== 'Invalid token' || !authStore.token) return
+  if (authorization !== `Bearer ${authStore.token}`) return
+  authStore.logout()
+}
+const fetchAuthorization = (input: RequestInfo | URL, init?: RequestInit) =>
+  new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).get('Authorization')
+
 // Les réponses de l'API ferment l'écran plus tôt (serveur réveillé) ; une erreur réseau pendant
 // l'écran fait recharger la page au réveil. Une requête lente n'affiche plus l'écran.
 window.fetch = async (...args: Parameters<typeof fetch>) => {
@@ -174,6 +187,12 @@ window.fetch = async (...args: Parameters<typeof fetch>) => {
   try {
     const response = await _originalFetch(...args)
     if (tracked) coldStartStore.onRequestEnd(true)
+    // Une bonne partie de l'app (liste des albums…) passe par fetch et non axios : même déconnexion
+    // que l'intercepteur axios plus bas, avant que l'appelant n'affiche son message d'erreur.
+    if (response.status === 401 && isApiRequest(args[0])) {
+      const body = await response.clone().json().catch(() => null)
+      endSessionIfRejected(401, body?.error, fetchAuthorization(args[0], args[1]))
+    }
     return response
   } catch (error) {
     if (tracked) coldStartStore.onRequestEnd(false)
@@ -195,12 +214,10 @@ axios.interceptors.response.use(
   (error) => {
     // Réponse HTTP reçue (même en erreur) = serveur réveillé ; sinon erreur réseau.
     if (isTrackedAxios(error?.config)) coldStartStore.onRequestEnd(!!error?.response)
-    // Session coupée côté serveur (mot de passe changé sur un autre appareil, compte supprimé, jeton
-    // expiré) : déconnexion, le watch ci-dessus renvoie vers /bienvenue. Pas pour un mauvais mot de
-    // passe à la connexion (même code 401, autre message).
-    if (error?.response?.status === 401 && error.response.data?.error === 'Invalid token' && authStore.isAuthenticated) {
-      authStore.logout()
-    }
+    // Session coupée côté serveur : cf. endSessionIfRejected. Pas pour un mauvais mot de passe à la
+    // connexion (même code 401, autre message).
+    const headers = error?.config?.headers
+    endSessionIfRejected(error?.response?.status, error?.response?.data?.error, headers?.get?.('Authorization') ?? headers?.Authorization)
     return Promise.reject(error)
   }
 )
