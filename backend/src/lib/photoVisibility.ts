@@ -9,6 +9,7 @@
 // nulle part (ni compteur, ni couverture, ni carte) pour ceux qui ne peuvent pas la voir.
 // Les vues communautaires (Défi, globe de la communauté, recherche par thème…) ne prennent que les
 // photos publiques d'albums publics : cf. PUBLIC_PHOTO_SQL.
+import type { Pool, PoolClient } from 'pg'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { currentUserId } from './ownership.js'
@@ -97,6 +98,47 @@ export async function applyAlbumVisibilityToPhotos(
       WHERE voyage_folder = $2 AND visibility IS DISTINCT FROM (${clampPhotoVisibilitySql('visibility', '$1')})`,
     [nextAlbumVisibility, folder]
   )
+}
+
+// ─── Couverture d'un album ──────────────────────────────────────────────────────────────────
+// Seule une photo (pas une vidéo) au moins aussi ouverte que l'album peut en être la couverture :
+// publique pour un album public, publique ou abonnés pour un album abonnés, n'importe laquelle pour
+// un album privé. La couverture vue par le propriétaire est ainsi celle que voient ses visiteurs.
+export function canBeAlbumCover(photoVisibility: string, albumVisibility: string): boolean {
+  const ceiling = albumPhotoCeiling(albumVisibility)
+  return ceiling === 'private' || photoRank(photoVisibility) <= RANK[ceiling]
+}
+
+type Queryable = Pick<Pool | PoolClient, 'query'>
+
+// Couverture de l'album remise d'aplomb après un changement (ajout, suppression, déplacement de
+// photos, changement de visibilité) : la couverture actuelle si elle reste possible, sinon la
+// première photo possible dans l'ordre de l'album (aucune : album sans couverture). Met à jour
+// `voyages.picture` et `photos.isMain`, et renvoie la couverture.
+export async function refreshAlbumCover(folder: string, db: Queryable = pool): Promise<string> {
+  const { rows: albums } = await db.query<{ id: number; picture: string | null; visibility: string; is_shared: boolean | null }>(
+    'SELECT id, picture, visibility, is_shared FROM voyages WHERE folder = $1',
+    [folder]
+  )
+  const album = albums[0]
+  if (!album) return ''
+  const { rows: photos } = await db.query<{ id: number; url: string; full: string | null; visibility: string }>(
+    `SELECT id, url, "full", visibility FROM photos
+      WHERE voyage_folder = $1 AND COALESCE(type, 'image') <> 'video' AND COALESCE(url, '') <> ''
+      ORDER BY "displayOrder" ASC, id ASC`,
+    [folder]
+  )
+  const albumKey = albumVisibilityKey(album)
+  const candidates = photos.filter((p) => canBeAlbumCover(p.visibility, albumKey))
+  const current = album.picture ? candidates.find((p) => p.url === album.picture || p.full === album.picture) : undefined
+  const cover = current ?? candidates[0]
+  const picture = cover?.url ?? ''
+  if (picture !== (album.picture ?? '')) await db.query('UPDATE voyages SET picture = $1 WHERE id = $2', [picture, album.id])
+  await db.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2 AND "isMain" IS DISTINCT FROM (id = $1)', [
+    cover?.id ?? 0,
+    folder
+  ])
+  return picture
 }
 
 // Photo publique d'un album public : seul contenu repris par les vues communautaires.

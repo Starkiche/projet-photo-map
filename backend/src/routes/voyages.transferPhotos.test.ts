@@ -61,7 +61,15 @@ describe('transferPhotos', () => {
     queryMock.mockReset()
     clientQueryMock.mockReset()
     clientQueryMock.mockImplementation((sql: string) =>
-      Promise.resolve({ rows: sql.includes('MAX(photo_id)') ? [{ maxid: 9, maxorder: 4 }] : sql.includes('LIMIT 1') ? [{ id: 51, url: 'b.webp' }] : [] })
+      Promise.resolve({
+        rows: sql.includes('MAX(photo_id)')
+          ? [{ maxid: 9, maxorder: 4 }]
+          : sql.includes('FROM voyages WHERE folder')
+            ? [{ id: 1, picture: source.picture, visibility: 'public', is_shared: false }]
+            : sql.includes('SELECT id, url, "full", visibility FROM photos')
+              ? [{ id: 51, url: 'b.webp', full: null, visibility: 'public' }]
+              : []
+      })
     )
     sendMock.mockClear()
   })

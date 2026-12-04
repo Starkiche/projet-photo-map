@@ -4546,3 +4546,13 @@ Retour utilisateur : en ajoutant l'adresse de quelqu'un d'autre, reprendre aussi
 ### Retour utilisateur : tiroir de filtres qui clignote au retour vers ses adresses (2026-12-04)
 - Adresses de B → retour arrière vers ses adresses : le tiroir de filtres (`AppSidebar.vue`) s'ouvrait brièvement puis se refermait. Cause : `router.beforeEach` **forçait l'ouverture** du tiroir quand on restait sur une route du même nom (ici `/u/B/adresses` → `/u/A/adresses`). Désormais il est fermé à tout changement de page (nom **ou** chemin différent) et laissé tel quel pour un simple changement de query.
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Couverture d'album : seulement une photo aussi ouverte que l'album (2026-12-04)
+
+**Retour utilisateur** : album public vidé puis rempli de nouveau, la première photo étant « abonnés seulement » : elle devenait la couverture automatiquement (sans être marquée comme telle dans l'album).
+
+- **Règle** (`canBeAlbumCover`, `backend/src/lib/photoVisibility.ts`) : album public → photo publique seulement ; album abonnés → photo publique ou abonnés ; album privé → n'importe laquelle. Jamais une vidéo.
+- **Choix automatique** (`refreshAlbumCover`) : garde la couverture actuelle si elle reste possible, sinon prend la première photo possible dans l'ordre de l'album, sinon pas de couverture. Met à jour `voyages.picture` **et** `photos.isMain` (la photo choisie est bien marquée « couverture » dans l'album). Appelé à l'ajout de photos dans un album sans couverture, à la suppression d'une photo, au déplacement de photos (album d'origine et album cible), au départ d'un membre d'un album partagé, au changement de visibilité de photos et au changement de visibilité de l'album.
+- **Choix manuel** : le serveur refuse une photo trop restreinte (`reason: 'cover_visibility'`) ; la fenêtre « Photo de couverture » grise ces photos avec un cadenas et une phrase d'explication.
+- La page de l'album relit la couverture quand celle-ci change à cause d'un changement de visibilité.
+- **Albums existants** : au démarrage du serveur (`initDb`), les albums dont la couverture est moins ouverte que l'album reçoivent la première photo possible (idempotent).

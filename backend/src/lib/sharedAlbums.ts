@@ -17,7 +17,7 @@ import { ORIGINAL_KEY_SQL } from './photoOriginal.js'
 import { SOURCE_KEYS_SQL, sourceKeysOf } from './photoSource.js'
 import { getPlanLimits } from './plans.js'
 import { retireChallengePhotos } from './challengePhotos.js'
-import { canSeePhoto, photoViewerContext } from './photoVisibility.js'
+import { canSeePhoto, photoViewerContext, refreshAlbumCover } from './photoVisibility.js'
 
 export const MAX_ALBUM_MEMBERS = 10
 // Même limite de photos pour tous les albums, partagés ou non. Pas de limite de taille par album :
@@ -145,14 +145,7 @@ export async function deleteMemberContent(voyageId: number, folder: string, user
     }
     // Couverture partie avec ses photos : la première photo restante la remplace.
     const { rows: albumRows } = await pool.query<{ picture: string }>('SELECT picture FROM voyages WHERE id = $1', [voyageId])
-    if (rows.some((r) => r.isMain || r.url === albumRows[0]?.picture)) {
-      const { rows: remaining } = await pool.query<{ id: number; url: string }>(
-        'SELECT id, url FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC LIMIT 1',
-        [folder]
-      )
-      await pool.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2', [remaining[0]?.id ?? 0, folder])
-      await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [remaining[0]?.url ?? '', voyageId])
-    }
+    if (rows.some((r) => r.isMain || r.url === albumRows[0]?.picture)) await refreshAlbumCover(folder)
   }
   await pool.query('DELETE FROM voyage_member_notes WHERE voyage_id = $1 AND user_id = $2', [voyageId, userId])
 }

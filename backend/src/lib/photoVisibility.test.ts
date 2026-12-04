@@ -11,11 +11,13 @@ const {
   applyAlbumVisibilityToPhotos,
   applyPhotoVisibilityToAlbums,
   clampPhotoVisibility,
+  canBeAlbumCover,
   canSeePhoto,
   isPhotoVisibility,
   photoLevelSql,
   profilePhotoScope,
   publicPhotoSql,
+  refreshAlbumCover,
   uploadVisibility,
   visiblePhotoSql
 } = await import('./photoVisibility.js')
@@ -219,5 +221,59 @@ describe('uploadVisibility', () => {
   it("prend celle de l'album sans choix valide", () => {
     expect(uploadVisibility(undefined, 'followers')).toBe('followers')
     expect(uploadVisibility('n importe quoi', 'public')).toBe('public')
+  })
+})
+
+describe('couverture : une photo aussi ouverte que son album', () => {
+  it('album public : photo publique seulement', () => {
+    expect(canBeAlbumCover('public', 'public')).toBe(true)
+    expect(canBeAlbumCover('followers', 'public')).toBe(false)
+    expect(canBeAlbumCover('private', 'public')).toBe(false)
+  })
+  it('album abonnés : pas de photo privée ; album privé : toutes', () => {
+    expect(canBeAlbumCover('followers', 'followers')).toBe(true)
+    expect(canBeAlbumCover('private', 'followers')).toBe(false)
+    expect(canBeAlbumCover('private', 'private')).toBe(true)
+    expect(canBeAlbumCover('friends', 'private')).toBe(true)
+  })
+
+  beforeEach(() => queryMock.mockReset())
+
+  it('remplace une couverture « abonnés » d’un album public par la première photo publique', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 9, picture: '', visibility: 'public', is_shared: false }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 1, url: 'a.webp', full: null, visibility: 'followers' },
+          { id: 2, url: 'b.webp', full: null, visibility: 'public' }
+        ]
+      })
+      .mockResolvedValue({ rows: [] })
+    expect(await refreshAlbumCover('japon')).toBe('b.webp')
+    expect(queryMock).toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', ['b.webp', 9])
+    expect(queryMock.mock.calls[3]![1]).toEqual([2, 'japon'])
+  })
+
+  it('garde la couverture actuelle si elle reste possible', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 9, picture: 'b.webp', visibility: 'public', is_shared: false }] })
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 1, url: 'a.webp', full: null, visibility: 'public' },
+          { id: 2, url: 'b.webp', full: null, visibility: 'public' }
+        ]
+      })
+      .mockResolvedValue({ rows: [] })
+    expect(await refreshAlbumCover('japon')).toBe('b.webp')
+    expect(queryMock).not.toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', expect.anything())
+  })
+
+  it('album public sans photo publique : pas de couverture', async () => {
+    queryMock
+      .mockResolvedValueOnce({ rows: [{ id: 9, picture: 'a.webp', visibility: 'public', is_shared: false }] })
+      .mockResolvedValueOnce({ rows: [{ id: 1, url: 'a.webp', full: null, visibility: 'followers' }] })
+      .mockResolvedValue({ rows: [] })
+    expect(await refreshAlbumCover('japon')).toBe('')
+    expect(queryMock).toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', ['', 9])
   })
 })

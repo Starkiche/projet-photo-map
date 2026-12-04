@@ -1209,13 +1209,21 @@ const openDeleteSelected = () => {
   })
 }
 
+// Couverture choisie par le serveur (couverture supprimée, déplacée, ou devenue moins ouverte que
+// l'album) : relue avec l'album, et la grille marque la nouvelle.
+const reloadCover = async () => {
+  voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+  const picture = voyageInfo.value?.picture
+  photos.value = photos.value.map((p) => ({ ...p, isMain: !!picture && (p.url === picture || p.full === picture) }))
+}
+
 // Photos supprimées ou déplacées hors de l'album (sélection ou visualiseur) : retirées de la
 // grille ; si la couverture est partie, le backend en a choisi une autre, on relit l'album.
 const removePhotosFromGrid = async (removed: IPhoto[]) => {
   const removedIds = new Set(removed.map((p) => p.id))
   photos.value = photos.value.filter((p) => !removedIds.has(p.id))
   if (removed.some((p) => p.isMain || (!!voyageInfo.value?.picture && p.url === voyageInfo.value.picture))) {
-    voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+    await reloadCover()
   }
 }
 
@@ -1259,6 +1267,8 @@ const openVisibilitySelected = () => {
           ids.has(p.id) ? { ...p, visibility, ...(visibility !== 'public' && { isDisplayedOnHomePage: false }) } : p
         )
         exitSelection()
+        // La couverture doit rester aussi ouverte que l'album : le serveur a pu en choisir une autre
+        if (visibility !== 'public' && selected.some((p) => p.isMain)) void reloadCover()
       }
     }
   })
@@ -1473,7 +1483,13 @@ onUnmounted(() => bus.off(EventBusName.PHOTO_DELETED, onPhotoDeleted))
 const onPhotoUpdated = (payload: unknown) => {
   const { folder: targetFolder, photo: updatedPhoto } = payload as { folder: string; photo: IPhoto }
   if (targetFolder !== folder.value) return
+  const previous = photos.value.find((p) => p.id === updatedPhoto.id)
   photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? { ...p, ...updatedPhoto } : p))
+  // Couverture rendue moins publique : le serveur a pu en choisir une autre (aussi ouverte que l'album)
+  if (previous?.isMain && updatedPhoto.visibility && updatedPhoto.visibility !== previous.visibility) {
+    void reloadCover()
+    return
+  }
   if (updatedPhoto.isMain && voyageInfo.value) {
     voyageInfo.value = { ...voyageInfo.value, picture: updatedPhoto.url || updatedPhoto.full }
     photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? p : { ...p, isMain: false }))

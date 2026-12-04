@@ -7,6 +7,10 @@
           <PmIconBtn :icon="mdiClose" label="Fermer" @click="close()" />
         </div>
         <div class="pm-text-xs text-medium-emphasis mb-3">Choisissez une photo de l'album.</div>
+        <div v-if="coverRuleNote" class="d-flex align-center ga-2 pm-text-xs text-medium-emphasis mb-3">
+          <v-icon :icon="mdiLockOutline" size="16" />
+          {{ coverRuleNote }}
+        </div>
 
         <!-- Une vidéo ne peut pas être la couverture (1re version). -->
         <div v-if="photos.length" class="pick-cover__grid">
@@ -15,10 +19,14 @@
             :key="photo.dbId ?? photo.id"
             type="button"
             class="pick-cover__tile"
-            :class="{ 'pick-cover__tile--current': photo.isMain }"
-            :disabled="savingId !== null"
+            :class="{ 'pick-cover__tile--current': photo.isMain, 'pick-cover__tile--locked': !canBeCover(photo) }"
+            :disabled="savingId !== null || !canBeCover(photo)"
             :aria-label="
-              photo.isMain ? 'Couverture actuelle' : `Choisir ${photo.title || 'cette photo'} comme couverture`
+              photo.isMain
+                ? 'Couverture actuelle'
+                : !canBeCover(photo)
+                  ? `${photo.title || 'Cette photo'} : visibilité trop restreinte pour la couverture`
+                  : `Choisir ${photo.title || 'cette photo'} comme couverture`
             "
             @click="pick(photo)"
           >
@@ -28,6 +36,9 @@
               loading="lazy"
               class="pick-cover__img"
             />
+            <span v-if="!canBeCover(photo)" class="pick-cover__lock">
+              <v-icon :icon="mdiLockOutline" size="16" color="pmWhite" />
+            </span>
             <span v-if="photo.isMain" class="pick-cover__badge">
               <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
             </span>
@@ -54,16 +65,33 @@ import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { modifyPhotoEndpoint } from '@/services/photosService'
 import useModalStore from '@/stores/modalStore'
-import { mdiCheck, mdiClose } from '@mdi/js'
-import { ref } from 'vue'
+import { mdiCheck, mdiClose, mdiLockOutline } from '@mdi/js'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
+import { computed, ref } from 'vue'
 
 // Choix de la couverture d'un album parmi ses photos (appui sur la couverture, page détail d'un
 // album). La page se met à jour via PHOTO_UPDATED (isMain), comme depuis "Informations" (ModalEditPhoto.vue).
-const props = defineProps<{ photos: IPhoto[]; folder: string }>()
+// La couverture doit être aussi ouverte que l'album (même règle que le serveur, canBeAlbumCover dans
+// lib/photoVisibility.ts) : photo publique pour un album public, pas de photo privée pour un album abonnés.
+const props = defineProps<{ photos: IPhoto[]; folder: string; albumVisibility?: IVoyage['visibility'] }>()
 
 const { close } = useModalStore()
 const toast = useToast()
 const savingId = ref<number | null>(null)
+
+const canBeCover = (photo: IPhoto) => {
+  const visibility = photo.visibility ?? 'public'
+  if (props.albumVisibility === 'public') return visibility === 'public'
+  if (props.albumVisibility === 'followers') return visibility !== 'private'
+  return true
+}
+
+const coverRuleNote = computed(() => {
+  if (!props.photos.some((p) => p.type !== 'video' && !canBeCover(p))) return ''
+  return props.albumVisibility === 'public'
+    ? "L'album est public : seules ses photos publiques peuvent servir de couverture."
+    : "L'album est réservé à vos abonnés : une photo privée ne peut pas servir de couverture."
+})
 
 const pick = async (photo: IPhoto) => {
   if (photo.isMain) {
@@ -126,6 +154,27 @@ const pick = async (photo: IPhoto) => {
 
 .pick-cover__tile:hover .pick-cover__img {
   transform: scale(1.04);
+}
+
+.pick-cover__tile--locked .pick-cover__img {
+  opacity: var(--pm-alpha-35);
+}
+
+.pick-cover__tile--locked:hover .pick-cover__img {
+  transform: none;
+}
+
+.pick-cover__lock {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
 .pick-cover__tile--current {
