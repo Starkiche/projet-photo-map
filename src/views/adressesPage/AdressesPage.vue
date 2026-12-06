@@ -30,7 +30,7 @@
         <PmIconBtn
           v-if="authStore.isAuthenticated"
           :icon="mdiAccountMultiple"
-          label="Adresses de la communauté"
+          label="Carnets des membres"
           variant="solid"
           size="lg"
           @click="isCommunityPanelOpen = true"
@@ -531,13 +531,9 @@ watch(selectedAdresse, () => {
   width: 300px;
   z-index: 1000;
   background: rgb(var(--v-theme-surface));
-  overflow-y: auto;
+  /* Le panneau (AdressesSideFilter.vue) fait défiler son contenu lui-même, entre bandeau et « Fermer ». */
+  overflow: hidden;
   box-shadow: var(--pm-shadow-md);
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
 }
 
 /* Bouton d'ouverture des filtres (PC), en haut à gauche de la carte ; `left` en inline style. */

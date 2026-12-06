@@ -1,18 +1,22 @@
 <template>
-  <div class="d-flex flex-column pa-4 ga-5">
-    <!-- En-tête : compteur de résultats + remise à zéro globale -->
-    <div class="d-flex align-center justify-space-between">
-      <div class="d-flex flex-column">
-        <!-- Sur mobile, AppSidebar affiche déjà "Filtres" dans son en-tête -->
-        <span v-if="!mobile" class="filters-title">Filtres</span>
-        <span v-if="resultCount !== undefined" class="filters-count">
-          {{ resultCount }} adresse{{ resultCount > 1 ? 's' : '' }} sur {{ allAdresses.length }}
-        </span>
+  <!-- Panneau repliable (PC) : bandeau vert en haut et « Fermer » collé en bas, comme le tiroir des
+       filtres sur téléphone (AppSidebar.vue, qui fournit lui-même bandeau et bouton). -->
+  <div class="d-flex flex-column" :class="{ 'filters-panel': closable }">
+    <header v-if="closable" class="filters-header">
+      <div class="filters-header__badge">
+        <v-icon :icon="mdiTune" size="24" color="primary" />
       </div>
-      <div class="d-flex align-center ga-1">
-        <PmBtn variant="outline" size="sm" v-if="activeFiltersCount" :icon="mdiFilterRemoveOutline" :text="`Effacer (${activeFiltersCount})`" @click="clearAllFilters()" />
-        <PmIconBtn v-if="closable" :icon="mdiClose" label="Replier les filtres" size="sm" @click="emit('close')" />
-      </div>
+      <h2 class="filters-title">Filtres</h2>
+      <PmIconBtn :icon="mdiClose" label="Replier les filtres" size="sm" tone="light" @click="emit('close')" />
+    </header>
+
+  <div class="d-flex flex-column pa-4 ga-5" :class="{ 'filters-body': closable }">
+    <!-- Compteur de résultats + remise à zéro globale -->
+    <div v-if="resultCount !== undefined || activeFiltersCount" class="d-flex align-center justify-space-between ga-2">
+      <span v-if="resultCount !== undefined" class="filters-count">
+        {{ resultCount }} adresse{{ resultCount > 1 ? 's' : '' }} sur {{ allAdresses.length }}
+      </span>
+      <PmBtn variant="outline" size="sm" v-if="activeFiltersCount" :icon="mdiFilterRemoveOutline" :text="`Effacer (${activeFiltersCount})`" class="ms-auto" @click="clearAllFilters()" />
     </div>
 
     <!-- Recherche par titre -->
@@ -131,6 +135,11 @@
       </div>
     </section>
   </div>
+
+    <footer v-if="closable" class="filters-footer">
+      <PmBtn block @click="emit('close')">Fermer</PmBtn>
+    </footer>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -157,11 +166,11 @@ import {
   mdiStarFourPointsOutline,
   mdiStarHalfFull,
   mdiTableChair,
-  mdiTagOutline
+  mdiTagOutline,
+  mdiTune
 } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
-import { useDisplay } from 'vuetify'
 import { getAdresseTypeConfig } from '../adresseTypeConfig'
 import type { IAdresse } from '../interfaces/IAdresse'
 import type { IAdressesFilter } from '../interfaces/IAdressesFilter'
@@ -170,7 +179,6 @@ import { POINT_FORT, type IPointsForts } from '../interfaces/IPointsForts'
 
 const { adressesFilter } = storeToRefs(useFilterAdressesStore())
 const { setAdressesFilter } = useFilterAdressesStore()
-const { mobile } = useDisplay()
 
 const emit = defineEmits(['update-filters', 'close'])
 
@@ -364,10 +372,57 @@ watch(
 <style scoped>
 /* Typo locale plutôt que BaseTypography : celui-ci force une couleur inline (black900) qui casse le
    thème sombre et les nuances d'emphase voulues ici. */
+.filters-panel {
+  height: 100%;
+}
+
+.filters-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 12px 16px 16px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-pmWhite));
+}
+
+/* Même pastille et même titre que le panneau « Carnets des membres » (AdressesCommunityPanel.vue). */
+.filters-header__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--pm-radius-md);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-shadow-sm);
+}
+
 .filters-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
   font-size: var(--pm-text-xl);
-  font-weight: 700;
-  line-height: 1.3;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.filters-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.filters-body::-webkit-scrollbar {
+  display: none;
+}
+
+.filters-footer {
+  flex-shrink: 0;
+  padding: 12px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
 }
 
 .filters-count {

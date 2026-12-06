@@ -19,14 +19,14 @@
         <h2 class="sheet-title">{{ route.meta.sidebar?.title }}</h2>
         <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" variant="plain" tone="light" class="sheet-close" @click="close" />
       </header>
-      <v-sheet v-else class="d-flex justify-space-between align-center ps-5 pe-1 py-2 border-b-thin border-b flex-shrink-0">
-        <v-icon color="black500" :icon="mdiArrowLeft" id="icon_btn_back" @click="toggle" class="mr-2" />
-        <BaseTypography
-          :variant="ITypographyVariant.body1"
-          :text="`${route.meta.sidebar?.title}`"
-          class="font-weight-semiBold flex-grow-1"
-        />
-      </v-sheet>
+      <!-- Tiroir à gauche : même bandeau vert, titre à gauche, croix à droite. -->
+      <header v-else class="drawer-header">
+        <div class="drawer-badge">
+          <v-icon :icon="mdiTune" size="24" color="primary" />
+        </div>
+        <h2 class="drawer-title">{{ route.meta.sidebar?.title }}</h2>
+        <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" variant="plain" tone="light" @click="close" />
+      </header>
 
       <div class="flex-grow-1 overflow-y-auto">
         <v-container class="pa-0" fluid>
@@ -37,7 +37,7 @@
       <div class="pa-3 border-t-thin border-t flex-shrink-0 d-flex flex-column ga-2">
         <PmBtn v-if="sidebarShowReset" block @click="resetFilters">Réinitialiser les filtres</PmBtn>
         <PmBtn v-if="sidebarPendingChanges" block :disabled="sidebarApplyDisabled" @click="apply">{{ sidebarApplyLabel ?? 'Appliquer' }}</PmBtn>
-        <PmBtn variant="outline" v-else block @click="close">Fermer</PmBtn>
+        <PmBtn v-else block @click="close">Fermer</PmBtn>
       </div>
     </div>
   </v-navigation-drawer>
@@ -45,10 +45,9 @@
 
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { useGlobalStore } from '@/stores/globalStore'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
-import { mdiArrowLeft, mdiClose } from '@mdi/js'
+import { mdiClose, mdiTune } from '@mdi/js'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -60,10 +59,6 @@ const { mobile } = useDisplay()
 const asSheet = computed(() => mobile.value && !!route.meta.sidebar?.sheet)
 const { toggle_sidebar, sidebarApplyLabel, sidebarApplyDisabled, sidebarProps, sidebarPendingChanges, sidebarApplyAction, sidebarShowReset, sidebarResetAction } =
   storeToRefs(useGlobalStore())
-
-const toggle = () => {
-  toggle_sidebar.value = !toggle_sidebar.value
-}
 
 const close = () => {
   toggle_sidebar.value = false
@@ -102,6 +97,38 @@ const resetFilters = () => {
   padding: 14px 52px 8px;
   background: rgb(var(--v-theme-primary));
   color: rgb(var(--v-theme-pmWhite));
+}
+
+.drawer-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 12px 16px 16px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-pmWhite));
+}
+
+/* Même pastille et même titre que le panneau « Carnets des membres » (AdressesCommunityPanel.vue). */
+.drawer-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--pm-radius-md);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-shadow-sm);
+}
+
+.drawer-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--pm-text-xl) !important;
+  font-weight: 800;
+  line-height: 1.2 !important;
 }
 
 .sheet-handle {

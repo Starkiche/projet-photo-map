@@ -170,8 +170,8 @@
             @touchstart.passive="onGridTouchStart"
             @touchmove.passive="onGridTouchMove"
           >
-            <!-- Appui long (propriétaire / admin) : mode sélection, puis glisser le doigt coche les
-                 photos suivantes, comme la galerie du téléphone (useTouchDragSelect). -->
+            <!-- Appui long (propriétaire / admin) : mode sélection, puis appui simple pour cocher
+                 les photos une par une (useLongPressSelect). -->
             <div
               v-for="(photo, index) in displayedPhotos"
               :key="photo.id"
@@ -179,7 +179,7 @@
               class="mobile-photo-item"
               :class="{
                 'mobile-photo-item--selecting': selectionMode,
-                'mobile-photo-item--selected': selectedIds.includes(photo.id)
+                'mobile-photo-item--selected': selectedSet.has(photo.id)
               }"
               @contextmenu.prevent
               @click="onItemClick(photo, index)"
@@ -209,7 +209,7 @@
                 <span v-else>{{ (photo.addedBy.displayName || photo.addedBy.username).charAt(0).toUpperCase() }}</span>
               </span>
               <span v-if="selectionMode && isSelectable(photo)" class="mobile-photo-item__check">
-                <v-icon v-if="selectedIds.includes(photo.id)" :icon="mdiCheck" size="16" color="pmWhite" />
+                <v-icon v-if="selectedSet.has(photo.id)" :icon="mdiCheck" size="16" color="pmWhite" />
               </span>
             </div>
           </div>
@@ -435,7 +435,7 @@ import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { computeJustifiedRows, photoRatio, targetRowHeight, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
-import { useTouchDragSelect } from '@/composables/photos/useTouchDragSelect'
+import { useLongPressSelect } from '@/composables/photos/useLongPressSelect'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
@@ -1125,6 +1125,8 @@ const openPhotoFromMap = (photo: IPhoto, pile?: IPhoto[]) => {
 // Réservé à qui peut supprimer (propriétaire ou admin).
 const selectionMode = ref(false)
 const selectedIds = ref<number[]>([])
+// Recherche rapide pour la grille (une case par photo, jusqu'à plusieurs centaines)
+const selectedSet = computed(() => new Set(selectedIds.value))
 const mobileGrid = ref<HTMLElement>()
 
 // Sélection : créateur / admin (toutes les photos), membre d'un album partagé (les siennes).
@@ -1145,19 +1147,16 @@ const toggleSelect = (photo: IPhoto) => {
   if (!selectedIds.value.length) exitSelection()
 }
 
-useTouchDragSelect({
+useLongPressSelect({
   grid: mobileGrid,
-  scroller: () => document.getElementById('main'),
   enabled: () => canSelectPhotos.value,
-  keyAt: (index) => {
+  canSelect: (index) => {
     const photo = displayedPhotos.value[index]
-    return photo && isSelectable(photo) ? photo.id : undefined
+    return !!photo && isSelectable(photo)
   },
-  getSelected: () => new Set(selectedIds.value),
-  setSelected: (next) => (selectedIds.value = [...next]),
-  onStart: () => (selectionMode.value = true),
-  onEnd: () => {
-    if (!selectedIds.value.length) exitSelection()
+  onLongPress: (index) => {
+    const photo = displayedPhotos.value[index]
+    if (photo) toggleSelect(photo)
   }
 })
 

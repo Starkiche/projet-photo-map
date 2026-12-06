@@ -51,28 +51,45 @@ import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { deletePhotoEndpoint } from '@/services/photosService'
+import { useAlbumUploadStore } from '@/stores/albumUploadStore'
 import useModalStore from '@/stores/modalStore'
 import { mdiAlertOutline, mdiTrashCanOutline } from '@mdi/js'
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 
 // Suppression de plusieurs photos d'un album (mode sélection de la grille mobile,
 // VoyageConsultPage.vue). Une requête par photo (même route que la suppression unitaire), l'une
 // après l'autre, avec la progression sur le bouton. `onDeleted` reçoit les photos réellement
 // supprimées (en cas d'échec partiel, les autres restent dans l'album). Sans `folder` (« Toutes mes
 // photos », photos de plusieurs albums) : l'album de chaque photo.
+// Modal refermé pendant la suppression (clic à côté, Échap) : elle continue, avec sa progression et
+// « Arrêter » dans la barre du bas (AlbumUploadSnackbar.vue, comme l'ajout de photos).
 const props = defineProps<{ photos: IPhoto[]; folder?: string; onDeleted: (deleted: IPhoto[]) => void }>()
 
 const { close } = useModalStore()
 const toast = useToast()
+const progressStore = useAlbumUploadStore()
 
 const count = props.photos.length
 const done = ref(0)
 const isDeleting = ref(false)
 // « Arrêter » pendant la suppression : les photos déjà supprimées le restent, les autres sont gardées.
 const stopRequested = ref(false)
+// Suivi dans la barre du bas (masqué tant que le modal est ouvert) ; modal encore affiché ?
+let progressKey: number | null = null
+let isOpen = true
+
+onBeforeUnmount(() => {
+  isOpen = false
+  if (progressKey !== null && isDeleting.value) progressStore.update(progressKey, { hidden: false })
+})
 
 const confirm = async () => {
   isDeleting.value = true
+  progressKey = progressStore.start(count > 1 ? `Suppression de ${count} photos` : "Suppression d'une photo", count, {
+    kind: 'delete',
+    hidden: true,
+    cancel: () => (stopRequested.value = true)
+  })
   const deleted: IPhoto[] = []
   for (const photo of props.photos) {
     if (stopRequested.value) break
@@ -83,10 +100,21 @@ const confirm = async () => {
       // Compté comme échec ci-dessous.
     }
     done.value++
+    progressStore.update(progressKey, { uploaded: deleted.length, failed: done.value - deleted.length })
   }
   isDeleting.value = false
   const attempted = done.value
   const failed = attempted - deleted.length
+  props.onDeleted(deleted)
+  // Modal refermé entre-temps : le bilan s'affiche dans la barre du bas (et surtout pas de close(),
+  // qui fermerait un autre modal ouvert depuis).
+  if (!isOpen) {
+    const stopped = stopRequested.value && attempted < count
+    progressStore.update(progressKey, { stopping: false, stopped, ...(stopped && { total: attempted }) })
+    progressStore.finish(progressKey)
+    return
+  }
+  progressStore.dismiss(progressKey)
   if (stopRequested.value && attempted < count) {
     toast.displaySuccess({
       message: `Suppression arrêtée : ${deleted.length} photo${deleted.length > 1 ? 's supprimées' : ' supprimée'}, ${count - deleted.length} conservée${count - deleted.length > 1 ? 's' : ''}.`,
@@ -103,7 +131,6 @@ const confirm = async () => {
     })
   }
   close()
-  props.onDeleted(deleted)
 }
 </script>
 

@@ -5,8 +5,8 @@
     <!-- Résultats d'une recherche : pas d'en-tête, le bandeau « Résultats de la recherche » à la place. -->
     <MyPhotosHero v-if="!hasFilter" :dates="dates" :mobile="mobile" />
 
-    <!-- Recherche (personnes, tags) derrière le bouton loupe : ici, seulement les filtres actifs. -->
-    <MyPhotosResultsBar v-if="hasFilter" :search-route="searchRoute" />
+    <!-- Recherche (personnes, tags) derrière le bouton loupe : ici, ce qui est recherché. -->
+    <MyPhotosResultsBar v-if="hasFilter" :search-route="searchRoute" :filter="filter" />
 
     <EmptyState
       v-if="hasError"
@@ -230,7 +230,6 @@ import EmptyState from '@/components/app/EmptyState.vue'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import VideoBadge from '@/components/app/VideoBadge.vue'
 import {
-  cellOf,
   computeMyPhotosLayout,
   SECTION_HEADER_HEIGHT,
   visibleCells,
@@ -238,7 +237,7 @@ import {
   type IMyPhotosSection
 } from '@/composables/photos/myPhotosLayout'
 import { useMyPhotosGallery } from '@/composables/photos/useMyPhotosGallery'
-import { useTouchDragSelect } from '@/composables/photos/useTouchDragSelect'
+import { useLongPressSelect } from '@/composables/photos/useLongPressSelect'
 import useToast from '@/composables/utils/useToast'
 import { useBackToClose } from '@/composables/utils/modalHistory'
 import type { IPhoto } from '@/interfaces/IPhoto'
@@ -337,15 +336,7 @@ const range = computed(() => {
   return { from: from - margin, to: from + viewportHeight.value + margin }
 })
 const shownSections = computed(() => visibleSections(layout.value, range.value.from, range.value.to))
-const shownCells = computed(() => {
-  const cells = visibleCells(layout.value, range.value.from, range.value.to)
-  // Glissé de sélection : la photo touchée en premier reçoit les événements du doigt, elle reste
-  // dans la page même quand la grille a défilé loin d'elle.
-  const anchor = dragAnchor.value
-  if (anchor === null || cells.some((c) => c.index === anchor)) return cells
-  const cell = cellOf(layout.value, anchor)
-  return cell ? [...cells, cell] : cells
-})
+const shownCells = computed(() => visibleCells(layout.value, range.value.from, range.value.to))
 
 // ── Compte sans photo ──
 const isEmpty = computed(() => !isLoading.value && !hasError.value && !ids.value.length)
@@ -544,18 +535,12 @@ const onCellClick = (index: number) => {
   else void openPhoto(index)
 }
 
-// Mobile : appui long puis glisser le doigt, comme la galerie du téléphone.
-const { anchorIndex: dragAnchor } = useTouchDragSelect({
+// Mobile : appui long pour passer en mode sélection, puis appui simple sur chaque photo.
+useLongPressSelect({
   grid: gridEl,
-  scroller: () => mainEl,
   enabled: () => mobile.value,
-  keyAt: (index) => ids.value[index],
-  getSelected: () => selected.value,
-  setSelected,
-  onStart: () => (selectionMode.value = true),
-  onEnd: () => {
-    if (!selected.value.size) exitSelection()
-  }
+  canSelect: (index) => ids.value[index] !== undefined,
+  onLongPress: toggleSelect
 })
 
 // Détail de toutes les photos sélectionnées (les fenêtres d'actions en ont besoin), même hors écran.

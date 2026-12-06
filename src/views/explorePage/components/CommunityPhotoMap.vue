@@ -297,8 +297,10 @@ watch(
 const resetView = () => {
   if (!map.value) return
   selectedPile.value = null
-  if (defaultBounds) map.value.flyToBounds(defaultBounds, DEFAULT_FIT_OPTIONS)
-  else map.value.flyTo([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom)
+  // Durée fixe et courte : par défaut Leaflet la calcule selon la distance (plusieurs secondes).
+  const flyOptions = { duration: 0.8 }
+  if (defaultBounds) map.value.flyToBounds(defaultBounds, { ...DEFAULT_FIT_OPTIONS, ...flyOptions })
+  else map.value.flyTo([DEFAULT_VIEW.lat, DEFAULT_VIEW.lng], DEFAULT_VIEW.zoom, flyOptions)
 }
 
 onMounted(async () => {
