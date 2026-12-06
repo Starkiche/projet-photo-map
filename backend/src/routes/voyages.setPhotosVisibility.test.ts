@@ -62,6 +62,10 @@ describe('setPhotosVisibility', () => {
       .mockResolvedValueOnce({ rows: [album] })
       .mockResolvedValueOnce({ rows: [{ id: 50, user_id: 7 }, { id: 51, user_id: 7 }] })
       .mockResolvedValueOnce({ rows: [] })
+      // Couverture (refreshAlbumCover) : la photo 50, devenue privée, ne peut plus couvrir l'album public
+      .mockResolvedValueOnce({ rows: [{ id: 1, picture: 'a.webp', visibility: 'public', is_shared: false }] })
+      .mockResolvedValueOnce({ rows: [{ id: 50, url: 'a.webp', full: null, visibility: 'private' }, { id: 52, url: 'c.webp', full: null, visibility: 'public' }] })
+      .mockResolvedValue({ rows: [] })
     const res = fakeRes()
     await voyagesRoutes.setPhotosVisibility(req(7, { photoIds: [3, 4], visibility: 'private' }), res)
     const [sql, params] = queryMock.mock.calls[2]!
@@ -70,14 +74,15 @@ describe('setPhotosVisibility', () => {
     expect(params).toEqual(['private', [50, 51]])
     expect(retireMock).toHaveBeenCalledWith({ photoIds: [50, 51] })
     expect(restoreMock).not.toHaveBeenCalled()
-    expect(res.json).toHaveBeenCalledWith({ success: true, updated: 2, visibility: 'private' })
+    expect(queryMock).toHaveBeenCalledWith('UPDATE voyages SET picture = $1 WHERE id = $2', ['c.webp', 1])
+    expect(res.json).toHaveBeenCalledWith({ success: true, updated: 2, visibility: 'private', picture: 'c.webp' })
   })
 
   it("le créateur d'un album partagé peut changer celle des photos d'un membre ; redevenue publique, elle retrouve le défi", async () => {
     queryMock
       .mockResolvedValueOnce({ rows: [album] })
       .mockResolvedValueOnce({ rows: [{ id: 60, user_id: 8 }] })
-      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValue({ rows: [] })
     const res = fakeRes()
     await voyagesRoutes.setPhotosVisibility(req(7, { photoIds: [9], visibility: 'public' }), res)
     expect(restoreMock).toHaveBeenCalledWith({ photoIds: [60] })

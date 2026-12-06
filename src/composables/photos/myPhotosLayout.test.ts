@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cellOf,
   computeMyPhotosLayout,
   monthLabel,
   SECTION_HEADER_HEIGHT,
@@ -14,12 +13,6 @@ const dates = ['2024-04-20', '2024-04-18', '2024-04-18', '2024-04-02', '2024-04-
 
 describe('my photos layout', () => {
   const layout = computeMyPhotosLayout(dates, 406, true)
-
-  it('places any single cell like the visible grid does', () => {
-    const all = visibleCells(layout, 0, layout.totalHeight)
-    for (const cell of all) expect(cellOf(layout, cell.index)).toEqual(cell)
-    expect(cellOf(layout, dates.length)).toBeUndefined()
-  })
 
   it('groups photos by month, undated last', () => {
     expect(layout.columns).toBe(4)

@@ -9,20 +9,30 @@
         <v-icon v-else :icon="upload.failed ? mdiAlertCircleOutline : mdiCheck" size="20" />
       </span>
       <div class="album-upload__body">
-        <span class="album-upload__title">Album « {{ upload.title }} »</span>
+        <span class="album-upload__title">{{ upload.kind === 'delete' ? upload.title : `Album « ${upload.title} »` }}</span>
         <span class="album-upload__text">{{ statusText(upload) }}</span>
         <v-progress-linear
           v-if="upload.status === 'uploading'"
           :model-value="upload.total ? (upload.uploaded / upload.total) * 100 : 0"
-          color="primary"
+          :color="upload.kind === 'delete' ? 'error' : 'primary'"
           rounded
           height="4"
           class="mt-1"
         />
       </div>
       <!-- Arrêt (fin du lot en cours) : seulement pour un envoi qui le permet. -->
+      <!-- Suppression : s'arrête après la photo en cours, sans confirmation (rien n'est perdu). -->
+      <PmBtn
+        v-if="upload.kind === 'delete' && upload.status === 'uploading' && upload.cancel"
+        variant="outline"
+        size="sm"
+        class="album-upload__stop"
+        :text="upload.stopping ? 'Arrêt…' : 'Arrêter'"
+        :disabled="upload.stopping"
+        @click="store.stop(upload.key)"
+      />
       <UploadStopButton
-        v-if="upload.status === 'uploading' && upload.cancel"
+        v-else-if="upload.status === 'uploading' && upload.cancel"
         size="sm"
         class="album-upload__stop"
         :stopping="upload.stopping"
@@ -35,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import UploadStopButton from '@/components/app/UploadStopButton.vue'
 import RouteName from '@/router/RouteName'
@@ -53,7 +64,17 @@ const visibleUploads = computed(() =>
   uploads.value.filter((u) => !u.hidden && (route.name !== RouteName.ADD_ALBUM || u.status === 'done'))
 )
 
+const deletionText = (upload: IAlbumUpload) => {
+  if (upload.status === 'uploading') return `${upload.uploaded} / ${upload.total} photos supprimées…`
+  const plural = (n: number) => (n > 1 ? 's' : '')
+  if (upload.stopped) return `Suppression arrêtée : ${upload.uploaded} photo${plural(upload.uploaded)} supprimée${plural(upload.uploaded)}`
+  return upload.failed
+    ? `${upload.uploaded} / ${upload.total} photos supprimées, ${upload.failed} non supprimée${plural(upload.failed)}`
+    : `${upload.total} photo${plural(upload.total)} supprimée${plural(upload.total)}`
+}
+
 const statusText = (upload: IAlbumUpload) => {
+  if (upload.kind === 'delete') return deletionText(upload)
   if (upload.status === 'uploading') return `${upload.uploaded} / ${upload.total} photos ajoutées…`
   const added = upload.total - upload.failed
   if (upload.stopped) return `Envoi arrêté : ${added} photo${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}`

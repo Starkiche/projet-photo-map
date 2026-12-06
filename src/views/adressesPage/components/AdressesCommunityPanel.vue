@@ -9,11 +9,14 @@
   <Transition name="community-slide">
     <aside v-if="open" class="community-panel" role="dialog" aria-modal="true" aria-labelledby="community-panel-title">
       <header class="community-panel__header">
-        <div id="community-panel-title" class="pm-text-lg font-weight-bold flex-grow-1">Adresses de la communauté</div>
-        <PmIconBtn :icon="mdiClose" label="Fermer" @click="open = false" />
+        <div class="community-panel__badge">
+          <v-icon :icon="mdiBookOpenPageVariantOutline" size="24" color="primary" />
+        </div>
+        <h2 id="community-panel-title" class="community-panel__title">Carnets des membres</h2>
+        <PmIconBtn :icon="mdiClose" label="Fermer" tone="light" @click="open = false" />
       </header>
 
-      <div class="px-4 pb-2">
+      <div class="px-4 pt-3 pb-2">
         <BaseInputTextFields
           v-model="search"
           label="Rechercher un membre"
@@ -66,11 +69,16 @@
           </div>
         </section>
       </div>
+
+      <footer class="community-panel__footer">
+        <PmBtn variant="fill" block @click="open = false">Fermer</PmBtn>
+      </footer>
     </aside>
   </Transition>
 </template>
 
 <script setup lang="ts">
+import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -81,6 +89,7 @@ import type { IAdresseOwner } from '@/views/adressesPage/interfaces/IAdresseOwne
 import AdresseOwnerCard from './AdresseOwnerCard.vue'
 import {
   mdiAccountGroupOutline,
+  mdiBookOpenPageVariantOutline,
   mdiChevronRight,
   mdiClose,
   mdiMagnify,
@@ -193,26 +202,72 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* En-tête sur fond primaire, pastille d'icône à gauche, titre en blanc. */
 .community-panel__header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 12px 8px 12px 16px;
+  gap: 12px;
+  padding: 16px 12px 16px 16px;
+  background: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-pmWhite));
 }
 
+.community-panel__badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--pm-radius-md);
+  background: rgb(var(--v-theme-surface));
+  box-shadow: var(--pm-shadow-sm);
+}
+
+.community-panel__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--pm-text-xl);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Seule la liste défile : bandeau en haut et « Fermer » en bas restent en place. */
 .community-panel__list {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 4px 8px 16px;
 }
 
+.community-panel__footer {
+  flex-shrink: 0;
+  padding: 12px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
+}
+
+/* Titre de section centré entre deux traits horizontaux. */
 .community-panel__section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
   font-size: var(--pm-text-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  white-space: nowrap;
   color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
-  padding: 14px 8px 6px;
+  padding: 24px 8px 10px;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
+  }
 }
 
 .community-panel__empty {

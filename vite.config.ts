@@ -81,6 +81,24 @@ export default defineConfig({
       plugins: [vuetifyTokensPostcss()]
     }
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Leaflet et leaflet.markercluster dans un même fichier, Leaflet en premier. markercluster
+        // (ancien format UMD) lit `window.L`, posé par Leaflet à son exécution, sans l'importer :
+        // dans des fichiers séparés, il s'exécutait parfois avant Leaflet (fichiers servis par le
+        // cache, fichier principal encore en attente de ses `await import`) → « L is not defined »,
+        // navigation abandonnée sans message et page blanche au rechargement d'un album.
+        // Les modules « proxy » du plugin commonjs (?commonjs-…), qui exécutent réellement le code,
+        // vont dans ce fichier aussi. Les utilitaires commonjs partagés restent dans leur propre
+        // fichier, sinon tout module commonjs (vuedraggable…) entraînerait le chargement de Leaflet.
+        manualChunks(id) {
+          if (id.includes('commonjsHelpers')) return 'commonjsHelpers'
+          if (/[\\/]node_modules[\\/]leaflet(\.markercluster)?[\\/]/.test(id) && !/\.css($|\?)/.test(id)) return 'leaflet'
+        }
+      }
+    }
+  },
   server: {
     port: 2000,
     middlewareMode: false,

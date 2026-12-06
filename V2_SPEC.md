@@ -4121,6 +4121,7 @@ Comme l'app galerie du téléphone : les visages de ses photos sont repérés, o
 - Retour suivant : mode résultats — plus d'en-tête « Toutes mes photos », bandeau collé « ← Résultats de la recherche » seul (sans les filtres choisis), sur toute la largeur sur mobile aussi ; « Filtré par » n'est plus affiché nulle part (MyPhotosActiveFilters.vue supprimé, plus de pastille sur le bouton loupe). Comme les filtres ne sont plus visibles, la recherche ne retient qu'une option à la fois (une personne ou un tag) ; l'option en cours reste surlignée en revenant sur la recherche.
 - Retour suivant : navigation de la recherche — la recherche est toujours `/u/:username/photos/recherche` vierge (une adresse avec paramètres y est ramenée, plus d'option surlignée) ; le ← du bandeau des résultats l'ouvre en remplaçant les résultats dans l'historique ; le ← de la recherche ramène sur `/u/:username/photos` non filtré (retour dans l'historique si c'est la page d'avant, sinon remplacement). L'historique reste « Mes photos → recherche ou résultats » : le retour du navigateur / du téléphone ramène toujours sur « Mes photos » non filtré.
 - Retour suivant : historique « Mes photos → recherche → résultats » — choisir une option dans la recherche ajoute les résultats à l'historique (au lieu de remplacer la recherche) : le bouton précédent du téléphone revient des résultats à la recherche, puis de la recherche à « Mes photos ». Les ← de l'app font pareil (retour dans l'historique quand la page visée est la précédente, sinon remplacement), sans empiler de doublons.
+- Retour suivant : bandeau des résultats — après « Résultats de la recherche », une pastille montre ce qui est recherché : la personne (son visage + son nom), le tag (icône tag + nom) ou « Sans tag » ; le nom se coupe (…) si la place manque (MyPhotosResultsBar.vue).
 - Retour suivant : page /premium — pastille « Recommandé » retirée de l'en-tête de la colonne Premium du tableau de comparaison (PremiumPage.vue).
 
 ## Détail d'un album sur PC : grille justifiée (2026-11-06)
@@ -4514,6 +4515,8 @@ Retour utilisateur : mêmes gestes que la galerie du téléphone. Dans la grille
 - Code commun `composables/photos/useTouchDragSelect.ts` (remplace les deux appuis longs écrits dans les pages ; cases repérées par `data-select-index`). « Toutes mes photos » garde affichée la photo où le geste a commencé, même sortie de l'écran (`cellOf`, `myPhotosLayout.ts`). « Tirer pour rafraîchir » ignore un geste déjà pris par le glissé.
 ⚠️ Pas encore vérifié dans le navigateur.
 
+> ❌ **Retiré le 2026-12-04** (retour utilisateur : le glissé fonctionnait, mais les photos mettaient du temps à s'afficher cochées). Il reste l'appui long pour passer en mode sélection (et cocher la photo), puis un appui simple par photo. `useTouchDragSelect` remplacé par `composables/photos/useLongPressSelect.ts` (album et « Toutes mes photos ») ; `cellOf` supprimé ; grille de l'album : photos cochées repérées par un `Set` (`selectedSet`) plutôt qu'un tableau.
+
 ## Adresses : panneau « Adresses de la communauté » (2026-12-02)
 
 Retour utilisateur : accéder aux adresses des autres était pénible (passage obligé par leur profil). Choix retenu parmi deux idées : un panneau depuis la page Adresses (l'idée d'une page « toutes les adresses de la communauté » avec « ajoutée par… » est gardée pour plus tard, quand il y aura assez de contenu).
@@ -4546,3 +4549,29 @@ Retour utilisateur : en ajoutant l'adresse de quelqu'un d'autre, reprendre aussi
 ### Retour utilisateur : tiroir de filtres qui clignote au retour vers ses adresses (2026-12-04)
 - Adresses de B → retour arrière vers ses adresses : le tiroir de filtres (`AppSidebar.vue`) s'ouvrait brièvement puis se refermait. Cause : `router.beforeEach` **forçait l'ouverture** du tiroir quand on restait sur une route du même nom (ici `/u/B/adresses` → `/u/A/adresses`). Désormais il est fermé à tout changement de page (nom **ou** chemin différent) et laissé tel quel pour un simple changement de query.
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Couverture d'album : seulement une photo aussi ouverte que l'album (2026-12-04)
+
+**Retour utilisateur** : album public vidé puis rempli de nouveau, la première photo étant « abonnés seulement » : elle devenait la couverture automatiquement (sans être marquée comme telle dans l'album).
+
+- **Règle** (`canBeAlbumCover`, `backend/src/lib/photoVisibility.ts`) : album public → photo publique seulement ; album abonnés → photo publique ou abonnés ; album privé → n'importe laquelle. Jamais une vidéo.
+- **Choix automatique** (`refreshAlbumCover`) : garde la couverture actuelle si elle reste possible, sinon prend la première photo possible dans l'ordre de l'album, sinon pas de couverture. Met à jour `voyages.picture` **et** `photos.isMain` (la photo choisie est bien marquée « couverture » dans l'album). Appelé à l'ajout de photos dans un album sans couverture, à la suppression d'une photo, au déplacement de photos (album d'origine et album cible), au départ d'un membre d'un album partagé, au changement de visibilité de photos et au changement de visibilité de l'album.
+- **Choix manuel** : le serveur refuse une photo trop restreinte (`reason: 'cover_visibility'`) ; la fenêtre « Photo de couverture » grise ces photos avec un cadenas et une phrase d'explication.
+- La page de l'album relit la couverture quand celle-ci change à cause d'un changement de visibilité.
+- **Albums existants** : au démarrage du serveur (`initDb`), les albums dont la couverture est moins ouverte que l'album reçoivent la première photo possible (idempotent).
+
+## Fix : page blanche au rechargement d'un album sur PC (2026-12-04)
+
+**Symptôme** (site en ligne) : recharger la page d'un album donnait une page blanche, sans erreur dans la console ni requête en échec ; un rechargement forcé réparait. Le message « Banner not shown: beforeinstallprompt… » n'y était pour rien (simple information, invitation à installer gardée pour plus tard).
+
+**Cause** : `leaflet.markercluster` (format UMD) lit `window.L` sans importer Leaflet. Le build le plaçait dans un petit fichier sans dépendance, exécuté aussitôt, alors que Leaflet était dans un fichier qui dépend du fichier principal, lui-même encore en attente de ses `await import` (main.ts). Avec les fichiers servis par le cache, markercluster passait avant Leaflet → « L is not defined » au chargement de la page d'album → navigation de départ abandonnée sans message (route vide = page blanche, `data-pm-booted` déjà posé donc pas de filet).
+
+**Correctif** (`vite.config.ts`, `build.rollupOptions.output.manualChunks`) : Leaflet et markercluster (y compris les modules qui les exécutent) dans un même fichier `leaflet`, Leaflet en premier ; utilitaires commonjs dans leur propre petit fichier. Vérifié avec un navigateur automatisé et les mêmes en-têtes de cache que Cloudflare : sans le correctif, page blanche dès le 2e rechargement ; avec, 16 rechargements sur 16 corrects.
+
+## Suppression de plusieurs photos : continue en arrière-plan (2026-12-04)
+
+**Retour utilisateur** (PC) : pendant la suppression d'une sélection, un clic à côté du modal le fermait et la suppression semblait s'arrêter. En réalité elle continuait sans rien afficher (grille mise à jour seulement à la fin), et sa fin fermait « le modal ouvert », éventuellement un autre.
+
+- Modal refermé pendant la suppression : la progression passe dans la barre du bas de l'ajout de photos (`AlbumUploadSnackbar.vue`, `albumUploadStore` avec `kind: 'delete'`), « N / total photos supprimées… », barre rouge et bouton « Arrêter » (après la photo en cours, sans confirmation). Bilan à la fin (supprimées, échecs, arrêt), qui disparaît seul sans échec.
+- Modal resté ouvert : comportement inchangé (progression dans le modal, message en bas à la fin).
+- La fin d'une suppression en arrière-plan ne ferme plus de modal ; la grille (album ou « Toutes mes photos ») est mise à jour à la fin, et un rechargement de l'onglet pendant la suppression est signalé par le navigateur.

@@ -57,7 +57,7 @@ const onTouchStart = (e: TouchEvent) => {
 
 const onTouchMove = (e: TouchEvent) => {
   if (!tracking || !main) return
-  // Geste déjà pris par la page (glissé de sélection de photos, useTouchDragSelect) : pas un tirage.
+  // Geste déjà pris par la page (preventDefault) : pas un tirage.
   if (e.defaultPrevented) {
     tracking = false
     pull.value = 0

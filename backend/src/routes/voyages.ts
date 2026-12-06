@@ -38,9 +38,11 @@ import {
   allowedPhotoVisibilities,
   applyAlbumVisibilityToPhotos,
   applyPhotoVisibilityToAlbums,
+  canBeAlbumCover,
   clampPhotoVisibilitySql,
   isPhotoVisibility,
   publicPhotoSql,
+  refreshAlbumCover,
   uploadVisibility,
   visiblePhotoSql
 } from '../lib/photoVisibility.js'
@@ -525,10 +527,8 @@ async function addPhotosLimitError(voyage: VoyageRow, uploaderId: number | null,
 async function saveAddedPhotos(voyage: VoyageRow, newPhotos: PhotoData[], uploaderId: number | null, requestedVisibility?: unknown): Promise<number> {
   await insertPhotosToDb(newPhotos, voyage.folder, uploaderId, albumVisibilityKey(voyage), requestedVisibility)
 
-  if (!voyage.picture && newPhotos.length > 0) {
-    await pool.query('UPDATE voyages SET picture = $1 WHERE id = $2', [newPhotos[0].url, voyage.id])
-    voyage.picture = newPhotos[0].url
-  }
+  // Album sans couverture : la première photo possible (aussi ouverte que l'album) la devient.
+  if (!voyage.picture && newPhotos.length > 0) voyage.picture = await refreshAlbumCover(voyage.folder)
 
   const { rows } = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM photos WHERE voyage_folder = $1', [voyage.folder])
   // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
@@ -677,19 +677,8 @@ async function deletePhotoAndFiles(photo: PhotoRow): Promise<string> {
   await retireChallengePhotos({ photoIds: [photo.id] })
   await pool.query('DELETE FROM photos WHERE id = $1', [photo.id])
   console.log(`[Voyages] ✅ Deleted photo ${photo.photo_id} from DB (${folder})`)
-  // Couverture supprimée : la première photo restante la remplace (comme au déplacement).
-  const { rows: albumRows } = await pool.query<{ picture: string | null }>('SELECT picture FROM voyages WHERE folder = $1', [folder])
-  let picture = albumRows[0]?.picture ?? ''
-  if (photo.isMain || (!!picture && (picture === photo.url || picture === photo.full))) {
-    const { rows: remaining } = await pool.query<{ id: number; url: string }>(
-      'SELECT id, url FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC LIMIT 1',
-      [folder]
-    )
-    picture = remaining[0]?.url ?? ''
-    await pool.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2', [remaining[0]?.id ?? 0, folder])
-    await pool.query('UPDATE voyages SET picture = $1 WHERE folder = $2', [picture, folder])
-  }
-  return picture
+  // Couverture supprimée : la première photo restante possible la remplace (comme au déplacement).
+  return refreshAlbumCover(folder)
 }
 
 // Suppression par id technique (modération admin), sans contrôle de droits. `null` : photo introuvable.
@@ -1273,6 +1262,22 @@ export const voyagesRoutes = {
         res.status(403).json({ error: 'Seul le créateur de l\'album choisit sa couverture' })
         return
       }
+      // Couverture aussi ouverte que l'album (cf. canBeAlbumCover) : photo publique pour un album public.
+      if (req.body?.isMain === true && rows[0].isMain !== true) {
+        const { rows: albumRows } = await pool.query<{ visibility: string; is_shared: boolean | null }>(
+          'SELECT visibility, is_shared FROM voyages WHERE folder = $1', [folder]
+        )
+        const albumKey = albumRows[0] ? albumVisibilityKey(albumRows[0]) : 'private'
+        if (!canBeAlbumCover(rows[0].visibility, albumKey)) {
+          res.status(400).json({
+            error: albumPhotoCeiling(albumKey) === 'public'
+              ? 'Seule une photo publique peut être la couverture d\'un album public'
+              : 'Une photo privée ne peut pas être la couverture d\'un album réservé aux abonnés',
+            reason: 'cover_visibility'
+          })
+          return
+        }
+      }
 
       // Champs liés au fichier stocké : gérés uniquement par le serveur (envoi, retouche via
       // routes/photoEdit.ts), jamais repris du client. Un client resté sur une ancienne version de la
@@ -1593,19 +1598,12 @@ export const voyagesRoutes = {
           nextOrder++
         }
 
-        // Album d'origine : si sa couverture est partie, la première photo restante la remplace.
+        // Album d'origine : si sa couverture est partie, la première photo restante possible la remplace.
         if (mode === 'move' && photoRows.some((p) => p.isMain || (!!source.picture && p.url === source.picture))) {
-          const { rows: remaining } = await client.query<{ id: number; url: string }>(
-            'SELECT id, url FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC LIMIT 1',
-            [source.folder]
-          )
-          await client.query('UPDATE photos SET "isMain" = (id = $1) WHERE voyage_folder = $2', [remaining[0]?.id ?? 0, source.folder])
-          await client.query('UPDATE voyages SET picture = $1 WHERE id = $2', [remaining[0]?.url ?? '', source.id])
+          await refreshAlbumCover(source.folder, client)
         }
-        // Album cible sans couverture : la première photo arrivée la devient (comme à l'ajout).
-        if (!target.picture && transferredUrls[0]) {
-          await client.query('UPDATE voyages SET picture = $1 WHERE id = $2', [transferredUrls[0], target.id])
-        }
+        // Album cible sans couverture : la première photo possible la devient (comme à l'ajout).
+        if (!target.picture && transferredUrls[0]) await refreshAlbumCover(target.folder, client)
         await client.query('COMMIT')
       } catch (e) {
         await client.query('ROLLBACK')
@@ -1826,7 +1824,9 @@ export const voyagesRoutes = {
       )
       if (visibility !== 'public') await retireChallengePhotos({ photoIds: ids })
       else if (album.visibility === 'public') await restoreChallengePhotos({ photoIds: ids })
-      res.json({ success: true, updated: ids.length, visibility })
+      // Couverture devenue moins ouverte que l'album : remplacée par la première photo possible.
+      const picture = await refreshAlbumCover(folder)
+      res.json({ success: true, updated: ids.length, visibility, picture })
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
       console.error(`[Voyages] ❌ Error setting photos visibility: ${errorMessage}`)
@@ -2244,6 +2244,8 @@ export const voyagesRoutes = {
       rows[0].is_shared ? 'shared' : visibility,
       req.body?.openPhotos === true
     )
+    // Couverture moins ouverte que l'album (album rendu public…) : remplacée par la première photo possible.
+    await refreshAlbumCover(updated.folder)
     // Album plus public : ses photos tirées pour le défi en sont retirées (à minuit pour le défi du
     // jour) ; repassé en public avant minuit : le retrait est annulé, pour ses seules photos publiques.
     const { rows: albumPhotoIds } = await pool.query<{ id: number; visibility: string }>(

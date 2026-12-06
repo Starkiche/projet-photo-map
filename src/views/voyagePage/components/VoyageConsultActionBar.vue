@@ -74,7 +74,12 @@
         <div class="album-hero__shade" />
 
         <!-- Mobile, propriétaire : appui sur la couverture = changer de photo de couverture. -->
-        <AlbumCoverOverlay v-if="canEditCover && mobile" :photos="photos" :folder="voyageInfo.folder" />
+        <AlbumCoverOverlay
+          v-if="canEditCover && mobile"
+          :photos="photos"
+          :folder="voyageInfo.folder"
+          :album-visibility="voyageInfo.visibility"
+        />
 
         <!-- Retour à la liste des albums du propriétaire de l'album (le sien, ou celle de l'autre
            utilisateur dont on consulte l'album). Masqué pour un visiteur sans compte (liste privée). -->
@@ -284,7 +289,10 @@ const openMapModal = () => {
 
 const openCoverPicker = () => {
   if (!props.voyageInfo) return
-  open({ component: ModalPickAlbumCover, componentProps: { photos: props.photos, folder: props.voyageInfo.folder } })
+  open({
+    component: ModalPickAlbumCover,
+    componentProps: { photos: props.photos, folder: props.voyageInfo.folder, albumVisibility: props.voyageInfo.visibility }
+  })
 }
 </script>
 

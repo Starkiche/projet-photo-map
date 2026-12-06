@@ -170,8 +170,8 @@
             @touchstart.passive="onGridTouchStart"
             @touchmove.passive="onGridTouchMove"
           >
-            <!-- Appui long (propriétaire / admin) : mode sélection, puis glisser le doigt coche les
-                 photos suivantes, comme la galerie du téléphone (useTouchDragSelect). -->
+            <!-- Appui long (propriétaire / admin) : mode sélection, puis appui simple pour cocher
+                 les photos une par une (useLongPressSelect). -->
             <div
               v-for="(photo, index) in displayedPhotos"
               :key="photo.id"
@@ -179,7 +179,7 @@
               class="mobile-photo-item"
               :class="{
                 'mobile-photo-item--selecting': selectionMode,
-                'mobile-photo-item--selected': selectedIds.includes(photo.id)
+                'mobile-photo-item--selected': selectedSet.has(photo.id)
               }"
               @contextmenu.prevent
               @click="onItemClick(photo, index)"
@@ -209,7 +209,7 @@
                 <span v-else>{{ (photo.addedBy.displayName || photo.addedBy.username).charAt(0).toUpperCase() }}</span>
               </span>
               <span v-if="selectionMode && isSelectable(photo)" class="mobile-photo-item__check">
-                <v-icon v-if="selectedIds.includes(photo.id)" :icon="mdiCheck" size="16" color="pmWhite" />
+                <v-icon v-if="selectedSet.has(photo.id)" :icon="mdiCheck" size="16" color="pmWhite" />
               </span>
             </div>
           </div>
@@ -435,7 +435,7 @@ import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import { computeJustifiedRows, photoRatio, targetRowHeight, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
-import { useTouchDragSelect } from '@/composables/photos/useTouchDragSelect'
+import { useLongPressSelect } from '@/composables/photos/useLongPressSelect'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
@@ -1125,6 +1125,8 @@ const openPhotoFromMap = (photo: IPhoto, pile?: IPhoto[]) => {
 // Réservé à qui peut supprimer (propriétaire ou admin).
 const selectionMode = ref(false)
 const selectedIds = ref<number[]>([])
+// Recherche rapide pour la grille (une case par photo, jusqu'à plusieurs centaines)
+const selectedSet = computed(() => new Set(selectedIds.value))
 const mobileGrid = ref<HTMLElement>()
 
 // Sélection : créateur / admin (toutes les photos), membre d'un album partagé (les siennes).
@@ -1145,19 +1147,16 @@ const toggleSelect = (photo: IPhoto) => {
   if (!selectedIds.value.length) exitSelection()
 }
 
-useTouchDragSelect({
+useLongPressSelect({
   grid: mobileGrid,
-  scroller: () => document.getElementById('main'),
   enabled: () => canSelectPhotos.value,
-  keyAt: (index) => {
+  canSelect: (index) => {
     const photo = displayedPhotos.value[index]
-    return photo && isSelectable(photo) ? photo.id : undefined
+    return !!photo && isSelectable(photo)
   },
-  getSelected: () => new Set(selectedIds.value),
-  setSelected: (next) => (selectedIds.value = [...next]),
-  onStart: () => (selectionMode.value = true),
-  onEnd: () => {
-    if (!selectedIds.value.length) exitSelection()
+  onLongPress: (index) => {
+    const photo = displayedPhotos.value[index]
+    if (photo) toggleSelect(photo)
   }
 })
 
@@ -1209,13 +1208,21 @@ const openDeleteSelected = () => {
   })
 }
 
+// Couverture choisie par le serveur (couverture supprimée, déplacée, ou devenue moins ouverte que
+// l'album) : relue avec l'album, et la grille marque la nouvelle.
+const reloadCover = async () => {
+  voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+  const picture = voyageInfo.value?.picture
+  photos.value = photos.value.map((p) => ({ ...p, isMain: !!picture && (p.url === picture || p.full === picture) }))
+}
+
 // Photos supprimées ou déplacées hors de l'album (sélection ou visualiseur) : retirées de la
 // grille ; si la couverture est partie, le backend en a choisi une autre, on relit l'album.
 const removePhotosFromGrid = async (removed: IPhoto[]) => {
   const removedIds = new Set(removed.map((p) => p.id))
   photos.value = photos.value.filter((p) => !removedIds.has(p.id))
   if (removed.some((p) => p.isMain || (!!voyageInfo.value?.picture && p.url === voyageInfo.value.picture))) {
-    voyageInfo.value = await getVoyageBannerInfos(folder.value).catch(() => voyageInfo.value)
+    await reloadCover()
   }
 }
 
@@ -1259,6 +1266,8 @@ const openVisibilitySelected = () => {
           ids.has(p.id) ? { ...p, visibility, ...(visibility !== 'public' && { isDisplayedOnHomePage: false }) } : p
         )
         exitSelection()
+        // La couverture doit rester aussi ouverte que l'album : le serveur a pu en choisir une autre
+        if (visibility !== 'public' && selected.some((p) => p.isMain)) void reloadCover()
       }
     }
   })
@@ -1473,7 +1482,13 @@ onUnmounted(() => bus.off(EventBusName.PHOTO_DELETED, onPhotoDeleted))
 const onPhotoUpdated = (payload: unknown) => {
   const { folder: targetFolder, photo: updatedPhoto } = payload as { folder: string; photo: IPhoto }
   if (targetFolder !== folder.value) return
+  const previous = photos.value.find((p) => p.id === updatedPhoto.id)
   photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? { ...p, ...updatedPhoto } : p))
+  // Couverture rendue moins publique : le serveur a pu en choisir une autre (aussi ouverte que l'album)
+  if (previous?.isMain && updatedPhoto.visibility && updatedPhoto.visibility !== previous.visibility) {
+    void reloadCover()
+    return
+  }
   if (updatedPhoto.isMain && voyageInfo.value) {
     voyageInfo.value = { ...voyageInfo.value, picture: updatedPhoto.url || updatedPhoto.full }
     photos.value = photos.value.map((p) => (p.id === updatedPhoto.id ? p : { ...p, isMain: false }))

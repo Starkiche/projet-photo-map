@@ -20,7 +20,7 @@ import { videoEditRoutes } from './routes/videoEdit.js'
 import { adminResourcesRoutes } from './routes/adminResources.js'
 import { seedHelpCenter } from './lib/helpSeed.js'
 import { canViewAlbum } from './lib/sharedAlbums.js'
-import { canSeePhoto, photoViewerContext } from './lib/photoVisibility.js'
+import { canSeePhoto, photoViewerContext, refreshAlbumCover } from './lib/photoVisibility.js'
 import { lieuxRoutes } from './routes/lieux.js'
 import { paysRoutes } from './routes/pays.js'
 import { PAYS_SEED } from './data/paysSeed.js'
@@ -1101,6 +1101,14 @@ async function initDb() {
   // Album partagé : toutes ses photos publiques (visibles par tous ceux qui voient l'album). Idempotent.
   await pool.query(`UPDATE photos p SET visibility = 'public'
      FROM voyages v WHERE v.folder = p.voyage_folder AND v.is_shared AND p.visibility <> 'public'`)
+  // Couverture d'album moins ouverte que l'album (photo « abonnés » d'un album public…) : remplacée
+  // par la première photo possible (cf. canBeAlbumCover). Idempotent.
+  const { rows: restrictedCovers } = await pool.query<{ folder: string }>(`SELECT DISTINCT v.folder FROM voyages v
+      JOIN photos p ON p.voyage_folder = v.folder AND p.url = v.picture
+     WHERE NOT v.is_shared
+       AND ((v.visibility = 'public' AND p.visibility <> 'public')
+         OR (v.visibility = 'followers' AND p.visibility NOT IN ('public', 'followers')))`)
+  for (const { folder } of restrictedCovers) await refreshAlbumCover(folder)
   // Note libre de la page Finances, une par mois ('YYYY-MM'). Reprise de l'ancienne note unique
   // (finance_notes, éphémère) dans le mois où elle a été écrite, puis suppression de l'ancienne table.
   await pool.query(`CREATE TABLE IF NOT EXISTS finance_month_notes (

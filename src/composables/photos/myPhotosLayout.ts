@@ -109,21 +109,6 @@ export function visibleCells(layout: IMyPhotosLayout, from: number, to: number):
   return cells
 }
 
-// Case d'une photo donnée, où qu'elle soit (photo où a commencé un glissé de sélection, cf.
-// useTouchDragSelect : gardée affichée même sortie de l'écran).
-export function cellOf(layout: IMyPhotosLayout, index: number): IMyPhotosCell | undefined {
-  const { columns, rowHeight, cellSize, gap } = layout
-  if (!rowHeight) return undefined
-  const section = layout.sections.find((s) => index >= s.start && index < s.start + s.count)
-  if (!section) return undefined
-  const offset = index - section.start
-  return {
-    index,
-    top: section.rowsTop + Math.floor(offset / columns) * rowHeight,
-    left: (offset % columns) * (cellSize + gap)
-  }
-}
-
 // Mois affiché à une position donnée (bulle de la barre de défilement rapide).
 export function sectionAt(layout: IMyPhotosLayout, y: number): IMyPhotosSection | undefined {
   return visibleSections(layout, y, y + 1)[0] ?? layout.sections[layout.sections.length - 1]

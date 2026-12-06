@@ -4,6 +4,8 @@ import { computed, ref } from 'vue'
 // Envoi des photos d'un album en cours de création (useCreateVoyage.ts) : il continue quand on quitte
 // la page de création. Progression affichée partout dans l'appli (AlbumUploadSnackbar.vue), et
 // avertissement si on ferme l'onglet avant la fin (les photos restantes ne partiraient pas).
+// Sert aussi à la suppression de plusieurs photos (`kind: 'delete'`, ModalDeletePhotos.vue) : le
+// modal refermé pendant la suppression, la progression passe dans la barre du bas.
 
 export interface IAlbumUpload {
   key: number
@@ -14,6 +16,8 @@ export interface IAlbumUpload {
   total: number
   failed: number
   status: 'uploading' | 'done'
+  // Suppression de photos (`uploaded` = photos supprimées) plutôt qu'un envoi.
+  kind?: 'upload' | 'delete'
   // Affiché ailleurs (modal d'ajout de photos ouvert) : pas dans la barre du bas.
   hidden?: boolean
   // « Arrêter l'envoi » (barre du bas) ; `stopping` : demandé, fin du lot en cours ; `stopped` : arrêté.
@@ -39,7 +43,7 @@ export const useAlbumUploadStore = defineStore('albumUpload', () => {
     if (isUploading.value) window.addEventListener('beforeunload', onBeforeUnload)
   }
 
-  const start = (title: string, total: number, extra: Partial<Pick<IAlbumUpload, 'folder' | 'hidden' | 'cancel'>> = {}): number => {
+  const start = (title: string, total: number, extra: Partial<Pick<IAlbumUpload, 'folder' | 'hidden' | 'cancel' | 'kind'>> = {}): number => {
     const key = nextKey++
     uploads.value = [...uploads.value, { key, title, uploaded: 0, total, failed: 0, status: 'uploading', ...extra }]
     syncUnloadGuard()

@@ -31,13 +31,14 @@
 <script setup lang="ts">
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import type { IPhoto } from '@/interfaces/IPhoto'
+import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 import useModalStore from '@/stores/modalStore'
 import { mdiCameraOutline } from '@mdi/js'
 import { ref } from 'vue'
 import { useDisplay } from 'vuetify'
 import ModalPickAlbumCover from './ModalPickAlbumCover.vue'
 
-const props = defineProps<{ photos: IPhoto[]; folder: string }>()
+const props = defineProps<{ photos: IPhoto[]; folder: string; albumVisibility?: IVoyage['visibility'] }>()
 
 const { mobile } = useDisplay()
 const { open } = useModalStore()
@@ -45,7 +46,7 @@ const visible = ref(false)
 
 const openPicker = () => {
   visible.value = false
-  open({ component: ModalPickAlbumCover, componentProps: { photos: props.photos, folder: props.folder } })
+  open({ component: ModalPickAlbumCover, componentProps: { photos: props.photos, folder: props.folder, albumVisibility: props.albumVisibility } })
 }
 </script>
 
