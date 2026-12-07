@@ -650,9 +650,19 @@ async function initDb() {
   // Likes / commentaires désactivables par le propriétaire d'un album — s'applique à l'album et à
   // toutes ses photos (cf. getInteractionSettings dans ownership.ts).
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "likesDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)
-  // Tri des photos de l'album (choisi par son créateur, le même pour tous) : 'date-desc' (plus récentes
-  // d'abord, par défaut), 'date-asc' ou 'custom' (ordre réorganisé).
-  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS photo_sort TEXT NOT NULL DEFAULT 'date-desc'`)
+  // Tri des photos de l'album (choisi par son créateur, le même pour tous) : 'date-asc' (plus anciennes
+  // d'abord, par défaut), 'date-desc' ou 'custom' (ordre réorganisé).
+  await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS photo_sort TEXT NOT NULL DEFAULT 'date-asc'`)
+  // Migration ponctuelle : le défaut était 'date-desc' (plus récentes d'abord). Tant que la colonne a
+  // encore cet ancien défaut, tous les albums triés par date passent en 'date-asc' (les ordres
+  // personnalisés ne bougent pas), puis le défaut change — ce qui empêche de le refaire.
+  const { rows: photoSortDefault } = await pool.query<{ column_default: string | null }>(
+    `SELECT column_default FROM information_schema.columns WHERE table_name = 'voyages' AND column_name = 'photo_sort'`
+  )
+  if (photoSortDefault[0]?.column_default?.includes('date-desc')) {
+    await pool.query(`UPDATE voyages SET photo_sort = 'date-asc' WHERE photo_sort = 'date-desc'`)
+    await pool.query(`ALTER TABLE voyages ALTER COLUMN photo_sort SET DEFAULT 'date-asc'`)
+  }
   await pool.query(`ALTER TABLE voyages ADD COLUMN IF NOT EXISTS "commentsDisabled" BOOLEAN NOT NULL DEFAULT FALSE`)
   // "Top adresses" du profil : jusqu'à 6 adresses mises en avant par leur propriétaire, affichées
   // en cartes dédiées à la fin de la section adresses du profil. Plafond appliqué côté backend

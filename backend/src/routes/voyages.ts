@@ -280,7 +280,7 @@ export function rowToVoyage(row: VoyageRow): Voyage {
     ...(row.day_adresses != null && { dayAdresses: JSON.parse(row.day_adresses) }),
     ...(row.spine_color !== null && { spineColor: row.spine_color }),
     // Tri des photos choisi par le créateur (le même pour tous les visiteurs).
-    photoSort: row.photo_sort ?? 'date-desc',
+    photoSort: row.photo_sort ?? 'date-asc',
     ...(row.spine_pattern !== null && { spinePattern: row.spine_pattern }),
     ...(row.card_style && { cardStyle: row.card_style }),
     tags: JSON.parse(row.tags),

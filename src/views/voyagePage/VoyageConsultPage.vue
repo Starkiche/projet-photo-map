@@ -243,7 +243,7 @@
                   :loading="item.index < EAGER_PHOTO_COUNT ? 'eager' : 'lazy'"
                   decoding="async"
                   draggable="false"
-                  @click="selectionMode ? isSelectable(item.photo) && toggleSelect(item.photo) : openPhoto(item.photo)"
+                  @click="selectionMode ? isSelectable(item.photo) && toggleSelect(item.photo, $event) : openPhoto(item.photo)"
                   @load="onJustifiedImageSettled(item.photo)"
                   @error="onJustifiedImageSettled(item.photo)"
                 />
@@ -270,7 +270,7 @@
                   type="button"
                   class="justified-check"
                   :aria-label="selectedIds.includes(item.photo.id) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
-                  @click.stop="toggleSelect(item.photo)"
+                  @click.stop="toggleSelect(item.photo, $event)"
                 >
                   <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
                 </button>
@@ -1021,14 +1021,14 @@ const createNotesTab = async () => {
 const folder = computed(() => String(route.params.folder ?? ''))
 
 // ─── Tri des photos (« Toutes les photos ») : choisi par le créateur de l'album, le même pour tous les
-// visiteurs (plus récentes d'abord par défaut) ─────
+// visiteurs (plus anciennes d'abord par défaut) ─────
 type PhotoSort = 'custom' | 'date-desc' | 'date-asc'
 const PHOTO_SORT_OPTIONS: { value: PhotoSort; label: string; icon: string }[] = [
   { value: 'custom', label: 'Ordre personnalisé', icon: mdiDrag },
-  { value: 'date-desc', label: 'Plus récentes d’abord', icon: mdiSortCalendarDescending },
-  { value: 'date-asc', label: 'Plus anciennes d’abord', icon: mdiSortCalendarAscending }
+  { value: 'date-asc', label: 'Plus anciennes d’abord', icon: mdiSortCalendarAscending },
+  { value: 'date-desc', label: 'Plus récentes d’abord', icon: mdiSortCalendarDescending }
 ]
-const photoSort = computed<PhotoSort>(() => voyageInfo.value?.photoSort ?? 'date-desc')
+const photoSort = computed<PhotoSort>(() => voyageInfo.value?.photoSort ?? 'date-asc')
 const showSortControls = computed(() => canEditAlbum.value && photos.value.length > 1)
 // Affiché tout de suite, puis enregistré (rétabli en cas d'échec).
 const setPhotoSort = async (value: PhotoSort) => {
@@ -1138,8 +1138,28 @@ const canTransferSelected = computed(() =>
   photos.value.filter((p) => selectedIds.value.includes(p.id)).every(isPhotoMine)
 )
 
+// Dernière photo cochée / décochée au clic : point de départ d'une sélection en plage (Maj + clic).
+let selectionAnchorId: number | null = null
+
 // PC (case au survol, clic en mode sélection) : coche / décoche ; plus rien de coché = fin du mode.
-const toggleSelect = (photo: IPhoto) => {
+// Maj + clic en mode sélection : coche toutes les photos entre la dernière cliquée et celle-ci.
+const toggleSelect = (photo: IPhoto, event?: MouseEvent) => {
+  if (event?.shiftKey && selectionMode.value && selectionAnchorId !== null) {
+    const list = displayedPhotos.value
+    const from = list.findIndex((p) => p.id === selectionAnchorId)
+    const to = list.findIndex((p) => p.id === photo.id)
+    if (from !== -1 && to !== -1) {
+      event.preventDefault()
+      const next = new Set(selectedIds.value)
+      for (const p of list.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+        if (isSelectable(p)) next.add(p.id)
+      }
+      selectedIds.value = [...next]
+      selectionAnchorId = photo.id
+      return
+    }
+  }
+  selectionAnchorId = photo.id
   selectionMode.value = true
   selectedIds.value = selectedIds.value.includes(photo.id)
     ? selectedIds.value.filter((id) => id !== photo.id)
@@ -1163,6 +1183,7 @@ useLongPressSelect({
 const exitSelection = () => {
   selectionMode.value = false
   selectedIds.value = []
+  selectionAnchorId = null
 }
 
 // Mobile : « retour » quitte la sélection au lieu de quitter la page.
