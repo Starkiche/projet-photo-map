@@ -1,54 +1,137 @@
-# photo-map
+# PhotoMap
 
-This template should help get you started developing with Vue 3 in Vite.
+**Le carnet de voyage en ligne : vos albums photo, vos bonnes adresses et votre globe, au même endroit.**
 
-## Recommended IDE Setup
+🌍 **Site en ligne : [www.photomap.fr](https://www.photomap.fr)**
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+![Vue 3](https://img.shields.io/badge/Vue_3-TypeScript-42b883?logo=vuedotjs&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-4169E1?logo=postgresql&logoColor=white)
+![Cloudflare](https://img.shields.io/badge/Cloudflare-Pages_%2B_R2-F38020?logo=cloudflare&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8)
 
-## Recommended Browser Setup
+PhotoMap est une application web que j'ai conçue, développée et mise en production seul. On y crée des albums de voyage dont les photos se placent toutes seules sur une carte (grâce aux coordonnées GPS des fichiers), on garde ses bonnes adresses sur une carte personnelle, et on suit les voyages des autres utilisateurs comme sur un réseau social.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+<p align="center">
+  <img src="src/assets/images/presentation_albums/pc-1.png" alt="La bibliothèque d'albums, chaque album avec sa couverture" width="49%">
+  <img src="src/assets/images/presentation_globe/pc-1.png" alt="Le globe 3D avec les photos placées là où elles ont été prises" width="49%">
+</p>
+<p align="center">
+  <img src="src/assets/images/presentation_adresses/pc-1.png" alt="La carte des bonnes adresses, avec filtres et recherche d'un lieu" width="70%">
+</p>
 
-## Type Support for `.vue` Imports in TS
+---
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+## Fonctionnalités
 
-## Customize configuration
+**Photos et albums**
+- Albums de voyage avec couverture personnalisable, plusieurs styles de présentation et une bibliothèque rangée en étagères.
+- Envoi de photos et vidéos : lecture des métadonnées EXIF (date, GPS, appareil), conversion en WebP et miniatures côté serveur, original conservé.
+- Envoi depuis le téléphone en scannant un QR code affiché sur l'ordinateur.
+- Retouche dans le navigateur (recadrage, lumière, couleurs) et téléchargement d'un album entier en ZIP.
+- Reconnaissance des visages pour retrouver les photos d'une même personne (calculée dans le navigateur, données privées).
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+**Cartes**
+- Carte des photos (Leaflet, regroupement des marqueurs) et globe 3D (Cesium), avec bascule 2D / 3D.
+- Carte de bonnes adresses : recherche d'un lieu, catégories, notes, listes d'adresses, adresses de la communauté.
+- Préparation d'un prochain voyage avec un planning jour par jour.
 
-## Project Setup
+**Social**
+- Profils publics, abonnements, comptes privés, albums partagés à plusieurs.
+- Visibilité réglable album par album et photo par photo (public, abonnés, privé).
+- Likes, commentaires, fil d'actualité, notifications dans l'app et sur le téléphone (Web Push).
+- Défi photo quotidien avec classement, médailles et badges.
+
+**Compte**
+- Inscription par e-mail ou connexion avec Google, mot de passe oublié par e-mail.
+- Offre gratuite et offre Premium (limites de stockage, objets de décoration).
+- Application installable sur téléphone (PWA).
+
+---
+
+## Stack technique
+
+| | Technologies |
+|---|---|
+| **Frontend** | Vue 3 (Composition API) · TypeScript · Vite · Pinia · Vue Router · Vue I18n · Vuetify |
+| **Cartes et 3D** | Leaflet + markercluster · Cesium |
+| **Médias** | sharp (WebP, miniatures) · exifr (EXIF) · Mediabunny (vidéo) · Human (visages) |
+| **Backend** | Node.js · Express · TypeScript · API REST |
+| **Base de données** | PostgreSQL (Neon) avec le client `pg` |
+| **Stockage** | Cloudflare R2 (compatible S3, envoi direct par URL signée) |
+| **Authentification** | JWT · bcrypt · Google Identity |
+| **Sécurité** | Helmet · limitation du débit (express-rate-limit) · vérification de propriété sur chaque ressource |
+| **Services** | Resend (e-mails) · Web Push · UptimeRobot |
+| **Qualité** | Vitest · vue-tsc · ESLint + oxlint · Prettier |
+| **Hébergement** | Cloudflare Pages (front) · Render (API) · Neon (BDD) · Cloudflare R2 (fichiers) |
+
+## Architecture
+
+```
+Navigateur (PWA Vue 3)
+   │
+   ├──► Cloudflare Pages ── site statique, déployé à chaque push sur main
+   │
+   └──► API Express (Render)
+            ├──► PostgreSQL (Neon) ── données : utilisateurs, albums, photos, adresses…
+            └──► Cloudflare R2 ────── photos, vidéos et miniatures
+```
+
+Les photos ne transitent pas par la base : elles vont sur R2 et la base ne garde que leurs adresses et leurs métadonnées.
+
+## Quelques choix techniques
+
+- **Placement automatique des photos** : les coordonnées GPS et la date sont lues dans les métadonnées EXIF à l'envoi, avec correction de l'orientation et des cas propres à certains téléphones.
+- **Images légères** : chaque photo est convertie en WebP et déclinée en miniatures pour les grilles et les couvertures, l'original restant disponible au téléchargement.
+- **Visibilité et propriété vérifiées côté serveur** : chaque lecture tient compte du réglage de l'album, de celui de la photo et de la relation d'abonnement ; ces règles sont couvertes par des tests.
+- **Charte graphique tenue par le code** : couleurs, tailles de texte, arrondis, ombres et points de rupture viennent d'une seule source de jetons ; une étape du build y ramène les valeurs de Vuetify et un test refuse les largeurs d'écran hors charte.
+- **Visages traités sur l'appareil** : la détection tourne dans le navigateur, aucune image n'est envoyée à un service tiers.
+
+## Lancer le projet en local
+
+Prérequis : Node.js 20.19+ ou 22.12+, une base PostgreSQL et un bucket compatible S3 (pour l'envoi de photos).
 
 ```sh
+# Frontend
 npm install
+cp .env.example .env
+
+# Backend
+npm run backend:install
+# créer backend/.env (variables listées dans DOCUMENTATION.md)
+
+# Lancer le front (port 5173) et l'API (port 3001) ensemble
+npm run dev:full
 ```
 
-### Compile and Hot-Reload for Development
+| Commande | Rôle |
+|---|---|
+| `npm run test:unit` | tests du frontend (Vitest) |
+| `cd backend && npm test` | tests de l'API (Vitest) |
+| `npm run type-check` | vérification des types |
+| `npm run lint` | ESLint + oxlint |
+| `npm run build` | build de production |
 
-```sh
-npm run dev
+Installation détaillée : [SETUP_GUIDE.md](SETUP_GUIDE.md) · documentation technique (schéma de la base, routes de l'API) : [DOCUMENTATION.md](DOCUMENTATION.md) · mise en production : [DEPLOIEMENT.md](DEPLOIEMENT.md).
+
+## Structure du dépôt
+
+```
+src/                  Frontend Vue
+├── views/            une page par route
+├── components/       composants métier (app/) et design system (ui-kit/)
+├── composables/      logique réutilisable, rangée par domaine
+├── services/         appels à l'API, un fichier par entité
+└── stores/           état partagé (Pinia)
+
+backend/src/          API Express
+├── routes/           une route par entité, avec leurs tests
+├── lib/              règles métier (visibilité, stockage, notifications, défis…)
+└── schema.sql        schéma de la base
 ```
 
-### Type-Check, Compile and Minify for Production
+## Auteur
 
-```sh
-npm run build
-```
+Projet conçu et développé par **Martin Couderc**.
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-npm run test:unit
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+<!-- À compléter : lien LinkedIn, portfolio ou e-mail de contact -->
