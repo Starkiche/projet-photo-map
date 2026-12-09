@@ -486,7 +486,7 @@ const saveEdit = async () => {
     .filter(([, text]) => text.trim().length > 0)
     .sort(([a], [b]) => a - b)
     .map(([day, text]) => `Jour ${day}: ${text}`)
-  const dayAdresses: Record<number, number[]> = { ...(props.voyageInfo.dayAdresses ?? {}) }
+  const dayAdresses: Record<number, number[]> = { ...props.voyageInfo.dayAdresses }
   if (editAdresses.value.length) dayAdresses[dayNum] = editAdresses.value
   else delete dayAdresses[dayNum]
   try {

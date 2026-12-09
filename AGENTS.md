@@ -67,7 +67,7 @@ Backend (`backend/`) :
 - Tests : `cd backend && npm test` (vitest, `src/**/*.test.ts`)
 - Build : `cd backend && npm run build`
 
-Vitest sur ce poste Windows : lancer depuis un chemin en `C:\…` (majuscule), sinon tous les tests échouent avec « reading 'config' ». Pour le backend, donner une `DATABASE_URL` factice (`postgres://fake:fake@127.0.0.1:1/none`) : `db.ts` l'exige à l'import. Ne pas lancer `npx vitest run` à la racine sans filtre (il ramasse aussi `backend/`).
+Vitest sur ce poste Windows : lancer depuis un chemin en `C:\…` (majuscule), sinon tous les tests échouent avec « reading 'config' ». Pour le backend, donner une `DATABASE_URL` factice (`postgres://fake:fake@127.0.0.1:1/none`) : `db.ts` l'exige à l'import. Front seul : `npx vitest run --dir src` (ni `npx vitest run` sans option, ni le filtre `src`, qui correspond aussi à `backend/src` : tous deux ramassent les tests du backend).
 
 ## Working Rules
 
@@ -99,7 +99,8 @@ Vitest sur ce poste Windows : lancer depuis un chemin en `C:\…` (majuscule), s
 - Après un changement TypeScript/Vue côté frontend : `npm run type-check`.
 - Après un changement dans `backend/` : `cd backend && npm run type-check`.
 - Pour un changement de logique couverte par des tests : `npm run test:unit` (front) ou `cd backend && npm test`.
-- Un hook Claude Code lance oxlint (erreurs seulement) sur chaque fichier modifié de `src/` ou `backend/src/` : corriger ce qu'il signale.
+- Un hook Claude Code lance oxlint (erreurs seulement) sur chaque fichier modifié de `src/` ou `backend/src/` : corriger ce qu'il signale. Le code est à 0 erreur oxlint, à garder ainsi.
+- Un second hook, en fin de réponse, lance le type-check du front et/ou du backend si un de leurs fichiers a été modifié : corriger ce qu'il signale avant de rendre la main.
 - Prettier : beaucoup de fichiers existants ne sont pas formatés ; ne pas reformater un fichier entier pour une petite modification.
 - `npm run lint` applique `--fix` sur tout le repo (oxlint puis eslint) — à utiliser avec attention, relire le diff généré.
 
@@ -107,7 +108,7 @@ Vitest sur ce poste Windows : lancer depuis un chemin en `C:\…` (majuscule), s
 
 Par défaut, **pas de vérification visuelle** (coût en tokens : une capture reste dans le contexte) : se contenter du type-check, du lint et des tests. À ne faire que **si l'utilisateur le demande** explicitement ; dans ce cas, la méthode ci-dessous s'applique, de préférence avec des captures recadrées sur la zone modifiée.
 
-- Chromium de Playwright déjà installé (`~/AppData/Local/ms-playwright/chromium-*`) ; `playwright-core` n'est installé nulle part dans le repo → l'installer dans le scratchpad (pas dans le projet), écrire un script qui ouvre `http://localhost:5173`, se connecte, navigue et prend une capture que l'on regarde soi-même (tool Read sur l'image).
+- Outil : le serveur MCP `playwright` (déclaré dans `photoMap/.mcp.json`, navigateur Edge) ouvre `http://localhost:5173`, se connecte, navigue et prend une capture que l'on regarde soi-même. Préférer son instantané d'accessibilité (texte) à la capture quand il suffit. À défaut de MCP : installer `playwright-core` dans le scratchpad (pas dans le projet) et écrire un script avec le Chromium déjà installé (`~/AppData/Local/ms-playwright/chromium-*`).
 - Front : `npm run dev` (port 5173). Compte de test : `Test1` (mot de passe dans la mémoire de Claude).
 - Le serveur (front 5173 + backend 3001) est lancé par l'utilisateur pendant les sessions : en général, aller directement vérifier sans le démarrer soi-même. Le backend local (`backend/.env`) pointe sur la base de **production** : ne jamais le démarrer sans accord ; s'il ne répond pas, le dire plutôt que de le lancer.
 - Les captures servent à se vérifier soi-même : ne pas les fournir à l'utilisateur, mais décrire ce qui a été constaté (ou l'impossibilité de vérifier).

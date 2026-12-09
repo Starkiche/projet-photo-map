@@ -326,7 +326,10 @@ const initMap = async (adresse: IAdresse) => {
 
 watch(
   () => props.adresse,
-  (newAdresse) => { newAdresse ? initMap(newAdresse) : destroyMap() }
+  (newAdresse) => {
+    if (newAdresse) initMap(newAdresse)
+    else destroyMap()
+  }
 )
 
 onBeforeUnmount(() => { destroyMap() })

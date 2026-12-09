@@ -13,7 +13,7 @@ import { fileURLToPath } from 'url'
 import pool from '../db.js'
 import { recordPhotoDownload } from './photoStats.js'
 import type { AuthRequest } from '../middleware/auth.js'
-import { canMutate, canView, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { canMutate, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
 import { getR2ObjectStart, getUserPhotosUsageMb, r2ObjectSize, signedR2PutUrl } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
@@ -1283,7 +1283,7 @@ export const voyagesRoutes = {
       // routes/photoEdit.ts), jamais repris du client. Un client resté sur une ancienne version de la
       // photo écraserait sinon une retouche, et un publicId arbitraire désignerait un fichier qui
       // n'est pas le sien (supprimé ensuite avec la photo).
-      const updatedFields = { ...(req.body ?? {}) }
+      const updatedFields = { ...req.body }
       for (const field of ['url', 'thumb', 'full', 'publicId', 'size', 'largeurPX', 'longueurPX']) {
         delete updatedFields[field]
       }

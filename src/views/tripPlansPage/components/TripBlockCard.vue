@@ -292,7 +292,7 @@ const onValidate = () => {
   // vérité, cf. tripPlans.ts::updateItem).
   const nextDays = new Set(nextStartDate && nextEndDate ? getDaysBetween(nextStartDate, nextEndDate) : [])
   const currentDays = getDaysBetween(props.item.startDate, props.item.endDate)
-  const isShrinking = currentDays.length > 0 && currentDays.some((d) => !nextDays.has(d))
+  const isShrinking = currentDays.some((d) => !nextDays.has(d))
   if (isShrinking) {
     const placesCount = props.item.places.filter((p) => p.dayDate && !nextDays.has(p.dayDate)).length
     const ticketsCount = props.item.tickets.filter((t) => t.dayDate && !nextDays.has(t.dayDate)).length

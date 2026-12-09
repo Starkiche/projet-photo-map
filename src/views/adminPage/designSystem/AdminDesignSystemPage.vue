@@ -616,7 +616,7 @@ const scaleUsages = computed<IDesignUsage[]>(() =>
       px,
       count: (css?.count ?? 0) + (classes?.count ?? 0),
       files: [...files.entries()].map(([file, count]) => ({ file, count })).sort((a, b) => b.count - a.count),
-      details: { ...(css?.details ?? {}), ...(classes ? { [`classe ${token}`]: classes.count } : {}) }
+      details: { ...css?.details, ...(classes ? { [`classe ${token}`]: classes.count } : {}) }
     }
   })
 )

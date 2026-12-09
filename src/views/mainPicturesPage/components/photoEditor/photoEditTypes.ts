@@ -81,9 +81,9 @@ export const normalizeSettings = (value: unknown): IPhotoEditSettings => {
     ...base,
     ...v,
     version: 1,
-    crop: { ...base.crop, ...(v.crop ?? {}) },
-    adjust: { ...base.adjust, ...(v.adjust ?? {}) },
-    filter: { ...base.filter, ...(v.filter ?? {}) }
+    crop: { ...base.crop, ...v.crop },
+    adjust: { ...base.adjust, ...v.adjust },
+    filter: { ...base.filter, ...v.filter }
   }
 }
 

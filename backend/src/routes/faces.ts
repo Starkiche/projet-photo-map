@@ -309,7 +309,7 @@ export const facesRoutes = {
         [photoId, userId]
       )
       const url = rows[0]?.url
-      if (!url || !/^https:\/\//.test(url)) {
+      if (!url || !url.startsWith('https://')) {
         res.status(404).json({ error: 'Photo introuvable' })
         return
       }

@@ -36,7 +36,7 @@ export const radiusToken = (raw: string): string => {
 // convertie. null si rien ne change (0, 50 %, inherit, cqw, var…).
 export const mapRadiusValue = (value: string): string | null => {
   const trimmed = value.trim()
-  const important = /!important$/.test(trimmed) ? ' !important' : ''
+  const important = trimmed.endsWith('!important') ? ' !important' : ''
   const body = trimmed.replace(/\s*!important$/, '')
   if (!body || /[(]/.test(body)) return null
   const mapped = body
@@ -217,7 +217,7 @@ export const TEXT_STEPS: [number, string][] = [
 
 export const mapTextSizeValue = (value: string): string | null => {
   const trimmed = value.trim()
-  const important = /!important$/.test(trimmed) ? ' !important' : ''
+  const important = trimmed.endsWith('!important') ? ' !important' : ''
   const px = lengthPx(trimmed.replace(/\s*!important$/, ''))
   if (px === undefined || px < 10.5 || px > 40) return null
   const [, name] = TEXT_STEPS.reduce((best, step) => (Math.abs(step[0] - px) < Math.abs(best[0] - px) ? step : best), TEXT_STEPS[0]!)
@@ -244,7 +244,7 @@ export const opacityStep = (alpha: number): number | null => {
 // Valeur d'opacité (CSS) → variable, ou null si elle reste telle quelle.
 export const mapOpacityValue = (value: string): string | null => {
   const trimmed = value.trim()
-  const important = /!important$/.test(trimmed) ? ' !important' : ''
+  const important = trimmed.endsWith('!important') ? ' !important' : ''
   const body = trimmed.replace(/\s*!important$/, '')
   if (!/^(\d*\.?\d+)$/.test(body)) return null
   const step = opacityStep(Number(body))
