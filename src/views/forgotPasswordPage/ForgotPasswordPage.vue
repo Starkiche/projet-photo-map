@@ -2,7 +2,7 @@
   <v-container class="py-8 d-flex flex-column align-center" style="max-width: 500px">
     <template v-if="step === 'sent'">
       <div class="d-flex flex-column align-center text-center pa-6">
-        <v-icon :icon="mdiEmailCheckOutline" size="48" color="primary" class="mb-4" />
+        <v-icon :icon="mdiEmailCheckOutline" size="48" color="primaryText" class="mb-4" />
         <BaseTypography :variant="ITypographyVariant.h2" text="Vérifiez votre boîte mail" class="font-weight-bold mb-2" />
         <BaseTypography
           :variant="ITypographyVariant.body2"
@@ -15,7 +15,7 @@
 
     <template v-else>
       <div class="d-flex flex-column align-center text-center pa-6 w-100">
-        <v-icon :icon="mdiLockQuestion" size="48" color="primary" class="mb-4" />
+        <v-icon :icon="mdiLockQuestion" size="48" color="primaryText" class="mb-4" />
         <BaseTypography :variant="ITypographyVariant.h2" text="Mot de passe oublié" class="font-weight-bold mb-2" />
         <BaseTypography
           :variant="ITypographyVariant.body2"

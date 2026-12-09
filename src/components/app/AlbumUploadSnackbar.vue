@@ -137,7 +137,7 @@ watch(
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
@@ -186,7 +186,7 @@ watch(
   border: none;
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 800;
   white-space: nowrap;

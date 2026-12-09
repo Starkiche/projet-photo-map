@@ -131,7 +131,7 @@ const openEditor = async () => {
   margin-bottom: 16px;
   font-size: var(--pm-text-md);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   text-decoration: none;
 }
 
@@ -168,7 +168,7 @@ const openEditor = async () => {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .topic-header__title {
@@ -240,7 +240,7 @@ const openEditor = async () => {
 .topic-nav__link small {
   font-weight: 600;
   font-size: var(--pm-text-2xs);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .topic-nav__link--next {
@@ -277,6 +277,6 @@ const openEditor = async () => {
 }
 
 .topic-related__icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 </style>

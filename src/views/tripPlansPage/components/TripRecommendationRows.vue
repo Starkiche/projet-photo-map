@@ -140,7 +140,7 @@ const rows = computed(() => {
 .trip-recos__row-count {
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-recos__cards {

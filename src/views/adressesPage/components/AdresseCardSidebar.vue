@@ -1,6 +1,8 @@
 <template>
   <Transition name="backdrop">
-    <div v-if="adresse" class="sidebar-backdrop" @click="emit('close')" />
+    <!-- Fond : clic = fermer la fiche ; au clavier, Échap ou le bouton Fermer. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+    <div v-if="adresse" class="sidebar-backdrop" aria-hidden="true" @click="emit('close')" />
   </Transition>
 
   <Transition :name="mobile ? 'slide-up' : 'slide'">
@@ -135,9 +137,14 @@
               v-for="(pic, i) in allPics"
               :key="i"
               :src="pic"
+              :alt="`Photo ${i + 1} de l'adresse, agrandir`"
               cover
               class="rounded-lg cursor-pointer sidebar-photo"
+              role="button"
+              tabindex="0"
               @click="openViewer(i)"
+              @keydown.enter.prevent="openViewer(i)"
+              @keydown.space.prevent="openViewer(i)"
             >
               <template #placeholder>
                 <BaseSkeletonLoader type="image" class="w-100 h-100" />
@@ -213,6 +220,13 @@ const { mobile } = useDisplay()
 
 const props = defineProps<{ adresse: IAdresse | null; hideMap?: boolean; isOwnProfile?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
+
+// Échap = fermer la fiche, sauf si une fenêtre ou un menu est ouvert par-dessus (il se ferme seul).
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && props.adresse && !document.querySelector('.v-overlay--active')) emit('close')
+}
+window.addEventListener('keydown', onKeydown)
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 const authStore = useAuthStore()
 const isAuthenticated = computed(() => authStore.isAuthenticated)
@@ -312,7 +326,10 @@ const initMap = async (adresse: IAdresse) => {
 
 watch(
   () => props.adresse,
-  (newAdresse) => { newAdresse ? initMap(newAdresse) : destroyMap() }
+  (newAdresse) => {
+    if (newAdresse) initMap(newAdresse)
+    else destroyMap()
+  }
 )
 
 onBeforeUnmount(() => { destroyMap() })

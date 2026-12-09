@@ -504,7 +504,7 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -522,7 +522,7 @@ watch(
 }
 
 .filter-section__clear:hover {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .filter-chips {

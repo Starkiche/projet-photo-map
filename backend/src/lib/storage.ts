@@ -142,7 +142,7 @@ export async function deleteR2Object(key: string): Promise<void> {
 }
 
 // Photos d'adresses/lieux (remplace l'ancien stockage GitHub + jsDelivr) : même traitement que les
-// photos de voyages (`migratePhotosToR2.ts`) pour rester cohérent — resize 1400px + WebP 82%.
+// photos de voyages pour rester cohérent — resize 1400px + WebP 82%.
 // `folder` reprend le même schéma que l'ancien chemin GitHub, ex. `adresses/{id}` ou `lieux/{id}`.
 export async function uploadEntityPhotoToR2(buffer: Buffer, folder: string): Promise<string> {
   const resized = await sharp(buffer, SHARP_INPUT).rotate().resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()

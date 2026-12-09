@@ -99,7 +99,7 @@
       <div class="settings-card">
         <div v-for="person in mutes" :key="person.username" class="settings-item">
           <v-avatar size="32" color="primary" class="flex-shrink-0">
-            <v-img v-if="person.avatarUrl" :src="person.avatarUrl" cover />
+            <v-img alt="" v-if="person.avatarUrl" :src="person.avatarUrl" cover />
             <span v-else class="pm-text-xs font-weight-bold text-white">{{ (person.displayName || person.username).charAt(0).toUpperCase() }}</span>
           </v-avatar>
           <span class="settings-item__text">

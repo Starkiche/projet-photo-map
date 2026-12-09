@@ -11,7 +11,7 @@
           <div v-for="participant in list" :key="participant.id">
             <div class="d-flex align-center ga-2">
               <v-avatar size="32" color="primary">
-                <v-img v-if="participant.avatarUrl" :src="participant.avatarUrl" cover />
+                <v-img alt="" v-if="participant.avatarUrl" :src="participant.avatarUrl" cover />
                 <span v-else class="pm-text-xs font-weight-bold text-white">{{ participant.displayName.charAt(0).toUpperCase() }}</span>
               </v-avatar>
               <!-- Sans compte : nom modifiable (crayon). -->

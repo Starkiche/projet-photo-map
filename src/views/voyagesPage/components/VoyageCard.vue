@@ -17,9 +17,16 @@
     >
       <!-- Spine -->
       <div class="book-spine">
-        <div v-if="canEditAlbum && !isVoyageConsultPage" class="spine-edit-btn" @click.stop="openSpineModal">
+        <button
+          v-if="canEditAlbum && !isVoyageConsultPage"
+          type="button"
+          class="pm-btn-reset spine-edit-btn"
+          aria-label="Personnaliser la tranche"
+          title="Personnaliser la tranche"
+          @click.stop="openSpineModal"
+        >
           <v-icon :icon="mdiPalette" size="14" color="white" />
-        </div>
+        </button>
       </div>
 
       <!-- Corps du livre -->
@@ -70,7 +77,7 @@
             class="voyage-card__hero"
             :style="{ height: (props.imageHeight ?? 220) + 'px' }"
           >
-            <v-img
+            <v-img alt=""
               :src="imageSrc"
               cover
               height="100%"
@@ -179,6 +186,8 @@
                     :aria-label="tagLabel(tagValue)"
                     @mouseenter="!mobile && (openTag = tagValue)"
                     @mouseleave="!mobile && openTag === tagValue && (openTag = null)"
+                    @focus="!mobile && (openTag = tagValue)"
+                    @blur="!mobile && openTag === tagValue && (openTag = null)"
                     @click.stop="mobile && toggleTag(tagValue)"
                   >
                     <v-icon :icon="getInterestByValue(tagValue)?.icon ?? mdiTagOutline" size="16" />
@@ -600,7 +609,8 @@ const handleImageError = () => {
   justify-content: center;
 }
 
-.book-wrapper:hover .spine-edit-btn {
+.book-wrapper:hover .spine-edit-btn,
+.spine-edit-btn:focus-visible {
   opacity: 1;
 }
 
@@ -672,7 +682,7 @@ const handleImageError = () => {
   border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-50));
   border-radius: 50%;
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   cursor: default;
   transition:
     background 0.15s ease,

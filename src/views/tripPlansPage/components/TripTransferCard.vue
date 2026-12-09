@@ -73,7 +73,7 @@ const ticket = computed(() => props.item.tickets[0])
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* Le billet prend toute la carte (pas de second fond). */

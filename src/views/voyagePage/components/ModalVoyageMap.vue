@@ -2,9 +2,9 @@
   <BaseDialog fullscreen transparent>
     <template #dialog-text>
       <div class="voyage-map-modal">
-        <div class="modal-close-btn" @click="close()">
+        <button type="button" class="pm-btn-reset modal-close-btn" aria-label="Fermer" title="Fermer" @click="close()">
           <v-icon :icon="mdiClose" color="pmWhite" size="20" />
-        </div>
+        </button>
         <PhotoMap
           :key="`map-consult-fullscreen`"
           :photos="props.photos"

@@ -58,7 +58,7 @@ const errorMessage = (error: unknown) => (error instanceof Error ? error.message
 
 // Exécute les tâches `limit` par `limit`, dans l'ordre, sans s'arrêter sur un échec.
 const runLimited = async <T>(tasks: (() => Promise<T>)[], limit: number): Promise<PromiseSettledResult<T>[]> => {
-  const results: PromiseSettledResult<T>[] = new Array(tasks.length)
+  const results: PromiseSettledResult<T>[] = Array.from({ length: tasks.length })
   let next = 0
   const worker = async () => {
     while (next < tasks.length) {

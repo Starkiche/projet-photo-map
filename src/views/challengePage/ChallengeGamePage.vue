@@ -14,7 +14,7 @@
     </div>
 
     <div v-else-if="blockingMessage" class="challenge-game__center text-center pa-6">
-      <v-icon :icon="mdiInformationOutline" size="48" color="primary" class="mb-3" />
+      <v-icon :icon="mdiInformationOutline" size="48" color="primaryText" class="mb-3" />
       <div class="pm-text-xl font-weight-medium font-weight-bold mb-2">{{ blockingMessage.title }}</div>
       <div class="pm-text-xs text-medium-emphasis mb-5">{{ blockingMessage.text }}</div>
       <PmBtn text="Retour aux défis" :icon="mdiArrowLeft" @click="goToChallenges()" />
@@ -59,8 +59,11 @@
           class="challenge-intro"
           :class="{ 'challenge-intro--folding': introPhase === 'folding' }"
           role="button"
+          tabindex="0"
           aria-label="Commencer"
           @click="foldIntro()"
+          @keydown.enter.prevent="foldIntro()"
+          @keydown.space.prevent="foldIntro()"
         >
           <div class="challenge-intro__label">Photo {{ roundIndex }} / {{ roundsCount }}</div>
           <img
@@ -581,7 +584,7 @@ onMounted(load)
   font-size: var(--pm-text-lg);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .challenge-status__score-value small {

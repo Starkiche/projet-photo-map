@@ -1,5 +1,8 @@
 <template>
   <v-app id="layout" class="bg-mainBg" translate="no" :full-height="true" :style="[fabLayoutVars, profileBarVars, mobileHeaderVars]">
+    <!-- 1re tabulation : passer la navigation et aller droit au contenu de la page (clavier). Le
+         focus est posé à la main : un href="#content" changerait l'adresse (vue-router). -->
+    <a href="#content" class="pm-skip-link" @click.prevent="focusContent">Aller au contenu</a>
     <!-- Pas de menu de navigation pour un utilisateur déconnecté (demande explicite) : sans
          session, il n'a accès qu'à /bienvenue (et aux pages publiques atteintes par lien direct,
          ex: un profil partagé) — un menu qui l'emmènerait vers Explorer ou d'autres sections
@@ -14,7 +17,7 @@
       :style="{ marginTop: mainMarginTop, overflowY: mainNoScroll ? 'hidden' : undefined }"
       :max-height="mainMaxHeight"
     >
-      <div id="content" class="flex-grow-1">
+      <div id="content" class="flex-grow-1" tabindex="-1" style="outline: none">
         <!-- Mobile : logo + cloche en haut de la page, part avec le défilement. -->
         <AppMobileHeader v-if="showMobileHeader" />
         <!-- Fin de premium : photos bientôt supprimées (cf. stores/planStore.ts). -->
@@ -85,6 +88,9 @@ watch(
   (authenticated) => (authenticated ? void planStore.refresh() : planStore.reset()),
   { immediate: true }
 )
+// Lien « Aller au contenu » : focus sur le contenu de la page, la tabulation suivante y continue.
+const focusContent = () => document.getElementById('content')?.focus()
+
 const isExplorePage = computed(() => route.name === RouteName.EXPLORE)
 // Le globe (page profil) laisse la navigation tactile (pan/zoom Cesium) faire aussi scroller la
 // page sur mobile si #main reste scrollable — cf. meta.mobileNoScroll (allPicturesRoutes.ts),

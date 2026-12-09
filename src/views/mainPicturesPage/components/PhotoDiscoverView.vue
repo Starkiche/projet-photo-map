@@ -9,6 +9,8 @@
        Précédent / suivant sur les côtés de l'écran ; clic sur le fond ou Échap = fermer.
        Ses propres photos aussi (PC) : Modifier / Retoucher dans le bandeau, tags et visibilité dans
        les infos, le reste de la gestion dans « Plus » (Supprimer en dernier). -->
+  <!-- Clic sur le fond = fermer ; au clavier, Échap ou le bouton Fermer. -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <div ref="scrollRef" class="discover" @click.self="emit('close')">
     <PmIconBtn :icon="mdiClose" label="Fermer" size="lg" tone="light" class="discover__close" @click="emit('close')" />
     <PmIconBtn
@@ -36,7 +38,7 @@
         <div v-if="ownerInfo" class="discover__who">
           <button type="button" class="discover__avatar" :aria-label="`Profil de ${ownerName}`" @click="goToOwner">
             <v-avatar size="40" :color="ownerInfo.avatarUrl ? undefined : 'primary'">
-              <v-img v-if="ownerInfo.avatarUrl" :src="ownerInfo.avatarUrl" cover />
+              <v-img alt="" v-if="ownerInfo.avatarUrl" :src="ownerInfo.avatarUrl" cover />
               <span v-else class="discover__initial">{{ ownerInitial }}</span>
             </v-avatar>
           </button>
@@ -145,7 +147,12 @@
             :alt="photo.title"
             class="discover__media"
             :title="fullSize ? 'Ajuster à l\'écran' : 'Voir en grand'"
+            role="button"
+            tabindex="0"
+            :aria-pressed="fullSize"
             @click="fullSize = !fullSize"
+            @keydown.enter.prevent="fullSize = !fullSize"
+            @keydown.space.prevent="fullSize = !fullSize"
           />
         </Transition>
       </div>
@@ -839,7 +846,7 @@ video.discover__media {
 
 .discover__visibility:hover {
   text-decoration: underline;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* Champ des tags (PhotoTagsField.vue) : pleine largeur des infos. */

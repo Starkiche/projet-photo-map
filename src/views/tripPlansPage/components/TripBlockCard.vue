@@ -1,5 +1,14 @@
 <template>
-  <div class="trip-block-card" :class="{ 'trip-block-card--active': active }" @click="emit('activate')">
+  <div
+    class="trip-block-card"
+    :class="{ 'trip-block-card--active': active }"
+    role="button"
+    tabindex="0"
+    :aria-pressed="!!active"
+    @click="emit('activate')"
+    @keydown.enter.self.prevent="emit('activate')"
+    @keydown.space.self.prevent="emit('activate')"
+  >
     <!-- `active` : étape affichée dans le panneau « Ajouter des adresses » (PC) ; un clic sur l'étape
          la sélectionne. -->
     <div class="trip-block-card__header">
@@ -283,7 +292,7 @@ const onValidate = () => {
   // vérité, cf. tripPlans.ts::updateItem).
   const nextDays = new Set(nextStartDate && nextEndDate ? getDaysBetween(nextStartDate, nextEndDate) : [])
   const currentDays = getDaysBetween(props.item.startDate, props.item.endDate)
-  const isShrinking = currentDays.length > 0 && currentDays.some((d) => !nextDays.has(d))
+  const isShrinking = currentDays.some((d) => !nextDays.has(d))
   if (isShrinking) {
     const placesCount = props.item.places.filter((p) => p.dayDate && !nextDays.has(p.dayDate)).length
     const ticketsCount = props.item.tickets.filter((t) => t.dayDate && !nextDays.has(t.dayDate)).length
@@ -386,7 +395,7 @@ const ticketsByDay = computed(() => {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
@@ -411,7 +420,7 @@ const ticketsByDay = computed(() => {
   border-radius: var(--pm-radius-md);
   border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;

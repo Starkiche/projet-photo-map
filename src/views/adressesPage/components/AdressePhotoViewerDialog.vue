@@ -7,6 +7,8 @@
     @update:model-value="emit('update:modelValue', $event)"
   >
     <!-- Clic sur le fond (hors photo/boutons) = fermeture -->
+    <!-- Clic à côté de la photo = fermer ; au clavier, Échap. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
     <div
       class="adresse-pic-viewer"
       @click.self="close"
@@ -30,6 +32,7 @@
         <img
           :key="currentIndex"
           :src="pics[currentIndex]"
+          :alt="`Photo ${currentIndex + 1} sur ${pics.length}`"
           class="adresse-pic-img"
           :class="{ 'adresse-pic-img--with-thumbs': pics.length > 1 }"
         />
@@ -43,14 +46,18 @@
         @click="next" />
 
       <div v-if="pics.length > 1" class="viewer-thumbs">
-        <img
+        <button
           v-for="(pic, i) in pics"
           :key="pic"
-          :src="pic"
-          class="viewer-thumb"
+          type="button"
+          class="pm-btn-reset viewer-thumb"
           :class="{ 'viewer-thumb--active': i === currentIndex }"
+          :aria-label="`Afficher la photo ${i + 1}`"
+          :aria-current="i === currentIndex || undefined"
           @click="goTo(i)"
-        />
+        >
+          <img :src="pic" alt="" class="viewer-thumb__img" />
+        </button>
       </div>
     </div>
   </v-dialog>
@@ -240,7 +247,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   width: 64px;
   height: 48px;
   flex-shrink: 0;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: var(--pm-radius-sm);
   cursor: pointer;
   opacity: var(--pm-alpha-50);
@@ -250,7 +257,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     outline-color 0.15s ease;
 }
 
-.viewer-thumb:hover {
+.viewer-thumb__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.viewer-thumb:hover,
+.viewer-thumb:focus-visible {
   opacity: var(--pm-alpha-90);
 }
 

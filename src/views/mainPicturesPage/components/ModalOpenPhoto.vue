@@ -27,6 +27,8 @@
             :style="{ transform: `translateX(${trackX}px)` }"
             @transitionend.self="onTrackTransitionEnd"
           >
+            <!-- Mobile : appui à côté de la photo = fermer (geste tactile). -->
+            <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
             <div
               v-for="slide in mobileSlides"
               :key="photoKey(slide.photo)"
@@ -165,6 +167,8 @@
              juste après le glissé qui a ouvert les détails, le navigateur avalait le premier appui
              (pas de click), il fallait appuyer deux fois. `.prevent` : pas de click ensuite, qui
              tomberait sur la photo dessous et fermerait le visualiseur. -->
+        <!-- Mobile : appui hors des détails = les refermer (geste tactile). -->
+        <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
         <div
           v-if="photoInfoOpen"
           class="mobile-info-dismiss"
@@ -226,6 +230,8 @@
       />
       <!-- PC, simple visionneuse (hidePhotoInfo : image d'aide, photo de défi) : la photo seule, avec
            zoom à la molette (ancien visualiseur PC, gardé pour ce seul cas). -->
+      <!-- Clic sur le fond = fermer ; au clavier, Échap ou le bouton Fermer. -->
+      <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
       <div v-else class="photo-viewer" @click.self="closeOnMobile">
         <Transition :name="isNavigating ? slideDirection : ''" mode="out-in">
           <div :key="currentPhoto ? photoKey(currentPhoto) : currentIndex" class="photo-content">
@@ -295,6 +301,8 @@
               <!-- Zoom (PC), comme sur mobile : molette = zoom centré sur la souris (jusqu'à ×4),
                    double-clic = ×2,5 sur le point cliqué ou retour à la normale, glisser = déplacer
                    l'image zoomée (sans jamais laisser de bord vide). -->
+              <!-- Zoom à la molette / au double-clic et glisser : confort souris en plus de la photo. -->
+              <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions, vuejs-accessibility/mouse-events-have-key-events -->
               <div
                 ref="desktopWrapperRef"
                 class="photo-wrapper"
@@ -320,6 +328,7 @@
                   v-else
                   ref="desktopImgRef"
                   :src="currentPhoto?.url || currentPhoto?.full"
+                  :alt="currentPhoto?.title || 'Photo'"
                   :class="[
                     'photo-img',
                     { 'photo-img-vertical': isPictureVertical(currentPhoto), 'photo-img--smooth': !isDragging }
@@ -328,9 +337,9 @@
                   draggable="false"
                 />
               </div>
-              <div class="modal-close-btn modal-close-btn--desktop" @click="close()">
+              <button type="button" class="pm-btn-reset modal-close-btn modal-close-btn--desktop" aria-label="Fermer" title="Fermer" @click="close()">
                 <v-icon :icon="mdiClose" color="white" size="20" />
-              </div>
+              </button>
               <!-- Photo précédente / suivante : sous la photo, centrées sur elle, avec la position
                    dans la série entre les deux. -->
               <div v-if="!props.singlePicture && viewerPhotos.length > 1" class="photo-nav">
@@ -1629,7 +1638,7 @@ onBeforeUnmount(() => {
   place-items: center;
   border-radius: 50%;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .more-actions--dark .more-actions__icon {

@@ -34,7 +34,7 @@
           <div v-for="u in managedUsers" :key="u.username" class="manage-user">
             <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="manage-user__avatar" tabindex="-1">
               <v-avatar size="40" color="primary">
-                <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
+                <v-img alt="" v-if="u.avatarUrl" :src="u.avatarUrl" cover />
                 <span v-else class="font-weight-bold text-white">{{ (u.displayName || u.username).charAt(0).toUpperCase() }}</span>
               </v-avatar>
             </router-link>
@@ -102,7 +102,7 @@
           <div v-if="reportedPhotos.length" class="manage-requests">
             <div v-for="r in reportedPhotos" :key="r.photoId" class="manage-request align-start">
               <router-link :to="{ name: RouteName.VOYAGE_CONSULT, params: { folder: r.folder } }" class="flex-shrink-0">
-                <v-img :src="r.thumb" width="64" height="64" cover rounded="lg" />
+                <v-img :src="r.thumb" :alt="`Voir l'album de la photo « ${r.title || 'Sans titre'} »`" width="64" height="64" cover rounded="lg" />
               </router-link>
               <div class="manage-request__who">
                 <span class="manage-user__name">{{ r.title || 'Sans titre' }}</span>
@@ -544,7 +544,7 @@ onMounted(async () => {
   height: 40px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .admin-card__title {
@@ -612,7 +612,7 @@ onMounted(async () => {
 .manage-request__email {
   font-size: var(--pm-text-sm);
   overflow-wrap: anywhere;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .manage-request__actions {
@@ -744,7 +744,7 @@ onMounted(async () => {
 
 .admin-pill--ok {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .admin-pill--device {

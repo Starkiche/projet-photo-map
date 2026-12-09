@@ -690,7 +690,7 @@ onMounted(async () => {
   place-items: center;
   border-radius: var(--pm-radius-lg);
   background: var(--stats-tint);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   overflow: hidden;
 }
 
@@ -816,7 +816,7 @@ onMounted(async () => {
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
   background: var(--stats-tint);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 700;
 }
@@ -971,7 +971,7 @@ onMounted(async () => {
 }
 
 .stats-framing__item--top .stats-framing__pct {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .stats-framing__label {
@@ -1030,7 +1030,7 @@ onMounted(async () => {
 
 .stats-devices__icon--top {
   background: var(--stats-tint);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .stats-devices__body {
@@ -1097,7 +1097,7 @@ onMounted(async () => {
 }
 
 .stats-exif__info:hover {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .stats-exif__headline {
@@ -1105,7 +1105,7 @@ onMounted(async () => {
   font-size: var(--pm-text-3xl);
   font-weight: 800;
   line-height: 1.1;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .stats-exif__caption {

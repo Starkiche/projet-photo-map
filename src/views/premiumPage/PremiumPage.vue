@@ -744,7 +744,7 @@ onBeforeUnmount(() => revealObserver?.disconnect())
 }
 
 .premium-compare__plan--premium {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .premium-compare__label {
@@ -772,7 +772,7 @@ onBeforeUnmount(() => revealObserver?.disconnect())
 
 .premium-compare__value--premium {
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .premium-footnote {

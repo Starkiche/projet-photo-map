@@ -115,7 +115,7 @@ onBeforeUnmount(() => {
   height: 40px;
   margin-top: env(safe-area-inset-top);
   border-radius: 50%;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-strong);
   pointer-events: none;

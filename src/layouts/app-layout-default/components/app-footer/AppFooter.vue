@@ -139,7 +139,7 @@ const OTHER_COLUMNS = [
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* Lien : soulignement qui glisse depuis la gauche au survol. */
@@ -166,7 +166,7 @@ const OTHER_COLUMNS = [
 }
 
 .footer__link:hover {
-  color: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-primaryText)) !important;
 }
 
 .footer__link:hover::after {
@@ -181,7 +181,7 @@ const OTHER_COLUMNS = [
   padding-top: 16px;
   border-top: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-12));
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .footer__dot {

@@ -124,7 +124,7 @@ projet-photo-map/
 Entités géographiques avec coordonnées GPS. Les photos sont stockées sur GitHub/jsDelivr.
 
 ### Tables `face_people`, `photo_faces` (reconnaissance des personnes)
-Données **privées** du propriétaire des photos (cf. V2_SPEC.md, « Reconnaissance des personnes »). `face_people` : `user_id`, `name` (unique par compte, sans casse). `photo_faces` : `photo_id` (ON DELETE CASCADE), `user_id`, cadre `box_x/y/w/h` (0..1), `score`, `descriptor` (empreinte compressée, BYTEA), `thumb` (vignette JPEG), `person_id`, `status` (`unknown` / `suggested` / `auto` / `confirmed` / `ignored`), `similarity`, `rejected_person_ids`. Colonnes liées : `users.faces_enabled`, `photos.faces_scan_src` (image analysée).
+Données **privées** du propriétaire des photos (cf. docs/spec/photos.md, « Reconnaissance des personnes »). `face_people` : `user_id`, `name` (unique par compte, sans casse). `photo_faces` : `photo_id` (ON DELETE CASCADE), `user_id`, cadre `box_x/y/w/h` (0..1), `score`, `descriptor` (empreinte compressée, BYTEA), `thumb` (vignette JPEG), `person_id`, `status` (`unknown` / `suggested` / `auto` / `confirmed` / `ignored`), `similarity`, `rejected_person_ids`. Colonnes liées : `users.faces_enabled`, `photos.faces_scan_src` (image analysée).
 
 ### Table `page_views`
 Chaque visite enregistrée par le router frontend : `path` + `created_at`.
@@ -148,7 +148,7 @@ Suivi de dépenses perso de l'admin (page `/admin/finances`, sans lien avec le r
 - **Chemin** : `photos/adresses/{id}/{uuid}.webp` et `photos/lieux/{id}/{uuid}.webp`
 - **Traitement** : même pipeline que les voyages (max 1400×1400px, qualité WebP 82%)
 
-> Historiquement stockées sur un repo GitHub public (`photo-map-assets`) servi via jsDelivr — migré vers R2 pour éviter l'exposition publique forcée et l'usage détourné de jsDelivr comme CDN photo (voir `V2_SPEC.md`, section "migration photos adresses/lieux GitHub → R2").
+> Historiquement stockées sur un repo GitHub public (`photo-map-assets`) servi via jsDelivr — migré vers R2 pour éviter l'exposition publique forcée et l'usage détourné de jsDelivr comme CDN photo (voir `docs/spec/technique.md`, section "migration photos adresses/lieux GitHub → R2").
 
 ---
 

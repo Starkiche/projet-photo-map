@@ -1,7 +1,9 @@
 <template>
   <Teleport to="body">
     <!-- Élément visé pas encore affiché (page en cours de chargement) : tout l'écran assombri. -->
-    <div class="guided-tour-backdrop" :class="{ 'guided-tour-backdrop--dim': !rect }" @click="next" />
+    <!-- Clic sur le fond = conseil suivant (souris) ; au clavier, les boutons du conseil et Échap. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+    <div class="guided-tour-backdrop" :class="{ 'guided-tour-backdrop--dim': !rect }" aria-hidden="true" @click="next" />
     <div class="guided-tour-spotlight" :style="spotlightStyle" />
     <div class="guided-tour-tooltip" :style="tooltipStyle">
       <BaseTypography :text="currentStep.title" :variant="ITypographyVariant.h4" class="font-weight-bold mb-2" />
@@ -13,7 +15,7 @@
           <PmBtn class="text-none font-weight-bold" @click.stop="next">
             {{ isLast ? 'Terminé' : 'Conseil suivant' }}
           </PmBtn>
-          <BaseTypography v-if="!isLast" text="Passer" :variant="ITypographyVariant.body2" class="font-weight-semiBold cursor-pointer text-medium-emphasis" @click.stop="finish" />
+          <PmBtn v-if="!isLast" variant="text" text="Passer" class="text-medium-emphasis" @click.stop="finish" />
         </div>
       </div>
     </div>
@@ -110,14 +112,20 @@ const next = () => {
 const finish = () => emit('done')
 
 const onWindowChange = () => updateRect()
+// Échap = passer la visite (clavier).
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') finish()
+}
 
 onMounted(() => {
   void locate()
+  window.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', onWindowChange)
   window.addEventListener('scroll', onWindowChange, true)
 })
 onUnmounted(() => {
   locateToken++
+  window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', onWindowChange)
   window.removeEventListener('scroll', onWindowChange, true)
 })

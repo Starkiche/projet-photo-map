@@ -5,7 +5,7 @@
       <span class="text-red" v-if="required"><strong> *</strong></span>
     </template>
     <template v-slot:selection="{ item }">
-      <v-img v-if="item?.asset" :src="item.asset" width="24px" height="18px" class="me-2 flex-grow-0" cover />
+      <v-img alt="" v-if="item?.asset" :src="item.asset" width="24px" height="18px" class="me-2 flex-grow-0" cover />
       {{ item?.title }}
     </template>
     <template v-slot:item="{ props, item }">
@@ -15,6 +15,7 @@
             <img
               v-if="item?.asset"
               :src="item.asset"
+              alt=""
               style="width: 24px; height: 18px; object-fit: cover; border-radius: 2px; flex-shrink: 0"
             />
             {{ item.title }}

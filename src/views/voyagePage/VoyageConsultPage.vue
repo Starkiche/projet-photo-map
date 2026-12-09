@@ -181,8 +181,14 @@
                 'mobile-photo-item--selecting': selectionMode,
                 'mobile-photo-item--selected': selectedSet.has(photo.id)
               }"
+              role="button"
+              tabindex="0"
+              :aria-label="photo.title || `Photo ${index + 1}`"
+              :aria-pressed="selectionMode ? selectedSet.has(photo.id) : undefined"
               @contextmenu.prevent
               @click="onItemClick(photo, index)"
+              @keydown.enter.prevent="onItemClick(photo, index)"
+              @keydown.space.prevent="onItemClick(photo, index)"
             >
               <v-img
                 :src="photo.url || photo.full"
@@ -243,7 +249,12 @@
                   :loading="item.index < EAGER_PHOTO_COUNT ? 'eager' : 'lazy'"
                   decoding="async"
                   draggable="false"
+                  role="button"
+                  tabindex="0"
+                  :aria-pressed="selectionMode ? selectedIds.includes(item.photo.id) : undefined"
                   @click="selectionMode ? isSelectable(item.photo) && toggleSelect(item.photo, $event) : openPhoto(item.photo)"
+                  @keydown.enter.prevent="selectionMode ? isSelectable(item.photo) && toggleSelect(item.photo, $event) : openPhoto(item.photo)"
+                  @keydown.space.prevent="selectionMode ? isSelectable(item.photo) && toggleSelect(item.photo, $event) : openPhoto(item.photo)"
                   @load="onJustifiedImageSettled(item.photo)"
                   @error="onJustifiedImageSettled(item.photo)"
                 />
@@ -310,7 +321,7 @@
       v-model="activeTab"
       grow
       density="compact"
-      color="primary"
+      color="primaryText"
       hide-slider
       class="album-mobile-tabs"
       :height="ALBUM_MOBILE_TABS_HEIGHT"
@@ -1143,7 +1154,7 @@ let selectionAnchorId: number | null = null
 
 // PC (case au survol, clic en mode sélection) : coche / décoche ; plus rien de coché = fin du mode.
 // Maj + clic en mode sélection : coche toutes les photos entre la dernière cliquée et celle-ci.
-const toggleSelect = (photo: IPhoto, event?: MouseEvent) => {
+const toggleSelect = (photo: IPhoto, event?: MouseEvent | KeyboardEvent) => {
   if (event?.shiftKey && selectionMode.value && selectionAnchorId !== null) {
     const list = displayedPhotos.value
     const from = list.findIndex((p) => p.id === selectionAnchorId)

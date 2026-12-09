@@ -39,7 +39,7 @@ onMounted(() => void check())
 }
 
 .push-banner__icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   flex-shrink: 0;
 }
 

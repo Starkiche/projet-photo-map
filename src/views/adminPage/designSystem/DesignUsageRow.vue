@@ -143,7 +143,7 @@ const detailText = computed(() => {
 
 .usage-row__tag--info {
   background: rgba(var(--v-theme-primary), 0.1);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .usage-row__details {

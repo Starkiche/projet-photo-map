@@ -1,7 +1,7 @@
 <template>
   <div class="trip-note-card">
     <v-icon v-if="canEdit && !isEditing" :icon="mdiDrag" class="trip-item-drag-handle" size="18" />
-    <v-icon :icon="transportIcon" color="primary" size="20" />
+    <v-icon :icon="transportIcon" color="primaryText" size="20" />
     <div class="trip-note-card__body">
       <template v-if="!isEditing">
         <BaseTypography :text="item.noteText || ''" :variant="ITypographyVariant.body2" class="trip-note-card__text-readonly" />

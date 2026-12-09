@@ -100,7 +100,7 @@ onMounted(() => void refresh())
 }
 
 .push-card__icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   flex-shrink: 0;
 }
 

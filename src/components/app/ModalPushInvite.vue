@@ -4,7 +4,7 @@
     <template #dialog-text>
       <div class="push-invite-content">
         <div class="push-invite-icon">
-          <v-icon :icon="mdiBellRingOutline" size="24" color="primary" />
+          <v-icon :icon="mdiBellRingOutline" size="24" color="primaryText" />
         </div>
         <BaseTypography text="Activer les notifications ?" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
         <BaseTypography

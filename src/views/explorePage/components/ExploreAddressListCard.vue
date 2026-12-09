@@ -31,7 +31,7 @@
         <button type="button" class="list-card__people" @click.stop="goToProfile()">
           <span class="list-card__avatars">
             <v-avatar v-for="person in people" :key="person.username" size="26" color="primary" class="list-card__avatar">
-              <v-img v-if="person.avatarUrl" :src="person.avatarUrl" cover />
+              <v-img alt="" v-if="person.avatarUrl" :src="person.avatarUrl" cover />
               <span v-else class="list-card__initial">{{ initialOf(person) }}</span>
             </v-avatar>
           </span>

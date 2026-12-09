@@ -60,7 +60,7 @@
           <BaseTypography
             :variant="ITypographyVariant.body2"
             text="Mot de passe oublié ?"
-            class="text-primary font-weight-semiBold text-right cursor-pointer"
+            class="text-primaryText font-weight-semiBold text-right cursor-pointer"
             @click="goToForgotPassword()"
           />
 
@@ -68,7 +68,7 @@
           <PmBtn variant="text" size="sm" :disabled="authStore.isLoading" text="Annuler" @click="closeModal()" />
           <BaseTypography
             :variant="ITypographyVariant.body2"
-            text="Pas encore de compte ? <span class='text-primary font-weight-semiBold'>S'inscrire</span>"
+            text="Pas encore de compte ? <span class='text-primaryText font-weight-semiBold'>S'inscrire</span>"
             is-html
             class="text-center mt-2 cursor-pointer"
             @click="goToRegister()"
@@ -241,7 +241,7 @@ defineExpose({
   gap: 12px;
   margin: 16px 0;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .auth-modal-or::before,

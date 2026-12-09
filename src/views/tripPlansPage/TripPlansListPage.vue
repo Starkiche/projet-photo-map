@@ -26,7 +26,7 @@
       </h2>
       <div v-for="plan in pendingInvites" :key="plan.id" class="trip-invites__row">
         <v-avatar size="36" color="primary" class="flex-shrink-0">
-          <v-img v-if="ownerOf(plan)?.avatarUrl" :src="ownerOf(plan)!.avatarUrl" cover />
+          <v-img alt="" v-if="ownerOf(plan)?.avatarUrl" :src="ownerOf(plan)!.avatarUrl" cover />
           <span v-else class="trip-card__initial">{{ (ownerOf(plan)?.displayName ?? '?').charAt(0).toUpperCase() }}</span>
         </v-avatar>
         <div class="trip-invites__text">
@@ -184,7 +184,7 @@
           <div class="trip-card__people">
             <span class="trip-card__avatars">
               <v-avatar v-for="person in plan.participants?.slice(0, 4)" :key="person.displayName" size="28" color="primary" class="trip-card__avatar">
-                <v-img v-if="person.avatarUrl" :src="person.avatarUrl" cover />
+                <v-img alt="" v-if="person.avatarUrl" :src="person.avatarUrl" cover />
                 <span v-else class="trip-card__initial">{{ person.displayName.charAt(0).toUpperCase() }}</span>
               </v-avatar>
             </span>
@@ -555,7 +555,7 @@ onMounted(async () => {
   border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-35));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   box-shadow: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font: inherit;
 }
 
@@ -588,7 +588,7 @@ onMounted(async () => {
 }
 
 .trip-help:hover {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   text-decoration: underline;
 }
 
@@ -617,7 +617,7 @@ onMounted(async () => {
 
 .trip-tabs__btn--active {
   background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   box-shadow: var(--pm-shadow-sm);
 }
 
@@ -700,7 +700,7 @@ onMounted(async () => {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
@@ -728,7 +728,7 @@ onMounted(async () => {
 }
 
 .trip-card__stop .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-card__arrow {

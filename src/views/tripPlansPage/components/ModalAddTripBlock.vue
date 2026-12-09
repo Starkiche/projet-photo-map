@@ -182,7 +182,7 @@ const confirm = async () => {
 }
 
 .stage-form__suggestion .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .stage-form__suggestion-text {

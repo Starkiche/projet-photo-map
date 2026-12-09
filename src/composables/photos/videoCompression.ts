@@ -106,7 +106,7 @@ const findLocation = (raw: Record<string, unknown> | undefined) => {
 // modèle lu dans l'EXIF des photos.
 const cleanText = (text: string) =>
   text
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .replace(/\p{Cc}/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 const findCameraModel = (raw: Record<string, unknown> | undefined): string | undefined => {
@@ -250,6 +250,6 @@ export const compressVideo = async (
     date,
     lastModified: file.lastModified,
     ...(cameraModel && { cameraModel }),
-    ...(location ?? {})
+    ...location
   }
 }

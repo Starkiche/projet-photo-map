@@ -1,4 +1,4 @@
-// Albums partagés (cf. V2_SPEC.md, « Albums partagés ») : le créateur (voyages.user_id) invite
+// Albums partagés (cf. docs/spec/albums.md, « Albums partagés ») : le créateur (voyages.user_id) invite
 // jusqu'à MAX_ALBUM_MEMBERS membres (voyage_members), qui ajoutent leurs propres photos — stockées
 // chez eux (photos.user_id = l'auteur, donc dans SON quota) — et écrivent leurs propres notes par
 // jour (voyage_member_notes).

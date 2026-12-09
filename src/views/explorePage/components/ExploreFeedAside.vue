@@ -24,7 +24,7 @@
       <div v-for="user in suggestions" :key="user.username" class="feed-aside__user">
         <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: user.username } }" class="feed-aside__user-link">
           <v-avatar size="36" :color="user.avatarUrl ? undefined : 'primary'">
-            <v-img v-if="user.avatarUrl" :src="user.avatarUrl" cover />
+            <v-img alt="" v-if="user.avatarUrl" :src="user.avatarUrl" cover />
             <span v-else class="pm-text-xs font-weight-bold text-white">{{ initialOf(user) }}</span>
           </v-avatar>
           <span class="feed-aside__user-text">
@@ -244,7 +244,7 @@ const follow = async (username: string) => {
 
 .feed-aside__user-link:hover .feed-aside__user-name,
 .feed-aside__list:hover .feed-aside__list-title {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .feed-aside__user-handle,
@@ -270,7 +270,7 @@ const follow = async (username: string) => {
 
 .feed-aside__follow--done {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   cursor: default;
 }
 
@@ -283,7 +283,7 @@ const follow = async (username: string) => {
   overflow: hidden;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .feed-aside__list-thumb img {
@@ -296,7 +296,7 @@ const follow = async (username: string) => {
   align-self: flex-start;
   font-size: var(--pm-text-sm);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   text-decoration: none;
 }
 </style>

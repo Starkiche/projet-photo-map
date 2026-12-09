@@ -23,7 +23,7 @@
         <v-list-item title="Pour le groupe" @click="pickFiles(null)" />
       </v-list>
     </v-menu>
-    <input ref="fileInput" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" class="d-none" @change="onFilesSelected" />
+    <input aria-label="Joindre des fichiers" ref="fileInput" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp" class="d-none" @change="onFilesSelected" />
   </span>
 </template>
 
@@ -110,6 +110,6 @@ const onFilesSelected = async (event: Event) => {
 
 .trip-file-attach__btn:hover {
   border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 </style>

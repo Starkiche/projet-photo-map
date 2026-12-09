@@ -16,7 +16,7 @@ Chaque message renvoie tout l'historique de la conversation, fichiers lus compri
 
 | Situation | Commande | Effet |
 | --- | --- | --- |
-| Sujet fini et validé, ou changement de sujet | `/clear` | Repart de zéro ; la mémoire de Claude et V2_SPEC.md gardent les décisions |
+| Sujet fini et validé, ou changement de sujet | `/clear` | Repart de zéro ; la mémoire de Claude et la spec (`docs/spec/`) gardent les décisions |
 | Même sujet, mais conversation déjà longue | `/compact` | Résume l'historique et garde le fil |
 | Deux sujets différents | une session chacun | Le premier n'est pas payé pendant tout le second |
 
@@ -45,8 +45,8 @@ La recherche dans le projet est souvent la plus grosse part du coût : plus la d
 
 ## Spécifique au projet Photo Map
 
-Deux fichiers pèsent sur chaque session : V2_SPEC.md et AGENTS.md.
+Deux documents pèsent sur chaque session : la spec (`docs/spec/`) et AGENTS.md.
 
-- **V2_SPEC.md (plus de 3 500 lignes)** est mis à jour à chaque retour. Claude n'y ajoute que de courtes entrées sans le relire en entier. Archiver les anciennes sections dans un `V2_SPEC_ARCHIVE.md` le garderait plus léger à relire.
+- **La spec est découpée par thème dans `docs/spec/`** (sommaire : `docs/spec/README.md`) et mise à jour à chaque retour : Claude n'ouvre que le fichier du thème touché et ajoute sa courte entrée à la fin.
 - **AGENTS.md est relu à chaque session :** chaque ligne y est payée à chaque fois. Ne pas le faire grossir avec des détails propres à une seule fonctionnalité.
 - **Suivre sa consommation :** `/cost` affiche ce qu'a consommé la session en cours.

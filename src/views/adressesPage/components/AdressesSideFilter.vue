@@ -4,7 +4,7 @@
   <div class="d-flex flex-column" :class="{ 'filters-panel': closable }">
     <header v-if="closable" class="filters-header">
       <div class="filters-header__badge">
-        <v-icon :icon="mdiTune" size="24" color="primary" />
+        <v-icon :icon="mdiTune" size="24" color="primaryText" />
       </div>
       <h2 class="filters-title">Filtres</h2>
       <PmIconBtn :icon="mdiClose" label="Replier les filtres" size="sm" tone="light" @click="emit('close')" />
@@ -41,7 +41,7 @@
     <section class="d-flex flex-column ga-3">
       <div class="d-flex align-center justify-space-between">
         <div class="d-flex align-center ga-2">
-          <v-icon :icon="mdiTagOutline" size="20" color="primary" />
+          <v-icon :icon="mdiTagOutline" size="20" color="primaryText" />
           <span class="section-title">Type d'adresse</span>
         </div>
         <PmBtn variant="text" size="sm" v-if="tempAdressesFilter.typeOfAdress.length" text="Effacer" class="text-decoration-underline" @click="clearTypeFilter()" />
@@ -80,7 +80,7 @@
     <section class="d-flex flex-column ga-3">
       <div class="d-flex align-center justify-space-between">
         <div class="d-flex align-center ga-2">
-          <v-icon :icon="mdiStarHalfFull" size="20" color="primary" />
+          <v-icon :icon="mdiStarHalfFull" size="20" color="primaryText" />
           <span class="section-title">Notes minimales</span>
         </div>
         <PmBtn variant="text" size="sm" v-if="tempAdressesFilter.minNoteLieu !== undefined || tempAdressesFilter.minNoteConsomables !== undefined" text="Effacer" class="text-decoration-underline" @click="clearNoteFilters()" />
@@ -113,7 +113,7 @@
     <section class="d-flex flex-column ga-3">
       <div class="d-flex align-center justify-space-between">
         <div class="d-flex align-center ga-2">
-          <v-icon :icon="mdiStarFourPointsOutline" size="20" color="primary" />
+          <v-icon :icon="mdiStarFourPointsOutline" size="20" color="primaryText" />
           <span class="section-title">Points forts</span>
         </div>
         <PmBtn variant="text" size="sm" v-if="tempAdressesFilter.pointsForts.length" text="Effacer" class="text-decoration-underline" @click="clearPointsFortsFilter()" />

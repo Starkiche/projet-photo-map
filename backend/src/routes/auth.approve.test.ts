@@ -7,7 +7,7 @@ process.env.JWT_SECRET = 'test-secret'
 // Base simulée : une seule demande en attente (id 12), aucun compte existant.
 const pending = {
   id: 12,
-  email: 'starki@gmail.com',
+  email: 'martin@example.com',
   first_name: 'Martin',
   last_name: 'C',
   username: 'starki',
@@ -45,8 +45,8 @@ describe('adminApproveRegistrationRequest', () => {
     const res = fakeRes()
     await authRoutes.adminApproveRegistrationRequest({ params: { id: '12' } } as unknown as AuthRequest, res)
     expect(res.status).not.toHaveBeenCalled()
-    expect(res.json).toHaveBeenCalledWith({ success: true, email: 'starki@gmail.com' })
-    expect(sendConfirmationEmail).toHaveBeenCalledWith('starki@gmail.com', 'Martin', expect.stringContaining('/confirmation-email?token='))
+    expect(res.json).toHaveBeenCalledWith({ success: true, email: 'martin@example.com' })
+    expect(sendConfirmationEmail).toHaveBeenCalledWith('martin@example.com', 'Martin', expect.stringContaining('/confirmation-email?token='))
     expect(queryMock.mock.calls.some(([sql]) => /DELETE FROM pending_registrations WHERE id = \$1/.test(String(sql)))).toBe(false)
   })
 })

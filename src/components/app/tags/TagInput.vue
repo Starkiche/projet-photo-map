@@ -5,6 +5,8 @@
        (« plages » / « plage »), proposition d'utiliser celui-ci. Tout est dans le flux de la page
        (pas de menu flottant) : rien n'est coupé dans la feuille du bas sur mobile ni caché par le clavier. -->
   <div class="tag-input-root">
+    <!-- Clic dans le cadre = focus sur le champ (le champ lui-même est accessible au clavier). -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
     <div class="tag-input" :class="{ 'tag-input--focused': focused, 'tag-input--error': !!error }" @click="focus()">
       <span v-for="tag in modelValue" :key="tag" class="tag-input__chip">
         {{ tag }}
@@ -33,6 +35,7 @@
         enterkeyhint="done"
         role="combobox"
         :aria-expanded="matches.length > 0"
+        :aria-controls="listboxId"
         @focus="focused = true"
         @blur="onBlur"
         @keydown="onKeydown"
@@ -77,7 +80,7 @@
       </span>
     </div>
 
-    <ul v-else-if="matches.length" class="tag-input__matches" role="listbox" :aria-label="'Tags correspondants'">
+    <ul v-else-if="matches.length" :id="listboxId" class="tag-input__matches" role="listbox" :aria-label="'Tags correspondants'">
       <li v-for="(item, index) in matches" :key="item.tag" role="option" :aria-selected="index === activeIndex">
         <button
           type="button"
@@ -103,7 +106,7 @@ import { formatCount } from '@/helpers/count.helper'
 import { findSimilarTag, isTagTooLong, matchTags, normalizeTag, splitTagInput } from '@/helpers/tags.helper'
 import type { ITagCount } from '@/services/photoTagsService'
 import { mdiClose, mdiPlus, mdiTagOutline } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
 
 interface IProps {
   modelValue: string[]
@@ -127,6 +130,8 @@ const props = withDefaults(defineProps<IProps>(), {
 })
 // `pending` : un tag est en cours de saisie (pas encore validé) ou non.
 const emit = defineEmits<{ 'update:modelValue': [tags: string[]]; pending: [hasText: boolean] }>()
+// Relie le champ (combobox) à sa liste de suggestions pour les lecteurs d'écran.
+const listboxId = useId()
 
 const inputEl = ref<HTMLInputElement>()
 const text = ref('')
@@ -311,7 +316,7 @@ defineExpose({ focus, commit, hasPendingText: () => !!text.value.trim() })
   padding: 0 4px 0 10px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   overflow: hidden;
@@ -377,7 +382,7 @@ defineExpose({ focus, commit, hasPendingText: () => !!text.value.trim() })
 }
 
 .tag-input__counter--full {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-weight: 700;
 }
 

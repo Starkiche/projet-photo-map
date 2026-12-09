@@ -141,7 +141,7 @@ const content = computed(() => CONTENT[props.kind])
   height: 100%;
   border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   border-radius: var(--pm-radius-xs);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 @keyframes album-missing-float {

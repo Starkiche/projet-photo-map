@@ -79,9 +79,9 @@
     </draggable>
 
     <div v-else class="featured-grid pb-2">
-      <div v-for="(photo, index) in visiblePhotos" :key="photo.dbId ?? photo.id" class="featured-tile" @click="openPhoto(index)">
+      <button v-for="(photo, index) in visiblePhotos" :key="photo.dbId ?? photo.id" type="button" class="pm-btn-reset featured-tile" @click="openPhoto(index)">
         <v-img :src="photo.url || photo.full" :alt="photo.title" cover class="featured-img" />
-      </div>
+      </button>
     </div>
   </template>
 
@@ -268,6 +268,8 @@ onMounted(async () => {
 }
 
 .featured-tile {
+  display: block;
+  width: 100%;
   aspect-ratio: 3 / 4;
   overflow: hidden;
   cursor: pointer;

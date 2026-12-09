@@ -37,7 +37,7 @@ defineProps<{ bio?: string }>()
   height: 32px;
   border-radius: 50%;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* Retours à la ligne de la bio conservés. */

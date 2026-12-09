@@ -267,7 +267,7 @@ onMounted(async () => {
   height: 56px;
   border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .admin-shortcut__ring {
@@ -347,7 +347,7 @@ onMounted(async () => {
   height: 40px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .admin-card__title {

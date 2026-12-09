@@ -41,7 +41,7 @@
               <span class="pick-top-address__place">{{ [adresse.city, adresse.country].filter(Boolean).join(', ') }}</span>
             </span>
             <v-progress-circular v-if="pickingId === adresse.id" indeterminate size="20" width="2" color="primary" />
-            <v-icon v-else :icon="mdiPlusCircleOutline" color="primary" size="20" />
+            <v-icon v-else :icon="mdiPlusCircleOutline" color="primaryText" size="20" />
           </button>
         </div>
 

@@ -1,7 +1,7 @@
 <template>
   <div class="legal-page">
     <div class="legal-hero pa-6 pa-md-10 text-center">
-      <v-icon :icon="mdiScaleBalance" size="32" color="primary" class="mb-3" />
+      <v-icon :icon="mdiScaleBalance" size="32" color="primaryText" class="mb-3" />
       <BaseTypography :variant="ITypographyVariant.h1" text="Mentions légales" class="font-weight-bold d-block" />
     </div>
 
@@ -9,7 +9,7 @@
       <v-col cols="12" md="9" lg="8">
         <v-card v-for="section in sections" :key="section.title" rounded="lg" flat border class="pa-6 pa-md-8 mb-5">
           <div class="d-flex align-center ga-3 mb-3">
-            <v-icon :icon="section.icon" size="24" color="primary" />
+            <v-icon :icon="section.icon" size="24" color="primaryText" />
             <BaseTypography :variant="ITypographyVariant.h3" :text="section.title" class="font-weight-bold" />
           </div>
           <BaseTypography

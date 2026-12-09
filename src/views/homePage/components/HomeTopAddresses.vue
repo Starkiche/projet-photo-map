@@ -226,7 +226,6 @@ watch(
   height: 28px;
   padding: 0;
   border: none;
-  outline: none;
   border-radius: 50%;
   appearance: none;
   background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));
@@ -286,7 +285,7 @@ watch(
   border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   box-shadow: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .top-address-card--empty:hover {

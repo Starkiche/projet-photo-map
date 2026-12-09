@@ -179,7 +179,6 @@ const onTouchEnd = (e: TouchEvent) => {
   border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   color: rgb(var(--v-theme-on-surface));
-  outline: none;
   -webkit-tap-highlight-color: transparent;
   transition:
     transform 0.15s ease,

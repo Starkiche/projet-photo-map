@@ -1,9 +1,9 @@
 <template>
   <div class="landing-nav-wrapper">
     <div class="landing-nav" :class="{ 'landing-nav--solid': isSolid }">
-      <div class="landing-nav__logo" @click="scrollToTop">
+      <button type="button" class="pm-btn-reset landing-nav__logo" aria-label="Photo Map, revenir en haut de la page" @click="scrollToTop">
         <AppLogo :height="26" :tone="logoTone" />
-      </div>
+      </button>
 
       <div class="d-flex align-center ga-2">
         <template v-if="!mobile">
@@ -251,7 +251,7 @@ const scrollToTop = () => {
 
 .landing-menu__icon--primary {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .landing-menu__icon--sky {
@@ -283,7 +283,7 @@ const scrollToTop = () => {
 
 .landing-menu__row:hover .landing-menu__chevron {
   translate: 3px 0;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .landing-menu__legal {

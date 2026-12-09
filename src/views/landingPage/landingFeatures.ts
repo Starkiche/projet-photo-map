@@ -56,7 +56,7 @@ const sectionSlides = (folder: string, ...ns: number[]) => ({ slides: ns.map((n)
 
 // Contenu de la page /bienvenue (bloc de chaque fonctionnalité) ET des pages « En savoir plus »
 // (/bienvenue/:slug) : un seul endroit à tenir à jour quand une fonctionnalité évolue. Textes
-// relus contre V2_SPEC.md — ne rien promettre qui n'existe pas dans l'appli.
+// relus contre docs/spec/ — ne rien promettre qui n'existe pas dans l'appli.
 
 export interface LandingFeatureSection {
   // Ancre de la section dans sa page (/bienvenue/<page>#<ancre>), pour y mener directement.

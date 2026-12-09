@@ -14,7 +14,7 @@
       </div>
       <img v-else-if="imageSrc" :src="imageSrc" :alt="label" class="feature-shot__img" />
       <div v-else class="feature-shot__placeholder">
-        <v-icon :icon="icon" size="48" color="primary" />
+        <v-icon :icon="icon" size="48" color="primaryText" />
         <BaseTypography
           :text="label"
           :variant="ITypographyVariant.caption"

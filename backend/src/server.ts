@@ -48,7 +48,7 @@ import { checkUsernameLimiter, emailFlowLimiter, loginAccountLimiter, loginIpLim
 import { hideServerErrorDetails } from './middleware/serverErrors.js'
 import helmet from 'helmet'
 import type { AuthRequest } from './middleware/auth.js'
-import { canMutate, canView } from './lib/ownership.js'
+import { canMutate } from './lib/ownership.js'
 import { seedAwards } from './lib/awards.js'
 import { refreshStoredBytes } from './lib/storageUsage.js'
 import { runDailyChallengeReminder } from './lib/challengeReminder.js'

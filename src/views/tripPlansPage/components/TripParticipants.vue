@@ -4,7 +4,7 @@
          vais plus » pour soi, et inscription des autres (ex. participant sans compte) via le menu. -->
     <span v-if="joined.length" class="trip-who__avatars" :title="joined.map((p) => p.displayName).join(', ')">
       <v-avatar v-for="person in joined.slice(0, 4)" :key="person.id" size="22" color="primary" class="trip-who__avatar">
-        <v-img v-if="person.avatarUrl" :src="person.avatarUrl" cover />
+        <v-img alt="" v-if="person.avatarUrl" :src="person.avatarUrl" cover />
         <span v-else class="trip-who__initial">{{ person.displayName.charAt(0).toUpperCase() }}</span>
       </v-avatar>
       <span v-if="joined.length > 4" class="trip-who__more">+{{ joined.length - 4 }}</span>
@@ -116,7 +116,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 .trip-who__none {
   font-size: var(--pm-text-xs);
   font-style: italic;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-who__me {
@@ -128,7 +128,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   border-radius: var(--pm-radius-pill);
   border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   cursor: pointer;
@@ -175,7 +175,7 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
   border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-50));
   border-radius: var(--pm-radius-pill);
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   cursor: pointer;
@@ -201,6 +201,6 @@ const everyoneJoined = computed(() => props.participants.length > 0 && props.par
 .trip-who__menu-hint {
   margin-left: auto;
   font-size: var(--pm-text-2xs);
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 </style>

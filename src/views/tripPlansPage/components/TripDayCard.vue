@@ -309,7 +309,7 @@ const visibleSlots = computed(() =>
 }
 
 .trip-day__stay-none {
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-day__slot-name {
@@ -328,7 +328,7 @@ const visibleSlots = computed(() =>
   border: 1px dashed rgba(var(--v-border-color), 0.4);
   border-radius: var(--pm-radius-sm);
   background: none;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   cursor: pointer;
 }
 
@@ -402,7 +402,7 @@ const visibleSlots = computed(() =>
   display: block;
   padding: 8px 10px;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-35));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-day__zone--readonly.trip-day__zone--empty:empty::before {

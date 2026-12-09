@@ -101,7 +101,7 @@ button.settings-item {
   width: 36px;
   height: 36px;
   border-radius: var(--pm-radius-md);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
@@ -139,7 +139,7 @@ button.settings-item {
   gap: 4px;
   font-size: var(--pm-text-md);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .settings-item__chevron {

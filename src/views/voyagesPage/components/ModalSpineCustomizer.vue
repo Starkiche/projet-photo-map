@@ -92,7 +92,7 @@
                   @click="colorInputRef?.click()"
                 >
                   <v-icon :icon="mdiPencil" size="14" color="white" />
-                  <input ref="colorInputRef" v-model="customColor" type="color" class="hidden-input" @input="selectedColor = customColor" />
+                  <input aria-label="Couleur personnalisée" ref="colorInputRef" v-model="customColor" type="color" class="hidden-input" @input="selectedColor = customColor" />
                 </button>
               </div>
             </section>
@@ -229,7 +229,7 @@ const save = async () => {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .customizer__title {
@@ -298,7 +298,7 @@ const save = async () => {
   padding: 1px 7px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   letter-spacing: 0.04em;
   text-decoration: none;
   transition: background 0.15s;
@@ -322,13 +322,13 @@ const save = async () => {
 }
 
 .customizer__premium-notice .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .customizer__premium-link {
   margin-left: auto;
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .customizer__styles + .customizer__group {
@@ -389,7 +389,7 @@ const save = async () => {
   height: 22px;
   border-radius: 50%;
   background: rgba(var(--v-theme-surface), var(--pm-alpha-90));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   box-shadow: var(--pm-shadow-sm);
 }
 

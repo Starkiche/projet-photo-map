@@ -183,15 +183,16 @@
     </v-row>
     <!-- Onglet vertical "Filtres", collé au bord droit de la sidebar profil (repli sur son état
          réduit/déployé, même logique que .adresses-filters-overlay dans AdressesPage.vue). -->
-    <div
+    <button
       v-if="!mobile"
-      class="voyages-filters-tab"
+      type="button"
+      class="pm-btn-reset voyages-filters-tab"
       :style="{ left: `${profileSidebarCollapsed ? PROFILE_SIDEBAR_RAIL_WIDTH : PROFILE_SIDEBAR_WIDTH}px` }"
       @click="openFilters()"
     >
       <v-icon :icon="mdiTune" size="18" />
       <span class="voyages-filters-tab__label">Filtres</span>
-    </div>
+    </button>
 
     <ScrollToTopButton />
   </v-container>
@@ -657,7 +658,7 @@ onUnmounted(() => {
 }
 
 .albums-year__count {
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }
@@ -783,7 +784,7 @@ onUnmounted(() => {
 
 .mobile-filterbar__btn--on {
   border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .mobile-filterbar__btn:focus-visible {

@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 6px;
   margin: 0 0 12px;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 800;
   letter-spacing: 0.05em;
@@ -490,7 +490,7 @@ onBeforeUnmount(() => {
   padding: 3px 10px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 700;
 }
@@ -598,7 +598,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__tile strong {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-2xl);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -781,7 +781,7 @@ onBeforeUnmount(() => {
 }
 
 .pshow__camera .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xl);
 }
 

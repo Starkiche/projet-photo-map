@@ -288,7 +288,7 @@ const add = async () => {
   place-items: center;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .add-search__result-text {
@@ -332,7 +332,7 @@ const add = async () => {
   margin-bottom: 12px;
   border-radius: 50%;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .add-search__empty-title {
@@ -368,7 +368,7 @@ const add = async () => {
   padding: 0;
   border: none;
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-md);
   font-weight: 700;
   cursor: pointer;

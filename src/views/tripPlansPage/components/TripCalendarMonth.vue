@@ -39,6 +39,8 @@
             <span v-for="entry in cell.entries.slice(0, MAX_BARS)" :key="entry.key" class="cal-month__bar" :style="{ background: entry.color }" />
           </span>
           <span v-else class="cal-month__labels">
+            <!-- Raccourci souris dans la case du jour (elle-même un bouton, accessible au clavier). -->
+            <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
             <span
               v-for="entry in cell.entries.slice(0, maxLabels)"
               :key="entry.key"
@@ -55,6 +57,8 @@
         <!-- Étapes puis hébergements (arrivée → départ) : un seul bloc sur leurs jours de la semaine
              (coupé seulement en fin de semaine), arrondi à leur vrai début et à leur vraie fin. Les
              touchers passent aux jours dessous, sauf sur un hébergement en déplié (son détail). -->
+        <!-- Raccourci souris : les jours dessous restent des boutons accessibles au clavier. -->
+        <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
         <span
           v-for="segment in week.segments"
           :key="segment.key"
@@ -403,7 +407,7 @@ const timeLabel = (event: ICalendarEvent) => {
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   text-align: center;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .cal-month__grid {
@@ -498,7 +502,7 @@ const timeLabel = (event: ICalendarEvent) => {
 }
 
 .cal-month__day--today .cal-month__num {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   box-shadow: var(--pm-ring-focus);
 }
 

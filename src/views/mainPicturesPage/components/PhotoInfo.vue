@@ -51,9 +51,9 @@
       <template #expansion-panel-text>
         <div class="photo-info-scroll">
           <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
-          <div v-if="displayedOwner" class="photo-info-owner cursor-pointer mb-3" @click="goToOwnerProfile()">
+          <button v-if="displayedOwner" type="button" class="pm-btn-reset photo-info-owner mb-3" @click="goToOwnerProfile()">
             <v-avatar size="32" :color="displayedOwner.avatarUrl ? undefined : 'primary'">
-              <v-img v-if="displayedOwner.avatarUrl" :src="displayedOwner.avatarUrl" cover />
+              <v-img alt="" v-if="displayedOwner.avatarUrl" :src="displayedOwner.avatarUrl" cover />
               <span v-else class="pm-text-xs font-weight-bold text-white">{{ ownerInitial }}</span>
             </v-avatar>
             <BaseTypography
@@ -61,7 +61,7 @@
               :variant="ITypographyVariant.body2"
               class="font-weight-semiBold"
             />
-          </div>
+          </button>
           <!-- Visualiseur, sa propre photo : les personnes reconnues (données privées, PhotoFaces.vue). -->
           <PhotoFaces v-if="inViewer && isOwnContent && !readOnly" :photo="photo" class="mb-3" />
           <!-- Vues et téléchargements (visualiseur photo seulement) -->
@@ -92,8 +92,10 @@
               v-if="photo?.albumTitle && !isOnThisAlbumPage"
               class="cursor-pointer"
               role="link"
+              tabindex="0"
               :title="`Ouvrir l'album « ${photo.albumTitle} »`"
               @click="goToVoyagePage()"
+              @keydown.enter.prevent="goToVoyagePage()"
             >
               <InfoContainer divider :icon="mdiImageMultiple" label="Album" :value="photo.albumTitle" />
             </div>
@@ -361,6 +363,7 @@ const goToOwnerProfile = () => {
 
 .photo-info-owner {
   display: flex;
+  width: 100%;
   align-items: center;
   justify-content: center;
   gap: 8px;

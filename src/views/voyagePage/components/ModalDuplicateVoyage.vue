@@ -3,7 +3,7 @@
     <template #dialog-text>
       <div class="duplicate-content">
         <div class="duplicate-icon">
-          <v-icon :icon="mdiContentDuplicate" size="24" color="primary" />
+          <v-icon :icon="mdiContentDuplicate" size="24" color="primaryText" />
         </div>
         <BaseTypography
           text="Dupliquer l'album"

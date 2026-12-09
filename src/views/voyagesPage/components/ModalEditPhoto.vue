@@ -448,7 +448,7 @@ const confirm = async () => {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .edit-photo__heading {
@@ -536,7 +536,7 @@ const confirm = async () => {
 }
 
 .edit-photo__fact .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .edit-photo__fact-label {
@@ -577,7 +577,7 @@ const confirm = async () => {
 .edit-photo__tip .v-icon {
   flex-shrink: 0;
   margin-top: 1px;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* ---------- Sections ---------- */
@@ -605,7 +605,7 @@ const confirm = async () => {
   place-items: center;
   border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .edit-photo__grid {
@@ -696,7 +696,7 @@ const confirm = async () => {
   place-items: center;
   border-radius: 50%;
   background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   box-shadow: var(--pm-shadow-sm);
 }
 

@@ -164,6 +164,8 @@
                     <span>Réinit.</span>
                   </button>
                 </div>
+                <!-- Double-clic = remettre à zéro (raccourci ; le bouton de remise à zéro fait pareil). -->
+                <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
                 <div class="pe-slider-block" @dblclick="setStraighten(0, true)">
                   <div class="pe-slider-head">
                     <span>Redresser</span>
@@ -191,6 +193,8 @@
                 <template v-if="isDesktop">
                   <div v-for="group in ADJUSTMENT_GROUPS" :key="group" class="pe-group">
                     <div class="pe-group__title">{{ group }}</div>
+                    <!-- Double-clic = remettre à zéro (raccourci ; le bouton de remise à zéro fait pareil). -->
+                    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
                     <div
                       v-for="tool in toolsOf(group)"
                       :key="tool.key"
@@ -229,6 +233,8 @@
                 </template>
                 <!-- Mobile : un seul curseur, celui de l'outil choisi dans la liste en dessous. -->
                 <template v-else>
+                  <!-- Double-clic = remettre à zéro (raccourci ; le bouton de remise à zéro fait pareil). -->
+                  <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
                   <div class="pe-slider-block" @dblclick="resetTool(activeTool.key)">
                     <div class="pe-slider-head">
                       <span>{{ activeTool.label }}</span>
@@ -333,6 +339,8 @@
         </div>
 
         <!-- Confirmation (abandon des modifications, rétablissement de l'original). -->
+        <!-- Clic à côté = annuler ; au clavier, Échap. -->
+        <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
         <div v-if="confirmState" class="pe-confirm" @click.self="confirmState = null">
           <div class="pe-confirm__card">
             <div class="pe-confirm__title">{{ confirmState.title }}</div>

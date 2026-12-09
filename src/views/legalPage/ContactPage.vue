@@ -2,7 +2,7 @@
   <div class="legal-page">
     <PmIconBtn :icon="mdiArrowLeft" label="Retour" size="lg" variant="frost" class="legal-back" @click="goBack" />
     <div class="legal-hero pa-6 pa-md-10 text-center">
-      <v-icon :icon="mdiEmailFastOutline" size="32" color="primary" class="mb-3" />
+      <v-icon :icon="mdiEmailFastOutline" size="32" color="primaryText" class="mb-3" />
       <BaseTypography :variant="ITypographyVariant.h1" text="Contact" class="font-weight-bold d-block mb-3" />
       <BaseTypography
         :variant="ITypographyVariant.h2"
@@ -14,7 +14,7 @@
     <v-row class="pa-6 pa-md-10 pt-0" justify="center">
       <v-col cols="12" sm="10" md="8" lg="6">
         <v-card rounded="lg" flat border class="pa-8 text-center">
-          <v-icon :icon="mdiEmail" size="32" color="primary" class="mb-3" />
+          <v-icon :icon="mdiEmail" size="32" color="primaryText" class="mb-3" />
           <BaseTypography :variant="ITypographyVariant.h3" text="Par e-mail" class="font-weight-bold d-block mb-2" />
           <BaseTypography
             :variant="ITypographyVariant.body2"

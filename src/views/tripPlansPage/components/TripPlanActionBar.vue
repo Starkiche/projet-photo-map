@@ -27,7 +27,7 @@
       >
         <span class="trip-bar__avatars">
           <v-avatar v-for="person in plan.participants.slice(0, 3)" :key="person.id" size="26" color="primary" class="trip-bar__avatar">
-            <v-img v-if="person.avatarUrl" :src="person.avatarUrl" cover />
+            <v-img alt="" v-if="person.avatarUrl" :src="person.avatarUrl" cover />
             <span v-else class="trip-bar__initial">{{ person.displayName.charAt(0).toUpperCase() }}</span>
           </v-avatar>
         </span>
@@ -142,7 +142,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
 }
 
 .trip-bar__preview:hover {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   border-color: rgb(var(--v-theme-primary));
 }
 
@@ -201,7 +201,7 @@ const participantNames = computed(() => props.plan.participants.map((p) => p.dis
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 

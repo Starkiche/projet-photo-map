@@ -188,7 +188,7 @@ const showUsages = ref(false)
   gap: 4px;
   font-size: var(--pm-text-sm);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   text-decoration: none;
 }
 </style>

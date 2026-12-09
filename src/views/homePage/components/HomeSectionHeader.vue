@@ -36,7 +36,7 @@ defineProps<{ icon: string; title: string; subtitle?: string }>()
   height: 40px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .section-head__text {

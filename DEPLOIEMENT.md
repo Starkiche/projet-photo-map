@@ -97,7 +97,7 @@ Le beacon JS est déjà intégré dans `index.html`. Les données sont visibles 
 
 Contient tout le code de l'application.
 
-> Le repo `photo-map-assets` (ancien stockage public des photos d'adresses/lieux via jsDelivr) n'est plus utilisé depuis la migration vers R2 — voir `V2_SPEC.md`. Ses fichiers n'ont pas encore été supprimés (nettoyage manuel à faire séparément).
+> Le repo `photo-map-assets` (ancien stockage public des photos d'adresses/lieux via jsDelivr) n'est plus utilisé depuis la migration vers R2 — voir `docs/spec/technique.md`. Ses fichiers n'ont pas encore été supprimés (nettoyage manuel à faire séparément).
 
 ---
 

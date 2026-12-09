@@ -71,7 +71,7 @@
                   <span class="members-row__name"
                     >{{ user.displayName || user.username }}<small>@{{ user.username }}</small></span
                   >
-                  <v-icon :icon="mdiAccountPlusOutline" size="20" color="primary" />
+                  <v-icon :icon="mdiAccountPlusOutline" size="20" color="primaryText" />
                 </button>
               </div>
               <p v-else-if="followersLoaded && !invitableFollowers.length" class="members-hint">
@@ -448,7 +448,7 @@ const confirmRemove = async () => {
 
 .members-badge--owner {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .members-remove {

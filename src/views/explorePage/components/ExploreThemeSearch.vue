@@ -50,7 +50,7 @@
               </template>
               <span class="theme-search-suggestion-text">{{ tag }}</span>
               <template #append>
-                <v-icon v-if="selectedTags.includes(tag)" :icon="mdiCheck" size="16" color="primary" />
+                <v-icon v-if="selectedTags.includes(tag)" :icon="mdiCheck" size="16" color="primaryText" />
               </template>
             </v-list-item>
           </template>
@@ -370,7 +370,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   margin-bottom: 16px;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-md);
   font-weight: 700;
 }
@@ -453,11 +453,11 @@ onBeforeUnmount(() => {
 
 .theme-search-suggestion--active .theme-search-suggestion-text {
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .theme-search-suggestion--active .theme-search-suggestion-icon {
   opacity: 1;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 </style>

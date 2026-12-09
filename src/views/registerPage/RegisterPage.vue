@@ -56,7 +56,7 @@
 
     <template v-else-if="step === 'sent'">
       <div class="d-flex flex-column align-center text-center pa-6">
-        <v-icon :icon="mdiEmailCheckOutline" size="48" color="primary" class="mb-4" />
+        <v-icon :icon="mdiEmailCheckOutline" size="48" color="primaryText" class="mb-4" />
         <!-- Inscription sur validation (réglable dans le board admin › Gestion) : l'email de
              confirmation ne part qu'une fois la demande acceptée ; sinon il part tout de suite. -->
         <template v-if="awaitingApproval">
@@ -163,7 +163,7 @@
           <template #label>
             <span class="pm-text-xs">
               J'ai lu et j'accepte les
-              <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primary" @click.stop>conditions générales d'utilisation</router-link>
+              <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primaryText" @click.stop>conditions générales d'utilisation</router-link>
             </span>
           </template>
         </v-checkbox>
@@ -305,7 +305,7 @@
             <template #label>
               <span class="pm-text-xs">
                 J'ai lu et j'accepte les
-                <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primary" @click.stop>conditions générales d'utilisation</router-link>
+                <router-link :to="{ name: RouteName.CGU }" target="_blank" class="text-primaryText" @click.stop>conditions générales d'utilisation</router-link>
               </span>
             </template>
           </v-checkbox>
@@ -792,7 +792,7 @@ onMounted(async () => {
   gap: 8px;
   font-size: var(--pm-text-md);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* Trait entre les deux étapes. */
@@ -878,7 +878,7 @@ onMounted(async () => {
   gap: 12px;
   margin: 18px 0 22px;
   font-size: var(--pm-text-sm);
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .register-or::before,

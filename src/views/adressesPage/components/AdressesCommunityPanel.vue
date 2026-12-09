@@ -3,14 +3,16 @@
        comptes suivis d'abord. Un clic ouvre la page Adresses de la personne. Panneau à droite sur PC
        comme sur téléphone (pleine largeur sur téléphone). -->
   <Transition name="community-backdrop">
-    <div v-if="open" class="community-backdrop" @click="open = false" />
+    <!-- Fond : clic = fermer le panneau ; au clavier, Échap. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+    <div v-if="open" class="community-backdrop" aria-hidden="true" @click="open = false" />
   </Transition>
 
   <Transition name="community-slide">
     <aside v-if="open" class="community-panel" role="dialog" aria-modal="true" aria-labelledby="community-panel-title">
       <header class="community-panel__header">
         <div class="community-panel__badge">
-          <v-icon :icon="mdiBookOpenPageVariantOutline" size="24" color="primary" />
+          <v-icon :icon="mdiBookOpenPageVariantOutline" size="24" color="primaryText" />
         </div>
         <h2 id="community-panel-title" class="community-panel__title">Carnets des membres</h2>
         <PmIconBtn :icon="mdiClose" label="Fermer" tone="light" @click="open = false" />
@@ -44,7 +46,7 @@
         </template>
 
         <div v-else-if="!owners.length" class="community-panel__empty">
-          <v-icon :icon="mdiAccountGroupOutline" size="32" color="primary" />
+          <v-icon :icon="mdiAccountGroupOutline" size="32" color="primaryText" />
           <div class="pm-text-md font-weight-bold">Personne n’a encore partagé d’adresse</div>
           <div class="pm-text-sm text-medium-emphasis">Les adresses des autres membres apparaîtront ici.</div>
         </div>

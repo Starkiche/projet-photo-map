@@ -62,7 +62,7 @@ const remaining = ref<IVoyage[]>([...props.voyages])
 const confirm = async () => {
   const deleted: number[] = []
   try {
-    for (const voyage of [...remaining.value]) {
+    for (const voyage of remaining.value) {
       await deleteVoyage(voyage.id, voyage.title)
       deleted.push(voyage.id)
       remaining.value = remaining.value.filter((v) => v.id !== voyage.id)

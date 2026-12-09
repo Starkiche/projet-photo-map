@@ -40,7 +40,7 @@
           </div>
         </transition>
       </v-avatar>
-      <input ref="avatarInputRef" type="file" accept="image/*" class="d-none" @change="onAvatarSelected" />
+      <input aria-label="Choisir une photo de profil" ref="avatarInputRef" type="file" accept="image/*" class="d-none" @change="onAvatarSelected" />
     </div>
 
     <div class="profile-header-name-col">
@@ -186,9 +186,6 @@ defineExpose({ triggerAvatarInput })
   background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-60));
 }
 
-.profile-header-avatar-action {
-  outline: none;
-}
 
 .profile-header-avatar-action--danger {
   border-color: rgba(var(--v-theme-error), var(--pm-alpha-75));

@@ -161,7 +161,7 @@ const datesLabel = computed(() => `Du ${short(props.stay.checkInDate)} au ${shor
   margin-top: 4px;
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-stay__actions {

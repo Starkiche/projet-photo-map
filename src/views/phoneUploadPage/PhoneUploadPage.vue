@@ -76,7 +76,7 @@
         <p v-if="retryNotice && isSending" class="phone-upload-page__retry">{{ retryNotice }}</p>
         <p v-if="errorMessage" class="phone-upload-page__error">{{ errorMessage }}</p>
 
-        <input ref="fileInputRef" type="file" multiple :accept="videosSupported ? MEDIA_UPLOAD_ACCEPT : IMAGE_UPLOAD_ACCEPT" class="d-none" @change="onFilesSelected" />
+        <input aria-label="Choisir des photos" ref="fileInputRef" type="file" multiple :accept="videosSupported ? MEDIA_UPLOAD_ACCEPT : IMAGE_UPLOAD_ACCEPT" class="d-none" @change="onFilesSelected" />
 
         <div class="phone-upload-page__actions">
           <PmBtn size="lg" v-if="files.length" :text="`Envoyer ${files.length} ${files.length > 1 ? 'fichiers' : 'fichier'}`" :icon="mdiCloudUploadOutline" block :loading="isSending" @click="send()" />
@@ -328,7 +328,7 @@ onBeforeUnmount(() => thumbnails.dispose())
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .phone-upload-page__title {

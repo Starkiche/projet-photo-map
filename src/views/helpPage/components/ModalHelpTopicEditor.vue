@@ -36,7 +36,7 @@
 
           <div class="topic-editor__content-head">
             <div class="topic-editor__label">Contenu</div>
-            <v-btn-toggle v-model="tab" mandatory density="compact" rounded="lg" color="primary">
+            <v-btn-toggle v-model="tab" mandatory density="compact" rounded="lg" color="primaryText">
               <v-btn value="edit" size="small">Écrire</v-btn>
               <v-btn value="preview" size="small">Aperçu</v-btn>
             </v-btn-toggle>
@@ -44,10 +44,10 @@
             <PmBtn variant="outline" size="sm" v-if="tab === 'edit'" :icon="mdiImagePlusOutline" :loading="isUploading" @click="fileInputRef?.click()">
               Capture
             </PmBtn>
-            <input ref="fileInputRef" type="file" accept="image/*" class="d-none" @change="onImageSelected" />
+            <input aria-label="Insérer une image" ref="fileInputRef" type="file" accept="image/*" class="d-none" @change="onImageSelected" />
           </div>
           <template v-if="tab === 'edit'">
-            <textarea
+            <textarea aria-label="Contenu du sujet (Markdown)"
               ref="textareaRef"
               v-model="form.content"
               class="topic-editor__textarea"

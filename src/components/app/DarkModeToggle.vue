@@ -52,7 +52,7 @@ const { toggleTheme } = useThemeStore()
 }
 
 .theme-toggle:hover {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }

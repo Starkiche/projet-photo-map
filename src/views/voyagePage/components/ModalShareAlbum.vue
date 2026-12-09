@@ -128,7 +128,7 @@ const copyLink = async () => {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 

@@ -9,7 +9,7 @@
 }
 
 a:not(.v-btn):hover {
-  color: rgb(var(--v-theme-primary)) !important;
+  color: rgb(var(--v-theme-primaryText)) !important;
 }
 
 /* Complète les class de sizing de Vuetify */
@@ -34,4 +34,64 @@ a:not(.v-btn):hover {
 
 .z-index-max {
   z-index: 10000;
+}
+
+/* --- Accessibilité (cf. docs/spec/accessibilite.md) --- */
+
+/* Contour de focus clavier par défaut. `:where` lui donne une priorité nulle : le style de focus
+   propre à un composant (PmBtn, cartes…) l'emporte toujours. */
+:where(a, button, summary, [role='button'], [role='link'], [role='tab'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 2px solid rgb(var(--v-theme-primary));
+  outline-offset: 2px;
+}
+
+/* Texte lu par les lecteurs d'écran mais invisible à l'écran. */
+.pm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Zone cliquable (ligne, tuile, vignette) en <button> sans l'apparence par défaut du navigateur :
+   la mise en page reste celle de la classe du composant. */
+.pm-btn-reset {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+/* Lien « Aller au contenu » : invisible tant qu'il n'a pas le focus clavier (1re tabulation). */
+.pm-skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10001;
+  padding: 10px 16px;
+  border-radius: var(--pm-radius-sm);
+  background: rgb(var(--v-theme-primary));
+  font-weight: 600;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+/* Après la règle globale `a:not(.v-btn):hover`, qui passerait le texte en primary sur fond primary. */
+a.pm-skip-link,
+a.pm-skip-link:hover {
+  color: rgb(var(--v-theme-on-primary)) !important;
+}
+
+.pm-skip-link:focus-visible {
+  transform: none;
 }

@@ -92,7 +92,7 @@ onMounted(() => {
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: rgba(var(--v-theme-primary), var(--pm-alpha-12));
+  color: rgba(var(--v-theme-primaryText), var(--pm-alpha-12));
   user-select: none;
 }
 

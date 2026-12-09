@@ -14,7 +14,7 @@
       <div v-if="owner.displayName" class="owner-card__username">@{{ owner.username }}</div>
 
       <div class="owner-card__addresses">
-        <v-icon :icon="mdiMapMarkerOutline" size="16" color="primary" class="flex-shrink-0" />
+        <v-icon :icon="mdiMapMarkerOutline" size="16" color="primaryText" class="flex-shrink-0" />
         <span class="text-truncate">{{ addressesLabel }}</span>
       </div>
     </div>

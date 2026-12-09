@@ -403,7 +403,7 @@ onMounted(async () => {
 }
 
 .photos-search__field-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .photos-search__field input {
@@ -510,7 +510,7 @@ a.photos-search__task:hover {
   height: 36px;
   border-radius: 50%;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* Personnes : grille d'avatars ronds qui se soulèvent au survol. */
@@ -618,7 +618,7 @@ a.photos-search__task:hover {
 }
 
 .photos-search__tag-hash {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-weight: 800;
 }
 

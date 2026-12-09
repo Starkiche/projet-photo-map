@@ -25,13 +25,13 @@
         <div class="install-banner__step">
           <span class="install-banner__step-num">1</span>
           <span>Touchez</span>
-          <v-icon :icon="mdiExportVariant" size="20" color="primary" />
+          <v-icon :icon="mdiExportVariant" size="20" color="primaryText" />
           <span><strong>Partager</strong> dans la barre du navigateur</span>
         </div>
         <div class="install-banner__step">
           <span class="install-banner__step-num">2</span>
           <span>Choisissez</span>
-          <v-icon :icon="mdiPlusBoxOutline" size="20" color="primary" />
+          <v-icon :icon="mdiPlusBoxOutline" size="20" color="primaryText" />
           <span><strong>Sur l'écran d'accueil</strong></span>
         </div>
       </template>

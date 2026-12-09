@@ -557,7 +557,7 @@ const nextGoal = computed(() => {
 .badge-medal__threshold {
   margin-top: 2px;
   font-size: var(--pm-text-2xs);
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* Progression vers le prochain palier. */

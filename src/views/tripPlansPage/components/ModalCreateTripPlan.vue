@@ -139,7 +139,7 @@ const confirm = async () => {
 
 .trip-form__hint .v-icon {
   margin-top: 2px;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-form__dates {

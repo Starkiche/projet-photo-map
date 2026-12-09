@@ -36,7 +36,7 @@ const resolvedInterests = computed<IPhotographyInterest[]>(() =>
   padding: 5px 12px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-md);
   font-weight: 600;
 }

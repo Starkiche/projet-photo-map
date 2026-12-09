@@ -68,6 +68,8 @@ const ICON_SIZES = { sm: 16, md: 18, lg: 20 } as const
 <style scoped>
 .pm-btn {
   --pm-btn-color: var(--v-theme-primary);
+  /* Texte des variantes contour / texte : primaryText, lisible aussi sur fond sombre. */
+  --pm-btn-text-color: var(--v-theme-primaryText);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -95,6 +97,7 @@ const ICON_SIZES = { sm: 16, md: 18, lg: 20 } as const
 
 .pm-btn--danger {
   --pm-btn-color: var(--v-theme-error);
+  --pm-btn-text-color: var(--v-theme-error);
 }
 
 .pm-btn__content {
@@ -176,13 +179,13 @@ const ICON_SIZES = { sm: 16, md: 18, lg: 20 } as const
 
 /* Contour */
 .pm-btn--outline {
-  border-color: rgba(var(--pm-btn-color), var(--pm-alpha-50));
-  color: rgb(var(--pm-btn-color));
+  border-color: rgba(var(--pm-btn-text-color), var(--pm-alpha-50));
+  color: rgb(var(--pm-btn-text-color));
 }
 
 /* Texte */
 .pm-btn--text {
-  color: rgb(var(--pm-btn-color));
+  color: rgb(var(--pm-btn-text-color));
 }
 
 .pm-btn--text.pm-btn--sm {

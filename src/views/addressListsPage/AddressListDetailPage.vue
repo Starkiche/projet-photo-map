@@ -30,6 +30,8 @@
     />
     <div class="address-list-split">
       <div class="address-list-split__panel">
+        <!-- hover / leave : événements du composant (mise en avant sur la carte), émis aussi au focus clavier. -->
+        <!-- eslint-disable-next-line vuejs-accessibility/mouse-events-have-key-events -->
         <AddressListPanel
           :list="list"
           :items="items"

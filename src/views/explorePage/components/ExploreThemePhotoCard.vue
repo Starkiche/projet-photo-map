@@ -1,6 +1,16 @@
 <template>
-  <div class="theme-photo-card cursor-pointer" @click="openPhotoModal()" @mouseenter="onHover">
-    <v-img :src="photo.url || photo.full" class="theme-photo-card__img" cover>
+  <div
+    class="theme-photo-card cursor-pointer"
+    role="button"
+    tabindex="0"
+    :aria-label="photo.title || 'Ouvrir la photo'"
+    @click="openPhotoModal()"
+    @keydown.enter.self.prevent="openPhotoModal()"
+    @keydown.space.self.prevent="openPhotoModal()"
+    @mouseenter="onHover"
+    @focus="onHover"
+  >
+    <v-img alt="" :src="photo.url || photo.full" class="theme-photo-card__img" cover>
       <template #placeholder>
         <div class="d-flex align-center justify-center fill-height">
           <v-progress-circular color="grey-lighten-4" indeterminate />
@@ -24,7 +34,7 @@
         />
         <button type="button" class="theme-photo-card__owner" @click.stop="goToOwner">
           <v-avatar size="24" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
-            <v-img v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
+            <v-img alt="" v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
             <span v-else class="theme-photo-card__initial">{{ ownerInitial }}</span>
           </v-avatar>
           <span class="theme-photo-card__name">{{ ownerName }}</span>

@@ -8,7 +8,7 @@ export const settingsRoutes = {
         "SELECT value FROM settings WHERE key = 'registrations_enabled'"
       )
       res.json({ enabled: rows[0]?.value !== 'false' })
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to fetch registrations setting' })
     }
   },
@@ -21,7 +21,7 @@ export const settingsRoutes = {
         "SELECT value FROM settings WHERE key = 'registrations_require_approval'"
       )
       res.json({ required: rows[0]?.value !== 'false' })
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to fetch registrations approval setting' })
     }
   },
@@ -34,7 +34,7 @@ export const settingsRoutes = {
         [required === false ? 'false' : 'true']
       )
       res.json({ success: true })
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to save registrations approval setting' })
     }
   },
@@ -47,7 +47,7 @@ export const settingsRoutes = {
         [enabled === false ? 'false' : 'true']
       )
       res.json({ success: true })
-    } catch (error) {
+    } catch {
       res.status(500).json({ error: 'Failed to save registrations setting' })
     }
   }

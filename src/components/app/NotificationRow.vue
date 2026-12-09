@@ -2,7 +2,11 @@
   <div
     class="notification-row d-flex align-start ga-3 pa-3 cursor-pointer"
     :class="{ 'notification-row--unread': !notif.read }"
+    role="button"
+    tabindex="0"
     @click="onClick"
+    @keydown.enter.self.prevent="onClick"
+    @keydown.space.self.prevent="onClick"
   >
     <v-avatar size="36" color="primary" class="flex-shrink-0">
       <v-icon v-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="pmWhite" />
@@ -16,7 +20,7 @@
       <v-icon v-else-if="notif.type === 'registration_request'" :icon="mdiAccountPlusOutline" size="20" color="pmWhite" />
       <v-icon v-else-if="notif.type === 'photo_removed_by_admin'" :icon="mdiShieldAlertOutline" size="20" color="pmWhite" />
       <v-icon v-else-if="notif.type === 'admin_message'" :icon="mdiBellRingOutline" size="20" color="pmWhite" />
-      <v-img v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
+      <v-img alt="" v-else-if="notif.actor?.avatarUrl" :src="notif.actor.avatarUrl" cover />
       <span v-else class="pm-text-xs font-weight-bold text-white">{{ actorInitial }}</span>
     </v-avatar>
     <div class="flex-grow-1" style="min-width: 0">

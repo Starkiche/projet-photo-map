@@ -2,6 +2,8 @@
   <!-- Contenu Markdown d'un sujet d'aide (saisi par les admins). Un clic sur une capture l'ouvre
        en grand dans la visionneuse (zoom) ; un lien interne (ex. « /premium ») navigue dans le site
        sans recharger la page. -->
+  <!-- Clics des liens du contenu interceptés ici (délégation) ; les liens restent des <a> accessibles. -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <div class="help-markdown" @click="onClick" v-html="html" />
 </template>
 
@@ -76,7 +78,7 @@ const onClick = (e: MouseEvent) => {
 }
 
 .help-markdown :deep(a) {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .help-markdown :deep(blockquote) {
