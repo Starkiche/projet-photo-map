@@ -23,7 +23,7 @@ interface CategoryDef {
   labels: [string, string, string]
 }
 
-// Seuils bronze/argent/or par catégorie, décidés avec l'utilisateur (V2_SPEC / conversation) :
+// Seuils bronze/argent/or par catégorie, décidés avec l'utilisateur (docs/spec/compte.md / conversation) :
 // Adresses, Albums, Photos géolocalisées, Adresses ajoutées dans des listes de la communauté.
 const CATEGORIES: CategoryDef[] = [
   { category: 'addresses', thresholds: [10, 50, 500], labels: ['Explorateur', 'Pro des adresses', 'Cartographe'] },

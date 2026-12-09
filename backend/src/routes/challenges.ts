@@ -1,4 +1,4 @@
-// Défi quotidien (cf. V2_SPEC.md, « Défi » quotidien) : 5 photos géolocalisées d'albums publics
+// Défi quotidien (cf. docs/spec/defi.md) : 5 photos géolocalisées d'albums publics
 // tirées chaque jour (heure de Paris), les mêmes pour tout le monde. Chaque round a 3 étapes —
 // continent (100 pts), pays (300, ou 100 si pays limitrophe), lieu précis (600 − 2 pts/km, 600 sous
 // 1 km). La bonne réponse de chaque étape est révélée juste après la réponse du joueur.

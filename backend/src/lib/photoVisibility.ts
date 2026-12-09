@@ -1,4 +1,4 @@
-// Visibilité photo par photo (cf. V2_SPEC.md, « Visibilité des photos ») : dans un album, chaque
+// Visibilité photo par photo (cf. docs/spec/albums.md, visibilité des photos) : dans un album, chaque
 // photo est 'public' | 'followers' | 'private'. L'album reste un plafond — pour voir une photo, il
 // faut d'abord pouvoir voir son album (règles existantes, canViewAlbum), puis la photo elle-même :
 //  - public    : tous ceux qui voient l'album ;
