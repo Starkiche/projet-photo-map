@@ -226,7 +226,6 @@ watch(
   height: 28px;
   padding: 0;
   border: none;
-  outline: none;
   border-radius: 50%;
   appearance: none;
   background: rgba(var(--v-theme-pmBlack), var(--pm-alpha-75));

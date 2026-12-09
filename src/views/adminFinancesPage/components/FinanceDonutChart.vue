@@ -14,6 +14,8 @@
           stroke="rgba(var(--v-theme-on-surface), var(--pm-alpha-8))"
           :stroke-width="STROKE"
         />
+        <!-- Survol = mise en avant visuelle seulement ; les valeurs restent lisibles dans la légende (et le <title>). -->
+        <!-- eslint-disable-next-line vuejs-accessibility/mouse-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
         <circle
           v-for="arc in arcs"
           :key="arc.key"
@@ -50,6 +52,8 @@
 
     <!-- Légende = vue tableau : nom, part et montant de chaque section, la couleur n'est jamais seule -->
     <div class="d-flex flex-column ga-1 w-100" :class="{ 'legend--horizontal': horizontal }">
+      <!-- Survol = mise en avant visuelle seulement ; les valeurs restent lisibles dans la légende (et le <title>). -->
+      <!-- eslint-disable-next-line vuejs-accessibility/mouse-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
       <div
         v-for="arc in arcs"
         :key="arc.key"

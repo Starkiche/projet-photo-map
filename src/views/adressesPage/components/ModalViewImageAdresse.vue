@@ -7,7 +7,7 @@
           style="flex: 1; max-width: 40vw; max-height: 90vh"
         >
           <div class="d-flex align-center justify-center overflow-hidden rounded-md" style="flex: 1">
-            <img :src="src" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
+            <img :src="src" alt="Photo de l'adresse" style="max-width: 100%; max-height: 100%; object-fit: contain; display: block" />
           </div>
           <PmIconBtn :icon="mdiClose" label="Fermer" tone="danger" style="position: absolute; top: 8px; right: 8px; z-index: 10"
             @click="close()" />

@@ -59,8 +59,11 @@
           class="challenge-intro"
           :class="{ 'challenge-intro--folding': introPhase === 'folding' }"
           role="button"
+          tabindex="0"
           aria-label="Commencer"
           @click="foldIntro()"
+          @keydown.enter.prevent="foldIntro()"
+          @keydown.space.prevent="foldIntro()"
         >
           <div class="challenge-intro__label">Photo {{ roundIndex }} / {{ roundsCount }}</div>
           <img

@@ -226,10 +226,14 @@
           <div
             v-else
             class="d-flex align-center justify-center border-2 border-dashed pa-4 rounded"
+            role="button"
+            tabindex="0"
             @click="triggerFileInput()"
+            @keydown.enter.self.prevent="triggerFileInput()"
+            @keydown.space.self.prevent="triggerFileInput()"
             style="cursor: pointer; border-color: rgba(var(--v-theme-pmBlack), var(--pm-alpha-12))"
           >
-            <input
+            <input aria-label="Choisir des photos"
               ref="fileInputRef"
               type="file"
               multiple

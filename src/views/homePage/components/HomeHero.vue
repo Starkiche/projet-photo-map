@@ -4,7 +4,7 @@
     class="hero-parallax"
     :class="{ 'hero-parallax--empty': !coverUrl, 'hero-parallax--tappable': isOwnProfile, 'hero-parallax--legacy-wide': isLegacyWideCover }"
     :style="coverUrl ? { backgroundImage: `url('${coverUrl}')` } : {}"
-    @click="isOwnProfile && (mobileActionsVisible = !mobileActionsVisible)"
+    v-bind="coverToggleAttrs"
   >
     <!-- Son propre profil (mobile et PC) : aucun bouton au repos. Un premier appui / clic sur la photo
          l'assombrit et affiche les actions au centre ; un appui en dehors des boutons les masque. -->
@@ -48,7 +48,7 @@
       </div>
     </transition>
 
-    <input ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
+    <input aria-label="Choisir une photo de couverture" ref="coverInputRef" type="file" accept="image/*" class="d-none" @change="onCoverSelected" />
   </div>
 </template>
 
@@ -57,7 +57,7 @@ import { useDisplay } from 'vuetify'
 import { useProfileMedia } from '@/composables/users/useProfileMedia'
 import { useProfileImageEditor } from '@/composables/users/useProfileImageEditor'
 import { mdiCameraOutline, mdiCellphoneArrowDown, mdiLaptop, mdiDeleteOutline, mdiImageMultipleOutline } from '@mdi/js'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 // Couverture recadrée en 16:10 (COVER_ASPECT_RATIO) : affichée entière sur mobile, bande centrale
 // 2,4:1 au-delà. Les couvertures enregistrées avant ce changement sont en 3:1 : on les
@@ -92,6 +92,26 @@ watch(
 
 // Mobile : actions de la couverture affichées seulement après un premier appui sur la photo.
 const mobileActionsVisible = ref(false)
+
+// Son propre profil : la couverture est un bouton (clic, Entrée ou Espace) qui affiche / masque ses
+// actions. Chez un autre, aucun attribut : simple image.
+const toggleActions = () => (mobileActionsVisible.value = !mobileActionsVisible.value)
+const coverToggleAttrs = computed(() =>
+  props.isOwnProfile
+    ? {
+        role: 'button',
+        tabindex: 0,
+        'aria-label': 'Modifier la photo de couverture',
+        'aria-expanded': mobileActionsVisible.value,
+        onClick: toggleActions,
+        onKeydown: (e: KeyboardEvent) => {
+          if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return
+          e.preventDefault()
+          toggleActions()
+        }
+      }
+    : {}
+)
 
 // Appui en dehors de la couverture : les boutons se masquent.
 const heroRef = ref<HTMLElement>()
@@ -209,7 +229,6 @@ defineExpose({ triggerCoverInput })
   padding: 0;
   border: none;
   background: none;
-  outline: none;
   appearance: none;
   -webkit-tap-highlight-color: transparent;
 }

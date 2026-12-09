@@ -11,6 +11,8 @@
     </div>
 
     <div v-else class="d-flex flex-column ga-3">
+      <!-- hover / leave : événements du composant (mise en avant sur la carte), émis aussi au focus clavier. -->
+      <!-- eslint-disable-next-line vuejs-accessibility/mouse-events-have-key-events -->
       <AddressListItemRow
         v-for="(item, index) in items"
         :key="item.itemId"

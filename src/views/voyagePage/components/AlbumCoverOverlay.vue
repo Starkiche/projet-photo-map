@@ -2,6 +2,8 @@
   <!-- Même principe que la couverture du profil (HomeHero.vue) : sur mobile, un premier appui
        assombrit la photo et affiche le bouton au centre, un appui en dehors le masque ; sur
        ordinateur, icône seule en haut à droite. -->
+  <!-- Mobile : appui sur la couverture = afficher / masquer ses actions (geste tactile). -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <div v-if="mobile" class="album-cover-overlay" @click.stop="visible = !visible">
     <transition name="album-cover-fade">
       <div v-if="visible" class="album-cover-overlay__veil">
@@ -73,7 +75,6 @@ const openPicker = () => {
   padding: 0;
   border: none;
   background: none;
-  outline: none;
   appearance: none;
   -webkit-tap-highlight-color: transparent;
 }

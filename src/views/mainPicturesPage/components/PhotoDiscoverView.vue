@@ -9,6 +9,8 @@
        Précédent / suivant sur les côtés de l'écran ; clic sur le fond ou Échap = fermer.
        Ses propres photos aussi (PC) : Modifier / Retoucher dans le bandeau, tags et visibilité dans
        les infos, le reste de la gestion dans « Plus » (Supprimer en dernier). -->
+  <!-- Clic sur le fond = fermer ; au clavier, Échap ou le bouton Fermer. -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <div ref="scrollRef" class="discover" @click.self="emit('close')">
     <PmIconBtn :icon="mdiClose" label="Fermer" size="lg" tone="light" class="discover__close" @click="emit('close')" />
     <PmIconBtn
@@ -145,7 +147,12 @@
             :alt="photo.title"
             class="discover__media"
             :title="fullSize ? 'Ajuster à l\'écran' : 'Voir en grand'"
+            role="button"
+            tabindex="0"
+            :aria-pressed="fullSize"
             @click="fullSize = !fullSize"
+            @keydown.enter.prevent="fullSize = !fullSize"
+            @keydown.space.prevent="fullSize = !fullSize"
           />
         </Transition>
       </div>

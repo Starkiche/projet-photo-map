@@ -4,7 +4,9 @@
        ex : carte d'album, VoyageCard.vue). -->
   <Teleport to="body" :disabled="!teleportScrim">
     <transition name="arc-menu-scrim">
-      <div v-if="open" class="arc-menu-scrim" @click="open = false" />
+      <!-- Fond : clic = refermer le menu ; au clavier, Échap. -->
+      <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+      <div v-if="open" class="arc-menu-scrim" aria-hidden="true" @click="open = false" />
     </transition>
   </Teleport>
 
@@ -143,7 +145,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   opacity: 0;
   pointer-events: none;
   transform: translate(0, 0) scale(0.4);
-  outline: none;
   -webkit-tap-highlight-color: transparent;
   transition:
     transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1),

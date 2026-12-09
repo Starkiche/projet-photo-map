@@ -15,10 +15,11 @@
             <BaseTypography text="Personne n'a encore liké." :variant="ITypographyVariant.body2" class="text-medium-emphasis" />
           </div>
           <div v-else class="d-flex flex-column ga-1">
-            <div
+            <button
               v-for="liker in likers"
               :key="liker.username"
-              class="d-flex align-center ga-3 py-2 px-1 liker-row cursor-pointer"
+              type="button"
+              class="pm-btn-reset d-flex align-center ga-3 py-2 px-1 liker-row w-100"
               @click="goToProfile(liker.username)"
             >
               <v-avatar size="40" color="primary" class="flex-shrink-0">
@@ -29,7 +30,7 @@
                 <BaseTypography :text="liker.displayName || liker.username" :variant="ITypographyVariant.body2" class="font-weight-semiBold" />
                 <BaseTypography v-if="liker.displayName" :text="`@${liker.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis" />
               </div>
-            </div>
+            </button>
           </div>
         </div>
       </div>

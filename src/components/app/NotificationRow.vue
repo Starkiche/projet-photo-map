@@ -2,7 +2,11 @@
   <div
     class="notification-row d-flex align-start ga-3 pa-3 cursor-pointer"
     :class="{ 'notification-row--unread': !notif.read }"
+    role="button"
+    tabindex="0"
     @click="onClick"
+    @keydown.enter.self.prevent="onClick"
+    @keydown.space.self.prevent="onClick"
   >
     <v-avatar size="36" color="primary" class="flex-shrink-0">
       <v-icon v-if="isPremiumNotif" :icon="mdiCrownOutline" size="20" color="pmWhite" />

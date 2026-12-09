@@ -3,10 +3,12 @@
        vignettes avec une tuile « + ». Chaque zone accepte un clic, un glisser-déposer ou un collage.
        En modification, les photos déjà en ligne (`*Src`) s'affichent comme les nouvelles. -->
   <div class="photos-field" :class="{ 'photos-field--disabled': disabled }">
-    <input ref="mainInputRef" type="file" accept="image/*" hidden @change="onMainSelect" />
-    <input ref="extraInputRef" type="file" accept="image/*" multiple hidden @change="onExtraSelect" />
+    <input aria-label="Choisir la photo principale" ref="mainInputRef" type="file" accept="image/*" hidden @change="onMainSelect" />
+    <input aria-label="Ajouter des photos" ref="extraInputRef" type="file" accept="image/*" multiple hidden @change="onExtraSelect" />
 
     <div class="photos-field__label">Photo principale</div>
+    <!-- Zone de dépôt / collage en plus des boutons « Changer » et « Retirer » qu'elle contient. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
     <div
       v-if="mainPreview"
       class="photos-field__cover"

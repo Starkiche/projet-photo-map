@@ -3,6 +3,8 @@
        montées : en revenant dessus (close()), elles retrouvent leur état intact. Clé = id stable de
        chaque modale (modalStore), pour que Vue réutilise la même instance. Seule la modale du dessus
        écoute la fermeture. -->
+  <!-- Clic à côté = fermer (souris) ; au clavier, Échap (géré par chaque fenêtre, v-dialog). -->
+  <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <div v-if="state.isOpen && state.component" id="modal-layout" @click.self="close">
     <component
       :is="entry.component"

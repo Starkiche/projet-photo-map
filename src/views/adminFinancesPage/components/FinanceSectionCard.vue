@@ -10,7 +10,10 @@
     @dragover.prevent="isOver = true"
     @dragleave="isOver = false"
     @drop.prevent="onDrop"
+    role="button"
+    tabindex="0"
     @click="item.sectionId !== null && emit('open', item.sectionId)"
+    @keydown.enter.self.prevent="item.sectionId !== null && emit('open', item.sectionId)"
   >
     <v-icon
       v-if="item.sectionId !== null"

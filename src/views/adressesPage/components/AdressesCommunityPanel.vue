@@ -3,7 +3,9 @@
        comptes suivis d'abord. Un clic ouvre la page Adresses de la personne. Panneau à droite sur PC
        comme sur téléphone (pleine largeur sur téléphone). -->
   <Transition name="community-backdrop">
-    <div v-if="open" class="community-backdrop" @click="open = false" />
+    <!-- Fond : clic = fermer le panneau ; au clavier, Échap. -->
+    <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+    <div v-if="open" class="community-backdrop" aria-hidden="true" @click="open = false" />
   </Transition>
 
   <Transition name="community-slide">

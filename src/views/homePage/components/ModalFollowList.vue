@@ -31,10 +31,10 @@
               <v-img v-if="user.avatarUrl" :src="user.avatarUrl" cover />
               <v-icon v-else :icon="mdiAccountCircle" size="32" color="white" />
             </v-avatar>
-            <div class="flex-grow-1 cursor-pointer" style="min-width: 0" @click="goToProfile(user.username)">
+            <button type="button" class="pm-btn-reset flex-grow-1" style="min-width: 0" @click="goToProfile(user.username)">
               <BaseTypography :text="user.displayName || user.username" :variant="mobile ? ITypographyVariant.subtitle2 : ITypographyVariant.body1" class="font-weight-bold text-truncate" />
               <BaseTypography v-if="user.displayName" :text="`@${user.username}`" :variant="ITypographyVariant.caption" class="text-medium-emphasis text-truncate" />
-            </div>
+            </button>
             <PmBtn variant="outline" size="sm" v-if="mode === 'following' && isOwnProfile" text="Ne plus suivre" class="follow-list-action flex-shrink-0 text-black rounded-pill" :loading="actioningUsername === user.username" @click="confirmUnfollow(user)" />
             <PmBtn variant="outline" size="sm" v-else-if="mode === 'followers' && isOwnProfile" text="Retirer" class="follow-list-action flex-shrink-0 text-error rounded-pill" :loading="actioningUsername === user.username" @click="confirmRemoveFollower(user)" />
           </div>

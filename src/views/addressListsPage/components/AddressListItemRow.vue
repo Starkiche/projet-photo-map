@@ -6,6 +6,8 @@
     tabindex="0"
     @mouseenter="$emit('hover')"
     @mouseleave="$emit('leave')"
+    @focus="$emit('hover')"
+    @blur="$emit('leave')"
     @click="$emit('open')"
     @keydown.enter="$emit('open')"
   >

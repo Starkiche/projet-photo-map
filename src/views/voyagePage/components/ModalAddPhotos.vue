@@ -38,7 +38,7 @@
               @dragleave.prevent="isDragOver = false"
               @drop.prevent="onDrop"
             >
-              <input
+              <input aria-label="Choisir des photos"
                 ref="fileInputRef"
                 type="file"
                 multiple

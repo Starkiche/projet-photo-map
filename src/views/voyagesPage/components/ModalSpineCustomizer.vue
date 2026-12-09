@@ -92,7 +92,7 @@
                   @click="colorInputRef?.click()"
                 >
                   <v-icon :icon="mdiPencil" size="14" color="white" />
-                  <input ref="colorInputRef" v-model="customColor" type="color" class="hidden-input" @input="selectedColor = customColor" />
+                  <input aria-label="Couleur personnalisée" ref="colorInputRef" v-model="customColor" type="color" class="hidden-input" @input="selectedColor = customColor" />
                 </button>
               </div>
             </section>

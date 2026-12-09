@@ -94,7 +94,17 @@
               </span>
               {{ albumMembers.owner.displayName || albumMembers.owner.username }}
             </div>
-            <p class="note-text" :class="{ 'note-editable': canClickToEdit }" @click="canClickToEdit && startEdit(group)">{{ group.note }}</p>
+            <!-- role / tabindex posés seulement quand la note est modifiable (le lint ne les voit pas). -->
+            <!-- eslint-disable-next-line vuejs-accessibility/no-static-element-interactions -->
+            <p
+              class="note-text"
+              :class="{ 'note-editable': canClickToEdit }"
+              :role="canClickToEdit ? 'button' : undefined"
+              :tabindex="canClickToEdit ? 0 : undefined"
+              :aria-label="canClickToEdit ? 'Modifier cette note' : undefined"
+              @click="canClickToEdit && startEdit(group)"
+              @keydown.enter.prevent="canClickToEdit && startEdit(group)"
+            >{{ group.note }}</p>
           </div>
 
           <!-- Album partagé : notes des membres (avatar + nom). Chacun écrit / modifie la sienne ; le

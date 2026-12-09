@@ -1,9 +1,9 @@
 <template>
   <div class="landing-nav-wrapper">
     <div class="landing-nav" :class="{ 'landing-nav--solid': isSolid }">
-      <div class="landing-nav__logo" @click="scrollToTop">
+      <button type="button" class="pm-btn-reset landing-nav__logo" aria-label="Photo Map, revenir en haut de la page" @click="scrollToTop">
         <AppLogo :height="26" :tone="logoTone" />
-      </div>
+      </button>
 
       <div class="d-flex align-center ga-2">
         <template v-if="!mobile">

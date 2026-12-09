@@ -5,7 +5,9 @@
   <template v-if="!mobile">
     <Teleport to="body">
       <Transition name="comments-backdrop">
-        <div v-if="modelValue" class="comments-backdrop" @click="close()" />
+        <!-- Fond : clic = fermer le panneau ; au clavier, Échap. -->
+        <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
+        <div v-if="modelValue" class="comments-backdrop" aria-hidden="true" @click="close()" />
       </Transition>
       <Transition name="comments-panel">
         <aside v-if="modelValue" class="comments-panel" role="dialog" aria-label="Commentaires de l'album">

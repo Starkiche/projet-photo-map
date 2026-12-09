@@ -15,6 +15,7 @@
             <img
               v-if="item?.asset"
               :src="item.asset"
+              alt=""
               style="width: 24px; height: 18px; object-fit: cover; border-radius: 2px; flex-shrink: 0"
             />
             {{ item.title }}

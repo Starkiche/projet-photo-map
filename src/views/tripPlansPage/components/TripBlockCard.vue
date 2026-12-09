@@ -1,5 +1,14 @@
 <template>
-  <div class="trip-block-card" :class="{ 'trip-block-card--active': active }" @click="emit('activate')">
+  <div
+    class="trip-block-card"
+    :class="{ 'trip-block-card--active': active }"
+    role="button"
+    tabindex="0"
+    :aria-pressed="!!active"
+    @click="emit('activate')"
+    @keydown.enter.self.prevent="emit('activate')"
+    @keydown.space.self.prevent="emit('activate')"
+  >
     <!-- `active` : étape affichée dans le panneau « Ajouter des adresses » (PC) ; un clic sur l'étape
          la sélectionne. -->
     <div class="trip-block-card__header">
