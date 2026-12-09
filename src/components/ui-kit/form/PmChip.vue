@@ -68,7 +68,7 @@ withDefaults(
 
 .pm-chip:hover:not(:disabled) {
   border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .pm-chip:focus-visible {

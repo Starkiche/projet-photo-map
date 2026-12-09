@@ -75,7 +75,7 @@ const goToRegister = () => {
 .visitor-banner__title {
   font-weight: 700;
   font-size: var(--pm-text-lg);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .visitor-banner__tagline {

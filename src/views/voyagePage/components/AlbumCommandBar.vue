@@ -87,7 +87,7 @@
                 @click="action.onClick()"
               >
                 <template v-if="action.active" #append>
-                  <v-icon :icon="mdiCheck" size="18" color="primary" />
+                  <v-icon :icon="mdiCheck" size="18" color="primaryText" />
                 </template>
               </v-list-item>
             </template>
@@ -284,7 +284,7 @@ const runFromSheet = (action: IAlbumMenuAction) => {
 
 .album-command__tab--active {
   background: rgb(var(--v-theme-surface));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   box-shadow: var(--pm-shadow-sm);
 }
 
@@ -299,7 +299,7 @@ const runFromSheet = (action: IAlbumMenuAction) => {
 
 .album-command__tab--active .album-command__tab-count {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .album-command__social {
@@ -403,7 +403,7 @@ const runFromSheet = (action: IAlbumMenuAction) => {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .album-sheet__hint {
@@ -439,7 +439,7 @@ const runFromSheet = (action: IAlbumMenuAction) => {
 }
 
 .album-sheet__item--active {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .album-sheet__item--danger {

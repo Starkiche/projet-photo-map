@@ -53,7 +53,7 @@
           <!-- <InfoContainer divider label="Nom:" :value="photo?.title" /> -->
           <button v-if="displayedOwner" type="button" class="pm-btn-reset photo-info-owner mb-3" @click="goToOwnerProfile()">
             <v-avatar size="32" :color="displayedOwner.avatarUrl ? undefined : 'primary'">
-              <v-img v-if="displayedOwner.avatarUrl" :src="displayedOwner.avatarUrl" cover />
+              <v-img alt="" v-if="displayedOwner.avatarUrl" :src="displayedOwner.avatarUrl" cover />
               <span v-else class="pm-text-xs font-weight-bold text-white">{{ ownerInitial }}</span>
             </v-avatar>
             <BaseTypography

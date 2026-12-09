@@ -193,7 +193,7 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .community-card__title .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .community-card__text {

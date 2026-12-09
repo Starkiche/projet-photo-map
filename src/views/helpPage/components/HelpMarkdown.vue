@@ -78,7 +78,7 @@ const onClick = (e: MouseEvent) => {
 }
 
 .help-markdown :deep(a) {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .help-markdown :deep(blockquote) {

@@ -335,7 +335,7 @@ const hiddenInterestsCount = computed(() => resolvedInterests.value.length - vis
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 

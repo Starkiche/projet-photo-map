@@ -283,7 +283,7 @@ const submit = async () => {
 .edit-album__open-photos-btn--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .edit-album__open-photos-error {

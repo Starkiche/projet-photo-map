@@ -311,7 +311,7 @@ watch(mobile, restart)
   gap: 0.6cqw;
   font-size: 1.5cqw;
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -469,7 +469,7 @@ watch(mobile, restart)
   padding: 0.4cqw 1.2cqw;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: 1.4cqw;
   font-weight: 700;
   scale: 0;

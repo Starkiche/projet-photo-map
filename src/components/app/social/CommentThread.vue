@@ -21,7 +21,7 @@
       <li v-for="comment in comments" :key="comment.id" class="comment">
         <button type="button" class="comment__avatar" :aria-label="`Profil de ${nameOf(comment)}`" @click="goToProfile(comment)">
           <v-avatar size="32" :color="comment.avatarUrl ? undefined : 'primary'">
-            <v-img v-if="comment.avatarUrl" :src="comment.avatarUrl" cover />
+            <v-img alt="" v-if="comment.avatarUrl" :src="comment.avatarUrl" cover />
             <span v-else class="comment__initial">{{ initial(comment) }}</span>
           </v-avatar>
         </button>
@@ -434,7 +434,7 @@ watch(() => [props.targetType, props.targetId], load)
 }
 
 .comment__action--primary {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .comment__action--danger:hover:not(:disabled) {
@@ -444,7 +444,7 @@ watch(() => [props.targetType, props.targetId], load)
 .comment__edited {
   font-size: var(--pm-text-2xs);
   font-style: italic;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 /* Zone de saisie : champ arrondi, bouton d'envoi dedans en bas à droite. */
@@ -482,7 +482,7 @@ watch(() => [props.targetType, props.targetId], load)
 }
 
 .comments__textarea::placeholder {
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .comments__textarea--edit {

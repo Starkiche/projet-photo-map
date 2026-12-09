@@ -166,7 +166,7 @@ const statusOf = (item: IFixedCharge) => {
     }
   }
   if (item.nextDate)
-    return { label: `Prévu ~ ${shortDate(item.nextDate)}`, icon: mdiCalendarClock, class: 'text-primary' }
+    return { label: `Prévu ~ ${shortDate(item.nextDate)}`, icon: mdiCalendarClock, class: 'text-primaryText' }
   return null
 }
 </script>
@@ -194,7 +194,7 @@ const statusOf = (item: IFixedCharge) => {
   height: 48px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .day-badge--income {

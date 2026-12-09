@@ -119,7 +119,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   padding: 1px 8px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 700;
 }

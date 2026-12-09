@@ -66,7 +66,7 @@ const dotClass = (value: number) => {
 .note-picker__value {
   font-size: var(--pm-text-md);
   font-weight: 800;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .note-picker__scale {

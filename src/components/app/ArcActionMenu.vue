@@ -139,7 +139,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-strong);
   opacity: 0;

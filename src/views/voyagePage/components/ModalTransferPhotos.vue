@@ -75,7 +75,7 @@
                 </span>
               </div>
             </div>
-            <v-icon v-if="targetId === album.id" :icon="mdiCheckCircle" size="20" color="primary" />
+            <v-icon v-if="targetId === album.id" :icon="mdiCheckCircle" size="20" color="primaryText" />
           </button>
         </div>
 
@@ -378,7 +378,7 @@ const confirm = async () => {
 
 .transfer-album__visibility--public {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .transfer-album__visibility--followers {

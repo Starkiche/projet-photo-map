@@ -38,7 +38,7 @@
         <div v-if="ownerInfo" class="discover__who">
           <button type="button" class="discover__avatar" :aria-label="`Profil de ${ownerName}`" @click="goToOwner">
             <v-avatar size="40" :color="ownerInfo.avatarUrl ? undefined : 'primary'">
-              <v-img v-if="ownerInfo.avatarUrl" :src="ownerInfo.avatarUrl" cover />
+              <v-img alt="" v-if="ownerInfo.avatarUrl" :src="ownerInfo.avatarUrl" cover />
               <span v-else class="discover__initial">{{ ownerInitial }}</span>
             </v-avatar>
           </button>
@@ -846,7 +846,7 @@ video.discover__media {
 
 .discover__visibility:hover {
   text-decoration: underline;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* Champ des tags (PhotoTagsField.vue) : pleine largeur des infos. */

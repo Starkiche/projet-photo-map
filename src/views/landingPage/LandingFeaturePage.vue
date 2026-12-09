@@ -55,14 +55,14 @@
           </div>
           <div class="feature-section__body">
             <div class="feature-section__icon">
-              <v-icon :icon="section.icon" size="20" color="primary" />
+              <v-icon :icon="section.icon" size="20" color="primaryText" />
             </div>
             <div class="feature-section__text">
               <h2 class="feature-section__title">{{ section.title }}</h2>
               <p class="feature-section__paragraph">{{ section.text }}</p>
               <ul v-if="section.bullets?.length" class="feature-section__bullets">
                 <li v-for="bullet in section.bullets" :key="bullet">
-                  <v-icon :icon="mdiCheck" size="18" color="primary" />
+                  <v-icon :icon="mdiCheck" size="18" color="primaryText" />
                   <span>{{ bullet }}</span>
                 </li>
               </ul>
@@ -117,14 +117,14 @@
 
         <section v-for="section in feature.sections" :id="section.anchor" :key="section.title" class="feature-section">
           <div class="feature-section__icon">
-            <v-icon :icon="section.icon" size="20" color="primary" />
+            <v-icon :icon="section.icon" size="20" color="primaryText" />
           </div>
           <div class="feature-section__text">
             <h2 class="feature-section__title">{{ section.title }}</h2>
             <p class="feature-section__paragraph">{{ section.text }}</p>
             <ul v-if="section.bullets?.length" class="feature-section__bullets">
               <li v-for="bullet in section.bullets" :key="bullet">
-                <v-icon :icon="mdiCheck" size="18" color="primary" />
+                <v-icon :icon="mdiCheck" size="18" color="primaryText" />
                 <span>{{ bullet }}</span>
               </li>
             </ul>

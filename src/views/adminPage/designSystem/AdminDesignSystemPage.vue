@@ -462,7 +462,7 @@
           :tag-tone="iconTag(usage.value)?.tone"
         >
           <template #preview>
-            <v-icon :icon="mdiCompassOutline" :size="iconPx(usage.value) ?? 24" color="primary" />
+            <v-icon :icon="mdiCompassOutline" :size="iconPx(usage.value) ?? 24" color="primaryText" />
           </template>
         </DesignUsageRow>
       </div>
@@ -1012,7 +1012,7 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
   letter-spacing: 0.08em;
   line-height: 1.4 !important;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .ds-note {
@@ -1032,7 +1032,7 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
   border: 1px solid rgba(var(--v-theme-primary), 0.4);
   border-radius: 999px;
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
@@ -1064,7 +1064,7 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
 
 .ds-stat__icon {
   margin-bottom: 4px;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .ds-stat__value {
@@ -1300,7 +1300,7 @@ const scrollToSection = (id: string) => document.getElementById(`ds-${id}`)?.scr
   padding: 4px 12px;
   border-radius: 999px;
   background: rgba(var(--v-theme-primary), 0.1);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 700;
 }

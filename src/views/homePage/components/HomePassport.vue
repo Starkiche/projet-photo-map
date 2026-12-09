@@ -82,7 +82,7 @@ const cityDisplay = useCountUp(computed(() => props.overview.cityCount))
   font-size: var(--pm-text-2xl);
   font-weight: 800;
   line-height: 1.1;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-variant-numeric: tabular-nums;
 }
 

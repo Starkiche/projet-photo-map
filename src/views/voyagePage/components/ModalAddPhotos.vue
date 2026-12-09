@@ -46,7 +46,7 @@
                 style="display: none"
                 @change="handleFileSelect"
               />
-              <v-icon :icon="items.length ? mdiPlus : mdiCloudUploadOutline" :size="items.length ? 20 : 36" color="primary" />
+              <v-icon :icon="items.length ? mdiPlus : mdiCloudUploadOutline" :size="items.length ? 20 : 36" color="primaryText" />
               <template v-if="items.length">
                 <span class="add-photos__drop-title">Ajouter d'autres fichiers</span>
               </template>
@@ -525,7 +525,7 @@ const retryFailed = () => send(failedItems.value)
 }
 
 .add-photos__phone strong {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .add-photos__phone > span {

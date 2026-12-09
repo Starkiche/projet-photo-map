@@ -182,7 +182,7 @@ const onCancel = () => {
 .confirm-zip__icon {
   flex-shrink: 0;
   margin-top: 1px;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .confirm-zip__missing {

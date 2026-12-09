@@ -33,6 +33,13 @@ const lightTheme: ThemeDefinition = {
   },
   colors: {
     primary: '#44593a',
+    // Texte lisible sur fond blanc (contraste ≥ 4,5:1, cf. docs/spec/accessibilite.md) : les couleurs
+    // par défaut de Vuetify (#4CAF50, #FB8C00) n'y faisaient que 2,8 et 2,4:1. Le thème sombre garde
+    // les siennes, déjà lisibles sur fond noir.
+    success: PALETTE.pmGreen,
+    warning: '#ad5c00',
+    // Vert des textes et icônes (liens, libellés actifs…) ; primary reste celui des fonds (boutons).
+    primaryText: '#44593a',
 
     red50: '#FAE6EA',
     red100: '#EFB2BF',
@@ -133,6 +140,9 @@ const darkTheme: ThemeDefinition = {
   },
   colors: {
     primary: '#44593a',
+    // Vert des textes et icônes : #44593a ne fait que 2,1 à 2,5:1 sur les fonds sombres ; celui-ci
+    // 7,4 à 9:1. Les fonds (boutons pleins, texte blanc dessus) gardent primary.
+    primaryText: '#8ABE74',
 
     red50: '#550315',
     red100: '#6F031B',

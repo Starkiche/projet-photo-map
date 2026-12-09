@@ -352,7 +352,7 @@ const savePrice = () => {
   border: none;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -433,7 +433,7 @@ const savePrice = () => {
 }
 
 .trip-place__edit:hover {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
 }
 
@@ -453,7 +453,7 @@ const savePrice = () => {
 
 .trip-place__add:hover {
   border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-place__add-plus {
@@ -522,7 +522,7 @@ const savePrice = () => {
 }
 
 .trip-place__action:hover {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-place__action--danger:hover {

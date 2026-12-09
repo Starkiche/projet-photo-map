@@ -263,7 +263,7 @@ defineExpose({ validate })
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 

@@ -650,7 +650,7 @@ const isQuietDay = (group: DayGroup) =>
 .note-day__meta {
   flex-basis: 100%;
   font-size: var(--pm-text-xs);
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .note-day__add {

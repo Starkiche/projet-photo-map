@@ -247,7 +247,7 @@ watch(mobile, restart)
   width: 1em;
   height: 1em;
   font-size: 1.6cqw;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .alb-anim--phone .alb-anim__tag {
@@ -302,7 +302,7 @@ watch(mobile, restart)
   height: 5cqw;
   border-radius: 1.4cqw;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .alb-anim__head-icon .v-icon {
@@ -464,7 +464,7 @@ watch(mobile, restart)
 }
 
 .alb-anim__note strong {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .alb-anim__note .v-icon {
@@ -472,7 +472,7 @@ watch(mobile, restart)
   width: 1em;
   height: 1em;
   font-size: 2.4cqw;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .alb-anim__note--on {

@@ -120,7 +120,7 @@
           <div v-reveal class="feature-row__text">
             <div class="feature-row__heading">
               <div class="feature-row__icon">
-                <v-icon :icon="feature.icon" size="20" color="primary" />
+                <v-icon :icon="feature.icon" size="20" color="primaryText" />
               </div>
               <BaseTypography :variant="ITypographyVariant.h3" :text="feature.title" class="feature-row__title" />
             </div>
@@ -137,7 +137,7 @@
               :to="{ name: RouteName.LANDING_FEATURE, params: { slug: feature.slug } }"
             >
               <template #append>
-                <v-icon :icon="mdiArrowRight" color="primary" class="feature-row__more-arrow" />
+                <v-icon :icon="mdiArrowRight" color="primaryText" class="feature-row__more-arrow" />
               </template>
             </BaseBtnPrimary>
           </div>
@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
   font-family: 'Caveat', cursive;
   font-size: 1.25em;
   font-weight: 500;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   rotate: -4deg;
 }
 
@@ -446,11 +446,11 @@ onBeforeUnmount(() => {
 }
 
 .landing-intro__pillar .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .landing-intro__pillar strong {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .landing-intro__globe {

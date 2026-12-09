@@ -468,7 +468,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-cal__hint {
@@ -496,7 +496,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   margin-bottom: 4px;
   border-radius: 50%;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-cal__empty-title {
@@ -551,7 +551,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   font-weight: 700;
   text-align: right;
   text-transform: uppercase;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-cal__day-head {
@@ -567,7 +567,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-cal__day-date {
@@ -723,7 +723,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   font-size: var(--pm-text-2xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .trip-cal__hour:first-child {
@@ -871,7 +871,7 @@ const longDate = (iso: string) => asDate(iso).toLocaleDateString('fr-FR', { day:
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-cal-detail__when {

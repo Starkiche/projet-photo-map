@@ -77,7 +77,7 @@
             class="voyage-card__hero"
             :style="{ height: (props.imageHeight ?? 220) + 'px' }"
           >
-            <v-img
+            <v-img alt=""
               :src="imageSrc"
               cover
               height="100%"
@@ -682,7 +682,7 @@ const handleImageError = () => {
   border: 1px solid rgba(var(--v-theme-primary), var(--pm-alpha-50));
   border-radius: 50%;
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   cursor: default;
   transition:
     background 0.15s ease,

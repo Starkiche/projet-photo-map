@@ -395,7 +395,7 @@ const ticketsByDay = computed(() => {
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-2xs);
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
@@ -420,7 +420,7 @@ const ticketsByDay = computed(() => {
   border-radius: var(--pm-radius-md);
   border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;

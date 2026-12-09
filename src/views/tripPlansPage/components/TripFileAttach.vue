@@ -110,6 +110,6 @@ const onFilesSelected = async (event: Event) => {
 
 .trip-file-attach__btn:hover {
   border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 </style>

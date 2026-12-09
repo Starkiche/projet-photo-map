@@ -57,7 +57,7 @@ const loaderStore = useLoaderStore()
   font-family: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
   font-size: var(--pm-text-2xl);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   letter-spacing: 0.02em;
 }
 

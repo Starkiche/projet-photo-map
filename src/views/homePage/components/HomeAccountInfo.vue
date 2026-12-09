@@ -18,7 +18,7 @@
       <!-- Carte d'identité -->
       <div class="settings-card account-identity">
         <v-avatar size="64" :color="avatarUrl ? undefined : 'primary'">
-          <v-img v-if="avatarUrl" :src="avatarUrl" cover />
+          <v-img alt="" v-if="avatarUrl" :src="avatarUrl" cover />
           <span v-else class="pm-text-2xl font-weight-bold text-white">{{ initial }}</span>
         </v-avatar>
         <div class="account-identity__text">

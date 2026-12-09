@@ -328,7 +328,7 @@ onBeforeUnmount(() => thumbnails.dispose())
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .phone-upload-page__title {

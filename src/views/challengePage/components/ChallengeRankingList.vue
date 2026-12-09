@@ -6,7 +6,7 @@
     <li v-for="entry in entries" :key="entry.username" class="challenge-ranking__row" :class="{ 'challenge-ranking__row--me': entry.isMe }">
       <span class="challenge-ranking__rank" :class="podiumClass(entry.rank)">{{ entry.rank }}</span>
       <v-avatar size="32" :color="entry.avatarUrl ? undefined : 'primary'">
-        <v-img v-if="entry.avatarUrl" :src="entry.avatarUrl" cover />
+        <v-img alt="" v-if="entry.avatarUrl" :src="entry.avatarUrl" cover />
         <span v-else class="pm-text-xs font-weight-bold text-white">{{ initial(entry) }}</span>
       </v-avatar>
       <span class="challenge-ranking__name">

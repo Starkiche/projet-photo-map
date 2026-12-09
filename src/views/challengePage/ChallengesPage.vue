@@ -283,7 +283,7 @@ onMounted(async () => {
   margin-left: auto;
   font-size: var(--pm-text-sm);
   font-weight: 600;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .challenges-rules__list {

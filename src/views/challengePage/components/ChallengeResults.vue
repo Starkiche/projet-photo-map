@@ -17,7 +17,7 @@
       </div>
     </div>
 
-    <v-tabs v-model="tab" density="compact" color="primary" grow class="challenge-results__tabs">
+    <v-tabs v-model="tab" density="compact" color="primaryText" grow class="challenge-results__tabs">
       <v-tab value="score">Mon score</v-tab>
       <v-tab value="ranking">Classement</v-tab>
     </v-tabs>
@@ -160,7 +160,7 @@ onMounted(loadResults)
   border-radius: var(--pm-radius-pill);
   font-size: var(--pm-text-md);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
   cursor: pointer;
 }
@@ -175,7 +175,7 @@ onMounted(loadResults)
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .challenge-results__score {
@@ -244,7 +244,7 @@ onMounted(loadResults)
 
 .challenge-results__round-points {
   font-size: var(--pm-text-lg);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .challenge-results__round-points small {

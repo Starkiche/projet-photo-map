@@ -251,7 +251,7 @@ const scrollToTop = () => {
 
 .landing-menu__icon--primary {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .landing-menu__icon--sky {
@@ -283,7 +283,7 @@ const scrollToTop = () => {
 
 .landing-menu__row:hover .landing-menu__chevron {
   translate: 3px 0;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .landing-menu__legal {

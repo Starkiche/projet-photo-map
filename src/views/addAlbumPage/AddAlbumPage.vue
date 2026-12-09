@@ -179,7 +179,7 @@
             <!-- L'envoi continue hors de cette page (barre de progression en bas de l'écran). -->
             <v-card v-if="totalPhotos > 0 && uploadedPhotos > 0" variant="tonal" color="primary" rounded="lg" class="pa-4 text-left mb-3 upload-free-note">
               <div class="d-flex ga-3">
-                <v-icon :icon="mdiCompassOutline" color="primary" class="flex-shrink-0" />
+                <v-icon :icon="mdiCompassOutline" color="primaryText" class="flex-shrink-0" />
                 <div>
                   <BaseTypography
                     text="Vous pouvez quitter cette page et continuer à utiliser l'appli : vos photos s'ajoutent à l'album petit à petit, avec la progression affichée en bas de l'écran."
@@ -193,9 +193,9 @@
                 </div>
               </div>
             </v-card>
-            <v-card variant="tonal" color="primary" rounded="lg" class="pa-4 text-left">
+            <v-card variant="tonal" color="primaryText" rounded="lg" class="pa-4 text-left">
               <div class="d-flex ga-3">
-                <v-icon :icon="mdiLightbulbOnOutline" color="primary" class="flex-shrink-0" />
+                <v-icon :icon="mdiLightbulbOnOutline" color="primaryText" class="flex-shrink-0" />
                 <BaseTypography
                   text="Le saviez-vous ? Une fois l'album créé, vous pourrez ajouter des notes qui décrivent jour par jour ce que vous avez fait, dans quel contexte vous avez pris ces photos, où vous êtes allé(e)... Vous pourrez aussi lier des adresses à chaque note."
                   :variant="ITypographyVariant.body2"
@@ -219,7 +219,7 @@
             <BaseTypography
               :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
               :variant="ITypographyVariant.caption"
-              textColor="grey700"
+              textColor="grey900"
               class="mt-1"
             />
           </div>
@@ -247,7 +247,7 @@
               <BaseTypography
                 :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
                 :variant="ITypographyVariant.caption"
-                textColor="grey700"
+                textColor="grey900"
                 class="mt-1"
               />
             </div>
@@ -671,7 +671,7 @@ const createThenPhoneUpload = async () => {
 }
 
 .add-album-phone__chevron {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .add-album-skip-row {
@@ -692,7 +692,7 @@ const createThenPhoneUpload = async () => {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-8));
   font-size: var(--pm-text-md);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   cursor: pointer;
   transition:
     background 0.15s ease,

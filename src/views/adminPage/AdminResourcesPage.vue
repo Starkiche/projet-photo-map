@@ -295,7 +295,7 @@
           <div v-for="u in data.app.topUsers" :key="u.username" class="users-usage__row">
             <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="users-usage__who">
               <v-avatar size="34" color="primary">
-                <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
+                <v-img alt="" v-if="u.avatarUrl" :src="u.avatarUrl" cover />
                 <span v-else class="font-weight-bold text-white">{{ (u.displayName || u.username).charAt(0).toUpperCase() }}</span>
               </v-avatar>
               <span class="users-usage__name">{{ u.displayName || u.username }}<small>{{ formatNumber(u.photoCount) }} photos</small></span>
@@ -793,7 +793,7 @@ const checkedAtLabel = computed(() =>
 }
 
 .fact__icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .fact__value {
@@ -843,7 +843,7 @@ const checkedAtLabel = computed(() =>
   height: 40px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .admin-card__title {

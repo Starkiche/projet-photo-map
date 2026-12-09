@@ -316,7 +316,7 @@ defineExpose({ focus, commit, hasPendingText: () => !!text.value.trim() })
   padding: 0 4px 0 10px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   overflow: hidden;
@@ -382,7 +382,7 @@ defineExpose({ focus, commit, hasPendingText: () => !!text.value.trim() })
 }
 
 .tag-input__counter--full {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-weight: 700;
 }
 

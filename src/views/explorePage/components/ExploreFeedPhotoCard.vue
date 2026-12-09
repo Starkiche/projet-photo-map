@@ -6,7 +6,7 @@
     <header class="feed-card__head">
       <button type="button" class="feed-card__author" @click="goToProfile()">
         <v-avatar size="40" :color="photo.ownerAvatarUrl ? undefined : 'primary'">
-          <v-img v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
+          <v-img alt="" v-if="photo.ownerAvatarUrl" :src="photo.ownerAvatarUrl" cover />
           <span v-else class="pm-text-xs font-weight-bold text-white">{{ ownerInitial }}</span>
         </v-avatar>
         <span class="feed-card__who">

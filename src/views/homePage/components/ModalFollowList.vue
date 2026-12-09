@@ -28,7 +28,7 @@
               class="flex-shrink-0 cursor-pointer"
               @click="goToProfile(user.username)"
             >
-              <v-img v-if="user.avatarUrl" :src="user.avatarUrl" cover />
+              <v-img alt="" v-if="user.avatarUrl" :src="user.avatarUrl" cover />
               <v-icon v-else :icon="mdiAccountCircle" size="32" color="white" />
             </v-avatar>
             <button type="button" class="pm-btn-reset flex-grow-1" style="min-width: 0" @click="goToProfile(user.username)">

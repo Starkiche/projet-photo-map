@@ -8,7 +8,7 @@
       v-for="(item, i) in items"
       :key="i"
       :value="item"
-      color="primary"
+      color="primaryText"
       variant="plain"
       :to="{ name: item.name }"
     >

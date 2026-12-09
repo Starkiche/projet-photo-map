@@ -22,7 +22,7 @@
       <!-- Tiroir à gauche : même bandeau vert, titre à gauche, croix à droite. -->
       <header v-else class="drawer-header">
         <div class="drawer-badge">
-          <v-icon :icon="mdiTune" size="24" color="primary" />
+          <v-icon :icon="mdiTune" size="24" color="primaryText" />
         </div>
         <h2 class="drawer-title">{{ route.meta.sidebar?.title }}</h2>
         <PmIconBtn :icon="mdiClose" label="Fermer" size="sm" variant="plain" tone="light" @click="close" />

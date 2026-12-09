@@ -87,7 +87,7 @@
           :class="{ 'settings-sidebar__gold': item.gold }"
           @click="selectDesktopSection(item.value)"
         />
-        <v-list-item :prepend-icon="mdiLifebuoy" title="Aide" rounded="lg" color="primary" :to="{ name: RouteName.HELP }" />
+        <v-list-item :prepend-icon="mdiLifebuoy" title="Aide" rounded="lg" color="primaryText" :to="{ name: RouteName.HELP }" />
 
         <v-divider class="my-2" />
         <v-list-item :prepend-icon="mdiLogout" title="Se déconnecter" rounded="lg" class="text-error" @click="onLogout" />

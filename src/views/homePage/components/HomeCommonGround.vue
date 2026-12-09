@@ -114,7 +114,7 @@ const initialOf = (u: FollowSummary) => nameOf(u).charAt(0).toUpperCase()
   height: 26px;
   border-radius: 50%;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 @media (max-width: 559px) {

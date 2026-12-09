@@ -21,7 +21,7 @@
         <!-- Aperçu en direct : photo + nom tel qu'il apparaîtra. -->
         <div class="profile-preview">
           <v-avatar size="48" :color="avatarUrl ? undefined : 'primary'">
-            <v-img v-if="avatarUrl" :src="avatarUrl" cover />
+            <v-img alt="" v-if="avatarUrl" :src="avatarUrl" cover />
             <span v-else class="pm-text-xl font-weight-medium font-weight-bold text-white">{{ initial }}</span>
           </v-avatar>
           <div class="profile-preview__text">

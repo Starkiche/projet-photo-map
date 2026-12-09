@@ -407,7 +407,7 @@ const timeLabel = (event: ICalendarEvent) => {
   font-size: var(--pm-text-2xs);
   font-weight: 700;
   text-align: center;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .cal-month__grid {
@@ -502,7 +502,7 @@ const timeLabel = (event: ICalendarEvent) => {
 }
 
 .cal-month__day--today .cal-month__num {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   box-shadow: var(--pm-ring-focus);
 }
 

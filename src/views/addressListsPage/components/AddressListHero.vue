@@ -14,7 +14,7 @@
         <h1 class="list-hero__title">{{ list.title }}</h1>
         <button type="button" class="list-hero__creator" @click="goToCreatorProfile()">
           <v-avatar size="26" color="primary" class="list-hero__avatar">
-            <v-img v-if="list.creatorAvatarUrl" :src="list.creatorAvatarUrl" cover />
+            <v-img alt="" v-if="list.creatorAvatarUrl" :src="list.creatorAvatarUrl" cover />
             <span v-else class="list-hero__initial">{{ creatorName.charAt(0).toUpperCase() }}</span>
           </v-avatar>
           par {{ creatorName }}
@@ -220,7 +220,7 @@ const goToCreatorProfile = () => {
 .list-hero__stat-value {
   font-size: var(--pm-text-2xl);
   font-weight: 800;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .list-hero__stat-label {

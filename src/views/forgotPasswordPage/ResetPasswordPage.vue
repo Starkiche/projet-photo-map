@@ -21,7 +21,7 @@
 
     <template v-else>
       <div class="d-flex flex-column align-center text-center pa-6 w-100">
-        <v-icon :icon="mdiLockQuestion" size="48" color="primary" class="mb-4" />
+        <v-icon :icon="mdiLockQuestion" size="48" color="primaryText" class="mb-4" />
         <BaseTypography :variant="ITypographyVariant.h2" text="Choisissez un nouveau mot de passe" class="font-weight-bold mb-6" />
 
         <BaseAlert v-if="submitError" type="error" rounded="lg" class="mb-4 w-100">

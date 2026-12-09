@@ -174,7 +174,7 @@ const headline = computed(() => {
 }
 
 .preview-empty {
-  color: rgba(var(--v-theme-primary), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-primaryText), var(--pm-alpha-50));
 }
 
 /* Couvertures en éventail ; elles s'écartent au survol. */
@@ -245,7 +245,7 @@ const headline = computed(() => {
   font-size: var(--pm-text-4xl);
   font-weight: 800;
   line-height: 1.05;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .preview-headline__label {
@@ -269,7 +269,7 @@ const headline = computed(() => {
   height: 34px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .profile-shortcut__text {
@@ -298,7 +298,7 @@ const headline = computed(() => {
 /* Flèche : indique que la carte mène à une page ; avance un peu au survol. */
 .profile-shortcut__arrow {
   flex-shrink: 0;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   transition: translate 0.2s ease;
 }
 

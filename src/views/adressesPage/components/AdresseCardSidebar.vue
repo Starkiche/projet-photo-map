@@ -137,9 +137,14 @@
               v-for="(pic, i) in allPics"
               :key="i"
               :src="pic"
+              :alt="`Photo ${i + 1} de l'adresse, agrandir`"
               cover
               class="rounded-lg cursor-pointer sidebar-photo"
+              role="button"
+              tabindex="0"
               @click="openViewer(i)"
+              @keydown.enter.prevent="openViewer(i)"
+              @keydown.space.prevent="openViewer(i)"
             >
               <template #placeholder>
                 <BaseSkeletonLoader type="image" class="w-100 h-100" />

@@ -32,7 +32,7 @@
 
       <div v-else-if="!store.notifications.length" class="notif-panel__empty">
         <div class="notif-panel__empty-icon">
-          <v-icon :icon="emptyState.icon" size="32" color="primary" />
+          <v-icon :icon="emptyState.icon" size="32" color="primaryText" />
         </div>
         <div class="pm-text-lg font-weight-bold">{{ emptyState.title }}</div>
         <div class="pm-text-sm text-medium-emphasis">{{ emptyState.text }}</div>

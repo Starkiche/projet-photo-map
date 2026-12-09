@@ -512,7 +512,7 @@ onUnmounted(() => {
   font-size: var(--pm-text-xl);
   font-weight: 800;
   line-height: 1.15;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .profile-follow-stat__label {

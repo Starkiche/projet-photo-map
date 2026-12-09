@@ -9,7 +9,7 @@
     <template v-if="!mobile">
       <div class="album-desk">
         <div class="album-desk__photo">
-          <v-img :src="coverSrc" cover height="100%" eager @error="coverFailed = true" />
+          <v-img alt="" :src="coverSrc" cover height="100%" eager @error="coverFailed = true" />
           <PmIconBtn :icon="mdiArrowLeft" :label="backLabel" size="lg" variant="frost" class="album-hero__btn album-desk__back" v-if="isAuthenticated && albumsOwner"
            
            
@@ -70,7 +70,7 @@
     <!-- ───────── Mobile ───────── -->
     <template v-else>
       <div class="album-hero">
-        <v-img :src="coverSrc" cover class="album-hero__img" eager @error="coverFailed = true" />
+        <v-img alt="" :src="coverSrc" cover class="album-hero__img" eager @error="coverFailed = true" />
         <div class="album-hero__shade" />
 
         <!-- Mobile, propriétaire : appui sur la couverture = changer de photo de couverture. -->
@@ -574,7 +574,7 @@ const openCoverPicker = () => {
 }
 
 .album-stats__item .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 /* --- Résumé + carte --------------------------------------------------------------------- */
@@ -609,7 +609,7 @@ const openCoverPicker = () => {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .album-body__text {

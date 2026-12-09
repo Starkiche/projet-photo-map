@@ -658,7 +658,7 @@ onUnmounted(() => {
 }
 
 .albums-year__count {
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
   font-size: var(--pm-text-sm);
   font-weight: 600;
 }
@@ -784,7 +784,7 @@ onUnmounted(() => {
 
 .mobile-filterbar__btn--on {
   border-color: rgb(var(--v-theme-primary));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .mobile-filterbar__btn:focus-visible {

@@ -288,7 +288,7 @@ watch(mobile, restart)
   height: 5cqw;
   border-radius: 1.4cqw;
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .vis-anim__head-text {
@@ -377,7 +377,7 @@ watch(mobile, restart)
 }
 
 .vis-anim__viewer strong {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .vis-anim__viewer .v-icon {

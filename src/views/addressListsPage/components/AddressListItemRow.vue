@@ -40,7 +40,7 @@
       <div class="list-item__foot">
         <button type="button" class="list-item__by" @click.stop="goToProfile()">
           <v-avatar size="18" color="primary">
-            <v-img v-if="item.addedByAvatarUrl" :src="item.addedByAvatarUrl" cover />
+            <v-img alt="" v-if="item.addedByAvatarUrl" :src="item.addedByAvatarUrl" cover />
             <span v-else class="list-item__initial">{{ addedByInitial }}</span>
           </v-avatar>
           {{ addedByName }}

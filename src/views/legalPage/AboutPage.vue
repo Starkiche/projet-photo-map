@@ -2,7 +2,7 @@
   <div class="legal-page">
     <PmIconBtn :icon="mdiArrowLeft" label="Retour" size="lg" variant="frost" class="legal-back" @click="goBack" />
     <div class="legal-hero pa-6 pa-md-10 text-center">
-      <v-icon :icon="mdiCompassOutline" size="32" color="primary" class="mb-3" />
+      <v-icon :icon="mdiCompassOutline" size="32" color="primaryText" class="mb-3" />
       <BaseTypography :variant="ITypographyVariant.h1" text="À propos" class="font-weight-bold d-block mb-3" />
       <BaseTypography
         :variant="ITypographyVariant.h2"
@@ -15,7 +15,7 @@
       <v-col cols="12" md="9" lg="8">
         <v-card rounded="lg" flat border class="pa-6 pa-md-8 mb-5">
           <div class="d-flex align-center ga-3 mb-3">
-            <v-icon :icon="mdiLightbulbOutline" size="24" color="primary" />
+            <v-icon :icon="mdiLightbulbOutline" size="24" color="primaryText" />
             <BaseTypography :variant="ITypographyVariant.h3" text="Pourquoi cette appli" class="font-weight-bold" />
           </div>
           <BaseTypography
@@ -32,7 +32,7 @@
 
         <v-card rounded="lg" flat border class="pa-6 pa-md-8 mb-5">
           <div class="d-flex align-center ga-3 mb-3">
-            <v-icon :icon="mdiCodeTags" size="24" color="primary" />
+            <v-icon :icon="mdiCodeTags" size="24" color="primaryText" />
             <BaseTypography :variant="ITypographyVariant.h3" text="Un projet personnel" class="font-weight-bold" />
           </div>
           <BaseTypography
@@ -49,7 +49,7 @@
 
         <v-card rounded="lg" flat border class="pa-6 pa-md-8 mb-5">
           <div class="d-flex align-center ga-3 mb-3">
-            <v-icon :icon="mdiShieldCheckOutline" size="24" color="primary" />
+            <v-icon :icon="mdiShieldCheckOutline" size="24" color="primaryText" />
             <BaseTypography :variant="ITypographyVariant.h3" text="Vos souvenirs, vos règles" class="font-weight-bold" />
           </div>
           <BaseTypography

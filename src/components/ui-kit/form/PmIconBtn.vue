@@ -133,7 +133,7 @@ const ICON_SIZES = { sm: 16, md: 20, lg: 24, xl: 24 } as const
 
 /* Teintes (après les variantes : elles priment) */
 .pm-icon-btn--primary {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .pm-icon-btn--primary:hover:not(:disabled) {

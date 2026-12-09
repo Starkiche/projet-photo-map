@@ -36,7 +36,7 @@
 
           <div class="topic-editor__content-head">
             <div class="topic-editor__label">Contenu</div>
-            <v-btn-toggle v-model="tab" mandatory density="compact" rounded="lg" color="primary">
+            <v-btn-toggle v-model="tab" mandatory density="compact" rounded="lg" color="primaryText">
               <v-btn value="edit" size="small">Écrire</v-btn>
               <v-btn value="preview" size="small">Aperçu</v-btn>
             </v-btn-toggle>

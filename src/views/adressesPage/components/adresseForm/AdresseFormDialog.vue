@@ -78,7 +78,7 @@ const { mobile } = useDisplay()
   place-items: center;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .adresse-form__header-text {
@@ -91,7 +91,7 @@ const { mobile } = useDisplay()
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .adresse-form__heading {

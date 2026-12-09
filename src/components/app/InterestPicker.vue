@@ -174,7 +174,7 @@ const toggle = (value: string) => {
 .interest-picker__category--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .interest-picker__category-count {
@@ -209,7 +209,7 @@ const toggle = (value: string) => {
   margin-right: 4px;
   font-size: var(--pm-text-xs);
   font-weight: 700;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .interest-picker__list {

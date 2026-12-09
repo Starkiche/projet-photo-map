@@ -96,7 +96,7 @@ const goBack = () => {
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: rgba(var(--v-theme-primary), var(--pm-alpha-12));
+  color: rgba(var(--v-theme-primaryText), var(--pm-alpha-12));
   user-select: none;
 }
 
@@ -175,7 +175,7 @@ const goBack = () => {
 }
 
 .not-allowed__link {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-weight: 700;
 }
 

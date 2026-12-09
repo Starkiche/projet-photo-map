@@ -391,7 +391,7 @@ onBeforeUnmount(() => {
   height: 42px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: 22px;
 }
 
@@ -690,7 +690,7 @@ onBeforeUnmount(() => {
 
 .vshow__cell--all {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .vshow__cell--some {

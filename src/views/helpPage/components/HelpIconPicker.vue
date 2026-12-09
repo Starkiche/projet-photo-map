@@ -53,6 +53,6 @@ const model = defineModel<string>({ required: true })
 .help-icon-picker__item--active {
   border-color: rgb(var(--v-theme-primary));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 </style>

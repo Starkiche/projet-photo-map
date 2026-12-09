@@ -321,7 +321,7 @@
       v-model="activeTab"
       grow
       density="compact"
-      color="primary"
+      color="primaryText"
       hide-slider
       class="album-mobile-tabs"
       :height="ALBUM_MOBILE_TABS_HEIGHT"

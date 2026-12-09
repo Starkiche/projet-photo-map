@@ -4,7 +4,7 @@
     <template #dialog-text>
       <div class="admin-message-content">
         <div class="admin-message-icon">
-          <v-icon :icon="mdiBellRingOutline" size="24" color="primary" />
+          <v-icon :icon="mdiBellRingOutline" size="24" color="primaryText" />
         </div>
         <BaseTypography :text="`Envoyer une notification à ${name}`" :variant="ITypographyVariant.h3" class="font-weight-bold text-center mb-2" />
         <BaseTypography

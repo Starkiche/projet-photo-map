@@ -4,7 +4,7 @@
          largeur. -->
     <div class="trip-ticket-row__head">
       <v-icon v-if="canEdit && !isEditing && !hideDragHandle" :icon="mdiDrag" size="18" class="trip-ticket-drag-handle" />
-      <v-icon :icon="transportIcon" size="18" color="primary" />
+      <v-icon :icon="transportIcon" size="18" color="primaryText" />
       <span class="trip-ticket-row__route">{{ isEditing ? 'Modifier le billet' : routeLabel }}</span>
       <!-- Prix en un coup d'œil (détail en dessous s'il y a un partage). -->
       <span v-if="ticket.amount && !isEditing" class="trip-ticket-row__price-pill">{{ shortTripPrice(ticket.amount, ticket.currency, ticket.priceMode) }}</span>
@@ -294,7 +294,7 @@ const onValidate = () => {
   padding: 1px 8px;
   border-radius: var(--pm-radius-pill);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-xs);
   font-weight: 800;
   white-space: nowrap;

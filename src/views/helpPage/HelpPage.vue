@@ -260,7 +260,7 @@ const moveCategory = async (index: number, delta: number) => {
   height: 32px;
   border-radius: var(--pm-radius-md);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .help-category__title {
@@ -322,7 +322,7 @@ const moveCategory = async (index: number, delta: number) => {
   margin-bottom: 4px;
   border-radius: var(--pm-radius-lg);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .help-card__title {
@@ -404,7 +404,7 @@ const moveCategory = async (index: number, delta: number) => {
   border: 2px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-4));
   box-shadow: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   text-align: center;
 }
 

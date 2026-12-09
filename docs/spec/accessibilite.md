@@ -33,12 +33,22 @@ Manques relevés : pas d'outil de contrôle, pas de lien d'évitement, pas de co
 - Toute action cliquable est un `<button>` (classe `pm-btn-reset` + la classe de mise en page) ou un composant de la charte (`PmBtn`, `PmIconBtn`, `PmChip`). Si un `<button>` est impossible (il contient déjà des boutons), alors `role="button"`, `tabindex="0"` et Entrée / Espace (`@keydown.enter.self.prevent`, `@keydown.space.self.prevent`).
 - Un survol qui fait quelque chose (mise en avant sur une carte, infobulle) a son équivalent au focus (`@focus` / `@blur`).
 - Jamais `outline: none` sur un élément focalisable sans style `:focus-visible` à la place.
-- Toute image a un `alt` : le titre de la photo quand il existe, `alt=""` si elle est décorative ou si le texte à côté dit déjà tout.
+- Toute image a un `alt` : le titre de la photo quand il existe, `alt=""` si elle est décorative ou si le texte à côté dit déjà tout (vérifié par `src/__tests__/accessibility.spec.ts`).
+- Texte ou icône vert : `primaryText` (`rgb(var(--v-theme-primaryText))`, `color="primaryText"`, `text-primaryText`) ; `primary` seulement pour les fonds (boutons pleins, avatars, barres). Texte gris : au moins `on-surface` à 60 % (`--pm-alpha-60`) ; 50 % et moins seulement pour du désactivé ou du décoratif.
 - Un commentaire `eslint-disable-next-line vuejs-accessibility/…` dit toujours, juste au-dessus, pourquoi l'exception est sans risque. Jamais de commentaire avant l'élément racine d'un composant (fragment, vuedraggable) ni entre deux branches `v-if` / `v-else`.
+
+## Textes alternatifs et contrastes (2026-12-09)
+
+- **`alt` partout** : les 32 `v-img` qui n'en avaient pas en ont un (`alt=""` pour les avatars à côté du nom et les couvertures sous leur titre ; texte pour les photos d'une adresse, désormais aussi ouvrables au clavier, et la vignette des photos signalées de l'admin, seul contenu de son lien). Test `src/__tests__/accessibility.spec.ts` : refuse tout `<img>` / `<v-img>` sans `alt` (commentaires ignorés).
+- **Mesure des contrastes** (WCAG, minimum 4,5:1 pour le texte) des couleurs de texte réellement utilisées, dans les deux thèmes :
+  - **vert primary en mode sombre : 2,1 à 2,5:1** (196 règles CSS, 48 icônes…). Corrigé par une couleur de thème `primaryText` (#44593a en clair, inchangé ; #8ABE74 en sombre, 7,4 à 9:1) pour les textes et icônes ; `primary` reste celle des fonds, avec texte blanc dessus (7,7:1). Basculés : les règles `color:`, les classes `text-primary`, les `color="primary"` des icônes, onglets, listes, groupes de boutons et cartes tonales, et les variantes contour / texte de `PmBtn` (variable `--pm-btn-text-color`). Gardés sur primary : 5 règles dont le fond est un clair fixe (#fff même en sombre), le logo, les illustrations et pages d'erreur (`fill` / `stroke`), les barres de progression et avatars (fonds) ;
+  - **success / warning en texte sur blanc : 2,8 et 2,4:1** (couleurs par défaut de Vuetify). Thème clair : success = pmGreen (#2e7d32, 5,1:1), warning = #ad5c00 (4,9:1) ; le thème sombre garde les siennes (5,8 et 6,8:1) ;
+  - **gris on-surface à 50 % en clair : 3,95:1** : passé à 60 % (5,7:1) sur 20 textes (« ou », « modifié », placeholders, compteurs, en-têtes du calendrier…) ; à 35 % : 2 textes d'état vide du planificateur passés à 60 %. Gardés : libellés désactivés, médailles verrouillées, poignées de glisser, chevrons ;
+  - `grey700` (2,4:1) remplacé par `grey900` (5,9:1) sur la création d'album.
+- Déjà lisibles : texte normal (16 à 19:1), `text-medium-emphasis` (5,7:1 en clair, 9,6 à 11:1 en sombre), error (4,5 à 7,3:1).
 
 ## Reste à faire
 
 - Passage au clavier et au lecteur d'écran (NVDA / VoiceOver) des écrans principaux : profil, bibliothèque, album, visualiseur, adresses, Explorer.
-- Contrastes, surtout en mode sombre et pour les textes posés sur des photos.
-- Les `v-img` ne sont pas contrôlés par le lint : environ 30 n'ont pas d'`alt` (avatars, vignettes ; comptage approximatif), à reprendre.
+- Contrastes non mesurés par le script : textes posés sur des photos (voile / ombre à vérifier à l'œil), couleurs de la palette fixe utilisées en texte (pmOchre 3,9:1, pmGray 3,3:1 sur blanc), astérisque des champs requis (`text-red`, 3,7:1), error sur la surface sombre (4,47:1, à la limite).
 - Parties difficiles d'accès par nature : carte Leaflet, globe 3D, glisser-déposer des étagères (une alternative par boutons existe sur téléphone), menu en arc.

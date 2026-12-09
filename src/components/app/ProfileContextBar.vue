@@ -189,7 +189,7 @@ const sectionLabel = computed(() => PROFILE_SECTIONS.find((s) => s.value === pro
 .profile-context-bar__section--active {
   background: rgb(var(--v-theme-surface));
   box-shadow: var(--pm-shadow-sm);
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .sr-only {

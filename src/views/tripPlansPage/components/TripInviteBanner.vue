@@ -3,7 +3,7 @@
     <!-- Invitation à un voyage (compte invité, pas encore accepté) : accepter pour pouvoir le
          modifier ; refuser le retire du voyage (inscriptions et fichiers joints compris). -->
     <v-avatar size="40" color="primary" class="flex-shrink-0">
-      <v-img v-if="owner?.avatarUrl" :src="owner.avatarUrl" cover />
+      <v-img alt="" v-if="owner?.avatarUrl" :src="owner.avatarUrl" cover />
       <span v-else class="text-white font-weight-bold">{{ (owner?.displayName ?? '?').charAt(0).toUpperCase() }}</span>
     </v-avatar>
     <div class="trip-invite__text">

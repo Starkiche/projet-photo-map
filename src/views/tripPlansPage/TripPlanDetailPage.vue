@@ -760,7 +760,7 @@ onMounted(async () => {
   border-radius: var(--pm-radius-md);
   border: 1px dashed rgba(var(--v-theme-primary), var(--pm-alpha-50));
   background: none;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   font-size: var(--pm-text-sm);
   font-weight: 700;
   cursor: pointer;
@@ -844,7 +844,7 @@ onMounted(async () => {
   height: 56px;
   margin-bottom: 4px;
   border-radius: 50%;
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
@@ -927,7 +927,7 @@ onMounted(async () => {
 }
 
 .trip-side__title .v-icon {
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .trip-side__stages {

@@ -409,14 +409,14 @@ onBeforeUnmount(() => {
   place-items: center;
   border-radius: var(--pm-radius-sm);
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-primary));
+  color: rgb(var(--v-theme-primaryText));
 }
 
 .adresse-fields__optional {
   margin-left: auto;
   font-size: var(--pm-text-xs);
   font-weight: 600;
-  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-50));
+  color: rgba(var(--v-theme-on-surface), var(--pm-alpha-60));
 }
 
 .adresse-fields__grid {
