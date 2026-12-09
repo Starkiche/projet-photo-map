@@ -37,7 +37,7 @@ Ce n'est pas une feature de plus mais une refonte du modèle de données (owners
 
 **Fonctionnel**
 
-- Table `users` réelle ; script de migration (sur le modèle de `backend/src/migrateToPostgres.ts`) qui crée `user #1` = Martin (`is_admin = true`), à partir de `ADMIN_USERNAME` + un nouveau mot de passe hashé (ne peut pas être dérivé de l'ancien secret en clair, étape manuelle une fois).
+- Table `users` réelle ; script de migration (sur le modèle de `backend/src/migrateToPostgres.ts`, supprimé depuis) qui crée `user #1` = Martin (`is_admin = true`), à partir de `ADMIN_USERNAME` + un nouveau mot de passe hashé (ne peut pas être dérivé de l'ancien secret en clair, étape manuelle une fois).
 - Login vérifie `users` (bcrypt) au lieu de comparer aux variables d'env.
 - Inscription uniquement via un lien/code d'invitation valide (`/inviter/:code`) — pas de bouton "s'inscrire" public.
 - N'importe quel utilisateur connecté peut générer un lien d'invitation depuis son profil.
@@ -200,7 +200,7 @@ CREATE TABLE follows (
 - `backend/src/schema.sql` — toutes les nouvelles tables et `ALTER TABLE`
 - `backend/src/server.ts` et `backend/src/routes/{voyages,addresses,lieux,pays,photos}.ts` — filtrage ownership/visibilité
 - `backend/src/routes/auth.ts`, `backend/src/middleware/auth.ts` — refonte login/JWT, `requireAdmin`, `optionalAuth`
-- `backend/src/migrateToPostgres.ts` — pattern de référence pour le script de migration Martin → `user #1`
+- `backend/src/migrateToPostgres.ts` — pattern de référence pour le script de migration Martin → `user #1` (supprimé le 2026-12-09)
 - `src/stores/authStore.ts`, `src/router/index.ts` — restoreUser via `/api/auth/me`, guards `requiresAuth`/`requiresAdmin`
 - `src/views/profilPage/ProfilPage.vue` — à scinder en `AdminDashboardPage` (admin) + `ProfilePage` (utilisateur)
 

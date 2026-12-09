@@ -16,5 +16,5 @@
     "moduleResolution": "bundler"
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist", "src/migrate.ts", "src/migrateToPostgres.ts", "src/migratePhotosToR2.ts"]
+  "exclude": ["node_modules", "dist"]
 }

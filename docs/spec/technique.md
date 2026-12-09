@@ -59,7 +59,7 @@ Ce bug préexistait largement à cette session (présent sur `voyages.created_at
 
 - `backend/src/lib/storage.ts` : nouveau `uploadEntityPhotoToR2()` (même traitement que les photos de voyages — resize 1400px + WebP 82%) et `deleteR2Folder()` (liste + suppression batch par préfixe), remplacent `uploadFileToGitHub`/`deleteFileFromGitHub`/`deleteGithubFolder` dans `addresses.ts`, `lieux.ts` et `accountDeletion.ts`.
 - **Bug corrigé au passage** : `lieuxRoutes.delete` ne nettoyait jamais le dossier de photos associé (contrairement à `addressesRoutes.delete`) — laissé tel quel aurait créé des orphelins R2 après la migration. Ajouté par cohérence.
-- Script `backend/src/migrateAddressLieuxPhotosToR2.ts` (`npm run migrate:addresses-lieux-r2`, idempotent) : télécharge chaque photo encore sur jsDelivr, la recompresse, l'uploade sur R2, met à jour la ligne DB. Ne supprime PAS les fichiers GitHub (étape de nettoyage volontairement séparée, pas encore faite).
+- Script `backend/src/migrateAddressLieuxPhotosToR2.ts` (`npm run migrate:addresses-lieux-r2`, idempotent ; supprimé le 2026-12-09) : télécharge chaque photo encore sur jsDelivr, la recompresse, l'uploade sur R2, met à jour la ligne DB. Ne supprime PAS les fichiers GitHub (étape de nettoyage volontairement séparée, pas encore faite).
 - Avant de migrer, vérifié par un script ponctuel qu'aucun fichier du repo n'était orphelin (les 1200 fichiers présents correspondaient exactement aux 1200 URLs référencées en DB) — pas de nettoyage à faire avant migration.
 - **Reste à faire, hors périmètre de cette session** : supprimer les fichiers du repo GitHub une fois la migration vérifiée en prod (confirmation explicite requise avant toute suppression).
 
@@ -146,3 +146,10 @@ Décisions : original toujours conservé (pas de choix à l'ajout) ; même bucke
 - `getUserPhotosUsageMb` (source unique : compteur des réglages, offre Premium, contrôle du quota à l'envoi, nettoyage de fin de Premium, board admin) = somme des photos (`r2_bytes`, ou `size` = fichier envoyé tant que la photo n'est pas mesurée) + somme des adresses. Le quota porte donc désormais sur la place réelle, plus sur la taille envoyée.
 - Conséquence : les photos envoyées avant la conservation des originaux ne comptent plus que leur WebP (les compteurs baissent fortement) ; les nouvelles comptent original + WebP.
 - Textes : barre de stockage (réglages), board admin (« Stocké », explication du quota, estimation « réellement stocké » retirée).
+
+## Fin de Cloudinary (2026-12-09)
+
+Compte Cloudinary supprimé par l'utilisateur ; des 401 en boucle venaient des derniers liens Cloudinary restés en base (rien dans le code).
+
+- **Données (prod)**, en une transaction : les 22 couvertures d'albums de starki encore sur Cloudinary (`voyages.picture`, `cover_thumb_src`) pointent vers l'adresse R2 de la même photo ; `photos.thumb` / `full` vidés pour 651 anciennes photos (elles avaient toutes leur `url` R2, mais la carte, le globe et « choisir une photo » lisaient `thumb` en premier). Plus aucun lien Cloudinary en base. Pas de sauvegarde (demande explicite).
+- **Code** : scripts de migration ponctuelle supprimés (`migrate.ts`, `migrateToPostgres.ts`, `migratePhotosToR2.ts`, `migrateAddressLieuxPhotosToR2.ts`), avec leurs commandes `npm run migrate*` (dont `migrate:photos-github`, dont le fichier n'existait plus) et la dépendance `better-sqlite3`.

@@ -68,9 +68,3 @@ GET    /api/admin/notes
 PUT    /api/admin/notes
 ```
 
-## Scripts utilitaires (one-shot, non inclus dans le build)
-
-```bash
-npm run migrate:postgres       # Migration SQLite → PostgreSQL (déjà effectuée)
-npm run migrate:photos-r2      # Migration photos vers R2
-```
