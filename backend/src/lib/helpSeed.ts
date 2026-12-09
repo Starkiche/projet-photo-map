@@ -472,8 +472,8 @@ En mode sélection, chaque clic coche ou décoche une photo. La barre du haut pe
 
 Dans **votre** album, le bouton de tri (**Trier** dans la barre d'actions à droite sur PC, au-dessus des photos sur mobile) propose :
 
-- **Plus récentes d'abord** (par défaut) ;
-- **Plus anciennes d'abord** ;
+- **Plus anciennes d'abord** (par défaut) ;
+- **Plus récentes d'abord** ;
 - **Ordre personnalisé** : l'ordre que vous avez choisi.
 
 Les dates suivent la date et l'heure de prise de vue. Le tri choisi s'applique à **tous les visiteurs** de l'album : eux voient les photos dans cet ordre, sans pouvoir le changer. Dans un album partagé, c'est le créateur qui le choisit.
@@ -1125,6 +1125,8 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   { key: 'help_seed_retouch_v1', slugs: ['retoucher-photo-video'] },
   // Tri des photos d'un album (choisi par le créateur pour tous).
   { key: 'help_seed_photo_sort_v1', slugs: ['gerer-les-photos', 'droits-album-partage'] },
+  // Tri des photos d'un album : plus anciennes d'abord par défaut.
+  { key: 'help_seed_photo_sort_v2', slugs: ['gerer-les-photos'] },
   // Photo de profil / couverture choisie dans ses albums.
   { key: 'help_seed_profile_images_v1', slugs: ['personnaliser-profil'] },
   // Bouton « ? » des conseils d'un voyage.

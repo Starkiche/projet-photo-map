@@ -4575,3 +4575,11 @@ Retour utilisateur : en ajoutant l'adresse de quelqu'un d'autre, reprendre aussi
 - Modal refermé pendant la suppression : la progression passe dans la barre du bas de l'ajout de photos (`AlbumUploadSnackbar.vue`, `albumUploadStore` avec `kind: 'delete'`), « N / total photos supprimées… », barre rouge et bouton « Arrêter » (après la photo en cours, sans confirmation). Bilan à la fin (supprimées, échecs, arrêt), qui disparaît seul sans échec.
 - Modal resté ouvert : comportement inchangé (progression dans le modal, message en bas à la fin).
 - La fin d'une suppression en arrière-plan ne ferme plus de modal ; la grille (album ou « Toutes mes photos ») est mise à jour à la fin, et un rechargement de l'onglet pendant la suppression est signalé par le navigateur.
+
+## PC : Maj + clic pour sélectionner une plage de photos (2026-12-07)
+
+Page d'un album et « Toutes mes photos » : en mode sélection, **Maj + clic** sur une photo (ou sa case ronde) coche toutes les photos entre la dernière cliquée et celle-ci, dans l'ordre affiché. La plage s'ajoute à la sélection (rien n'est décoché) ; la photo cliquée devient le nouveau point de départ. Dans un album, les photos non sélectionnables (celles des autres dans un album partagé) sont sautées. Hors mode sélection, Maj + clic ouvre la photo comme un clic normal.
+
+## Albums : photos des plus anciennes aux plus récentes par défaut (2026-12-07)
+
+**Retour utilisateur** : le tri par défaut d'un album passe de « Plus récentes d'abord » à « Plus anciennes d'abord » (`voyages.photo_sort` défaut `'date-asc'`). Migration unique au démarrage (`server.ts`) : tant que la colonne garde l'ancien défaut `'date-desc'`, tous les albums en `'date-desc'` passent en `'date-asc'` (ordres personnalisés inchangés), puis le défaut change. Option « Plus anciennes d'abord » listée en premier ; aide « Gérer les photos » réécrite une fois (`help_seed_photo_sort_v2`).

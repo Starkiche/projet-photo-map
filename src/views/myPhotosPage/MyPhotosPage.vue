@@ -95,7 +95,7 @@
         }"
         :aria-label="photoAt(cell.index)?.title || 'Photo'"
         :data-select-index="cell.index"
-        @click="onCellClick(cell.index)"
+        @click="onCellClick(cell.index, $event)"
         @keydown.enter="onCellClick(cell.index)"
         @contextmenu="mobile && $event.preventDefault()"
       >
@@ -122,7 +122,7 @@
           type="button"
           class="my-photos-check my-photos-check--cell"
           :aria-label="isSelected(cell.index) ? 'Désélectionner la photo' : 'Sélectionner la photo'"
-          @click.stop="toggleSelect(cell.index)"
+          @click.stop="toggleSelect(cell.index, $event)"
         >
           <v-icon :icon="mdiCheck" size="16" color="pmWhite" />
         </button>
@@ -499,15 +499,32 @@ const setSelected = (next: Set<number>) => {
 const exitSelection = () => {
   selectionMode.value = false
   setSelected(new Set())
+  selectionAnchorId = null
 }
 
 // Mobile : « retour » quitte la sélection au lieu de quitter la page.
 useBackToClose(() => mobile.value && selectionMode.value, exitSelection)
 
+// Dernière photo cochée / décochée au clic : point de départ d'une sélection en plage (Maj + clic).
+let selectionAnchorId: number | null = null
+
 // Coche / décoche ; plus rien de coché = fin du mode (comme dans un album).
-const toggleSelect = (index: number) => {
+// Maj + clic en mode sélection : coche toutes les photos entre la dernière cliquée et celle-ci.
+const toggleSelect = (index: number, event?: MouseEvent | KeyboardEvent) => {
   const dbId = ids.value[index]
   if (dbId === undefined) return
+  if (event?.shiftKey && selectionMode.value && selectionAnchorId !== null) {
+    const from = ids.value.indexOf(selectionAnchorId)
+    if (from !== -1) {
+      event.preventDefault()
+      const next = new Set(selected.value)
+      for (const id of ids.value.slice(Math.min(from, index), Math.max(from, index) + 1)) next.add(id)
+      selectionAnchorId = dbId
+      setSelected(next)
+      return
+    }
+  }
+  selectionAnchorId = dbId
   const next = new Set(selected.value)
   if (!next.delete(dbId)) next.add(dbId)
   selectionMode.value = true
@@ -530,8 +547,8 @@ const toggleSection = (section: IMyPhotosSection) => {
 // « Tout désélectionner » décoche tout mais reste en mode sélection (on quitte avec la croix).
 const toggleSelectAll = () => setSelected(allSelected.value ? new Set() : new Set(ids.value))
 
-const onCellClick = (index: number) => {
-  if (selectionMode.value) toggleSelect(index)
+const onCellClick = (index: number, event?: MouseEvent | KeyboardEvent) => {
+  if (selectionMode.value) toggleSelect(index, event)
   else void openPhoto(index)
 }
 
