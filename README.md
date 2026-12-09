@@ -87,6 +87,41 @@ Les photos ne transitent pas par la base : elles vont sur R2 et la base ne garde
 - **Charte graphique tenue par le code** : couleurs, tailles de texte, arrondis, ombres et points de rupture viennent d'une seule source de jetons ; une étape du build y ramène les valeurs de Vuetify et un test refuse les largeurs d'écran hors charte.
 - **Visages traités sur l'appareil** : la détection tourne dans le navigateur, aucune image n'est envoyée à un service tiers.
 
+## Développement assisté par l'IA
+
+PhotoMap est développé avec **Claude Code** (l'agent de programmation d'Anthropic), utilisé comme un développeur à qui je confie des tâches. Je garde la main sur le produit, l'architecture et la validation, et j'ai cadré son travail par des règles, des garde-fous automatiques et des vérifications.
+
+**Répartition des rôles**
+- **Moi** : vision produit, choix des fonctionnalités et de l'architecture, découpage en tâches, relecture des changements, tests dans l'app, mise en production.
+- **L'agent** : écrit le code (front et back) et les tests, fait les refactorisations, rédige la documentation, aide à diagnostiquer les bugs.
+
+**Un cadre écrit dans le dépôt**
+- [AGENTS.md](AGENTS.md) : les consignes que tout agent IA doit suivre (stack, structure, conventions de code, charte graphique, accessibilité, commandes de vérification). Le même fichier sert à Claude Code et à GitHub Copilot, pour éviter que les consignes divergent.
+- [docs/spec/](docs/spec/README.md) : une **spec vivante**, découpée par thème. Chaque retour ou décision y est daté, ce qui garde le contexte d'une session à l'autre et trace le *pourquoi* des choix.
+- Des commandes réutilisables : `/spec` pour consigner une décision, `/verif` pour lancer toutes les vérifications du front et du backend.
+
+**Des garde-fous automatiques**
+- Après chaque fichier modifié par l'agent, un hook lance le linter (oxlint) et lui renvoie les erreurs à corriger.
+- Avant qu'il ne rende la main, un second hook lance la vérification des types (vue-tsc / tsc) sur la partie touchée.
+- Les règles du projet sont aussi tenues par le code : jetons de design uniques, test qui refuse les points de rupture hors charte, règles d'accessibilité dans le lint, tests sur la visibilité et la propriété des données.
+
+**Des accès contrôlés aux outils (MCP)**
+- **Neon**, en lecture seule : lire le schéma, les requêtes lentes et les plans d'exécution de la base de production, sans pouvoir rien y modifier.
+- **Render** et **Cloudflare** : consulter les logs, les déploiements et la configuration. Toute action (déploiement, variable d'environnement) demande mon accord.
+- **Playwright** : piloter un navigateur pour vérifier un écran quand je le demande.
+- **Context7** : la documentation à jour des bibliothèques (utile avec Vuetify 4, encore en bêta).
+
+**Sécurité et maîtrise**
+- Les fichiers `.env` sont interdits en lecture comme en écriture à l'agent.
+- `git push`, le lancement du backend (branché sur la base de production) et les actions sur l'hébergement demandent une validation explicite. C'est moi qui pousse et déploie.
+- Les permissions sont listées dans la configuration : les commandes de lecture et de vérification sont autorisées, le reste passe par moi.
+
+**Maîtriser le coût**
+- Une session par sujet, le modèle adapté à la taille de la tâche (le plus puissant pour la conception, un plus léger pour les retouches), et des demandes qui nomment les fichiers concernés. Méthode détaillée dans [GUIDE_CLAUDE_CODE.md](GUIDE_CLAUDE_CODE.md).
+
+**L'IA dans le produit**
+- La reconnaissance des visages utilise un modèle de vision ([Human](https://github.com/vladmandic/human)) exécuté dans le navigateur : les photos ne quittent pas l'appareil pour être analysées.
+
 ## Lancer le projet en local
 
 Prérequis : Node.js 20.19+ ou 22.12+, une base PostgreSQL et un bucket compatible S3 (pour l'envoi de photos).
