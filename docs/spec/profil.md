@@ -536,3 +536,11 @@ Retour utilisateur : le profil d'un autre « fonctionne mais fait un peu nul » 
 - `HomeHero` : 16:10 sur mobile (image entière), 2,4:1 au-delà (bande centrale, `background-position: center` ; 3:1 au départ, jugé trop zoomé : passé en 2,4:1 le même jour).
 - Serveur : couvertures plafonnées à 1920×1200 (au lieu de 1920×640) ; la couverture de la page Albums est inchangée.
 - **Anciennes couvertures** (3:1) : repérées à la taille réelle de l'image (ratio > 2,2), elles restent en 3:1 partout (sur mobile : bandeau plus bas ; rien de coupé) jusqu'à leur remplacement.
+
+## Barre collée du profil d'un autre : marge en haut sur mobile (2026-12-10)
+
+Sur téléphone, le nom et le bouton Suivre / Abonné de la barre collée touchaient le haut de l'écran : 8 px d'espace ajoutés au-dessus (plus la zone de l'encoche en appli installée) (HomeStickyHeader.vue).
+
+## Barre collée du profil d'un autre : plus visible tout en haut (2026-12-10)
+
+Sur téléphone, la barre collée (photo, nom, Suivre / Abonné) apparaissait tout en haut de la page alors qu'elle ne doit venir qu'une fois l'en-tête du profil sorti de l'écran. Cachée, elle n'était que décalée hors du cadre (visible au rebond quand on tire la page) : elle est maintenant aussi rendue invisible (HomeStickyHeader.vue).

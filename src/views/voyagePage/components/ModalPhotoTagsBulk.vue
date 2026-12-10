@@ -2,10 +2,10 @@
   <!-- Tags de plusieurs photos d'un coup (sélection d'un album, VoyageConsultPage.vue, ou de « Toutes
        mes photos », MyPhotosPage.vue) : tags à ajouter (gardant ceux déjà présents) et tags déjà sur
        la sélection à retirer, en un seul enregistrement. -->
-  <BaseDialog :fullscreen="false" card-class="rounded-xl" card-style="width: 560px; max-width: 95vw;">
+  <BaseDialog :fullscreen="false" scrollable card-class="rounded-xl" card-style="width: 560px; max-width: 95vw;">
     <template #dialog-text>
       <div class="bulk-tags">
-        <div class="d-flex align-center justify-space-between ga-3">
+        <div class="bulk-tags__head d-flex align-center justify-space-between ga-3">
           <BaseTypography :text="title" :variant="ITypographyVariant.h3" class="font-weight-bold" />
           <PmIconBtn :icon="mdiClose" label="Fermer" :disabled="isSaving" @click="close()" />
         </div>
@@ -58,7 +58,7 @@
         </p>
         <p v-if="error" class="bulk-tags__error" role="alert">{{ error }}</p>
 
-        <div class="d-flex justify-end ga-2">
+        <div class="bulk-tags__foot d-flex justify-end ga-2">
           <PmBtn variant="outline" text="Annuler" :disabled="isSaving" @click="close()" />
           <PmBtn text="Enregistrer" :loading="isSaving" :disabled="!hasChanges && !hasPendingText" @click="save()" />
         </div>
@@ -174,7 +174,30 @@ const save = async () => {
   flex-direction: column;
   gap: 18px;
   box-sizing: border-box;
-  padding: 22px 22px 20px;
+  padding: 0 22px;
+}
+
+/* Le contenu défile (BaseDialog scrollable) : titre et boutons restent collés en haut et en bas,
+   « Enregistrer » est donc toujours atteignable sur un petit écran ou clavier ouvert. */
+.bulk-tags__head,
+.bulk-tags__foot {
+  position: sticky;
+  z-index: 1;
+  margin: 0 -22px;
+  padding: 0 22px;
+  background: rgb(var(--v-theme-surface));
+}
+
+.bulk-tags__head {
+  top: 0;
+  padding-top: 22px;
+  padding-bottom: 4px;
+}
+
+.bulk-tags__foot {
+  bottom: 0;
+  padding-top: 12px;
+  padding-bottom: 20px;
 }
 
 .bulk-tags__label {

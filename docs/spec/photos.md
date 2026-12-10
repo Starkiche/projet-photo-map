@@ -353,3 +353,7 @@ Comme l'app galerie du téléphone : les visages de ses photos sont repérés, o
 - Retour suivant : historique « Mes photos → recherche → résultats » — choisir une option dans la recherche ajoute les résultats à l'historique (au lieu de remplacer la recherche) : le bouton précédent du téléphone revient des résultats à la recherche, puis de la recherche à « Mes photos ». Les ← de l'app font pareil (retour dans l'historique quand la page visée est la précédente, sinon remplacement), sans empiler de doublons.
 - Retour suivant : bandeau des résultats — après « Résultats de la recherche », une pastille montre ce qui est recherché : la personne (son visage + son nom), le tag (icône tag + nom) ou « Sans tag » ; le nom se coupe (…) si la place manque (MyPhotosResultsBar.vue).
 - Retour suivant : page /premium — pastille « Recommandé » retirée de l'en-tête de la colonne Premium du tableau de comparaison (PremiumPage.vue).
+
+## Modale « Tags de plusieurs photos » défilante (2026-12-10)
+
+Sur téléphone, la modale de tags en lot (sélection d'un album ou de « Toutes mes photos ») était coupée en bas : impossible de défiler ni d'enregistrer. Le contenu défile désormais (`BaseDialog` reçoit une option `scrollable`), le titre et les boutons Annuler / Enregistrer restent collés en haut et en bas.

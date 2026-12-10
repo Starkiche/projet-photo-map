@@ -4,7 +4,9 @@
        exposée en `--mobile-header-h` (AppLayoutDefault.vue) pour les pages carte / globe plein cadre. -->
   <header class="app-mobile-header">
     <AppLogo :height="26" />
-    <v-badge :model-value="badgeVisible" :content="badgeContent" color="error" floating offset-x="6" offset-y="6">
+    <!-- Pastille sur le coin haut droit de la cloche (24 px au centre du bouton de 44 px), pas à
+         l'extérieur du bouton : sinon elle s'éloigne de l'icône et sort de l'écran à droite. -->
+    <v-badge :model-value="badgeVisible" :content="badgeContent" color="error" floating offset-x="14" offset-y="14">
       <PmIconBtn
         :icon="mdiBellOutline"
         size="lg"
