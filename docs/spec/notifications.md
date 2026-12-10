@@ -216,3 +216,7 @@ Retour utilisateur : « je ne veux pas de notif sur l'un et pas sur l'autre » �
 - **Personnes masquées** : table `notification_mutes (user_id, muted_user_id)` ; routes `GET /api/notifications/mutes`, `PUT|DELETE /api/notifications/mutes/:username`. Liste « Personnes masquées » avec « Réactiver » dans Paramètres › Notifications.
 - Paramètres › Notifications : les réglages par catégorie se chargent même sur un navigateur sans notifications sur le téléphone (ils pilotent aussi la cloche) ; texte « Ces choix valent partout ».
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Pastille de la cloche sur mobile rapprochée (2026-12-10)
+
+Sur téléphone, le nombre de notifications en rouge était placé hors du bouton de la cloche : loin de l'icône et débordant de l'écran à droite. Il chevauche désormais le coin haut droit de la cloche (AppMobileHeader.vue).
