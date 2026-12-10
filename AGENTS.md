@@ -104,6 +104,25 @@ Vitest sur ce poste Windows : lancer depuis un chemin en `C:\…` (majuscule), s
 - Prettier : beaucoup de fichiers existants ne sont pas formatés ; ne pas reformater un fichier entier pour une petite modification.
 - `npm run lint` applique `--fix` sur tout le repo (oxlint puis eslint) — à utiliser avec attention, relire le diff généré.
 
+## Commits et push
+
+- **Quand** : l'agent committe et pousse quand l'utilisateur le demande (« commit », « push », « c'est bon »…), sans redemander confirmation à ce moment-là. Jamais de lui-même : le push sur `develop` peut partir en production. Push sur la branche courante (`develop`), jamais de force-push, de merge ni de rebase sans demande explicite.
+- **Auteur** : la config git de l'utilisateur, seule. Pas de ligne `Co-Authored-By` ni de mention d'IA dans les messages.
+- **Format** : [Conventional Commits](https://www.conventionalcommits.org/fr/), en français (seul le type reste en anglais) :
+
+  ```
+  <type>(<scope>): <résumé à l'impératif, minuscule, sans point final, ≤ 72 caractères>
+
+  <corps facultatif : le pourquoi et ce que le diff ne montre pas, lignes ≤ 72 caractères>
+  ```
+
+  - Types : `feat` (nouveauté visible), `fix` (bug), `style` (visuel / CSS sans changer la logique), `refactor`, `perf`, `a11y`, `docs`, `test`, `chore` (outillage, dépendances), `build`, `ci`.
+  - Scopes : un thème de `docs/spec/` (`albums`, `photos`, `profil`, `notifications`, `adresses`, `explorer`, `defi`, `planificateur`, `compte`, `admin`, `social`, `landing`, `interface`) ou `backend`, `ui-kit`, `deps`. Facultatif si le changement est transverse.
+  - Changement incompatible (migration de base, API modifiée) : `!` après le scope (`feat(backend)!: …`) et une ligne `BREAKING CHANGE: …` dans le corps.
+  - Exemples : `fix(photos): rend la modale de tags en lot défilante sur mobile` · `style(notifications): rapproche la pastille de la cloche sur mobile`.
+- **Découpage** : un commit par changement logique (plusieurs correctifs indépendants → plusieurs commits, en ne stageant que leurs fichiers). L'entrée de spec (`docs/spec/`) va dans le commit du changement qu'elle décrit.
+- **Avant de committer** : relire `git status` et le diff, ne jamais inclure de secrets (`.env`…) ni de fichiers sans rapport, ne pas contourner les hooks (`--no-verify`).
+
 ## Vérification visuelle dans le navigateur (uniquement sur demande)
 
 Par défaut, **pas de vérification visuelle** (coût en tokens : une capture reste dans le contexte) : se contenter du type-check, du lint et des tests. À ne faire que **si l'utilisateur le demande** explicitement ; dans ce cas, la méthode ci-dessous s'applique, de préférence avec des captures recadrées sur la zone modifiée.
