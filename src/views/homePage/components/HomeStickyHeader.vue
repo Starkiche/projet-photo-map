@@ -99,12 +99,22 @@ const scrollToTop = () => document.getElementById('main')?.scrollTo({ top: 0, be
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
   box-shadow: var(--pm-shadow-sm);
+  /* Cachée = hors écran ET invisible : un simple décalage laissait voir la barre (et son ombre)
+     tout en haut de la page sur mobile, quand on tire la page vers le bas (rebond). La visibilité
+     ne bascule qu'à la fin de la sortie, pour garder l'animation. */
+  visibility: hidden;
   transform: translateY(-110%);
-  transition: transform 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    visibility 0s linear 0.25s;
 }
 
 .sticky-header--visible {
+  visibility: visible;
   transform: translateY(0);
+  transition:
+    transform 0.25s ease,
+    visibility 0s;
 }
 
 .sticky-header__inner {
@@ -172,6 +182,11 @@ const scrollToTop = () => document.getElementById('main')?.scrollTo({ top: 0, be
 }
 
 @media (max-width: 559px) {
+  /* Un peu d'air entre le haut de l'écran (et l'encoche, en appli installée) et le nom / le bouton. */
+  .sticky-header {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  }
+
   .sticky-header__inner {
     padding: 0 12px;
   }
