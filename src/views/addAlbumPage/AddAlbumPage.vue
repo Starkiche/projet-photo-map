@@ -593,7 +593,11 @@ const goNext = async () => {
   }
   if (videos.length && result?.voyage?.id) {
     // Une vidéo en échec (toast déjà affiché) n'empêche pas d'aller sur l'album.
-    await addVideosToVoyage(result.voyage.id, videos, { visibility: form.value.photosVisibility, controller }).catch(() => undefined)
+    await addVideosToVoyage(result.voyage.id, videos, {
+      visibility: form.value.photosVisibility,
+      controller,
+      album: { title: form.value.title || 'Nouvel album', folder: result.voyage.folder }
+    }).catch(() => undefined)
   }
   // Parti ailleurs pendant l'envoi : on ne l'y ramène pas (la barre du bas propose « Voir l'album »).
   if (router.currentRoute.value.name !== RouteName.ADD_ALBUM) return

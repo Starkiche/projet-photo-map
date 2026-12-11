@@ -16,8 +16,11 @@ export interface IAlbumUpload {
   total: number
   failed: number
   status: 'uploading' | 'done'
-  // Suppression de photos (`uploaded` = photos supprimées) plutôt qu'un envoi.
-  kind?: 'upload' | 'delete'
+  // Suppression de photos (`uploaded` = photos supprimées) plutôt qu'un envoi ; `video` : envoi de
+  // vidéos (préparées une par une dans le navigateur, cf. useAddVideosToVoyage.ts).
+  kind?: 'upload' | 'delete' | 'video'
+  // Étape en cours, affichée à la place du compteur (« Préparation de la vidéo 1 / 2… 45 % »).
+  detail?: string
   // Affiché ailleurs (modal d'ajout de photos ouvert) : pas dans la barre du bas.
   hidden?: boolean
   // « Arrêter l'envoi » (barre du bas) ; `stopping` : demandé, fin du lot en cours ; `stopped` : arrêté.

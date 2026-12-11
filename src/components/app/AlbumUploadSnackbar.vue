@@ -75,12 +75,13 @@ const deletionText = (upload: IAlbumUpload) => {
 
 const statusText = (upload: IAlbumUpload) => {
   if (upload.kind === 'delete') return deletionText(upload)
-  if (upload.status === 'uploading') return `${upload.uploaded} / ${upload.total} photos ajoutées…`
+  const noun = upload.kind === 'video' ? 'vidéo' : 'photo'
+  if (upload.status === 'uploading') return upload.detail ?? `${upload.uploaded} / ${upload.total} ${noun}s ajoutées…`
   const added = upload.total - upload.failed
-  if (upload.stopped) return `Envoi arrêté : ${added} photo${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}`
+  if (upload.stopped) return `Envoi arrêté : ${added} ${noun}${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''}`
   return upload.failed
-    ? `${added} / ${upload.total} photos ajoutées, ${upload.failed} non envoyée${upload.failed > 1 ? 's' : ''} (à rajouter depuis l'album)`
-    : `${upload.total} photo${upload.total > 1 ? 's' : ''} ajoutée${upload.total > 1 ? 's' : ''}`
+    ? `${added} / ${upload.total} ${noun}s ajoutées, ${upload.failed} non envoyée${upload.failed > 1 ? 's' : ''} (à rajouter depuis l'album)`
+    : `${upload.total} ${noun}${upload.total > 1 ? 's' : ''} ajoutée${upload.total > 1 ? 's' : ''}`
 }
 
 const openAlbum = (upload: IAlbumUpload) => {

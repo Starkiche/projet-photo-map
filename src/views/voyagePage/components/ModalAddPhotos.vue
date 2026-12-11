@@ -269,7 +269,12 @@ const formatBytes = (bytes: number): string => {
 }
 
 const { addPhotosToVoyage, showInBackground, dismissUpload } = useAddPhotosToVoyage()
-const { addVideosToVoyage, progress: videoProgress } = useAddVideosToVoyage()
+const {
+  addVideosToVoyage,
+  progress: videoProgress,
+  showInBackground: showVideosInBackground,
+  dismissUpload: dismissVideoUpload
+} = useAddVideosToVoyage()
 const videoMaxSeconds = computed(() => usePlanStore().limits.videoMaxSeconds)
 
 // Navigateur capable de préparer les vidéos (sinon elles sont refusées dès la sélection).
@@ -341,6 +346,7 @@ let closedEarly = false
 const continueInBackground = () => {
   closedEarly = true
   showInBackground()
+  showVideosInBackground()
   close()
 }
 
@@ -349,6 +355,7 @@ onBeforeUnmount(() => {
   if (phase.value === 'sending' && !closedEarly) {
     closedEarly = true
     showInBackground()
+    showVideosInBackground()
   }
   // Envoi en cours : les fichiers restent lus, les aperçus ne servent plus.
   thumbnails.dispose()
@@ -385,11 +392,16 @@ const send = async (toSend: UploadItem[] = items.value) => {
   if (images.length) {
     await addPhotosToVoyage(props.voyageId, images, { title: props.albumTitle ?? 'Album', folder: props.albumFolder }, options)
   }
-  await addVideosToVoyage(props.voyageId, videos, options)
+  await addVideosToVoyage(props.voyageId, videos, {
+    ...options,
+    album: { title: props.albumTitle ?? 'Album', folder: props.albumFolder },
+    hidden: true
+  })
   if (doneCount.value) props.onAdded?.()
   // Déjà fermé (« Continuer en arrière-plan ») : ne pas toucher à une autre fenêtre ouverte depuis.
   if (closedEarly) return
   dismissUpload()
+  dismissVideoUpload()
   if (controller.signal.aborted) {
     // Arrêté : les fichiers envoyés quittent la sélection, les autres restent (prêts à renvoyer ou retirer).
     const added = doneCount.value
