@@ -13,6 +13,9 @@ const MAX_LIMIT = 50
 const FEED_WINDOW_DAYS = 30
 // Nombre minimal de publications affichées au fil, même plus anciennes que FEED_WINDOW_DAYS.
 const FEED_MIN_ITEMS = 3
+// Photos mises à la une par une même personne à moins de FEED_PHOTO_GROUP_GAP_HOURS d'écart (chaque
+// ajout comparé au précédent) : une seule publication au fil, qui remonte à chaque nouvel ajout.
+export const FEED_PHOTO_GROUP_GAP_HOURS = 3
 const PREVIEW_PHOTOS_LIMIT = 12 // 3 rangées de 4 sur la carte d'un post album (voir ExploreFeedAlbumCard.vue)
 
 function parsePagination(req: AuthRequest): { limit: number; offset: number } {
@@ -42,6 +45,8 @@ interface FeedItemRef {
   feed_type: 'album' | 'photo'
   ref_id: number
   sort_ts: string
+  // Publication « photos à la une » : toutes ses photos, dans l'ordre d'ajout (ref_id = la 1re).
+  group_ids: number[] | null
 }
 
 interface FeedAlbumRow extends VoyageRow {
@@ -101,6 +106,23 @@ function rowToFeedPhoto(r: FeedPhotoRow) {
   }
 }
 
+type FeedPhoto = ReturnType<typeof rowToFeedPhoto>
+
+// Publication « photos à la une » : sa 1re photo (titre, tags…) datée du dernier ajout, et toutes
+// ses photos (`groupPhotos`) quand il y en a plusieurs. Photo disparue entre-temps : ignorée.
+export function feedPhotoPost(ref: Pick<FeedItemRef, 'ref_id' | 'group_ids' | 'sort_ts'>, photosById: Map<number, FeedPhoto>) {
+  const photos = (ref.group_ids ?? [ref.ref_id]).map((id) => photosById.get(id)).filter((p): p is FeedPhoto => !!p)
+  const first = photos[0]
+  if (!first) return null
+  const last = photos[photos.length - 1]!
+  return {
+    feedType: 'photo' as const,
+    ...first,
+    displayedOnHomePageAt: last.displayedOnHomePageAt ?? first.displayedOnHomePageAt,
+    ...(photos.length > 1 && { groupPhotos: photos })
+  }
+}
+
 export const feedRoutes = {
   // Fil d'actualité de la page Explorer : derniers albums publiés ET dernières photos mises à la
   // une, tous propriétaires confondus, mélangés dans un seul flux trié par ordre chronologique pur
@@ -129,13 +151,26 @@ export const feedRoutes = {
       const followingOnly = following && visibilityParams.length > 0
       const albumFollowing = followingOnly ? 'AND v.user_id IN (SELECT followed_id FROM follows WHERE follower_id = $1)' : ''
       const photoFollowing = followingOnly ? 'AND p.user_id IN (SELECT followed_id FROM follows WHERE follower_id = $1)' : ''
-      const albumBranch = `(SELECT 'album'::text AS feed_type, v.id AS ref_id, v.created_at AS sort_ts
+      const albumBranch = `(SELECT 'album'::text AS feed_type, v.id AS ref_id, v.created_at AS sort_ts, NULL::int[] AS group_ids
            FROM voyages v
            WHERE ${albumWhere} AND NOT v."hiddenFromFeed" ${albumFollowing})`
-      const photoBranch = `(SELECT 'photo'::text AS feed_type, p.id AS ref_id, p."displayedOnHomePageAt" AS sort_ts
-           FROM photos p JOIN voyages pv ON pv.folder = p.voyage_folder
-           WHERE p."isDisplayedOnHomePage" = TRUE AND p."displayedOnHomePageAt" IS NOT NULL AND NOT p."hiddenFromFeed"
-             AND ${publicPhotoSql('p', 'pv')} ${photoFollowing})`
+      // Photos à la une regroupées par personne : une nouvelle publication commence quand l'ajout
+      // précédent date de plus de FEED_PHOTO_GROUP_GAP_HOURS (new_group = 1), `grp` les numérote.
+      // Datée du dernier ajout ; identifiée par sa 1re photo (stable quand la publication grandit).
+      const photoBranch = `(SELECT 'photo'::text AS feed_type, (ARRAY_AGG(g.id ORDER BY g.ts, g.id))[1] AS ref_id,
+             MAX(g.ts) AS sort_ts, ARRAY_AGG(g.id ORDER BY g.ts, g.id) AS group_ids
+           FROM (
+             SELECT s.*, SUM(s.new_group) OVER (PARTITION BY s.user_id ORDER BY s.ts, s.id) AS grp
+             FROM (
+               SELECT p.id, p.user_id, p."displayedOnHomePageAt" AS ts,
+                 CASE WHEN p."displayedOnHomePageAt" - LAG(p."displayedOnHomePageAt") OVER (PARTITION BY p.user_id ORDER BY p."displayedOnHomePageAt", p.id)
+                   <= INTERVAL '${FEED_PHOTO_GROUP_GAP_HOURS} hours' THEN 0 ELSE 1 END AS new_group
+               FROM photos p JOIN voyages pv ON pv.folder = p.voyage_folder
+               WHERE p."isDisplayedOnHomePage" = TRUE AND p."displayedOnHomePageAt" IS NOT NULL AND NOT p."hiddenFromFeed"
+                 AND ${publicPhotoSql('p', 'pv')} ${photoFollowing}
+             ) s
+           ) g
+           GROUP BY g.user_id, g.grp)`
       const eligibleSql = type === 'albums' ? albumBranch : type === 'photos' ? photoBranch : `${albumBranch}
           UNION ALL
           ${photoBranch}`
@@ -176,17 +211,17 @@ export const feedRoutes = {
       const offsetPlaceholder = `$${queryParams.length + 2}`
       const { rows: refs } = await pool.query<FeedItemRef>(
         `${feedCte}
-         SELECT feed_type, ref_id, sort_ts FROM feed
+         SELECT feed_type, ref_id, sort_ts, group_ids FROM feed
          ORDER BY sort_ts DESC, ref_id DESC
          LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}`,
         [...queryParams, limit, offset]
       )
 
       const albumIds = refs.filter((r) => r.feed_type === 'album').map((r) => r.ref_id)
-      const photoIds = refs.filter((r) => r.feed_type === 'photo').map((r) => r.ref_id)
+      const photoIds = refs.filter((r) => r.feed_type === 'photo').flatMap((r) => r.group_ids ?? [r.ref_id])
 
       const albumsById = new Map<number, unknown>()
-      const photosById = new Map<number, unknown>()
+      const photosById = new Map<number, FeedPhoto>()
 
       if (albumIds.length > 0) {
         const { rows } = await pool.query<FeedAlbumRow>(
@@ -228,8 +263,11 @@ export const feedRoutes = {
 
       const items = refs
         .map((ref) => {
-          const data = ref.feed_type === 'album' ? albumsById.get(ref.ref_id) : photosById.get(ref.ref_id)
-          return data ? { feedType: ref.feed_type, ...data } : null
+          if (ref.feed_type === 'album') {
+            const album = albumsById.get(ref.ref_id)
+            return album ? { feedType: ref.feed_type, ...album } : null
+          }
+          return feedPhotoPost(ref, photosById)
         })
         .filter((item): item is NonNullable<typeof item> => item !== null)
 
