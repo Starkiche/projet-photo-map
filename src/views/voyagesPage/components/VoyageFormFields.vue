@@ -130,6 +130,7 @@ import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { dateFormat } from '@/helpers/Date.helper'
 import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
+import { withFranceFirst } from '@/helpers/Pays.helper'
 import { getAllPays } from '@/services/paysService'
 import {
   mdiChevronDown,
@@ -157,7 +158,7 @@ const paysSearch = ref('')
 
 onMounted(async () => {
   const pays = await getAllPays()
-  paysOptions.value = pays.map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
+  paysOptions.value = withFranceFirst(pays).map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
 })
 
 const MAX_COUNTRIES = 10

@@ -910,3 +910,7 @@ Retour utilisateur : des vidéos ne s'ajoutaient parfois pas quand on continuait
 - `useAddVideosToVoyage` crée maintenant sa propre ligne dans la barre du bas (`kind: 'video'`) : « Préparation de la vidéo 1 / 3… 45 % », « Envoi de la vidéo 1 / 3… », puis « 3 vidéos ajoutées » ; bouton Arrêter ; « Voir l'album ». Masquée tant que le modal d'ajout est ouvert (`showInBackground` / `dismissUpload`, comme les photos), visible dès le départ depuis la création d'album.
 - L'avertissement « quitter la page ? » reste actif tant qu'une vidéo est en cours.
 - Limite connue : sur téléphone, si l'appli passe en arrière-plan du système (autre appli, écran éteint), le navigateur peut suspendre la préparation ou l'envoi de la vidéo (non vérifié : reprise ou échec au retour).
+
+## France en tête du champ Pays (2026-12-11)
+
+Retour utilisateur. Création d'album (`AddAlbumPage.vue`) et modification d'album (`VoyageFormFields.vue`) : la France est en tête de la liste des pays, les autres gardent l'ordre alphabétique (`withFranceFirst`, `helpers/Pays.helper.ts`, testé). La recherche par saisie ne change pas.
