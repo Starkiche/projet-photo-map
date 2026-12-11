@@ -239,3 +239,7 @@ Retour utilisateur. `SettingsPage.vue` : un bandeau collé en haut, **toujours a
 - Flèche : sur téléphone dans une section → retour à la liste (même logique qu'avant) ; sinon page précédente, ou le profil (`homeRoute()`) si on est arrivé directement sur `/parametres`.
 - Mobile : plus de marge droite pour la pastille des notifications (remplacée par la bannière du haut, cf. section suivante).
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Stockage utilisé recalculé après un ajout ou une suppression (2026-12-11)
+
+Retour utilisateur. La jauge de stockage (`SettingsStorageBar.vue`, barre latérale PC et Réglages) ne se chargeait qu'à l'affichage : elle restait figée après l'ajout ou la suppression de photos / vidéos. `planStore.markStorageChanged()` est appelé par les services après chaque envoi de photos (direct ou classique), de vidéo, suppression de photo, suppression / duplication d'album, transfert de photos, et quand des photos arrivent depuis le téléphone (QR code) ; regroupé (800 ms après la dernière opération), il incrémente `storageVersion`, que la jauge surveille pour se recharger, et recharge l'offre (`usedMb`).

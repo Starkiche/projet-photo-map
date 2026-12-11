@@ -1,3 +1,4 @@
+import { usePlanStore } from '@/stores/planStore'
 import type { IVoyage } from '@/views/voyagesPage/interfaces/IVoyage'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
@@ -81,6 +82,7 @@ export const addPhotosToVoyageEndpoint = async (
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || `Erreur lors de l'ajout des photos: ${response.statusText}`)
   }
+  usePlanStore().markStorageChanged()
   return response.json()
 }
 
@@ -147,8 +149,14 @@ export const registerDirectUpload = async (
   photos: DirectUploadPhoto[],
   // Visibilité choisie avant l'envoi (sinon celle de l'album).
   visibility?: PhotoVisibility
-): Promise<{ skipped?: SkippedUpload[] }> =>
-  postJson(`${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload/register`, { photos, visibility })
+): Promise<{ skipped?: SkippedUpload[] }> => {
+  const result = await postJson<{ skipped?: SkippedUpload[] }>(
+    `${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload/register`,
+    { photos, visibility }
+  )
+  usePlanStore().markStorageChanged()
+  return result
+}
 
 // Envoi d'un fichier sur R2 avec un lien signé : le Content-Type doit être celui du lien.
 export const putToSignedUrl = async (url: string, body: Blob, contentType: string): Promise<void> => {
@@ -191,6 +199,7 @@ export const duplicateVoyageEndpoint = async (id: number, title: string): Promis
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || "La duplication de l'album a échoué")
   }
+  usePlanStore().markStorageChanged()
   return response.json()
 }
 
@@ -216,6 +225,7 @@ export const transferPhotosEndpoint = async (
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || 'Le transfert des photos a échoué')
   }
+  usePlanStore().markStorageChanged()
   return response.json()
 }
 
@@ -279,6 +289,7 @@ export const deleteVoyageEndpoint = async (id: number): Promise<void> => {
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || `Erreur ${response.status}`)
   }
+  usePlanStore().markStorageChanged()
 }
 
 export const uploadPhotosAndGenerateDataPhotosJson = async (data: FormData) => {
@@ -449,5 +460,6 @@ export const uploadVideoEndpoint = async (voyageId: number, data: IVideoUploadDa
     const body = await response.json().catch(() => null)
     throw new Error(body?.error || `Erreur lors de l'ajout de la vidéo: ${response.statusText}`)
   }
+  usePlanStore().markStorageChanged()
   return response.json()
 }

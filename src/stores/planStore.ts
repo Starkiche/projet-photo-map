@@ -39,5 +39,18 @@ export const usePlanStore = defineStore('plan', () => {
     plan.value = null
   }
 
-  return { plan, limits, isPremium, deletionPending, refresh, ensureLoaded, reset }
+  // Stockage utilisé changé (photo ou vidéo ajoutée / supprimée, album supprimé) : la jauge
+  // (SettingsStorageBar.vue) se recharge quand ce compteur change. Regroupé : un envoi en lots ou
+  // une suppression en série ne recharge qu'une fois, peu après la dernière opération.
+  const storageVersion = ref(0)
+  let storageTimer: ReturnType<typeof setTimeout> | undefined
+  const markStorageChanged = () => {
+    clearTimeout(storageTimer)
+    storageTimer = setTimeout(() => {
+      storageVersion.value++
+      void refresh()
+    }, 800)
+  }
+
+  return { plan, limits, isPremium, deletionPending, refresh, ensureLoaded, reset, storageVersion, markStorageChanged }
 })
