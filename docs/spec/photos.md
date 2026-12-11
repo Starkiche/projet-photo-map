@@ -357,3 +357,7 @@ Comme l'app galerie du téléphone : les visages de ses photos sont repérés, o
 ## Modale « Tags de plusieurs photos » défilante (2026-12-10)
 
 Sur téléphone, la modale de tags en lot (sélection d'un album ou de « Toutes mes photos ») était coupée en bas : impossible de défiler ni d'enregistrer. Le contenu défile désormais (`BaseDialog` reçoit une option `scrollable`), le titre et les boutons Annuler / Enregistrer restent collés en haut et en bas.
+
+## Visibilité d'une photo depuis le visualiseur PC (2026-12-11)
+
+Retour utilisateur : sur PC, la visibilité d'une photo / vidéo ne se changeait que depuis la sélection de photos. Elle était bien dans le visualiseur (`PhotoDiscoverView.vue`), mais seulement comme petite ligne des infos sous la photo, peu visible. Ajout d'un bouton dans le bandeau du haut, à côté de Modifier / Retoucher : l'icône et la visibilité actuelle (« Public », « Abonnés », « Privé ») ; un clic ouvre `ModalPhotoVisibility`. La ligne des infos reste. Toujours absent pour les photos d'un album partagé (visibilité de l'album).

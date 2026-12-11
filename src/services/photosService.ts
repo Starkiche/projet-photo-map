@@ -50,6 +50,7 @@ export async function loadPhotosFromAllFolders(username?: string, onHomePage?: b
   return response.json()
 }
 import type { IPhoto } from '@/interfaces/IPhoto'
+import { usePlanStore } from '@/stores/planStore'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -96,6 +97,7 @@ export const deletePhotoEndpoint = async (
     method: 'DELETE',
     headers: token ? { Authorization: `Bearer ${token}` } : {}
   })
+  if (response.ok) usePlanStore().markStorageChanged()
   return response.json()
 }
 

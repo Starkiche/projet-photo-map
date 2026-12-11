@@ -7,8 +7,9 @@
         - infos (titre, date, appareil, album, tags cliquables → recherche par thème) et carte ;
         - commentaires, puis des photos similaires (mêmes tags) en mosaïque.
        Précédent / suivant sur les côtés de l'écran ; clic sur le fond ou Échap = fermer.
-       Ses propres photos aussi (PC) : Modifier / Retoucher dans le bandeau, tags et visibilité dans
-       les infos, le reste de la gestion dans « Plus » (Supprimer en dernier). -->
+       Ses propres photos aussi (PC) : Modifier / Retoucher / Visibilité dans le bandeau, tags (et
+       rappel de la visibilité) dans les infos, le reste de la gestion dans « Plus » (Supprimer en
+       dernier). -->
   <!-- Clic sur le fond = fermer ; au clavier, Échap ou le bouton Fermer. -->
   <!-- eslint-disable-next-line vuejs-accessibility/click-events-have-key-events, vuejs-accessibility/no-static-element-interactions -->
   <div ref="scrollRef" class="discover" @click.self="emit('close')">
@@ -82,6 +83,16 @@
             :title="action.label"
             :disabled="action.disabled"
             @click="action.onClick()"
+          />
+          <!-- Visibilité (public / abonnés / privé) : la valeur actuelle, un clic la change. -->
+          <PmBtn
+            v-if="visibilityAction"
+            variant="outline"
+            :icon="visibilityAction.icon"
+            :text="visibilityAction.label.replace('Visibilité : ', '')"
+            :title="`${visibilityAction.label} — changer la visibilité`"
+            :disabled="visibilityAction.disabled"
+            @click="visibilityAction.onClick()"
           />
           <PmIconBtn
             v-if="shareAction"
@@ -348,7 +359,8 @@ watch(
 const MANAGE_KEYS = ['edit', 'retouch']
 const manageActions = computed(() => props.actions.filter((a) => MANAGE_KEYS.includes(a.key)))
 const deleteAction = computed(() => actionOf('delete'))
-// Visibilité de la photo (ses propres photos) : rappelée dans les infos, un clic la change.
+// Visibilité de la photo (ses propres photos) : bouton du bandeau et rappel dans les infos, un clic
+// la change.
 const visibilityAction = computed(() => actionOf('visibility'))
 // Tags (ses propres photos) : pastille « Ajouter / Modifier » à la suite des tags.
 const tagsAction = computed(() => actionOf('tags'))

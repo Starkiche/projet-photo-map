@@ -57,7 +57,7 @@ import { usersService, type StorageUsage } from '@/services/usersService'
 import RouteName from '@/router/RouteName'
 import { usePlanStore } from '@/stores/planStore'
 import { mdiCrown, mdiCrownOutline, mdiDatabaseOutline } from '@mdi/js'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 defineProps<{ hideQuotaHint?: boolean; compact?: boolean }>()
@@ -74,9 +74,16 @@ const usedLabel = computed(() => {
 const pctLabel = computed(() => (pct.value > 0 && pct.value < 1 ? '< 1 %' : `${Math.round(pct.value)} %`))
 const quotaGb = computed(() => (usage.value ? Math.round(usage.value.quotaMb / 1024) : 0))
 
-onMounted(async () => {
+const load = async () => {
   usage.value = await usersService.getMeStorage()
-})
+}
+
+onMounted(load)
+// Photo ou vidéo ajoutée / supprimée : nouvelle valeur (la jauge de la sidebar PC reste montée).
+watch(
+  () => planStore.storageVersion,
+  () => void load().catch(() => undefined)
+)
 </script>
 
 <style scoped>

@@ -325,6 +325,7 @@ import { getFlagUrl } from '@/helpers/Flag.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
+import { withFranceFirst } from '@/helpers/Pays.helper'
 import { getAllPays } from '@/services/paysService'
 import { useLoaderStore } from '@/stores/loaderStore'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
@@ -391,7 +392,7 @@ onMounted(async () => {
   loaderStore.hide()
 
   const pays = await getAllPays()
-  paysOptions.value = pays.map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
+  paysOptions.value = withFranceFirst(pays).map((p) => ({ label: p.nom, value: p.nom, code: p.code }))
 })
 
 const MAX_COUNTRIES = 10
@@ -593,7 +594,11 @@ const goNext = async () => {
   }
   if (videos.length && result?.voyage?.id) {
     // Une vidéo en échec (toast déjà affiché) n'empêche pas d'aller sur l'album.
-    await addVideosToVoyage(result.voyage.id, videos, { visibility: form.value.photosVisibility, controller }).catch(() => undefined)
+    await addVideosToVoyage(result.voyage.id, videos, {
+      visibility: form.value.photosVisibility,
+      controller,
+      album: { title: form.value.title || 'Nouvel album', folder: result.voyage.folder }
+    }).catch(() => undefined)
   }
   // Parti ailleurs pendant l'envoi : on ne l'y ramène pas (la barre du bas propose « Voir l'album »).
   if (router.currentRoute.value.name !== RouteName.ADD_ALBUM) return

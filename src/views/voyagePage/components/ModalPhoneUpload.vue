@@ -57,6 +57,7 @@ import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { loadPhotosFromFolder } from '@/services/photosService'
 import { uploadLinkService } from '@/services/uploadLinkService'
 import useModalStore from '@/stores/modalStore'
+import { usePlanStore } from '@/stores/planStore'
 import {
   mdiCellphoneArrowDown,
   mdiCheck,
@@ -76,6 +77,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 const props = defineProps<{ voyageId: number; folder: string; title: string; onPhotosReceived?: () => void }>()
 
 const { close } = useModalStore()
+const planStore = usePlanStore()
 
 const POLL_MS = 4000
 const isCreating = ref(false)
@@ -123,8 +125,10 @@ const poll = async () => {
   try {
     const count = await countPhotos()
     if (initialCount.value === null) initialCount.value = count
-    if (count > currentCount.value && initialCount.value !== null && count > initialCount.value)
+    if (count > currentCount.value && initialCount.value !== null && count > initialCount.value) {
       props.onPhotosReceived?.()
+      planStore.markStorageChanged()
+    }
     currentCount.value = count
   } catch {
     // Réessai au prochain tour.

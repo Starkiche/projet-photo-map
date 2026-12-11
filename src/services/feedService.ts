@@ -34,6 +34,10 @@ export interface IFeedPhoto {
   ownerUsername: string
   ownerDisplayName?: string
   ownerAvatarUrl?: string
+  // Fil d'actualité : photos mises à la une ensemble (à moins de 3 h d'écart, cf. backend feed.ts),
+  // regroupées en une publication — toutes ses photos, dans l'ordre d'ajout (celle-ci en tête).
+  // Absent pour une publication d'une seule photo.
+  groupPhotos?: IFeedPhoto[]
 }
 
 export type IFeedItem = ({ feedType: 'album' } & IFeedAlbum) | ({ feedType: 'photo' } & IFeedPhoto)

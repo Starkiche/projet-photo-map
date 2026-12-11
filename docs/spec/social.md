@@ -307,3 +307,11 @@ La première correction (repositionner la croix en `top/right` positifs) n'étai
 ## Avatar manquant sur les commentaires
 
 `CommentThread.vue` n'affichait qu'un avatar à initiale, jamais la vraie photo de profil — l'API `/api/comments` ne renvoyait pas `avatar_url` (absent du `SELECT`/de l'interface `CommentRow` backend, et du type `Comment` frontend). Ajouté aux deux requêtes (liste + création), même motif `v-img` que partout ailleurs (`ModalLikersList.vue`, `ExploreFeedAlbumCard.vue`).
+
+## Photos à la une regroupées en une seule publication du fil (2026-12-11)
+
+Retour utilisateur : en ajoutant plein de photos à sa vitrine, le fil d'actualité affichait une publication par photo. Elles sont maintenant regroupées.
+- **Règle** (backend `feed.ts`, `FEED_PHOTO_GROUP_GAP_HOURS = 3`) : les photos mises à la une par une même personne forment une seule publication tant que chaque ajout arrive moins de 3 h après le précédent (ex. une photo il y a 40 min, une autre maintenant → même publication). Limite choisie par défaut (l'utilisateur n'avait pas d'avis), à ajuster selon les retours.
+- La publication est datée du **dernier ajout** (elle remonte en haut du fil quand une photo s'y ajoute) et identifiée par sa première photo. Calculée en SQL (`LAG` / `SUM` par personne puis `GROUP BY`), donc la pagination et le total comptent des publications. Réponse : la 1re photo + `groupPhotos` (toutes, dans l'ordre d'ajout) s'il y en a plusieurs. Test : `feed.photoGroups.test.ts`.
+- **Carte** (`ExploreFeedPhotoCard.vue`) : « a mis 4 photos à la une », photos en carrousel carré (glisser sur téléphone, flèches sur PC, compteur « 2 / 4 » et points) ; légende, tags, J'aime, double-toucher et commentaires suivent la photo affichée ; un toucher ouvre le visualiseur sur cette photo, précédent / suivant parcourant les photos de la publication. « Retirer du fil » masque toutes ses photos.
+⚠️ Pas encore vérifié dans le navigateur.

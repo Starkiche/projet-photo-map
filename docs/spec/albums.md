@@ -903,3 +903,14 @@ Page d'un album et « Toutes mes photos » : en mode sélection, **Maj + clic** 
 ## Albums : photos des plus anciennes aux plus récentes par défaut (2026-12-07)
 
 **Retour utilisateur** : le tri par défaut d'un album passe de « Plus récentes d'abord » à « Plus anciennes d'abord » (`voyages.photo_sort` défaut `'date-asc'`). Migration unique au démarrage (`server.ts`) : tant que la colonne garde l'ancien défaut `'date-desc'`, tous les albums en `'date-desc'` passent en `'date-asc'` (ordres personnalisés inchangés), puis le défaut change. Option « Plus anciennes d'abord » listée en premier ; aide « Gérer les photos » réécrite une fois (`help_seed_photo_sort_v2`).
+
+## Vidéos envoyées en arrière-plan suivies dans la barre du bas (2026-12-11)
+
+Retour utilisateur : des vidéos ne s'ajoutaient parfois pas quand on continuait l'envoi en arrière-plan. Cause : les vidéos (préparées une par une dans le navigateur puis envoyées, après les photos) n'étaient pas suivies par `albumUploadStore`. Après « Continuer en arrière-plan », la barre du bas affichait « N photos ajoutées » dès la fin des photos (rien du tout si on n'envoyait que des vidéos) et l'avertissement de fermeture de l'onglet disparaissait : fermer ou recharger à ce moment perdait les vidéos restantes, sans message.
+- `useAddVideosToVoyage` crée maintenant sa propre ligne dans la barre du bas (`kind: 'video'`) : « Préparation de la vidéo 1 / 3… 45 % », « Envoi de la vidéo 1 / 3… », puis « 3 vidéos ajoutées » ; bouton Arrêter ; « Voir l'album ». Masquée tant que le modal d'ajout est ouvert (`showInBackground` / `dismissUpload`, comme les photos), visible dès le départ depuis la création d'album.
+- L'avertissement « quitter la page ? » reste actif tant qu'une vidéo est en cours.
+- Limite connue : sur téléphone, si l'appli passe en arrière-plan du système (autre appli, écran éteint), le navigateur peut suspendre la préparation ou l'envoi de la vidéo (non vérifié : reprise ou échec au retour).
+
+## France en tête du champ Pays (2026-12-11)
+
+Retour utilisateur. Création d'album (`AddAlbumPage.vue`) et modification d'album (`VoyageFormFields.vue`) : la France est en tête de la liste des pays, les autres gardent l'ordre alphabétique (`withFranceFirst`, `helpers/Pays.helper.ts`, testé). La recherche par saisie ne change pas.
