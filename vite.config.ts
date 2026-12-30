@@ -75,6 +75,64 @@ const designInventoryPlugin = (): Plugin => {
   }
 }
 
+// /bienvenue a son propre HTML (dist/bienvenue.html, servi tel quel par Cloudflare Pages ; toutes les
+// autres adresses gardent index.html) : la même page, qui annonce en plus le code de la page, ses
+// polices et la photo de couverture. Sans cela, le navigateur ne les découvre qu'une fois l'appli
+// lancée. Noms lus dans le résultat du build ; un fichier introuvable arrête le build.
+const LANDING_FONTS = ['montserrat-latin-wght-normal', 'fraunces-latin-wght-normal', 'outfit-latin-wght-normal']
+// Mêmes conditions que .landing-hero__bg (LandingPage.vue).
+const LANDING_COVERS = [
+  { name: 'couverture_welcome_mobile.webp', media: '(max-width: 559px) and (max-aspect-ratio: 1/1)' },
+  { name: 'couverture_welcome.webp', media: 'not all and (max-width: 559px) and (max-aspect-ratio: 1/1)' }
+]
+const landingHtmlPlugin = (): Plugin => ({
+  name: 'pm-landing-html',
+  apply: 'build',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const files = Object.values(bundle)
+    const chunks = files.filter((file) => file.type === 'chunk')
+    const page = chunks.find((chunk) => chunk.facadeModuleId?.replace(/\\/g, '/').endsWith('/landingPage/LandingPage.vue'))
+    const index = bundle['index.html']
+    if (!page || index?.type !== 'asset') return this.error('bienvenue.html : page ou index.html introuvable')
+    const assetNamed = (test: (name: string) => boolean) => {
+      const asset = files.find((file) => file.type === 'asset' && file.names.some(test))
+      return asset ? asset.fileName : this.error('bienvenue.html : fichier à précharger introuvable')
+    }
+
+    const html = String(index.source)
+    const scripts = new Set<string>()
+    const styles = new Set<string>()
+    const collect = (fileName: string) => {
+      const chunk = bundle[fileName]
+      if (chunk?.type !== 'chunk' || scripts.has(fileName)) return
+      scripts.add(fileName)
+      chunk.viteMetadata?.importedCss.forEach((css) => styles.add(css))
+      chunk.imports.forEach(collect)
+    }
+    collect(page.fileName)
+    const missing = (fileName: string) => !html.includes(`/${fileName}"`)
+
+    const links = [
+      ...LANDING_COVERS.map(({ name, media }) => {
+        const file = assetNamed((assetName) => assetName === name)
+        return `<link rel="preload" as="image" href="/${file}" media="${media}" fetchpriority="high">`
+      }),
+      ...LANDING_FONTS.map((name) => {
+        const file = assetNamed((assetName) => assetName === `${name}.woff2`)
+        return `<link rel="preload" as="font" type="font/woff2" href="/${file}" crossorigin>`
+      }),
+      ...[...styles].filter(missing).map((file) => `<link rel="preload" as="style" href="/${file}" crossorigin>`),
+      ...[...scripts].filter(missing).map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`)
+    ]
+    this.emitFile({
+      type: 'asset',
+      fileName: 'bienvenue.html',
+      source: html.replace('</head>', () => `  ${links.join('\n    ')}\n  </head>`)
+    })
+  }
+})
+
 // https://vite.dev/config/
 export default defineConfig({
   css: {
@@ -120,6 +178,7 @@ export default defineConfig({
     vuetify(),
     vueDevTools(),
     designInventoryPlugin(),
+    landingHtmlPlugin(),
     {
       name: 'serve-photos',
       apply: 'serve',

@@ -20,8 +20,10 @@
           class="community-card"
         >
           <span class="community-card__visual">
-            <LandingListsAnim v-if="card.kind === 'lists'" />
-            <LandingCommunityIllustration v-else :kind="card.kind" />
+            <LandingDeferred :height="card.kind === 'lists' ? [430, 217] : [156, 156]">
+              <LandingListsAnim v-if="card.kind === 'lists'" />
+              <LandingCommunityIllustration v-else :kind="card.kind" />
+            </LandingDeferred>
           </span>
           <span class="community-card__title">
             <v-icon :icon="card.icon" size="20" />
@@ -42,14 +44,16 @@
       </p>
       <!-- Photos à des profondeurs différentes : elles se décalent un peu entre elles au défilement. -->
       <div class="community__wall">
-        <span v-for="(src, i) in wall" :key="i" v-parallax="((i % 3) - 1) * 0.08" class="community__wall-item">
-          <img
-            :src="src"
-            alt=""
-            class="community__wall-photo"
-            :style="{ rotate: `${(i % 2 ? 1 : -1) * (3 + (i % 3) * 2)}deg` }"
-          />
-        </span>
+        <LandingDeferred :height="[52, 72]">
+          <span v-for="(src, i) in wall" :key="i" v-parallax="((i % 3) - 1) * 0.08" class="community__wall-item">
+            <img
+              :src="src"
+              alt=""
+              class="community__wall-photo"
+              :style="{ rotate: `${(i % 2 ? 1 : -1) * (3 + (i % 3) * 2)}deg` }"
+            />
+          </span>
+        </LandingDeferred>
       </div>
       <p class="community__wall-caption">Chaque photo publique nourrit l'inspiration de tous.</p>
       <PmBtn size="lg" text="Rejoindre la communauté" :append-icon="mdiArrowRight" @click="emit('register')" />
@@ -65,6 +69,7 @@ import { landingCommunityCards } from '../landingFeatures'
 import { landingThumb } from './landingAnim'
 import { vParallax, vReveal } from './landingMotion'
 import LandingCommunityIllustration from './LandingCommunityIllustration.vue'
+import LandingDeferred from './LandingDeferred.vue'
 import LandingListsAnim from './LandingListsAnim.vue'
 
 const emit = defineEmits<{ register: [] }>()

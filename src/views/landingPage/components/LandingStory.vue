@@ -25,7 +25,7 @@
           class="story-panel"
           :class="{ 'story-panel--active': i === active, 'story-panel--cta': panel.cta }"
         >
-          <img :src="panel.image" alt="" class="story-panel__img" :loading="i < 2 ? 'eager' : 'lazy'" decoding="async" />
+          <img v-if="near" :src="panelImage(panel)" alt="" class="story-panel__img" decoding="async" />
           <div class="story-panel__shade" />
           <div class="story-panel__text">
             <h3 class="story-panel__title">{{ panel.title }}</h3>
@@ -45,10 +45,15 @@
 <script setup lang="ts">
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import departImage from '@/assets/images/story/01-depart.webp'
+import departMobileImage from '@/assets/images/story/mobile/01-depart.webp'
 import photoImage from '@/assets/images/story/02-photo.webp'
+import photoMobileImage from '@/assets/images/story/mobile/02-photo.webp'
 import adressesImage from '@/assets/images/story/03-adresses.webp'
+import adressesMobileImage from '@/assets/images/story/mobile/03-adresses.webp'
 import carteImage from '@/assets/images/story/04-carte.webp'
+import carteMobileImage from '@/assets/images/story/mobile/04-carte.webp'
 import partageImage from '@/assets/images/story/05-partage.webp'
+import partageMobileImage from '@/assets/images/story/mobile/05-partage.webp'
 import finImage from '@/assets/images/story/06-fin.webp'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
@@ -57,26 +62,31 @@ const emit = defineEmits<{ register: [] }>()
 const STORY = [
   {
     image: departImage,
+    mobileImage: departMobileImage,
     title: 'Vous partez',
     text: "Un week-end, un tour du monde ou une simple balade : chaque voyage mérite d'être raconté."
   },
   {
     image: photoImage,
+    mobileImage: photoMobileImage,
     title: 'Vous photographiez tout',
     text: 'Déposez vos photos et vos vidéos : elles se rangent par jour et se placent toutes seules sur la carte.'
   },
   {
     image: adressesImage,
+    mobileImage: adressesMobileImage,
     title: 'Vous dénichez les bonnes adresses',
     text: 'Le petit café, la cantine de rue, le point de vue secret : gardez-les dans votre carnet, avec photos et notes.'
   },
   {
     image: carteImage,
+    mobileImage: carteMobileImage,
     title: 'Tout se range sur la carte',
     text: 'Vos albums, vos photos et vos adresses réunis sur votre carte et votre globe, pour revivre chaque voyage.'
   },
   {
     image: partageImage,
+    mobileImage: partageMobileImage,
     title: 'Vous partagez avec vos proches',
     text: 'Albums partagés, profil, communauté : faites voyager vos souvenirs.'
   },
@@ -89,7 +99,15 @@ const mobileQuery = window.matchMedia('(max-width: 559px)')
 const isMobile = ref(mobileQuery.matches)
 const pinned = computed(() => !reducedMotion && !isMobile.value)
 
+// Carrousel mobile : photos carrées plus légères (les panneaux y sont plus hauts que larges, le
+// cadrage est le même). La dernière, déjà en hauteur, sert partout.
+const panelImage = (panel: (typeof STORY)[number]) =>
+  (isMobile.value && !reducedMotion && panel.mobileImage) || panel.image
+
 const sectionRef = ref<HTMLElement>()
+// Photos téléchargées seulement quand la section approche de l'écran.
+const near = ref(false)
+let nearObserver: IntersectionObserver | null = null
 const stickyRef = ref<HTMLElement>()
 const trackRef = ref<HTMLElement>()
 const offset = ref(0)
@@ -147,6 +165,15 @@ const onMobileChange = () => {
 }
 
 onMounted(() => {
+  nearObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      near.value = true
+      nearObserver?.disconnect()
+    },
+    { root: document.getElementById('main'), rootMargin: '800px 0px' }
+  )
+  if (sectionRef.value) nearObserver.observe(sectionRef.value)
   if (reducedMotion) return
   mobileQuery.addEventListener('change', onMobileChange)
   scrollRoot = document.getElementById('main')
@@ -159,6 +186,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  nearObserver?.disconnect()
   mobileQuery.removeEventListener('change', onMobileChange)
   scrollRoot?.removeEventListener('scroll', onScroll)
   window.removeEventListener('scroll', onScroll)

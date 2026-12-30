@@ -150,3 +150,10 @@ Inspiré des blocs du bas de polarsteps.com/fr (demande utilisateur : « les mê
 
 Retour utilisateur : le texte du lien « En savoir plus » de /bienvenue restait noir sur fond sombre (`color="black"` en dur dans `LandingPage.vue`). Il suit maintenant la couleur de texte du thème : noir en clair, blanc en sombre.
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Ouverture de /bienvenue plus rapide sur mobile (2026-12-30)
+
+Retour utilisateur : 46 sur Lighthouse mobile. Le rendu ne change pas.
+- **HTML propre à /bienvenue** (`landingHtmlPlugin`, `vite.config.ts`) : le build crée `bienvenue.html`, copie d'`index.html` qui précharge la photo de couverture, trois polices et le code de la page. Cloudflare Pages le sert à cette adresse ; toutes les autres (dont `/bienvenue/:slug`) gardent `index.html`. Le titre ne bouge plus à l'arrivée des polices.
+- **Blocs du bas créés à l'approche** (`LandingDeferred.vue`) : globe, animations, illustrations, murs de photos ; un vide de hauteur proche garde leur place (hauteurs dans `LandingPage.vue`, à revoir si une animation change de taille). Arrivée sur `/bienvenue#slug` ou clic sur un chapitre : tout est créé d'abord, pour tomber au bon endroit.
+- **Photos plus légères sur téléphone** : couverture et bande « Un voyage, de bout en bout » en version carrée (`couverture_welcome_mobile.webp`, `story/mobile/`), à refaire si l'original change. La bande ne charge ses photos qu'à l'approche.

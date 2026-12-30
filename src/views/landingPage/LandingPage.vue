@@ -11,7 +11,7 @@
          descendant de fonctionner. -->
     <div class="landing-hero">
       <div class="landing-hero__frame">
-        <div class="landing-hero__bg" :style="{ backgroundImage: `url(${heroCoverImage})` }" />
+        <div class="landing-hero__bg" :style="heroCoverStyle" />
         <div class="landing-hero__overlay" />
         <!-- Contenu : remonte moins vite que la page et s'estompe au défilement (v-parallax:fade). -->
         <div v-parallax:fade="0.35" class="landing-hero__content pa-6 pa-md-10 text-center">
@@ -82,7 +82,9 @@
         </button>
       </div>
       <!-- Grand globe sur toute la largeur de l'écran, sous les pastilles. -->
-      <LandingGlobeAnim class="landing-intro__globe" />
+      <div class="landing-intro__globe">
+        <LandingDeferred :height="[270, 392]" :margin="400"><LandingGlobeAnim /></LandingDeferred>
+      </div>
     </section>
 
     <!-- Bande de photos qui défile de gauche à droite pendant qu'on descend (cf. LandingStory). -->
@@ -144,9 +146,11 @@
           <div v-reveal="150" class="feature-row__shot">
             <!-- Photo « posée » qui déborde du cadre (PC seulement), un peu en avance sur le défilement. -->
             <span v-parallax="-0.06" class="feature-row__polaroid" aria-hidden="true">
-              <img :src="landingThumb(phaseOffsets[pi]! + index + 4)" alt="" />
+              <img :src="landingThumb(phaseOffsets[pi]! + index + 4)" alt="" loading="lazy" />
             </span>
-            <LandingFeatureAnim v-if="feature.animation" :animation="feature.animation" />
+            <LandingDeferred v-if="feature.animation" :height="ANIM_HEIGHTS[feature.animation]">
+              <LandingFeatureAnim :animation="feature.animation" />
+            </LandingDeferred>
             <LandingFeatureShot
               v-else
               :icon="feature.icon"
@@ -180,7 +184,7 @@
         details="Et ça va jusqu'à la photo : ajoutez sans crainte tous vos souvenirs dans un album, puis décidez, photo par photo, lesquelles sont visibles et par qui"
       >
         <template #visual="{ active }">
-          <LandingPrivacyAnim :active="active" />
+          <LandingDeferred :height="[171, 183]"><LandingPrivacyAnim :active="active" /></LandingDeferred>
         </template>
       </LandingStatCard>
 
@@ -194,7 +198,7 @@
           subtitle="Ni bannière, ni pub sponsorisée, nulle part sur le site — vos souvenirs ne sont jamais interrompus par une pub"
         >
           <template #visual="{ active }">
-            <LandingNoAdsAnim :active="active" />
+            <LandingDeferred :height="[190, 190]"><LandingNoAdsAnim :active="active" /></LandingDeferred>
           </template>
         </LandingStatCard>
         <LandingStatCard
@@ -206,7 +210,7 @@
           subtitle="PhotoMap est conçu et développé en France"
         >
           <template #visual="{ active }">
-            <LandingFranceAnim :active="active" />
+            <LandingDeferred :height="[199, 207]"><LandingFranceAnim :active="active" /></LandingDeferred>
           </template>
         </LandingStatCard>
       </div>
@@ -235,6 +239,7 @@ import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
 import '@fontsource-variable/fraunces'
 import '@fontsource/caveat/500.css'
 import LandingCommunity from './components/LandingCommunity.vue'
+import LandingDeferred from './components/LandingDeferred.vue'
 import LandingFeatureAnim from './components/LandingFeatureAnim.vue'
 import LandingFeatureShot from './components/LandingFeatureShot.vue'
 import LandingFinalCta from './components/LandingFinalCta.vue'
@@ -246,14 +251,16 @@ import LandingNav from './components/LandingNav.vue'
 import LandingStatCard from './components/LandingStatCard.vue'
 import LandingStory from './components/LandingStory.vue'
 import { landingThumb } from './components/landingAnim'
+import { landingShowAllKey } from './components/landingDeferred'
 import { vParallax, vReveal } from './components/landingMotion'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import useModalStore from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { landingPhases } from './landingFeatures'
+import { landingPhases, type ILandingAnimation } from './landingFeatures'
 import heroCoverImage from '@/assets/images/welcomePage/couverture_welcome.webp'
+import heroCoverMobileImage from '@/assets/images/welcomePage/couverture_welcome_mobile.webp'
 import {
   mdiAdvertisementsOff,
   mdiAirplaneTakeoff,
@@ -270,12 +277,35 @@ import {
   mdiLockOutline,
   mdiMapMarkerStarOutline
 } from '@mdi/js'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, type ComponentPublicInstance } from 'vue'
 import { useRoute } from 'vue-router'
 
 const modalStore = useModalStore()
 
 const route = useRoute()
+
+// Photo de couverture : version carrée (centre de la photo) sur téléphone, cf. .landing-hero__bg.
+const heroCoverStyle = {
+  '--hero-cover': `url(${heroCoverImage})`,
+  '--hero-cover-mobile': `url(${heroCoverMobileImage})`
+}
+
+// Hauteurs des animations (mobile, au-delà), réservées tant qu'elles ne sont pas créées.
+const ANIM_HEIGHTS: Record<ILandingAnimation, [number, number]> = {
+  albums: [488, 399],
+  visibility: [506, 399],
+  photos: [453, 435],
+  retouche: [471, 399],
+  adresses: [349, 381],
+  globe: [349, 460],
+  shared: [419, 399],
+  profile: [506, 435],
+  planner: [366, 399]
+}
+
+// Arrivée sur un bloc précis (/bienvenue#slug) : tout est créé dès l'ouverture.
+const showAll = ref(!!route.hash)
+provide(landingShowAllKey, showAll)
 
 onMounted(async () => {
   useLoaderStore().hide()
@@ -337,9 +367,11 @@ const setPhaseRef = (el: Element | ComponentPublicInstance | null, index: number
   phaseEls[index] = el as Element | null
 }
 
-const scrollToPhase = (index: number) => {
+const scrollToPhase = async (index: number) => {
   const el = phaseEls[index]
   if (!el) return
+  showAll.value = true
+  await nextTick()
   const main = document.getElementById('main')
   const top = (el as HTMLElement).getBoundingClientRect().top + (main?.scrollTop ?? window.scrollY) - 96
   main?.scrollTo({ top, behavior: 'smooth' })
@@ -515,9 +547,18 @@ onBeforeUnmount(() => {
 .landing-hero__bg {
   position: absolute;
   inset: 0;
+  background-image: var(--hero-cover);
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
+}
+
+/* Écran plus haut que large seulement : la version carrée y montre exactement le même cadrage. Même
+   condition que le préchargement (vite.config.ts), sinon les deux versions seraient téléchargées. */
+@media (max-width: 559px) and (max-aspect-ratio: 1/1) {
+  .landing-hero__bg {
+    background-image: var(--hero-cover-mobile);
+  }
 }
 
 /* Neutre (noir), pas teinté primary : la photo doit rester dans ses vraies couleurs — juste assez
