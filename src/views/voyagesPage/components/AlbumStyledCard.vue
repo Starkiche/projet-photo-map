@@ -153,7 +153,8 @@ import type { IVoyage } from '../interfaces/IVoyage'
 const props = defineProps<{
   voyage: IVoyage
   styleKey: 'polaroid' | 'postcard' | 'travelbook' | 'magazine'
-  imageSrc: string
+  // Absente tant que la carte est loin de l'écran (chargement différé).
+  imageSrc?: string
   dates: string
   photoCountLabel: string
   color: string

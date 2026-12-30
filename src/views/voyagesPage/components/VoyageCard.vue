@@ -78,7 +78,7 @@
             :style="{ height: (props.imageHeight ?? 220) + 'px' }"
           >
             <v-img alt=""
-              :src="imageSrc"
+              :src="coverSrc"
               cover
               height="100%"
               class="voyage-card__img"
@@ -280,7 +280,7 @@
     <AlbumStyledCard
       :voyage="props.cardInfos"
       :style-key="cardStyle as OtherCardStyle"
-      :image-src="imageSrc"
+      :image-src="coverSrc"
       :dates="getDatesRange()"
       :photo-count-label="photoCountLabel"
       :color="localSpineColor || SPINE_COLORS[0]!"
@@ -357,6 +357,8 @@ interface IProps {
   // Étagère sur téléphone (LibraryShelves.vue) : carte allégée, sans les thèmes (lieux et résumé
   // tronqué gardés, comme la carte classique).
   compact?: boolean
+  // Étagère : `false` tant que la carte est loin de l'écran, la couverture n'est alors pas chargée.
+  coverReady?: boolean
 }
 
 const emit = defineEmits<{
@@ -367,6 +369,7 @@ const emit = defineEmits<{
 }>()
 
 const props = withDefaults(defineProps<IProps>(), {
+  coverReady: true,
   cardInfos: () => ({
     id: 0,
     folder: 'Dossier',
@@ -466,6 +469,8 @@ const imageSrc = computed(() => {
   // Miniature (720 px) si elle est prête : 5 à 10 fois plus légère que la couverture d'origine.
   return props.cardInfos.coverThumb ?? props.cardInfos.picture
 })
+
+const coverSrc = computed(() => (props.coverReady ? imageSrc.value : undefined))
 
 const photoCountLabel = computed(() => {
   const count = props.cardInfos.photoCount ?? 0
