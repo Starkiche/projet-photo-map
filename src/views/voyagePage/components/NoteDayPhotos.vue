@@ -31,7 +31,7 @@
           :aria-label="moreLabel(item.index) ?? 'Ouvrir la photo'"
           @click="emit('open', item.index)"
         >
-          <img class="note-photos__img" :src="srcOf(item.photo)" alt="" loading="lazy" decoding="async" draggable="false" />
+          <img class="note-photos__img" :src="justifiedPhotoSrc(item.photo, row.height)" alt="" loading="lazy" decoding="async" draggable="false" />
           <VideoBadge v-if="item.photo.type === 'video'" :duration="item.photo.duration" />
           <span v-if="moreLabel(item.index)" class="note-photos__more">+{{ hiddenCount }}</span>
         </button>
@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 import VideoBadge from '@/components/app/VideoBadge.vue'
-import { computeJustifiedRows, photoRatio, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
+import { computeJustifiedRows, justifiedPhotoSrc, photoRatio, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import { useDisplay } from 'vuetify'

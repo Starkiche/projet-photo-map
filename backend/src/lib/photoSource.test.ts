@@ -42,7 +42,7 @@ describe('photoSource', () => {
   it('lists the files to delete with the photo', () => {
     expect(sourceKeysOf({ source_key: 'a', edited_key: null })).toEqual(['a'])
     expect(sourceKeysOf({ source_key: 'a', edited_key: 'b' })).toEqual(['a', 'b'])
-    expect(sourceKeysOf({ source_key: 'a', edited_key: null, grid_thumb_key: 'g' })).toEqual(['a', 'g'])
+    expect(sourceKeysOf({ source_key: 'a', edited_key: null, grid_thumb_key: 'g', row_thumb_key: 'r' })).toEqual(['a', 'g', 'r'])
     expect(sourceKeysOf({})).toEqual([])
   })
 })

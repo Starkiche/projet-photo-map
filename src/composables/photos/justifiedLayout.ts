@@ -38,6 +38,15 @@ export function targetRowHeight(width: number): number {
 const rowHeightFor = (width: number, gap: number, ratioSum: number, count: number) =>
   (width - gap * (count - 1)) / ratioSum
 
+// Hauteur (px réels de l'écran) jusqu'où la miniature de rangée, haute de 640 px, reste nette.
+const ROW_THUMB_MAX_HEIGHT = 760
+
+// Image d'une case de la grille : la miniature de rangée, sauf si la rangée est trop haute pour elle
+// (panorama seul sur sa rangée, écran très dense) ou si elle n'est pas encore générée.
+export function justifiedPhotoSrc(photo: { rowThumb?: string; url: string; full: string }, rowHeight: number, pixelRatio = window.devicePixelRatio || 1): string {
+  return (rowHeight * pixelRatio <= ROW_THUMB_MAX_HEIGHT && photo.rowThumb) || photo.url || photo.full
+}
+
 export function computeJustifiedRows(ratios: number[], width: number, targetHeight: number, gap: number): IJustifiedRow[] {
   const rows: IJustifiedRow[] = []
   // Grille pas encore mesurée : aucune rangée.
