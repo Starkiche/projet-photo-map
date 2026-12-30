@@ -1,5 +1,6 @@
 import axios from 'axios'
 import type { IUserPlan } from '@/constants/plans'
+import { shareRequest } from '@/helpers/shareRequest.helper'
 import type { ILibraryLayout } from '@/views/voyagesPage/interfaces/ILibraryLayout'
 
 export interface ILibraryLayoutResponse {
@@ -198,9 +199,12 @@ export const usersService = {
     return data
   },
 
-  async getByUsername(username: string): Promise<PublicProfile> {
-    const { data } = await axios.get<PublicProfile>(`${API_URL}/users/${encodeURIComponent(username)}`)
-    return data
+  // Demandé en même temps par la sidebar, la barre du profil et la page : une seule requête.
+  getByUsername(username: string): Promise<PublicProfile> {
+    return shareRequest(`profile:${username}`, async () => {
+      const { data } = await axios.get<PublicProfile>(`${API_URL}/users/${encodeURIComponent(username)}`)
+      return data
+    })
   },
 
   async getOverview(username: string): Promise<ProfileOverview> {
@@ -248,9 +252,11 @@ export const usersService = {
     return data
   },
 
-  async getMeStorage(): Promise<StorageUsage> {
-    const { data } = await axios.get<StorageUsage>(`${API_URL}/users/me/storage`)
-    return data
+  getMeStorage(): Promise<StorageUsage> {
+    return shareRequest('storage', async () => {
+      const { data } = await axios.get<StorageUsage>(`${API_URL}/users/me/storage`)
+      return data
+    })
   },
 
   async getMeStorageAlbums(): Promise<StorageDetails> {

@@ -252,7 +252,7 @@ interface DayGroup {
 const props = defineProps<{
   photos: IPhoto[]
   voyageInfo: IVoyage
-  allAdresses?: IAdresse[]
+  linkedAdresses?: IAdresse[]
   isOwnProfile?: boolean
   // Album partagé : créateur, membres et mon statut (cf. sharedAlbumService.ts).
   albumMembers?: AlbumMembers | null
@@ -366,7 +366,7 @@ const dayGroups = computed<DayGroup[]>(() => {
     const key = voyageDayKeys.value[i]!
     const linkedIds = props.voyageInfo.dayAdresses?.[dayNum] ?? []
     const linkedAdresses = linkedIds
-      .map((id) => props.allAdresses?.find((a) => a.id === id) ?? ownAdresses.value?.find((a) => a.id === id))
+      .map((id) => props.linkedAdresses?.find((a) => a.id === id) ?? ownAdresses.value?.find((a) => a.id === id))
       .filter((a): a is IAdresse => !!a)
 
     groups.push({
@@ -448,7 +448,7 @@ const adresseOptions = computed(() =>
     .map((a) => ({ label: a.title, value: a.id }))
 )
 const adresseName = (id: number) =>
-  ownAdresses.value?.find((a) => a.id === id)?.title ?? props.allAdresses?.find((a) => a.id === id)?.title ?? String(id)
+  ownAdresses.value?.find((a) => a.id === id)?.title ?? props.linkedAdresses?.find((a) => a.id === id)?.title ?? String(id)
 
 const startEdit = async (group: DayGroup) => {
   editingDay.value = group.dayNum

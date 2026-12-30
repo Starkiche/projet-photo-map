@@ -137,6 +137,11 @@ export interface AddressOwnerRow extends UserSummaryRow {
   top_places: string[]
 }
 
+const MAX_POSTGRES_INT = 2_147_483_647
+const parseIds = (list: string): number[] => [
+  ...new Set(list.split(',').map(Number).filter((id) => Number.isInteger(id) && id > 0 && id <= MAX_POSTGRES_INT))
+]
+
 export const addressesRoutes = {
   // Membres (hors soi-même) qui ont au moins une adresse visible par le visiteur — même règle que
   // l'annuaire (feedVisibilityScope : public, ou « abonnés » des comptes suivis), donc le compteur
@@ -189,8 +194,23 @@ export const addressesRoutes = {
       res.json([])
       return
     }
-    const { where, params } = await visibilityScope(req, targetUserId)
-    const { rows } = await pool.query<AddressRow>(`SELECT * FROM addresses WHERE ${where}`, params)
+    // Filtres facultatifs : `ids=1,2` (adresses liées aux notes d'un album) et `top=1` (top adresses
+    // d'un profil), pour ne pas renvoyer toute la liste. Ils ne font que réduire ce que la visibilité permet.
+    const ids = typeof req.query.ids === 'string' ? parseIds(req.query.ids) : null
+    if (ids && !ids.length) {
+      res.json([])
+      return
+    }
+    const { where, params: scopeParams } = await visibilityScope(req, targetUserId)
+    const params = [...scopeParams]
+    // Parenthèses : la visibilité contient un OR.
+    let sql = `SELECT * FROM addresses WHERE (${where})`
+    if (ids) {
+      params.push(ids)
+      sql += ` AND id = ANY($${params.length}::int[])`
+    }
+    if (req.query.top === '1') sql += ' AND "isTopAddress"'
+    const { rows } = await pool.query<AddressRow>(sql, params)
 
     // Miniatures manquantes : créées en arrière-plan, prêtes au prochain affichage.
     queueAddressThumbs(rows)

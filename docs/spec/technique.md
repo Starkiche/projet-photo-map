@@ -153,3 +153,13 @@ Compte Cloudinary supprimé par l'utilisateur ; des 401 en boucle venaient des d
 
 - **Données (prod)**, en une transaction : les 22 couvertures d'albums de starki encore sur Cloudinary (`voyages.picture`, `cover_thumb_src`) pointent vers l'adresse R2 de la même photo ; `photos.thumb` / `full` vidés pour 651 anciennes photos (elles avaient toutes leur `url` R2, mais la carte, le globe et « choisir une photo » lisaient `thumb` en premier). Plus aucun lien Cloudinary en base. Pas de sauvegarde (demande explicite).
 - **Code** : scripts de migration ponctuelle supprimés (`migrate.ts`, `migrateToPostgres.ts`, `migratePhotosToR2.ts`, `migrateAddressLieuxPhotosToR2.ts`), avec leurs commandes `npm run migrate*` (dont `migrate:photos-github`, dont le fichier n'existait plus) et la dépendance `better-sqlite3`.
+
+## Moins de données et d’appels à l’ouverture des pages (2026-12-30)
+
+Demande de l’utilisateur (performances) : ne plus charger toutes les adresses, supprimer les appels en double.
+- **Album** : seules les adresses liées aux notes sont demandées (`GET /api/addresses?ids=…`), aucun appel s’il n’y en a pas ; la photo d’un lien partagé s’ouvre sans attendre cette liste. Avant : toutes les adresses visibles du site.
+- **Profil** : seules les top adresses sont demandées (`?username=…&top=1`) ; la liste complète se charge à l’ouverture du choix d’une top adresse (`ModalPickTopAddress.vue`).
+- **Visibilité** : `ids` et `top` ne font que réduire ce que le visiteur peut déjà voir.
+- **Profil et stockage demandés plusieurs fois au même moment** (sidebar, barre du profil, page) : une seule requête partagée (`shareRequest.helper.ts`), rien n’est gardé ensuite.
+- **Filtres des albums** : utilisent la liste déjà chargée par la page au lieu de la redemander.
+- **Serveur mesuré en production** : 0,1 à 0,2 s sur presque toutes les routes. Plus lentes : toutes les photos d’un profil, pour le globe (0,7 à 1,2 s pour starki, `GET /api/photos/all`, à alléger), et la liste de toutes les adresses (0,23 à 0,39 s).

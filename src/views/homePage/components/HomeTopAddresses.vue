@@ -101,11 +101,11 @@ const props = defineProps<{ username: string; isOwnProfile: boolean; displayName
 const modalStore = useModalStore()
 const { getAdressesList, isLoading } = useGetAdressesList()
 
-const allAdresses = ref<IAdresse[]>([])
+const loadedAdresses = ref<IAdresse[]>([])
 const loaded = ref(false)
 const selectedAdresse = ref<IAdresse | null>(null)
 
-const topAddresses = computed(() => allAdresses.value.filter((a) => a.isTopAddress).slice(0, PLAN_LIMITS.premium.topAddresses))
+const topAddresses = computed(() => loadedAdresses.value.filter((a) => a.isTopAddress).slice(0, PLAN_LIMITS.premium.topAddresses))
 const emptySlots = computed(() => (props.isOwnProfile ? Math.max(0, MAX_TOP_ADDRESSES.value - topAddresses.value.length) : 0))
 
 // Section affichée : toujours sur son propre profil, sinon seulement avec au moins une top adresse.
@@ -115,7 +115,7 @@ const isVisible = computed(() => props.isOwnProfile || topAddresses.value.length
 const typeOf = (adresse: IAdresse) => getAdresseTypeConfig(adresse.typeOfAdress?.[0])
 
 const load = async () => {
-  allAdresses.value = (await getAdressesList(props.username)) ?? []
+  loadedAdresses.value = (await getAdressesList(props.username, { top: true })) ?? []
   loaded.value = true
 }
 
@@ -130,7 +130,7 @@ const removeTopAddress = async (adresse: IAdresse) => {
 }
 
 const openPicker = () => {
-  modalStore.open({ component: ModalPickTopAddress, componentProps: { addresses: allAdresses.value } })
+  modalStore.open({ component: ModalPickTopAddress, componentProps: { username: props.username } })
 }
 
 // Ajout / retrait d'une top adresse, ou modification / suppression depuis la fiche : la liste est

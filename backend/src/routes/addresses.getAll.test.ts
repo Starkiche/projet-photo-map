@@ -73,3 +73,29 @@ describe('addressesRoutes.getAll — linked photos scoping', () => {
     expect(res.json).toHaveBeenCalledWith([])
   })
 })
+
+describe('addressesRoutes.getAll — filtres ids et top', () => {
+  beforeEach(() => {
+    queryMock.mockReset()
+    queryMock.mockResolvedValue({ rows: [] })
+  })
+
+  it('ids : réduit la liste sans contourner la visibilité', async () => {
+    await addressesRoutes.getAll({ query: { ids: '3,abc,3,-1,5,99999999999' } } as unknown as AuthRequest, fakeRes())
+    const [sql, params] = queryMock.mock.calls[0]
+    expect(sql).toContain("WHERE (visibility = 'public' OR user_id = $1) AND id = ANY($2::int[])")
+    expect(params).toEqual([null, [3, 5]])
+  })
+
+  it('ids sans identifiant valide : liste vide, sans requête', async () => {
+    const res = fakeRes()
+    await addressesRoutes.getAll({ query: { ids: '' } } as unknown as AuthRequest, res)
+    expect(queryMock).not.toHaveBeenCalled()
+    expect(res.json).toHaveBeenCalledWith([])
+  })
+
+  it('top=1 : seulement les top adresses', async () => {
+    await addressesRoutes.getAll({ query: { top: '1' } } as unknown as AuthRequest, fakeRes())
+    expect(queryMock.mock.calls[0][0]).toContain("(visibility = 'public' OR user_id = $1) AND \"isTopAddress\"")
+  })
+})
