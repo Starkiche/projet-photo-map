@@ -412,10 +412,11 @@ export const feedRoutes = {
         owner_username: string
         owner_display_name: string | null
         owner_avatar_url: string | null
-        thumb: string | null
-        url: string | null
+        url: string
+        grid_thumb_key: string | null
+        grid_thumb_src: string | null
       }>(
-        `SELECT p.photo_id AS id, p.id AS db_id, p.voyage_folder AS folder, p.latitude, p.longitude, p.thumb, p.url,
+        `SELECT p.photo_id AS id, p.id AS db_id, p.voyage_folder AS folder, p.latitude, p.longitude, p.url, p.grid_thumb_key, p.grid_thumb_src,
                 u.username AS owner_username, u.display_name AS owner_display_name, u.avatar_url AS owner_avatar_url
          FROM photos p
          JOIN voyages pv ON pv.folder = p.voyage_folder
@@ -433,8 +434,8 @@ export const feedRoutes = {
           ownerUsername: r.owner_username,
           ownerDisplayName: r.owner_display_name ?? undefined,
           ownerAvatarUrl: r.owner_avatar_url ?? undefined,
-          // Image de la vignette sur la carte communautaire (thumb vide depuis l'upload R2 : url)
-          imageUrl: r.thumb || r.url || undefined
+          // Vignette de la carte communautaire : miniature 400 px, sinon la photo le temps qu'elle existe
+          imageUrl: gridThumbUrlOf({ ...r, voyage_folder: r.folder }) || r.url || undefined
         }))
       )
     } catch (error) {

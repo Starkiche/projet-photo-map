@@ -163,3 +163,12 @@ Demande de l’utilisateur (performances) : ne plus charger toutes les adresses,
 - **Profil et stockage demandés plusieurs fois au même moment** (sidebar, barre du profil, page) : une seule requête partagée (`shareRequest.helper.ts`), rien n’est gardé ensuite.
 - **Filtres des albums** : utilisent la liste déjà chargée par la page au lieu de la redemander.
 - **Serveur mesuré en production** : 0,1 à 0,2 s sur presque toutes les routes. Plus lentes : toutes les photos d’un profil, pour le globe (0,7 à 1,2 s pour starki, `GET /api/photos/all`, à alléger), et la liste de toutes les adresses (0,23 à 0,39 s).
+
+## Globe d’un profil allégé (2026-12-30)
+
+Demande de l’utilisateur (performances) : le globe (2D et 3D) recevait toutes les infos de toutes les photos du profil (2 Mo pour starki, 0,7 à 1,2 s en production), et chaque vignette de 40 px chargeait la photo de 1400 px.
+- **À l’ouverture** : `GET /api/photos/all?points=1`, seulement la position et la miniature 400 px des photos géolocalisées (sans les vidéos).
+- **Au clic** (photo ou pile) : détail de ces photos (`?ids=…`), gardé en mémoire tant que la page est ouverte ; indicateur « Chargement de la photo… » si la réponse tarde. Pile de plus de 300 photos : tout le profil est demandé, comme avant.
+- **Commun aux deux vues** : `useProfilePhotoPoints.ts` (elles avaient chacune leur copie).
+- **Miniatures aussi** pour la carte de la communauté et la bande « N photos ici » du visualiseur.
+- **Mesuré** (local, PC, profil starki, 2D) : données 2,0 → 0,4 Mo (compressées, environ 185 → 75 ko) ; images des 7 vignettes de l’ouverture 2,5 → moins de 0,3 Mo. Adresses : album Madère 33 ko et profil 14 ko avant compression, au lieu d’environ 600.

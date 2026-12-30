@@ -1,6 +1,7 @@
 import { deleteR2ObjectByUrl } from '../lib/storage.js'
 import { queueCoverThumbs } from '../lib/coverThumbs.js'
-import { gridThumbUrlOf, queueGridThumbs, scheduleAlbumThumbs } from '../lib/gridThumbs.js'
+import { gridThumbUrlOf, queueGridThumbs, scheduleAlbumThumbs, type GridThumbRow } from '../lib/gridThumbs.js'
+import { parseIds } from '../lib/parseIds.js'
 import { isValidPhotoDate, parseLastModified, resolvePhotoDate } from '../lib/photoDate.js'
 import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
@@ -2006,6 +2007,25 @@ export const voyagesRoutes = {
     // qu'une poignée — évite de faire transiter toute la photothèque juste pour un filtre côté
     // client (voir useGetHomePagePhotos.ts, seul appelant à passer ce paramètre).
     if (req.query.onHomePage === 'true') where += ' AND p."isDisplayedOnHomePage" = true'
+    // Globe d'un profil, 1er temps (`points=1`) : position et miniature de chaque photo géolocalisée,
+    // rien d'autre (toute la photothèque en détail pesait 2 Mo pour 2900 photos).
+    if (req.query.points === '1') {
+      const { rows: points } = await pool.query<GridThumbRow & { latitude: number; longitude: number }>(
+        `SELECT p.id, p.voyage_folder, p.url, p.grid_thumb_key, p.grid_thumb_src, p.latitude, p.longitude
+           FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+          WHERE ${where} AND p.type IS DISTINCT FROM 'video' AND p.latitude <> 0 AND p.longitude <> 0
+          ORDER BY p."featuredOrder" ASC, p.id ASC`,
+        params
+      )
+      queueGridThumbs(points)
+      res.json(points.map((p) => ({ dbId: p.id, latitude: p.latitude, longitude: p.longitude, imageUrl: gridThumbUrlOf(p) ?? p.url })))
+      return
+    }
+    // 2e temps (`ids=…`) : détail des photos ouvertes, avec les mêmes règles de visibilité.
+    if (typeof req.query.ids === 'string') {
+      params.push(parseIds(req.query.ids))
+      where += ` AND p.id = ANY($${params.length}::int[])`
+    }
     // `ORDER BY` explicite : sans lui Postgres ne garantit aucun ordre stable d'un chargement à
     // l'autre. "featuredOrder" (réordonnancement manuel, voir PUT /api/users/me/featured-photos/order)
     // n'a de sens que pour le sous-ensemble "à la une", mais rester triés dessus ne change rien
@@ -2015,7 +2035,10 @@ export const voyagesRoutes = {
         WHERE ${where} ORDER BY p."featuredOrder" ASC, p.id ASC`,
       params
     )
-    res.json(rows.map((r) => ({ ...rowToPhotoData(r), albumFolder: r.voyage_folder, albumTitle: r.album_title })))
+    res.json(rows.map((r) => {
+      const gridThumb = gridThumbUrlOf(r)
+      return { ...rowToPhotoData(r), ...(gridThumb && { gridThumb }), albumFolder: r.voyage_folder, albumTitle: r.album_title }
+    }))
   },
 
   // Page « Toutes mes photos » (MyPhotosPage.vue), 1er temps : la liste légère de TOUTES les photos

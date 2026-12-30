@@ -2,6 +2,7 @@ import type { Response } from 'express'
 import pool from '../db.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, canView, currentUserId, feedVisibilityScope, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
+import { parseIds } from '../lib/parseIds.js'
 import { visiblePhotoSql } from '../lib/photoVisibility.js'
 import { buildUserSummaries, type UserSummaryRow } from '../lib/userSummaries.js'
 import { checkNewAwards } from '../lib/awards.js'
@@ -136,11 +137,6 @@ export interface AddressOwnerRow extends UserSummaryRow {
   is_followed: boolean
   top_places: string[]
 }
-
-const MAX_POSTGRES_INT = 2_147_483_647
-const parseIds = (list: string): number[] => [
-  ...new Set(list.split(',').map(Number).filter((id) => Number.isInteger(id) && id > 0 && id <= MAX_POSTGRES_INT))
-]
 
 export const addressesRoutes = {
   // Membres (hors soi-même) qui ont au moins une adresse visible par le visiteur — même règle que

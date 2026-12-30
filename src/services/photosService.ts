@@ -50,6 +50,7 @@ export async function loadPhotosFromAllFolders(username?: string, onHomePage?: b
   return response.json()
 }
 import type { IPhoto } from '@/interfaces/IPhoto'
+import type { IPhotoPoint } from '@/interfaces/IPhotoPoint'
 import { usePlanStore } from '@/stores/planStore'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
@@ -69,6 +70,38 @@ export async function loadPhotosFromFolder(folder: string): Promise<IPhoto[]> {
   }
   return response.json()
 }
+
+async function fetchProfilePhotos(params: URLSearchParams, username?: string): Promise<IPhoto[]> {
+  if (username) params.set('username', username)
+  const token = localStorage.getItem('authToken')
+  const response = await fetch(`${API_BASE_URL}/photos/all?${params}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  })
+  if (!response.ok) throw new Error(`Failed to load photos: ${response.status}`)
+  return response.json()
+}
+
+// Globe d'un profil : position et miniature de ses photos géolocalisées (sans les vidéos). Un serveur
+// pas encore à jour ignore `points` et renvoie le détail de toutes les photos : converti ici.
+export async function loadPhotoPoints(username?: string): Promise<IPhotoPoint[]> {
+  const photos: (Partial<IPhoto> & { imageUrl?: string })[] = await fetchProfilePhotos(new URLSearchParams({ points: '1' }), username)
+  return photos
+    .filter((p) => p.dbId && p.type !== 'video' && p.latitude && p.longitude)
+    .map((p) => ({
+      dbId: p.dbId!,
+      latitude: p.latitude!,
+      longitude: p.longitude!,
+      imageUrl: p.imageUrl || p.gridThumb || p.thumb || p.url || ''
+    }))
+}
+
+// Au-delà, l'adresse de la requête serait trop longue (pile de tout un pays) : toutes les photos du
+// profil sont demandées, l'appelant y prend celles qu'il cherche.
+const PHOTO_DETAILS_MAX_IDS = 300
+
+// Détail de photos du globe, à leur ouverture.
+export const loadPhotoDetails = (dbIds: number[], username?: string): Promise<IPhoto[]> =>
+  fetchProfilePhotos(new URLSearchParams(dbIds.length <= PHOTO_DETAILS_MAX_IDS ? { ids: dbIds.join(',') } : {}), username)
 
 export const updatePhotoLinks = async (
   photoId: number,

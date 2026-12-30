@@ -1,7 +1,7 @@
 <template>
   <div class="photo-map-2d">
     <div :id="mapContainerId" class="photo-map-2d__map"></div>
-    <MapLoadingOverlay :show="!hasLoaded" label="Chargement de la carte…" />
+    <MapLoadingOverlay :show="!hasLoaded || isOpening" :label="hasLoaded ? 'Chargement de la photo…' : 'Chargement de la carte…'" />
     <PmIconBtn
       class="photo-map-2d__reset"
       variant="frost"
@@ -13,9 +13,9 @@
     <transition name="photo-strip">
       <PhotoPileStrip
         v-if="selectedPile"
-        :items="selectedPile.map((p) => ({ key: p.dbId ?? p.id, src: getMarkerImage(p) }))"
+        :items="selectedPile.map((p) => ({ key: p.dbId, src: p.imageUrl }))"
         :can-zoom="canZoomOnPile"
-        @select="(index) => openPhotoModal(selectedPile![index]!, selectedPile!)"
+        @select="(index) => openPhoto(selectedPile![index]!, selectedPile!)"
         @zoom="zoomOnPile"
         @close="selectedPile = null"
       />
@@ -43,16 +43,13 @@ import EmptyState from '@/components/app/EmptyState.vue'
 import MapLoadingOverlay from '@/components/app/MapLoadingOverlay.vue'
 import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import { useProfilePhotoPoints } from '@/composables/photos/useProfilePhotoPoints'
 import { buildPhotoMarkerIcon } from '@/helpers/PhotoMapMarker.helper'
-import type { IPhoto } from '@/interfaces/IPhoto'
+import type { IPhotoPoint } from '@/interfaces/IPhotoPoint'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { loadPhotosFromAllFolders } from '@/services/photosService'
-import { usersService } from '@/services/usersService'
-import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import useModalStore from '@/stores/modalStore'
-import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import { mdiFitToScreenOutline, mdiMapMarkerOffOutline, mdiPlus } from '@mdi/js'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
@@ -71,47 +68,24 @@ const WORLD_LAT = 85.0511
 
 const loaderStore = useLoaderStore()
 const modalStore = useModalStore()
-const authStore = useAuthStore()
-
-const isOwnProfile = computed(() => !!props.username && authStore.currentUsername === props.username)
-const profileDisplayName = ref<string | undefined>()
+const { isOwnProfile, isOpening, loadDisplayName, loadPoints, openPhoto } = useProfilePhotoPoints(() => props.username)
 
 const mapContainerId = `profile-map-${Math.random().toString(36).substring(2, 11)}`
 // shallowRef + variables non réactives : pas de proxys Vue autour des objets Leaflet.
 const map = shallowRef<L.Map | null>(null)
 let clusterGroup: L.MarkerClusterGroup | null = null
 let defaultBounds: L.LatLngBounds | null = null
-const photoByMarker = new WeakMap<L.Marker, IPhoto>()
+const photoByMarker = new WeakMap<L.Marker, IPhotoPoint>()
 
-const photos = shallowRef<IPhoto[]>([])
+const photos = shallowRef<IPhotoPoint[]>([])
 const hasLoaded = ref(false)
-const selectedPile = shallowRef<IPhoto[] | null>(null)
+const selectedPile = shallowRef<IPhotoPoint[] | null>(null)
 const currentZoom = ref(DEFAULT_VIEW.zoom)
 const canZoomOnPile = computed(() => !!map.value && currentZoom.value < map.value.getMaxZoom())
-
-const getMarkerImage = (photo: IPhoto): string => photo.thumb || photo.url || photo.full
 
 const openAddVoyageModal = () => {
   if (!isOwnProfile.value || !props.username) return
   router.push({ name: RouteName.ADD_ALBUM, params: { username: props.username } })
-}
-
-// Même visualiseur que le globe 3D (PhotoGlobeCesium.vue) : consultation seule, propriétaire connu.
-const openPhotoModal = (photo: IPhoto, list?: IPhoto[]) => {
-  const items = list?.length ? list : [photo]
-  const username = props.username ?? authStore.currentUsername
-  modalStore.open({
-    component: ModalOpenPhoto,
-    componentProps: {
-      photos: items,
-      startIndex: Math.max(0, items.indexOf(photo)),
-      readOnly: true,
-      isOwnContent: !props.username || isOwnProfile.value,
-      owner: username ? { username, displayName: profileDisplayName.value } : undefined,
-      discover: true,
-      placeStrip: items.length > 1
-    }
-  })
 }
 
 const zoomOnPile = () => {
@@ -155,7 +129,7 @@ const initMap = async () => {
     iconCreateFunction: (cluster) => {
       const first = cluster.getAllChildMarkers()[0]
       const photo = first ? photoByMarker.get(first) : undefined
-      return buildPhotoMarkerIcon(photo ? getMarkerImage(photo) : undefined, cluster.getChildCount())
+      return buildPhotoMarkerIcon(photo?.imageUrl, cluster.getChildCount())
     }
   })
   clusterGroup.on('clusterclick', (e: L.LeafletEvent) => {
@@ -170,7 +144,7 @@ const initMap = async () => {
       cluster.zoomToBounds({ padding: [60, 60] })
       return
     }
-    selectedPile.value = children.map((m) => photoByMarker.get(m)).filter((p): p is IPhoto => !!p)
+    selectedPile.value = children.map((m) => photoByMarker.get(m)).filter((p): p is IPhotoPoint => !!p)
   })
   instance.addLayer(clusterGroup)
 
@@ -187,10 +161,10 @@ const initMap = async () => {
 const addMarkers = () => {
   if (!clusterGroup || !map.value) return
   const markers = photos.value.map((photo) => {
-    const marker = L.marker([photo.latitude, photo.longitude], { icon: buildPhotoMarkerIcon(getMarkerImage(photo)) })
+    const marker = L.marker([photo.latitude, photo.longitude], { icon: buildPhotoMarkerIcon(photo.imageUrl) })
     marker.on('click', () => {
       selectedPile.value = null
-      openPhotoModal(photo)
+      void openPhoto(photo)
     })
     photoByMarker.set(marker, photo)
     return marker
@@ -223,20 +197,13 @@ watch(
 )
 
 onMounted(async () => {
-  if (props.username && !isOwnProfile.value) {
-    usersService
-      .getByUsername(props.username)
-      .then((profile) => (profileDisplayName.value = profile.displayName))
-      .catch(() => {}) // le pseudo reste affiché
-  }
+  loadDisplayName()
   // Pas d'écran de chargement plein page (l'indicateur dans la carte suffit) : seulement masquer
   // celui que le routeur a pu ouvrir à l'arrivée sur la page.
   loaderStore.hide()
   try {
     await initMap()
-    const allPhotos: IPhoto[] = await loadPhotosFromAllFolders(props.username)
-    // Comme le globe 3D : images seulement, avec des coordonnées valides (pas 0,0).
-    photos.value = allPhotos.filter((p) => p.type === 'image' && (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude)
+    photos.value = await loadPoints()
     addMarkers()
   } catch (error) {
     console.error('Erreur lors du chargement de la carte du profil:', error)

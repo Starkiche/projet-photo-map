@@ -188,7 +188,7 @@
           :aria-current="index === currentIndex"
           @click="emit('goTo', index)"
         >
-          <img :src="item.thumb || item.url || item.full" :alt="item.title" loading="lazy" />
+          <img :src="item.gridThumb || item.thumb || item.url || item.full" :alt="item.title" loading="lazy" />
         </button>
       </div>
 
