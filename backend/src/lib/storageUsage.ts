@@ -32,11 +32,12 @@ export function photoStoredBytes(row: PhotoKeysRow, sizes: Map<string, number>):
   return total
 }
 
-// Fichiers d'une adresse : tout ce qui est rangé sous photos/adresses/<id>/ (cf. routes/addresses.ts).
+// Fichiers d'une adresse : tout ce qui est rangé sous photos/adresses/<id>/ (cf. routes/addresses.ts),
+// sauf les miniatures (`thumb-…`, lib/addressThumbs.ts), comme pour les photos d'albums.
 export function addressStoredBytes(sizes: Map<string, number>): Map<number, number> {
   const byAddress = new Map<number, number>()
   for (const [key, size] of sizes) {
-    const match = /^photos\/adresses\/(\d+)\//.exec(key)
+    const match = /^photos\/adresses\/(\d+)\/(?!thumb-)/.exec(key)
     if (match) byAddress.set(Number(match[1]), (byAddress.get(Number(match[1])) ?? 0) + size)
   }
   return byAddress

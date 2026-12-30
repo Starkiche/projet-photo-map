@@ -237,6 +237,8 @@ export interface ITripRecommendedPlace {
   latitude: number
   longitude: number
   photoUrl?: string
+  // Miniature de photoUrl, si elle est prête.
+  photoThumb?: string
   typeOfAdress: string[]
   source: 'mine' | 'other'
 }

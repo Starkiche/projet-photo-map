@@ -14,7 +14,7 @@
     <!-- Adresse d'une liste : numéro (repris sur la pastille de la carte), photo avec l'icône de son
          type, nom, lieu, puis qui l'a ajoutée et ses likes. Survol = mise en avant sur la carte. -->
     <div class="list-item__media">
-      <img v-if="item.address.mainPicSrc" :src="item.address.mainPicSrc" alt="" loading="lazy" class="list-item__photo" />
+      <img v-if="item.address.mainPicSrc" :src="adressePicThumb(item.address)" alt="" loading="lazy" class="list-item__photo" />
       <div v-else class="list-item__photo list-item__photo--empty" :style="{ background: typeConfig.hexColor }" />
       <span class="list-item__number">{{ number }}</span>
       <span class="list-item__type" :style="{ background: typeConfig.hexColor }" :title="item.address.typeOfAdress?.[0]">
@@ -56,6 +56,7 @@
 <script setup lang="ts">
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
+import { adressePicThumb } from '@/helpers/AdressePic.helper'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IAddressListItem } from '@/views/addressListsPage/interfaces/IAddressListItem'

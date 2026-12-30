@@ -13,6 +13,8 @@ export interface IAdresse {
   longitude: number
   mainPicSrc: string
   additionalPicsSrc: string[]
+  // Miniatures prêtes (640 px) : url d’une photo → url de sa miniature. À lire avec adressePicThumb.
+  picThumbs?: Record<string, string>
   description: string
   googleMapsLink: string
   webSiteLink?: string

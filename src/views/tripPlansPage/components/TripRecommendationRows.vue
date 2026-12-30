@@ -16,7 +16,7 @@
       <div class="trip-recos__cards">
         <article v-for="rec in row.places" :key="rec.addressId" class="trip-recos__card">
           <button type="button" class="trip-recos__photo" :aria-label="`Détail de ${rec.title}`" @click="emit('info', rec)">
-            <img v-if="rec.photoUrl" :src="rec.photoUrl" alt="" loading="lazy" />
+            <img v-if="rec.photoUrl" :src="rec.photoThumb ?? rec.photoUrl" alt="" loading="lazy" />
             <span v-else class="trip-recos__photo-empty" :style="{ background: row.color }">
               <v-icon :icon="row.icon" size="24" color="pmWhite" />
             </span>

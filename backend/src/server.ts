@@ -582,6 +582,8 @@ async function initDb() {
   // Miniature aux proportions d'origine, grille d'un album sur PC (lib/gridThumbs.ts).
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS row_thumb_key TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS row_thumb_src TEXT`)
+  // Miniatures des photos d'adresses : url de la photo → url de la miniature (lib/addressThumbs.ts).
+  await pool.query(`ALTER TABLE addresses ADD COLUMN IF NOT EXISTS pic_thumbs JSONB NOT NULL DEFAULT '{}'`)
   // Page « Toutes mes photos » : toutes les photos d'un compte, par date.
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_photos_user_date ON photos (user_id, date)`)
   // Place réellement occupée sur R2 (octets), recalculée par lib/storageUsage.ts.

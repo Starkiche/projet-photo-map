@@ -122,7 +122,7 @@ projet-photo-map/
 | `spine_color` / `spine_pattern` | Apparence de la carte voyage |
 
 ### Tables `addresses`, `pays`, `lieux`
-Entités géographiques avec coordonnées GPS. Les photos sont stockées sur GitHub/jsDelivr.
+Entités géographiques avec coordonnées GPS. Les photos sont stockées sur Cloudflare R2 (`photos/adresses/<id>/`, `photos/lieux/<id>/`). `addresses.pic_thumbs` (JSONB) : url de chaque photo → url de sa miniature de 640 px (`thumb-…`, à côté de la photo), `null` si elle ne peut pas être créée — lib/addressThumbs.ts ; renvoyée par l’API dans `picThumbs`.
 
 ### Tables `face_people`, `photo_faces` (reconnaissance des personnes)
 Données **privées** du propriétaire des photos (cf. docs/spec/photos.md, « Reconnaissance des personnes »). `face_people` : `user_id`, `name` (unique par compte, sans casse). `photo_faces` : `photo_id` (ON DELETE CASCADE), `user_id`, cadre `box_x/y/w/h` (0..1), `score`, `descriptor` (empreinte compressée, BYTEA), `thumb` (vignette JPEG), `person_id`, `status` (`unknown` / `suggested` / `auto` / `confirmed` / `ignored`), `similarity`, `rejected_person_ids`. Colonnes liées : `users.faces_enabled`, `photos.faces_scan_src` (image analysée).

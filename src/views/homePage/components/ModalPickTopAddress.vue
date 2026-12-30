@@ -32,7 +32,7 @@
           >
             <span
               class="pick-top-address__thumb"
-              :style="adresse.mainPicSrc ? { backgroundImage: `url(${adresse.mainPicSrc})` } : { background: typeOf(adresse).hexColor }"
+              :style="adresse.mainPicSrc ? { backgroundImage: `url(${adressePicThumb(adresse)})` } : { background: typeOf(adresse).hexColor }"
             >
               <v-icon v-if="!adresse.mainPicSrc" :icon="typeOf(adresse).icon" size="20" color="white" />
             </span>
@@ -64,6 +64,7 @@
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
+import { adressePicThumb } from '@/helpers/AdressePic.helper'
 import useModalStore from '@/stores/modalStore'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'

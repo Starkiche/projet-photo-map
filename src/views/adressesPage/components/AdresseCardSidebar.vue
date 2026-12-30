@@ -136,7 +136,7 @@
             <v-img
               v-for="(pic, i) in allPics"
               :key="i"
-              :src="pic"
+              :src="adressePicThumb(adresse, pic)"
               :alt="`Photo ${i + 1} de l'adresse, agrandir`"
               cover
               class="rounded-lg cursor-pointer sidebar-photo"
@@ -209,6 +209,7 @@ import { useAuthStore } from '@/stores/authStore'
 import useModalStore from '@/stores/modalStore'
 import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
 import ArcActionMenu, { type IArcAction } from '@/components/app/ArcActionMenu.vue'
+import { adressePicThumb } from '@/helpers/AdressePic.helper'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IAdresse } from '../interfaces/IAdresse'
 import { getAdresseTypeConfig } from '../adresseTypeConfig'

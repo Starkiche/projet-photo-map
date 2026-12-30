@@ -2117,6 +2117,7 @@ export const tripPlansRoutes = {
       latitude: number
       longitude: number
       mainPicSrc: string
+      pic_thumbs?: Record<string, string | null> | null
       typeOfAdress: string
       source: string
     }
@@ -2125,7 +2126,7 @@ export const tripPlansRoutes = {
     // de sens pour l'entrée qui représente la ville elle-même (souvent la ville de recherche du
     // bloc en question, retrouvée telle quelle par le ILIKE ci-dessus).
     const { rows: ownRows } = await pool.query<CandidateRow>(
-      `SELECT id, title, "locationName", city, country, latitude, longitude, "mainPicSrc", "typeOfAdress", 'mine' AS source
+      `SELECT id, title, "locationName", city, country, latitude, longitude, "mainPicSrc", pic_thumbs, "typeOfAdress", 'mine' AS source
        FROM addresses
        WHERE user_id = $1 AND (city ILIKE $2 OR "locationName" ILIKE $2 OR title ILIKE $2)
          AND id NOT IN (SELECT address_id FROM trip_places WHERE trip_item_id = $3 AND address_id IS NOT NULL)
@@ -2135,7 +2136,7 @@ export const tripPlansRoutes = {
       [userId, like, itemId]
     )
     const { rows: otherRows } = await pool.query<CandidateRow>(
-      `SELECT a.id, a.title, a."locationName", a.city, a.country, a.latitude, a.longitude, a."mainPicSrc", a."typeOfAdress", 'other' AS source
+      `SELECT a.id, a.title, a."locationName", a.city, a.country, a.latitude, a.longitude, a."mainPicSrc", a.pic_thumbs, a."typeOfAdress", 'other' AS source
        FROM addresses a
        JOIN users u ON u.id = a.user_id
        WHERE a.user_id != $1
@@ -2165,6 +2166,7 @@ export const tripPlansRoutes = {
         latitude: r.latitude,
         longitude: r.longitude,
         photoUrl: r.mainPicSrc || undefined,
+        photoThumb: r.pic_thumbs?.[r.mainPicSrc] ?? undefined,
         typeOfAdress: parseTypeOfAdress(r.typeOfAdress),
         source: r.source as 'mine' | 'other'
       }))

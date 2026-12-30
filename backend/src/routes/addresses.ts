@@ -5,7 +5,8 @@ import { canMutate, canView, currentUserId, feedVisibilityScope, resolveUserIdBy
 import { visiblePhotoSql } from '../lib/photoVisibility.js'
 import { buildUserSummaries, type UserSummaryRow } from '../lib/userSummaries.js'
 import { checkNewAwards } from '../lib/awards.js'
-import { copyEntityPhotoOnR2, deleteR2Folder, deleteR2ObjectByUrl, uploadEntityPhotoToR2 } from '../lib/storage.js'
+import { copyEntityPhotoOnR2, deleteR2Folder, uploadEntityPhotoToR2 } from '../lib/storage.js'
+import { deleteAddressPic, queueAddressThumbs, readyAddressThumbs } from '../lib/addressThumbs.js'
 import { getPlanLimits } from '../lib/plans.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 
@@ -24,6 +25,8 @@ export interface Address {
   longitude: number
   mainPicSrc: string
   additionalPicsSrc: string[]
+  // Miniatures prêtes : url d’une photo → url de sa miniature (lib/addressThumbs.ts).
+  picThumbs?: Record<string, string>
   description: string
   googleMapsLink: string
   webSiteLink?: string
@@ -49,6 +52,7 @@ export interface AddressRow {
   longitude: number
   mainPicSrc: string
   additionalPicsSrc: string
+  pic_thumbs?: Record<string, string | null> | null
   description: string
   googleMapsLink: string
   webSiteLink: string | null
@@ -60,6 +64,7 @@ export interface AddressRow {
 }
 
 export function rowToAddress(row: AddressRow): Address {
+  const picThumbs = readyAddressThumbs(row)
   return {
     id: row.id,
     typeOfAdress: JSON.parse(row.typeOfAdress),
@@ -72,6 +77,7 @@ export function rowToAddress(row: AddressRow): Address {
     longitude: row.longitude,
     mainPicSrc: row.mainPicSrc,
     additionalPicsSrc: JSON.parse(row.additionalPicsSrc),
+    ...(picThumbs && { picThumbs }),
     description: row.description,
     googleMapsLink: row.googleMapsLink,
     webSiteLink: row.webSiteLink ?? undefined,
@@ -185,6 +191,9 @@ export const addressesRoutes = {
     }
     const { where, params } = await visibilityScope(req, targetUserId)
     const { rows } = await pool.query<AddressRow>(`SELECT * FROM addresses WHERE ${where}`, params)
+
+    // Miniatures manquantes : créées en arrière-plan, prêtes au prochain affichage.
+    queueAddressThumbs(rows)
 
     // Scopé aux adresses réellement renvoyées ci-dessus (pas une jointure globale sur toute la
     // table `photos`) : sinon cette requête grossit avec CHAQUE photo liée de TOUS les
@@ -321,6 +330,7 @@ export const addressesRoutes = {
           'UPDATE addresses SET "mainPicSrc" = $1, "additionalPicsSrc" = $2 WHERE id = $3',
           [newAddress.mainPicSrc, JSON.stringify(newAddress.additionalPicsSrc), newId]
         )
+        queueAddressThumbs([{ id: newId, mainPicSrc: newAddress.mainPicSrc, additionalPicsSrc: JSON.stringify(newAddress.additionalPicsSrc) }])
       }
 
       void checkNewAwards(currentUserId(req))
@@ -358,11 +368,11 @@ export const addressesRoutes = {
       const keepAdditionalPicsSrc: string[] = adresseData.keepAdditionalPicsSrc ?? existingAddress.additionalPicsSrc
 
       if (existingAddress.mainPicSrc && existingAddress.mainPicSrc !== keepMainPicSrc) {
-        await deleteR2ObjectByUrl(existingAddress.mainPicSrc).catch(err => console.warn('[Addresses] ⚠️ Could not delete old mainPic:', err))
+        await deleteAddressPic(existingAddress.mainPicSrc).catch(err => console.warn('[Addresses] ⚠️ Could not delete old mainPic:', err))
       }
       for (const url of existingAddress.additionalPicsSrc) {
         if (!keepAdditionalPicsSrc.includes(url)) {
-          await deleteR2ObjectByUrl(url).catch(err => console.warn('[Addresses] ⚠️ Could not delete additional pic:', err))
+          await deleteAddressPic(url).catch(err => console.warn('[Addresses] ⚠️ Could not delete additional pic:', err))
         }
       }
 
@@ -428,6 +438,7 @@ export const addressesRoutes = {
          updatedAddress.visibility, updatedAddress.isTopAddress ?? false,
          parseInt(id)]
       )
+      queueAddressThumbs([{ ...rows[0], mainPicSrc: updatedAddress.mainPicSrc, additionalPicsSrc: JSON.stringify(updatedAddress.additionalPicsSrc) }])
       console.log(`[Addresses] ✅ Updated address: ${id}`)
       res.json(updatedAddress)
     } catch (error) {

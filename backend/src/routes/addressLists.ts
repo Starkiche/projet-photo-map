@@ -4,6 +4,7 @@ import { checkNewAwards } from '../lib/awards.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, currentUserId, isFollowing } from '../lib/ownership.js'
 import { rowToAddress, type AddressRow } from './addresses.js'
+import { queueAddressThumbs } from '../lib/addressThumbs.js'
 import { isSamePlace } from '../lib/addressDuplicates.js'
 import { notify } from '../lib/sharedAlbums.js'
 
@@ -81,6 +82,7 @@ export interface AddressListPreview {
 interface PreviewRow {
   list_id: number
   mainPicSrc: string
+  pic_thumbs?: Record<string, string | null> | null
   typeOfAdress: string
   country: string
   city: string | null
@@ -106,7 +108,7 @@ const topCounts = <T>(values: T[], key: (v: T) => string): { value: T; count: nu
 }
 
 export const buildListPreview = (rows: PreviewRow[]): AddressListPreview => {
-  const photos = [...new Set(rows.map((r) => r.mainPicSrc).filter(Boolean))]
+  const photos = [...new Set(rows.map((r) => r.pic_thumbs?.[r.mainPicSrc] || r.mainPicSrc).filter(Boolean))]
   // Lieu = ville si renseignée, sinon pays.
   const places = topCounts(
     rows.map((r) => ({ name: r.city?.trim() || r.country, country: r.country })),
@@ -143,7 +145,7 @@ async function loadListPreviews(listIds: number[]): Promise<Map<number, AddressL
   // Adresses les plus likées d'abord (même ordre que le détail de la liste) : les photos de
   // couverture sont celles de ses meilleures adresses.
   const { rows } = await pool.query<PreviewRow>(
-    `SELECT ali.list_id, a."mainPicSrc", a."typeOfAdress", a.country, a.city,
+    `SELECT ali.list_id, a."mainPicSrc", a.pic_thumbs, a."typeOfAdress", a.country, a.city,
             u.username, u.display_name, u.avatar_url
      FROM address_list_items ali
      JOIN addresses a ON a.id = ali.address_id
@@ -327,6 +329,7 @@ export const addressListsRoutes = {
        ORDER BY like_count DESC, ali.id ASC`,
       [parseInt(id)]
     )
+    queueAddressThumbs(rows)
     res.json(
       rows.map((r) => ({
         itemId: r.item_id,

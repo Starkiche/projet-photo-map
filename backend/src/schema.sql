@@ -111,7 +111,8 @@ CREATE TABLE IF NOT EXISTS addresses (
   user_id INTEGER REFERENCES users(id),
   visibility TEXT NOT NULL DEFAULT 'public',
   "isTopAddress" BOOLEAN NOT NULL DEFAULT FALSE,
-  r2_bytes BIGINT
+  r2_bytes BIGINT,
+  pic_thumbs JSONB NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE IF NOT EXISTS lieux (

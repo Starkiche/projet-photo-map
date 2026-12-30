@@ -12,6 +12,7 @@ const sizes = new Map([
   ['photos/voyages/a/1-orig.webp', 280],
   ['photos/adresses/7/x.webp', 200],
   ['photos/adresses/7/y.webp', 150],
+  ['photos/adresses/7/thumb-y.webp', 20],
   ['photos/adresses/70/z.webp', 90]
 ])
 
