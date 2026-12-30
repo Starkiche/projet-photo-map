@@ -132,7 +132,7 @@
             <BaseBtnPrimary
               text="En savoir plus"
               variant="plain"
-              color="black"
+              color="rgb(var(--v-theme-on-surface))"
               class="feature-row__more mt-4"
               :to="{ name: RouteName.LANDING_FEATURE, params: { slug: feature.slug } }"
             >
@@ -820,7 +820,7 @@ onBeforeUnmount(() => {
   background: rgba(var(--v-theme-primary), var(--pm-alpha-12));
 }
 
-/* « En savoir plus » : lien noir sans fond, flèche verte épaissie (trait ajouté au tracé mdi). */
+/* « En savoir plus » : lien sans fond (noir, blanc en mode sombre), flèche verte épaissie (trait ajouté au tracé mdi). */
 .feature-row__more {
   padding-inline: 0;
   font-weight: 700;
