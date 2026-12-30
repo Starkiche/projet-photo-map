@@ -15,6 +15,7 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { isOwner } from '../lib/ownership.js'
 import { deleteR2Object, getR2Object, putR2Object } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
+import { scheduleAlbumThumbs } from '../lib/gridThumbs.js'
 import { parseOriginal } from '../lib/photoOriginal.js'
 
 interface VideoRow {
@@ -183,6 +184,7 @@ export const videoEditRoutes = {
     // Version retouchée précédente (jamais l'original) et ancien aperçu : remplacés.
     if (row.videoKey !== original.key) await deleteR2Object(row.videoKey!).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.videoKey, e))
     if (row.publicId) await deleteR2Object(row.publicId).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
+    scheduleAlbumThumbs(row.voyage_folder)
     res.json({ videoUrl, url: posterStored.url, publicId: posterStored.key, largeurPX: width, longueurPX: height, duration, isEdited: true })
   },
 
@@ -211,6 +213,7 @@ export const videoEditRoutes = {
     await pool.query('UPDATE voyages SET picture = $1 WHERE folder = $2 AND picture = $3', [posterStored.url, row.voyage_folder, row.url])
     if (row.videoKey !== original.key) await deleteR2Object(row.videoKey!).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.videoKey, e))
     if (row.publicId) await deleteR2Object(row.publicId).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
+    scheduleAlbumThumbs(row.voyage_folder)
     res.json({
       videoUrl: original.url,
       url: posterStored.url,

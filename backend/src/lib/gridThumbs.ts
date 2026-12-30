@@ -1,17 +1,17 @@
 import { randomUUID } from 'crypto'
-import sharp, { type Sharp } from 'sharp'
+import type { Sharp } from 'sharp'
 import pool from '../db.js'
 import { IMMUTABLE_CACHE } from './cacheControl.js'
-import { deleteR2Object, getR2Object, putR2Object } from './storage.js'
-import { SHARP_INPUT } from './sharpInput.js'
+import { deleteR2Object, putR2Object } from './storage.js'
+import { enqueueThumb, renderThumb } from './thumbs.js'
 
 // Miniatures des photos : la version affichée fait 1400 px (200 à 400 Ko), bien trop lourde pour une
 // case de grille. Deux formats :
 //  - « grid » : carrée 400 px, pour les cases carrées (« Toutes mes photos », album sur téléphone, fil) ;
 //  - « row »  : 640 px de haut, proportions gardées, pour la grille justifiée d'un album sur PC
 //    (rangées de 240 à 340 px, nettes aussi sur un écran haute densité).
-// Même principe que lib/coverThumbs.ts : générées à la demande, en arrière-plan et une à la fois, tous
-// formats confondus (petite instance), quand une page demande ses photos. `<format>_thumb_src` = l'url
+// Générées en arrière-plan, une à la fois (lib/thumbs.ts) : après un ajout ou une retouche
+// (scheduleAlbumThumbs), sinon quand une page demande ses photos. `<format>_thumb_src` = l'url
 // dont la miniature a été tirée : une retouche (nouvelle url) la rend périmée, elle est alors refaite.
 // En attendant, la page affiche la version 1400 px. Clé R2 dans `<format>_thumb_key`, supprimée avec
 // les autres fichiers de la photo (sourceKeysOf, lib/photoSource.ts).
@@ -48,17 +48,6 @@ const RESIZE: Record<ThumbKind, (image: Sharp) => Sharp> = {
   row: (image) => image.resize(undefined, ROW_HEIGHT, { withoutEnlargement: true }).webp({ quality: 76 })
 }
 
-// Deux files : les photos affichées à l'écran passent avant le rattrapage du reste de la photothèque.
-const priorityQueue = new Map<string, ThumbJob>()
-const backgroundQueue = new Map<string, ThumbJob>()
-let running = false
-
-// Clé R2 d'une image servie par notre bucket public (sinon null : image externe, pas de miniature).
-const r2KeyOf = (url: string): string | null => {
-  const publicUrl = process.env.R2_PUBLIC_URL
-  return publicUrl && url.startsWith(`${publicUrl}/`) ? decodeURIComponent(url.slice(publicUrl.length + 1)) : null
-}
-
 export const needsGridThumb = (row: GridThumbRow): boolean => !!row.url && row.grid_thumb_src !== row.url
 export const needsRowThumb = (row: RowThumbRow): boolean => !!row.url && row.row_thumb_src !== row.url
 
@@ -75,16 +64,7 @@ const rowJob = (row: RowThumbRow): ThumbJob => ({ kind: 'row', photo: row, oldKe
 
 // Met en file les miniatures à (re)générer ; ne bloque jamais la réponse.
 function enqueue(jobs: ThumbJob[], priority: boolean): void {
-  for (const job of jobs) {
-    const id = `${job.kind}:${job.photo.id}`
-    if (priority) {
-      backgroundQueue.delete(id)
-      priorityQueue.set(id, job)
-    } else if (!priorityQueue.has(id)) {
-      backgroundQueue.set(id, job)
-    }
-  }
-  if (!running) void drain()
+  for (const job of jobs) enqueueThumb(`${job.kind}:${job.photo.id}`, () => generateThumb(job), priority)
 }
 
 export const queueGridThumbs = (rows: GridThumbRow[], priority = false): void =>
@@ -92,48 +72,37 @@ export const queueGridThumbs = (rows: GridThumbRow[], priority = false): void =>
 export const queueRowThumbs = (rows: RowThumbRow[], priority = false): void =>
   enqueue(rows.filter(needsRowThumb).map(rowJob), priority)
 
-async function drain(): Promise<void> {
-  running = true
-  try {
-    while (priorityQueue.size || backgroundQueue.size) {
-      const queue = priorityQueue.size ? priorityQueue : backgroundQueue
-      const [id, job] = queue.entries().next().value as [string, ThumbJob]
-      queue.delete(id)
-      await generateThumb(job).catch((err) => console.error('[PhotoThumbs] ⚠️ Miniature non générée :', id, err))
-    }
-  } finally {
-    running = false
-  }
+// Après un ajout, une copie ou une retouche : miniatures de l'album créées d'avance, pour que sa première
+// ouverture soit déjà légère. Quelques secondes après le dernier lot d'un envoi, pour ne pas
+// s'ajouter au redimensionnement des photos reçues (petite instance).
+const ALBUM_DELAY_MS = 5000
+const pendingAlbums = new Map<string, NodeJS.Timeout>()
+
+export function scheduleAlbumThumbs(folder: string): void {
+  clearTimeout(pendingAlbums.get(folder))
+  const timer = setTimeout(() => {
+    pendingAlbums.delete(folder)
+    queueAlbumThumbs(folder).catch((err) => console.error('[PhotoThumbs] ⚠️ Miniatures non préparées :', folder, err))
+  }, ALBUM_DELAY_MS)
+  timer.unref()
+  pendingAlbums.set(folder, timer)
 }
 
-const isMissingFile = (err: unknown): boolean => err instanceof Error && err.name === 'NoSuchKey'
+export async function queueAlbumThumbs(folder: string): Promise<void> {
+  const { rows } = await pool.query<GridThumbRow & RowThumbRow>(
+    `SELECT id, voyage_folder, url, grid_thumb_key, grid_thumb_src, row_thumb_key, row_thumb_src
+       FROM photos WHERE voyage_folder = $1 AND url <> ''`,
+    [folder]
+  )
+  queueGridThumbs(rows)
+  queueRowThumbs(rows)
+}
 
 async function generateThumb({ kind, photo, oldKey }: ThumbJob): Promise<void> {
   const source = photo.url
-  const key = r2KeyOf(source)
-  let thumbKey: string | null = null
-  if (key) {
-    // Fichier absent : noté comme traité. Autre erreur de lecture ou d'envoi (R2 injoignable…) :
-    // passagère, rien n'est noté et la miniature sera redemandée au prochain affichage.
-    const original = await getR2Object(key).catch((err) => {
-      if (!isMissingFile(err)) throw err
-      console.error('[PhotoThumbs] ⚠️ Fichier absent :', source)
-      return null
-    })
-    const resized =
-      original &&
-      (await RESIZE[kind](sharp(original, SHARP_INPUT).rotate())
-        .toBuffer()
-        .catch((err) => {
-          // Illisible : noté comme traité, la page garde la version affichée.
-          console.error('[PhotoThumbs] ⚠️ Photo illisible :', source, err)
-          return null
-        }))
-    if (resized) {
-      thumbKey = `photos/voyages/${photo.voyage_folder}/${kind}-${randomUUID()}.webp`
-      await putR2Object(thumbKey, resized, 'image/webp', IMMUTABLE_CACHE)
-    }
-  }
+  const resized = await renderThumb(source, RESIZE[kind])
+  const thumbKey = resized && `photos/voyages/${photo.voyage_folder}/${kind}-${randomUUID()}.webp`
+  if (resized && thumbKey) await putR2Object(thumbKey, resized, 'image/webp', IMMUTABLE_CACHE)
   // Seulement si la photo n'a pas changé (ni disparu) entre-temps ; l'ancienne miniature est supprimée.
   const { rowCount } = await pool.query(
     `UPDATE photos SET ${kind}_thumb_key = $1, ${kind}_thumb_src = $2 WHERE id = $3 AND url = $2`,

@@ -223,3 +223,11 @@ Retour utilisateur : en ajoutant l'adresse de quelqu'un d'autre, reprendre aussi
 
 « Fermer », « Photo précédente » et « Photo suivante » (`AdressePhotoViewerDialog.vue`) ne s’affichaient pas correctement : `PmIconBtn` n’y était pas importé. Même correction pour le menu « Plus d’actions » des finances de l’admin (`FinanceSectionsPanel.vue`).
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Photos d’adresses : miniatures (2026-12-30)
+
+Demande de l’utilisateur (performances) : les photos d’adresses étaient chargées en 1400 px (environ 200 ko) même dans une case de 84 px.
+- **Miniature de 640 px de large**, proportions gardées, pour la photo principale et les supplémentaires (`addresses.pic_thumbs`, `lib/addressThumbs.ts`) : créée à l’ajout ou à la modification, sinon au premier affichage ; supprimée avec la photo. Pas comptée dans le stockage du compte.
+- **Utilisée dans** : listes d’adresses (lignes, cartes d’Explorer, colonne du fil, bandeau sur téléphone), top adresses du profil et leur choix, petites photos de la fiche, adresses conseillées du planificateur.
+- **Photo normale gardée** pour la couverture de la fiche, la visionneuse, le formulaire et le bandeau d’une liste sur PC.
+- **Mesuré** (images chargées, PC) : fil 1,0 → 0,65 Mo ; liste d’adresses 1,25 → 0,75 Mo ; profil 1,55 → 0,9 Mo. 963 miniatures d’adresses créées pour les photos existantes.

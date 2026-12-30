@@ -22,7 +22,7 @@
         role="button"
         tabindex="0"
         class="top-address-card"
-        :style="adresse.mainPicSrc ? { backgroundImage: `url(${adresse.mainPicSrc})` } : { background: typeOf(adresse).hexColor }"
+        :style="adresse.mainPicSrc ? { backgroundImage: `url(${adressePicThumb(adresse)})` } : { background: typeOf(adresse).hexColor }"
         @click="selectedAdresse = adresse"
         @keydown.enter="selectedAdresse = adresse"
       >
@@ -75,6 +75,7 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
+import { adressePicThumb } from '@/helpers/AdressePic.helper'
 import { PLAN_LIMITS } from '@/constants/plans'
 import { usePlanStore } from '@/stores/planStore'
 import useModalStore from '@/stores/modalStore'

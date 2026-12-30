@@ -73,12 +73,14 @@ import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import LikeButton from '@/components/app/social/LikeButton.vue'
 import { useCountryCodes } from '@/composables/utils/useCountryCodes'
+import { adressePicThumb } from '@/helpers/AdressePic.helper'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import type { IAddressListDetail } from '@/views/addressListsPage/interfaces/IAddressList'
 import type { IAddressListItem } from '@/views/addressListsPage/interfaces/IAddressListItem'
 import { mdiAccountCheckOutline, mdiEarth, mdiMapMarkerOutline, mdiPencilOutline, mdiPlus, mdiTrashCanOutline } from '@mdi/js'
 import { computed } from 'vue'
+import { useDisplay } from 'vuetify'
 import AddressListMosaic from './AddressListMosaic.vue'
 import AddressListTypeChips from './AddressListTypeChips.vue'
 
@@ -87,8 +89,10 @@ defineEmits<{ 'delete-list': []; 'add-addresses': []; 'edit-description': [] }>(
 
 const creatorName = computed(() => props.list.creatorDisplayName || props.list.creatorUsername)
 
-// Les adresses arrivent déjà triées par likes : la couverture montre les meilleures.
-const coverPhotos = computed(() => [...new Set(props.items.map((i) => i.address.mainPicSrc).filter(Boolean))].slice(0, 4))
+// Les adresses arrivent déjà triées par likes : la couverture montre les meilleures. Miniatures sur
+// téléphone seulement : sur PC, le bandeau prend toute la largeur de la page.
+const { mobile } = useDisplay()
+const coverPhotos = computed(() => [...new Set(props.items.map(({ address }) => (mobile.value ? adressePicThumb(address) : address.mainPicSrc)).filter(Boolean))].slice(0, 4))
 // Lieu = ville si renseignée, sinon pays (même règle que l'aperçu des cartes côté serveur).
 const MAX_PLACES = 4
 const places = computed(() => {
