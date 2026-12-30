@@ -218,3 +218,8 @@ Retour utilisateur : en ajoutant l'adresse de quelqu'un d'autre, reprendre aussi
 ### Retour utilisateur : tiroir de filtres qui clignote au retour vers ses adresses (2026-12-04)
 - Adresses de B → retour arrière vers ses adresses : le tiroir de filtres (`AppSidebar.vue`) s'ouvrait brièvement puis se refermait. Cause : `router.beforeEach` **forçait l'ouverture** du tiroir quand on restait sur une route du même nom (ici `/u/B/adresses` → `/u/A/adresses`). Désormais il est fermé à tout changement de page (nom **ou** chemin différent) et laissé tel quel pour un simple changement de query.
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Photos d’une adresse : boutons réparés (2026-12-30)
+
+« Fermer », « Photo précédente » et « Photo suivante » (`AdressePhotoViewerDialog.vue`) ne s’affichaient pas correctement : `PmIconBtn` n’y était pas importé. Même correction pour le menu « Plus d’actions » des finances de l’admin (`FinanceSectionsPanel.vue`).
+⚠️ Pas encore vérifié dans le navigateur.
