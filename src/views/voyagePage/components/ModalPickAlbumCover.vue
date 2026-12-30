@@ -31,7 +31,7 @@
             @click="pick(photo)"
           >
             <img
-              :src="photo.thumb || photo.url || photo.full"
+              :src="photo.gridThumb || photo.thumb || photo.url || photo.full"
               :alt="photo.title"
               loading="lazy"
               class="pick-cover__img"

@@ -159,6 +159,8 @@ export const usePhotoActions = (
               photo: {
                 ...p,
                 url: result.url,
+                // Tirée de l'ancienne image : refaite par le serveur.
+                gridThumb: undefined,
                 publicId: result.publicId,
                 largeurPX: result.largeurPX,
                 longueurPX: result.longueurPX,

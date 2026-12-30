@@ -5,6 +5,7 @@ import { currentUserId, feedVisibilityScope } from '../lib/ownership.js'
 import { applyPhotoVisibilityToAlbums, photoLevelSql, publicPhotoSql } from '../lib/photoVisibility.js'
 import { rowToVoyage, type VoyageRow } from './voyages.js'
 import { canViewAlbumContent } from '../lib/sharedAlbums.js'
+import { gridThumbUrlOf, queueGridThumbs, type GridThumbRow } from '../lib/gridThumbs.js'
 
 const SIMILAR_MAX_LIMIT = 48
 
@@ -54,7 +55,7 @@ interface FeedAlbumRow extends VoyageRow {
   owner_avatar_url: string | null
 }
 
-interface PreviewPhotoRow {
+interface PreviewPhotoRow extends GridThumbRow {
   photo_id: number
   url: string
   thumb: string
@@ -80,12 +81,13 @@ interface FeedPhotoRow {
 // photo, l'album lui-même étant déjà visible).
 async function getPreviewPhotos(folder: string, viewerId: number | null): Promise<PreviewPhotoRow[]> {
   const { rows } = await pool.query<PreviewPhotoRow>(
-    `SELECT p.photo_id, p.url, p.thumb, p."full" FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
+    `SELECT p.id, p.voyage_folder, p.photo_id, p.url, p.thumb, p."full", p.grid_thumb_key, p.grid_thumb_src FROM photos p JOIN voyages v ON v.folder = p.voyage_folder
      WHERE p.voyage_folder = $1 AND ${photoLevelSql('p', 'v', viewerId !== null ? '$2' : null)}
      ORDER BY p."displayOrder" ASC, p.id ASC
      LIMIT ${PREVIEW_PHOTOS_LIMIT}`,
     viewerId !== null ? [folder, viewerId] : [folder]
   )
+  queueGridThumbs(rows, true)
   return rows
 }
 
@@ -241,7 +243,11 @@ export const feedRoutes = {
               ownerUsername: r.owner_username,
               ownerDisplayName: r.owner_display_name ?? undefined,
               ownerAvatarUrl: r.owner_avatar_url ?? undefined,
-              previewPhotos: (await getPreviewPhotos(r.folder, currentUserId(req))).map((p) => ({ id: p.photo_id, url: p.url, thumb: p.thumb, full: p.full }))
+              previewPhotos: (await getPreviewPhotos(r.folder, currentUserId(req))).map((p) => {
+                // Miniature 400 px pour les petites cases à côté de la couverture.
+                const gridThumb = gridThumbUrlOf(p)
+                return { id: p.photo_id, url: p.url, thumb: p.thumb, full: p.full, ...(gridThumb && { gridThumb }) }
+              })
             })
           })
         )
