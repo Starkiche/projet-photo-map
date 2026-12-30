@@ -121,6 +121,7 @@ Vitest sur ce poste Windows : lancer depuis un chemin en `C:\…` (majuscule), s
   - Changement incompatible (migration de base, API modifiée) : `!` après le scope (`feat(backend)!: …`) et une ligne `BREAKING CHANGE: …` dans le corps.
   - Exemples : `fix(photos): rend la modale de tags en lot défilante sur mobile` · `style(notifications): rapproche la pastille de la cloche sur mobile`.
 - **Découpage** : un commit par changement logique (plusieurs correctifs indépendants → plusieurs commits, en ne stageant que leurs fichiers). L'entrée de spec (`docs/spec/`) va dans le commit du changement qu'elle décrit.
+- **PR develop → main** : l'utilisateur la crée et la merge lui-même sur GitHub. Après chaque push, l'agent lui donne, prêts à copier, un titre Conventional Commits qui résume tout ce que `git log origin/main..origin/develop` contient (ex. `fix: correctifs mobile (tags en lot, profil, notifications)`, ou `feat(albums): … + correctifs` si une nouveauté domine) et une courte description qui liste ces commits regroupés par type (Nouveautés, Correctifs, Visuel, Docs / outillage).
 - **Avant de committer** : relire `git status` et le diff, ne jamais inclure de secrets (`.env`…) ni de fichiers sans rapport, ne pas contourner les hooks (`--no-verify`).
 
 ## Vérification visuelle dans le navigateur (uniquement sur demande)
