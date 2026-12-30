@@ -3,7 +3,7 @@
        l'inscription. -->
   <section class="final-cta">
     <div class="final-cta__mosaic" aria-hidden="true">
-      <img v-for="(src, i) in mosaic" :key="i" :src="src" alt="" />
+      <LandingDeferred :height="[400, 400]"><img v-for="(src, i) in mosaic" :key="i" :src="src" alt="" /></LandingDeferred>
     </div>
     <div class="final-cta__shade" />
 
@@ -47,6 +47,7 @@
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import '@fontsource/caveat/500.css'
 import { landingThumb } from './landingAnim'
+import LandingDeferred from './LandingDeferred.vue'
 import { vReveal } from './landingMotion'
 import CountUp from '@/components/app/CountUp.vue'
 
