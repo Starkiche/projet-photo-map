@@ -183,7 +183,7 @@ PUT    /api/voyages/:folder/photos/date      { photoIds, date } : date de plusie
 
 ### Photos
 ```
-GET /api/photos/all         Toutes les photos (tous voyages), avec albumFolder / albumTitle
+GET /api/photos/all         Toutes les photos (tous voyages), avec albumFolder / albumTitle ; points=1 : position et miniature seulement (globe) ; ids=1,2 : détail de ces photos
 GET /api/photos/me/index    « Toutes mes photos » : { ids, dates } de toutes les photos ajoutées par le compte connecté, plus récentes d'abord, sans date à la fin
 GET /api/photos/me?ids=…    « Toutes mes photos » : détail des photos demandées (300 max, les siennes seulement) + gridThumb (miniature 400 px) si prête, albumFolder / albumTitle, albumVisibility / albumShared
 GET /api/photos/:folder     Photos d'un voyage

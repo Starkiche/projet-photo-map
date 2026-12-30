@@ -1,7 +1,7 @@
 <template>
   <div class="photo-globe-container">
     <div :id="globeContainerId" class="cesium-container"></div>
-    <MapLoadingOverlay :show="!globeReady" label="Chargement du globe…" />
+    <MapLoadingOverlay :show="!globeReady || isOpening" :label="globeReady ? 'Chargement de la photo…' : 'Chargement du globe…'" />
     <!-- Recentre le globe comme à l'arrivée (centre des photos, zoom arrière maximal). -->
     <PmIconBtn
       v-if="cesiumReady"
@@ -29,7 +29,7 @@
         @click="onPhotoMarkerClick(marker)"
       >
         <span class="photo-marker__frame">
-          <img :src="getMarkerImage(marker.photos[0]!)" alt="" decoding="async" draggable="false" />
+          <img :src="marker.photos[0]!.imageUrl" alt="" decoding="async" draggable="false" />
         </span>
         <span v-if="marker.photos.length > 1" class="photo-marker__count">{{ marker.photos.length }}</span>
       </button>
@@ -37,9 +37,9 @@
     <transition name="photo-strip">
       <PhotoPileStrip
         v-if="selectedPile"
-        :items="selectedPile.photos.map((p) => ({ key: p.dbId ?? p.id, src: getMarkerImage(p) }))"
+        :items="selectedPile.photos.map((p) => ({ key: p.dbId, src: p.imageUrl }))"
         :can-zoom="canZoomOnPile"
-        @select="(index) => openPhotoModal(selectedPile!.photos[index]!, selectedPile!.photos)"
+        @select="(index) => openPhoto(selectedPile!.photos[index]!, selectedPile!.photos)"
         @zoom="zoomOnPile(selectedPile!)"
         @close="selectedPile = null"
       />
@@ -78,16 +78,12 @@ import MapLoadingOverlay from '@/components/app/MapLoadingOverlay.vue'
 import EmptyState from '@/components/app/EmptyState.vue'
 import PhotoPileStrip from '@/components/app/PhotoPileStrip.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
-import type { IPhoto } from '@/interfaces/IPhoto'
+import { useProfilePhotoPoints } from '@/composables/photos/useProfilePhotoPoints'
+import type { IPhotoPoint } from '@/interfaces/IPhotoPoint'
 import { mdiEarthOff, mdiFitToScreenOutline, mdiPlus } from '@mdi/js'
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { useDisplay } from 'vuetify'
-import { useAuthStore } from '@/stores/authStore'
-import { useModalStore } from '@/stores/modalStore'
 import { useLoaderStore } from '@/stores/loaderStore'
-import { loadPhotosFromAllFolders } from '@/services/photosService'
-import { usersService } from '@/services/usersService'
-import ModalOpenPhoto from '@/views/mainPicturesPage/components/ModalOpenPhoto.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 
@@ -104,7 +100,7 @@ interface IPhotoMarker {
   key: string
   x: number
   y: number
-  photos: IPhoto[]
+  photos: IPhotoPoint[]
 }
 
 // Globe 3D des photos géolocalisées d'un profil. (La carte de la communauté, dans Explorer, est une
@@ -113,17 +109,12 @@ const props = defineProps<{ username?: string }>()
 
 const { mobile } = useDisplay()
 const cesium = ref<CesiumInstance>({})
-const photos = ref<IPhoto[]>([])
+const photos = shallowRef<IPhotoPoint[]>([])
 const hasNoPoints = computed(() => photos.value.length === 0)
 const globeContainerId = `cesium-globe-${Math.random().toString(36).substring(2, 11)}`
 const isInitializing = ref(true)
-const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
-const authStore = useAuthStore()
-
-const isOwnProfile = computed(() => !!props.username && authStore.currentUsername === props.username)
-// Nom affiché du profil consulté (propriétaire dans le visualiseur de photo).
-const profileDisplayName = ref<string | undefined>()
+const { isOwnProfile, isOpening, loadDisplayName, loadPoints, openPhoto } = useProfilePhotoPoints(() => props.username)
 
 const openAddVoyageModal = () => {
   if (!isOwnProfile.value || !props.username) return
@@ -159,10 +150,8 @@ const MARKER_GROUP_RADIUS = 48
 const MARKER_SCREEN_MARGIN = 60
 const photoMarkers = shallowRef<IPhotoMarker[]>([])
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-let photoPositions: { photo: IPhoto; position: any }[] = []
+let photoPositions: { photo: IPhotoPoint; position: any }[] = []
 let lastCameraSignature = ''
-
-const getMarkerImage = (photo: IPhoto): string => photo.thumb || photo.url || photo.full
 
 // Appelé à chaque frame (scene.postRender) mais ne recalcule que si la caméra ou la taille du
 // canvas a bougé. Projette chaque photo en coordonnées écran, écarte celles cachées derrière la
@@ -204,7 +193,7 @@ const updatePhotoMarkers = () => {
     if (target) {
       target.photos.push(photo)
     } else {
-      const group: IPhotoMarker = { key: String(photo.dbId ?? photo.id), x: win.x, y: win.y, photos: [photo] }
+      const group: IPhotoMarker = { key: String(photo.dbId), x: win.x, y: win.y, photos: [photo] }
       groups.push(group)
       const cellKey = `${cx},${cy}`
       grid.set(cellKey, [...(grid.get(cellKey) ?? []), group])
@@ -225,7 +214,7 @@ const canZoomOnPile = computed(() => cameraHeight.value / 4 >= ZOOM_MIN_HEIGHT)
 const onPhotoMarkerClick = (marker: IPhotoMarker) => {
   if (marker.photos.length === 1) {
     selectedPile.value = null
-    openPhotoModal(marker.photos[0]!)
+    void openPhoto(marker.photos[0]!)
     return
   }
   selectedPile.value = selectedPile.value?.key === marker.key ? null : { ...marker, photos: [...marker.photos] }
@@ -308,33 +297,6 @@ const onPinchMove = (e: TouchEvent) => {
     camera.zoomIn(-delta)
   }
   setTimeout(() => enforceZoomLimits(), 50)
-}
-
-const generateUniqueId = (): number => {
-  return Date.now() * 1000 + Math.floor(Math.random() * 1000)
-}
-
-// `photos` : photos de la pile d'où vient la photo, pour naviguer de l'une à l'autre dans la modale.
-// Pas d'`owner` ici : sur le globe de profil, on sait déjà à qui la photo appartient.
-// Visualiseur « découverte » (PhotoDiscoverView.vue, via ModalOpenPhoto), le même que pour la carte
-// de la communauté : le globe n'est que de la consultation, y compris pour ses propres photos.
-const openPhotoModal = (photo: IPhoto, photos?: IPhoto[]) => {
-  const list = photos?.length ? photos : [photo]
-  const startIndex = Math.max(0, list.indexOf(photo))
-  const username = props.username ?? authStore.currentUsername
-  modalStore.open({
-    component: ModalOpenPhoto,
-    componentProps: {
-      photos: list,
-      startIndex,
-      readOnly: true,
-      // Ses propres photos : pas de « Suivre » ni de « Signaler ».
-      isOwnContent: !props.username || isOwnProfile.value,
-      owner: username ? { username, displayName: profileDisplayName.value } : undefined,
-      discover: true,
-      placeStrip: list.length > 1
-    }
-  })
 }
 
 const initializeCesium = async () => {
@@ -433,19 +395,7 @@ const initializeCesium = async () => {
 
   // Charger les photos du profil
   try {
-    const allPhotos: IPhoto[] = await loadPhotosFromAllFolders(props.username)
-
-    // Filtrer: uniquement les images (pas les vidéos) avec coordonnées valides (pas 0,0)
-    const validPhotos = allPhotos.filter(
-      (p) => p.type === 'image' && (p.latitude !== 0 || p.longitude !== 0) && p.latitude && p.longitude
-    )
-
-    // Ajouter un ID unique à chaque photo si elle n'en a pas
-    photos.value = validPhotos.map((photo) => ({
-      ...photo,
-      id: photo.id || generateUniqueId()
-    }))
-    console.log(`Chargé ${photos.value.length} photos valides sur ${allPhotos.length} total`)
+    photos.value = await loadPoints()
   } catch (error) {
     console.error('Erreur lors du chargement des photos:', error)
     photos.value = []
@@ -514,12 +464,7 @@ const onWindowResize = () => {
 }
 
 onMounted(async () => {
-  if (props.username && !isOwnProfile.value) {
-    usersService
-      .getByUsername(props.username)
-      .then((profile) => (profileDisplayName.value = profile.displayName))
-      .catch(() => {}) // le pseudo reste affiché
-  }
+  loadDisplayName()
   loaderStore.show()
   loaderTimeout = setTimeout(() => {
     loaderStore.hide()
