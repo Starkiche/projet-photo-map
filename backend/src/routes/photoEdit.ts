@@ -25,6 +25,7 @@ import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { uploadEditedSource } from '../lib/photoSource.js'
 import { parseOriginal, type OriginalPhoto } from '../lib/photoOriginal.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
+import { scheduleAlbumThumbs } from '../lib/gridThumbs.js'
 
 interface EditableRow {
   id: number
@@ -209,6 +210,7 @@ export const photoEditRoutes = {
       }
       if (row.edited_key) await deleteR2Object(row.edited_key).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.edited_key, e))
       scheduleStoredBytesRefresh()
+      scheduleAlbumThumbs(row.voyage_folder)
       res.json({ url, publicId: key, largeurPX: info.width, longueurPX: info.height, isEdited: true })
     } catch (error) {
       console.error('[PhotoEdit] ❌ Error saving edit:', error)
@@ -242,6 +244,7 @@ export const photoEditRoutes = {
       }
       if (row.edited_key) await deleteR2Object(row.edited_key).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.edited_key, e))
       scheduleStoredBytesRefresh()
+      scheduleAlbumThumbs(row.voyage_folder)
       res.json({ url: original.url, publicId: original.key, largeurPX: original.width, longueurPX: original.height, isEdited: false })
     } catch (error) {
       res.status(500).json({ error: 'Failed to revert photo edit', details: error instanceof Error ? error.message : 'Unknown error' })

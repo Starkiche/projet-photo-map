@@ -1,6 +1,6 @@
 import { deleteR2ObjectByUrl } from '../lib/storage.js'
 import { queueCoverThumbs } from '../lib/coverThumbs.js'
-import { gridThumbUrlOf, queueGridThumbs } from '../lib/gridThumbs.js'
+import { gridThumbUrlOf, queueGridThumbs, scheduleAlbumThumbs } from '../lib/gridThumbs.js'
 import { isValidPhotoDate, parseLastModified, resolvePhotoDate } from '../lib/photoDate.js'
 import { CopyObjectCommand, DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { randomUUID } from 'crypto'
@@ -621,6 +621,7 @@ async function insertPhotosToDb(
       nextOrder++
     }
     await client.query('COMMIT')
+    scheduleAlbumThumbs(voyageFolder)
   } catch (e) {
     await client.query('ROLLBACK')
     throw e
@@ -1223,6 +1224,7 @@ export const voyagesRoutes = {
         client.release()
       }
       uploadedKeys.length = 0
+      scheduleAlbumThumbs(folderName)
       res.status(201).json(rowToPhotoData(inserted))
     } catch (error) {
       // Fichiers déjà envoyés sur R2 mais pas enregistrés en base : supprimés.
@@ -1612,6 +1614,8 @@ export const voyagesRoutes = {
         client.release()
       }
 
+      if (mode === 'copy') scheduleAlbumThumbs(target.folder)
+
       // Déplacées vers un album non public : retirées du défi (même règle qu'un changement de visibilité).
       if (mode === 'move') {
         const challengeTarget = { photoIds: photoRows.map((p) => p.id) }
@@ -1753,6 +1757,7 @@ export const voyagesRoutes = {
       )
       // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
       void checkNewAwards(currentUserId(req))
+      scheduleAlbumThumbs(folder)
       res.status(201).json({ voyage: rowToVoyage(created[0]!) })
     } catch (error) {
       await Promise.all(copiedKeys.map((key) => deleteFromR2(key).catch(() => undefined)))

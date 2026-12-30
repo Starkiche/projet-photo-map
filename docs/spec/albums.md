@@ -930,3 +930,9 @@ Demande de l’utilisateur, suite des miniatures : la grille PC chargeait encore
 - Créées par le serveur à la première ouverture d’un album, une à la fois ; ce premier affichage garde donc les grandes photos. Refaites après une retouche, supprimées avec la photo.
 - **Panne passagère du stockage** : plus notée comme définitive, la miniature est redemandée au prochain affichage (seuls un fichier absent ou illisible sont abandonnés).
 - **Repères de la carte de l’album** (35 px) : miniature carrée au lieu de la photo de 1400 px.
+
+## Miniatures créées dès l’ajout (2026-12-30)
+
+Demande de l’utilisateur (performances) : la première ouverture d’un album restait lourde, ses miniatures n’étant créées qu’à ce moment-là.
+- **À l’ajout** (photos, vidéo, copie vers un album, duplication) et **après une retouche** : miniatures créées en arrière-plan, 5 s après le dernier lot, une à la fois (`scheduleAlbumThumbs`). La création à l’ouverture reste, en secours.
+- **Photos existantes** : `npm run thumbs:backfill` dans `backend/` compte les miniatures manquantes ; avec `-- --go`, il les crée (base et stockage de `backend/.env`, donc la production). Peut être arrêté et relancé.
