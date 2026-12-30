@@ -32,9 +32,22 @@ const r2KeyOf = (url: string): string | null => {
 
 export const needsCoverThumb = (row: CoverRow): boolean => !!row.picture && row.picture !== 'Photo' && row.cover_thumb_src !== row.picture
 
+// Échec déjà noté (couverture traitée, mais sans miniature) : il peut venir d'une panne passagère de R2.
+// Retenté une seule fois par démarrage du serveur, pour ne pas s'acharner sur une image illisible.
+const retried = new Set<string>()
+const shouldRetry = (row: CoverRow): boolean =>
+  !!row.picture && !row.cover_thumb && row.cover_thumb_src === row.picture && !retried.has(row.picture) && r2KeyOf(row.picture) !== null
+
 // Met en file les couvertures à (re)générer ; ne bloque jamais la réponse.
 export function queueCoverThumbs(rows: CoverRow[]): void {
-  for (const row of rows) if (needsCoverThumb(row) && !queue.has(row.id)) queue.set(row.id, row)
+  for (const row of rows) {
+    if (queue.has(row.id)) continue
+    if (needsCoverThumb(row)) queue.set(row.id, row)
+    else if (shouldRetry(row)) {
+      retried.add(row.picture!)
+      queue.set(row.id, row)
+    }
+  }
   if (!running) void drain()
 }
 

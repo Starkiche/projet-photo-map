@@ -13,7 +13,7 @@ vi.mock('./storage.js', () => ({
 }))
 
 process.env.R2_PUBLIC_URL = 'https://pub.example'
-const { generateCoverThumb, needsCoverThumb } = await import('./coverThumbs.js')
+const { generateCoverThumb, needsCoverThumb, queueCoverThumbs } = await import('./coverThumbs.js')
 
 describe('cover thumbnails', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -39,6 +39,20 @@ describe('cover thumbnails', () => {
     expect((await sharp(body).metadata()).width).toBe(720)
     expect(queryMock.mock.calls[0]![1]).toEqual([`https://pub.example/${key}`, 'https://pub.example/photos/voyages/italie-2027/a.webp', 4])
     expect(deleteByUrlMock).toHaveBeenCalledWith('https://pub.example/photos/voyages/italie-2027/cover-old.webp')
+  })
+
+  it('retries a failed cover once, never one that already has its thumbnail', async () => {
+    getMock.mockResolvedValue(await sharp({ create: { width: 800, height: 600, channels: 3, background: '#000' } }).png().toBuffer())
+    queryMock.mockResolvedValue({ rowCount: 1 })
+    const picture = 'https://pub.example/photos/voyages/f/failed.webp'
+    const failed = { id: 7, folder: 'f', picture, cover_thumb: null, cover_thumb_src: picture }
+    queueCoverThumbs([failed, { ...failed, id: 8, cover_thumb: 'https://pub.example/photos/voyages/f/cover-ok.webp' }])
+    await vi.waitFor(() => expect(queryMock).toHaveBeenCalledTimes(1))
+    expect(queryMock.mock.calls[0]![1]![2]).toBe(7)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    queueCoverThumbs([failed])
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(getMock).toHaveBeenCalledTimes(1)
   })
 
   it('cover changed meanwhile: the new thumbnail is discarded', async () => {
