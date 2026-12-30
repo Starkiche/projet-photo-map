@@ -108,7 +108,8 @@ interface VoyageData {
 }
 
 
-const props = defineProps<{ username: string }>()
+// Albums du profil consulté, chargés par la page (VoyagesListPage.vue, via sidebarProps).
+const props = withDefaults(defineProps<{ voyages?: VoyageData[] }>(), { voyages: () => [] })
 
 const { voyageListFilter, voyageSearch } = storeToRefs(useFilterVoyagesStore())
 const { toggle_sidebar, sidebarPendingChanges, sidebarApplyAction, sidebarShowReset, sidebarResetAction, sidebarApplyLabel, sidebarApplyDisabled } =
@@ -131,7 +132,7 @@ const selectedFinDates = ref<Date[]>([])
 
 const selectedYears = ref<string[]>([])
 
-const formattedDataVoyages = ref<VoyageData[]>([])
+const formattedDataVoyages = computed(() => props.voyages)
 
 // Fonction pour construire les options à partir de dataVoyages.json
 const buildCountryOptions = () => {
@@ -341,19 +342,10 @@ onUnmounted(() => {
   sidebarApplyDisabled.value = false
 })
 
-onMounted(async () => {
+onMounted(() => {
   getAllPays()
     .then((pays) => (countryCodeOf.value = buildCountryCodeLookup(pays)))
     .catch(() => {})
-  const apiBase = import.meta.env.VITE_API_URL || '/api'
-  // Sans `username`, l'API renvoie tous les voyages publics de tous les utilisateurs — les
-  // options de filtre (lieux/pays/années) doivent être scopées au profil consulté.
-  const token = localStorage.getItem('authToken')
-  const dataVoyagesResponse = await fetch(`${apiBase}/voyages?username=${encodeURIComponent(props.username)}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {}
-  })
-  formattedDataVoyages.value = await dataVoyagesResponse.json()
-
   tempVoyageListFilter.value = { ...(voyageListFilter.value ?? defaultVoyageListFilter) }
 
   const dates: Date[] = []

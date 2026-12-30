@@ -265,8 +265,8 @@ const { toggle_sidebar, sidebarProps } = storeToRefs(useGlobalStore())
 
 // Le sidebar mobile (drawer générique piloté par `meta.sidebar`) instancie
 // `VoyagesListSideFilter` séparément de la colonne desktop ci-dessus — il a besoin
-// du même `username` pour scoper ses filtres au bon profil.
-sidebarProps.value = { username: props.username }
+// des albums du profil consulté, déjà chargés par cette page (cf. watch sur `allVoyages`).
+sidebarProps.value = { voyages: [] }
 
 const activeFilterChips = computed(() => {
   const f = voyageListFilter.value
@@ -333,6 +333,7 @@ const openFilters = () => {
 const isListLoading = ref(true)
 const displayedVoyages = ref<IVoyage[]>([])
 const allVoyages = ref<IVoyage[]>([])
+watch(allVoyages, (voyages) => (sidebarProps.value = { voyages }))
 
 // Album modifié depuis sa carte (bouton Modifier, ModalEditVoyage.vue) : mis à jour sur place.
 // Fusion avec l'existant : la réponse du backend ne contient pas les champs calculés de la liste
