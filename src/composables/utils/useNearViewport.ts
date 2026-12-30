@@ -4,6 +4,7 @@ import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 // haut comme en bas. Sert à charger une image en avance, bien avant `loading="lazy"` dont le seuil
 // est trop court pour un défilement rapide. Un seul observateur pour tous les éléments de la page.
 const MARGIN = '200% 0px'
+const SCROLL_MARGIN = '0px 50%'
 
 let observer: IntersectionObserver | null = null
 const callbacks = new WeakMap<Element, () => void>()
@@ -18,7 +19,9 @@ const getObserver = (): IntersectionObserver =>
         observer!.unobserve(entry.target)
       }
     },
-    { rootMargin: MARGIN }
+    // scrollMargin : même avance dans une zone qui défile elle-même (étagères de la bibliothèque) ;
+    // ignoré par les navigateurs qui ne le connaissent pas.
+    { rootMargin: MARGIN, scrollMargin: SCROLL_MARGIN } as IntersectionObserverInit
   ))
 
 // `immediate` : déjà « proche » (ex. premières lignes de la liste, chargées dès l'ouverture).

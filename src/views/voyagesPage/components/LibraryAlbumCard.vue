@@ -1,5 +1,6 @@
 <template>
   <div
+    ref="cardEl"
     class="lib-card"
     :class="{
       'lib-card--interactive': !arranging && !selectionMode,
@@ -19,6 +20,7 @@
         :selected="selected"
         :selection-mode="selectionMode"
         :compact="compact"
+        :cover-ready="near"
         @image-settled="emit('image-settled')"
         @voyage-updated="(v) => emit('voyage-updated', v)"
         @toggle-select="emit('toggle-select')"
@@ -38,6 +40,8 @@
 // design choisi pour l'album, toutes ses infos et ses animations. Elle est dessinée à sa taille
 // naturelle puis réduite (`zoom`) à la place voulue sur l'étagère ; l'emplacement a une hauteur fixe
 // et la carte y est posée en bas, sur la planche.
+import { useNearViewport } from '@/composables/utils/useNearViewport'
+import { ref } from 'vue'
 import type { IVoyage } from '../interfaces/IVoyage'
 import VoyageCard from './VoyageCard.vue'
 
@@ -66,6 +70,10 @@ const emit = defineEmits<{
 // Taille naturelle de la carte (largeur : même valeur que dans les calculs de LibraryShelves.vue).
 const CARD_NATURAL_WIDTH = 360
 const BOOK_MIN_HEIGHT = 420
+
+// Couverture chargée quand la carte approche de l'écran (une bibliothèque en compte des dizaines).
+const cardEl = ref<HTMLElement | null>(null)
+const near = useNearViewport(cardEl)
 </script>
 
 <style scoped>
