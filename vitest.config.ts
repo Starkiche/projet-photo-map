@@ -9,6 +9,8 @@ export default mergeConfig(
       environment: 'jsdom',
       exclude: [...configDefaults.exclude, 'e2e/**'],
       root: fileURLToPath(new URL('./', import.meta.url)),
+      // Les composants Vuetify importent leur CSS : à passer par Vite, Node ne sait pas le lire.
+      server: { deps: { inline: ['vuetify'] } },
     },
   }),
 )

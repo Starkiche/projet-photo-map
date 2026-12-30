@@ -1,9 +1,7 @@
 import { mdiAccount } from '@mdi/js'
 import { fr } from 'date-fns/locale'
 import { createVuetify, type ThemeDefinition } from 'vuetify'
-import * as components from 'vuetify/components'
 import { VBtn } from 'vuetify/components'
-import * as directives from 'vuetify/directives'
 import { aliases, mdi } from 'vuetify/iconsets/mdi-svg'
 import { en } from 'vuetify/locale'
 import { PALETTE } from '@/assets/styles/palette'
@@ -236,8 +234,6 @@ export const vuetify = createVuetify({
     locale: 'fr',
     messages: { fr: en }
   },
-  components,
-  directives,
   icons: {
     defaultSet: 'mdi',
     aliases: {

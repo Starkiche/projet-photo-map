@@ -38,10 +38,12 @@
 import { dateFormat, parseStrDate } from '@/helpers/Date.helper'
 import type { IDensity } from '@/interfaces/Density'
 import { mdiCalendar } from '@mdi/js'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 import { type IDatePickerProps } from './components/BaseDatePicker.vue'
 import { getMaxDate, getMinDate } from './composables/useDatePicker'
-import BaseDatePicker from './components/BaseDatePicker.vue'
+
+// Calendrier (lourd) chargé à la première ouverture du menu.
+const BaseDatePicker = defineAsyncComponent(() => import('./components/BaseDatePicker.vue'))
 
 interface IProps {
   label: string
