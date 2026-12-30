@@ -286,7 +286,7 @@ import { getAllPays } from '@/services/paysService'
 import { usersService, type ProfileStats, type PublicProfile } from '@/services/usersService'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import type { IAdresseType } from '@/views/adressesPage/interfaces/IAdresseType'
-import explicationsImg from '@/assets/images/explications_appareil_photo.png'
+import explicationsImg from '@/assets/images/explications_appareil_photo.webp'
 import {
   mdiBagSuitcaseOutline,
   mdiCalendarStar,
