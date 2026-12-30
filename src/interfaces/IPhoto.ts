@@ -5,7 +5,7 @@ export interface IPhoto {
   dbId?: number // clé technique (photos.id) — utilisée pour adresser likes/commentaires
   title: string
   thumb: string
-  // Miniature carrée 400 px de la page « Toutes mes photos » (absente tant qu'elle n'est pas générée).
+  // Miniature carrée 400 px pour les petites cases de grille (absente tant qu'elle n'est pas générée).
   gridThumb?: string
   full: string
   url: string

@@ -914,3 +914,11 @@ Retour utilisateur : des vidéos ne s'ajoutaient parfois pas quand on continuait
 ## France en tête du champ Pays (2026-12-11)
 
 Retour utilisateur. Création d'album (`AddAlbumPage.vue`) et modification d'album (`VoyageFormFields.vue`) : la France est en tête de la liste des pays, les autres gardent l'ordre alphabétique (`withFranceFirst`, `helpers/Pays.helper.ts`, testé). La recherche par saisie ne change pas.
+
+## Miniatures et chargement différé (2026-12-30)
+
+Demande de l’utilisateur (performances) : les pages chargeaient des photos bien plus grandes que leur case.
+- **Miniature carrée 400 px** (`gridThumb`, déjà utilisée par « Toutes mes photos ») aussi dans : grille d’un album sur téléphone (3 colonnes ; à 1 ou 2 colonnes, photo normale), réorganisation, notes par jour sur téléphone, choix de la couverture, petites photos des albums dans le fil. Sur PC la grille garde la photo normale : ses cases suivent les proportions, la miniature carrée les rognerait. Miniatures manquantes générées en arrière-plan à l’ouverture d’un album ou du fil.
+- **Étagères** : une couverture n’est chargée qu’à l’approche de l’écran (`useNearViewport`, dans `LibraryAlbumCard.vue`). Ouverture d’une bibliothèque de 56 albums : 6,7 → 0,9 Mo.
+- **Grille d’un album sur téléphone** : 24 premières photos tout de suite, les suivantes au défilement (avant : toutes d’un coup).
+- **Couvertures sans miniature** : un échec passager était noté comme définitif (18 albums concernés) ; il est maintenant retenté une fois par démarrage du serveur.

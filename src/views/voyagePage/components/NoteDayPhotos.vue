@@ -14,7 +14,7 @@
           :aria-label="moreLabel(index) ?? 'Ouvrir la photo'"
           @click="emit('open', index)"
         >
-          <img class="note-photos__img" :src="srcOf(photo)" alt="" loading="lazy" decoding="async" draggable="false" />
+          <img class="note-photos__img" :src="photo.gridThumb || srcOf(photo)" alt="" loading="lazy" decoding="async" draggable="false" />
           <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
           <span v-if="moreLabel(index)" class="note-photos__more">+{{ hiddenCount }}</span>
         </button>

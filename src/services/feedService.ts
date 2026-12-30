@@ -8,6 +8,8 @@ export interface IFeedPreviewPhoto {
   url: string
   thumb: string
   full: string
+  // Miniature carrée 400 px (absente tant qu'elle n'est pas générée).
+  gridThumb?: string
 }
 
 // Un IVoyage complet (même forme que la liste d'albums, réutilisée telle quelle par VoyageCard.vue

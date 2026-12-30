@@ -31,7 +31,7 @@
         </span>
       </span>
       <span v-if="sidePhotos.length" class="feed-card__side">
-        <img v-for="photo in sidePhotos" :key="photo.id" :src="photo.thumb || photo.url" alt="" loading="lazy" />
+        <img v-for="photo in sidePhotos" :key="photo.id" :src="photo.gridThumb || photo.thumb || photo.url" alt="" loading="lazy" />
         <span v-if="morePhotos > 0" class="feed-card__more">+{{ morePhotos }}</span>
       </span>
     </button>

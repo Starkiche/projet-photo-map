@@ -120,7 +120,7 @@
           >
             <template #item="{ element: photo }">
               <div class="mobile-photo-item reorder-item">
-                <v-img :src="photo.url || photo.full" :alt="photo.title" cover :aspect-ratio="1" />
+                <v-img :src="photo.gridThumb || photo.url || photo.full" :alt="photo.title" cover :aspect-ratio="1" />
                 <VideoBadge v-if="photo.type === 'video'" :duration="photo.duration" />
                 <div class="reorder-drag-handle">
                   <v-icon :icon="mdiDrag" color="white" size="18" />
@@ -191,10 +191,11 @@
               @keydown.space.prevent="onItemClick(photo, index)"
             >
               <v-img
-                :src="photo.url || photo.full"
+                :src="mobileSrcOf(photo)"
                 :alt="photo.title"
                 cover
-                eager
+                :eager="index < EAGER_PHOTO_COUNT"
+                :options="LAZY_IMAGE_OPTIONS"
                 :aspect-ratio="1"
                 class="mobile-photo-item__img"
                 @load="onImageSettled"
@@ -515,6 +516,9 @@ const smAndDown = mobile
 // Hauteur des onglets Photos / Notes (mobile) : plus compacts que la barre du profil (48px).
 const ALBUM_MOBILE_TABS_HEIGHT = 36
 const { mobileColumns, onGridTouchStart, onGridTouchMove } = usePhotoGrid()
+// 3 colonnes : miniature carrée 400 px, 5 à 10 fois plus légère ; 1 ou 2 colonnes : trop petite pour
+// un écran de téléphone, on garde la photo affichée.
+const mobileSrcOf = (photo: IPhoto) => (mobileColumns.value >= 3 && photo.gridThumb) || photo.url || photo.full
 const authStore = useAuthStore()
 const notificationsStore = useNotificationsStore()
 
@@ -522,6 +526,8 @@ const notificationsStore = useNotificationsStore()
 // et nombre de premières photos chargées tout de suite (les suivantes au fil du défilement).
 const JUSTIFIED_GAP = 8
 const EAGER_PHOTO_COUNT = 24
+// Téléphone : les suivantes sont chargées un peu avant d'arriver à l'écran.
+const LAZY_IMAGE_OPTIONS = { rootMargin: '1200px 0px' }
 
 const photos = ref<IPhoto[]>([])
 const allAdresses = ref<IAdresse[]>([])
