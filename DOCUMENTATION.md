@@ -363,6 +363,9 @@ npm install                  # Dépendances frontend
 cd backend && npm install    # Dépendances backend
 
 npm run dev:full             # Frontend (port 5173) + Backend (port 3001) simultanément
+
+cd backend && npm run thumbs:backfill            # Compte les miniatures manquantes (albums, adresses)
+cd backend && npm run thumbs:backfill -- --go    # Les crée (⚠️ base et stockage de backend/.env)
 ```
 
 Le frontend proxifie `/api` vers le backend en dev.
