@@ -215,7 +215,7 @@ DELETE /api/faces/people/:id        Supprimer (ses visages redeviennent inconnus
 
 ### Adresses
 ```
-GET    /api/addresses         Liste (public)
+GET    /api/addresses         Liste (public) ; filtres facultatifs : username, ids=1,2, top=1
 GET    /api/addresses/:id     Détail (public)
 POST   /api/addresses         Création + upload photos GitHub (protégé)
 PUT    /api/addresses/:id     Mise à jour (protégé)

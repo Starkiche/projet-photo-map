@@ -304,7 +304,7 @@
           <VoyageNotes
             :photos="photos"
             :voyage-info="voyageInfo"
-            :all-adresses="allAdresses"
+            :linked-adresses="linkedAdresses"
             :is-own-profile="isOwnAlbum"
             :album-members="albumMembers"
             @open-photo="openPhotoFromNotes"
@@ -530,7 +530,6 @@ const EAGER_PHOTO_COUNT = 24
 const LAZY_IMAGE_OPTIONS = { rootMargin: '1200px 0px' }
 
 const photos = ref<IPhoto[]>([])
-const allAdresses = ref<IAdresse[]>([])
 const mainContainer = ref<HTMLDivElement | null>(null)
 const modalStore = useModalStore()
 const loaderStore = useLoaderStore()
@@ -542,6 +541,17 @@ const retryLoad = () => {
   void loadVoyageData(folder.value)
 }
 const voyageInfo = ref<IVoyage>()
+// Adresses liées aux jours des notes, les seules chargées (rechargées si les notes changent).
+const linkedAdresses = ref<IAdresse[]>([])
+const linkedAdresseIds = computed(() => [...new Set(Object.values(voyageInfo.value?.dayAdresses ?? {}).flat())].join(','))
+watch(linkedAdresseIds, async (ids) => {
+  if (!ids) {
+    linkedAdresses.value = []
+    return
+  }
+  const adresses = await loadAddresses(undefined, { ids: ids.split(',').map(Number) }).catch(() => [])
+  if (ids === linkedAdresseIds.value) linkedAdresses.value = adresses
+})
 const activeTab = ref<'photos' | 'notes'>('photos')
 const showComments = ref(false)
 const commentsCount = ref(0)
@@ -1562,7 +1572,6 @@ onMounted(async () => {
     router.replace({ query })
     if (isOwnAlbum.value) openPhoneUpload()
   }
-  allAdresses.value = await loadAddresses()
   tryOpenPendingPhoto()
 })
 

@@ -24,8 +24,20 @@ export interface CreateAddressInput {
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
-export const loadAddresses = async (username?: string): Promise<IAdresse[]> => {
-  const url = `${API_BASE_URL}/addresses${username ? `?username=${encodeURIComponent(username)}` : ''}`
+export interface LoadAddressesFilters {
+  // Seulement ces adresses (parmi celles que le visiteur peut voir).
+  ids?: number[]
+  // Seulement les top adresses.
+  top?: boolean
+}
+
+export const loadAddresses = async (username?: string, filters: LoadAddressesFilters = {}): Promise<IAdresse[]> => {
+  const params = new URLSearchParams()
+  if (username) params.set('username', username)
+  if (filters.ids) params.set('ids', filters.ids.join(','))
+  if (filters.top) params.set('top', '1')
+  const query = params.toString()
+  const url = `${API_BASE_URL}/addresses${query ? `?${query}` : ''}`
   const token = localStorage.getItem('authToken')
   const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
   // Erreur (ex. 401) : liste vide plutôt que l'objet `{ error }`, que les appelants prendraient

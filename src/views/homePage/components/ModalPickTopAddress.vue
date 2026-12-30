@@ -21,7 +21,11 @@
           class="mb-3"
         />
 
-        <div v-if="filtered.length" class="pick-top-address__list">
+        <div v-if="isLoadingList" class="d-flex justify-center py-6">
+          <v-progress-circular indeterminate color="primary" />
+        </div>
+
+        <div v-else-if="filtered.length" class="pick-top-address__list">
           <button
             v-for="adresse in filtered"
             :key="adresse.id"
@@ -63,27 +67,33 @@
 <script setup lang="ts">
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
+import { useGetAdressesList } from '@/composables/adresses/useGetAdressesList'
 import { useToggleTopAddress } from '@/composables/adresses/useToggleTopAddress'
 import { adressePicThumb } from '@/helpers/AdressePic.helper'
 import useModalStore from '@/stores/modalStore'
 import { getAdresseTypeConfig } from '@/views/adressesPage/adresseTypeConfig'
 import type { IAdresse } from '@/views/adressesPage/interfaces/IAdresse'
 import { mdiClose, mdiMagnify, mdiPlusCircleOutline } from '@mdi/js'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 // Choix d'une adresse à mettre en avant sur son profil (HomeTopAddresses.vue) parmi ses adresses
 // publiques qui ne le sont pas déjà. La liste de la section se recharge via l'event bus
-// TRIGGER_RELOAD_ADRESSES, émis par useToggleTopAddress.
-const props = defineProps<{ addresses: IAdresse[] }>()
+// TRIGGER_RELOAD_ADRESSES, émis par useToggleTopAddress. Ses adresses sont chargées à l'ouverture (le
+// profil ne charge que les top adresses).
+const props = defineProps<{ username: string }>()
 
 const { close } = useModalStore()
 const { toggleTopAddress, isLoading } = useToggleTopAddress()
 
+const { getAdressesList } = useGetAdressesList()
+const addresses = ref<IAdresse[]>([])
+const isLoadingList = ref(true)
+
 const search = ref<string | null>('')
 const pickingId = ref<number | null>(null)
 
-const candidates = computed(() => props.addresses.filter((a) => a.visibility === 'public' && !a.isTopAddress))
-const nonPublicCount = computed(() => props.addresses.filter((a) => a.visibility !== 'public' && !a.isTopAddress).length)
+const candidates = computed(() => addresses.value.filter((a) => a.visibility === 'public' && !a.isTopAddress))
+const nonPublicCount = computed(() => addresses.value.filter((a) => a.visibility !== 'public' && !a.isTopAddress).length)
 
 const normalize = (s: string) =>
   s
@@ -105,6 +115,16 @@ const pick = async (adresse: IAdresse) => {
   pickingId.value = null
   if (ok) close()
 }
+
+onMounted(async () => {
+  try {
+    addresses.value = await getAdressesList(props.username)
+  } catch {
+    // Erreur déjà affichée par le composable.
+  } finally {
+    isLoadingList.value = false
+  }
+})
 </script>
 
 <style scoped>
