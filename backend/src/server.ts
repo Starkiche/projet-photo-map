@@ -73,7 +73,9 @@ const upload = multer({
 
 // Content-Disposition exposé : le frontend (autre origine) y lit le nom du fichier d'une photo
 // téléchargée (GET /api/photos/:id/download).
-app.use(cors({ exposedHeaders: ['Content-Disposition'] }))
+// maxAge : le navigateur garde l'autorisation CORS (2 h au plus dans Chrome) au lieu de la redemander
+// avant presque chaque appel.
+app.use(cors({ exposedHeaders: ['Content-Disposition'], maxAge: 86400 }))
 app.use(express.json({ limit: '50mb' }))
 app.use(express.urlencoded({ limit: '50mb', extended: true }))
 
