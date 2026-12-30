@@ -37,15 +37,15 @@ import {
   mdiTuneVariant
 } from '@mdi/js'
 
-// Images des pages en écran partagé : un dossier `presentation_<page>` par page, avec pc-N.png
-// (ordinateur) et mobile-N.png (téléphone), N = ordre des sections. Ramassées automatiquement : il
+// Images des pages en écran partagé : un dossier `presentation_<page>` par page, avec pc-N.webp
+// (ordinateur) et mobile-N.webp (téléphone), N = ordre des sections. Ramassées automatiquement : il
 // suffit d'y déposer les fichiers.
-const presentationImages = import.meta.glob<string>('@/assets/images/presentation_*/*.png', {
+const presentationImages = import.meta.glob<string>('@/assets/images/presentation_*/*.webp', {
   eager: true,
   import: 'default'
 })
 const presentationImage = (folder: string, device: 'pc' | 'mobile', n: number) =>
-  Object.entries(presentationImages).find(([path]) => path.endsWith(`/presentation_${folder}/${device}-${n}.png`))?.[1]
+  Object.entries(presentationImages).find(([path]) => path.endsWith(`/presentation_${folder}/${device}-${n}.webp`))?.[1]
 // Les deux images d'une section (la version mobile est facultative).
 const sectionImages = (folder: string, n: number) => ({
   image: presentationImage(folder, 'pc', n),

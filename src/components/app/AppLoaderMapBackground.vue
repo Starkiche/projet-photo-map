@@ -28,11 +28,12 @@
 // affichage (v-if côté parent) : un simple appel au niveau racine du <script setup> suffit donc à
 // tout retirer au sort à chaque fois, sans watcher.
 import { mdiBookOpenPageVariantOutline, mdiCameraOutline, mdiMapMarkerOutline, mdiMapOutline } from '@mdi/js'
-import map1 from '@/assets/maps/map1.svg?url'
-import map2 from '@/assets/maps/map2.svg?url'
-import map3 from '@/assets/maps/map3.svg?url'
-import map4 from '@/assets/maps/map4.svg?url'
-import map5 from '@/assets/maps/map5.svg?url'
+// Cartes en WebP (1200 px, 50 à 170 ko) : les SVG d'origine pesaient jusqu'à 6 Mo.
+import map1 from '@/assets/maps/map1.webp'
+import map2 from '@/assets/maps/map2.webp'
+import map3 from '@/assets/maps/map3.webp'
+import map4 from '@/assets/maps/map4.webp'
+import map5 from '@/assets/maps/map5.webp'
 import mapMasks from '@/assets/maps/mapMasks.json'
 import { computed, onUnmounted, ref } from 'vue'
 
