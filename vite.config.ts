@@ -6,6 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import vuetify from 'vite-plugin-vuetify'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import VueI18nPlugin from '@intlify/unplugin-vue-i18n/vite'
 import { scanDesignInventory, themeColorNames } from './src/views/adminPage/designSystem/scanDesignInventory'
@@ -114,6 +115,9 @@ export default defineConfig({
   },
   plugins: [
     vue(),
+    // Composants Vuetify importés là où ils sont utilisés (après vue(), obligatoire). Le plugin lit les
+    // balises des templates : un composant passé à <component :is> doit être importé à la main.
+    vuetify(),
     vueDevTools(),
     designInventoryPlugin(),
     {

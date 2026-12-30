@@ -311,3 +311,13 @@ Retour utilisateur : le logo dans l'app porte le même fond que l'icône de l'ap
 - `AppLogo.vue` (logo + nom : bannière mobile, menu PC, pied de page, accueil, inscription) : tuile 1,2× la hauteur du nom.
 - Partout ailleurs (chargement, démarrage du serveur, connexion, bandeau visiteur, envoi depuis le téléphone) : tuile automatiquement.
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Performances : ouverture allégée (2026-12-30)
+
+Demande de l'utilisateur : travailler sur les performances. Mesures sur le build (gzip), avant → après : fichiers chargés à l'ouverture 475 → 352 ko (JS 390 → 284, CSS 86 → 68) ; captures de /bienvenue, cartes de démarrage et schéma des stats 34,8 → 4,2 Mo.
+- **Images en WebP** : captures `presentation_*/pc-N.webp` (mêmes dimensions ; déposer désormais du `.webp`, les `.png` ne sont plus ramassés), schéma des stats du profil, cartes de l'écran « Le serveur démarre » (1200 px, au lieu de SVG de 0,9 à 6 Mo).
+- **Vuetify importé composant par composant** (`vite-plugin-vuetify`) : rien à déclarer, sauf pour un `<component :is>` (import à la main). L'ordre des couches CSS est fixé dans `index.html`.
+- **Vuetify verrouillé en 4.0.0-beta.0** (`package.json`, avec `overrides`) : l'installation du plugin le faisait passer en 4.4.2.
+- **`main.ts`** n'enregistre plus que les `BaseXxx` utilisés ; `BaseInputDate`, `BaseInputAutocomplete`, `BaseExpansionPanels`, le calendrier et les panneaux de filtres (albums, adresses) sont chargés à la demande.
+- **API** : autorisations CORS gardées en cache par le navigateur (`maxAge`), moins d'allers-retours sur les appels répétés.
+⚠️ Pas encore vérifié dans le navigateur.

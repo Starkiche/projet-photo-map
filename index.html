@@ -22,6 +22,12 @@
       }
     </script>
 
+    <!-- Ordre des couches CSS de Vuetify, fixé avant tout le reste : le CSS de chaque composant arrive
+         avec la page qui l'utilise, il ne doit pas pouvoir changer cet ordre. -->
+    <style>
+      @layer vuetify-components, vuetify-final.trumps, vuetify-final.transitions, vuetify-overrides, vuetify-core, vuetify-utilities;
+    </style>
+
     <!-- Filet anti-écran blanc : si l'app ne s'est pas affichée (fichier de l'app qui n'a pas pu
          se télécharger à l'ouverture, nouvelle version mise en ligne entre-temps…), la page est
          rechargée toute seule — au plus 2 fois par minute pour ne jamais boucler — puis, si ça ne

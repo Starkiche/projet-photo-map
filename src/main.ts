@@ -1,39 +1,18 @@
-import BaseMenuLink from '@/components/ui-kit/containment/base-menu-link/BaseMenuLink.vue'
-import BaseMenuLinkItem from '@/components/ui-kit/containment/base-menu-link/components/BaseMenuLinkItem.vue'
-import BaseCard from '@/components/ui-kit/containment/BaseCard.vue'
 import BaseDialog from '@/components/ui-kit/containment/BaseDialog.vue'
 import BaseDivider from '@/components/ui-kit/containment/BaseDivider.vue'
-import BaseDropdown from '@/components/ui-kit/containment/BaseDropdown.vue'
-import BaseExpansionPanels from '@/components/ui-kit/containment/BaseExpansionPanels.vue'
-import BaseInputCalendarRange from '@/components/ui-kit/containment/BaseInputCalendarRange.vue'
-import BaseProgressLinear from '@/components/ui-kit/containment/BaseProgressLinear.vue'
 import BaseToolTip from '@/components/ui-kit/containment/BaseToolTip.vue'
-import BaseInputDate from '@/components/ui-kit/customs/base-input-date/BaseInputDate.vue'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
-import BaseTable from '@/components/ui-kit/data-display/BaseTable.vue'
 import BaseAlert from '@/components/ui-kit/feedback/BaseAlert.vue'
-import BaseBadge from '@/components/ui-kit/feedback/BaseBadge.vue'
-import BaseBanner from '@/components/ui-kit/feedback/BaseBanner.vue'
 import BaseSkeletonLoader from '@/components/ui-kit/feedback/BaseSkeletonLoader.vue'
 import BaseSnackbar from '@/components/ui-kit/feedback/BaseSnackbar.vue'
-import BaseBtnToggle from '@/components/ui-kit/form/BaseBtnToggle.vue'
-import BaseInputAutocomplete from '@/components/ui-kit/form/BaseInputAutocomplete.vue'
-import BaseInputCheckboxes from '@/components/ui-kit/form/BaseInputCheckboxes.vue'
-import BaseInputFile from '@/components/ui-kit/form/BaseInputFile.vue'
-import BaseInputNumber from '@/components/ui-kit/form/BaseInputNumber.vue'
-import BaseInputRadio from '@/components/ui-kit/form/BaseInputRadio.vue'
-import BaseInputSelect from '@/components/ui-kit/form/BaseInputSelect.vue'
-import BaseInputSwitch from '@/components/ui-kit/form/BaseInputSwitch.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
-import BaseAvatar from '@/components/ui-kit/images-icons/BaseAvatar.vue'
 import { i18n } from '@/plugins/i18n'
 import { vuetify } from '@/plugins/vuetify'
 import { setVuetifyInstance, useThemeStore } from '@/stores/themeStore'
 import { createPinia } from 'pinia'
-import { createApp, watch } from 'vue'
+import { createApp, defineAsyncComponent, watch } from 'vue'
 import App from './App.vue'
-import BaseListLoader from './components/ui-kit/feedback/BaseListLoader.vue'
 import router from './router'
 import RouteName from './router/RouteName'
 import { installModalHistory } from '@/composables/utils/modalHistory'
@@ -44,40 +23,25 @@ import 'leaflet/dist/leaflet.css'
 // d'installation, cf. InstallAppBanner.vue).
 import '@/composables/utils/useInstallPrompt'
 
+// Composants BaseXxx utilisés dans l'app. Les autres fichiers du ui-kit ne sont pas chargés : les
+// ajouter ici au premier usage. Ceux qui ne servent que sur quelques pages sont chargés à la demande
+// (defineAsyncComponent).
 const app = createApp(App)
 const pinia = createPinia()
 
 app
-  .component('BaseMenuLink', BaseMenuLink)
-  .component('BaseMenuLinkItem', BaseMenuLinkItem)
-  .component('BaseCard', BaseCard)
   .component('BaseDialog', BaseDialog)
   .component('BaseDivider', BaseDivider)
-  .component('BaseDropdown', BaseDropdown)
-  .component('BaseExpansionPanels', BaseExpansionPanels)
-  .component('BaseInputCalendarRange', BaseInputCalendarRange)
-  .component('BaseProgressLinear', BaseProgressLinear)
+  .component('BaseExpansionPanels', defineAsyncComponent(() => import('@/components/ui-kit/containment/BaseExpansionPanels.vue')))
   .component('BaseToolTip', BaseToolTip)
   .component('BaseTypography', BaseTypography)
-  .component('BaseInputDate', BaseInputDate)
-  .component('BaseTable', BaseTable)
+  .component('BaseInputDate', defineAsyncComponent(() => import('@/components/ui-kit/customs/base-input-date/BaseInputDate.vue')))
   .component('BaseAlert', BaseAlert)
-  .component('BaseBadge', BaseBadge)
-  .component('BaseBanner', BaseBanner)
   .component('BaseSkeletonLoader', BaseSkeletonLoader)
   .component('BaseSnackbar', BaseSnackbar)
-  .component('BaseBtnToggle', BaseBtnToggle)
-  .component('BaseInputAutocomplete', BaseInputAutocomplete)
-  .component('BaseInputCheckboxes', BaseInputCheckboxes)
-  .component('BaseInputFile', BaseInputFile)
-  .component('BaseInputNumber', BaseInputNumber)
-  .component('BaseInputRadio', BaseInputRadio)
-  .component('BaseInputSelect', BaseInputSelect)
-  .component('BaseInputSwitch', BaseInputSwitch)
+  .component('BaseInputAutocomplete', defineAsyncComponent(() => import('@/components/ui-kit/form/BaseInputAutocomplete.vue')))
   .component('BaseInputTextarea', BaseInputTextarea)
   .component('BaseInputTextFields', BaseInputTextFields)
-  .component('BaseAvatar', BaseAvatar)
-  .component('BaseListLoader', BaseListLoader)
 
 app.use(pinia).use(router).use(i18n).use(vuetify)
 
