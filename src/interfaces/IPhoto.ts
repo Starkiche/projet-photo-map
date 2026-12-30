@@ -7,6 +7,8 @@ export interface IPhoto {
   thumb: string
   // Miniature carrée 400 px pour les petites cases de grille (absente tant qu'elle n'est pas générée).
   gridThumb?: string
+  // Miniature 640 px de haut, proportions gardées, pour la grille d'un album sur PC (idem).
+  rowThumb?: string
   full: string
   url: string
   type: 'image' | 'video'

@@ -13,7 +13,7 @@ vi.mock('./storage.js', () => ({
 }))
 
 process.env.R2_PUBLIC_URL = 'https://pub.example'
-const { generateGridThumb, gridThumbUrlOf, needsGridThumb } = await import('./gridThumbs.js')
+const { generateGridThumb, generateRowThumb, gridThumbUrlOf, needsGridThumb, needsRowThumb, rowThumbUrlOf } = await import('./gridThumbs.js')
 
 const URL_A = 'https://pub.example/photos/voyages/italie-2027/a.webp'
 
@@ -53,8 +53,41 @@ describe('grid thumbnails', () => {
     expect(deleteMock).toHaveBeenCalledWith(expect.stringMatching(/grid-.+\.webp$/))
   })
 
+  it('row thumbnail: 640 px high, original proportions, in its own columns', async () => {
+    getMock.mockResolvedValue(await sharp({ create: { width: 1400, height: 1000, channels: 3, background: '#3a7' } }).jpeg().toBuffer())
+    queryMock.mockResolvedValue({ rowCount: 1 })
+    await generateRowThumb({ id: 4, voyage_folder: 'italie-2027', url: URL_A, row_thumb_key: 'photos/voyages/italie-2027/row-old.webp' })
+    const [key, body] = putMock.mock.calls[0] as [string, Buffer]
+    expect(key).toMatch(/^photos\/voyages\/italie-2027\/row-.+\.webp$/)
+    const meta = await sharp(body).metadata()
+    expect([meta.width, meta.height]).toEqual([896, 640])
+    expect(queryMock.mock.calls[0]![0]).toContain('row_thumb_key = $1, row_thumb_src = $2')
+    expect(deleteMock).toHaveBeenCalledWith('photos/voyages/italie-2027/row-old.webp')
+  })
+
+  it('row thumbnail: requested and served independently of the square one', () => {
+    const row = { id: 1, voyage_folder: 'f', url: URL_A, grid_thumb_key: 'g', grid_thumb_src: URL_A }
+    expect(needsRowThumb(row)).toBe(true)
+    expect(rowThumbUrlOf(row)).toBeNull()
+    expect(rowThumbUrlOf({ ...row, row_thumb_key: 'photos/r.webp', row_thumb_src: URL_A })).toBe('https://pub.example/photos/r.webp')
+  })
+
+  it('storage unreachable: nothing recorded, so it is retried later', async () => {
+    getMock.mockRejectedValue(new Error('timeout'))
+    await expect(generateGridThumb({ id: 4, voyage_folder: 'f', url: URL_A })).rejects.toThrow('timeout')
+    expect(queryMock).not.toHaveBeenCalled()
+  })
+
   it('unreadable photo: marked as done without thumbnail', async () => {
-    getMock.mockRejectedValue(new Error('missing'))
+    getMock.mockResolvedValue(Buffer.from('not an image'))
+    queryMock.mockResolvedValue({ rowCount: 1 })
+    await generateGridThumb({ id: 4, voyage_folder: 'f', url: URL_A })
+    expect(putMock).not.toHaveBeenCalled()
+    expect(queryMock.mock.calls[0]![1]).toEqual([null, URL_A, 4])
+  })
+
+  it('missing file: marked as done without thumbnail', async () => {
+    getMock.mockRejectedValue(Object.assign(new Error('missing'), { name: 'NoSuchKey' }))
     queryMock.mockResolvedValue({ rowCount: 1 })
     await generateGridThumb({ id: 4, voyage_folder: 'f', url: URL_A })
     expect(putMock).not.toHaveBeenCalled()

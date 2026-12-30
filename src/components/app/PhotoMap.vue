@@ -78,7 +78,7 @@ const photoByMarker = new WeakMap<L.Marker, IPhoto>()
 const selectedPile = shallowRef<IPhoto[] | null>(null)
 const currentZoom = ref(0)
 const canZoomOnPile = computed(() => !!map.value && currentZoom.value < map.value.getMaxZoom())
-const photoImage = (photo: IPhoto) => photo.thumb || photo.url || photo.full
+const photoImage = (photo: IPhoto) => photo.gridThumb || photo.thumb || photo.url || photo.full
 
 const openPhoto = (photo: IPhoto, pile?: IPhoto[]) => {
   props.onPhotoClick?.(photo, pile)

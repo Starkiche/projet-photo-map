@@ -20,7 +20,7 @@ import { videoEditRoutes } from './routes/videoEdit.js'
 import { adminResourcesRoutes } from './routes/adminResources.js'
 import { seedHelpCenter } from './lib/helpSeed.js'
 import { canViewAlbum } from './lib/sharedAlbums.js'
-import { gridThumbUrlOf, queueGridThumbs } from './lib/gridThumbs.js'
+import { gridThumbUrlOf, queueGridThumbs, queueRowThumbs, rowThumbUrlOf } from './lib/gridThumbs.js'
 import { canSeePhoto, photoViewerContext, refreshAlbumCover } from './lib/photoVisibility.js'
 import { lieuxRoutes } from './routes/lieux.js'
 import { paysRoutes } from './routes/pays.js'
@@ -335,7 +335,7 @@ app.get('/api/voyages/:folder/originals', verifyToken, voyagesRoutes.albumOrigin
 app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
   const { folder } = req.params
   try {
-    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[]; videoUrl: string | null; duration: number | null; grid_thumb_key: string | null; grid_thumb_src: string | null }
+    interface PhotoRow { id: number; voyage_folder: string; photo_id: number; title: string; url: string; thumb: string; full: string; type: string; latitude: number; longitude: number; size: number; date: string; publicId: string | null; isDisplayedOnHomePage: boolean; isMain: boolean; cameraModel: string; largeurPX: number; longueurPX: number; sizeLevel: number | null; linked_address_id: number | null; user_id: number | null; visibility: string; tags: string[]; videoUrl: string | null; duration: number | null; grid_thumb_key: string | null; grid_thumb_src: string | null; row_thumb_key: string | null; row_thumb_src: string | null }
     // Visibilité vérifiée sur l'album lui-même (album partagé : membres et abonnés des membres
     // compris), y compris pour un album encore vide.
     const { rows: voyageRows } = await pool.query<{ id: number; folder: string; user_id: number | null; visibility: string; is_shared: boolean }>(
@@ -363,10 +363,12 @@ app.get('/api/photos/:folder', optionalAuth, async (req: AuthRequest, res) => {
         authors.set(u.id, { username: u.username, ...(u.display_name && { displayName: u.display_name }), ...(u.avatar_url && { avatarUrl: u.avatar_url }) })
       }
     }
-    // Miniatures 400 px manquantes : générées en arrière-plan, prêtes au prochain affichage.
+    // Miniatures manquantes (carrées, et de rangée pour la grille PC) : générées en arrière-plan, prêtes au prochain affichage.
     queueGridThumbs(rows)
+    queueRowThumbs(rows)
     res.json(rows.map((r) => ({
       ...(gridThumbUrlOf(r) && { gridThumb: gridThumbUrlOf(r) }),
+      ...(rowThumbUrlOf(r) && { rowThumb: rowThumbUrlOf(r) }),
       ...(r.user_id !== null && authors.has(r.user_id) && { addedBy: authors.get(r.user_id) }),
       id: r.photo_id, dbId: r.id, title: r.title, url: r.url ?? '', thumb: r.thumb, full: r.full, type: r.type,
       latitude: r.latitude, longitude: r.longitude, size: r.size, date: r.date,
@@ -577,6 +579,9 @@ async function initDb() {
   // Miniature carrée de la page « Toutes mes photos » et url dont elle est tirée (lib/gridThumbs.ts).
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS grid_thumb_key TEXT`)
   await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS grid_thumb_src TEXT`)
+  // Miniature aux proportions d'origine, grille d'un album sur PC (lib/gridThumbs.ts).
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS row_thumb_key TEXT`)
+  await pool.query(`ALTER TABLE photos ADD COLUMN IF NOT EXISTS row_thumb_src TEXT`)
   // Page « Toutes mes photos » : toutes les photos d'un compte, par date.
   await pool.query(`CREATE INDEX IF NOT EXISTS idx_photos_user_date ON photos (user_id, date)`)
   // Place réellement occupée sur R2 (octets), recalculée par lib/storageUsage.ts.

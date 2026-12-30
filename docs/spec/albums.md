@@ -922,3 +922,11 @@ Demande de l’utilisateur (performances) : les pages chargeaient des photos bie
 - **Étagères** : une couverture n’est chargée qu’à l’approche de l’écran (`useNearViewport`, dans `LibraryAlbumCard.vue`). Ouverture d’une bibliothèque de 56 albums : 6,7 → 0,9 Mo.
 - **Grille d’un album sur téléphone** : 24 premières photos tout de suite, les suivantes au défilement (avant : toutes d’un coup).
 - **Couvertures sans miniature** : un échec passager était noté comme définitif (18 albums concernés) ; il est maintenant retenté une fois par démarrage du serveur.
+
+## Grille d’un album sur PC : miniatures non recadrées (2026-12-30)
+
+Demande de l’utilisateur, suite des miniatures : la grille PC chargeait encore les photos en 1400 px.
+- **Nouveau format « rangée »** (`rowThumb`, `row_thumb_key` / `row_thumb_src`) : 640 px de haut, proportions gardées, pour la grille justifiée de l’onglet Photos et les photos des notes par jour (rangées de 240 à 340 px, nettes aussi sur écran haute densité). Rangée trop haute pour elle : photo normale (`justifiedPhotoSrc`).
+- Créées par le serveur à la première ouverture d’un album, une à la fois ; ce premier affichage garde donc les grandes photos. Refaites après une retouche, supprimées avec la photo.
+- **Panne passagère du stockage** : plus notée comme définitive, la miniature est redemandée au prochain affichage (seuls un fichier absent ou illisible sont abandonnés).
+- **Repères de la carte de l’album** (35 px) : miniature carrée au lieu de la photo de 1400 px.

@@ -106,7 +106,8 @@ projet-photo-map/
 | `linked_address_id` | FK → addresses | Adresse liée |
 | `source_key` / `source_size` / `source_mime` / `source_name` | TEXT / BIGINT / TEXT / TEXT | Fichier d'origine tel qu'envoyé (clé R2 `photos/voyages/<album>/originals/…`, octets, type, nom) ; NULL pour les photos envoyées avant la conservation des originaux |
 | `edited_key` | TEXT | Version retouchée en pleine résolution (JPEG), téléchargée à la place de l'original |
-| `grid_thumb_key` / `grid_thumb_src` | TEXT / TEXT | Miniature carrée 400 px de la page « Toutes mes photos » (clé R2 `photos/voyages/<album>/grid-…`) et url dont elle est tirée (périmée si `url` change) — lib/gridThumbs.ts |
+| `grid_thumb_key` / `grid_thumb_src` | TEXT / TEXT | Miniature carrée 400 px des cases carrées (« Toutes mes photos », album sur téléphone, fil) (clé R2 `photos/voyages/<album>/grid-…`) et url dont elle est tirée (périmée si `url` change) — lib/gridThumbs.ts |
+| `row_thumb_key` / `row_thumb_src` | TEXT / TEXT | Miniature 640 px de haut, proportions gardées, de la grille d'un album sur PC (clé R2 `photos/voyages/<album>/row-…`) ; même principe — lib/gridThumbs.ts |
 | `r2_bytes` | BIGINT | Place réellement occupée sur R2 par tous les fichiers de la photo (lib/storageUsage.ts, recalculée toutes les heures) ; compte dans le stockage du compte |
 
 ### Table `voyages`

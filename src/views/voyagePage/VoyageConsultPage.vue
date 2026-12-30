@@ -245,7 +245,7 @@
               >
                 <img
                   class="justified-item__img cursor-pointer"
-                  :src="item.photo.url || item.photo.full"
+                  :src="justifiedPhotoSrc(item.photo, row.height)"
                   :alt="item.photo.title"
                   :loading="item.index < EAGER_PHOTO_COUNT ? 'eager' : 'lazy'"
                   decoding="async"
@@ -446,7 +446,7 @@ import bus from '@/bus/EventBus'
 import EventBusName from '@/bus/EventBusName'
 import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import ScrollToTopButton from '@/components/app/ScrollToTopButton.vue'
-import { computeJustifiedRows, photoRatio, targetRowHeight, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
+import { computeJustifiedRows, justifiedPhotoSrc, photoRatio, targetRowHeight, type IJustifiedRow } from '@/composables/photos/justifiedLayout'
 import { useLongPressSelect } from '@/composables/photos/useLongPressSelect'
 import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import type { IPhoto } from '@/interfaces/IPhoto'

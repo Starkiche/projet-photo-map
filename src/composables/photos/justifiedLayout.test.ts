@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeJustifiedRows, photoRatio, targetRowHeight } from './justifiedLayout'
+import { computeJustifiedRows, justifiedPhotoSrc, photoRatio, targetRowHeight } from './justifiedLayout'
 
 describe('justified layout', () => {
   it('fills each row to the exact width', () => {
@@ -41,5 +41,13 @@ describe('justified layout', () => {
   it('uses taller rows on wider grids', () => {
     expect(targetRowHeight(900)).toBeLessThan(targetRowHeight(1200))
     expect(targetRowHeight(1200)).toBeLessThan(targetRowHeight(1600))
+  })
+
+  it('uses the row thumbnail unless the row is too tall for it or it is missing', () => {
+    const photo = { rowThumb: 'row', url: 'url', full: 'full' }
+    expect(justifiedPhotoSrc(photo, 340, 2)).toBe('row')
+    expect(justifiedPhotoSrc(photo, 500, 2)).toBe('url')
+    expect(justifiedPhotoSrc({ url: 'url', full: 'full' }, 300, 1)).toBe('url')
+    expect(justifiedPhotoSrc({ url: '', full: 'full' }, 300, 1)).toBe('full')
   })
 })
