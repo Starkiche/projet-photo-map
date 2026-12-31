@@ -17,6 +17,7 @@
         @blur="(validUserInput($event), validInputTextFormat($event))"
         @click:clear="clearDate()"
         :rules="[errorMessage as string]"
+        :error-messages="errorMessages"
         clearable
       />
     </template>
@@ -53,6 +54,9 @@ interface IProps {
   error?: boolean
   required?: boolean
   datepicker?: IDatePickerProps
+  // Erreur posée par le formulaire parent (ex : dates requises), affichée sous le champ en rouge ;
+  // prioritaire sur « Date invalide » (errorMessage), propre à la saisie.
+  errorMessages?: string
 }
 
 const props = withDefaults(defineProps<IProps>(), {

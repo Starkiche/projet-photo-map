@@ -67,7 +67,8 @@
             v-if="passwordMismatch"
             :variant="ITypographyVariant.caption"
             text="Les mots de passe ne correspondent pas"
-            class="text-error d-block mb-2"
+            text-color="error"
+            class="d-block mb-2"
           />
 
           <PmBtn size="lg" :disabled="isLoading || !canSubmit" :loading="isLoading" class="mt-4" block text="Réinitialiser mon mot de passe" type="submit" />

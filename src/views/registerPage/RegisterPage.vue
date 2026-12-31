@@ -256,7 +256,7 @@
             </span>
           </Transition>
 
-          <BaseTypography v-if="identityError" :text="identityError" :variant="ITypographyVariant.caption" class="text-red mt-2 d-block" />
+          <BaseTypography v-if="identityError" :text="identityError" :variant="ITypographyVariant.caption" text-color="error" class="mt-2 d-block" />
         </template>
 
         <template v-else-if="step === 'password'">
@@ -297,7 +297,8 @@
             v-if="passwordMismatch"
             :variant="ITypographyVariant.caption"
             text="Les mots de passe ne correspondent pas"
-            class="text-error d-block mb-2"
+            text-color="error"
+            class="d-block mb-2"
           />
 
           <!-- CGU : acceptation obligatoire pour envoyer la demande (vérifiée aussi par le serveur). -->

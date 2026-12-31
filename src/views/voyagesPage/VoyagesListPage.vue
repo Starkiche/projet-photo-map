@@ -194,6 +194,17 @@
       <span class="voyages-filters-tab__label">Filtres</span>
     </button>
 
+    <!-- Bouton flottant « Nouvel album », juste au-dessus de « remonter en haut ». Masqué pendant un
+         rangement ou une sélection, comme la barre Liste / Étagère. -->
+    <PmIconBtn
+      v-if="isOwnProfile && allVoyages.length && !arranging && !selectedVoyages.length"
+      :icon="mdiPlus"
+      label="Nouvel album"
+      size="xl"
+      variant="solid"
+      class="add-album-fab"
+      :to="{ name: RouteName.ADD_ALBUM, params: { username } }"
+    />
     <ScrollToTopButton />
   </v-container>
 </template>
@@ -203,6 +214,7 @@ import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
 import libraryBanner from '@/assets/images/banners/library-reading-nook.webp'
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmChip from '@/components/ui-kit/form/PmChip.vue'
+import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useAlbumsViewMode } from '@/composables/utils/useAlbumsViewMode'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import bus from '@/bus/EventBus'
@@ -545,6 +557,23 @@ onUnmounted(() => {
 </script>
 
 <style scoped lang="scss">
+/* 2e étage des boutons flottants : même place, ombre et survol que ScrollToTopButton, un cran au-dessus
+   (`--fab-bottom` + `--fab-step`, calculés par AppLayoutDefault.vue). */
+.add-album-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(var(--fab-bottom, 24px) + var(--fab-step, 66px));
+  z-index: 1002;
+  box-shadow: var(--pm-shadow-strong);
+  transition:
+    translate 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.add-album-fab:hover {
+  translate: 0 -2px;
+}
+
 .voyages-hero {
   margin: 4px 16px 16px;
 }

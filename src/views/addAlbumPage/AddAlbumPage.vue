@@ -45,14 +45,12 @@
           :error-messages="fieldErrors.title"
           @update:model-value="fieldErrors.title = ''"
         />
-        <div>
-          <BaseInputDate
-            v-model:selected-dates="selectedDatesRange"
-            :datepicker="{ multiple: 'range', max: new Date() }"
-            label="Dates *"
-          />
-          <BaseTypography v-if="fieldErrors.dates" :text="fieldErrors.dates" :variant="ITypographyVariant.caption" class="text-red" />
-        </div>
+        <BaseInputDate
+          v-model:selected-dates="selectedDatesRange"
+          :datepicker="{ multiple: 'range', max: new Date() }"
+          label="Dates *"
+          :error-messages="fieldErrors.dates"
+        />
         <div>
           <BaseInputTextarea
             v-model="form.resume"
@@ -215,7 +213,7 @@
             style="border: 2px dashed rgba(var(--v-theme-pmBlack), var(--pm-alpha-12))"
           >
             <v-icon :icon="mdiAlertCircleOutline" size="32" color="error" class="mb-2" />
-            <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" class="text-red" />
+            <BaseTypography :text="limitReachedMessage" :variant="ITypographyVariant.body2" text-color="error" />
             <BaseTypography
               :text="`${form.photos.length}/${MAX_PHOTOS} fichier(s) — ${formatBytes(totalPhotosSizeBytes)}`"
               :variant="ITypographyVariant.caption"
@@ -268,7 +266,7 @@
             <v-icon :icon="mdiVideoOutline" size="16" />
             Vidéos : {{ formatVideoDuration(videoMaxSeconds) }} maximum, préparées dans votre navigateur avant l'envoi (720p).
           </p>
-          <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-1" />
+          <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" text-color="error" class="mt-1" />
           <!-- Visibilité des photos envoyées (au plus celle de l'album, choisie à l'étape précédente). -->
           <UploadVisibilityPicker v-if="form.photos.length" v-model="photosVisibility" :album-visibility="form.visibility" />
           <!-- Tout retirer d'un coup (ex : 500 photos choisies par erreur), après confirmation. -->

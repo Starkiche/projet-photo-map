@@ -44,7 +44,7 @@
     <template v-else>
       <div class="mb-3">
         <BaseInputDate v-model:selected-dates="draftDatesRange" :datepicker="{ multiple: 'range', min: dateBounds.min, max: dateBounds.max }" label="Dates" />
-        <BaseTypography v-if="datesError" :text="datesError" :variant="ITypographyVariant.caption" class="text-red mt-1" />
+        <BaseTypography v-if="datesError" :text="datesError" :variant="ITypographyVariant.caption" text-color="error" class="mt-1" />
       </div>
 
       <BaseInputTextarea

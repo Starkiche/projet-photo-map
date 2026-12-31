@@ -84,8 +84,8 @@
           v-model:selected-dates="selectedDatesRange"
           :datepicker="{ multiple: 'range', max: new Date() }"
           label="Dates *"
+          :error-messages="errors.dates"
         />
-        <BaseTypography v-if="errors.dates" :text="errors.dates" :variant="ITypographyVariant.caption" class="text-red" />
       </div>
     </section>
 
@@ -124,12 +124,10 @@
 </template>
 
 <script setup lang="ts">
-import BaseTypography from '@/components/ui-kit/customs/BaseTypography.vue'
 import BaseInputTextFields from '@/components/ui-kit/form/BaseInputTextFields.vue'
 import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { dateFormat } from '@/helpers/Date.helper'
 import { getFlagUrl } from '@/helpers/Flag.helper'
-import { ITypographyVariant } from '@/interfaces/ITypographyVariant'
 import { withFranceFirst } from '@/helpers/Pays.helper'
 import { getAllPays } from '@/services/paysService'
 import {

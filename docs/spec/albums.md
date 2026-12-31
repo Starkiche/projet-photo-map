@@ -936,3 +936,11 @@ Demande de l’utilisateur, suite des miniatures : la grille PC chargeait encore
 Demande de l’utilisateur (performances) : la première ouverture d’un album restait lourde, ses miniatures n’étant créées qu’à ce moment-là.
 - **À l’ajout** (photos, vidéo, copie vers un album, duplication) et **après une retouche** : miniatures créées en arrière-plan, 5 s après le dernier lot, une à la fois (`scheduleAlbumThumbs`). La création à l’ouverture reste, en secours.
 - **Photos existantes** : `npm run thumbs:backfill` dans `backend/` compte les miniatures manquantes ; avec `-- --go`, il les crée (base et stockage de `backend/.env`, donc la production). Peut être arrêté et relancé.
+
+## Bouton flottant « Nouvel album » (2026-12-31)
+
+Demande de l’utilisateur. Liste de ses propres albums (`VoyagesListPage.vue`), sur PC et mobile : bouton rond « + » vert, fixe, juste au-dessus de « remonter en haut » (même taille, même ombre), qui ouvre la création d’album. Masqué chez un autre, sans aucun album (le bouton « Créer un album » suffit) et pendant un rangement ou une sélection.
+
+## Erreur du champ « Dates » visible (2026-12-31)
+
+Retour utilisateur : à l’étape 1 de la création d’un album, « Continuer » sans dates ne semblait afficher aucune erreur. Le message existait, mais en petit texte presque noir (`BaseTypography` impose sa couleur, la classe `text-red` était sans effet) et sans contour rouge. L’erreur passe maintenant par le champ (`errorMessages` de `BaseInputDate`) : contour et texte rouges, comme le titre. Même correction dans la modification d’un album (`VoyageFormFields.vue`). Test : `BaseInputDate.spec.ts`.
