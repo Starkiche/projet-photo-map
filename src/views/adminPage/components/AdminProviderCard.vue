@@ -8,7 +8,7 @@
         <div class="provider-card__name">{{ name }}</div>
         <div class="provider-card__role">{{ role }}</div>
       </div>
-      <span class="provider-card__plan">Plan gratuit</span>
+      <span class="provider-card__plan">{{ plan }}</span>
     </header>
     <p v-if="purpose" class="provider-card__purpose">{{ purpose }}</p>
     <div class="provider-card__body">
@@ -45,8 +45,9 @@
 import { mdiChevronDown, mdiLightningBoltOutline, mdiOpenInNew } from '@mdi/js'
 import { ref } from 'vue'
 
-// `purpose` : à quoi sert le service ; `usages` : ce qui consomme chaque limite (volet dépliable).
-defineProps<{
+// `plan` : pastille de l'en-tête ; `purpose` : à quoi sert le service ; `usages` : ce qui consomme chaque limite (volet dépliable).
+withDefaults(defineProps<{
+  plan?: string
   name: string
   role: string
   icon: string
@@ -55,7 +56,7 @@ defineProps<{
   pricingUrl?: string
   purpose?: string
   usages?: { label: string; detail: string }[]
-}>()
+}>(), { plan: 'Plan gratuit' })
 
 const showUsages = ref(false)
 </script>

@@ -163,3 +163,17 @@ Demande : une page admin sans rapport avec le reste de l'app pour importer ses r
 - Emails (demandes d'inscription, comptes) et ligne « Inscrit le … · Dernière connexion … » : coupure possible n'importe où.
 - Ligne d'un compte : les actions (badge Premium, couronne, suppression) passent à la ligne sous l'utilisateur quand la place manque ; idem pour les boutons Valider / Refuser d'une demande.
 - Bloc « Défi du jour » : l'interrupteur « Désactiver le défi de ce jour » était écrasé sur mobile (à moitié visible) ; il garde maintenant sa taille, c'est le texte qui se replie (`AdminChallengeCard.vue`).
+
+## Ressources & limites : répartition de tout le stockage (2026-12-31)
+
+> ⚠️ Pas encore vérifié dans le navigateur.
+
+Demande : voir le stockage réel, ce qu'a chaque utilisateur, et ce qui n'est chez aucun utilisateur. Les quotas ne changent pas (décision : pas besoin de tout attribuer aux utilisateurs).
+- Section « Stockage par utilisateur » → **« Répartition du stockage »** : réellement stocké sur R2 = chez les utilisateurs + chez aucun utilisateur. Remplace la comparaison « envoyé / réellement stocké ».
+- **Chez les utilisateurs** : tous les comptes qui ont des fichiers (plus seulement les 8 premiers), face au quota de leur offre.
+- **Chez aucun utilisateur** : miniatures, copies du Défi, photos des lieux, images de profil, fichiers du planificateur, images du site, **fichiers non rattachés** (dans un dossier d'album ou d'adresse, mais liés à rien en base) et « Autres » (emplacement inconnu).
+- Tout vient de la même mesure du bucket entier (`buildStorageBreakdown`, `backend/src/lib/storageUsage.ts`), chaque fichier compté une seule fois : la somme est toujours égale au total. Date de la mesure affichée.
+
+## Ressources & limites : R2 est facturé au-delà de 10 Go (2026-12-31)
+
+Retour utilisateur : la pastille « Plan gratuit » de Cloudflare R2 était trompeuse. Elle devient « Payant au-delà de 10 Go » (prop `plan` de `AdminProviderCard.vue`), avec un encadré sur les tarifs du dépassement (stockage, écritures, lectures), en alerte dès 85 % des 10 Go. Prix du Go : 0,0185 $ / mois (nouveau tarif 2027 ; 0,015 $ jusqu'au 15 mars 2027 pour les abonnements existants).

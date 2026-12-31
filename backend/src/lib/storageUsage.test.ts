@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('../db.js', () => ({ default: { query: vi.fn() } }))
 vi.mock('./storage.js', () => ({ listR2ObjectSizes: vi.fn() }))
 
-const { addressStoredBytes, photoStoredBytes } = await import('./storageUsage.js')
+const { addressStoredBytes, buildStorageBreakdown, photoStoredBytes, unassignedCategory } = await import('./storageUsage.js')
 
 const sizes = new Map([
   ['photos/voyages/a/1.webp', 300],
@@ -39,5 +39,31 @@ describe('storageUsage', () => {
     expect(byAddress.get(7)).toBe(350)
     expect(byAddress.get(70)).toBe(90)
     expect(byAddress.size).toBe(2)
+  })
+
+  it('splits the whole bucket between users and nobody, without losing a byte', () => {
+    const all = new Map([...sizes, ['photos/voyages/a/grid-1.webp', 10], ['photos/challenges/2026-12-01/1.webp', 40], ['nouveau/x.bin', 5]])
+    const photo = {
+      id: 1, user_id: 3, publicId: 'photos/voyages/a/1.webp', videoKey: null, originalPhoto: null,
+      source_key: 'photos/voyages/a/originals/1.jpg', edited_key: null
+    }
+    const result = buildStorageBreakdown(all, [photo], [{ id: 7, user_id: 3 }])
+    // Même calcul que la jauge de l'utilisateur.
+    expect(result.userBytes).toEqual(new Map([[3, photoStoredBytes(photo, all) + addressStoredBytes(all).get(7)!]]))
+    // Retouche et original non rattachés, adresse 70 absente de la base.
+    expect(result.unassigned.find((c) => c.category === 'orphans')).toEqual({ category: 'orphans', bytes: 3500 + 280 + 90, files: 3 })
+    expect(result.unassigned.find((c) => c.category === 'thumbs')?.bytes).toBe(30)
+    const sum = [...result.userBytes.values(), ...result.unassigned.map((c) => c.bytes)].reduce((a, b) => a + b, 0)
+    expect(sum).toBe(result.totalBytes)
+    expect(result.totalBytes).toBe([...all.values()].reduce((a, b) => a + b, 0))
+  })
+
+  it('sorts files that belong to nobody by category', () => {
+    expect(unassignedCategory('photos/voyages/a/cover-1.webp')).toBe('thumbs')
+    expect(unassignedCategory('photos/lieux/4/x.webp')).toBe('places')
+    expect(unassignedCategory('photos/avatars/3/x.webp')).toBe('profiles')
+    expect(unassignedCategory('trip-tickets/3/x.pdf')).toBe('trips')
+    expect(unassignedCategory('photos/help/x.webp')).toBe('site')
+    expect(unassignedCategory('nouveau/x.bin')).toBe('other')
   })
 })
