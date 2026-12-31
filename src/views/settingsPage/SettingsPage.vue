@@ -105,8 +105,11 @@
       </div>
     </div>
 
-    <v-divider class="my-8" />
-    <SettingsStorageBar />
+    <!-- La section Stockage a déjà son propre bilan. -->
+    <template v-if="desktopSection !== 'storage'">
+      <v-divider class="my-8" />
+      <SettingsStorageBar />
+    </template>
   </div>
 </template>
 

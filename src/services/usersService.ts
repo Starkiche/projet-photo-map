@@ -152,11 +152,14 @@ export interface StorageUsage {
 export interface AlbumStorage {
   folder: string
   title: string
+  cover: string | null
   photoCount: number
   usedMb: number
 }
 
 export interface StorageDetails {
+  // Photos et vidéos d'albums par type de fichier ; displayMb : versions d'affichage et retouches.
+  kinds: { originalsMb: number; displayMb: number; videosMb: number }
   albums: AlbumStorage[]
   addressesMb: number
 }

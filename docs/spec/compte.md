@@ -251,3 +251,13 @@ Point fait avec l'utilisateur sur le calcul du stockage, quatre écarts corrigé
 - **Mesure réelle 2 min après** l'ajout ou la retouche d'une vidéo, la copie de photos et la duplication d'album (avant : jusqu'à 1 h).
 - **Copie et duplication** : le contrôle se base sur la place réelle des photos (`r2_bytes`), reprise telle quelle par les copies en attendant la mesure.
 - **Admin › Ressources & limites** : chaque compte est comparé au quota de son offre (10 Go ou 50 Go).
+
+## Paramètres › Stockage utilisé repensé (2026-12-31)
+
+> ⚠️ Pas encore vérifié dans le navigateur.
+
+Retour utilisateur : page trop basique, et rien n'expliquait ce qui compte dans le stockage (`SettingsStorageDetails.vue`).
+- **Bilan** : place utilisée en grand, quota, place libre (rouge dès 90 %, « en trop » au-dessus), barre par type de fichier avec légende (photos d'origine, affichage et retouches, vidéos, photos des adresses), bouton Premium en offre gratuite. `GET /api/users/me/storage/albums` renvoie en plus `kinds` et la couverture de chaque album.
+- **Ce qui compte** : photo d'origine, version d'affichage, retouches, vidéos, copies, photos ajoutées aux albums partagés, photos des adresses. **Ce qui ne compte pas** : photos des autres membres, miniatures, images de profil, billets du planificateur.
+- **Albums** : couverture, taille, jauge ; les 6 plus lourds, puis « Voir les N albums ».
+- Sur PC, la carte Stockage du bas des Réglages est masquée dans cette section (doublon). Message et bouton « Réessayer » si le chargement échoue.
