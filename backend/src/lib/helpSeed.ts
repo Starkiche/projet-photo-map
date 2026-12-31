@@ -955,7 +955,7 @@ Chaque nouveau badge (et chaque nouveau palier) vous est annoncé par une **noti
         content: `- **Photo de profil** : touchez votre avatar sur votre profil pour la changer ou la supprimer.
 - **Couverture** : bouton sur la photo de couverture.
 
-Pour une nouvelle photo de profil ou couverture, choisissez **Depuis mon appareil** ou **Choisir dans mes albums** (un album, puis une de ses photos), puis recadrez-la. Depuis une de vos photos d'album, ses actions proposent aussi **Utiliser comme photo de profil** et **Utiliser comme photo de couverture**.
+Pour une nouvelle photo de profil ou couverture, choisissez **Depuis mon appareil** ou **Choisir dans mes albums** (un album, puis une de ses photos), puis recadrez-la.
 - **Nom affiché, bio, centres d'intérêt** : Paramètres → **Modifier mon profil**. Une barre **Enregistrer** apparaît en bas dès que vous modifiez quelque chose.
 
 Votre profil présente aussi vos derniers albums, vos photos à la une et vos meilleures adresses.`,
@@ -1169,7 +1169,9 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   // Téléchargement en qualité d'origine (photo seule et ZIP d'album construit par le navigateur).
   { key: 'help_seed_originals_v1', slugs: ['telecharger-album', 'partager-album'] },
   // Reconnaissance des personnes sur ses photos (nouveau sujet de la catégorie « Photos »).
-  { key: 'help_seed_faces_v1', slugs: ['reconnaissance-personnes'] }
+  { key: 'help_seed_faces_v1', slugs: ['reconnaissance-personnes'] },
+  // Photo de profil / couverture : seulement depuis son profil (plus depuis les actions d'une photo).
+  { key: 'help_seed_profile_images_v3', slugs: ['personnaliser-profil'] }
 ]
 export async function refreshHelpTopics(): Promise<void> {
   for (const { key, slugs } of HELP_TOPIC_REFRESHES) {
