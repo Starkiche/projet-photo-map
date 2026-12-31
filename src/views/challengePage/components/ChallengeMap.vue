@@ -12,6 +12,7 @@ import { addChallengeBaseLayers } from '../challengeBaseLayers'
 // - Étape 3 : toucher la carte pose le repère.
 // Après validation (`reveal`) : bonne réponse en vert, mauvaise en rouge ; étape 3, repère de la
 // bonne réponse relié à celui du joueur. `focus` cadre la carte sur le continent / le pays révélé.
+import { challengeFocusBox } from '@/helpers/ChallengeMapFocus.helper'
 import { buildPhotoMarkerIcon } from '@/helpers/PhotoMapMarker.helper'
 import type { ContinentCode, ChallengeStep } from '@/services/challengeService'
 import L from 'leaflet'
@@ -59,6 +60,7 @@ const theme = useTheme()
 const containerRef = ref<HTMLElement>()
 const map = shallowRef<L.Map>()
 let countriesLayer: L.GeoJSON | null = null
+let countriesData: GeoJSON.FeatureCollection | null = null
 let guessMarker: L.Marker | null = null
 let answerMarker: L.Marker | null = null
 let answerLine: L.Polyline | null = null
@@ -171,26 +173,30 @@ const renderMarkers = () => {
   }
 }
 
-// Cadre la carte sur un ensemble d'entités (continent ou pays révélé).
-const fitTo = (match: (p: CountryProps) => boolean) => {
-  const m = map.value
-  if (!m || !countriesLayer) return
-  let bounds: L.LatLngBounds | null = null
-  countriesLayer.eachLayer((layer) => {
-    const feature = (layer as L.Polygon).feature as GeoJSON.Feature | undefined
-    if (!match(featureProps(feature))) return
-    const b = (layer as L.Polygon).getBounds()
-    bounds = bounds ? bounds.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast())
-  })
-  if (bounds) m.fitBounds(bounds, { ...FIT_PADDING, maxZoom: 7 })
-}
-
+// Cadre la carte sur le continent ou le pays révélé (le monde entier sinon). Chaque étape zoome d'au
+// moins un cran de plus que la précédente, même si une zone très étendue dépasse alors de l'écran.
 const applyFocus = () => {
+  const m = map.value
+  if (!m) return
   const f = props.focus
-  if (!map.value) return
-  if (f?.countryId) fitTo((p) => p.id === f.countryId && (!f.continent || p.continent === f.continent))
-  else if (f?.continent) fitTo((p) => p.continent === f.continent)
-  else map.value.setView([25, 10], map.value.getMinZoom())
+  if (!f?.countryId && !f?.continent) {
+    m.setView([25, 10], m.getMinZoom())
+    return
+  }
+  const box = countriesData && challengeFocusBox(countriesData, f)
+  if (!box) return
+  const bounds = L.latLngBounds([box[1], box[0]], [box[3], box[2]])
+  const topLeft = L.point(FIT_PADDING.paddingTopLeft)
+  const bottomRight = L.point(FIT_PADDING.paddingBottomRight)
+  const fitZoom = Math.min(m.getBoundsZoom(bounds, false, topLeft.add(bottomRight)), 7)
+  const zoom = Math.max(fitZoom, m.getMinZoom() + (f.countryId ? 2 : 1))
+  // Centre de la zone placé au milieu de la partie visible (entre la question et la barre du bas).
+  const center = m
+    .project(bounds.getSouthWest(), zoom)
+    .add(m.project(bounds.getNorthEast(), zoom))
+    .divideBy(2)
+    .add(bottomRight.subtract(topLeft).divideBy(2))
+  m.setView(m.unproject(center, zoom), zoom)
 }
 
 // Zoom minimal tel que la carte du monde (256 px × 2^zoom de haut) remplisse toute la hauteur : en
@@ -235,6 +241,7 @@ onMounted(async () => {
 
   const data = await loadCountries()
   if (!map.value) return
+  countriesData = data
   countriesLayer = L.geoJSON(data, {
     style: styleFor,
     onEachFeature: (feature, layer) => {
