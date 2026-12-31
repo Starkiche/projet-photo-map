@@ -1,13 +1,13 @@
 import { ref } from 'vue'
 
-// Affichage de la page Albums d'un profil (/u/:username/albums), choisi dans la fenêtre « Affichage »
+// Affichage de ses propres albums (/u/:username/albums), choisi dans la fenêtre « Affichage »
 // (ModalAlbumsView.vue) :
 // - list : grille par année (par défaut) ;
 // - years : une ligne défilante par année ;
 // - countries : une ligne défilante par pays, du plus au moins d'albums.
 // À part, « Affichage simplifié » (activé par défaut) : tuiles simples, sinon chaque album avec son
 // design (livre, polaroïd…), dans les trois affichages.
-// Les choix sont mémorisés sur l'appareil et valent pour toutes les pages Albums (même principe que le globe 2D / 3D, useGlobeViewMode.ts).
+// Les choix sont mémorisés sur l'appareil ; chez un autre, l'affichage est fixe (VoyagesListPage.vue) (même principe que le globe 2D / 3D, useGlobeViewMode.ts).
 
 const MODES = ['list', 'years', 'countries'] as const
 export type AlbumsViewMode = (typeof MODES)[number]

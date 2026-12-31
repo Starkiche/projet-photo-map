@@ -39,8 +39,9 @@
                 <v-icon :icon="mdiClose" size="16" />
               </button>
             </label>
-            <!-- Choix de l'affichage ; l'icône est celle de l'affichage en cours. -->
+            <!-- Choix de l'affichage (ses propres albums) ; l'icône est celle de l'affichage en cours. -->
             <PmIconBtn
+              v-if="isOwnProfile"
               :icon="VIEW_ICONS[viewMode]"
               label="Affichage"
               size="lg"
@@ -212,14 +213,20 @@ import VoyagesSelectionBar from './components/VoyagesSelectionBar.vue'
 import type { IVoyage } from './interfaces/IVoyage'
 import { useAuthStore } from '@/stores/authStore'
 
-// Albums d'un profil (/u/:username/albums, le sien comme celui d'un autre). Trois affichages au choix
+// Albums d'un profil (/u/:username/albums, le sien comme celui d'un autre). Chez soi, trois affichages au choix
 // (bouton « Affichage », useAlbumsViewMode) : liste par année (par défaut), une ligne défilante par
 // année, ou une par pays (du plus au moins d'albums). « Affichage simplifié » (même fenêtre, activé par
-// défaut) : tuiles simples ; désactivé : chaque album avec son design (AlbumStyledTile.vue). Recherche, filtres et sélection dans tous.
+// défaut) : tuiles simples ; désactivé : chaque album avec son design (AlbumStyledTile.vue). Chez un autre :
+// lignes par année et designs, sans choix. Recherche, filtres et sélection dans tous.
 const props = defineProps<{ username: string }>()
 
 const { mobile } = useDisplay()
-const { mode: viewMode, simplified } = useAlbumsViewMode()
+const authStore = useAuthStore()
+const isOwnProfile = computed(() => authStore.currentUsername === props.username)
+const { mode: ownViewMode, simplified: ownSimplified } = useAlbumsViewMode()
+// Chez un autre : toujours une ligne par année, chaque album avec son design.
+const viewMode = computed(() => (isOwnProfile.value ? ownViewMode.value : 'years'))
+const simplified = computed(() => isOwnProfile.value && ownSimplified.value)
 const VIEW_ICONS = { list: mdiViewGridOutline, years: mdiViewStreamOutline, countries: mdiViewStreamOutline }
 // Une ligne défilante par année ou par pays (sinon : grille par année).
 const showRows = computed(() => viewMode.value === 'years' || viewMode.value === 'countries')
@@ -266,8 +273,6 @@ const removeFilter = (key: string) => {
 }
 const loaderStore = useLoaderStore()
 const { getVoyagesList } = useGetVoyagesList()
-const authStore = useAuthStore()
-const isOwnProfile = computed(() => authStore.currentUsername === props.username)
 
 // Nom d'affichage du profil consulté (titre « Albums de … » ; le pseudo en attendant ou à défaut).
 const profileDisplayName = ref<string | undefined>()
