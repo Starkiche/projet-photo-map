@@ -43,7 +43,7 @@ backend/src/
 ├── server.ts        # Entrée Express
 ├── db.ts            # Pool PostgreSQL (Neon)
 ├── schema.sql        # Schéma DB
-├── routes/           # Un fichier par domaine (auth, voyages, addresses, feed, library, challenges, tripPlans, faces, push, …) + tests *.test.ts à côté
+├── routes/           # Un fichier par domaine (auth, voyages, addresses, feed, challenges, tripPlans, faces, push, …) + tests *.test.ts à côté
 ├── lib/              # Logique métier partagée (stockage R2, visibilité, propriété, notifications, plans…) + tests
 └── middleware/        # auth.ts (verifyToken, JWT), rateLimits.ts, serverErrors.ts
 ```
