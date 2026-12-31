@@ -21,7 +21,7 @@ import { canSeePhoto, photoViewerContext, refreshAlbumCover } from './photoVisib
 
 export const MAX_ALBUM_MEMBERS = 10
 // Même limite de photos pour tous les albums, partagés ou non. Pas de limite de taille par album :
-// seul le quota de stockage de chaque utilisateur compte (USER_STORAGE_QUOTA_MB, lib/storage.ts).
+// seul le quota de stockage de chaque utilisateur compte (lib/storageQuota.ts).
 export const MAX_PHOTOS_PER_ALBUM = 300
 
 export interface AlbumRow extends OwnedRow {

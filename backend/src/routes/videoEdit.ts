@@ -15,6 +15,8 @@ import type { AuthRequest } from '../middleware/auth.js'
 import { isOwner } from '../lib/ownership.js'
 import { deleteR2Object, getR2Object, putR2Object } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
+import { checkEditStorageQuota } from '../lib/storageQuota.js'
+import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 import { scheduleAlbumThumbs } from '../lib/gridThumbs.js'
 import { parseOriginal } from '../lib/photoOriginal.js'
 
@@ -159,6 +161,12 @@ export const videoEditRoutes = {
       return
     }
     const original = originalOf(row) ?? { key: row.videoKey!, url: row.videoUrl!, width: row.largeurPX, height: row.longueurPX, duration: row.duration }
+    // Remplacés par cette retouche : version retouchée précédente (jamais l'original) et ancien aperçu.
+    const quotaError = await checkEditStorageQuota(row.user_id, video!.buffer.length + poster.buffer.length, [row.videoKey !== original.key ? row.videoKey : null, row.publicId])
+    if (quotaError) {
+      res.status(400).json(quotaError)
+      return
+    }
     const videoKey = `${keyDirectory(row)}/${randomUUID()}.mp4`
     await putR2Object(videoKey, video!.buffer, 'video/mp4')
     const videoUrl = `${process.env.R2_PUBLIC_URL}/${videoKey}`
@@ -185,6 +193,7 @@ export const videoEditRoutes = {
     if (row.videoKey !== original.key) await deleteR2Object(row.videoKey!).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.videoKey, e))
     if (row.publicId) await deleteR2Object(row.publicId).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
     scheduleAlbumThumbs(row.voyage_folder)
+    scheduleStoredBytesRefresh()
     res.json({ videoUrl, url: posterStored.url, publicId: posterStored.key, largeurPX: width, longueurPX: height, duration, isEdited: true })
   },
 
@@ -214,6 +223,7 @@ export const videoEditRoutes = {
     if (row.videoKey !== original.key) await deleteR2Object(row.videoKey!).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.videoKey, e))
     if (row.publicId) await deleteR2Object(row.publicId).catch((e) => console.error('[VideoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
     scheduleAlbumThumbs(row.voyage_folder)
+    scheduleStoredBytesRefresh()
     res.json({
       videoUrl: original.url,
       url: posterStored.url,

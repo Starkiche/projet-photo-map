@@ -1,6 +1,9 @@
 // Page admin « Ressources & limites » (backend/src/routes/adminResources.ts).
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
 
+// Fichiers comptés chez aucun utilisateur (backend/src/lib/storageUsage.ts).
+export type UnassignedStorageCategory = 'thumbs' | 'challenges' | 'places' | 'orphans' | 'profiles' | 'trips' | 'site' | 'other'
+
 export interface AdminResources {
   checkedAt: string
   limits: {
@@ -28,8 +31,17 @@ export interface AdminResources {
     userCount: number
     photoCount: number
     photosMb: number
-    userQuotaMb: number
-    topUsers: { username: string; displayName?: string; avatarUrl?: string; usedMb: number; photoCount: number }[]
+    freeQuotaMb: number
+    premiumQuotaMb: number
+    // Répartition de tout le bucket R2 (null : mesure impossible) : totalBytes = usersBytes + unassigned.
+    storage: {
+      measuredAt: string
+      totalBytes: number
+      fileCount: number
+      usersBytes: number
+      unassigned: { category: UnassignedStorageCategory; bytes: number; files: number }[]
+    } | null
+    users: { username: string; displayName?: string; avatarUrl?: string; usedMb: number; quotaMb: number; photoCount: number }[]
   }
 }
 

@@ -3,7 +3,9 @@
 import type { Request, Response } from 'express'
 import pool from '../db.js'
 import { FREE_TIER, FREE_TIER_CHECKED_AT } from '../lib/freeTierLimits.js'
-import { PHOTO_STORED_MB_SQL, USER_STORAGE_QUOTA_MB } from '../lib/storage.js'
+import { PLAN_LIMITS } from '../lib/plans.js'
+import { PHOTO_STORED_MB_SQL } from '../lib/storage.js'
+import { getStorageBreakdown } from '../lib/storageUsage.js'
 import { fetchR2Usage } from './stats.js'
 
 const firstOfMonthUtc = () => {
@@ -89,7 +91,7 @@ export const adminResourcesRoutes = {
       const bucketName = process.env.R2_BUCKET_NAME
       const cfConfigured = !!process.env.CF_API_TOKEN && !!accountId && !!bucketName
 
-      const [r2, dbSize, tables, users, emailsMonth, emailsDay, topUsers, photoTotals, pages] = await Promise.all([
+      const [r2, dbSize, tables, users, emailsMonth, emailsDay, accounts, photoTotals, pages, storage] = await Promise.all([
         cfConfigured ? fetchR2Usage(accountId!, bucketName!).catch(() => null) : Promise.resolve(null),
         pool.query<{ size: string }>('SELECT pg_database_size(current_database()) AS size'),
         pool.query<{ name: string; size: string }>(
@@ -99,18 +101,19 @@ export const adminResourcesRoutes = {
         pool.query<{ c: string }>('SELECT COUNT(*) AS c FROM users'),
         pool.query<{ c: string }>('SELECT COUNT(*) AS c FROM email_log WHERE sent_at >= $1::date', [firstOfMonthUtc()]),
         pool.query<{ c: string }>("SELECT COUNT(*) AS c FROM email_log WHERE sent_at >= NOW() - INTERVAL '24 hours'"),
-        // Stockage compté dans le quota de chaque utilisateur (place réelle sur R2, comme l'appli :
-        // getUserPhotosUsageMb).
-        pool.query<{ username: string; display_name: string | null; avatar_url: string | null; mb: string; photos: string }>(
-          `SELECT u.username, u.display_name, u.avatar_url,
+        // Stockage compté dans le quota de chaque utilisateur (comme getUserPhotosUsageMb) : utilisé
+        // seulement si la répartition du bucket n'a pas pu être mesurée.
+        pool.query<{ id: number; username: string; display_name: string | null; avatar_url: string | null; premium: boolean; mb: string; photos: string }>(
+          `SELECT u.id, u.username, u.display_name, u.avatar_url,
+                  (u.plan = 'premium' AND (u.premium_until IS NULL OR u.premium_until > NOW())) AS premium,
                   COALESCE(ph.mb, 0) + COALESCE(ad.mb, 0) AS mb, COALESCE(ph.photos, 0) AS photos
              FROM users u
              LEFT JOIN (SELECT p.user_id, SUM(${PHOTO_STORED_MB_SQL}) AS mb, COUNT(*) AS photos FROM photos p GROUP BY p.user_id) ph ON ph.user_id = u.id
-             LEFT JOIN (SELECT a.user_id, SUM(a.r2_bytes) / 1048576.0 AS mb FROM addresses a GROUP BY a.user_id) ad ON ad.user_id = u.id
-            ORDER BY mb DESC LIMIT 8`
+             LEFT JOIN (SELECT a.user_id, SUM(a.r2_bytes) / 1048576.0 AS mb FROM addresses a GROUP BY a.user_id) ad ON ad.user_id = u.id`
         ),
         pool.query<{ mb: string; c: string }>('SELECT COALESCE(SUM(size), 0) AS mb, COUNT(*) AS c FROM photos'),
-        fetchPagesBuilds()
+        fetchPagesBuilds(),
+        getStorageBreakdown()
       ])
 
       const memory = process.memoryUsage()
@@ -139,14 +142,24 @@ export const adminResourcesRoutes = {
           userCount: Number(users.rows[0]?.c ?? 0),
           photoCount: Number(photoTotals.rows[0]?.c ?? 0),
           photosMb: Number(photoTotals.rows[0]?.mb ?? 0),
-          userQuotaMb: USER_STORAGE_QUOTA_MB,
-          topUsers: topUsers.rows.map((u) => ({
+          freeQuotaMb: PLAN_LIMITS.free.storageMb,
+          premiumQuotaMb: PLAN_LIMITS.premium.storageMb,
+          // Tout le bucket : total = somme des utilisateurs + ce qui n'est chez aucun utilisateur.
+          storage: storage && {
+            measuredAt: storage.measuredAt,
+            totalBytes: storage.totalBytes,
+            fileCount: storage.fileCount,
+            usersBytes: [...storage.userBytes.values()].reduce((sum, bytes) => sum + bytes, 0),
+            unassigned: storage.unassigned
+          },
+          users: accounts.rows.map((u) => ({
             username: u.username,
             displayName: u.display_name ?? undefined,
             avatarUrl: u.avatar_url ?? undefined,
-            usedMb: Number(u.mb),
+            usedMb: storage ? (storage.userBytes.get(u.id) ?? 0) / 1024 ** 2 : Number(u.mb),
+            quotaMb: PLAN_LIMITS[u.premium ? 'premium' : 'free'].storageMb,
             photoCount: Number(u.photos)
-          }))
+          })).sort((a, b) => b.usedMb - a.usedMb)
         }
       })
     } catch (error) {

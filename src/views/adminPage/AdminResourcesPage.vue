@@ -28,6 +28,7 @@
       <!-- Stockage des photos : Cloudflare R2 -->
       <AdminProviderCard
         name="Cloudflare R2"
+        plan="Payant au-delà de 10 Go"
         role="Stockage de toutes les photos et images"
         :icon="mdiCloudOutline"
         color="#f38020"
@@ -65,7 +66,7 @@
               </div>
               <div class="fact">
                 <span class="fact__value">{{ remainingPhotosLabel }}</span>
-                <span class="fact__label">photos encore possibles (estimation)</span>
+                <span class="fact__label">photos avant les 10 Go (estimation)</span>
               </div>
             </div>
           </div>
@@ -76,8 +77,16 @@
           variant="tonal"
           rounded="lg"
           density="compact"
+          class="mb-3"
           :text="data.cfConfigured ? 'Données R2 indisponibles pour le moment.' : 'Ajoutez CF_API_TOKEN (et R2_ACCOUNT_ID / R2_BUCKET_NAME) côté serveur pour mesurer R2.'"
         />
+        <!-- Pas un plan gratuit bloqué à la limite : R2 continue de stocker et facture le dépassement. -->
+        <v-alert :type="r2NearLimit ? 'warning' : 'info'" variant="tonal" rounded="lg" density="compact" class="mt-4">
+          <strong>Au-delà des limites gratuites, Cloudflare facture</strong> : rien n'est bloqué, le dépassement est payant. Chaque Go
+          entamé au-dessus de 10 Go coûte environ 0,02 $ par mois, soit à peu près 1,85 $ par mois pour 100 Go de plus. Le stockage facturé
+          est la moyenne du mois, pas la valeur du jour. Écritures : 4,50 $ par million au-delà de 1 M ; lectures : 0,36 $ par million au-delà
+          de 10 M. Tarifs relevés le 31 décembre 2026.
+        </v-alert>
       </AdminProviderCard>
 
       <div class="resources-grid">
@@ -262,37 +271,48 @@
         <div class="admin-card__head">
           <span class="admin-card__icon"><v-icon :icon="mdiAccountGroupOutline" size="20" /></span>
           <div class="flex-grow-1">
-            <h2 class="admin-card__title">Stockage par utilisateur</h2>
+            <h2 class="admin-card__title">Répartition du stockage</h2>
             <div class="admin-card__subtitle">
-              Quota de {{ formatBytes(data.app.userQuotaMb * 1024 * 1024) }} stockés par compte · {{ formatNumber(data.app.photoCount) }} photos,
+              Quota par compte : {{ formatBytes(data.app.freeQuotaMb * 1024 * 1024) }} (gratuit) ou {{ formatBytes(data.app.premiumQuotaMb * 1024 * 1024) }} (Premium) · {{ formatNumber(data.app.photoCount) }} photos,
               {{ formatBytes(data.app.photosMb * 1024 * 1024) }} envoyés au total pour {{ formatNumber(data.app.userCount) }} utilisateurs
             </div>
           </div>
         </div>
-        <!-- Envoyé (quota) vs réellement stocké sur R2. -->
-        <div class="storage-compare">
-          <div class="storage-compare__item">
-            <span class="storage-compare__label">Envoyé</span>
-            <span class="storage-compare__value">{{ formatBytes(data.app.photosMb * 1024 * 1024) }}</span>
-          </div>
-          <v-icon :icon="mdiArrowRightThin" size="24" class="storage-compare__arrow" />
+        <!-- Réellement stocké = chez les utilisateurs + chez aucun utilisateur (même mesure). -->
+        <div v-if="data.app.storage" class="storage-compare">
           <div class="storage-compare__item storage-compare__item--real">
             <span class="storage-compare__label">Réellement stocké sur R2</span>
-            <span class="storage-compare__value">{{ data.r2?.payloadSizeBytes ? formatBytes(data.r2.payloadSizeBytes) : '—' }}</span>
+            <span class="storage-compare__value">{{ formatBytes(data.app.storage.totalBytes) }}</span>
           </div>
-          <span v-if="compressionRatio" class="storage-compare__ratio">≈ {{ compressionRatio }} fois moins</span>
+          <span class="storage-compare__sign">=</span>
+          <div class="storage-compare__item">
+            <span class="storage-compare__label">Chez les utilisateurs ({{ shareOfStorage(data.app.storage.usersBytes) }})</span>
+            <span class="storage-compare__value">{{ formatBytes(data.app.storage.usersBytes) }}</span>
+          </div>
+          <span class="storage-compare__sign">+</span>
+          <div class="storage-compare__item">
+            <span class="storage-compare__label">Chez aucun utilisateur ({{ shareOfStorage(unassignedBytes) }})</span>
+            <span class="storage-compare__value">{{ formatBytes(unassignedBytes) }}</span>
+          </div>
         </div>
+        <p v-if="data.app.storage" class="pm-text-xs text-medium-emphasis mb-3">
+          {{ formatNumber(data.app.storage.fileCount) }} fichiers, mesurés le {{ storageMeasuredLabel }}
+        </p>
+        <p v-else class="pm-text-sm text-warning mb-3">
+          Le stockage R2 n'a pas pu être mesuré : les chiffres par utilisateur viennent de la dernière mesure enregistrée.
+        </p>
         <p class="users-usage__explain">
-          Limite propre à Photo Map (pas celle d'un fournisseur) : chaque compte peut <strong>stocker</strong> 10 Go sur R2. Le quota
+          Limite propre à Photo Map (pas celle d'un fournisseur) : chaque compte peut <strong>stocker</strong> 10 Go sur R2, 50 Go en Premium. Le quota
           compte la place réellement occupée : pour chaque photo de ses albums, le fichier d'origine (photo de téléphone : 3 à 6 Mo), la
           version réduite pour l'affichage (0,2 à 0,5 Mo), la version retouchée et la vidéo s'il y en a ; plus les photos des adresses qu'il a
           créées. Les photos envoyées avant la conservation des originaux ne comptent que leur version réduite. Mesure faite en listant R2 au
           démarrage du serveur, toutes les heures et 2 min après un ajout : en attendant, une nouvelle photo compte pour la taille du fichier
-          envoyé. Les photos de profil ne comptent pas. Ce qui consomme : ajouter des photos (aussi dans un album partagé), en copier vers un
+          envoyé. Le reste (miniatures, profils, lieux, Défi…) est détaillé plus bas. Ce qui consomme : ajouter des photos (aussi dans un album partagé), en copier vers un
           autre album, dupliquer un album, retoucher, ajouter des photos à une adresse. Supprimer des photos libère la place.
         </p>
+        <h3 class="storage-part">Chez les utilisateurs</h3>
         <div class="users-usage">
-          <div v-for="u in data.app.topUsers" :key="u.username" class="users-usage__row">
+          <div v-for="u in usersWithStorage" :key="u.username" class="users-usage__row">
             <router-link :to="{ name: RouteName.USER_PROFILE, params: { username: u.username } }" class="users-usage__who">
               <v-avatar size="34" color="primary">
                 <v-img alt="" v-if="u.avatarUrl" :src="u.avatarUrl" cover />
@@ -305,10 +325,29 @@
               label="Stocké"
               kind="bytes"
               :used="u.usedMb * 1024 * 1024"
-              :limit="data.app.userQuotaMb * 1024 * 1024"
+              :limit="u.quotaMb * 1024 * 1024"
             />
           </div>
         </div>
+        <p v-if="emptyAccountCount" class="pm-text-sm text-medium-emphasis mt-3 mb-0">
+          {{ formatNumber(emptyAccountCount) }} {{ emptyAccountCount > 1 ? "comptes n'ont" : "compte n'a" }} rien stocké.
+        </p>
+
+        <template v-if="data.app.storage">
+          <h3 class="storage-part mt-6">Chez aucun utilisateur</h3>
+          <ul class="unassigned">
+            <li v-for="part in data.app.storage.unassigned" :key="part.category" class="unassigned__row">
+              <span class="unassigned__name">
+                {{ UNASSIGNED_LABELS[part.category].label }}
+                <small>{{ UNASSIGNED_LABELS[part.category].detail }}</small>
+              </span>
+              <span class="unassigned__size">
+                {{ formatBytes(part.bytes) }}
+                <small>{{ formatNumber(part.files) }} {{ part.files > 1 ? 'fichiers' : 'fichier' }}</small>
+              </span>
+            </li>
+          </ul>
+        </template>
       </section>
 
       <!-- Risque de confidentialité connu et accepté (bucket R2 public) : rien n'est fait pour l'instant. -->
@@ -377,13 +416,12 @@
 import { useHomeRoute } from '@/composables/utils/useHomeRoute'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { getAdminResources, type AdminResources } from '@/services/adminResourcesService'
+import { type UnassignedStorageCategory, getAdminResources, type AdminResources } from '@/services/adminResourcesService'
 import { useAuthStore } from '@/stores/authStore'
 import { useLoaderStore } from '@/stores/loaderStore'
 import {
   mdiAccountGroupOutline,
   mdiAlertOutline,
-  mdiArrowRightThin,
   mdiCalendarMonthOutline,
   mdiCheckCircleOutline,
   mdiClockOutline,
@@ -513,7 +551,7 @@ const USAGE_TEXTS = {
   },
   r2: {
     purpose:
-      "Stocke tous les fichiers images : photos des albums (fichier d'origine tel qu'envoyé, plus une version réduite en WebP pour l'affichage), copies des photos du Défi, captures du centre d'aide, photos de profil et de couverture, photos des adresses. Au-delà des 10 Go gratuits : environ 0,015 $ par Go et par mois.",
+      "Stocke tous les fichiers images : photos des albums (fichier d'origine tel qu'envoyé, plus une version réduite en WebP pour l'affichage), copies des photos du Défi, captures du centre d'aide, photos de profil et de couverture, photos des adresses.",
     usages: [
       {
         label: 'Stockage (Go)',
@@ -587,14 +625,33 @@ const USAGE_TEXTS = {
   }
 }
 
-// Rapport entre la taille envoyée (quota) et la place réelle sur R2 (originaux + WebP). Approximation :
-// R2 contient aussi quelques autres images (profils, aide, copies du Défi).
-const realRatio = computed(() => {
+// Répartition du stockage : chaque utilisateur, puis ce qui n'est chez aucun utilisateur.
+const UNASSIGNED_LABELS: Record<UnassignedStorageCategory, { label: string; detail: string }> = {
+  thumbs: { label: 'Miniatures', detail: "Petites versions des photos, des couvertures d'albums et des adresses" },
+  challenges: { label: 'Copies du Défi', detail: 'Photos tirées pour les défis, copiées à part' },
+  places: { label: 'Photos des lieux', detail: 'Images ajoutées aux lieux' },
+  orphans: { label: 'Fichiers non rattachés', detail: "Dans un dossier d'album ou d'adresse, mais liés à aucune photo ni adresse : restes probables" },
+  profiles: { label: 'Images de profil', detail: 'Avatars, couvertures et photos de bio' },
+  trips: { label: 'Fichiers du planificateur', detail: 'Billets et réservations' },
+  site: { label: 'Images du site', detail: "Fonds, tutoriels et centre d'aide" },
+  other: { label: 'Autres', detail: 'Emplacement inconnu : à vérifier' }
+}
+// Stockage R2 proche des 10 Go gratuits (ou au-dessus) : le rappel sur la facturation passe en alerte.
+const r2NearLimit = computed(() => {
   const d = data.value
-  if (!d?.r2?.payloadSizeBytes || !d.app.photosMb) return null
-  return d.r2.payloadSizeBytes / (d.app.photosMb * 1024 * 1024)
+  return !!d?.r2?.payloadSizeBytes && usageLevel((d.r2.payloadSizeBytes / d.limits.r2.storageBytes) * 100) === 'critical'
 })
-const compressionRatio = computed(() => (realRatio.value && realRatio.value < 1 ? Math.round(1 / realRatio.value) : null))
+const unassignedBytes = computed(() => (data.value?.app.storage?.unassigned ?? []).reduce((sum, part) => sum + part.bytes, 0))
+const usersWithStorage = computed(() => (data.value?.app.users ?? []).filter((u) => u.usedMb > 0))
+const emptyAccountCount = computed(() => (data.value?.app.users.length ?? 0) - usersWithStorage.value.length)
+const shareOfStorage = (bytes: number) => {
+  const total = data.value?.app.storage?.totalBytes
+  return total ? `${((bytes / total) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %` : '—'
+}
+const storageMeasuredLabel = computed(() => {
+  const at = data.value?.app.storage?.measuredAt
+  return at ? new Date(at).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : ''
+})
 
 const maxTableBytes = computed(() => Math.max(1, ...(data.value?.neon.tables.map((t) => t.sizeBytes) ?? [1])))
 const checkedAtLabel = computed(() =>
@@ -932,17 +989,49 @@ const checkedAtLabel = computed(() =>
   font-weight: 800;
 }
 
-.storage-compare__arrow {
+.storage-compare__sign {
+  font-size: var(--pm-text-xl);
+  font-weight: 800;
   opacity: var(--pm-alpha-50);
 }
 
-.storage-compare__ratio {
-  padding: 4px 12px;
-  border-radius: var(--pm-radius-pill);
-  background: rgba(var(--v-theme-success), var(--pm-alpha-12));
-  color: rgb(var(--v-theme-success));
-  font-size: var(--pm-text-sm);
+.storage-part {
+  margin-bottom: 10px;
+  font-size: var(--pm-text-lg);
   font-weight: 800;
+}
+
+.unassigned {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.unassigned__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), var(--pm-alpha-12));
+}
+
+.unassigned__name,
+.unassigned__size {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--pm-text-md);
+  font-weight: 700;
+}
+
+.unassigned__size {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.unassigned__row small {
+  font-size: var(--pm-text-xs);
+  font-weight: 500;
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .users-usage__explain {

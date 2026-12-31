@@ -16,8 +16,9 @@ import { recordPhotoDownload } from './photoStats.js'
 import type { AuthRequest } from '../middleware/auth.js'
 import { canMutate, currentUserId, isOwner, normalizeVisibility, resolveUserIdByUsername, visibilityScope } from '../lib/ownership.js'
 import { exceedsTagLimit, MAX_ALBUM_TAGS, sanitizeInterests, sanitizePhotoTags } from '../lib/interests.js'
-import { getR2ObjectStart, getUserPhotosUsageMb, r2ObjectSize, signedR2PutUrl } from '../lib/storage.js'
+import { getR2ObjectStart, r2ObjectSize, signedR2PutUrl } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
+import { checkUserStorageQuota, storedPhotoBytes } from '../lib/storageQuota.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 import { checkNewAwards } from '../lib/awards.js'
 import { restoreChallengePhotos, retireChallengePhotos } from '../lib/challengePhotos.js'
@@ -75,26 +76,6 @@ const MAX_TITLE_LENGTH = 120
 // Nombre maximal de photos en vitrine (photos "à la une") en offre gratuite (la limite appliquée
 // dépend de l'offre : lib/plans.ts, featuredPhotos).
 export const MAX_FEATURED_PHOTOS = 24
-
-// Quota de 10 Go de photos d'albums par utilisateur (voir lib/storage.ts) — vérifié à chaque ajout
-// de photo, quel que soit le point d'entrée (création d'album, ajout à un album existant, ou
-// l'ancien flux `uploadPhotosAndGenerateDataPhotosJson`). Cible toujours le propriétaire réel de
-// l'album (`photos.user_id` à l'insertion), pas forcément la personne qui fait la requête — un
-// admin qui ajoute des photos à l'album de quelqu'un d'autre doit être plafonné par LE quota du
-// propriétaire de cet album, pas par le sien.
-async function checkUserStorageQuota(ownerId: number | null, newFilesBytes: number): Promise<{ error: string } | null> {
-  const usedMb = await getUserPhotosUsageMb(ownerId)
-  const newFilesMb = newFilesBytes / 1024 / 1024
-  // Quota selon l'offre du propriétaire (lib/plans.ts : 10 Go gratuit, 50 Go premium).
-  const quotaMb = (await getPlanLimits(ownerId)).storageMb
-  if (usedMb + newFilesMb <= quotaMb) return null
-
-  const usedGb = (usedMb / 1024).toFixed(2)
-  const remainingGb = Math.max(0, quotaMb - usedMb) / 1024
-  return {
-    error: `Vous avez atteint votre quota de ${Math.round(quotaMb / 1024)} Go de photos (${usedGb} Go déjà utilisés, ${remainingGb.toFixed(2)} Go restants). Supprimez des photos existantes pour libérer de la place.`
-  }
-}
 
 // Défense en profondeur : la même limite est déjà appliquée côté formulaire (BaseInputTextarea),
 // mais rien n'empêche un appel direct à l'API de la contourner.
@@ -223,6 +204,7 @@ interface PhotoRow {
   source_mime: string | null
   source_name: string | null
   edited_key: string | null
+  r2_bytes?: string | null
   grid_thumb_key?: string | null
   grid_thumb_src?: string | null
 }
@@ -518,7 +500,7 @@ async function addPhotosLimitError(voyage: VoyageRow, uploaderId: number | null,
   const limit = await albumPhotoLimit(voyage)
   if (existing + count > limit) return { error: `Maximum ${limit} photos par album (${existing} déjà présentes)` }
   const quotaError = await checkUserStorageQuota(uploaderId, bytes)
-  return quotaError ? { ...quotaError, reason: 'storage_quota_exceeded' } : null
+  return quotaError
 }
 
 // Fin d'un ajout de photos à un album existant (envoi classique ou direct vers R2) : insertion en
@@ -903,7 +885,7 @@ export const voyagesRoutes = {
       const uploaderId = currentUserId(req)
       const quotaError = await checkUserStorageQuota(uploaderId, newFilesSizeBytes)
       if (quotaError) {
-        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        res.status(400).json(quotaError)
         return
       }
 
@@ -1170,7 +1152,7 @@ export const voyagesRoutes = {
       const uploaderId = currentUserId(req)
       const quotaError = await checkUserStorageQuota(uploaderId, video.size)
       if (quotaError) {
-        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        res.status(400).json(quotaError)
         return
       }
 
@@ -1226,6 +1208,7 @@ export const voyagesRoutes = {
       }
       uploadedKeys.length = 0
       scheduleAlbumThumbs(folderName)
+      scheduleStoredBytesRefresh()
       res.status(201).json(rowToPhotoData(inserted))
     } catch (error) {
       // Fichiers déjà envoyés sur R2 mais pas enregistrés en base : supprimés.
@@ -1527,11 +1510,11 @@ export const voyagesRoutes = {
         })
         return
       }
-      const transferredBytes = photoRows.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * 1024 * 1024
+      const transferredBytes = photoRows.reduce((sum, p) => sum + storedPhotoBytes(p), 0)
       if (mode === 'copy') {
         const quotaError = await checkUserStorageQuota(target.user_id, transferredBytes)
         if (quotaError) {
-          res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+          res.status(400).json(quotaError)
           return
         }
       }
@@ -1585,12 +1568,12 @@ export const voyagesRoutes = {
                   "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
                   user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime",
-                  source_key, source_size, source_mime, source_name, edited_key)
+                  source_key, source_size, source_mime, source_name, edited_key, r2_bytes)
                SELECT $1, $2, title, $3, thumb, "full", type, latitude, longitude, size, date,
                   $4, FALSE, FALSE, "cameraModel", "iso", "aperture",
                   "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
                   $5, ${clampPhotoVisibilitySql('visibility', '$10::text')}, $6, tags, COALESCE(copied_from, id), $8, $9, duration, "takenTime",
-                  $11, source_size, source_mime, source_name, $12
+                  $11, source_size, source_mime, source_name, $12, r2_bytes
                FROM photos WHERE id = $7`,
               [target.folder, nextId, copy.url, copy.key, target.user_id, nextOrder, p.id, copy.video?.url ?? null, copy.video?.key ?? null, albumVisibilityKey(target),
                copy.files?.source ?? null, copy.files?.edited ?? null]
@@ -1615,7 +1598,10 @@ export const voyagesRoutes = {
         client.release()
       }
 
-      if (mode === 'copy') scheduleAlbumThumbs(target.folder)
+      if (mode === 'copy') {
+        scheduleAlbumThumbs(target.folder)
+        scheduleStoredBytesRefresh()
+      }
 
       // Déplacées vers un album non public : retirées du défi (même règle qu'un changement de visibilité).
       if (mode === 'move') {
@@ -1675,10 +1661,10 @@ export const voyagesRoutes = {
       const { rows: photoRows } = await pool.query<PhotoRow>(
         'SELECT * FROM photos WHERE voyage_folder = $1 ORDER BY "displayOrder" ASC, id ASC', [source.folder]
       )
-      const totalBytes = photoRows.reduce((sum, p) => sum + (Number(p.size) || 0), 0) * 1024 * 1024
+      const totalBytes = photoRows.reduce((sum, p) => sum + storedPhotoBytes(p), 0)
       const quotaError = await checkUserStorageQuota(source.user_id, totalBytes)
       if (quotaError) {
-        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        res.status(400).json(quotaError)
         return
       }
 
@@ -1728,12 +1714,12 @@ export const voyagesRoutes = {
                 "publicId", "isDisplayedOnHomePage", "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
                 user_id, visibility, "displayOrder", tags, copied_from, "videoUrl", "videoKey", duration, "takenTime",
-                source_key, source_size, source_mime, source_name, edited_key)
+                source_key, source_size, source_mime, source_name, edited_key, r2_bytes)
              SELECT $1, photo_id, title, $2, thumb, "full", type, latitude, longitude, size, date,
                 $3, FALSE, "isMain", "cameraModel", "iso", "aperture",
                 "shutterSpeed", "focalLength", "largeurPX", "longueurPX", "sizeLevel", linked_address_id,
                 user_id, visibility, "displayOrder", tags, COALESCE(copied_from, id), $5, $6, duration, "takenTime",
-                $7, source_size, source_mime, source_name, $8
+                $7, source_size, source_mime, source_name, $8, r2_bytes
              FROM photos WHERE id = $4`,
             [folder, copy.url, copy.key, p.id, copy.video?.url ?? null, copy.video?.key ?? null, copy.files?.source ?? null, copy.files?.edited ?? null]
           )
@@ -1759,6 +1745,7 @@ export const voyagesRoutes = {
       // Nouveau badge (albums, photos géolocalisées) : notifié, sans bloquer la réponse
       void checkNewAwards(currentUserId(req))
       scheduleAlbumThumbs(folder)
+      scheduleStoredBytesRefresh()
       res.status(201).json({ voyage: rowToVoyage(created[0]!) })
     } catch (error) {
       await Promise.all(copiedKeys.map((key) => deleteFromR2(key).catch(() => undefined)))
@@ -2394,7 +2381,7 @@ export const voyagesRoutes = {
       }
       const quotaError = await checkUserStorageQuota(voyageRows[0].user_id, files.reduce((sum, f) => sum + f.size, 0))
       if (quotaError) {
-        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        res.status(400).json(quotaError)
         return
       }
 
@@ -2577,7 +2564,7 @@ export const voyagesRoutes = {
       const ownerId = currentUserId(req)
       const quotaError = await checkUserStorageQuota(ownerId, newFilesSizeBytes)
       if (quotaError) {
-        res.status(400).json({ ...quotaError, reason: 'storage_quota_exceeded' })
+        res.status(400).json(quotaError)
         return
       }
 

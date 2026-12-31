@@ -32,13 +32,11 @@ export async function uploadHelpImageToR2(buffer: Buffer): Promise<string> {
   return `${process.env.R2_PUBLIC_URL}/${key}`
 }
 
-// Quota de stockage par utilisateur, en Mo (10 Go) — place réellement occupée sur R2 par ses photos
-// d'albums (tous leurs fichiers : version affichée, original, retouche, vidéo) et par les photos des
-// adresses qu'il a créées (cf. lib/storageUsage.ts) ; pas les images de profil ni les lieux. Une
-// photo pas encore mesurée compte pour la taille du fichier envoyé (`photos.size`, en Mo). Source
-// unique : `users.ts` (affichage) et `voyages.ts` (application réelle à chaque ajout de photo)
-// l'utilisent tous les deux d'ici pour ne jamais diverger.
-export const USER_STORAGE_QUOTA_MB = 10 * 1024
+// Stockage utilisé par un compte : place réellement occupée sur R2 par ses photos d'albums (tous leurs
+// fichiers : version affichée, original, retouche, vidéo) et par les photos des adresses qu'il a créées
+// (cf. lib/storageUsage.ts) ; pas les images de profil ni les lieux. Une photo pas encore mesurée compte
+// pour la taille du fichier envoyé (`photos.size`, en Mo). Source unique de l'affichage (`users.ts`) et
+// du contrôle du quota (lib/storageQuota.ts), pour ne jamais diverger.
 
 // Place d'une photo en Mo, en SQL (alias `p`).
 export const PHOTO_STORED_MB_SQL = 'COALESCE(p.r2_bytes / 1048576.0, p.size)'

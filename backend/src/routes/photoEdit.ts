@@ -24,6 +24,7 @@ import { deleteR2Object, getR2Object, putR2Object } from '../lib/storage.js'
 import { SHARP_INPUT } from '../lib/sharpInput.js'
 import { uploadEditedSource } from '../lib/photoSource.js'
 import { parseOriginal, type OriginalPhoto } from '../lib/photoOriginal.js'
+import { checkEditStorageQuota } from '../lib/storageQuota.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 import { scheduleAlbumThumbs } from '../lib/gridThumbs.js'
 
@@ -180,13 +181,22 @@ export const photoEditRoutes = {
         .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
         .webp({ quality: 82 })
         .toBuffer({ resolveWithObject: true })
+
+      const previousOriginal = parseOriginal(row.originalPhoto)
+      // Version retouchée précédente (jamais l'original) : remplacée, donc supprimée.
+      const replacedKey = previousOriginal && row.publicId !== previousOriginal.key ? row.publicId : null
+      const quotaError = await checkEditStorageQuota(row.user_id, data.length + (row.source_key ? file.buffer.length : 0), [replacedKey, row.edited_key])
+      if (quotaError) {
+        res.status(400).json(quotaError)
+        return
+      }
+
       const key = `${keyDirectory(row)}/${randomUUID()}.webp`
       const url = `${process.env.R2_PUBLIC_URL}/${key}`
       await putR2Object(key, data, 'image/webp')
       // Original conservé : le rendu pleine résolution est gardé (téléchargé à la place de l'original).
       const editedKey = row.source_key ? await uploadEditedSource(file.buffer, row.voyage_folder) : null
 
-      const previousOriginal = parseOriginal(row.originalPhoto)
       const original: OriginalPhoto = previousOriginal ?? { key: row.publicId!, url: row.url, width: row.largeurPX, height: row.longueurPX }
 
       // Garde contre deux enregistrements simultanés : seulement si le fichier n'a pas changé entre-temps.
@@ -204,10 +214,7 @@ export const photoEditRoutes = {
       }
       // Couverture de l'album : suit la nouvelle version.
       await pool.query('UPDATE voyages SET picture = $1 WHERE folder = $2 AND picture = $3', [url, row.voyage_folder, row.url])
-      // Version retouchée précédente (jamais l'original) : remplacée, donc supprimée.
-      if (previousOriginal && row.publicId !== previousOriginal.key) {
-        await deleteR2Object(row.publicId!).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.publicId, e))
-      }
+      if (replacedKey) await deleteR2Object(replacedKey).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', replacedKey, e))
       if (row.edited_key) await deleteR2Object(row.edited_key).catch((e) => console.error('[PhotoEdit] ⚠️ Suppression R2 impossible:', row.edited_key, e))
       scheduleStoredBytesRefresh()
       scheduleAlbumThumbs(row.voyage_folder)

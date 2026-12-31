@@ -524,23 +524,38 @@ export const usersRoutes = {
 
   // Détail du stockage par album (Paramètres › Stockage utilisé), du plus lourd au plus léger —
   // même calcul que getUserPhotosUsageMb : photos de l'utilisateur (y compris celles ajoutées dans
-  // l'album partagé d'un autre), et à part les photos de ses adresses.
+  // l'album partagé d'un autre), et à part les photos de ses adresses. `kinds` : les mêmes photos par
+  // type de fichier (la vidéo entière d'un côté ; pour une photo, l'original et tout le reste).
   getMeStorageAlbums: async (req: AuthRequest, res: Response): Promise<void> => {
     const userId = currentUserId(req)
     try {
-      const [albums, addresses] = await Promise.all([
-        pool.query<{ folder: string; title: string | null; photo_count: string; mb: string }>(
-          `SELECT p.voyage_folder AS folder, v.title, COUNT(*) AS photo_count, SUM(${PHOTO_STORED_MB_SQL}) AS mb
+      const [albums, addresses, kinds] = await Promise.all([
+        pool.query<{ folder: string; title: string | null; cover: string | null; photo_count: string; mb: string }>(
+          `SELECT p.voyage_folder AS folder, v.title,
+                  CASE WHEN v.cover_thumb IS NOT NULL AND v.cover_thumb_src = v.picture THEN v.cover_thumb ELSE v.picture END AS cover,
+                  COUNT(*) AS photo_count, SUM(${PHOTO_STORED_MB_SQL}) AS mb
              FROM photos p LEFT JOIN voyages v ON v.folder = p.voyage_folder
             WHERE p.user_id = $1
-            GROUP BY p.voyage_folder, v.title
+            GROUP BY p.voyage_folder, v.title, v.picture, v.cover_thumb, v.cover_thumb_src
             ORDER BY mb DESC`,
           [userId]
         ),
-        pool.query<{ mb: string }>('SELECT COALESCE(SUM(r2_bytes), 0) / 1048576.0 AS mb FROM addresses WHERE user_id = $1', [userId])
+        pool.query<{ mb: string }>('SELECT COALESCE(SUM(r2_bytes), 0) / 1048576.0 AS mb FROM addresses WHERE user_id = $1', [userId]),
+        pool.query<{ videos: string; originals: string; photos: string }>(
+          `SELECT COALESCE(SUM(s.mb) FILTER (WHERE s.type = 'video'), 0) AS videos,
+                  COALESCE(SUM(LEAST(s.source_mb, s.mb)) FILTER (WHERE s.type IS DISTINCT FROM 'video'), 0) AS originals,
+                  COALESCE(SUM(s.mb) FILTER (WHERE s.type IS DISTINCT FROM 'video'), 0) AS photos
+             FROM (SELECT p.type, ${PHOTO_STORED_MB_SQL} AS mb,
+                          CASE WHEN p.source_key IS NULL THEN 0 ELSE COALESCE(p.source_size, 0) / 1048576.0 END AS source_mb
+                     FROM photos p WHERE p.user_id = $1) s`,
+          [userId]
+        )
       ])
+      const kind = kinds.rows[0]
+      const originalsMb = Number(kind?.originals ?? 0)
       res.json({
-        albums: albums.rows.map((r) => ({ folder: r.folder, title: r.title ?? r.folder, photoCount: Number(r.photo_count), usedMb: Number(r.mb) })),
+        kinds: { originalsMb, displayMb: Math.max(0, Number(kind?.photos ?? 0) - originalsMb), videosMb: Number(kind?.videos ?? 0) },
+        albums: albums.rows.map((r) => ({ folder: r.folder, title: r.title ?? r.folder, cover: r.cover || null, photoCount: Number(r.photo_count), usedMb: Number(r.mb) })),
         addressesMb: Number(addresses.rows[0]?.mb ?? 0)
       })
     } catch (error) {
