@@ -9,6 +9,7 @@ import { checkNewAwards } from '../lib/awards.js'
 import { copyEntityPhotoOnR2, deleteR2Folder, uploadEntityPhotoToR2 } from '../lib/storage.js'
 import { deleteAddressPic, queueAddressThumbs, readyAddressThumbs } from '../lib/addressThumbs.js'
 import { getPlanLimits } from '../lib/plans.js'
+import { addressPicBytes, checkUserStorageQuota } from '../lib/storageQuota.js'
 import { scheduleStoredBytesRefresh } from '../lib/storageUsage.js'
 
 // Nombre maximum d'adresses qu'un utilisateur peut mettre en avant comme "top adresse" sur son
@@ -277,6 +278,19 @@ export const addressesRoutes = {
         return
       }
 
+      // Quota de stockage : photos envoyées et photos copiées depuis l'adresse de quelqu'un d'autre.
+      const sentFiles = Object.values((req.files ?? {}) as Record<string, Express.Multer.File[]>).flat()
+      const copyFrom = adresseData.copyFrom
+      const copiedCount = (copyFrom?.mainPicSrc ? 1 : 0) + (Array.isArray(copyFrom?.additionalPicsSrc) ? copyFrom.additionalPicsSrc.length : 0)
+      if (sentFiles.length || copiedCount) {
+        const newBytes = sentFiles.reduce((sum, f) => sum + addressPicBytes(f.size), 0) + copiedCount * addressPicBytes()
+        const quotaError = await checkUserStorageQuota(ownerId, newBytes)
+        if (quotaError) {
+          res.status(400).json(quotaError)
+          return
+        }
+      }
+
       // Les adresses n'ont pas de notion de confidentialité (contrairement aux albums/photos) —
       // toujours publiques, quoi que le client envoie.
       const visibility = 'public'
@@ -377,6 +391,15 @@ export const addressesRoutes = {
       if (!canMutate(rows[0], req)) {
         res.status(403).json({ error: 'Not allowed to modify this address' })
         return
+      }
+      // Quota de stockage du propriétaire, vérifié avant de supprimer les photos retirées.
+      const sentFiles = Object.values((req.files ?? {}) as Record<string, Express.Multer.File[]>).flat()
+      if (sentFiles.length) {
+        const quotaError = await checkUserStorageQuota(rows[0].user_id, sentFiles.reduce((sum, f) => sum + addressPicBytes(f.size), 0))
+        if (quotaError) {
+          res.status(400).json(quotaError)
+          return
+        }
       }
       const existingAddress = rowToAddress(rows[0])
 

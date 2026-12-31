@@ -11,6 +11,9 @@ vi.mock('../lib/storage.js', () => ({
   getR2Object: vi.fn().mockResolvedValue(Buffer.from('mp4'))
 }))
 
+const quotaMock = vi.fn()
+vi.mock('../lib/storageQuota.js', () => ({ checkEditStorageQuota: (...a: unknown[]) => quotaMock(...a) }))
+
 process.env.R2_PUBLIC_URL = 'https://pub.example'
 const { videoEditRoutes } = await import('./videoEdit.js')
 
@@ -51,8 +54,20 @@ const saveReq = (userId = '7') =>
 describe('retouche vidéo', () => {
   beforeEach(() => {
     queryMock.mockReset()
+    quotaMock.mockReset().mockResolvedValue(null)
     putMock.mockClear()
     deleteMock.mockClear()
+  })
+
+  it('quota de stockage atteint : retouche refusée, rien n’est envoyé sur R2', async () => {
+    queryMock.mockResolvedValueOnce({ rows: [videoRow()] })
+    quotaMock.mockResolvedValue({ error: 'quota', reason: 'storage_quota_exceeded' })
+    const r = res()
+    await videoEditRoutes.saveEdit(saveReq(), r as never)
+    expect(r.status).toHaveBeenCalledWith(400)
+    expect(putMock).not.toHaveBeenCalled()
+    // L'aperçu remplacé est déduit de la place demandée, pas la vidéo (gardée comme original).
+    expect(quotaMock).toHaveBeenCalledWith(7, expect.any(Number), [null, 'photos/voyages/madere/poster.webp'])
   })
 
   it("1re retouche : l'original est gardé, la nouvelle vidéo et son aperçu remplacent l'ancien aperçu", async () => {

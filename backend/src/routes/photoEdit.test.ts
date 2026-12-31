@@ -12,6 +12,9 @@ vi.mock('../lib/storage.js', () => ({
   deleteR2Object: (...args: unknown[]) => deleteMock(...args)
 }))
 
+const quotaMock = vi.fn()
+vi.mock('../lib/storageQuota.js', () => ({ checkEditStorageQuota: (...args: unknown[]) => quotaMock(...args) }))
+
 vi.mock('sharp', () => ({
   default: () => {
     const chain = {
@@ -64,6 +67,7 @@ const req = (body: Record<string, unknown> = {}, userId = '7', withFile = true) 
 describe('photoEditRoutes', () => {
   beforeEach(() => {
     queryMock.mockReset()
+    quotaMock.mockReset().mockResolvedValue(null)
     putMock.mockClear()
     deleteMock.mockClear()
   })
@@ -74,6 +78,16 @@ describe('photoEditRoutes', () => {
     await photoEditRoutes.saveEdit(req({ settings: '{}' }, '8'), res)
     expect(res.status).toHaveBeenCalledWith(403)
     expect(putMock).not.toHaveBeenCalled()
+  })
+
+  it('refuses the edit over the storage quota, without storing anything', async () => {
+    queryMock.mockResolvedValueOnce({ rows: [basePhoto] })
+    quotaMock.mockResolvedValue({ error: 'quota', reason: 'storage_quota_exceeded' })
+    const res = fakeRes()
+    await photoEditRoutes.saveEdit(req({ settings: '{}' }), res)
+    expect(res.status).toHaveBeenCalledWith(400)
+    expect(putMock).not.toHaveBeenCalled()
+    expect(queryMock).toHaveBeenCalledTimes(1)
   })
 
   it('first edit: keeps the current file as the original and deletes nothing', async () => {
