@@ -45,14 +45,12 @@
           :error-messages="fieldErrors.title"
           @update:model-value="fieldErrors.title = ''"
         />
-        <div>
-          <BaseInputDate
-            v-model:selected-dates="selectedDatesRange"
-            :datepicker="{ multiple: 'range', max: new Date() }"
-            label="Dates *"
-          />
-          <BaseTypography v-if="fieldErrors.dates" :text="fieldErrors.dates" :variant="ITypographyVariant.caption" class="text-red" />
-        </div>
+        <BaseInputDate
+          v-model:selected-dates="selectedDatesRange"
+          :datepicker="{ multiple: 'range', max: new Date() }"
+          label="Dates *"
+          :error-messages="fieldErrors.dates"
+        />
         <div>
           <BaseInputTextarea
             v-model="form.resume"
