@@ -990,3 +990,7 @@ Retour de l’utilisateur : une fois moins hautes, les cartes étaient trop carr
 ## « Affichage simplifié » : plus de latence au clic (2026-12-31)
 
 Retour de l’utilisateur : l’interrupteur ne bougeait qu’après un temps d’attente, car toutes les cartes stylisées étaient dessinées d’un coup. Il bouge maintenant tout de suite, avec un indicateur de chargement dans le bouton le temps que la page change. Et chaque carte n’est dessinée qu’à l’approche de l’écran, avec un bloc gris en attendant (`AlbumStyledTile.vue`).
+
+## Page Albums d’un autre : affichage fixe (2026-12-31)
+
+Demande de l’utilisateur. Chez un autre, la page montre toujours une ligne par année avec le design de chaque album (affichage détaillé), sans bouton « Affichage ». Chez soi, rien ne change : trois affichages et l’interrupteur, avec liste + affichage simplifié tant que rien n’a été choisi.
