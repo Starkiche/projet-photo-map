@@ -25,7 +25,7 @@ PhotoMap est une application web que j'ai conçue, développée et mise en produ
 ## Fonctionnalités
 
 **Photos et albums**
-- Albums de voyage avec couverture personnalisable, plusieurs styles de présentation et une bibliothèque rangée en étagères.
+- Albums de voyage avec couverture personnalisable, plusieurs styles de présentation et une liste par année ou par pays.
 - Envoi de photos et vidéos : lecture des métadonnées EXIF (date, GPS, appareil), conversion en WebP et miniatures côté serveur, original conservé.
 - Envoi depuis le téléphone en scannant un QR code affiché sur l'ordinateur.
 - Retouche dans le navigateur (recadrage, lumière, couleurs) et téléchargement d'un album entier en ZIP.
@@ -44,7 +44,7 @@ PhotoMap est une application web que j'ai conçue, développée et mise en produ
 
 **Compte**
 - Inscription par e-mail ou connexion avec Google, mot de passe oublié par e-mail.
-- Offre gratuite et offre Premium (limites de stockage, objets de décoration).
+- Offre gratuite et offre Premium (limites de stockage, designs d'album).
 - Application installable sur téléphone (PWA).
 
 ---

@@ -1,6 +1,6 @@
 import { computed, onBeforeUnmount } from 'vue'
 
-// Sélection d'une carte d'album (VoyageCard.vue, LibraryAlbumCard.vue) : sur mobile, un appui long
+// Sélection d'une carte d'album (VoyageCard.vue, AlbumListRow.vue) : sur mobile, un appui long
 // (sans bouger le doigt) démarre la sélection. Le clic qui suit le relâchement est avalé ; ensuite,
 // tant que la sélection est active, un clic sur la carte la (dé)sélectionne au lieu d'ouvrir l'album
 // (phase de capture : devance les clics internes). À poser avec v-bind sur la racine de la carte.

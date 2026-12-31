@@ -6,7 +6,7 @@ import useToast from '@/composables/utils/useToast'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
-import { downloadPhotoFile, fetchPhotoFile, modifyPhotoEndpoint } from '@/services/photosService'
+import { downloadPhotoFile, modifyPhotoEndpoint } from '@/services/photosService'
 import { useAuthStore } from '@/stores/authStore'
 import { usePlanStore } from '@/stores/planStore'
 import { useModalStore } from '@/stores/modalStore'
@@ -21,7 +21,6 @@ import type { PhotoVisibility } from '@/services/voyageService'
 import ModalPhotoTags from '@/views/voyagesPage/components/ModalPhotoTags.vue'
 import ModalPhotoEditor from '@/views/mainPicturesPage/components/photoEditor/ModalPhotoEditor.vue'
 import { isGlobeRoute } from '@/views/homePage/helpers/profileSections'
-import { useProfileImageEditor, type ProfileImageKind } from '@/composables/users/useProfileImageEditor'
 import type { IPhotoEditResult } from '@/services/photoEditService'
 import {
   mdiDownload,
@@ -36,8 +35,6 @@ import {
   mdiTagOutline,
   mdiTrashCanOutline,
   mdiMovieEditOutline,
-  mdiAccountCircleOutline,
-  mdiPanorama,
   mdiImageFilterHdr
 } from '@mdi/js'
 import { computed, ref, watch, type Ref } from 'vue'
@@ -175,22 +172,6 @@ export const usePhotoActions = (
       },
       STACKED
     )
-  }
-
-  // Une de ses photos en photo de profil / couverture : récupérée en entier, puis recadrage
-  // (par-dessus le visualiseur, qu'on retrouve ensuite).
-  const profileImageEditor = useProfileImageEditor()
-  const settingProfileImage = ref(false)
-  const useAsProfileImage = async (p: IPhoto, kind: ProfileImageKind) => {
-    if (!p.dbId || settingProfileImage.value) return
-    settingProfileImage.value = true
-    try {
-      profileImageEditor.cropAndSave(kind, await fetchPhotoFile(p.dbId, p.title, { source: true }), { stacked: true })
-    } catch {
-      toast.displayError({ message: 'Impossible de récupérer cette photo.' })
-    } finally {
-      settingProfileImage.value = false
-    }
   }
 
   const deletePhoto = (p: IPhoto) => {
@@ -427,24 +408,6 @@ export const usePhotoActions = (
         icon: mdiTagOutline,
         onClick: () => openTagsModal(p)
       })
-      if (p.type !== 'video' && p.dbId) {
-        list.push({
-          key: 'as-avatar',
-          label: 'Utiliser comme photo de profil',
-          shortLabel: 'Profil',
-          icon: mdiAccountCircleOutline,
-          disabled: settingProfileImage.value,
-          onClick: () => useAsProfileImage(p, 'avatar')
-        })
-        list.push({
-          key: 'as-cover',
-          label: 'Utiliser comme photo de couverture',
-          shortLabel: 'Couverture',
-          icon: mdiPanorama,
-          disabled: settingProfileImage.value,
-          onClick: () => useAsProfileImage(p, 'cover')
-        })
-      }
       if (p.type === 'video') {
         // Vidéo : pas de vitrine du profil.
       } else if (localIsFeatured.value) {

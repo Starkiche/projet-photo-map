@@ -78,7 +78,7 @@
             :style="{ height: (props.imageHeight ?? 220) + 'px' }"
           >
             <v-img alt=""
-              :src="coverSrc"
+              :src="imageSrc"
               cover
               height="100%"
               class="voyage-card__img"
@@ -142,7 +142,6 @@
           </div>
 
           <!-- Corps -->
-          <!-- Mode compact (étagère sur téléphone) : sans les thèmes ; lieux et résumé gardés. -->
           <div class="pa-3 flex-grow-1 d-flex flex-column ga-2">
             <!-- Lieux (limités aux 3 premiers) -->
             <div v-if="props.cardInfos.locations?.length" class="d-flex flex-wrap align-center" style="gap: 4px 4px">
@@ -166,7 +165,7 @@
 
             <!-- Thèmes : icônes seules (5 au plus), nom en infobulle — au survol sur PC, au toucher sur
                  mobile (refermée au bout de quelques secondes ou en touchant un autre thème). -->
-            <div v-if="props.cardInfos.tags?.length && !props.compact" class="voyage-card__tags">
+            <div v-if="props.cardInfos.tags?.length" class="voyage-card__tags">
               <v-tooltip
                 v-for="tagValue in props.cardInfos.tags"
                 :key="tagValue"
@@ -195,12 +194,6 @@
                 </template>
               </v-tooltip>
             </div>
-
-            <!-- Résumé (tronqué à 100 caractères) -->
-            <div v-if="props.cardInfos.resume && !isVoyageConsultPage" class="mt-auto">
-              <v-divider class="mb-2" />
-              <BaseTypography :text="truncatedResume" :variant="ITypographyVariant.body2" class="text-grey-darken-2" />
-            </div>
           </div>
 
           <!-- Actions -->
@@ -211,11 +204,13 @@
               variant="flat"
               block
               rounded="lg"
+              class="px-2"
+              aria-label="Ouvrir l'album"
               @click="goToVoyagePage"
             >
               <span class="d-flex align-center ga-2">
                 <BaseTypography
-                  text="Ouvrir l'album"
+                  text="Ouvrir"
                   :variant="ITypographyVariant.body2"
                   text-color="white"
                   class="font-weight-semiBold"
@@ -280,7 +275,7 @@
     <AlbumStyledCard
       :voyage="props.cardInfos"
       :style-key="cardStyle as OtherCardStyle"
-      :image-src="coverSrc"
+      :image-src="imageSrc"
       :dates="getDatesRange()"
       :photo-count-label="photoCountLabel"
       :color="localSpineColor || SPINE_COLORS[0]!"
@@ -354,11 +349,6 @@ interface IProps {
   selected?: boolean
   // Au moins un album est sélectionné : un clic sur la carte la (dé)sélectionne au lieu de l'ouvrir.
   selectionMode?: boolean
-  // Étagère sur téléphone (LibraryShelves.vue) : carte allégée, sans les thèmes (lieux et résumé
-  // tronqué gardés, comme la carte classique).
-  compact?: boolean
-  // Étagère : `false` tant que la carte est loin de l'écran, la couverture n'est alors pas chargée.
-  coverReady?: boolean
 }
 
 const emit = defineEmits<{
@@ -369,7 +359,6 @@ const emit = defineEmits<{
 }>()
 
 const props = withDefaults(defineProps<IProps>(), {
-  coverReady: true,
   cardInfos: () => ({
     id: 0,
     folder: 'Dossier',
@@ -470,8 +459,6 @@ const imageSrc = computed(() => {
   return props.cardInfos.coverThumb ?? props.cardInfos.picture
 })
 
-const coverSrc = computed(() => (props.coverReady ? imageSrc.value : undefined))
-
 const photoCountLabel = computed(() => {
   const count = props.cardInfos.photoCount ?? 0
   return `${count} ${count === 1 ? 'photo' : 'photos'}`
@@ -490,7 +477,6 @@ const visibilityBadge = computed(
 )
 
 const CARD_PREVIEW_LIMIT = 3
-const RESUME_PREVIEW_LENGTH = 100
 
 const visibleLocations = computed(() => (props.cardInfos.locations ?? []).slice(0, CARD_PREVIEW_LIMIT))
 const hasMoreLocations = computed(() => (props.cardInfos.locations?.length ?? 0) > CARD_PREVIEW_LIMIT)
@@ -506,11 +492,6 @@ const toggleTag = (value: string) => {
   if (openTag.value) tagTimer = setTimeout(() => (openTag.value = null), 2500)
 }
 onBeforeUnmount(() => clearTimeout(tagTimer))
-
-const truncatedResume = computed(() => {
-  const resume = props.cardInfos.resume ?? ''
-  return resume.length > RESUME_PREVIEW_LENGTH ? `${resume.slice(0, RESUME_PREVIEW_LENGTH)}...` : resume
-})
 
 const getDatesRange = () => {
   const startDate = formatPhotoDate(props.cardInfos.startDate)

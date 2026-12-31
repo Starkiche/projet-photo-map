@@ -1,7 +1,7 @@
 <template>
   <div
     class="album-row"
-    :class="{ 'album-row--selected': selected, 'album-row--selecting': selectionMode }"
+    :class="{ 'album-row--selected': selected, 'album-row--selecting': selectionMode, 'album-row--tile': tile || mobile }"
     v-bind="selectionHandlers"
   >
     <RouterLink :to="{ name: RouteName.VOYAGE_CONSULT, params: { folder: voyage.folder } }" class="album-row__link" @click="setSelectedVoyage(voyage)">
@@ -45,10 +45,9 @@
 </template>
 
 <script setup lang="ts">
-// Ligne d'album de la page Albums affichée en liste (VoyagesListPage.vue ; l'autre affichage est la
-// bibliothèque en étagères) : pour retrouver et gérer ses albums. Sélection : case au survol sur PC, appui long sur mobile.
-// Téléphone (< 560 px) : tuile, deux par ligne — couverture en haut, titre, période au mois près,
-// sans les lieux.
+// Album de la page Albums (VoyagesListPage.vue). Sélection : case au survol sur PC, appui long sur mobile.
+// Tuile (toujours sur téléphone, deux par ligne ; partout dans une ligne défilante, AlbumsRow.vue) :
+// couverture en haut, titre, période au mois près, sans les lieux.
 import noPhotoImg from '@/assets/images/no-photo.png'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import { useLongPressSelect } from '@/composables/utils/useLongPressSelect'
@@ -66,10 +65,13 @@ import {
   mdiLockOutline
 } from '@mdi/js'
 import { computed, ref } from 'vue'
+import { useDisplay } from 'vuetify'
 import type { IVoyage } from '../interfaces/IVoyage'
 
 const props = defineProps<{
   voyage: IVoyage
+  // Affiché en tuile même sur grand écran.
+  tile?: boolean
   // Place occupée par ses photos sur le stockage, en Mo (absent tant qu'elle n'est pas chargée).
   sizeMb?: number
   selectable?: boolean
@@ -85,6 +87,7 @@ const emit = defineEmits<{
   'long-press': []
 }>()
 
+const { mobile } = useDisplay()
 const { setSelectedVoyage } = useFilterVoyagesStore()
 
 const selectionHandlers = useLongPressSelect({
@@ -246,60 +249,58 @@ const visibility = computed(() => VISIBILITY[props.voyage.visibility as keyof ty
   }
 }
 
-/* Période courte : tuiles du téléphone seulement. */
+/* Période courte : tuiles seulement. */
 .album-row__period {
   display: none;
 }
 
-/* Téléphone : tuile (deux par ligne, cf. .albums-list dans VoyagesListPage.vue). */
-@media (max-width: 559px) {
-  .album-row {
-    align-items: stretch;
-  }
+/* Tuile (deux par ligne sur téléphone, cf. .albums-list dans VoyagesListPage.vue, ou ligne défilante). */
+.album-row--tile {
+  align-items: stretch;
+}
 
-  .album-row__link {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 0;
-  }
+.album-row--tile .album-row__link {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
 
-  .album-row__cover {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-    border-radius: var(--pm-radius-md) var(--pm-radius-md) 0 0;
-  }
+.album-row--tile .album-row__cover {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--pm-radius-md) var(--pm-radius-md) 0 0;
+}
 
-  .album-row__body {
-    padding: 8px 10px 4px;
-  }
+.album-row--tile .album-row__body {
+  padding: 8px 10px 4px;
+}
 
-  .album-row__title {
-    font-size: var(--pm-text-md);
-  }
+.album-row--tile .album-row__title {
+  font-size: var(--pm-text-md);
+}
 
-  .album-row__dates,
-  .album-row__places {
-    display: none;
-  }
+.album-row--tile .album-row__dates,
+.album-row--tile .album-row__places {
+  display: none;
+}
 
-  .album-row__period {
-    display: block;
-    font-size: var(--pm-text-xs);
-  }
+.album-row--tile .album-row__period {
+  display: block;
+  font-size: var(--pm-text-xs);
+}
 
-  .album-row__side {
-    flex-direction: row;
-    padding: 0 10px 8px;
-  }
+.album-row--tile .album-row__side {
+  flex-direction: row;
+  padding: 0 10px 8px;
+}
 
-  /* Case posée sur la couverture, en haut à droite. */
-  .album-row__check {
-    position: absolute;
-    top: 6px;
-    right: 6px;
-    margin: 0;
-  }
+/* Case posée sur la couverture, en haut à droite. */
+.album-row--tile .album-row__check {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  margin: 0;
 }
 </style>

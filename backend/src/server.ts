@@ -28,7 +28,6 @@ import { PAYS_SEED } from './data/paysSeed.js'
 import { statsRoutes } from './routes/stats.js'
 import { analyticsRoutes } from './routes/analytics.js'
 import { usersRoutes } from './routes/users.js'
-import { libraryRoutes } from './routes/library.js'
 import { googleAuthRoutes } from './routes/googleAuth.js'
 import { likesRoutes } from './routes/likes.js'
 import { commentsRoutes } from './routes/comments.js'
@@ -121,9 +120,6 @@ app.delete('/api/users/me/bio-photo', verifyToken, usersRoutes.removeBioPhoto)
 app.patch('/api/users/me/albums-cover', verifyToken, upload.single('albumsCover'), usersRoutes.uploadAlbumsCover)
 app.delete('/api/users/me/albums-cover', verifyToken, usersRoutes.removeAlbumsCover)
 app.put('/api/users/me/featured-photos/order', verifyToken, usersRoutes.reorderFeaturedPhotos)
-// Rangement de la bibliothèque d'albums (étages, sections, étiquettes), cf. routes/library.ts.
-app.put('/api/users/me/library', verifyToken, libraryRoutes.save)
-app.get('/api/users/:username/library', verifyToken, libraryRoutes.get)
 app.get('/api/users/me/stats', verifyToken, usersRoutes.meStats)
 app.get('/api/users/:username', verifyToken, usersRoutes.getByUsername)
 app.get('/api/users/:username/stats', verifyToken, usersRoutes.getStats)
@@ -1311,8 +1307,6 @@ async function initDb() {
   // Reconnaissance des personnes sur ses photos (routes/faces.ts, lib/faces.ts) : données privées
   // du propriétaire des photos, effacées quand il désactive la fonction.
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS faces_enabled BOOLEAN NOT NULL DEFAULT FALSE`)
-  // Rangement de la bibliothèque d'albums (routes/library.ts) : NULL = rangement par défaut (par année).
-  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS library_layout JSONB`)
   // Notifications sur le téléphone (lib/push.ts) : appareils abonnés, et réglages par catégorie
   // (NULL = tout activé).
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS push_prefs JSONB`)

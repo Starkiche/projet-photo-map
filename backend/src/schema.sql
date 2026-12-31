@@ -429,7 +429,6 @@ CREATE TABLE IF NOT EXISTS settings (
 -- Reconnaissance des personnes sur ses photos (routes/faces.ts, lib/faces.ts) : données privées du
 -- propriétaire des photos (jamais montrées à quelqu'un d'autre), effacées quand il désactive la fonction.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS faces_enabled BOOLEAN NOT NULL DEFAULT FALSE;
-ALTER TABLE users ADD COLUMN IF NOT EXISTS library_layout JSONB;
 
 -- Notifications sur le téléphone (lib/push.ts) : réglages par catégorie (NULL = tout activé) et
 -- appareils abonnés.

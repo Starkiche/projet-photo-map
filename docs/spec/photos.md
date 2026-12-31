@@ -361,3 +361,7 @@ Sur téléphone, la modale de tags en lot (sélection d'un album ou de « Toutes
 ## Visibilité d'une photo depuis le visualiseur PC (2026-12-11)
 
 Retour utilisateur : sur PC, la visibilité d'une photo / vidéo ne se changeait que depuis la sélection de photos. Elle était bien dans le visualiseur (`PhotoDiscoverView.vue`), mais seulement comme petite ligne des infos sous la photo, peu visible. Ajout d'un bouton dans le bandeau du haut, à côté de Modifier / Retoucher : l'icône et la visibilité actuelle (« Public », « Abonnés », « Privé ») ; un clic ouvre `ModalPhotoVisibility`. La ligne des infos reste. Toujours absent pour les photos d'un album partagé (visibilité de l'album).
+
+## Plus de « photo de profil / couverture » depuis une photo (2026-12-31)
+
+Retour utilisateur : les actions « Utiliser comme photo de profil » et « Utiliser comme photo de couverture » sont retirées des actions d'une photo, sur mobile et PC (`usePhotoActions.ts`). Ce choix se fait seulement depuis son profil (appareil photo › Depuis mon appareil / Choisir dans mes albums). « Mettre en couverture de l'album » reste. Sujet d'aide « Personnaliser son profil » mis à jour (`help_seed_profile_images_v3`).

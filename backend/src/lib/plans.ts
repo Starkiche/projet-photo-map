@@ -11,7 +11,6 @@
 import pool from '../db.js'
 import { retireChallengePhotos } from './challengePhotos.js'
 import { sendPlanEmail } from './email.js'
-import { removePremiumDecoration } from './libraryLayout.js'
 import { deleteR2Object, getUserPhotosUsageMb, PHOTO_STORED_MB_SQL } from './storage.js'
 import { originalKeyOf } from './photoOriginal.js'
 import { sourceKeysOf } from './photoSource.js'
@@ -210,8 +209,6 @@ export async function endPremium(row: PlanRow, endedAt: Date): Promise<void> {
     [row.id, PREMIUM_CARD_STYLES]
   )
   await trimFeaturedPhotos(row.id)
-  // Déco de la bibliothèque (plantes, longues-vues, cadres) : supprimée, pas seulement masquée.
-  await removePremiumDecoration(row.id)
   const usedMb = await getUserPhotosUsageMb(row.id)
   const overMb = usedMb - PLAN_LIMITS.free.storageMb
   const deletionAt = new Date(endedAt.getTime() + GRACE_DAYS * DAY_MS)
