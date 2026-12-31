@@ -31,7 +31,6 @@ import ModalShareAlbum from '@/views/voyagePage/components/ModalShareAlbum.vue'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
 import {
-  mdiBookshelf,
   mdiClose,
   mdiContentDuplicate,
   mdiDownloadOutline,
@@ -57,8 +56,6 @@ const emit = defineEmits<{
   clear: []
   'voyage-updated': [voyage: IVoyage]
   'voyages-deleted': [ids: number[]]
-  // « Déplacer vers… » : la page ouvre le choix de l'étage (bibliothèque, LibraryShelves.vue).
-  'move-to-shelf': []
 }>()
 
 const { mobile } = useDisplay()
@@ -80,11 +77,6 @@ const actions = computed<IArcAction[]>(() => {
   const list: IArcAction[] = []
   const [voyage] = props.selected
   if (!voyage) return list
-
-  // Ranger sur un autre étage de sa bibliothèque (y compris un album partagé qu'on y affiche).
-  if (props.isOwnProfile) {
-    list.push({ key: 'move', label: 'Déplacer vers un étage', icon: mdiBookshelf, onClick: () => emit('move-to-shelf') })
-  }
 
   if (props.selected.length === 1) {
     if (canEdit(voyage)) {

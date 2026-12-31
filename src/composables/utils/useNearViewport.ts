@@ -19,7 +19,7 @@ const getObserver = (): IntersectionObserver =>
         observer!.unobserve(entry.target)
       }
     },
-    // scrollMargin : même avance dans une zone qui défile elle-même (étagères de la bibliothèque) ;
+    // scrollMargin : même avance dans une zone qui défile elle-même (AlbumsRow.vue) ;
     // ignoré par les navigateurs qui ne le connaissent pas.
     { rootMargin: MARGIN, scrollMargin: SCROLL_MARGIN } as IntersectionObserverInit
   ))

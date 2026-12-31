@@ -3,7 +3,7 @@
        grande photo arrondie qui avance doucement à l'arrivée, dégradé sombre, titre en Fraunces et
        sous-titre par-dessus. `split` : texte à gauche, photo entière à droite. Slot par défaut : contenu
        sous le sous-titre (pastilles…) ; slot `actions` : boutons. -->
-  <section class="page-hero" :class="{ 'page-hero--compact': compact, 'page-hero--split': split }">
+  <section class="page-hero" :class="{ 'page-hero--compact': compact, 'page-hero--split': split, 'page-hero--title-top': titleTop }">
     <img :src="image" alt="" class="page-hero__img" :style="{ objectPosition: focus }" />
     <div class="page-hero__shade" />
     <div class="page-hero__content">
@@ -40,8 +40,10 @@ withDefaults(
     // Côte à côte : texte à gauche sur fond sombre, photo entière (non recadrée) à droite ; photo
     // au-dessus du texte sur mobile.
     split?: boolean
+    // Titre en haut de la photo, le reste (pastilles, boutons) en bas.
+    titleTop?: boolean
   }>(),
-  { focus: '50% 50%', compact: false, split: false }
+  { focus: '50% 50%', compact: false, split: false, titleTop: false }
 )
 </script>
 
@@ -238,6 +240,31 @@ withDefaults(
 
   .page-hero__shade {
     background: linear-gradient(0deg, rgba(var(--v-theme-pmBlack), var(--pm-alpha-90)) 0%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-35)) 60%, rgba(var(--v-theme-pmBlack), var(--pm-alpha-12)) 100%);
+  }
+}
+
+/* ---------- Titre en haut de la photo ---------- */
+.page-hero--title-top {
+  align-items: stretch;
+}
+
+.page-hero--title-top .page-hero__text {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  justify-content: space-between;
+}
+
+/* Mobile : le voile y est presque transparent en haut, on l'assombrit derrière le titre. */
+@media (max-width: 559px) {
+  .page-hero--title-top .page-hero__text {
+    flex: 1;
+  }
+
+  .page-hero--title-top .page-hero__shade {
+    background:
+      linear-gradient(180deg, rgba(var(--v-theme-pmBlack), var(--pm-alpha-60)) 0%, transparent 45%),
+      linear-gradient(0deg, rgba(var(--v-theme-pmBlack), var(--pm-alpha-75)) 0%, transparent 60%);
   }
 }
 

@@ -72,15 +72,12 @@ import { mdiChevronLeft, mdiChevronRight, mdiClose } from '@mdi/js'
 import { onMounted, ref } from 'vue'
 import { useDisplay } from 'vuetify'
 
-// `frame` (cadre photo de la bibliothèque) : la photo elle-même est rendue (`onPickPhoto`), pas un
-// fichier à recadrer.
 const props = defineProps<{
-  kind: 'avatar' | 'cover' | 'frame'
+  kind: 'avatar' | 'cover'
   onPicked?: (file: File) => void
-  onPickPhoto?: (photo: IPhoto) => void
 }>()
 
-const SUBTITLES = { avatar: 'Nouvelle photo de profil', cover: 'Nouvelle couverture du profil', frame: 'Photo du cadre' }
+const SUBTITLES = { avatar: 'Nouvelle photo de profil', cover: 'Nouvelle couverture du profil' }
 
 const { close } = useModalStore()
 const toast = useToast()
@@ -136,11 +133,6 @@ const backToAlbums = () => {
 // Photo choisie : récupérée en entier, puis recadrage (cette fenêtre se ferme).
 const pick = async (photo: IPhoto) => {
   if (!photo.dbId) return
-  if (props.kind === 'frame') {
-    close()
-    props.onPickPhoto?.(photo)
-    return
-  }
   pickingId.value = photo.dbId ?? photo.id
   try {
     const file = await fetchPhotoFile(photo.dbId, photo.title, { source: true })

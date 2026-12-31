@@ -1,38 +1,58 @@
-import { computed, ref } from 'vue'
-import { useDisplay } from 'vuetify'
+import { ref } from 'vue'
 
-// Affichage de la page Albums d'un profil (/u/:username/albums) : liste par année (lisible, rapide)
-// ou bibliothèque en étagères (le beau rendu, avec les objets exposés). Sans choix enregistré :
-// liste sur téléphone (l'étagère y est lourde), étagère sur PC. Le choix fait avec la bascule est
-// mémorisé sur l'appareil et vaut pour toutes les pages Albums, la sienne comme celles des autres
-// (même principe que le globe 2D / 3D, useGlobeViewMode.ts).
+// Affichage de la page Albums d'un profil (/u/:username/albums), choisi dans la fenêtre « Affichage »
+// (ModalAlbumsView.vue) :
+// - list : grille par année (par défaut) ;
+// - years : une ligne défilante par année ;
+// - countries : une ligne défilante par pays, du plus au moins d'albums.
+// À part, « Affichage simplifié » (activé par défaut) : tuiles simples, sinon chaque album avec son
+// design (livre, polaroïd…), dans les trois affichages.
+// Les choix sont mémorisés sur l'appareil et valent pour toutes les pages Albums (même principe que le globe 2D / 3D, useGlobeViewMode.ts).
 
-export type AlbumsViewMode = 'list' | 'shelf'
+const MODES = ['list', 'years', 'countries'] as const
+export type AlbumsViewMode = (typeof MODES)[number]
 
 const STORAGE_KEY = 'photomap.albumsViewMode'
 
-const read = (): AlbumsViewMode | null => {
+const SIMPLIFIED_KEY = 'photomap.albumsSimplified'
+
+const readSimplified = (): boolean => {
   try {
-    const value = localStorage.getItem(STORAGE_KEY)
-    return value === 'list' || value === 'shelf' ? value : null
+    return localStorage.getItem(SIMPLIFIED_KEY) !== 'false'
   } catch {
-    return null
+    return true
   }
 }
 
-// Choix commun à toutes les pages Albums ouvertes (null : pas encore choisi sur cet appareil).
-const chosen = ref<AlbumsViewMode | null>(read())
+const read = (): AlbumsViewMode => {
+  try {
+    const value = localStorage.getItem(STORAGE_KEY)
+    return MODES.find((mode) => mode === value) ?? 'list'
+  } catch {
+    return 'list'
+  }
+}
+
+// Choix commun à toutes les pages Albums ouvertes.
+const mode = ref<AlbumsViewMode>(read())
+const simplified = ref(readSimplified())
+
+const store = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // stockage indisponible (navigation privée) : le choix vaut pour cette visite seulement
+  }
+}
 
 export const useAlbumsViewMode = () => {
-  const { mobile } = useDisplay()
-  const mode = computed<AlbumsViewMode>(() => chosen.value ?? (mobile.value ? 'list' : 'shelf'))
   const setMode = (value: AlbumsViewMode) => {
-    chosen.value = value
-    try {
-      localStorage.setItem(STORAGE_KEY, value)
-    } catch {
-      // stockage indisponible (navigation privée) : le choix vaut pour cette visite seulement
-    }
+    mode.value = value
+    store(STORAGE_KEY, value)
   }
-  return { mode, setMode }
+  const setSimplified = (value: boolean) => {
+    simplified.value = value
+    store(SIMPLIFIED_KEY, String(value))
+  }
+  return { mode, setMode, simplified, setSimplified }
 }

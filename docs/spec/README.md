@@ -10,7 +10,7 @@ Photo Map V2 : de l'app perso au réseau social de voyage. Cette spec suit l'app
 |---|---|
 | [00-fondations.md](00-fondations.md) | Contexte, décisions produit, phases 1 à 3, risques transverses, pistes mises de côté |
 | [profil.md](profil.md) | Page profil (la sienne et celle des autres) : couverture, bio, statistiques, vitrine, top adresses, globe |
-| [albums.md](albums.md) | Création, détail, notes, partage, couverture, sélection de photos, bibliothèque en étagères |
+| [albums.md](albums.md) | Création, détail, notes, partage, couverture, sélection de photos, page Albums |
 | [photos.md](photos.md) | Visualiseur, éditeur, EXIF et dates, tags, reconnaissance des personnes, vidéos, « Toutes mes photos » |
 | [adresses.md](adresses.md) | Carnet d'adresses, carte des adresses, listes d'adresses, adresses de la communauté |
 | [explorer.md](explorer.md) | Annuaire, fil d'actualité, exploration par thème, carte de la communauté |

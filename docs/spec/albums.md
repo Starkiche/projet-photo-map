@@ -944,3 +944,49 @@ Demande de l’utilisateur. Liste de ses propres albums (`VoyagesListPage.vue`),
 ## Erreur du champ « Dates » visible (2026-12-31)
 
 Retour utilisateur : à l’étape 1 de la création d’un album, « Continuer » sans dates ne semblait afficher aucune erreur. Le message existait, mais en petit texte presque noir (`BaseTypography` impose sa couleur, la classe `text-red` était sans effet) et sans contour rouge. L’erreur passe maintenant par le champ (`errorMessages` de `BaseInputDate`) : contour et texte rouges, comme le titre. Même correction dans la modification d’un album (`VoyageFormFields.vue`). Test : `BaseInputDate.spec.ts`.
+
+## Page Albums : bouton « Affichage » et lignes défilantes (2026-12-31)
+
+Demande de l’utilisateur. Sur ses propres albums, le bouton « Affichage » remplace la bascule « Liste / Étagère » ; il ouvre une fenêtre (`ModalAlbumsView.vue`) avec un petit dessin de chaque affichage, appliqué dès le clic :
+- **Liste** : grille par année, comme avant ;
+- **Lignes par année** : les albums d’une année sur une seule ligne, à faire glisser (`AlbumsRow.vue`) ;
+- **Lignes par pays** : pareil, du pays qui a le plus d’albums à celui qui en a le moins (à égalité, ordre alphabétique). Un album de plusieurs pays apparaît dans chacun ; les albums sans pays sont à la fin (`AlbumGroups.helper.ts`) ;
+- **Étagère** : comme avant, avec « Ranger ».
+
+Les quatre choix existent aussi sur PC, où des flèches font défiler les lignes. Choix mémorisé sur l’appareil ; affichage par défaut inchangé (liste sur téléphone, étagère sur PC). Chez un autre : toujours son étagère.
+
+## Page Albums : bandeau allégé (2026-12-31)
+
+Retour de l’utilisateur : trop de texte inutile en haut de la page. Le bandeau ne garde que le titre, le nombre d’albums et le bouton « Nouvel album » ; retirés : la pastille « Albums », le sous-titre et le nombre de pays (chez soi comme chez un autre). Le titre est en haut de l’image, le nombre d’albums et le bouton restent en bas (`title-top` de `PageHeroBanner.vue`).
+
+## Page Albums : « Affichage » dans la barre de recherche (2026-12-31)
+
+Retour de l’utilisateur : l’emplacement du bouton, seul sur sa ligne, ne plaisait pas. C’est maintenant un bouton rond à droite du champ de recherche (avant « Filtres » sur téléphone), donc accessible en défilant ; son icône est celle de l’affichage en cours (grille, lignes ou étagère). « Ranger » reste au-dessus de l’étagère, à droite ; sa ligne disparaît dans les autres affichages.
+
+## Étagère supprimée (2026-12-31)
+
+Décision de l’utilisateur : l’idée plaît, mais le rendu n’est pas bon dans l’app. Retirés : la bibliothèque en étagères, le mode « Ranger », « Déplacer vers un étage », les objets exposés (médailles, coupes, globe…), la déco Premium (cadre, plante, longue-vue) et sa ligne sur la page Premium, les routes `/library` du serveur.
+- **Trois affichages** restent : liste par année (par défaut, sur téléphone comme sur PC), lignes par année, lignes par pays. Qui avait choisi l’étagère retrouve la liste.
+- **Chez un autre** : mêmes affichages et même bouton « Affichage » (avant : son étagère seulement). Le choix vaut pour toutes les pages Albums.
+- **Données** : la colonne `users.library_layout` n’est plus créée ni lue, mais elle reste dans la base de production avec les rangements enregistrés.
+- **Designs de carte** (livre, polaroïd, carte postale…) : ils ne s’affichaient que sur l’étagère. Le code et « Personnaliser l’album » sont gardés, mais un design choisi n’est plus visible que dans cette fenêtre ; à décider (voir l’entrée suivante).
+
+## Page Albums : interrupteur « Affichage simplifié » (2026-12-31)
+
+Décision de l’utilisateur : garder les designs d’album. La fenêtre « Affichage » a un interrupteur **Affichage simplifié**, activé par défaut :
+- **activé** : les tuiles simples ;
+- **désactivé** : chaque album avec son design (livre, polaroïd, carte postale, magazine…), ses animations et son bouton de personnalisation (`AlbumStyledTile.vue`, qui reprend `VoyageCard.vue`).
+
+Il se combine avec les trois affichages (liste, lignes par année, lignes par pays), chez soi comme chez un autre. En liste, un album stylisé par ligne sur téléphone ; dans les lignes défilantes, des cartes plus larges que les tuiles. L’interrupteur s’applique aussitôt et laisse la fenêtre ouverte ; choix mémorisé sur l’appareil.
+
+## Albums stylisés : cartes moins hautes (2026-12-31)
+
+Retour de l’utilisateur : en affichage détaillé (« Affichage simplifié » désactivé), les cartes étaient trop hautes. La description de l’album n’y figure plus (elle reste au dos de la carte postale, où elle sert de petit mot), et les photos sont plus basses : livres 220 → 140 px, polaroïd carré → 3/2, magazine et carnet de voyage 4/5 → carré. La fenêtre « Personnaliser l’album » montre les mêmes formats.
+
+## Albums stylisés : cartes moins larges (2026-12-31)
+
+Retour de l’utilisateur : une fois moins hautes, les cartes étaient trop carrées. Largeur 360 → 260 px (carte postale : 300 px, elle est en largeur par nature et son dos doit rester lisible). Magazine et carnet de voyage reviennent en 4/5 et la photo du polaroïd en carré : avec cette largeur, ils restent moins hauts qu’à l’origine. Bouton des livres raccourci : « Ouvrir (12 photos) ».
+
+## « Affichage simplifié » : plus de latence au clic (2026-12-31)
+
+Retour de l’utilisateur : l’interrupteur ne bougeait qu’après un temps d’attente, car toutes les cartes stylisées étaient dessinées d’un coup. Il bouge maintenant tout de suite, avec un indicateur de chargement dans le bouton le temps que la page change. Et chaque carte n’est dessinée qu’à l’approche de l’écran, avec un bloc gris en attendant (`AlbumStyledTile.vue`).

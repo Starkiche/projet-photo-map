@@ -751,7 +751,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .tb__medallion {
   width: 46%;
   aspect-ratio: 1;
-  margin: 12px 0 8px;
+  margin: 10px 0 8px;
   border-radius: 50%;
   overflow: hidden;
   border: 3px solid rgb(var(--v-theme-pmHoney));
@@ -866,7 +866,7 @@ const cssVars = computed(() => ({ '--album-color': props.color, '--tilt': tilt.v
 .mag__masthead {
   margin-top: 2px;
   font-family: 'Bebas Neue', Impact, 'Arial Narrow', sans-serif;
-  font-size: 3.6rem;
+  font-size: 3rem;
   line-height: 0.88;
   letter-spacing: 0.01em;
   text-transform: uppercase;
