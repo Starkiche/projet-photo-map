@@ -110,7 +110,7 @@
         </div>
         </template>
 
-        <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-2" />
+        <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" text-color="error" class="mt-2" />
       </div>
     </template>
   </BaseDialog>

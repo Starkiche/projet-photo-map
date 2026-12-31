@@ -20,7 +20,8 @@
           <BaseTypography
             text="Attention, cette suppression est définitive."
             :variant="ITypographyVariant.caption"
-            class="text-red font-weight-semiBold"
+            text-color="error"
+            class="font-weight-semiBold"
           />
         </div>
         <div class="d-flex ga-3 w-100 mt-6">

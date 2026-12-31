@@ -32,7 +32,7 @@
           />
         </div>
 
-        <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" class="text-red mt-2" />
+        <BaseTypography v-if="error" :text="error" :variant="ITypographyVariant.caption" text-color="error" class="mt-2" />
 
         <div class="d-flex justify-end ga-3 mt-6">
           <PmBtn variant="outline" text="Annuler" @click="close()" />

@@ -13,7 +13,7 @@
         />
         <div class="delete-list-warning">
           <v-icon :icon="mdiAlertOutline" size="16" color="error" class="flex-shrink-0" />
-          <BaseTypography text="Attention, cette suppression est définitive." :variant="ITypographyVariant.caption" class="text-red font-weight-semiBold" />
+          <BaseTypography text="Attention, cette suppression est définitive." :variant="ITypographyVariant.caption" text-color="error" class="font-weight-semiBold" />
         </div>
         <div class="d-flex ga-3 w-100 mt-6">
           <PmBtn variant="outline" class="flex-grow-1" text="Annuler" :disabled="isLoading" @click="close()" />

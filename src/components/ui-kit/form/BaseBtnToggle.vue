@@ -17,7 +17,7 @@
     <BaseTypography
       v-if="errorMessage && !mandatory"
       :variant="ITypographyVariant.caption"
-      class="text-error"
+      text-color="error"
       :text="errorMessage"
     />
   </div>

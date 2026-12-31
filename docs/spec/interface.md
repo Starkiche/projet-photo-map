@@ -321,3 +321,7 @@ Demande de l'utilisateur : travailler sur les performances. Mesures sur le build
 - **`main.ts`** n'enregistre plus que les `BaseXxx` utilisés ; `BaseInputDate`, `BaseInputAutocomplete`, `BaseExpansionPanels`, le calendrier et les panneaux de filtres (albums, adresses) sont chargés à la demande.
 - **API** : autorisations CORS gardées en cache par le navigateur (`maxAge`), moins d'allers-retours sur les appels répétés.
 ⚠️ Pas encore vérifié dans le navigateur.
+
+## Messages d’erreur et d’avertissement en rouge (2026-12-31)
+
+Demande de l’utilisateur. Les messages écrits avec `BaseTypography` et la classe `text-red` ou `text-error` (photos refusées, limite d’albums, inscription, planificateur, suppressions définitives) s’affichaient presque noirs : le composant impose sa couleur en style inline, qui l’emporte sur la classe. Ils utilisent maintenant `text-color="error"` (couleur d’erreur du thème, clair et sombre). À retenir : la couleur d’un `BaseTypography` se choisit avec `text-color`, jamais avec une classe `text-…`.

@@ -20,7 +20,8 @@
           <BaseTypography
             text="Attention, cette suppression est définitive."
             :variant="ITypographyVariant.caption"
-            class="text-red font-weight-semiBold"
+            text-color="error"
+            class="font-weight-semiBold"
           />
         </div>
         <ChallengePhotoNotice :photo-db-ids="photos.map((p) => p.dbId)" />
