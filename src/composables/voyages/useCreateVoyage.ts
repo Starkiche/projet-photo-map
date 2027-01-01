@@ -3,7 +3,7 @@ import EventBusName from '@/bus/EventBusName'
 import useToast from '../utils/useToast'
 import { createVoyageEndpoint, type SkippedUpload } from '@/services/voyageService'
 import type { IVoyageCreateForm } from '@/views/voyagesPage/interfaces/IVoyageCreateForm'
-import { useAlbumUploadStore } from '@/stores/albumUploadStore'
+import { useAlbumUploadStore, WAITING_FOR_NETWORK } from '@/stores/albumUploadStore'
 import { usePlanStore } from '@/stores/planStore'
 import { ref } from 'vue'
 import { uploadPhotosToAlbum } from './albumPhotoUpload'
@@ -20,6 +20,8 @@ export const useCreateVoyage = () => {
   // Progression de l'envoi des photos (affichée sur la page de création).
   const uploadedPhotos = ref(0)
   const totalPhotos = ref(0)
+  // Hors ligne : l'envoi reprend seul au retour du réseau.
+  const waitingForNetwork = ref(false)
 
   const uploadStore = useAlbumUploadStore()
   const planStore = usePlanStore()
@@ -74,6 +76,10 @@ export const useCreateVoyage = () => {
         await uploadPhotosToAlbum(voyageId, formData.photos, planStore.limits.photoMaxSide, {
           visibility: formData.photosVisibility,
           signal: controller?.signal,
+          onWaiting: (waiting) => {
+            waitingForNetwork.value = waiting
+            report({ detail: waiting ? WAITING_FOR_NETWORK : undefined })
+          },
           onResult: ({ file, ok, reason }) => {
             if (ok) {
               uploadedPhotos.value++
@@ -120,5 +126,5 @@ export const useCreateVoyage = () => {
     }
   }
 
-  return { createVoyage, isLoading, uploadedPhotos, totalPhotos }
+  return { createVoyage, isLoading, uploadedPhotos, totalPhotos, waitingForNetwork }
 }

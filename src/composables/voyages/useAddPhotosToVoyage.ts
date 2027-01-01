@@ -1,5 +1,5 @@
 import type { PhotoVisibility } from '@/services/voyageService'
-import { useAlbumUploadStore } from '@/stores/albumUploadStore'
+import { useAlbumUploadStore, WAITING_FOR_NETWORK } from '@/stores/albumUploadStore'
 import { usePlanStore } from '@/stores/planStore'
 import { ref } from 'vue'
 import useToast from '../utils/useToast'
@@ -27,6 +27,8 @@ export const useAddPhotosToVoyage = () => {
   // Progression (modal d'ajout) ; aussi dans la barre du bas de l'appli si le modal est fermé.
   const uploaded = ref(0)
   const total = ref(0)
+  // Hors ligne : l'envoi reprend seul au retour du réseau.
+  const waitingForNetwork = ref(false)
   const uploadKey = ref<number | null>(null)
   const uploadStore = useAlbumUploadStore()
   const planStore = usePlanStore()
@@ -57,6 +59,10 @@ export const useAddPhotosToVoyage = () => {
       await uploadPhotosToAlbum(voyageId, photos, planStore.limits.photoMaxSide, {
         visibility,
         signal: controller?.signal,
+        onWaiting: (waiting) => {
+          waitingForNetwork.value = waiting
+          if (uploadKey.value !== null) uploadStore.update(uploadKey.value, { detail: waiting ? WAITING_FOR_NETWORK : undefined })
+        },
         onStart: (batch) => batch.forEach((file) => onFileStatus?.(file, 'uploading')),
         onResult: ({ file, ok, reason }) => {
           if (ok) {
@@ -103,5 +109,5 @@ export const useAddPhotosToVoyage = () => {
     if (uploadKey.value !== null) uploadStore.dismiss(uploadKey.value)
   }
 
-  return { addPhotosToVoyage, isLoading, uploaded, total, showInBackground, dismissUpload }
+  return { addPhotosToVoyage, isLoading, uploaded, total, waitingForNetwork, showInBackground, dismissUpload }
 }

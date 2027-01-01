@@ -75,7 +75,8 @@
           <div v-if="phase === 'sending'" class="add-photos__progress">
             <div class="add-photos__progress-label">
               <span>{{ processedCount }} sur {{ items.length }}</span>
-              <span v-if="videoProgress" class="text-medium-emphasis">
+              <span v-if="waitingForNetwork" class="text-medium-emphasis" role="status">{{ WAITING_FOR_NETWORK }}</span>
+              <span v-else-if="videoProgress" class="text-medium-emphasis">
                 {{ videoProgress.step === 'compress' ? `Préparation de la vidéo… ${videoProgress.percent} %` : 'Envoi de la vidéo…' }}
               </span>
             </div>
@@ -181,6 +182,7 @@ import { useAddPhotosToVoyage, type UploadFileStatus } from '@/composables/voyag
 import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
 import { canCompressVideos, isVideoFile } from '@/composables/photos/videoCompression'
 import { formatVideoDuration } from '@/constants/plans'
+import { WAITING_FOR_NETWORK } from '@/stores/albumUploadStore'
 import { usePlanStore } from '@/stores/planStore'
 import { MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import useModalStore from '@/stores/modalStore'
@@ -268,7 +270,7 @@ const formatBytes = (bytes: number): string => {
   return `${Math.max(1, Math.round(bytes / MB))} Mo`
 }
 
-const { addPhotosToVoyage, showInBackground, dismissUpload } = useAddPhotosToVoyage()
+const { addPhotosToVoyage, waitingForNetwork, showInBackground, dismissUpload } = useAddPhotosToVoyage()
 const {
   addVideosToVoyage,
   progress: videoProgress,

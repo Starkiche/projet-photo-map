@@ -365,3 +365,16 @@ Retour utilisateur : sur PC, la visibilité d'une photo / vidéo ne se changeait
 ## Plus de « photo de profil / couverture » depuis une photo (2026-12-31)
 
 Retour utilisateur : les actions « Utiliser comme photo de profil » et « Utiliser comme photo de couverture » sont retirées des actions d'une photo, sur mobile et PC (`usePhotoActions.ts`). Ce choix se fait seulement depuis son profil (appareil photo › Depuis mon appareil / Choisir dans mes albums). « Mettre en couverture de l'album » reste. Sujet d'aide « Personnaliser son profil » mis à jour (`help_seed_profile_images_v3`).
+
+## Envoi de photos : reprise après coupure et écran allumé (2027-01-01)
+
+Demande de l’utilisateur, avec le passage à 500 / 1 000 photos par album. `albumPhotoUpload.ts` et `helpers/uploadRetry.helper.ts` :
+
+- **Erreur passagère** (réseau, serveur occupé) : 3 nouvelles tentatives (2, 5 puis 15 s ; 5, 10 puis 20 s pour l’enregistrement). Un refus (quota, album plein) s’affiche tout de suite.
+- **Hors ligne** : l’envoi attend (« En attente de connexion… ») et reprend seul. « Arrêter l’envoi » marche pendant l’attente. Liens d’envoi redemandés s’ils ont expiré.
+- **Envoi direct vers le stockage** : abandonné pour la session après 3 lots refusés de suite (avant : un seul).
+- **Original non arrivé** : la photo est signalée « non ajoutée », au lieu d’être gardée sans son original.
+- **Réponse perdue à l’enregistrement** : le serveur répond `alreadyRegistered`, la photo compte comme ajoutée.
+- **Trois lots de suite perdus** alors que l’appareil se dit en ligne : le reste est marqué non ajouté, à renvoyer depuis le bilan.
+
+L’écran reste allumé pendant l’envoi de photos et de vidéos (`helpers/wakeLock.helper.ts`), aussi sur la page d’envoi par QR code. Les vidéos n’ont pas de reprise automatique depuis l’album.

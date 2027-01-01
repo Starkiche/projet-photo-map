@@ -143,7 +143,7 @@
             <!-- Les photos partent par lots (cf. useCreateVoyage.ts) : progression réelle. -->
             <BaseTypography
               v-if="totalPhotos > 0"
-              :text="`${uploadedPhotos} / ${totalPhotos} photos envoyées`"
+              :text="waitingForNetwork ? `${uploadedPhotos} / ${totalPhotos} — ${WAITING_FOR_NETWORK}` : `${uploadedPhotos} / ${totalPhotos} photos envoyées`"
               :variant="ITypographyVariant.body2"
               class="text-medium-emphasis mb-2"
             />
@@ -315,6 +315,7 @@ import BaseInputTextarea from '@/components/ui-kit/form/BaseInputTextarea.vue'
 import { MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploadAccept'
 import { canCompressVideos, isVideoFile } from '@/composables/photos/videoCompression'
 import { formatVideoDuration } from '@/constants/plans'
+import { WAITING_FOR_NETWORK } from '@/stores/albumUploadStore'
 import { usePlanStore } from '@/stores/planStore'
 import { useAddVideosToVoyage } from '@/composables/voyages/useAddVideosToVoyage'
 import { useCreateVoyage } from '@/composables/voyages/useCreateVoyage'
@@ -347,7 +348,7 @@ import { useDisplay } from 'vuetify'
 const props = defineProps<{ username: string }>()
 
 const loaderStore = useLoaderStore()
-const { createVoyage, isLoading, uploadedPhotos, totalPhotos } = useCreateVoyage()
+const { createVoyage, isLoading, uploadedPhotos, totalPhotos, waitingForNetwork } = useCreateVoyage()
 const { addVideosToVoyage, isLoading: isAddingVideos, progress: videoProgress } = useAddVideosToVoyage()
 const videoMaxSeconds = computed(() => usePlanStore().limits.videoMaxSeconds)
 // Navigateur capable de préparer les vidéos (sinon elles sont refusées dès la sélection).

@@ -108,6 +108,7 @@ import { IMAGE_UPLOAD_ACCEPT, MEDIA_UPLOAD_ACCEPT } from '@/constants/imageUploa
 import { canCompressVideos, compressVideo } from '@/composables/photos/videoCompression'
 import { formatVideoDuration, PLAN_LIMITS } from '@/constants/plans'
 import { isExpiredLinkError, uploadLinkService, type UploadLinkInfo } from '@/services/uploadLinkService'
+import { keepScreenAwake } from '@/helpers/wakeLock.helper'
 import { useLoaderStore } from '@/stores/loaderStore'
 import {
   mdiCheckCircle,
@@ -217,6 +218,7 @@ const send = async () => {
   const sentFiles = new Set<File>()
   // Photos refusées par le serveur : gardées dans la sélection, avec la raison.
   const skipped: SkippedUpload[] = []
+  const releaseScreen = keepScreenAwake()
   try {
     for (const batch of chunkFiles(images, PHONE_BATCH_SIZE)) {
       const formData = new FormData()
@@ -253,6 +255,7 @@ const send = async () => {
     }
     errorMessage.value = err instanceof Error ? err.message : "L'envoi a échoué"
   } finally {
+    releaseScreen()
     retryNotice.value = ''
     videoStep.value = null
     // Fichiers envoyés retirés de la sélection (ceux en échec restent, pour réessayer).
