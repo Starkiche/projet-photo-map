@@ -125,7 +125,7 @@ export const PREMIUM_HELP_CATEGORY: SeedCategory = {
 | Stockage | 10 Go | **50 Go** |
 | Qualité des photos (grand côté) | 1400 px | **2560 px** |
 | Durée des vidéos | 60 s | **3 min** |
-| Photos et vidéos par album | 300 | **600** |
+| Photos et vidéos par album | 500 | **1 000** |
 | Photos en vitrine | 24 | **48** |
 | Adresses en vitrine | 6 | **12** |
 | Designs « Autres styles » | — | **Polaroïd, carte postale, carnet de voyage, magazine** |
@@ -136,7 +136,7 @@ Les designs de **livre** restent gratuits pour tout le monde.
 ## Bon à savoir
 
 - La **qualité** s'applique aux photos envoyées pendant que vous êtes Premium : les photos déjà en ligne ne sont pas renvoyées en meilleure qualité.
-- La limite de **600 éléments** dépend de l'offre du **créateur de l'album** : dans un album partagé, c'est son offre qui compte, pour tous les membres.
+- La limite de **1 000 éléments** dépend de l'offre du **créateur de l'album** : dans un album partagé, c'est son offre qui compte, pour tous les membres.
 
 Tout est résumé sur la page [Premium](/premium).`
     },
@@ -233,7 +233,7 @@ Bonne découverte !`
 2. Donnez un **titre** à l'album, ses **dates** et le ou les **pays** visités.
 3. Ajoutez un **résumé** si vous le souhaitez (facultatif).
 4. Choisissez jusqu'à **5 thèmes** (plage, montagne, ville…), ou passez l'étape.
-5. Ajoutez vos **photos** (jusqu'à 300 par album, 600 avec [Premium](/premium)) et choisissez **qui peut voir l'album**.
+5. Ajoutez vos **photos** (jusqu'à 500 par album, 1 000 avec [Premium](/premium)) et choisissez **qui peut voir l'album**.
 
 Une fois l'album créé, vous pourrez ajouter des photos, écrire des notes jour par jour, choisir la couverture et personnaliser la tranche de l'album.
 
@@ -294,7 +294,7 @@ Les **paramètres** (profil, confidentialité, badges, thème, aide) sont access
 1. **L'essentiel** : titre, dates du voyage et pays (10 maximum).
 2. **Résumé** : quelques lignes pour raconter le voyage (facultatif).
 3. **Thèmes** : jusqu'à 5 thèmes, avec une recherche et des catégories. Vous pouvez passer l'étape.
-4. **Photos** : jusqu'à **300 photos par album** (**600** avec l'offre [Premium](/premium)), sans limite de taille (seul compte votre espace de stockage de 10 Go). Vous pouvez aussi créer l'album d'abord et **envoyer les photos depuis votre téléphone** par QR code.
+4. **Photos** : jusqu'à **500 photos par album** (**1 000** avec l'offre [Premium](/premium)), sans limite de taille (seul compte votre espace de stockage de 10 Go). Vous pouvez aussi créer l'album d'abord et **envoyer les photos depuis votre téléphone** par QR code.
 5. **Visibilité** : public, abonnés ou privé.
 
 Les photos sont classées par date de prise de vue et placées sur la carte grâce à leur position GPS.`,
@@ -352,7 +352,7 @@ Ouvrez une photo dans l'album : si elle a une position, une mini-carte s'affiche
 
 Pas besoin de vous connecter sur le téléphone. Le lien est valable **30 minutes** et ne permet que d'ajouter des photos et vidéos à cet album. Elles apparaissent sur le PC au fur et à mesure.
 
-Les **vidéos** sont préparées sur le téléphone avant l'envoi (720p) : **1 minute** maximum (**3 minutes** avec [Premium](/premium)). Les mêmes limites que depuis l'album s'appliquent : 300 photos et vidéos par album (600 avec Premium) et votre espace de stockage.
+Les **vidéos** sont préparées sur le téléphone avant l'envoi (720p) : **1 minute** maximum (**3 minutes** avec [Premium](/premium)). Les mêmes limites que depuis l'album s'appliquent : 500 photos et vidéos par album (1 000 avec Premium) et votre espace de stockage.
 
 C'est aussi proposé à la fin de la création d'un album.`
       },
@@ -603,7 +603,7 @@ Le panneau d'informations montre la date, l'appareil, le lieu sur une mini-carte
 
 L'album devient **partagé** dès que la première personne accepte. Il doit être **public ou abonnés** (jamais privé), et **toutes ses photos** sont alors visibles par ceux qui voient l'album (leur visibilité ne se règle plus photo par photo). Si l'album contient des photos en abonnés ou privées, vous êtes prévenu au moment d'inviter.
 
-Comme tout album, un album partagé peut contenir **300 photos** (**600** si son créateur est [Premium](/premium) : c'est son offre qui compte pour tous les membres). Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
+Comme tout album, un album partagé peut contenir **500 photos** (**1 000** si son créateur est [Premium](/premium) : c'est son offre qui compte pour tous les membres). Chacun ajoute ses photos, qui sont **stockées dans son propre espace**.`
       },
       {
         slug: 'rejoindre-album-partage',
@@ -1115,7 +1115,7 @@ async function refreshTripPlansHelpOnce(key: string, slugs?: string[]): Promise<
 // Sujets dont le contenu a changé après coup : réécrits une seule fois (clé `settings`) dans un centre
 // d'aide déjà rempli ; une modification faite ensuite par un admin est gardée.
 const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
-  // Limite de photos par album : 600 avec Premium.
+  // Limite de photos par album selon l'offre.
   { key: 'help_seed_album_limit_v1', slugs: ['premier-album', 'creer-un-album', 'partager-avec-abonnes'] },
   // Vidéos par QR code.
   { key: 'help_seed_phone_videos_v1', slugs: ['envoyer-depuis-telephone'] },
@@ -1171,7 +1171,9 @@ const HELP_TOPIC_REFRESHES: { key: string; slugs: string[] }[] = [
   // Reconnaissance des personnes sur ses photos (nouveau sujet de la catégorie « Photos »).
   { key: 'help_seed_faces_v1', slugs: ['reconnaissance-personnes'] },
   // Photo de profil / couverture : seulement depuis son profil (plus depuis les actions d'une photo).
-  { key: 'help_seed_profile_images_v3', slugs: ['personnaliser-profil'] }
+  { key: 'help_seed_profile_images_v3', slugs: ['personnaliser-profil'] },
+  // Limite de photos et vidéos par album : 500, 1 000 avec Premium.
+  { key: 'help_seed_album_limit_v2', slugs: ['premium-avantages', 'premier-album', 'creer-un-album', 'envoyer-depuis-telephone', 'partager-avec-abonnes'] }
 ]
 export async function refreshHelpTopics(): Promise<void> {
   for (const { key, slugs } of HELP_TOPIC_REFRESHES) {

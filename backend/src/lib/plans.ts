@@ -30,8 +30,8 @@ export interface PlanLimits {
 }
 
 export const PLAN_LIMITS: Record<PlanId, PlanLimits> = {
-  free: { storageMb: 10 * 1024, featuredPhotos: 24, topAddresses: 6, photosPerAlbum: 300, videoMaxSeconds: 60, photoMaxSide: 1400, premiumCardStyles: false },
-  premium: { storageMb: 50 * 1024, featuredPhotos: 48, topAddresses: 12, photosPerAlbum: 600, videoMaxSeconds: 180, photoMaxSide: 2560, premiumCardStyles: true }
+  free: { storageMb: 10 * 1024, featuredPhotos: 24, topAddresses: 6, photosPerAlbum: 500, videoMaxSeconds: 60, photoMaxSide: 1400, premiumCardStyles: false },
+  premium: { storageMb: 50 * 1024, featuredPhotos: 48, topAddresses: 12, photosPerAlbum: 1000, videoMaxSeconds: 180, photoMaxSide: 2560, premiumCardStyles: true }
 }
 
 export const PREMIUM_PRICE_EUR_PER_MONTH = 5

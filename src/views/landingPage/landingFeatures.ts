@@ -155,7 +155,7 @@ export const landingPhases: LandingPhase[] = [
             text: "Donnez un titre à votre album, ses dates, les pays et lieux visités, jusqu'à 5 thèmes (plage, randonnée, city-trip…), puis déposez vos photos. Il rejoint votre bibliothèque, rangée par année, avec son propre style : livre relié, carnet de voyage, polaroïd, carte postale ou couverture de magazine, à la couleur de votre choix.",
             bullets: [
               'Photos classées automatiquement par date de prise de vue',
-              'Vidéos acceptées (jusqu’à 60 secondes), jusqu’à 300 photos et vidéos par album',
+              'Vidéos acceptées (jusqu’à 60 secondes), jusqu’à 500 photos et vidéos par album',
               'Envoi depuis votre téléphone en scannant un QR code, quand vous êtes sur ordinateur',
               'Filtres par date, pays, lieu et thème'
             ]

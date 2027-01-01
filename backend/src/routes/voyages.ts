@@ -867,7 +867,7 @@ export const voyagesRoutes = {
       }
       const folderName = voyageRows[0].folder
 
-      // Limite de photos par album (300), vérifiée sur l'album entier, pas seulement sur ce lot. Pas
+      // Limite de photos par album (selon l’offre), vérifiée sur l'album entier, pas seulement sur ce lot. Pas
       // de limite de taille par album : seul compte le quota de stockage de l'utilisateur (10 Go).
       const { rows: statsRows } = await pool.query<{ count: string }>(
         'SELECT COUNT(*) as count FROM photos WHERE voyage_folder = $1',
@@ -1106,7 +1106,7 @@ export const voyagesRoutes = {
 
   // Vidéo d'album : déjà compressée dans le navigateur (MP4 H.264 720p, 60 s max, cf.
   // videoCompression.ts côté frontend) + son image d'aperçu. Mêmes règles que l'ajout de photos
-  // (contributeur de l'album, 300 éléments par album, quota de l'utilisateur). Le fichier vidéo est
+  // (contributeur de l'album, 500 ou 1 000 éléments par album, quota de l'utilisateur). Le fichier vidéo est
   // stocké tel quel ; l'aperçu est traité comme une photo (1400px, WebP).
   addVideoToVoyage: async (req: AuthRequest, res: Response): Promise<void> => {
     const uploadedKeys: string[] = []
@@ -1496,7 +1496,7 @@ export const voyagesRoutes = {
         return
       }
 
-      // Mêmes limites que l'ajout de photos (300 photos par album, quota de stockage pour une copie).
+      // Mêmes limites que l'ajout de photos (photos par album, quota de stockage pour une copie).
       const { rows: statsRows } = await pool.query<{ count: string }>(
         'SELECT COUNT(*) as count FROM photos WHERE voyage_folder = $1',
         [target.folder]
@@ -2334,7 +2334,7 @@ export const voyagesRoutes = {
         console.log(`[Voyages] ✅ Deleted local folder: ${voyageFolderPath}`)
       }
 
-      // 2. Puis les fichiers sur le stockage, après la réponse (album de 300 photos : plus d'un millier
+      // 2. Puis les fichiers sur le stockage, après la réponse (gros album : plusieurs milliers
       //    de fichiers, plusieurs minutes). Un échec ne laisse qu'un fichier orphelin, signalé dans les logs.
       const keys = photoRows.flatMap((p) => [p.original_key, ...sourceKeysOf(p), p.videoKey, p.publicId]).filter((k): k is string => !!k)
       void (async () => {

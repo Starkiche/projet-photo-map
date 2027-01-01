@@ -462,8 +462,7 @@ const isLastStep = computed(() => currentStepIndex.value === steps.length - 1)
 // Messages de l'étape photos (limites, fichiers ignorés).
 const error = ref('')
 
-// Selon l'offre (300 / 600).
-// Limite de l'offre (300, ou 600 en Premium) : suivie une fois l'offre chargée (sinon 300 par défaut).
+// Limite de l'offre (500, ou 1 000 en Premium) : suivie une fois l'offre chargée (sinon 500 par défaut).
 const planStore = usePlanStore()
 void planStore.ensureLoaded()
 const MAX_PHOTOS = computed(() => planStore.limits.photosPerAlbum)
