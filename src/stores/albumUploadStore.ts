@@ -1,3 +1,4 @@
+import { keepScreenAwake } from '@/helpers/wakeLock.helper'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
@@ -29,6 +30,9 @@ export interface IAlbumUpload {
   stopped?: boolean
 }
 
+// `detail` pendant une coupure : l'envoi reprend seul au retour du réseau.
+export const WAITING_FOR_NETWORK = 'En attente de connexion…'
+
 let nextKey = 1
 
 export const useAlbumUploadStore = defineStore('albumUpload', () => {
@@ -41,9 +45,20 @@ export const useAlbumUploadStore = defineStore('albumUpload', () => {
     // Ancien navigateurs : message (non affiché par les récents, qui montrent le leur).
     event.returnValue = ''
   }
+  // Écran gardé allumé pendant un envoi (photos ou vidéos) : en veille, le téléphone l'interromprait.
+  let releaseScreen: (() => void) | null = null
+  const syncScreenAwake = () => {
+    const sending = uploads.value.some((u) => u.status === 'uploading' && u.kind !== 'delete')
+    if (sending) releaseScreen ??= keepScreenAwake()
+    else {
+      releaseScreen?.()
+      releaseScreen = null
+    }
+  }
   const syncUnloadGuard = () => {
     window.removeEventListener('beforeunload', onBeforeUnload)
     if (isUploading.value) window.addEventListener('beforeunload', onBeforeUnload)
+    syncScreenAwake()
   }
 
   const start = (title: string, total: number, extra: Partial<Pick<IAlbumUpload, 'folder' | 'hidden' | 'cancel' | 'kind'>> = {}): number => {

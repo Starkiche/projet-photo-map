@@ -1018,7 +1018,7 @@ export const voyagesRoutes = {
       const sourceRe = new RegExp(`^${prefix}originals/[0-9a-f-]{36}\\.[a-z0-9]{2,5}$`)
       const isDim = (v: unknown) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 30000
 
-      const skipped: (SkippedUpload & { displayKey?: string })[] = []
+      const skipped: (SkippedUpload & { displayKey?: string; alreadyRegistered?: boolean })[] = []
       const valid = items.filter((it) => {
         const ok =
           typeof it.displayKey === 'string' && displayRe.test(it.displayKey) &&
@@ -1044,7 +1044,16 @@ export const voyagesRoutes = {
         })
       )
       const arrived = checked.filter((c) => {
-        if (c.displaySize === null) skipped.push({ name: c.it.name, reason: 'fichier illisible ou envoi interrompu', displayKey: c.it.displayKey })
+        // Déjà enregistrée : le navigateur renvoie le lot quand la réponse précédente s'est perdue, ce n'est pas un échec.
+        if (c.displaySize === null) {
+          const alreadyRegistered = usedKeys.has(c.it.displayKey)
+          skipped.push({
+            name: c.it.name,
+            reason: alreadyRegistered ? 'déjà enregistrée' : 'fichier illisible ou envoi interrompu',
+            displayKey: c.it.displayKey,
+            ...(alreadyRegistered && { alreadyRegistered })
+          })
+        }
         return c.displaySize !== null
       })
       if (arrived.length === 0) {

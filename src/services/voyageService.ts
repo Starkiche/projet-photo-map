@@ -61,6 +61,9 @@ export const modifyVoyageEndpoint = async (data: IVoyage): Promise<IVoyage> => {
 export interface SkippedUpload {
   name: string
   reason: string
+  // Envoi direct : clé du fichier refusé ; `alreadyRegistered` : la photo est en fait déjà dans l'album.
+  displayKey?: string
+  alreadyRegistered?: boolean
 }
 
 export const addPhotosToVoyageEndpoint = async (
@@ -93,7 +96,9 @@ export const addPhotosToVoyageEndpoint = async (
 export class ApiError extends Error {
   constructor(
     message: string,
-    public status: number
+    public status: number,
+    // Photos refusées une à une, quand aucune du lot n'a été ajoutée (422).
+    public skipped?: SkippedUpload[]
   ) {
     super(message)
   }
@@ -127,7 +132,7 @@ const postJson = async <T>(url: string, body: unknown): Promise<T> => {
   })
   if (!response.ok) {
     const data = await response.json().catch(() => null)
-    throw new ApiError(data?.error || `Erreur lors de l'ajout des photos: ${response.statusText}`, response.status)
+    throw new ApiError(data?.error || `Erreur lors de l'ajout des photos: ${response.statusText}`, response.status, data?.skipped)
   }
   return response.json()
 }
@@ -153,7 +158,11 @@ export const registerDirectUpload = async (
   const result = await postJson<{ skipped?: SkippedUpload[] }>(
     `${API_BASE_URL}/voyages/${voyageId}/photos/direct-upload/register`,
     { photos, visibility }
-  )
+  ).catch((error: unknown) => {
+    // Aucune photo ajoutée : raisons photo par photo (dont « déjà enregistrée »).
+    if (error instanceof ApiError && error.status === 422 && error.skipped) return { skipped: error.skipped }
+    throw error
+  })
   usePlanStore().markStorageChanged()
   return result
 }
