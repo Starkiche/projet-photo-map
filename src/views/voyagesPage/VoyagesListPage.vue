@@ -101,13 +101,14 @@
             </h2>
             <component
               :is="showRows ? AlbumsRow : 'div'"
-              v-bind="showRows ? { styled: !simplified } : {}"
+              v-bind="showRows ? { styled: !simplified, scrollKey: `${viewMode}-${group.key}` } : {}"
               :class="{ 'albums-list': !showRows, 'albums-list--styled': !showRows && !simplified }"
             >
               <template v-if="!simplified">
                 <AlbumStyledTile
                   v-for="voyage in group.voyages"
                   :key="voyage.id"
+                  :data-scroll-anchor="voyage.id"
                   :voyage="voyage"
                   :is-own-profile="isOwnProfile"
                   :selectable="canManageSomeAlbum"
@@ -121,6 +122,7 @@
               <AlbumListRow
                 v-for="voyage in simplified ? group.voyages : []"
                 :key="voyage.id"
+                :data-scroll-anchor="voyage.id"
                 :voyage="voyage"
                 :tile="showRows"
                 :size-mb="albumSizes ? (albumSizes[voyage.folder] ?? 0) : undefined"
@@ -179,6 +181,7 @@ import PageHeroBanner from '@/components/app/PageHeroBanner.vue'
 import libraryBanner from '@/assets/images/banners/library-reading-nook.webp'
 import PmBtn from '@/components/ui-kit/form/PmBtn.vue'
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
+import { useScrollRestore } from '@/composables/utils/scrollRestore'
 import { useAlbumsViewMode } from '@/composables/utils/useAlbumsViewMode'
 import SkeletonBlock from '@/components/app/SkeletonBlock.vue'
 import bus from '@/bus/EventBus'
@@ -393,6 +396,9 @@ const clearAllFilters = () => {
   searchQuery.value = ''
   resetVoyageListFilter()
 }
+// Retour depuis un album : la liste là où on l'avait quittée.
+const { restoreScroll } = useScrollRestore()
+
 onMounted(async () => {
   loaderStore.show()
   try {
@@ -402,6 +408,7 @@ onMounted(async () => {
     // Petites miniatures chargées au fil du défilement, inutile de les attendre.
     loaderStore.hide()
   }
+  await restoreScroll()
 })
 
 onUnmounted(() => {

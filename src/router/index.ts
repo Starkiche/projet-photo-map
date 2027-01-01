@@ -1,6 +1,7 @@
 import AppLayoutDefault from '@/layouts/app-layout-default/AppLayoutDefault.vue'
 import { getHomeRoute } from '@/composables/utils/useHomeRoute'
 import { isNotificationsScreenToggle } from '@/composables/notifications/useNotificationsScreen'
+import { trackPageScroll } from '@/composables/utils/scrollRestore'
 import { useAuthStore } from '@/stores/authStore'
 import { useFilterVoyagesStore } from '@/stores/filterVoyagesStore'
 import { useGlobalStore } from '@/stores/globalStore'
@@ -155,7 +156,10 @@ router.beforeEach(async (to, from) => {
   return true
 })
 
-router.afterEach(async (to, from) => {
+router.afterEach(async (to, from, failure) => {
+  // Position de la page quittée, à retrouver au retour arrière (scrollRestore.ts).
+  if (!failure) trackPageScroll(to, from)
+
   // Profil ouvert depuis Explorer : bouton « Retour » en haut du profil (exploreBack.ts).
   trackProfileFromExplore(to, from)
 

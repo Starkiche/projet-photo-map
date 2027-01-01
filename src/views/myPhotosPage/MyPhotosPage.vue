@@ -239,6 +239,7 @@ import {
 import { useMyPhotosGallery } from '@/composables/photos/useMyPhotosGallery'
 import { useLongPressSelect } from '@/composables/photos/useLongPressSelect'
 import useToast from '@/composables/utils/useToast'
+import { useScrollRestore } from '@/composables/utils/scrollRestore'
 import { useBackToClose } from '@/composables/utils/modalHistory'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
@@ -466,9 +467,13 @@ const personEmptyTitle = computed(() => {
   return filter.value.tag ? `Aucune photo de ${name} avec le tag « ${filter.value.tag} »` : `Aucune photo de ${name}`
 })
 
+// Retour arrière (depuis un album, la recherche…) : la grille là où on l'avait quittée.
+const { restoreScroll } = useScrollRestore()
+
 const reload = async () => {
   await loadIndex(filter.value)
   await nextTick()
+  await restoreScroll()
   measure()
   loadVisible()
 }
