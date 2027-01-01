@@ -1,6 +1,6 @@
 <template>
   <div class="albums-row" :class="{ 'albums-row--styled': styled }">
-    <div ref="scroller" class="albums-row__scroller" @scroll.passive="updateArrows">
+    <div ref="scroller" :data-scroll-row="scrollKey" class="albums-row__scroller" @scroll.passive="updateArrows">
       <slot />
     </div>
     <PmIconBtn v-if="!mobile && arrows.left" class="albums-row__arrow albums-row__arrow--left" :icon="mdiChevronLeft" label="Albums précédents" variant="frost" @click="scroll(-1)" />
@@ -19,6 +19,8 @@ import { useDisplay } from 'vuetify'
 defineProps<{
   // Albums avec leur design : cartes plus larges (`--tile-w`), et plus de place autour pour ce qui dépasse.
   styled?: boolean
+  // Retrouver la ligne au même endroit au retour arrière (scrollRestore.ts).
+  scrollKey?: string
 }>()
 
 const { mobile } = useDisplay()

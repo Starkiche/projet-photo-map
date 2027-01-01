@@ -159,6 +159,7 @@
 import PmIconBtn from '@/components/ui-kit/form/PmIconBtn.vue'
 import noPhotoImg from '@/assets/images/no-photo.png'
 import PhotoMap from '@/components/app/PhotoMap.vue'
+import { isPreviousPage } from '@/composables/utils/scrollRestore'
 import type { IPhoto } from '@/interfaces/IPhoto'
 import router from '@/router'
 import RouteName from '@/router/RouteName'
@@ -220,8 +221,15 @@ const backLabel = computed(() => {
     : `Retour à la bibliothèque de ${albumsOwner.value}`
 })
 const goToAlbumsList = () => {
-  if (cameFromFeed.value) router.back()
-  else if (albumsOwner.value) router.push({ name: RouteName.VOYAGES, params: { username: albumsOwner.value } })
+  if (cameFromFeed.value) {
+    router.back()
+    return
+  }
+  if (!albumsOwner.value) return
+  const list = { name: RouteName.VOYAGES, params: { username: albumsOwner.value } }
+  // Ouvert depuis la liste : on y revient, à la même position ; sinon elle s'ouvre du début.
+  if (isPreviousPage(router.resolve(list).fullPath)) router.back()
+  else router.push(list)
 }
 
 const coverFailed = ref(false)

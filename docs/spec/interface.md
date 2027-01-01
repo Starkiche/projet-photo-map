@@ -325,3 +325,12 @@ Demande de l'utilisateur : travailler sur les performances. Mesures sur le build
 ## Messages d’erreur et d’avertissement en rouge (2026-12-31)
 
 Demande de l’utilisateur. Les messages écrits avec `BaseTypography` et la classe `text-red` ou `text-error` (photos refusées, limite d’albums, inscription, planificateur, suppressions définitives) s’affichaient presque noirs : le composant impose sa couleur en style inline, qui l’emporte sur la classe. Ils utilisent maintenant `text-color="error"` (couleur d’erreur du thème, clair et sombre). À retenir : la couleur d’un `BaseTypography` se choisit avec `text-color`, jamais avec une classe `text-…`.
+
+## Retour arrière : la page là où on l’avait quittée (2027-01-01)
+
+Demande de l’utilisateur : en revenant d’un album, la liste des albums repartait du haut.
+- **Albums** : retour du téléphone / navigateur, ou flèche de l’album quand il a été ouvert depuis la liste (elle revient alors en arrière au lieu de rouvrir la liste). Les lignes qui défilent horizontalement reprennent aussi leur place.
+- **Toutes mes photos** : retour depuis la recherche, ou depuis un album ouvert par « Voir l’album ». La photo n’est pas rouverte. Vaut aussi pour les résultats d’une recherche.
+- **Ouverte par un lien ou le menu**, la page commence en haut. Position gardée en mémoire : perdue si l’app est rechargée.
+- Code : `composables/utils/scrollRestore.ts`. Pour une autre page : `useScrollRestore()`, puis `restoreScroll()` une fois ses données affichées.
+⚠️ Pas encore vérifié dans le navigateur.
