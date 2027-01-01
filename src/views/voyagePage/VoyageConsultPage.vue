@@ -905,7 +905,7 @@ const openDeleteNotesModal = () => {
   })
 }
 
-// Écran de chargement masqué dès que les premières images sont là (pas les 300 de l'album) : le
+// Écran de chargement masqué dès que les premières images sont là (pas toutes celles de l'album) : le
 // reste continue de charger en arrière-plan, sous la page déjà utilisable.
 const FIRST_IMAGES_TO_WAIT = 10
 // Squelette affiché tant que l'album (infos + liste des photos) n'est pas arrivé.
@@ -985,7 +985,7 @@ const addPhotos = () => {
       voyageId: voyageInfo.value?.id,
       albumTitle: voyageInfo.value?.title,
       albumFolder: voyageInfo.value?.folder,
-      // La limite (300, 600 si le créateur est Premium) porte sur l'album dans son ensemble : le modal a besoin de
+      // La limite (500, 1 000 si le créateur est Premium) porte sur l'album dans son ensemble : le modal a besoin de
       // connaître ce qui existe déjà pour calculer la marge restante (pas de limite de taille).
       existingPhotosCount: photos.value.length,
       maxPhotos: voyageInfo.value?.photoLimit ?? PLAN_LIMITS.free.photosPerAlbum,

@@ -194,7 +194,7 @@ const rows = computed<
     label: 'Photos & vidéos par album',
     icon: mdiImageMultipleOutline,
     free: String(free.photosPerAlbum),
-    premium: String(premium.photosPerAlbum)
+    premium: premium.photosPerAlbum.toLocaleString('fr-FR')
   },
   {
     label: 'Photos en vitrine',

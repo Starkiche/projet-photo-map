@@ -16,7 +16,7 @@ export interface IVoyage {
   spinePattern?: string
   // Design de la carte (cf. constants/albumCardStyles.ts), absent = livre classique.
   cardStyle?: string
-  // Détail d'un album : nombre max de photos et vidéos (offre de son créateur, 300 / 600).
+  // Détail d'un album : nombre max de photos et vidéos (offre de son créateur, 500 / 1 000).
   photoLimit?: number
   // Tri des photos choisi par le créateur, le même pour tous les visiteurs.
   photoSort?: 'date-desc' | 'date-asc' | 'custom'

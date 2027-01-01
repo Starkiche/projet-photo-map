@@ -994,3 +994,7 @@ Retour de l’utilisateur : l’interrupteur ne bougeait qu’après un temps d�
 ## Page Albums d’un autre : affichage fixe (2026-12-31)
 
 Demande de l’utilisateur. Chez un autre, la page montre toujours une ligne par année avec le design de chaque album (affichage détaillé), sans bouton « Affichage ». Chez soi, rien ne change : trois affichages et l’interrupteur, avec liste + affichage simplifié tant que rien n’a été choisi.
+
+## 500 photos et vidéos par album, 1 000 en Premium (2027-01-01)
+
+Demande de l’utilisateur (il avait d’abord pensé retirer toute limite). Avant : 300 en gratuit, 600 en Premium. La limite suit toujours l’offre du créateur de l’album, ajouts des membres compris ; le quota de stockage ne change pas. Valeurs dans `PLAN_LIMITS` (`backend/src/lib/plans.ts` et `src/constants/plans.ts`) ; page Premium, présentation du site et centre d’aide mis à jour.

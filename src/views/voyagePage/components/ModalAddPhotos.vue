@@ -210,14 +210,14 @@ const props = withDefaults(
     // Album (titre et dossier) : en-tête, et barre de progression du bas si on ferme pendant l'envoi.
     albumTitle?: string
     albumFolder?: string
-    // Limite de photos de l'album (300, 600 en Premium). Pas de limite de taille par album : seul le quota de
+    // Limite de photos de l'album (500, 1 000 en Premium). Pas de limite de taille par album : seul le quota de
     // stockage du compte compte, vérifié par le serveur à l'envoi.
     maxPhotos?: number
     // Visibilité de l'album : plafond de celle des photos envoyées. Album partagé : toujours publiques.
     albumVisibility?: PhotoVisibility
     albumIsShared?: boolean
   }>(),
-  { existingPhotosCount: 0, maxPhotos: 300, albumVisibility: 'public', albumIsShared: false }
+  { existingPhotosCount: 0, maxPhotos: 500, albumVisibility: 'public', albumIsShared: false }
 )
 
 const { close } = useModalStore()

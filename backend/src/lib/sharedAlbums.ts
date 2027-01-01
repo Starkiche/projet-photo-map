@@ -20,9 +20,6 @@ import { retireChallengePhotos } from './challengePhotos.js'
 import { canSeePhoto, photoViewerContext, refreshAlbumCover } from './photoVisibility.js'
 
 export const MAX_ALBUM_MEMBERS = 10
-// Même limite de photos pour tous les albums, partagés ou non. Pas de limite de taille par album :
-// seul le quota de stockage de chaque utilisateur compte (lib/storageQuota.ts).
-export const MAX_PHOTOS_PER_ALBUM = 300
 
 export interface AlbumRow extends OwnedRow {
   id: number
@@ -30,7 +27,7 @@ export interface AlbumRow extends OwnedRow {
   is_shared?: boolean
 }
 
-// Photos et vidéos par album : selon l'offre du créateur de l'album (lib/plans.ts : 300 / 600).
+// Photos et vidéos par album : selon l'offre du créateur de l'album (lib/plans.ts : 500 / 1 000).
 export const albumPhotoLimit = async (album: { user_id: number | null }) => (await getPlanLimits(album.user_id)).photosPerAlbum
 
 export type MembershipStatus = 'pending' | 'accepted'

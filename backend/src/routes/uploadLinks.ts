@@ -5,8 +5,8 @@
 // permet QUE d'ajouter des photos à CET album. Le téléphone ouvre /envoi/<jeton> et envoie ses
 // photos à PUT /api/upload-links/:token/photos et ses vidéos (préparées sur le téléphone) à
 // …/videos : les mêmes routes d'ajout que depuis l'album (voyagesRoutes.addPhotosToVoyage /
-// addVideoToVoyage), exécutées au nom de l'auteur du lien — mêmes règles (300 photos et vidéos par
-// album, 600 en Premium ; durée des vidéos selon l'offre ; quota de stockage).
+// addVideoToVoyage), exécutées au nom de l'auteur du lien — mêmes règles (500 photos et vidéos par
+// album, 1 000 en Premium ; durée des vidéos selon l'offre ; quota de stockage).
 import type { NextFunction, Response } from 'express'
 import pool from '../db.js'
 import { signScopedToken, verifyScopedToken, type AuthRequest } from '../middleware/auth.js'

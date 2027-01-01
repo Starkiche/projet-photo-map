@@ -152,7 +152,7 @@ Offre **Premium à 5 €/mois**, préparée sans paiement en ligne : le premium 
 | Stockage | 10 Go | 50 Go |
 | Qualité des photos (grand côté) | 1400 px | 2560 px |
 | Durée des vidéos | 60 s | 3 min |
-| Photos & vidéos par album | 300 | 600 (selon l'offre du créateur de l'album, ajouts des membres compris) |
+| Photos & vidéos par album | 500 | 1 000 (selon l'offre du créateur de l'album, ajouts des membres compris) |
 | Photos en vitrine | 50 | 100 |
 | Adresses en vitrine | 6 | 12 |
 | Designs « autres styles » (polaroïd, carte postale, carnet, magazine) | — | Oui (les designs de livre restent gratuits) |
